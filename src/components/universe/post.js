@@ -3,11 +3,13 @@
 // doesn't reach an offscreen one, so the canvas goes without), then bloom for what's brighter than lit paint (the sun,
 // lit windows, engines, shots), then one last pass: the tone map, the sRGB
 // encoding and a light grade (a touch of contrast and saturation, a
-// vignette), and, while the ship boosts, a rush: the picture smeared out
-// from the ship toward the edges (the ship itself stays sharp) and the
-// vignette drawn in. A laser hit flashes the edges red. Near a black hole
-// the universe map's picture is traced round it first, before the bloom
-// (hole(): holeLens.js's pass, its shadow, its disk and the sky bent round
+// vignette), and, while the ship boosts, a rush: the Edge rush (./rush.js),
+// the picture's edges poured back toward where the ship is going (the ship
+// and the middle stay sharp), fringed, the vignette drawn in a little, and the heat
+// haze behind its engines. A laser hit flashes the edges red. Near a black hole
+// the picture is traced round it first, before the bloom, the universe map's
+// and the galaxy's (createPost's `hole`, with the chain by itself; hole():
+// holeLens.js's pass, its shadow, its disk and the sky bent round
 // it, worked out from each pixel's ray, so its light blooms as the rest
 // does). The tone map is the shoulder of Khronos' neutral one without
 // its toe: everything under 0.8 stays exactly as drawn (the faint Milky Way,
@@ -110,6 +112,7 @@ import { guardOf } from '../../lib/three/frameGuard';
 import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
 import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
+import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 
 export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the key light, upper left
 export const FILL = new THREE.Vector3(0.7, -0.4, -0.3).normalize();
@@ -146,12 +149,17 @@ const smooth = (a, b, x) => {
 // The universe map's lens (scene.js sets it). The toe is on linear light
 // after exposure, where 0.08 is already 30 % grey on screen: wide, it took
 // rocks and ships in shadow and planets' night sides down to black with the
-// sky. So it takes only what's under about 3 % grey on screen (the black
-// between the stars) and leaves anything lit, however dimly; the contrast
-// stays gentle, since it darkens what's under mid-grey too.
-export const MAP_LENS = { toe: [0.002, 0.012], contrast: 0.1 };
+// sky. It takes only what's darker than the dark between the stars, the sky
+// shader's blue-black (sky/shaders.js's, galaxy/sky.js's: a luminance of
+// about 0.005), so that dark and the faint stars scattered over it come
+// through as the Star Wars galaxy draws them (its lens has no toe), and the
+// bloom's veil over a black that is darker still goes to black; anything lit
+// is left as it is. The contrast stays gentle, since it darkens what's under
+// mid-grey too.
+export const MAP_LENS = { toe: [0.0005, 0.004], contrast: 0.1 };
 
-// The toe, as the last pass works it out on a luminance (`hi` 0: off)
+// The toe, as the last pass works it out on a luminance (`hi` 0: off; proved in
+// proofs/Proofs/Sky.lean: `toe_keeps`, `toe_black`, `toe_bounds`, `dark_kept`)
 export const toe = (l, lo, hi) => (hi > 0 ? l * smooth(lo, hi, l) : l);
 
 // How much of the soft edge a pixel at uv (0…1) gets on a frame `aspect`
@@ -351,6 +359,7 @@ const FINAL = {
     uAspect: { value: 16 / 9 },
     uRush: { value: 0 },
     uCenter: { value: new THREE.Vector2(0.5, 0.5) },
+    ...rushUniforms(),
     uHit: { value: 0 },
     // the finish (all of it as it was, by default: the galaxy's picture)
     tNoise: { value: null },
@@ -398,6 +407,10 @@ const FINAL = {
       return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
     vec3 scene(vec2 uv) { return finite(texture2D(tDiffuse, uv).rgb); }
+    #ifndef RUSH_TAPS
+    #define RUSH_TAPS ${RUSH.taps.high}
+    #endif
+    ${RUSH_GLSL}
     #ifdef UNIVERSE_FOLD
     // A fractional supersample can cover three texels per axis. Combine the
     // first two with hardware filtering, then blend in the third texel
@@ -421,6 +434,7 @@ const FINAL = {
     #endif
     void main() {
       vec2 uv = vUv;
+      if (uHazeK > 0.001) uv = hazed(uv);
       #ifdef UNIVERSE_FOLD
       vec3 lin = uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv);
       #else
@@ -444,19 +458,8 @@ const FINAL = {
           lin = mix(lin, soft / 5.0, w);
         }
       }
-      if (uRush > 0.001) {
-        // a few taps back toward the ship, more smeared the further out; each
-        // pixel's set off along the way by the blue noise, moved each frame,
-        // so at speed they smear into one streak and not five copies of the
-        // picture stepped apart (the stars' beads, a planet's ripples)
-        vec2 d = uv - uCenter;
-        // (none of it near the ship: it and its exhaust stay sharp, the smear is out at the edges)
-        float k = uRush * smoothstep(0.24, 0.9, length(d * vec2(uAspect, 1.0)));
-        float j = noise(uFrame + vec2(41.0, 7.0));
-        vec3 acc = lin;
-        for (int i = 1; i <= 6; i++) acc += scene(uv - d * (k * 0.0094 * (float(i) - j)));
-        lin = acc / 7.0;
-      }
+      // the Edge rush (./rush.js): the edges poured back toward where the ship is going
+      if (uRush > 0.001) lin = rushed(uv, lin);
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
@@ -473,7 +476,7 @@ const FINAL = {
       }
       vec2 q = vUv - 0.5;
       q.x *= uAspect;
-      c *= 1.0 - (uVignette + uRush * 0.22) * smoothstep(0.35 - uRush * 0.1, 1.1, length(q) * 1.25);
+      c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * ${(RUSH.close / RUSH.full).toFixed(3)}, 1.1, length(q) * 1.25);
       // a hit: the edges flash red
       c = mix(c, vec3(1.0, 0.12, 0.08), uHit * 0.4 * smoothstep(0.45, 1.15, length(q) * 1.3));
       // the dither: under a step of the 8 bits it's written at, so a dark
@@ -494,7 +497,7 @@ const FINAL = {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain) } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -506,8 +509,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const composer = new EffectComposer(renderer, target);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
-  // the black hole traced round, the universe map's (holeLens.js): over the scene, under the cockpit and the bloom
-  const holePass = chain ? new HoleTracePass() : null;
+  // the black hole traced round (holeLens.js): over the scene, under the cockpit and the bloom. The universe
+  // map's, with its chain; and a scene with black holes of its own and the house's bloom asks for it (`hole`:
+  // the galaxy's, galaxy/holeDraw.js)
+  const holePass = hole ? new HoleTracePass() : null;
   if (holePass) composer.addPass(holePass);
   let viewing = false; // (another scene drawn in the first's place: no hole in it)
   // whatever's drawn over the scene (the cockpit), with a fresh depth
@@ -529,6 +534,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const grade = upscale ? new FinishPass(FINAL) : new ShaderPass(FINAL);
   const coverageResolve = upscale && CH;
   if (coverageResolve) grade.material.defines.UNIVERSE_FOLD = 1;
+  grade.material.defines.RUSH_TAPS = small ? RUSH.taps.small : RUSH.taps.high;
   composer.addPass(grade);
   // (a smaller tile on a small screen: made once, in a few ms rather than tens)
   const noiseSize = small ? 32 : 64;
@@ -719,10 +725,23 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       glowAmount = Number.isFinite(amount) ? Math.max(0, amount) : 1;
       if (glow) syncBloom();
     },
-    // the boost's rush, 0…1, out from (x, y) on the canvas (0…1, y up)
-    rush(k, x = 0.5, y = 0.5) {
+    // the boost's rush, 0…1 (./rush.js): still round (x, y) on the canvas
+    // (0…1, y up), poured back toward (vx, vy), where the flight heads
+    rush(k, x = 0.5, y = 0.5, vx = x, vy = y) {
       grade.uniforms.uRush.value = k;
       grade.uniforms.uCenter.value.set(x, y);
+      grade.uniforms.uVanish.value.set(vx, vy);
+    },
+    // the heat haze behind boosting engines (./rush.js), 0…1: a band on the
+    // canvas from [ax, ay] (the stern) to [bx, by] (the flame's end), `width`
+    // its half-width at the stern as a share of the canvas's height; `t` the
+    // scene's clock, in seconds
+    haze(k, [ax, ay] = [0.5, 0.5], [bx, by] = [0.5, 0.5], width = 0.01, t = 0) {
+      const u = grade.uniforms;
+      u.uHazeK.value = k;
+      u.uHaze.value.set(ax, ay, bx, by);
+      u.uHazeW.value = Math.max(1e-4, width);
+      u.uTime.value = t % 1000;
     },
     // a laser hit's red flash, 0…1
     hit(k) {
@@ -789,7 +808,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // a black hole traced round (holeLens.js's aimHole: { camera, at, n, u,
     // r, inner, outer, bound, mix, steps, time, disk, glint }), or null for
     // none. Its steps come down with the pace (TRACE_PACE). True if it's
-    // drawn: the post's on, the map's own scene in view, and the universe's chain
+    // drawn: the post's on, the map's own scene in view, and a trace asked for (`hole`)
     hole(o) {
       if (!holePass) return false;
       if (!o || !on || viewing) return aimHole(holePass, null);

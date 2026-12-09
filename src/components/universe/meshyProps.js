@@ -3,9 +3,10 @@
 // in code that stood for them: the loose cargo, a crash's torn hull, the
 // meteors and asteroid fields, the mines, and lane 4a's things in space.
 //
-// The shape built in code is drawn first and stays on the low tier (no
-// download there); from mid up the model is fetched once (lib/three/
-// gltfCache) and, when it comes, takes the mesh's place: its geometry fitted
+// The shape built in code is all the low tier draws (no download there);
+// from mid up the model is fetched once (lib/three/gltfCache), warmed ahead
+// (warmProps) so it's usually in before it's wanted, and takes the mesh's
+// place as soon as it is (at once, when it's in already): its geometry fitted
 // to the shape it stands in for (centred, its longest side the built one's,
 // turned as PROPS says), and its textured material in place of the built
 // one, or (`adopt`) its maps laid on the built one, so a material the code
@@ -25,20 +26,35 @@
 //   transforms baked in, centred, a unit across its longest side (made once a name)
 // fitted(geometry, to, { turn, size }) → a copy of the prop's geometry, as big as `to` along its
 //   longest side, centred where `to` is
-// upgrade(mesh, name, { tier, adopt, free, loader }) → Promise<boolean>: the mesh given the model
+// upgrade(mesh, name, { tier, adopt, free, swim, loader }) → Promise<boolean>: the mesh given the model
 //   (false on the low tier, for a mesh marked userData.propGone since, or a file that failed: it
 //   keeps its built shape). The old geometry and material are left to their owner, which disposes
 //   them as it always has (or freed here, `free`, where they were the mesh's alone); the new ones
-//   are the mesh's own, for its owner to dispose as mesh.geometry and mesh.material
+//   are the mesh's own, for its owner to dispose as mesh.geometry and mesh.material. `swim`: a
+//   creature's swim on its geometry (creatureLook.js), its two weights the mesh's to set each
+//   frame (morphTargetInfluences; an instanced mesh's by setMorphAt, its morph texture made here:
+//   morphReady(mesh), for a mesh given a swimming geometry anywhere else)
 // upgradePart(part, { tier, swapped, loader }) → Promise<boolean>: the same for one of lane 4a's
 //   parts (things/shapes.js: { geometry, material, prop, tint }), whose meshes are made from it
 //   as they're needed: its geometry and material replaced, swapped(part) called to hand them to
 //   the meshes it has, then the old ones freed. A tinted part's tint goes pale, so the
 //   instances' colours vary the model's own a little and don't darken it
+// propReady(name) → whether its model is in (or failed: then the built shape is its for good);
+//   propNow(name) → what came (loadProp's), once it has
+// warmProps({ tier, loader, names, now }) → Promise: from mid up, once the map has drawn its first
+//   frame (lib/afterFirstFrame; `now` at once, a test's), the models that come with an event
+//   (WARM: the creatures, the rocks, the cargo, the debris, a fight's wreck) fetched one after
+//   another, so what spawns is whole when it's first seen. The first ask for any prop starts it.
+//
+// A model already in is put in place in the same call that asks for it (upgrade's promise
+// settles after, as before), so a mesh made once its model is in is never drawn as the built
+// shape first: no stand-in that turns into the model as you look at it. A painted creature is
+// given its skin as it's painted (creatureLook.js), and asked for with `swim`, its swim.
 
 import * as THREE from 'three';
+import { afterFirstFrame } from '../../lib/afterFirstFrame';
 import { loadGLTF } from '../../lib/three/gltfCache';
-import { creatureMaterial, paint } from './creatureLook';
+import { creatureMaterial, paint, skin, skinMaps, swim } from './creatureLook';
 
 export const PROPS = {
   ore: {},
@@ -70,7 +86,21 @@ export const PROPS = {
   // (a bell up and its tentacles down: drawn by the bloom in its own added light, its bell as
   // wide as the dome it stands in for, so its tentacles hang below)
   jelly: { paint: 'jelly', size: 2.1 },
+  // the Infinity Stones' cut stone (infinityStones.js; scripts/meshy-creatures.mjs): made with its
+  // table facing +z, stood table up as the built one is; the shape alone, lit by the map's glow
+  gem: { turn: [-Math.PI / 2, 0, 0] },
+  // what a broken world throws (cataclysm/glow.js's rocks, its own shader on their maps; fetched
+  // as the attack sight opens, so not warmed here)
+  chunk: {},
+  shard: {},
+  slab: {},
 };
+// (each creature's swim, creatureLook.js's SWIM: the drift whale's is the whale's)
+const SWIMS = { purrgil: 'purrgil', creature: 'whale', grazer: 'grazer', ray: 'ray', skitter: 'skitter', jelly: 'jelly' };
+// what's warmed after the first frame, in this order: what an event brings, smallest and most
+// often met first (the lane's beacons, relays, outposts, rigs and haulers stand where they are,
+// fade in as they come near, and are fetched then)
+export const WARM = ['purrgil', 'ray', 'skitter', 'jelly', 'grazer', 'creature', 'asteroid', 'asteroidlo', 'ice', 'icelo', 'ore', 'canister', 'crystal', 'plate', 'mine', 'comet', 'derelict'];
 
 export const propUrl = (name) => `/models/universe/props/${name}.glb`;
 
@@ -111,16 +141,49 @@ export function fromScene(scene) {
 }
 
 const made = new Map(); // name → Promise<{ geometry, material } | null>
+const settled = new Map(); // name → { geometry, material } | null, once its promise has settled
 export function loadProp(name, { loader } = {}) {
   if (!made.has(name))
     made.set(
       name,
-      loadGLTF(propUrl(name), { loader }).then((gltf) => (gltf?.scene ? fromScene(gltf.scene) : null)),
+      loadGLTF(propUrl(name), { loader })
+        .then((gltf) => (gltf?.scene ? fromScene(gltf.scene) : null))
+        .catch(() => null)
+        .then((p) => {
+          settled.set(name, p);
+          // (a painted creature's skin made with it, not on the frame it's first drawn)
+          if (p && PROPS[name]?.paint) skinMaps(PROPS[name].paint);
+          return p;
+        }),
     );
   return made.get(name);
 }
+export const propReady = (name) => settled.has(name);
+// (what came, once it has: the model, or null for a file that failed; undefined while it's coming)
+export const propNow = (name) => settled.get(name);
+let warming = null;
+export function warmProps({ tier = 'mid', loader, names = WARM, now = false } = {}) {
+  if (tier === 'low') return Promise.resolve();
+  if (warming) return warming;
+  warming = new Promise((done) => {
+    const go = async () => {
+      for (const name of names) if (PROPS[name]) await loadProp(name, { loader });
+      done();
+    };
+    // (no page, or a test's stand-in for one that can't be watched: nothing to warm for)
+    const page = typeof document !== 'undefined' && typeof document.querySelector === 'function' && typeof MutationObserver === 'function';
+    if (now) go();
+    else if (page) afterFirstFrame(go);
+    else done();
+  });
+  return warming;
+}
 // (for tests: forget what was made)
-export const clearProps = () => made.clear();
+export const clearProps = () => {
+  made.clear();
+  settled.clear();
+  warming = null;
+};
 
 const turned = new THREE.Euler();
 export function fitted(geometry, to, { turn, size: share = 1 } = {}) {
@@ -171,19 +234,47 @@ function looked(from, look = {}) {
   return m;
 }
 
-export async function upgrade(mesh, name, { tier = 'mid', adopt = false, free = false, loader } = {}) {
-  if (tier === 'low' || !PROPS[name]) return false;
-  const p = await loadProp(name, { loader });
+// (a painted creature's geometry: its colours, its skin's UVs and, asked for, its swim)
+function creature(geometry, spec, name, swims) {
+  paint(geometry, spec.paint);
+  skin(geometry, spec.paint);
+  if (swims && SWIMS[name]) swim(geometry, SWIMS[name]);
+  return geometry;
+}
+
+// (a swimming mesh's weights, a pair: a plain mesh's its morphTargetInfluences; an instanced
+// one's a row each in its morph texture, made now for every instance it holds, since three's
+// InstancedMesh makes neither and a renderer reads them as soon as the mesh is drawn)
+const still = { morphTargetInfluences: [0, 0] };
+export function morphReady(mesh) {
+  if (!mesh.isInstancedMesh) {
+    mesh.updateMorphTargets();
+    return mesh;
+  }
+  mesh.morphTargetInfluences = [0, 0];
+  if (!mesh.morphTexture) {
+    const n = mesh.count;
+    mesh.count = mesh.instanceMatrix.count;
+    for (let i = 0; i < mesh.count; i++) mesh.setMorphAt(i, still);
+    mesh.count = n;
+  }
+  return mesh;
+}
+
+function swapMesh(mesh, name, p, { adopt, free, swim: swims }) {
   if (!p || mesh.userData.propGone) return false;
   const spec = PROPS[name];
   const old = mesh.geometry;
   mesh.geometry = fitted(p.geometry, old, spec);
   const was = [mesh.material].flat();
   if (spec.paint) {
-    paint(mesh.geometry, spec.paint);
+    creature(mesh.geometry, spec, name, swims);
     mesh.material = creatureMaterial(spec.paint);
-  } else if (adopt) mesh.material = adopted(was[0], p.material);
-  else mesh.material = looked(p.material, spec.look);
+  } else {
+    if (swims && SWIMS[name]) swim(mesh.geometry, SWIMS[name]);
+    mesh.material = adopt ? adopted(was[0], p.material) : looked(p.material, spec.look);
+  }
+  if (mesh.geometry.morphAttributes.position) morphReady(mesh);
   // (`free`: the built shape was the mesh's alone, so it goes now)
   if (free) {
     old.dispose();
@@ -193,17 +284,32 @@ export async function upgrade(mesh, name, { tier = 'mid', adopt = false, free = 
   return true;
 }
 
-export async function upgradePart(part, { tier = 'mid', swapped, loader } = {}) {
-  const spec = PROPS[part.prop];
-  if (tier === 'low' || !spec) return false;
-  const p = await loadProp(part.prop, { loader });
+export async function upgrade(mesh, name, { tier = 'mid', adopt = false, free = false, swim: swims = false, loader } = {}) {
+  if (tier === 'low' || !PROPS[name]) return false;
+  warmProps({ tier, loader });
+  // (in already: in place now, before the mesh is next drawn)
+  if (settled.has(name)) return swapMesh(mesh, name, settled.get(name), { adopt, free, swim: swims });
+  const p = await loadProp(name, { loader });
+  return swapMesh(mesh, name, p, { adopt, free, swim: swims });
+}
+
+function swapPart(part, p, swapped) {
   if (!p || part.gone) return false;
+  const spec = PROPS[part.prop];
   const old = [part.geometry, part.material];
   part.geometry = fitted(p.geometry, old[0], spec);
-  if (spec.paint) paint(part.geometry, spec.paint);
+  if (spec.paint) creature(part.geometry, spec, part.prop, false);
   part.material = spec.paint ? creatureMaterial(spec.paint) : looked(p.material, spec.look);
   if (part.tint) part.tint = '#f2f2f2';
   swapped?.(part);
   for (const o of old) o.dispose();
   return true;
+}
+
+export async function upgradePart(part, { tier = 'mid', swapped, loader } = {}) {
+  const spec = PROPS[part.prop];
+  if (tier === 'low' || !spec) return false;
+  warmProps({ tier, loader });
+  if (settled.has(part.prop)) return swapPart(part, settled.get(part.prop), swapped);
+  return swapPart(part, await loadProp(part.prop, { loader }), swapped);
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HOUSE_INK } from './ink';
 import { HAND_MARKS } from './marks';
-import { bodyReach, closeness, paintStage } from './paint';
+import { INK_DEFAULT, bodyReach, closeness, inkOf, paintStage, tripletOf } from './paint';
 import { placeMarks } from './place';
 import { horizonAt, lightAt, northOf, shipRings, stageDust, stageFrame, stageGrid, stageView } from './stage';
 
@@ -81,7 +80,7 @@ describe('the nav map’s painter', () => {
     expect(skies()).toBe(1); // (a pick, a hover, a name: the same sky)
     paint(stageView({ range: 120000, yaw: 0.4 }));
     expect(skies()).toBe(2); // (turned)
-    paint(stageView({ range: 120000, yaw: 0.4 }), { ...HOUSE_INK, top: '20, 12, 4' });
+    paint(stageView({ range: 120000, yaw: 0.4 }), { ...INK_DEFAULT, top: '20, 12, 4' });
     expect(skies()).toBe(3); // (another dress's dark)
     expect(made[0].calls.drawImage).toBeGreaterThanOrEqual(5); // (copied in, every painting)
   });
@@ -181,5 +180,54 @@ describe('the nav map’s painter', () => {
     expect(ringed.stroke).toBe(plain.stroke + 1);
     expect(ringed.fill).toBe(plain.fill + 1);
     expect(painted({ captions: new Set(['chart:somewhere']) }).stroke).toBeLessThan(plain.stroke);
+  });
+});
+
+describe('the chart’s ink', () => {
+  it('reads a CSS colour as the canvas’s r, g, b, and nothing it can’t take', () => {
+    expect(tripletOf('#ffb347')).toBe('255, 179, 71');
+    expect(tripletOf(' #7FB2FF ')).toBe('127, 178, 255');
+    expect(tripletOf('#abc')).toBe('170, 187, 204');
+    expect(tripletOf('rgb(33 36 40 / 0.86)')).toBe('33, 36, 40');
+    expect(tripletOf('rgba(3, 13, 28, 0.84)')).toBe('3, 13, 28');
+    for (const bad of ['', '  ', 'var(--skin-accent)', 'red', '#12345', 'rgb(300 0 0)', null, undefined]) expect(tripletOf(bad), String(bad)).toBeNull();
+  });
+  it('is navigation’s blue with no skin, and the skin’s colours where the stylesheet sets them', () => {
+    expect(inkOf(() => '')).toEqual(INK_DEFAULT);
+    expect(inkOf(null)).toEqual(INK_DEFAULT);
+    const falcon = { '--nm-chart-top': '#16181b', '--nm-chart-foot': '#060708', '--nm-chart-line': '#ffb347', '--nm-chart-major': '#ffb347', '--nm-chart-text': '#efe6d4', '--nm-chart-glow': '#ffb347', '--nm-chart-haze': ' 0.35 ' };
+    const ink = inkOf((name) => falcon[name] ?? '');
+    expect(ink).toEqual({ top: '22, 24, 27', foot: '6, 7, 8', line: '255, 179, 71', major: '255, 179, 71', text: '239, 230, 212', glow: '255, 179, 71', haze: 0.35 });
+    // (one token unreadable keeps the default's; a haze past its ends is held to them)
+    expect(inkOf((name) => (name === '--nm-chart-line' ? 'var(--nope)' : name === '--nm-chart-haze' ? '4' : '')).line).toBe(INK_DEFAULT.line);
+    expect(inkOf((name) => (name === '--nm-chart-haze' ? '4' : '')).haze).toBe(1);
+    expect(inkOf((name) => (name === '--nm-chart-haze' ? '-1' : '')).haze).toBe(0);
+  });
+  it('paints the stage in the ink it’s given, and in the default’s again after', () => {
+    const frame = stageFrame({ w: 600, h: 400 });
+    const view = stageView({ range: 120000 });
+    const colours = (ink) => {
+      const { doc } = fakeDocument();
+      const seen = new Set();
+      const canvas = doc.createElement('canvas');
+      const g = canvas.getContext('2d');
+      const real = canvas.getContext;
+      canvas.getContext = () =>
+        new Proxy(g, {
+          set(target, key, value) {
+            if (key === 'fillStyle' || key === 'strokeStyle') seen.add(String(value));
+            target[key] = value;
+            return true;
+          },
+        });
+      paintStage(canvas, { frame, view, grid: stageGrid(view, frame), dust: [], placed: [], horizon: horizonAt(view, frame), north: northOf(view), ink });
+      canvas.getContext = real;
+      return [...seen].join(' ');
+    };
+    const amber = inkOf((name) => ({ '--nm-chart-line': '#ffb347', '--nm-chart-major': '#ffb347', '--nm-chart-text': '#efe6d4', '--nm-chart-glow': '#ffb347' })[name] ?? '');
+    expect(colours(amber)).toContain('255, 179, 71');
+    expect(colours(amber)).not.toContain(INK_DEFAULT.major);
+    expect(colours(undefined)).toContain(INK_DEFAULT.major);
+    expect(colours(undefined)).not.toContain('255, 179, 71');
   });
 });

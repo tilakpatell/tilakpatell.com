@@ -227,7 +227,7 @@ describe('the sky’s poses', () => {
     const { SKY_POSE_NAMES } = await import('./poses');
     const { HEART } = await import('./sky/place');
     const { regionLook } = await import('../../lib/space/gas');
-    expect(SKY_POSE_NAMES).toEqual(['heartward', 'heart', 'region-edge', 'region-in', 'region-other']);
+    expect(SKY_POSE_NAMES).toEqual(['heartward', 'heart', 'region-edge', 'region-in', 'region-other', 'between', 'galaxy-near']);
     for (const n of SKY_POSE_NAMES) {
       const p = poseFor(n);
       expect(poseFor(n)).toEqual(p);
@@ -246,6 +246,17 @@ describe('the sky’s poses', () => {
     const [rx, rz] = poseFor('region-other').body.split(':')[1].split(',').map(Number);
     expect(regionLook(rx, rz).kind).toBe('reef');
     expect(poseFor('region-other').body).not.toBe(poseFor('region-edge').body);
+    // (out between the galaxies: in none, so there is no band, only the deep field and the near galaxies)
+    const { BAND_OUT, galaxyAt, discOver } = await import('./sky/place');
+    const out = poseFor('between').at;
+    expect(discOver(galaxyAt(out), out)).toBeGreaterThan(BAND_OUT[1]);
+    // (and four reaches off a spiral, level with it, nose on its heart)
+    const { galaxyById } = await import('../../lib/space/galaxies');
+    const near = poseFor('galaxy-near');
+    const g = galaxyById(near.galaxy);
+    expect(g.kind).toBe('spiral');
+    expect(Math.hypot(...g.at.map((v, i) => v - near.at[i])) / g.reach).toBeCloseTo(4, 6);
+    expect(near.look).toEqual(g.at);
   });
 });
 
@@ -272,5 +283,28 @@ describe('the light’s poses', () => {
     // a star's nearest world and its farthest, as any planet's pose
     expect(poseFor('marvel').planet).toBe('marvel');
     expect(poseFor('travel').planet).toBe('travel');
+  });
+});
+
+describe('the night side’s poses', () => {
+  it('put the ship behind a world, its own star past it, the camera looking at its dark side', async () => {
+    const { NIGHT_POSE_NAMES } = await import('./poses');
+    const { sunFor } = await import('./lighting');
+    expect(NIGHT_POSE_NAMES).toEqual(['middleearth-night', 'inner-night']);
+    const me = poseFor('middleearth-night');
+    const planet = POSITIONS.middleearth;
+    const star = sunFor('middleearth');
+    const level = norm([star[0], 0, star[2]]);
+    // (its own star, not the home sun's way: a fandom's world goes round a deep star)
+    expect(dot(norm(sub(me.at, planet)), level)).toBeLessThan(-0.85);
+    expect(dot(norm(sub(me.eye, planet)), level)).toBeLessThan(-0.85);
+    expect(len(sub(me.at, planet)) / REACH.middleearth).toBeCloseTo(2.4, 1);
+    expect(me.look).toEqual(planet);
+    const inner = poseFor('inner-night');
+    const s = fullSector(UNIVERSE, 1, 0, 0, { things: false }).systems[0];
+    expect(inner.world).toBe(s.planets[0].id);
+    expect(inner.world).toBe(poseFor('inner-world').world);
+    const toStar = norm(sub([s.at[0], 0, s.at[2]], [inner.look[0], 0, inner.look[2]]));
+    expect(dot(norm(sub([inner.at[0], 0, inner.at[2]], [inner.look[0], 0, inner.look[2]])), toStar)).toBeLessThan(-0.85);
   });
 });

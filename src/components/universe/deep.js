@@ -78,8 +78,9 @@ const spread = (w) => (memberAt(w.id) ? { ...w, at: memberAt(w.id) } : w.sector 
 export const WONDERS = [
   { id: 'aurelia', kind: 'gas-giant', name: 'Aurelia', at: [-2230, 135, -2835], r: 140, ring: true, colors: ['#e9c592', '#b9814d', '#f5e6c8', '#8f5a35'] },
   // (Glacia laid out past Aurelia, 2026-12-06, 26,500 from the home sun where it was 21,800: the two go round it, and
-  // their rings were 400 apart, closer than Aurelia's own rings and Glacia, so at 21,800 they would have passed through)
-  { id: 'glacia', kind: 'ice-giant', name: 'Glacia', at: [4265, -235, 1148], r: 80, colors: ['#8fd0ef', '#3f86c2', '#d8f2ff'] },
+  // their rings were 400 apart, closer than Aurelia's own rings and Glacia, so at 21,800 they would have passed through;
+  // 110 where it was 80, 2026-12-08: the worlds grew half again, scale.js's WORLD_SCALE, and a giant stays a fifth past the biggest)
+  { id: 'glacia', kind: 'ice-giant', name: 'Glacia', at: [4265, -235, 1148], r: 110, colors: ['#8fd0ef', '#3f86c2', '#d8f2ff'] },
   {
     id: 'ember',
     kind: 'star',
@@ -145,7 +146,9 @@ export const WONDERS = [
   // every world has a sun: it lights the gate as the glare did)
   { id: 'lodestar', kind: 'star', name: 'Lodestar', at: [0, 0, 0], r: 65, color: '#cfe0ff', planets: [], sun: true, light: { full: 7300 } },
   { id: 'lantern', kind: 'pulsar', name: 'The Lantern', at: [-6200, 300, 2600], r: 12, color: '#bfe0ff' },
-  { id: 'twins', kind: 'binary', name: 'The Twins', at: [6100, -220, -1500], r: 60, color: '#ffd27a', pair: { r: 42, color: '#f4f6ff', apart: 230, period: 300 } }, // (at: the point the two go round, once in period seconds)
+  // (both suns grown when the worlds grew half again, 2026-12-08, the smaller, a 42, to stay a fifth past the biggest world, and
+  // the first so the point they go round is still inside it, as it was: a ship flown at the middle meets a sun, not the gap)
+  { id: 'twins', kind: 'binary', name: 'The Twins', at: [6100, -220, -1500], r: 66, color: '#ffd27a', pair: { r: 56, color: '#f4f6ff', apart: 270, period: 300 } }, // (at: the point the two go round, once in period seconds)
   // (the Wanderer: a dark world come in from between the stars and caught by the home sun, its farthest, 40,000 out, a year of 49 days;
   // `star` names whose it is, 2026-12-06: it was a rogue of no star's. color: its auroras, for the chart and its name;
   // colors: its rock, its accent, its auroras)

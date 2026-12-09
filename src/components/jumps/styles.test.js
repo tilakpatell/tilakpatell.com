@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { T } from '../hyperspace3d/timeline';
-import { JUMP_STYLES, jumpEvent, jumpFrom, jumpStyle, warmCrewJump, warmJump } from './styles';
+import { JUMP_STYLES, RIDE_LOOKS, jumpEvent, jumpFrom, jumpStyle, rideOf, warmCrewJump, warmJump } from './styles';
 
-vi.mock('./PortalJump', () => ({ default: function PortalJump() {} }));
+const linked = vi.hoisted(() => []);
+vi.mock('./jumpGL', () => ({ keepShader: (frag) => linked.push(frag) }));
+vi.mock('./PortalJump', () => ({ default: Object.assign(function PortalJump() {}, { shader: 'portal goo' }) }));
 vi.mock('./BlueSkyJump', () => ({ default: function BlueSkyJump() {} }));
+vi.mock('../Hyperspace', () => ({ default: function Hyperspace() {} }));
 
 describe('the jump styles', () => {
   it('fall back to the site’s own jump', () => {
@@ -42,17 +45,60 @@ describe('the jump styles', () => {
     expect(jumpEvent('portal').detail).not.toHaveProperty('quiet');
   });
 
+  it('carry a page’s word for the overlay’s way out, and only a function', () => {
+    const out = () => {};
+    expect(jumpEvent('portal', { onExit: out }).detail.onExit).toBe(out);
+    expect(jumpEvent('portal', { onExit: 'soon' }).detail).not.toHaveProperty('onExit');
+    expect(jumpEvent('portal').detail).not.toHaveProperty('onExit');
+  });
+
+  it('carry a ride through a great portal, its look one of the two, and nothing else as one', () => {
+    expect(RIDE_LOOKS).toEqual(['hyper', 'rift']);
+    expect(jumpEvent('hyper', { ride: { look: 'hyper' } }).detail.ride).toEqual({ look: 'hyper' });
+    expect(jumpEvent('hyper', { from: 1030, ride: { look: 'rift' } }).detail).toMatchObject({ from: 1030, ride: { look: 'rift' } });
+    expect(jumpEvent('hyper').detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: true }).detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: 'rift' }).detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: { look: 'warp' } }).detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: null }).detail).not.toHaveProperty('ride');
+  });
+
+  it('read a ride as its look alone, a fresh one each time, or none', () => {
+    const asked = { look: 'rift', ship: 'cruiser' };
+    expect(rideOf(asked)).toEqual({ look: 'rift' });
+    expect(rideOf(asked)).not.toBe(asked);
+    expect(rideOf(undefined)).toBeNull();
+    expect(rideOf({})).toBeNull();
+    expect(rideOf({ look: 'portal' })).toBeNull();
+    expect(rideOf(['hyper'])).toBeNull();
+  });
+
+  it('carry no caption: where it goes and how long are the scene’s alone', () => {
+    const d = jumpEvent('hyper', { to: 'Marvel', seconds: 1.8 }).detail;
+    expect(d).not.toHaveProperty('to');
+    expect(d).not.toHaveProperty('seconds');
+  });
+
   it('keep a crew’s overlay once fetched, so App draws it without suspending', async () => {
     expect(warmJump('portal')).toBeUndefined();
     await warmCrewJump('portal');
     await warmCrewJump('bluesky');
     expect(warmJump('portal')?.name).toBe('PortalJump');
     expect(warmJump('bluesky')?.name).toBe('BlueSkyJump');
-    expect(warmJump('hyper')).toBeUndefined();
   });
 
-  it('fetch nothing for a ship whose jump is the site’s own (a page warms its crew’s as it opens)', () => {
-    expect(warmCrewJump('hyper')).toBeNull();
-    expect(warmCrewJump(undefined)).toBeNull();
+  it('link a crew’s shader as its overlay is fetched, so the first frame of its crossing is the shader', async () => {
+    linked.length = 0;
+    await warmCrewJump('portal');
+    expect(linked).toEqual(['portal goo']);
+    await warmCrewJump('bluesky'); // (one with none to link is fine)
+  });
+
+  it('fetch the site’s own for a ship whose jump it is: its launch is the scene’s, and the overlay joins at the flash', async () => {
+    expect(warmJump('hyper')).toBeUndefined();
+    await warmCrewJump(undefined);
+    expect(warmJump('hyper')?.name).toBe('Hyperspace');
+    await warmCrewJump('warp');
+    expect(warmJump('warp')).toBeUndefined();
   });
 });

@@ -122,8 +122,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const lookRef = useRef(lookup);
   lookRef.current = lookup;
   const [now, setNow] = useState(() => where?.() ?? null);
-  // (a where() the same as the last, by what the map shows (chart/whereKey.js), is no new render: held in the
-  // flight menu, the scene says the same thing four times a second, and each was the chart laid out again)
+  // (where() read four times a second, and taken only when it says something the map shows: the same ship in the
+  // same place gave a new object every time, and the whole map was laid out and painted again for it)
   const nowKey = useRef(null);
   nowKey.current ??= whereKey(now);
   const readWhere = useCallback(() => {
@@ -353,6 +353,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const course = picked && !at(picked.id) ? picked : goingTo;
   // (drawn to the place, or to the portal or gate on the way to it)
   const courseTo = course && now?.ship ? (dest(legOf(now.ship, course.id))?.at ?? course.at) : null;
+  // (the trip, written on the course: the time by the drive in use and how far, for the place picked; how far is
+  // left, for the one being gone to)
+  const useDrive = fallsBack ? 'super' : drive;
+  const courseTag = !courseTo ? null : course === picked ? `${formatTime(times[useDrive])} · ${formatDistance(distanceTo(now.ship, course.id, found))}` : formatDistance(distanceTo(now.ship, course.id, found));
   // the marks: the hand-made, the live (the way back before a place in view that's it too; then the
   // planets round the ship, theirs before the chart's own of the same planet), the
   // generated, and a generated pick that's none of them, kept on the chart
@@ -487,7 +491,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             shipLook={shipLook}
             driving={helm.driving}
             helmNote={flying ? (helm.why ? CHART_WORDS.helm[helm.why] : CHART_WORDS.helm.keys) : null}
-            course={courseTo ? { to: courseTo, drive: goingTo && course === goingTo ? now.going.drive : 'plot' } : null}
+            helmHeld={Boolean(flying && helm.why)}
+            course={courseTo ? { to: courseTo, drive: goingTo && course === goingTo ? now.going.drive : 'plot', tag: courseTag } : null}
             pick={pick}
             here={atId}
             hover={hover}
@@ -522,16 +527,13 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                       {line}
                     </p>
                   ))}
-                  <p className="navmap-meta">
+                  <p className="navmap-meta navmap-state" data-moving={(!now.foot && Math.abs(now.ship.speed ?? 0) >= 0.3) || undefined}>
                     {now.foot ? 'You’re out on foot' : speedWord(now.ship.speed)}
                     {goingTo && !now.foot ? `, ${now.going.drive === 'hyper' ? 'jumping' : 'on the way'} to ${goingTo.name}` : ''}
                   </p>
-                  {/* (the jump only when it can't be made: ready, the drives' row says it's instant) */}
-                  {!hyper.ready && (
-                    <p className="navmap-meta" data-warn>
-                      {hyper.why === 'charging' ? jumpState(hyper.ready, hyper.wait) : WHY[hyper.why]}
-                    </p>
-                  )}
+                  <p className="navmap-meta navmap-state navmap-jump" data-warn={!hyper.ready || undefined}>
+                    {hyper.ready || hyper.why === 'charging' ? jumpState(hyper.ready, hyper.wait) : WHY[hyper.why]}
+                  </p>
                 </>
               ) : (
                 <>
@@ -561,7 +563,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             {fallsBack && flying && <p className="navmap-note">{hyper.why === 'charging' ? `The jump is charging (${Math.ceil(hyper.wait)} s)` : JAMMED.long.replace(/\.[^.]*\.$/, '')}: till it’s ready, you’ll go at super speed.</p>}
 
             {picked ? (
-              <div className="navmap-pick">
+              <div className="navmap-pick" style={{ '--c': picked.color }}>
                 <button type="button" className="navmap-back" onClick={() => setPick(null)}>
                   <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> All places
                 </button>
@@ -630,6 +632,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                               onPointerEnter={() => setHover(d.id)}
                               onPointerLeave={() => setHover(null)}
                               style={{ '--c': d.color }}
+                              data-kind={d.kind}
                               aria-current={at(d.id) ? 'location' : undefined}
                             >
                               <span className="navmap-dot" aria-hidden="true" />

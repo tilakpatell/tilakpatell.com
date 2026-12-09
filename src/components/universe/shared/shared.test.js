@@ -20,12 +20,13 @@ import * as cast from './cast';
 import * as ship from './ship';
 import * as paints from './paints';
 import * as market from './market';
+import * as holes from './holes';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
   [online, ['EXPANSIONS', 'STALE_MS', 'cleanName', 'createLimiter', 'isMate', 'useOnline']],
-  [jump, ['CREW_JUMP', 'createJumpDoor']],
-  [flying, ['BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createUniqueArms', 'fan', 'gainPower', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'steer', 'stepPowers', 'turnToward']],
+  [jump, ['CREW_JUMP', 'createJumpDoor', 'createJumpRun']],
+  [flying, ['BOLT_COLOURS', 'BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createShots', 'createUniqueArms', 'fan', 'gainPower', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'shotLook', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
   [hangar, ['GoodIcon', 'LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'partsSheet', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
   [powers, ['POWERS', 'POWER_ICONS', 'POWER_KEYS', 'picksFor', 'powersOf']],
@@ -37,6 +38,7 @@ const FACE = [
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'galaxyPort']],
+  [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 
 describe('universe/shared', () => {

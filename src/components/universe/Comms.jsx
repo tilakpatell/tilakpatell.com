@@ -8,7 +8,9 @@ import { afterFirstFrame } from '../../lib/afterFirstFrame';
 import { soundOn, voicesOn } from '../../lib/audio';
 import { retold } from './callers';
 import { shipSound } from './uniqueSounds';
-import { abilitySound, alarmSound, arrivalSound, boomSound, boostSound, bumpSound, crashSound, drySound, enemyFireSound, fallSound, fireSound, flareSound, flybySound, gadgetSound, gunSound, hitSound, impactSound, interdictSound, jumpSound, launchSound, popSound, portalSound, powerSound, respawnSound, riftSound, shieldSound, speak, switchSound } from './sounds';
+import { planetLinesFor } from './cataclysm/lines';
+import { abilitySound, alarmSound, arrivalSound, boomSound, boostSound, bumpSound, crashSound, drySound, fallSound, fireSound, flareSound, flybySound, gadgetSound, gunSound, hitSound, impactSound, interdictSound, jumpSound, launchSound, popSound, portalSound, powerSound, respawnSound, riftSound, shieldSound, speak, switchSound } from './sounds';
+import { destroyedSound, hunterShotSound, shieldHitSound, shipDownSound, warmFight } from './fightSounds';
 import { RiBroadcastLine } from 'react-icons/ri';
 import Face from './Faces';
 import { WEAPONS } from './weaponTable';
@@ -206,7 +208,7 @@ export default function Comms({ crew, reduced, control }) {
             say(linesFor(crew, 'traffic', e.kind));
           }
         } else if (e.type === 'kill') {
-          popSound();
+          shipDownSound(e.kind); // (a film explosion: fightSounds.js)
           // (rammed down: the crew's ram line, not a gun's)
           if (often('kill', now)) say((e.ram && linesFor(crew, 'ram', 'kill')) || linesFor(crew, 'kill', e.kind), { urgent: true });
         } else if (e.type === 'edge') {
@@ -259,19 +261,20 @@ export default function Comms({ crew, reduced, control }) {
         } else if (e.type === 'hunted') {
           // a pack after you: an ace (Vader, Hank, Gus, Evil Morty) gets its own line, the first time
           if (e.faction === 'council') portalSound();
+          warmFight(crew?.id, e.faction);
           const ace = e.ace && !said.current.has(`ace:${e.ace}`);
           if (ace) said.current.add(`ace:${e.ace}`);
           if (ace || often('hunted', now)) say((ace && (linesFor(crew, 'hunted', e.ace) ?? linesFor(crew, 'hunted', 'ace'))) || linesFor(crew, 'hunted', e.faction), { urgent: true });
         } else if (e.type === 'shot') {
-          if (soundOnce('shot', 90, now)) enemyFireSound();
+          if (soundOnce('shot', 90, now)) hunterShotSound(e.faction); // (a TIE's cannon, an X-wing's, or the zap)
         } else if (e.type === 'laser') {
-          if (soundOnce('hit', 120, now)) hitSound();
+          if (soundOnce('hit', 120, now)) shieldHitSound();
           if (often('hit', now)) say(linesFor(crew, 'hit'));
         } else if (e.type === 'shields') {
           alarmSound();
           say(linesFor(crew, 'shields'), { urgent: true });
         } else if (e.type === 'destroyed') {
-          crashSound();
+          destroyedSound();
           say(linesFor(crew, 'destroyed'), { urgent: true });
         } else if (e.type === 'escaped' || e.type === 'cleared') {
           say((e.ram && linesFor(crew, 'ram', 'cleared')) || linesFor(crew, e.type), { urgent: true });
@@ -329,6 +332,10 @@ export default function Comms({ crew, reduced, control }) {
           } else if (e.what === 'ready' && e.slot === 'ultimate') say(linesFor(crew, 'power', e.id, 'ready'));
           else if (e.what === 'big') say(linesFor(crew, 'power', e.id, 'big'), { urgent: true });
           else if (e.what === 'denied' && e.why && often('refuse', now)) say(linesFor(crew, 'power', e.id, 'refuse', e.why), { urgent: true });
+        } else if (e.type === 'cataclysm') {
+          // the planet power's word (cataclysm/play.js plays its own sounds): on it, back, refused, or on what it set off
+          const lines = planetLinesFor(e.crew ?? crew?.id, e.what, e.why);
+          if (lines && (e.what !== 'refuse' || often('refuse', now))) say(lines, { urgent: e.what !== 'ready' });
         } else if (e.type === 'wonder') {
           const key = `wonder:${e.id}`;
           if (said.current.has(key)) return;

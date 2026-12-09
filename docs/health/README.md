@@ -33,4 +33,4 @@ The steward’s skill (a `health` skill under `.claude/skills/`, to come: the pl
 | `scripts/health/doc-map.mjs`, `doc-paths.mjs`, `doc-size.mjs` | the docs’ three numbers: folders of `src/` with no entry in the map, files the living docs name that are gone, and living pages over one read (`docs/DOCUMENTING.md`) |
 | `scripts/docs-check.mjs`, `scripts/docs-tree.mjs` | not numbers but the docs gate, before a push, on each pull request and before each deploy: code changed, so a page changed or a line says why; and every page in its shape and its order (`docs/DOCUMENTING.md`) |
 | `src/data/health/latest.json`, `history.jsonl` | the latest numbers and every ratchet, for `/changes` |
-| `.github/workflows/ci.yml` | `health.mjs --check` after the build |
+| `.github/workflows/ci.yml` | `health.mjs --check` after the build; for a pull request of pages alone, with no build (`scripts/ci-scope.mjs`) |

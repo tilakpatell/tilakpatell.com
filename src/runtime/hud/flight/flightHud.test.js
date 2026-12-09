@@ -120,7 +120,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
   const fv = (frame, o = {}) => {
     const x = { on: true, shield: 82, low: false, speed: 6, top: 12, boosting: false, kills: 3, lock: null, arms: laser, ...o };
     frame.cluster = { on: x.on, vitals: { value: x.shield, max: 100, low: x.low }, arms: x.arms, abilities: null };
-    frame.speed = { v: x.speed, top: x.top, boosting: x.boosting };
+    frame.speed = { v: x.speed, top: x.top, boosting: x.boosting, set: x.set ?? null };
     frame.kills = x.kills;
     frame.target = x.lock;
     return frame;
@@ -159,6 +159,19 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     place();
     expect(root.querySelector('.hud-vitals').hasAttribute('data-low')).toBe(false);
     expect(root.querySelector('.fc-speed').hasAttribute('data-boost')).toBe(false);
+  });
+  it('marks the throttle set, only while there is one', () => {
+    const { root, place } = setUpCluster();
+    const bar = () => root.querySelector('.fc-speed');
+    place();
+    expect(bar().hasAttribute('data-set')).toBe(false);
+    place({ set: 6 });
+    expect(bar().hasAttribute('data-set')).toBe(true);
+    expect(bar().style.getPropertyValue('--set')).toBe('0.5');
+    place({ set: 99 });
+    expect(bar().style.getPropertyValue('--set')).toBe('1');
+    place({ set: Number.NaN });
+    expect(bar().hasAttribute('data-set')).toBe(false);
   });
   it('writes the target, and clears it', () => {
     const { root, place } = setUpCluster();

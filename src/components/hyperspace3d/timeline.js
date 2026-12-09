@@ -88,15 +88,58 @@ export const swirlOn = (swirl, t, dt) => (t >= T.flash && t < T.tunnel && holds 
 // goes; it lets go on its own after `most` ms if nothing does. handJump(most) holds it (a second takes the
 // place of the first); letHandedGo() lets it go, harmless with none held.
 let handed = null;
+let progress = null; // (how far the page it’s handed to has got: below)
 export function handJump(most = 8000) {
   handed?.();
   handed = holdJump(most);
+  progress = null; // (the page it’s handed to hasn’t said yet)
 }
 export function letHandedGo() {
   const go = handed;
   handed = null;
+  progress = null;
   go?.();
 }
+// handJumpTill(onReady, most) hands it on to a page that says it's ready
+// the way `onReady(fn) → off` does (curve/ready.js's onCurveReady, called
+// at once if it is already): held till then, `most` ms at most. It lets go
+// only its own hold, not one handed on since in its place, and stops
+// listening as it goes, so a page ready long after can't let go a later
+// jump's.
+export function handJumpTill(onReady, most = 8000) {
+  handJump(most);
+  const mine = handed;
+  let off = null;
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    off?.();
+    if (handed === mine) letHandedGo();
+  };
+  const timer = setTimeout(go, most);
+  off = onReady(go) ?? null;
+  if (done) off?.();
+}
+
+// How far the page holding the tunnel has got (0…1), null while nobody
+// says: the galaxy hands on its loading (galaxy/GalaxyView.jsx), and a
+// tunnel held past PROGRESS_AFTER ms shows it as a thin line (scene.js), so
+// a long wait reads as one that’s moving rather than a stuck screen. Any
+// shorter and a galaxy on time would flash a line it had no need of.
+export const PROGRESS_AFTER = 4000;
+export function setHeldProgress(p) {
+  progress = Number.isFinite(p) ? clamp(p) : null;
+}
+export const heldProgress = () => progress;
+export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
+
+// A ride (jumps/styles.js’s `ride`: the ship goes through the tunnel with
+// the jump) holds its tunnel RIDE seconds past its join, on a hold of its
+// own (holdFor), so a galaxy already loaded still gives the ship its time in
+// hyperspace; held by a page too, it lasts the longer of the two.
+export const RIDE = 2.2;
 
 // A jump's first frame, drawn: each version calls jumpStarted() as it
 // draws it, and onJumpStart(fn) → undo hears it. A page waiting on a
@@ -128,3 +171,25 @@ export const clampStart = (start, lastNow, now, most = 50) => (now - lastNow > S
 // whole frames up to a stall can't step over it. Not at the tunnel's end,
 // where the intro skips to.
 export const atPeak = (t) => t >= T.jump + 20 && t < T.tunnel;
+
+// A jump whose launch the scene has played already (the ship gone up the
+// line, lib/flight/jump.js): the overlay joins it at JOIN, a breath before
+// its flash, so the boom and the white land as the ship goes. Started part
+// way, its dark, its streaks and its glow come up over JOIN_FADE ms from
+// its first frame (joinFade), rather than the page going black in a frame
+// before the flash had risen over it.
+export const JOIN = T.jump - 120;
+export const JOIN_FADE = 110;
+export const joinFade = (t, from = 0) => (from > 0 ? clamp((t - from) / JOIN_FADE) : 1);
+
+// How long a page holds the tunnel, from the jump's start at `from` ms
+// along it, so the tunnel lasts `seconds` past its own (a far jump's
+// length, lib/flight/jump.js's lengthOf): to the hold point, then that.
+// 0 for none: holdJump's `most`, it lets itself go.
+export const holdFor = (seconds, from = 0) => (seconds > 0 ? Math.max(0, HOLD_AT - Math.max(0, from)) + seconds * 1000 : 0);
+
+// When its tunnel starts to clear, in seconds from the jump's start at
+// `from` ms along it, held `seconds` for its length: the scene's ship drops
+// out then, seen through the clearing (universe/jumpRun.js). A hold let go
+// late (the sky still being made) clears it from the hold point: clearAfter(0, HOLD_AT).
+export const clearAfter = (seconds, from = 0) => Math.max(0, T.tunnel - Math.max(0, from)) / 1000 + (seconds > 0 ? seconds : 0);

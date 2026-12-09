@@ -68,11 +68,14 @@ export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
 // label, and the prompt to get back in.
 export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
 
-// Landing: flying into a planet's air too fast, and the generated planets
+// Landing: E's run in at a planet (slowly down into its air, or in too fast
+// for one), flying into a planet's air too fast, and the generated planets
 // that won't take you (a giant has no ground; nothing in a pocket universe
 // lands), then on the planet flight's page, climbing out of the air and
 // finding somewhere flat to set down.
 export const LAND_WORDS = {
+  approach: (name) => `Taking the ship down into ${name}`,
+  plunge: (name) => `Too fast to land: going into ${name} hard`,
   hot: (name) => `Too fast to fly into ${name}: ease off the boost`,
   gas: (name) => `${name} is a gas giant: there’s no ground under its clouds to come down on.`,
   pocket: 'Nothing lands in a pocket universe. Its planets are there to look at.',
@@ -128,7 +131,9 @@ export const THINGS = {
   searched: (name, kind) => `${name}: ${{ cache: 'a cache, sealed and still full', wreck: 'a wreck under the dust, its logs intact', signal: 'the signal’s source, a beacon older than anyone’s maps', machine: 'a machine, still running, that stops when you land' }[kind]}.`,
   hazard: (name, h) => `Low over ${name}: ${PLACE.danger(h.id, h.level).toLowerCase()}. The shields are taking it.`,
   braved: (name) => `You rode out ${name}’s worst. The readings are worth something.`,
-  prompt: (verb, name, grade = null) => `E: ${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
+  // (cap: the key the player holds, the last used: E on the keys, a pad's X; null on a touch screen, where the
+  // line is said as a note no finger can press, and the prompt that follows is itself the button: no key named)
+  prompt: (verb, name, grade = null, cap = 'E') => `${cap ? `${cap}: ` : ''}${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
   // a field's ore grade (market/yields.js's gradeOf), after its name in the prompt and the scan's readout; nothing for common
   grade: { lean: 'lean', rich: 'rich' },
   graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
@@ -216,6 +221,7 @@ export const HOPS = {
 export const EXPLORE = {
   charted: (id, n) => `Sector charted · ${id} · +${n} data`,
   loading: 'Scanner waiting for local charts',
+  ore: (list) => `Ore: ${list}`, // (the fields in reach with ore left, explore/scan.js's ore)
   charging: (s) => `Scanner charging · ${Math.ceil(s)} s`,
   paid: (n) => `Exploration data sold · +${n.toLocaleString('en-GB')} ¢`,
 };
@@ -387,6 +393,31 @@ export const CARGO = {
   spent: 'That rock’s given all it will for now.',
 };
 
+// the attack sight (cataclysm/sight.js): B, or the planet power's tile, opens it; B again or Fire uses the power
+export const ATTACK = {
+  label: 'Attack',
+  fire: 'Fire',
+  cancel: 'Cancel',
+  target: 'Target',
+  kind: 'Kind',
+  range: 'Range',
+  none: 'No target',
+  on: 'On',
+  // what the power will do to what it's on
+  breaks: 'Breaks apart',
+  knocked: 'Cratered and knocked off its orbit',
+  boils: (s) => `Boils away in ${s} s`,
+  lifted: 'Held in the Force, then thrown',
+  towed: 'Towed behind the RV',
+  nova: (s, n) => `Goes nova in ${s} s: ${n === 1 ? 'its world' : `its ${n} worlds`} thrown`,
+  supernova: (s) => `Supernova in ${s} s: the whole system`,
+  aimWorld: 'Aim at a world in range',
+  aimAny: 'Aim at a world or a sun in range',
+  back: (clock) => `Next use in ${clock}`,
+  // B while a power is on, by power (a payload in flight goes on: it has none)
+  verbs: { lift: 'Throw', magnet: 'Let go', vaporiser: 'Stop' },
+};
+
 export const PLACE = {
   star: { O: 'Blue giant', B: 'Blue giant', A: 'White star', F: 'Yellow-white star', G: 'Yellow star', K: 'Orange star', M: 'Red dwarf', 'white dwarf': 'White dwarf', neutron: 'Neutron star' },
   system: (star) => `${star} system`,
@@ -480,6 +511,8 @@ export const CHART_WORDS = {
   scale: ({ lengths, sectors }) => (sectors ? (sectors === 1 ? '1 sector' : sectors > 1 ? `${sectors.toLocaleString('en-US')} sectors` : `1/${Math.round(1 / sectors)} sector`) : lengths === 1 ? '1 ship-length' : `${(lengths ?? 0).toLocaleString('en-US')} ship-lengths`),
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
+  between: (nearest) => `Between the galaxies · the nearest is ${nearest}`, // (out of a galaxy's band: regionOf.js's galaxyNote)
+  into: (galaxy) => `Into ${galaxy}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',

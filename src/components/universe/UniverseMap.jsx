@@ -12,13 +12,14 @@ import FlatMap from './FlatMap';
 import GuideCue from '../guide/GuideCue';
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
-import LoadingChart from './LoadingChart.jsx';
+import LoadingChart, { ChartedCount, ShipBrief } from './LoadingChart.jsx';
 import { crewById } from './crews';
 import { loadStages } from './loadSteps';
 import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
+import AttackSight from './AttackSight';
 import SurveyRadar from './explore/SurveyRadar';
 // (the kit's parts by their files, not its index: the index brings the
 // Battlefront screens and their records, 260 KB of JSON parsed before the
@@ -28,6 +29,7 @@ import '../../runtime/hud/hud.css';
 import '../../runtime/hud/cluster.css';
 import Abilities from '../../runtime/hud/Abilities.jsx';
 import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
+import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
@@ -81,9 +83,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     return () => economy.setCargo(null);
   }, [economy, market, ship, tiers]);
   const hud = useRef(null);
+  const gunner = useRef(null); // the gunner's HUD, on a crewmate's guns (ride/GunnerHud.jsx: the scene writes it)
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
   const cargoEl = useRef(null); // the hold's gauge, flying (cargo/gauge.js: the scene writes it)
+  const sightEl = useRef(null); // the planet power's attack sight, opened by B (cataclysm/sight.js: the scene writes it)
   const enterBtn = useRef(null); // into the world you're down on (landings/wayin.js): the scene shows it
   // out of the ship on a planet (the controls change), and where you could land
   const [onFoot, setOnFoot] = useState(false);
@@ -143,11 +147,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       market,
       record,
       hud,
+      gunner,
       siege: siegeEl,
       net,
       tags,
       prompt,
       cargo: cargoEl,
+      sight: sightEl,
       enter: enterBtn,
       frozen: frozen || hangar, // (the Shipyard over it: nothing moves, nothing's drawn)
       drive,
@@ -338,8 +344,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
           {/* (drawn, the bar runs on to the end as the veil fades, by its own
               transition: the map comes in a step or two before the last of the
               prepare's, and the bar stood at 32 or 45% as it went) */}
-          {/* (with a ship: whose it is, pictured (the flight menu's portrait, on black: universe.css), the wait's
-              stages, and the keys for the first minute, read while there's nothing else to do) */}
+          {/* (the chart is the page, how far along under it; with a ship, a brief beside them: whose it is,
+              pictured (the flight menu's portrait, on black: universe.css), and the keys for the first
+              minute, read while there's nothing else to do) */}
           <LoadingVeil
             className="universe-loading"
             shown={!on}
@@ -347,20 +354,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
             step={progress.step}
             title="Charting the universe"
             backdrop={<LoadingChart k={on ? 1 : progress.value} />}
-            kicker={flier ? `${flier.ship} · ${flier.label}` : ''}
-            art={flier ? <img className="universe-loading-ship" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" decoding="async" /> : null}
             stages={loadStages(Boolean(flier))}
-            hint={
-              flier ? (
-                <>
-                  <span className="universe-loading-keys">
-                    {/* (each key with its words, so a line breaks between them) */}
-                    <span><kbd className="hud-cap">W</kbd> <kbd className="hud-cap">S</kbd> throttle</span> · <span>arrows steer</span> · <span><kbd className="hud-cap">M</kbd> the map</span> · <span><kbd className="hud-cap">Esc</kbd> the menu</span>
-                  </span>
-                  <span className="universe-loading-touch">Drag to fly · the map and the rest are in the menu, top left</span>
-                </>
-              ) : null
-            }
+            line={<ChartedCount k={on ? 1 : progress.value} />}
+            brief={flier ? <ShipBrief ship={ship} flier={flier} /> : null}
           />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
@@ -429,7 +425,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <SurveyRadar pulse={scanPulse} cooling={scannerCooling} onScan={() => view.current?.scan?.()} onCourse={(id) => view.current?.travel?.(id)} onDismiss={() => setScanPulse(null)} />
                 )}
                 // (a touch screen's powers and abilities are round buttons in the thumbs' grid)
-                powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} />}
+                powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} planet />}
                 // (on foot: your crew member's two abilities, G and V; the scene writes their names and cooldowns)
                 row={onFoot && !touch && <Abilities slots={FOOT_ABILITIES} />}
                 overlay={
@@ -467,7 +463,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 onThumbsFit={refit}
                 thumbs={
                   <>
-                    {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} />}
+                    {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} planet />}
                     {onFoot && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>
@@ -482,6 +478,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </>
                 }
               />
+              {/* on a crewmate's guns: the gunner's own first-person HUD, and the pilot's line about theirs (the scene writes it: ride/) */}
+              {!onFoot && <GunnerHud hudRef={gunner} />}
               {/* the hold: how full, the last thing taken aboard, a word near full (the scene writes it: cargo/) */}
               {!onFoot && (
                 <div ref={cargoEl} className="universe-cargo hud-glass" data-quiet={quiet || undefined} hidden>
@@ -502,6 +500,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </button>
                 </div>
               )}
+              {/* the planet power's attack sight: B (or its tile) opens it, B again or Fire uses it (the scene writes it: cataclysm/sight.js) */}
+              {!onFoot && <AttackSight ship={ship} reduced={reduced} rootRef={sightEl} onFire={() => view.current?.power?.('planet')} onCancel={() => view.current?.closeSight?.()} />}
               {arrive && (
                 <div className="universe-arrive" key={arrive.at} role="status">
                   <p className="universe-arrive-title">{arrive.title}</p>

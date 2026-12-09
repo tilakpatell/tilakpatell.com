@@ -7,6 +7,7 @@
 // which plays. Pure, so it's tested in Node.
 
 import { T } from '../hyperspace3d/timeline';
+import { keepShader } from './jumpGL';
 
 export const JUMP_STYLES = ['hyper', 'portal', 'bluesky'];
 
@@ -21,29 +22,47 @@ export const jumpStyle = (v) => (JUMP_STYLES.includes(v) ? v : 'hyper');
 // The pages warm their crew's as they open (and the universe map Rick's
 // portal, which any ship can fly into): fetched only at the shot, it was
 // still loading seconds after the ship reached the mouth on a slow line, the
-// ship sat in a door gone still, and the overlay came late, over it. Null
-// for the site's own jump, which needs no fetching.
+// ship sat in a door gone still, and the overlay came late, over it. The
+// site's own too (any style but a crew's): a flight map's hyperspace ship
+// plays its launch in the scene and the overlay joins at its flash
+// (lib/flight/jump.js), with no drift of its own to load under, and a
+// first jump fetched then came in seconds after the ship had gone. A crew's
+// shader is linked then too (its overlay's `shader`: jumpGL.js's keepShader),
+// so it draws it from its first frame, not a 2D stand-in swapped for it mid-crossing.
 const warm = {};
-export const warmCrewJump = (style) =>
-  style !== 'portal' && style !== 'bluesky'
-    ? null
-    : (style === 'bluesky' ? import('./BlueSkyJump') : import('./PortalJump'))
-        .then((m) => {
-          warm[style] = m.default;
-        })
-        .catch(() => {});
+const fetchers = { portal: () => import('./PortalJump'), bluesky: () => import('./BlueSkyJump'), hyper: () => import('../Hyperspace') };
+export const warmCrewJump = (style) => {
+  const s = jumpStyle(style);
+  return fetchers[s]()
+    .then((m) => {
+      warm[s] = m.default;
+      if (m.default?.shader) keepShader(m.default.shader);
+    })
+    .catch(() => {});
+};
 // the crew's overlay if it's been fetched, or undefined
 export const warmJump = (style) => warm[style];
 
 // the event App.jsx listens for: window.dispatchEvent(jumpEvent(style, {
-// onPeak, from, quiet })). `quiet`: without its own sound (the page plays the
+// onPeak, onExit, from, quiet, ride })). `quiet`: without its own sound (the page plays the
 // moment's). `onPeak` is called once, when the jump has the screen dark (its
 // flash), or when it ends or another takes its place without getting there,
 // for a page to change under it; App marks the event `taken` when it will.
+// `onExit`: as a crew's overlay begins its way out (JumpCanvas.jsx's, after
+// any hold), for the scene to bring its ship out of the far mouth then;
+// never called by the site's own jump, nor by one cut short.
 // `from`: ms along the timeline it starts at, for a jump whose opening has
 // already happened in the scene (the universe map's ship flown into a Rick
 // portal drawn in 3D: the goo filling the view is where its jump begins);
 // up to the flash at most, so a page waiting on the dark still gets it.
+// `ride`: the ship goes through with the jump, seen ahead of the camera in
+// the tunnel, for a crossing of the great portals: { look: 'hyper' } the
+// films’ tunnel (the Star Wars gate), { look: 'rift' } the show’s green (the
+// Curve Rift). The site’s own jump draws it, in 3D only
+// (hyperspace3d/scene.js, its ship from lib/jumpShip.js); anything else is
+// no ride.
 export const jumpFrom = (ms) => (Number.isFinite(ms) && ms > 0 ? Math.min(ms, T.jump) : 0);
-export const jumpEvent = (style = 'hyper', { onPeak, from, quiet = false } = {}) =>
-  new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}) } });
+export const RIDE_LOOKS = ['hyper', 'rift'];
+export const rideOf = (v) => (v && typeof v === 'object' && RIDE_LOOKS.includes(v.look) ? { look: v.look } : null);
+export const jumpEvent = (style = 'hyper', { onPeak, onExit, from, quiet = false, ride } = {}) =>
+  new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(typeof onExit === 'function' ? { onExit } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}), ...(rideOf(ride) ? { ride: rideOf(ride) } : {}) } });

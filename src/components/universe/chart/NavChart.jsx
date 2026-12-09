@@ -55,9 +55,16 @@ import { CHART_WORDS } from '../words';
 // NavMap.jsx sends the ship there where it's near, or picks the star system
 // of the sector there. A major area's name brings its nearby systems into
 // view.) Along the
-// stage's foot, a bar: where the ship is (its sector and height), how it's
-// driven across the chart (`helmNote`), the chart’s scale (a rule of a round length), and the
-// tools.
+// stage's foot, a bar: one strip of instruments, framed once as the HUD's
+// cluster is (where the ship is, its sector and height; the chart's scale, a
+// rule of a round length; how it's driven across the chart, `helmNote`,
+// which a narrow stage keeps only while it says something: under way, or why
+// the helm is held, `helmHeld`), and the tools beside it, one group.
+// The course to the place picked carries its trip on it (`course.tag`: the
+// time by the drive and the distance), where the line has room for it.
+// The canvas and the ship's ring wear the HUD's skin (navmap.css's
+// --nm-chart-*, read as each painting begins: paint.js's inkOf), so the chart
+// is the same instrument as the cluster and the radar round it.
 // Names by groups, in classes, on leaders (docs/decisions/2026-12-05-the-nav-map-names-by-groups.md):
 // every hand-made place belongs to a part of space (groups.js), which is its
 // name and what's in it while it's small on the page (its members lights
@@ -85,6 +92,15 @@ const KNOT = 44; // (a part of space that's one name: its name stands this far o
 const RING_PX = 7; // (a part of space under this many px across the half of it is its light alone: no ring round it)
 const CAPTION_SIDES = ['up', 'down']; // (an open part of space's name: over it, or under)
 const OUT_UP = 70; // (navmap.css's .navmap-out: how far up from the stage's foot the way out sits, over the bar)
+const TAG_ROOM = 150; // (the least length of the course, in px, that its tag is written on: shorter, it would sit on the ship or the sight)
+const TAG_AT = 0.4; // (how far along the course from the ship its tag is written)
+const TAG_CHAR = 7; // (navmap.css's .navmap-eta: about how wide a character of it is, in px, and its padding and border)
+const TAG_PAD = 18;
+// the ticks round the ship's ring, a reticle's: one every ten degrees, every third a longer one
+const TICKS = Array.from({ length: 36 }, (_, i) => {
+  const a = (i / 36) * Math.PI * 2;
+  return { i, c: Math.cos(a), s: Math.sin(a), long: i % 3 === 0 };
+});
 
 const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
 // the live marks named on the chart but no place to pick: a label each, in its own colour (navmap.css)
@@ -162,7 +178,7 @@ function quietOf(placed, keep, lightOf, first, { mute = new Set(), captions = ne
   return { quiet, heap };
 }
 
-export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onArea, onSpot = null, out = null, tools = null, readout = null, focusName = null, focusHelp = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null }) {
+export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onArea, onSpot = null, out = null, tools = null, readout = null, focusName = null, focusHelp = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null, helmHeld = false }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
@@ -180,17 +196,22 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   }, []);
 
   // What's drawn where, worked out only when something it's worked from has changed: the map draws itself again
-  // for a pick's times, a copied link, a drive chosen, and none of those moves the chart (a layout is two or
-  // three placings of every name, measured in the browser's own type, and the stage painted again after it)
-  // (the ship by where it is and the way it points, all the layout reads of it: where() hands over a new one each
-  // time it's read; and the way out by whether there is one)
+  // for a pick's times, a copied link, a drive chosen, and none of those moves the chart (a layout is two or three
+  // placings of every name, measured in the browser's own type, and the stage painted again after it). The ship
+  // by where it is and the way it points, the course by where it goes, how and what's written on it, and the way
+  // out by whether there is one: all the layout reads of them, where NavMap.jsx hands over new ones each render.
   const hasOut = Boolean(out);
   const hasShip = Boolean(ship);
   const [sx, sy, sz, sh] = ship ? [ship.x, ship.y, ship.z, ship.heading] : [];
   const pose = useMemo(() => (hasShip ? { x: sx, y: sy, z: sz, heading: sh } : null), [hasShip, sx, sy, sz, sh]);
+  const hasCourse = Boolean(course);
+  const [cx, cy, cz] = course?.to ?? [];
+  const [cDrive, cTag] = course ? [course.drive, course.tag] : [];
+  const way = useMemo(() => (hasCourse ? { to: [cx, cy, cz], drive: cDrive, tag: cTag } : null), [hasCourse, cx, cy, cz, cDrive, cTag]);
   const ink = useChartInk(box);
   const laid = useMemo(() => {
     const ship = pose;
+    const course = way;
     const level = levelOf(view.range);
     const pitched = view.pitch > 0 || view.yaw !== 0;
     const flat = Math.max(0.3, Math.cos(view.pitch));
@@ -247,6 +268,12 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
         : null;
       return (mark, p) => widthOf(mark, { caption: captions.has(mark.id), toward: towards(mark, p), root, text });
     })();
+    const courseAt = course && shipAt ? toFrame(frame, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
+    // (the trip, written on the course two fifths of the way from the ship, nearer it than the crowd round the place:
+    // only where the line is long enough that it sits clear of both ends; the names keep off it as off a panel)
+    const tagAt = courseAt && course.tag && Math.hypot(courseAt.x - shipAt.x, courseAt.y - shipAt.y) >= TAG_ROOM ? { x: shipAt.x + (courseAt.x - shipAt.x) * TAG_AT, y: shipAt.y + (courseAt.y - shipAt.y) * TAG_AT } : null;
+    const tagHalf = tagAt ? (course.tag.length * TAG_CHAR + TAG_PAD) / 2 : 0;
+    const tagBox = tagAt ? { x0: tagAt.x - tagHalf, y0: tagAt.y - NAME_H / 2, x1: tagAt.x + tagHalf, y1: tagAt.y + NAME_H / 2 } : null;
     const options = {
       level,
       // (home is always on the chart: at the edge, the way back, when it's far; close in on it, the sun says it)
@@ -270,7 +297,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
       reach: (p) => (captions.has(p.id) ? Math.max(DOT, states.get(p.id).px * flat + 10) : null),
       sidesFor: (mark) => (captions.has(mark.id) ? CAPTION_SIDES : null),
       avoid: shipBox ? [shipBox] : [],
-      obstacles: [...covers, ...(hasOut ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
+      obstacles: [...covers, ...(hasOut ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : []), ...(tagBox ? [tagBox] : [])],
     };
     // Placed twice: once for where everything is, which says whose names thin
     // out; then with those names left off, so a part of space's name has its
@@ -313,20 +340,20 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     const rings = shipAt && !edgeShip && ship ? shipRings(view, frame, ship).map((r) => ({ ...r, text: CHART_WORDS.scale(r) })) : [];
     const rule = scaleBar(view.range, frame.r);
     // (and which of the page's fonts the names were measured in: none yet, or all of them)
-    return { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, shipBox, lightOf, captions, towards, width, quiet, placed, listed, regions, rings, rule, fonts };
-  }, [box, view, marks, frame, covers, pose, shipKind, shipLook, flatShip, pick, hover, hasOut, fonts]);
-  const { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, captions, towards, placed, listed, rule } = laid;
-  const courseAt = course && shipAt ? toFrame(frame, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
+    return { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, shipBox, lightOf, captions, towards, width, courseAt, tagAt, tagBox, quiet, placed, listed, regions, rings, rule, fonts };
+  }, [box, view, marks, frame, covers, pose, way, shipKind, shipLook, flatShip, pick, hover, hasOut, fonts]);
+  const { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, captions, towards, courseAt, tagAt, placed, listed, rule } = laid;
   const picked = pick ? placed.find((p) => p.id === pick) : null;
 
   // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is
-  // the SVG's), and only then: a layout the same as the last is the same picture
+  // the SVG's), and only then: a layout the same as the last, in the same ink, is the same picture
   useLayoutEffect(() => {
-    const { level, quiet, regions, rings, captions, placed, shipBox, width, lightOf } = laid;
+    const { level, quiet, regions, rings, captions, placed, shipBox, width, lightOf, tagBox } = laid;
     // (the names' boxes, as wide as they show, the ship's, and what floats over the stage: what's written on the plane keeps clear of them)
-    const clear = [...clearOf(placed, shipBox, { width, height: NAME_H }), ...covers];
+    const clear = [...clearOf(placed, shipBox, { width, height: NAME_H }), ...covers, ...(tagBox ? [tagBox] : [])];
     sides.current = new Map(placed.filter((p) => p.side).map((p) => [p.id, p.side]));
     // (a major area lies on the plane as a wash of its colour, as wide as it is: areaMarks.js's reach, through placed.size)
+    // (in the chart's ink, the HUD's skin's where it wears one: useChartInk.js, which reads it again as the skin changes)
     paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, rings, captions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, sectorName, ink });
   }, [laid, frame, view, covers, dim, ink]);
 
@@ -397,6 +424,17 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
               <g transform={`scale(1 ${+flat.toFixed(3)})`}>
                 <circle r={+ring.toFixed(1)} className="navmap-ship-halo" />
                 <circle r={+ring.toFixed(1)} className="navmap-ship-ring" />
+                {/* (a reticle round it, the HUD radar's: ticks every ten degrees, lying on the plane with the ring) */}
+                {!edgeShip && (
+                  <path
+                    className="navmap-ship-ticks"
+                    d={TICKS.map(({ c, s: n, long }) => {
+                      const a = ring + 2;
+                      const b = ring + (long ? 7 : 4);
+                      return `M${+(c * a).toFixed(1)} ${+(n * a).toFixed(1)}L${+(c * b).toFixed(1)} ${+(n * b).toFixed(1)}`;
+                    }).join('')}
+                  />
+                )}
                 {shipMesh && <ellipse rx={+(shipLong * 0.42).toFixed(1)} ry={+(shipLong * 0.3).toFixed(1)} className="navmap-ship-shadow" />}
               </g>
               {/* (the ship lies on it too, turning in the plane's own turn; it flattens by half as much as the plane does, so it still reads as itself seen from low over it) */}
@@ -421,6 +459,11 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
         </svg>
         {/* the ship itself, the one you fly as you've fitted it (ShipModel.jsx), riding a little over its shadow */}
         {shipAt && shipMesh && <ShipModel look={shipLook} x={shipAt.x} y={shipAt.y - shipLong * RIDE * Math.sin(view.pitch)} length={shipLong} angle={turn} pitch={view.pitch} bank={ship.bank ?? 0} driving={driving} onFail={() => setFlatShip(true)} />}
+        {tagAt && (
+          <span className="navmap-eta" style={pct(frame, tagAt.x, tagAt.y)} data-drive={course.drive ?? 'plot'} aria-hidden="true">
+            {course.tag}
+          </span>
+        )}
         <ul className="navmap-places" aria-label="Places">
           {listed.map((p) => {
             const { mark } = p;
@@ -484,23 +527,26 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
       </div>
       {(readout || tools) && (
         <div className="navmap-bar">
-          {readout && <p className="navmap-readout">{readout}</p>}
-          {/* the helm: how the ship is driven on the chart, or why it can't be */}
-          {helmNote && (
-            <p className="navmap-readout navmap-helm" data-driving={driving || undefined}>
-              {driving ? CHART_WORDS.helm.under : helmNote}
+          {/* one strip of instruments: where the ship is, the chart's scale, and how the ship is driven on it */}
+          <div className="navmap-strip">
+            {readout && <p className="navmap-readout">{readout}</p>}
+            <p className="navmap-readout navmap-scale">
+              <strong>{CHART_WORDS.levels[level]}</strong>
+              {focusName && <span> · {focusName}</span>}
+              {/* the chart's scale: a rule of a round length, as long on the page as that is at the focus */}
+              <span className="navmap-rule" data-px={Math.round(rule.px)}>
+                <i aria-hidden="true" style={{ width: `${Math.round(rule.px)}px` }} />
+                {CHART_WORDS.scale(rule)}
+              </span>
+              {focusHelp && <small className="navmap-focus-help">{focusHelp}</small>}
             </p>
-          )}
-          <p className="navmap-readout navmap-scale">
-            <strong>{CHART_WORDS.levels[level]}</strong>
-            {focusName && <span> · {focusName}</span>}
-            {/* the chart's scale: a rule of a round length, as long on the page as that is at the focus */}
-            <span className="navmap-rule" data-px={Math.round(rule.px)}>
-              <i aria-hidden="true" style={{ width: `${Math.round(rule.px)}px` }} />
-              {CHART_WORDS.scale(rule)}
-            </span>
-            {focusHelp && <small className="navmap-focus-help">{focusHelp}</small>}
-          </p>
+            {/* the helm: how the ship is driven on the chart, or why it can't be */}
+            {helmNote && (
+              <p className="navmap-readout navmap-helm" data-driving={driving || undefined} data-held={(!driving && helmHeld) || undefined}>
+                {driving ? CHART_WORDS.helm.under : helmNote}
+              </p>
+            )}
+          </div>
           {tools && <ChartTools {...tools} />}
         </div>
       )}

@@ -49,7 +49,8 @@ const hdrDisplay = (env = globalThis) => Boolean(env?.matchMedia?.('(dynamic-ran
 
 export const CONTROLS = Object.freeze([
   universeChoice('universeResolution', 'Resolution scaling', 'Adaptive lowers resolution as frames slow down. Fixed holds your Render resolution and may lower frame rate.', [['adaptive', 'Adaptive'], ['fixed', 'Fixed']], 'adaptive'),
-  universeChoice('universeBlur', 'Flight motion blur', 'Softens the view during boosts and camera changes when reduced motion is off.', blurLevels, 'off'),
+  // (on by default since 2026-12-09: the boost's Edge rush is the owner's pick of its looks, universe/rush.js)
+  universeChoice('universeBlur', 'Flight motion blur', 'Pours the edges of the view past during boosts and camera changes when reduced motion is off.', blurLevels, 'full'),
   universeChoice('universeDefocus', 'Corner blur', 'Softens the edges of the view.', blurLevels, 'off'),
   universeChoice('universeBloom', 'Bloom intensity', 'Adjusts the glow around bright lights while Bloom is enabled.', [['off', 'Off'], ['low', 'Subtle'], ['normal', 'Normal'], ['high', 'Strong']], 'normal'),
   { ...choice('hdr', 'Display', 'HDR output', 'The record’s linear tone map and grade on an HDR display, in HDR.', [['off', 'Off'], ['on', 'On']], row('off', 'off', 'off', 'off'), false, 'runtime/webgpu.js', onOff), shown: hdrDisplay },

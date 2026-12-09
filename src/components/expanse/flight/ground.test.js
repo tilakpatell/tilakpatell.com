@@ -142,7 +142,7 @@ describe('the ground in three.js', () => {
 
 describe('a generated planet’s ground', () => {
   // a round forest of the Expanse, and its leaves' answers with a tint a vertex (bytes by vertex)
-  const forest = planetSpecOf('e:1,0:3:2');
+  const forest = planetSpecOf('e:1,0:6:0');
   const tinted = (m) => {
     const a = answerFor(m);
     const tints = new Uint8Array((a.positions.length / 3) * 4);

@@ -31,17 +31,21 @@
 //   its nose dips
 // herdPast(path, s) → whether the last of them is beyond the far end
 // BLOOM = { n, spread, ahead, drift, life, size, aside, inner, clear, bob,
-//   pulse, swell, fade, gone }: `n` glowing things within `spread` of a
+//   pulse, swell, fade, light, gone }: `n` glowing things within `spread` of a
 //   middle `ahead` along the nose, drifting at up to `drift` a second for
 //   `life` seconds, each `size` across, pulsing every `pulse` seconds by
-//   `swell` of its size, fading in and out over `fade`; the middle clear of
-//   anything solid by its spread and `clear`; let go once you're `gone` off
+//   `swell` of its size, fading in and out over `fade`, each lighting at its
+//   own moment in the bloom's first `light` seconds (not all in one frame);
+//   the middle clear of anything solid by its spread and `clear`; let go once
+//   you're `gone` off
 // bloomPlan(ship, rand, solids = []) → { at, n, seed, up, jellies, life } |
 //   null: from eight tries, further off the nose each time; null with no room
-// jellyAt(plan, i, s, out = { at, size }, still = false, sync = 0) → out: jelly i,
+// jellyAt(plan, i, s, out = { at, size, glow }, still = false, sync = 0) → out: jelly i,
 //   s seconds on, round the middle with its own slow drift and pulse (none
-//   `still`); `sync` (0 … 1) pulls its pulse into step with the bloom's one
+//   `still`), glow how lit it is (0 … 1: its light in and out, the size
+//   with it); `sync` (0 … 1) pulls its pulse into step with the bloom's one
 //   beat, BLOOM.beat (temper.js's: lantern jellies drawn to a ship's lights)
+// lightOf(jelly) → the seconds into the bloom it starts to light, 0 … BLOOM.light
 
 import { noseFrame } from '../lanes';
 
@@ -74,6 +78,7 @@ export const BLOOM = Object.freeze({
   pulse: Object.freeze([3, 6]),
   swell: 0.25,
   fade: Object.freeze([3, 6]),
+  light: 4,
   gone: Object.freeze([800, 1200]),
   beat: 4,
 });
@@ -232,14 +237,19 @@ export function bloomPlan(ship, rand, solids = []) {
   return null;
 }
 
-export function jellyAt(plan, i, s, out = { at: [0, 0, 0], size: 0 }, still = false, sync = 0) {
+// (from its own phase, so the plan's dice are thrown as they always were)
+export const lightOf = (j) => BLOOM.light * ((j.phase * 0.6180339887) % 1);
+
+export function jellyAt(plan, i, s, out = { at: [0, 0, 0], size: 0, glow: 0 }, still = false, sync = 0) {
   const j = plan.jellies[i];
   const own = (s * Math.PI * 2) / j.pulse + j.phase;
   const w = sync > 0 ? own + ((s * Math.PI * 2) / BLOOM.beat - own) * Math.min(1, sync) : own;
   const bob = still ? 0 : Math.sin(w / 2) * BLOOM.bob;
   const t = still ? 0 : s;
   for (let c = 0; c < 3; c++) out.at[c] = j.at[c] + j.v[c] * t + plan.up[c] * bob;
-  const fade = smooth(0, BLOOM.fade[0], s) * (1 - smooth(plan.life - BLOOM.fade[1], plan.life, s));
+  const on = lightOf(j);
+  const fade = smooth(on, on + BLOOM.fade[0], s) * (1 - smooth(plan.life - BLOOM.fade[1], plan.life, s));
   out.size = j.size * (still ? 1 : 1 + BLOOM.swell * Math.sin(w)) * fade;
+  out.glow = fade;
   return out;
 }

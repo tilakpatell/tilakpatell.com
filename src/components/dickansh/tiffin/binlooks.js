@@ -20,6 +20,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { skin } from './binskins';
 
 const PI = Math.PI;
+// a drumstick's meat, [radius, along]: from the bone out to its round end
+const DRUM = [[0.0032, 0], [0.005, 0.005], [0.008, 0.012], [0.0108, 0.02], [0.0122, 0.027], [0.0118, 0.033], [0.0088, 0.0385], [0.0042, 0.0415], [0, 0.0422]];
 const sphere = (r, sx = 1, sy = 1, sz = 1, seg = 20) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.7)).scale(sx, sy, sz);
 const plain = (g) => {
   const n = g.index ? g.toNonIndexed() : g;
@@ -165,9 +167,11 @@ const MAKERS = {
     [merge(...[0, 1, 2].map((i) => lobed(0.0062).translate(Math.cos((i * 2 * PI) / 3) * 0.006, 0, Math.sin((i * 2 * PI) / 3) * 0.006))), 0],
     [new THREE.CylinderGeometry(0.0008, 0.0008, 0.018, 8).rotateZ(PI / 2).translate(-0.012, 0.0015, 0), 0],
   ],
+  // (a drumstick lying down: the meat a teardrop, fat at its end and drawn in to the bone, the bone
+  // out of it white with its knuckle, so it reads as a drumstick and not a ball)
   drumstick: () => [
-    [sphere(0.016, 1.35, 0.85, 0.95, 24).translate(0.004, 0.012, 0), 0],
-    [merge(new THREE.CylinderGeometry(0.003, 0.0034, 0.022, 10).rotateZ(PI / 2).translate(-0.026, 0.009, 0), sphere(0.0042, 1, 1, 1, 10).translate(-0.038, 0.009, 0.003), sphere(0.0042, 1, 1, 1, 10).translate(-0.038, 0.009, -0.003)), 1],
+    [new THREE.LatheGeometry(DRUM.map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateZ(-PI / 2).scale(1, 1, 0.86).translate(-0.008, 0.0105, 0), 0],
+    [merge(new THREE.CylinderGeometry(0.0026, 0.003, 0.02, 10).rotateZ(PI / 2).translate(-0.016, 0.0105, 0), sphere(0.0038, 1, 1, 1, 10).translate(-0.027, 0.0105, 0.0028), sphere(0.0038, 1, 1, 1, 10).translate(-0.027, 0.0105, -0.0028)), 1],
   ],
   prawn: () => [
     [new THREE.TorusGeometry(0.011, 0.0055, 10, 28, PI * 1.35).rotateX(PI / 2).translate(0, 0.0055, 0), 0],
@@ -293,7 +297,7 @@ const BIG = {
   chilli: 1.3,
   leaf: 1.5,
   sprig: 1.6,
-  drumstick: 1.15,
+  drumstick: 1.1,
   prawn: 1.6,
   fish: 1.3,
   tomato: 1.5,
@@ -411,8 +415,8 @@ export const LOOKS = {
   jaggery: { pile: 'block', parts: [['block', [0x9a5a1a, 0xb06a22, 0x8a4a14], 13]] },
   fried_onion: { pile: 'crisp', fill: { c: 0xa86424, dome: 0, level: H - 0.016 }, parts: [['crisp', [0xd08a34, 0xe0a044, 0xb87028], 40]] },
   // ── meat and fish ──
-  chicken: { pile: 'drumstick', parts: [['drumstick', C.drum, 8]] },
-  kodi: { pile: 'drumstick', parts: [['drumstick', C.golden, 9]] },
+  chicken: { pile: 'drumstick', over: 0.016, fill: { c: 0x9a2e16, dome: 0, level: H - 0.034 }, parts: [['drumstick', C.drum, 11]] },
+  kodi: { pile: 'drumstick', over: 0.016, fill: { c: 0xa8601c, dome: 0, level: H - 0.034 }, parts: [['drumstick', C.golden, 11]] },
   mutton: { pile: 'slab', parts: [['slab', [0xa82a1e, 0xfff0e0], 20]] },
   fish: { pile: 'fish', parts: [['ice', [0xffffff, 0xd8eef8], 12], ['fish', C.fish, 7]] },
   prawns: { pile: 'prawn', parts: [['ice', [0xffffff, 0xd8eef8], 10], ['prawn', C.prawn, 22]] },

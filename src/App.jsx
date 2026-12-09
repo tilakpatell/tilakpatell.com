@@ -21,7 +21,7 @@ import { local, prefersReducedMotion } from './lib/hooks';
 import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
-import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
+import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 // (the way between the two views, the pages and the map: lib/viewWay.js)
@@ -47,6 +47,7 @@ const Terminal = lazy(() => import('./pages/Terminal'));
 const DeathStar = lazy(() => import('./pages/DeathStar'));
 const DeathStarInside = lazy(() => import('./pages/DeathStarInside'));
 const Galaxy = lazy(() => import('./pages/Galaxy'));
+const Curve = lazy(() => import('./pages/Curve'));
 const GalaxyMission = lazy(() => import('./pages/GalaxyMission'));
 const GalaxySurface = lazy(() => import('./pages/GalaxySurface'));
 const Music = lazy(() => import('./pages/Music'));
@@ -148,9 +149,16 @@ function Lightspeed() {
   const [on, setOn] = useState(0);
   const [style, setStyle] = useState('hyper');
   const [from, setFrom] = useState(0); // (ms along its timeline a jump starts at: jumps/styles.js's jumpFrom)
+  const [ride, setRide] = useState(null); // (the ship through a great portal with it: jumps/styles.js’s rideOf)
   const [quiet, setQuiet] = useState(false); // (without its own sound: the page plays the moment's)
   const seq = useRef([]);
   const waiting = useRef(null); // the page's onPeak, till it's called
+  const leaving = useRef(null); // and its onExit (a crew's overlay's way out begun: jumps/styles.js)
+  const exit = useCallback(() => {
+    const fn = leaving.current;
+    leaving.current = null;
+    fn?.();
+  }, []);
   const peak = useCallback(() => {
     const fn = waiting.current;
     waiting.current = null;
@@ -164,9 +172,11 @@ function Lightspeed() {
         waiting.current = e.detail.onPeak;
         e.detail.taken = true;
       }
+      leaving.current = typeof e?.detail?.onExit === 'function' ? e.detail.onExit : null; // (one cut short never says)
       const reduced = prefersReducedMotion();
       setStyle(reduced ? 'hyper' : jumpStyle(e?.detail?.style));
       setFrom(reduced ? 0 : jumpFrom(e?.detail?.from));
+      setRide(reduced ? null : rideOf(e?.detail?.ride));
       setQuiet(Boolean(e?.detail?.quiet));
       setOn(Date.now());
     };
@@ -198,7 +208,7 @@ function Lightspeed() {
   return (
     <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
       <Suspense fallback={null}>
-        <Jump sound={!quiet} from={from} onPeak={peak} onDone={end} />
+        <Jump sound={!quiet} from={from} ride={ride} onPeak={peak} onExit={exit} onDone={end} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -387,6 +397,7 @@ function Shell() {
                 <Route path="/deathstar" element={<DeathStar />} />
                 <Route path="/deathstar/inside" element={<DeathStarInside />} />
                 <Route path="/galaxy/:system?" element={<Galaxy />} />
+                <Route path="/curve" element={<Curve />} />
                 <Route path="/galaxy/:system/mission" element={<GalaxyMission />} />
                 <Route path="/galaxy/:system/surface" element={<GalaxySurface />} />
                 <Route path="/fly/:planet?" element={<Fly />} /> {/* planet flight */}
@@ -420,7 +431,7 @@ function Shell() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      {pathname !== '/terminal' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
+      {pathname !== '/terminal' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && page !== '/curve' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
       <ScrollSaber />
       <Guide />
       <TourHost />

@@ -62,6 +62,7 @@ import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, pa
 import { STAR_HEAT } from './starHeat';
 import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
 import { MAW } from './maw';
+import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
 import { sunFor } from './lighting';
@@ -96,7 +97,7 @@ export const SHIP = {
   height: 0.3, // above a planet's middle, where it parks
   lift: 7, // how quickly it's eased back in from past the ceiling or the floor
   hover: 1.5, // map units a second the autopilot can nudge it up or down, parking
-  ceiling: 100, // how far above or below the disc it can go (the big ships' lanes start at 105; the sun's 75 across leaves room to fly over it)
+  ceiling: 100 * SUN_SCALE, // how far above or below the disc it can go in the home system (147: the big ships' lanes start at 154; the sun's 110 leaves room to fly over it)
   crash: 2.4, // flying into something faster than this is a crash, not a bump
   mass: 50, // a bump's force is its speed times this: full on the hit law (lib/impact.js) just under a crash
   approach: 9, // its cruise coming in to a world to land, throttle all the way (approachAt): under what a landing allows, entry.js's ENTRY.fast
@@ -210,9 +211,9 @@ export const isGoal = (id) => goalAt(id) !== null;
 // well out past the home system (by then deep space's is open all the way
 // anyway). (each with how close to its surface the drive's all the way down:
 // a station's door, and well clear of the sun, which the autopilot goes round)
-const HOME_RAMP = 300;
+const HOME_RAMP = 300; // (the ship's own room to slow in, so not grown with the home system about its sun: scale.js)
 const HOME_TOP = 0.4;
-const HOME_BODIES = [...PLANETS.filter((p) => byId(p.id).kind === 'core').map((p) => ({ at: p.at, r: p.r, room: 8 })), { at: SUN.at, r: SUN.r, room: 20 }];
+const HOME_BODIES = [...PLANETS.filter((p) => byId(p.id).kind === 'core').map((p) => ({ at: p.at, r: p.r, room: 8 })), { at: SUN.at, r: SUN.r, room: 20 * SUN_SCALE }]; // (a door's room is the ship's; the sun's grew with it)
 // how much of the home system's own handling there is at (x, z): 1 in it
 // and out past it till deep space's drive is open all the way, then easing
 // to 0. There the boost gets going harder, and the autopilot comes in to
@@ -422,6 +423,8 @@ const cored = (core) => ({
   engines: clamp(Number.isFinite(core?.engines) ? core.engines : 1, ...CORE_CAP.engines),
   agility: clamp(Number.isFinite(core?.agility) ? core.agility : 1, ...CORE_CAP.agility),
 });
+// the cruise, as the step works it out for what's fitted (`tune`, the input's): the HUD's mark of a throttle set (controls.js's setThrottle)
+export const cruiseOf = (tune) => SHIP.cruise * tuned(tune).cruise * cored(tune?.core).engines;
 // The pulse drive a ship's tier gives, `k` times SHIP.pulse (held to
 // PULSE_CAP): a space whose open-space speed is that, and whose brakes and
 // coasting out in the open are k squared as hard, so it stops in about the

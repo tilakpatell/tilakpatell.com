@@ -29,6 +29,8 @@ import { createChaseRings } from './chaseRings';
 import { GAPS, SKIP_AT, TOWN_HOUSES, TOWN_TREES } from './town/plan';
 import { buildTown } from './town/scene';
 import { landed, newSkip, skipReadout, stepSkip } from './town/skip';
+import { WORDS as RUSH_WORDS, nearestSeed, newRush, rushReadout, seedsLeft, stepRush } from './town/seeds';
+import { buildSeeds } from './town/seedsScene';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const FAR = 1200; // how far the ground and the road go on
@@ -407,6 +409,38 @@ export async function buildStreet(kit) {
     }
   };
 
+  // the Mega Seed rush (./town/seeds.js): the Meeseeks at the park's gate
+  // starts it (the street's `seeds` action); Morty on foot picks up the seeds
+  // he walks over; what happened is said, and a rush won is `seedrush` done
+  let rush = newRush();
+  let asked = false;
+  let rushAt = null; // (where Morty last was on foot in the street, for the map's marker)
+  const megaSeeds = buildSeeds({ gradientMap: gentleRamp(), tier });
+  group.add(megaSeeds.group);
+  // (Meshy's seed in place of the code one, fetched with the street's
+  // vehicles, a moment after it's first drawn; if it won't load the code one stays)
+  const loadSeed = () => {
+    const load = gltfLoader()
+      .loadAsync('/models/c137/rm/megaseed.glb')
+      .then((g) => megaSeeds.useModel(toonify(g.scene, { gradientMap: gentleRamp(), aniso: kit.fit?.aniso, dispose: true })))
+      .catch(() => {});
+    kit.track?.(load);
+  };
+  const rushing = (dt, state) => {
+    const m = state.morty;
+    rushAt = state.area === 'street' && !state.flying && m ? { x: m.x, z: m.z } : null;
+    rush = stepRush(rush, { start: asked, at: rushAt }, dt);
+    asked = false;
+    for (const e of rush.events) {
+      if (e.type === 'start') state.emit?.('note', { area: 'street', text: e.again ? RUSH_WORDS.again : RUSH_WORDS.start, sound: 'portalOpen', after: true });
+      else if (e.type === 'got') state.emit?.('note', { area: 'street', text: RUSH_WORDS.got(e.n, e.of), sound: 'seed' });
+      else if (e.type === 'won') {
+        state.emit?.('note', { area: 'street', text: RUSH_WORDS.won(e.spare), sound: 'gadget' });
+        if (!(state.done ?? []).includes('seedrush')) state.emit?.('done', { area: 'street', task: 'seedrush' });
+      } else if (e.type === 'lost') state.emit?.('note', { area: 'street', text: RUSH_WORDS.lost(e.got), bad: true, sound: 'timeUp' });
+    }
+  };
+
   b.build(group);
   const ground = flat.build(group, { cast: false });
   return {
@@ -414,17 +448,22 @@ export async function buildStreet(kit) {
     // what the street's light is baked on (lib/three/groundwork)
     floor: [road, ...ground],
     sky,
-    noInk: [sky.dome, wires, ...visitors.noInk, ...rings.noInk, ...town.noInk],
+    noInk: [sky.dome, wires, ...visitors.noInk, ...rings.noInk, ...town.noInk, ...megaSeeds.noInk],
     light: STREET_LIGHT,
     update(t, dt, state, camera) {
       ridesAt ??= t + RIDES_AFTER;
       if (t >= ridesAt && ridesAt !== Infinity) {
         ridesAt = Infinity;
         loadRides();
+        loadSeed();
         town.load();
       }
       town.update(t);
-      if (state) skipping(t, dt, state);
+      if (state) {
+        skipping(t, dt, state);
+        rushing(dt, state);
+      }
+      megaSeeds.update(t, seedsLeft(rush));
       sky.update(t, camera);
       flag.update(t);
       visitors.update(t, dt, state);
@@ -434,16 +473,24 @@ export async function buildStreet(kit) {
       visitors.dispose();
       rings.dispose();
       town.dispose();
+      megaSeeds.dispose();
     },
     // (the stone's: E at the pond, and the bar for the HUD's meter)
     actions: {
       // (who's walking about, for Morty to walk into: ./visitors.js)
       people: visitors.people,
       skip: () => (pressed = true),
-      meter: () => skipReadout(skip),
+      // (the Meeseeks asked: a rush starts, unless one's running)
+      seeds: () => (asked = true),
+      // (the HUD's meter: the rush's clock while one runs, else the stone's bar)
+      meter: () => (rush.phase === 'run' ? rushReadout(rush) : skipReadout(skip)),
+      // (the seeds still out, for the map; the nearest, for its marker)
+      seedsLeft: () => seedsLeft(rush),
+      rushGoal: () => nearestSeed(rush, rushAt),
       // (where the stone's got to, for the checks; and in development, a way for them to set it)
       stone: () => ({ phase: skip.phase, power: skip.power, n: skip.n, best: skip.best }),
-      ...(import.meta.env.DEV && { setSkip: (patch) => (skip = { ...skip, ...patch }) }),
+      rush: () => ({ phase: rush.phase, t: rush.t, got: rush.got, left: [...rush.left] }),
+      ...(import.meta.env.DEV && { setSkip: (patch) => (skip = { ...skip, ...patch }), setRush: (patch) => (rush = { ...rush, ...patch }) }),
     },
   };
 }

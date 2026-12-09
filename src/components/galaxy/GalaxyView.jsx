@@ -10,11 +10,12 @@ import { placesOf } from './places';
 import { skyOthers, wildsSeen } from './skyBeacons';
 import { wildsNear } from './wilds';
 import { HOME_GATE } from './homeGate';
+import { LANDMARKS } from './landmarks';
 import '../universe/universe.css';
 import './flight.css';
 import '../../lib/bf2017/fonts.css';
 import GuideCue from '../guide/GuideCue';
-import { letHandedGo } from '../hyperspace3d/timeline';
+import { letHandedGo, setHeldProgress } from '../hyperspace3d/timeline';
 import { letsJumpGo } from './jumpIn';
 import WarHud from './WarHud';
 import StarfighterHud from './StarfighterHud';
@@ -136,6 +137,10 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
     const making = rt?.loading === galaxyModule || rt?.current?.module === galaxyModule;
     if (letsJumpGo({ drawn: on, meant, frozen, making })) letHandedGo();
   }, [on, meant, frozen, rt]);
+  // (and how far the galaxy has got, for the held tunnel's thin line: a long load reads as one that's moving)
+  useEffect(() => {
+    setHeldProgress(on ? 1 : progress.value);
+  }, [on, progress.value]);
   const up = useRef(false);
   useEffect(() => {
     up.current = true;
@@ -167,7 +172,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   const hereSys = systemById(here) ?? systemById('tatooine');
   // (and the places to find out in the open: by what they are till found, then by name)
   // (and the gate home, in every system: homeGate.js)
-  const goals = [...goalsOf(hereSys), ...placesOf(hereSys).map((p) => ({ id: p.id, kind: 'place', name: found.includes(p.id) ? p.name : p.hint })), { id: HOME_GATE.id, kind: 'home', name: HOME_GATE.name, title: `Fly into ${HOME_GATE.line.replace(/^The/, 'the').replace(' · ', ', ')}` }];
+  // (and its black hole, if it has one: holes.js)
+  const goals = [...goalsOf(hereSys), ...placesOf(hereSys).map((p) => ({ id: p.id, kind: 'place', name: found.includes(p.id) ? p.name : p.hint })), ...LANDMARKS.filter((l) => l.sys === hereSys.id).map((l) => ({ id: l.id, kind: 'blackhole', name: l.name })), { id: HOME_GATE.id, kind: 'home', name: HOME_GATE.name, title: `Fly into ${HOME_GATE.line.replace(/^The/, 'the').replace(' · ', ', ')}` }];
   // (the sky's stars, the same list it draws: skyBeacons.js)
   const others = useMemo(() => skyOthers(hereSys, wildsSeen(hereSys, wildsNear)), [hereSys]);
   const aimed = aim && aim !== hereSys.id ? systemById(aim) : null;

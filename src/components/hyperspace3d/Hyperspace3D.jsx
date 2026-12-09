@@ -2,10 +2,13 @@ import { useEffect, useRef } from 'react';
 
 // The 3D jump's canvas, over everything. `scene` is the scene module, already
 // loaded (see load.js). A fresh canvas each time it starts: a WebGL context
-// that has been let go can't be had again from the same element.
-export default function Hyperspace3D({ scene, entry, onPeak, onDone, onFail }) {
-  const cbs = useRef({ onPeak, onDone, onFail });
-  cbs.current = { onPeak, onDone, onFail };
+// that has been let go can’t be had again from the same element. `ride` is
+// set once per jump (App’s Lightspeed keeps it), so the jump hangs on its
+// look, not on the object, and a new render never starts it again.
+export default function Hyperspace3D({ scene, entry, from = 0, ride = null, onPeak, onExit, onDone, onFail }) {
+  const look = ride?.look ?? null;
+  const cbs = useRef({ onPeak, onExit, onDone, onFail });
+  cbs.current = { onPeak, onExit, onDone, onFail };
 
   useEffect(() => {
     const canvas = document.createElement('canvas');
@@ -17,8 +20,11 @@ export default function Hyperspace3D({ scene, entry, onPeak, onDone, onFail }) {
     try {
       jump = scene.run(canvas, {
         entry,
+        from,
+        ride: look ? { look } : null,
         uncover,
         onPeak: () => cbs.current.onPeak?.(),
+        onExit: () => cbs.current.onExit?.(),
         onDone: () => cbs.current.onDone?.(),
         onFail: () => cbs.current.onFail?.(),
       });
@@ -34,7 +40,7 @@ export default function Hyperspace3D({ scene, entry, onPeak, onDone, onFail }) {
       canvas.remove();
       if (entry) uncover();
     };
-  }, [scene, entry]);
+  }, [scene, entry, from, look]);
 
   return null;
 }

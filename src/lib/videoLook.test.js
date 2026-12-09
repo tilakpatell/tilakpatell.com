@@ -27,9 +27,9 @@ describe('the video settings on the universe map', () => {
 });
 
 describe('Universe graphics', () => {
-  it('starts clear and adaptive for old saves and every preset', () => {
+  it('starts with the boost’s Edge rush, the corners clear and adaptive for every preset; an old save without it, clear', () => {
     for (const level of ['low', 'mid', 'high', 'ultra']) {
-      expect(universeVideo(presetValues(level), level)).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: false, bloomAmount: 1 });
+      expect(universeVideo(presetValues(level), level)).toMatchObject({ flightBlur: 1, cornerBlur: 0, fixedResolution: false, bloomAmount: 1 });
     }
     expect(universeVideo(null, 'high')).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: false, grain: 0.6 });
     expect(universeVideo(presetValues('low'), 'low').grain).toBe(0);

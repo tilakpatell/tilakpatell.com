@@ -58,11 +58,42 @@ void main() {
 // One cube (A) the clouds, the lanes, the drifting dust and the slow twist's
 // lift; the other (FIELD_B) the knots, the threads, the red knots and the
 // blue clusters. Half a step of the 8 bits either way before they round.
+// Each holds only the octaves its texels can (HELD_A, HELD_B: ./fine.js),
+// the finer ones at their mean: baked, they came out as blotches a few
+// texels wide, which the narrow lens stretched into soft smears.
 export const fieldsFrag = (noise) => /* glsl */ `
 uniform float uSeed;
 uniform vec3 uDrift;
 varying vec3 vDir;
 ${noise}
+// (the octaves a cube holds, ./fine.js's fineCuts: none given, all of them;
+// the rest stand at their mean, a vnoise's half of each, for the look to add)
+#ifndef HELD_A
+#define HELD_A 7
+#endif
+#ifndef HELD_B
+#define HELD_B 4
+#endif
+float fbmA(vec3 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < HELD_A; i++) {
+    s += a * vnoise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.4);
+    a *= 0.5;
+  }
+  return s + a * (1.0 - exp2(float(HELD_A - 7)));
+}
+float fbmB(vec3 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < HELD_B; i++) {
+    s += a * vnoise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.4);
+    a *= 0.5;
+  }
+  return s + a * (1.0 - exp2(float(HELD_B - 4)));
+}
 void main() {
   vec3 d = normalize(vDir);
   vec3 s = d * 2.3 + uSeed + uDrift;
@@ -70,23 +101,24 @@ void main() {
   vec3 dw = d + twist * 0.3;
 #ifdef FIELD_B
   vec4 f = vec4(
-    fbm4(dw * 23.0 + uSeed * 1.7 + uDrift),
-    fbm4(dw * vec3(9.0, 21.0, 9.0) + vec3(2.0, 31.0, 5.0) + uSeed + uDrift),
-    fbm4(dw * 29.0 + vec3(4.0, 17.0, 9.0) + uSeed + uDrift),
-    fbm4(dw * 19.0 + vec3(13.0, 2.0, 5.0) + uSeed + uDrift));
+    fbmB(dw * 23.0 + uSeed * 1.7 + uDrift),
+    fbmB(dw * vec3(9.0, 21.0, 9.0) + vec3(2.0, 31.0, 5.0) + uSeed + uDrift),
+    fbmB(dw * 29.0 + vec3(4.0, 17.0, 9.0) + uSeed + uDrift),
+    fbmB(dw * 19.0 + vec3(13.0, 2.0, 5.0) + uSeed + uDrift));
 #else
   vec4 f = vec4(
-    fbm7(dw * vec3(6.0, 10.5, 6.0) + uSeed + uDrift),
-    fbm7(dw * vec3(5.0, 14.0, 5.0) + 3.1 + uSeed + uDrift),
-    fbm7(dw * vec3(7.0, 10.0, 7.0) + vec3(11.0, 4.0, 7.0) + uSeed + uDrift),
+    fbmA(dw * vec3(6.0, 10.5, 6.0) + uSeed + uDrift),
+    fbmA(dw * vec3(5.0, 14.0, 5.0) + 3.1 + uSeed + uDrift),
+    fbmA(dw * vec3(7.0, 10.0, 7.0) + vec3(11.0, 4.0, 7.0) + uSeed + uDrift),
     twist.y * 0.5 + 0.5);
 #endif
   gl_FragColor = f + (hash3(vec3(gl_FragCoord.xy, uSeed + 7.0)) - 0.5) / 255.0;
 }`;
 
 // The sky as it's drawn every frame. BAKE_FRAG from its band to its easing
-// under 1, each noise call now its field (and where a cube's texel is wider
-// than a pixel, finer grain added to a field before its threshold: SKY_FINE),
+// under 1, each noise call now its field (and, on every tier but the
+// weakest, SKY_FINE: each cube read smoothly across its texels, and the
+// octaves it couldn't hold added back at the screen's pixels, ./fine.js),
 // the regions' gas laid in behind the band's dust, then galaxy/sky.js's
 // LOOK_FRAG from its grain on: the deep mode, the band's own stars (their
 // brightness spread wider here, and their tints), the dither.
@@ -122,6 +154,69 @@ vec3 hash32(vec2 p) {
   q += dot(q, q.yxz + 33.33);
   return fract((q.xxy + q.yzz) * q.zyx);
 }
+#ifdef SKY_FINE
+uniform highp sampler3D uFine;
+// A cube read by Catmull-Rom across its face's texels, from five of the GPU's
+// own linear reads (the four corners left out, as a TAA resolve reads its
+// frame). A linear read bends at every texel, and a threshold taken on a cube
+// stretched four to six times over shows the bends as diamonds and smears;
+// this is smooth across them, and passes through every texel as baked. Its
+// grid is the face's own (the major axis's, texel middles at (i + ½) / n
+// either way along it), and a read off the face's edge finds its neighbour.
+vec4 cubeSharp(samplerCube cube, vec3 d, float n) {
+  vec3 a = abs(d);
+  vec3 o;
+  vec3 u;
+  vec3 v;
+  vec2 st;
+  if (a.x >= a.y && a.x >= a.z) {
+    o = vec3(sign(d.x), 0.0, 0.0);
+    u = vec3(0.0, 1.0, 0.0);
+    v = vec3(0.0, 0.0, 1.0);
+    st = d.yz / a.x;
+  } else if (a.y >= a.z) {
+    o = vec3(0.0, sign(d.y), 0.0);
+    u = vec3(1.0, 0.0, 0.0);
+    v = vec3(0.0, 0.0, 1.0);
+    st = d.xz / a.y;
+  } else {
+    o = vec3(0.0, 0.0, sign(d.z));
+    u = vec3(1.0, 0.0, 0.0);
+    v = vec3(0.0, 1.0, 0.0);
+    st = d.xy / a.z;
+  }
+  vec2 at = (st * 0.5 + 0.5) * n;
+  vec2 p1 = floor(at - 0.5) + 0.5;
+  vec2 f = at - p1;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+  vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+  vec2 w3 = f * f * (-0.5 + 0.5 * f);
+  vec2 w12 = w1 + w2;
+  // (texel places, then the way out through each: the face's middle and its two axes)
+  vec2 q0 = (p1 - 1.0) / n * 2.0 - 1.0;
+  vec2 q12 = (p1 + w2 / w12) / n * 2.0 - 1.0;
+  vec2 q3 = (p1 + 2.0) / n * 2.0 - 1.0;
+  float k0 = w12.x * w0.y;
+  float k1 = w0.x * w12.y;
+  float k2 = w12.x * w12.y;
+  float k3 = w3.x * w12.y;
+  float k4 = w12.x * w3.y;
+  vec4 c = texture(cube, o + u * q12.x + v * q0.y) * k0
+    + texture(cube, o + u * q0.x + v * q12.y) * k1
+    + texture(cube, o + u * q12.x + v * q12.y) * k2
+    + texture(cube, o + u * q3.x + v * q12.y) * k3
+    + texture(cube, o + u * q12.x + v * q3.y) * k4;
+  // (its sum is 63/64 to 1, never nothing: proofs/Proofs/Fine.lean; held to what a
+  // cube can store, since a cubic overshoots a hard step by up to 0.29 of it)
+  return clamp(c / (k0 + k1 + k2 + k3 + k4), 0.0, 1.0);
+}
+// how much of an octave of so many cells a unit the pixels can show: none where a
+// cell is under 1.5 of them (it would shimmer as the view turns), all from 3
+float fineShown(float cells, float px) {
+  return smoothstep(1.5, 3.0, 1.0 / max(cells * px, 1e-6));
+}
+#endif
 vec2 dustStar(vec2 f, float id, float cells, float w) {
   vec2 g = f * cells;
   vec3 h = hash32(floor(g) + id * 71.0 + cells);
@@ -138,8 +233,13 @@ vec2 dustStar(vec2 f, float id, float cells, float w) {
 void main() {
   vec3 d = normalize(vDir);
   float px = length(fwidth(d));
+#ifdef SKY_FINE
+  vec4 fa = cubeSharp(uFieldA, d, 2.0 / uTexel);
+  vec4 fb = cubeSharp(uFieldB, d, 2.0 / uTexel);
+#else
   vec4 fa = textureCube(uFieldA, d);
   vec4 fb = textureCube(uFieldB, d);
+#endif
   // the grain, at the scales the look always broke the sky up by, and the
   // bake's own (its fbm4 at 70: stars too many to tell apart)
   vec2 g = grain(d);
@@ -157,19 +257,44 @@ void main() {
   float bornN = fb.b;
   float blueN = fb.a;
 #ifdef SKY_FINE
-  // where the cube has run out (a texel of it over more than a pixel), the
-  // octaves it couldn't hold, from the grain: a stretched edge then has
-  // detail of the right kind, and an unstretched one is as baked
-  float more = clamp(uTexel / max(px, 1e-6) - 1.0, 0.0, 1.0);
-  float e1 = (g40 - 0.5) * more;
-  float e2 = (g110 - 0.5) * more;
-  clouds += e1 * 0.05;
-  lanesN += e1 * FINE_DUST + e2 * FINE_DUST * 0.5;
-  dustN += e2 * FINE_DUST - e1 * FINE_DUST * 0.5;
-  fine += e2 * 0.12;
-  threadN += e1 * 0.03;
-  bornN += e2 * 0.1;
-  blueN += e1 * 0.1;
+  // the octaves the cubes couldn't hold, at the screen's pixels (./fine.js):
+  // A's clouds, lanes and dust from HELD_A on, B's knots, threads, red knots
+  // and blue clusters from HELD_B, each at its share of its fbm, across the
+  // disc as the bake's are, and each only where the pixels can show it. A
+  // lane's, the dust's and a thread's take FINE_EDGE times theirs (index.js's
+  // LOOK: 1, the whole fbm, so a dark lane ends as raggedly as it would in a
+  // bake big enough, not in a soft ramp).
+  vec3 gain = vec3(1.0, FINE_EDGE, FINE_EDGE);
+  vec3 shift = vec3(0.31, 0.57, 0.11) + fract(uSeed * 0.013);
+  float amp = exp2(-float(HELD_A) - 1.0);
+  float grow = pow(2.03, float(HELD_A));
+  for (int k = HELD_A; k < 7; k++) {
+    float shown = fineShown(FINE_Y * grow, px);
+    if (shown > 0.0) {
+      vec3 n = (texture(uFine, (d * vec3(FINE_XZ, FINE_Y, FINE_XZ) * grow + shift * float(k + 1)) / FINE_P).rgb - 0.5) * gain * (amp * shown);
+      clouds += n.r;
+      lanesN += n.g;
+      dustN += n.b;
+    }
+    amp *= 0.5;
+    grow *= 2.03;
+  }
+#if HELD_B < 4
+  amp = exp2(-float(HELD_B) - 1.0);
+  grow = pow(2.03, float(HELD_B));
+  for (int k = HELD_B; k < 4; k++) {
+    float shown = fineShown(FINE_BY * grow, px);
+    if (shown > 0.0) {
+      vec4 n = (texture(uFine, (d * vec3(FINE_BXZ, FINE_BY, FINE_BXZ) * grow + shift.zxy * float(k + 9)) / FINE_P) - 0.5) * (amp * shown);
+      fine += n.r;
+      threadN += n.g * FINE_EDGE;
+      bornN += n.b;
+      blueN += n.a;
+    }
+    amp *= 0.5;
+    grow *= 2.03;
+  }
+#endif
 #endif
   float lat = d.y;
   // the band: the disc seen edge on, wider nearer the middle
@@ -187,13 +312,19 @@ void main() {
   float dust = smoothstep(0.52, 0.76, dustN);
   float dustBand = dust * exp(-lat * lat / (width * width * 2.5));
   float thread = 1.0 - abs(2.0 * threadN - 0.94);
-  thread = smoothstep(0.84, 0.99, thread) * mid;
+  // (a thread of dust comes and goes along its length, not one unbroken line round the sky)
+  thread = smoothstep(0.84, 0.99, thread) * mid * mix(0.5, 1.0, smoothstep(0.35, 0.68, dustN));
   // (dust takes the blue first: what's behind it goes amber, then rust, then out)
   vec3 veil = exp(-(lanes * 2.6 + dustBand * 0.9 + thread * 1.1) * vec3(0.62, 0.95, 1.5));
   vec3 young = uYoung;
   vec3 old = uOld;
   vec3 bandCol = mix(young, old, clamp(pow(toward, 1.5) * 0.85 + mid * 0.18, 0.0, 1.0));
-  vec3 col = bandCol * band * side * (0.045 + mass * (0.3 + 0.75 * clouds) + 0.3 * knots * (0.25 + mass)) * 0.4;
+  // (its light is stars too many to tell apart, so it is never smooth: a finer count of them than the grain's,
+  // at the scale of a few pixels, over its clouds, as a long exposure of a star cloud is grainy, not a fog)
+  vec3 sp = d * 230.0 + uSeed * 3.1;
+  float count = 0.65 * vnoise(sp) + 0.35 * vnoise(sp * 2.11 + vec3(3.1, 7.7, 1.9));
+  float crowd = mix(1.0, 0.5 + 2.0 * count * count, clamp(1.0 - px * 300.0, 0.0, 1.0));
+  vec3 col = bandCol * band * side * (0.045 + mass * (0.3 + 0.75 * clouds) * crowd + 0.3 * knots * (0.25 + mass)) * 0.4;
   col += mix(bandCol, vec3(1.0), 0.3) * exp(-wl * wl / (width * width * 0.45)) * side * grainy * grainy * grainy * (0.05 + 0.1 * mass);
   float born = smoothstep(0.6, 0.8, bornN);
   col += vec3(1.0, 0.2, 0.36) * born * mid * side * (0.25 + lanes + dustBand) * 0.2;
@@ -258,6 +389,9 @@ void main() {
   }
   vec2 s1 = dustStar(f, id, 190.0, px);
   vec2 s2 = dustStar(f, id, 83.0, px);
+  // (and a finer layer still, where a cell of it is still a few pixels: the dust of stars a star cloud is)
+  vec2 s3 = dustStar(f, id, 430.0, px);
+  float fine3 = clamp(1.6 - px * 430.0 * 0.5, 0.0, 1.0);
   // (their brightness spread as a sky's is, most of them faint and a few bright:
   // LOOK_FRAG's squares gave three in ten within half of the brightest, an even
   // salt over every lit cloud; a fourth and a sixth power give one in six and
@@ -271,9 +405,13 @@ void main() {
   vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.15, 0.85, fract(s2.y * 7.0 + s1.y * 3.0)));
   float glow = smoothstep(0.003, 0.12, lum) * (1.0 + 2.5 * lum);
   float dim = mix(1.0, 0.6, clamp(uDeep - 1.0, 0.0, 1.0));
-  // (only where the galaxy's own light is: the grain of its far stars, too many and too far to tell apart. The
-  // thin scatter this laid over the dark as well is gone: a star out there is a system, ./starField.js)
-  c += mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5) * glow * 0.55 * dim * uLit;
+  // (where the galaxy's own light is: the grain of its far stars, too many and too far to tell apart)
+  float q3 = s3.y * s3.y;
+  c += mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5 + s3.x * q3 * fine3 * 1.4 * (0.4 + mass)) * glow * 0.55 * dim * uLit;
+  // and the thin scatter of them over the dark too, LOOK_FRAG's at its own strength, so the dark has depth as the
+  // Star Wars galaxy's does: the galaxy's own stars, too faint to be places (a star you can fly to is a system,
+  // ./starField.js); none out between the galaxies, where there is no band
+  c += tint * (s1.x * q1 * q1 * q1 + s2.x * q2 * q2) * SCATTER * dim * uLit * uBand;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);

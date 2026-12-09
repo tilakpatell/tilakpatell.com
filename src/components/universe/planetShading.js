@@ -2,7 +2,9 @@
 // (planets.js builds them and uses all of this):
 // - the air: halo(radius, colour, seg, light), a halo just outside a planet's
 //   edge, and airGlow(mat, colour, { night, sun }), a glow on its own rim and
-//   its cities' lights on its night side, both following its sun;
+//   its cities' lights on its night side, both following its sun, the halo
+//   and the rim a ring of light with the sun behind it; and the night side
+//   lit by the sky, never a black disc (lib/three/nightSide.js);
 // - the ground: styleFor(u, T, { tier }) says what a planet's ground is given
 //   (its cloud layer, its roughness, whether its detail comes up close), and
 //   groundHooks(mat, style) adds it: the clouds' shadows, the detail, a sea's
@@ -13,7 +15,9 @@
 
 import * as THREE from 'three';
 import { tileFbm } from '../../lib/texture';
+import { NIGHT, NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { AIR } from './entry';
+import { KEY } from './lighting';
 
 export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the scene's old fixed key: a planet's sun when it isn't given one
 
@@ -37,6 +41,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`;
 const HALO_FRAG = `
+${NIGHT_GLSL}
 uniform vec3 uColor;
 uniform float uStrength;
 uniform float uReach;
@@ -50,6 +55,9 @@ void main() {
   float c = -dot(n, normalize(vV));
   float x = clamp((sqrt(max(1.0 - c * c, 0.0)) * uReach - 1.0) / (uReach - 1.0), 0.0, 1.0);
   float lit = 0.12 + 0.88 * smoothstep(-0.45, 0.5, dot(n, vL));
+  // (and with its sun behind it, the air lit through from behind: a ring
+  // round the dark disc, brightest on the side the sun is)
+  lit += ${NIGHT.rim.toFixed(2)} * backlitOf(dot(-normalize(vV), vL)) * (0.4 + 0.6 * smoothstep(-0.6, 0.6, dot(n, vL)));
   gl_FragColor = vec4(uColor * pow(1.0 - x, 3.0) * uStrength * lit, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -72,13 +80,22 @@ export function halo(radius, color, seg, light = LIGHT) {
 }
 
 // The glow on a planet's own rim, in its material, and (for Earth) its
-// cities' lights on the night side: both follow the sun.
+// cities' lights on the night side: both follow the sun. The rim lights up
+// round the whole limb as the sun comes round behind the planet (its air lit
+// from behind), and the night side takes the sky's light: its ground's own
+// colours, a seventh of the full sun's (the key's over π, as three's Lambert
+// has it) in a cool tint, so a planet seen from its dark side is a dim world,
+// not a black disc. Not under Dot Matrix's four greens (ditherShade, already
+// on it): its dark side is the darkest green, as a Game Boy draws it.
+export const NIGHT_LIGHT = nightLight(KEY / Math.PI);
 export function airGlow(mat, color, { night = null, sun = LIGHT } = {}) {
+  const lift = !mat.userData.dither;
   const u = {
     uRimColor: { value: new THREE.Color(color) },
     uRimStrength: { value: RIM.idle * 0.8 },
     uSunW: { value: sun },
     uNight: { value: night },
+    uNightLight: { value: new THREE.Vector3(...NIGHT_LIGHT) },
   };
   mat.userData.air = u;
   // (after any hook the planet's builder gave it, such as Cybertron's skin)
@@ -89,7 +106,7 @@ export function airGlow(mat, color, { night = null, sun = LIGHT } = {}) {
     prev?.call(mat, shader, renderer);
     Object.assign(shader.uniforms, u);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;\nuniform vec3 uSunW;\nuniform sampler2D uNight;`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;\nuniform vec3 uSunW;\nuniform sampler2D uNight;\nuniform vec3 uNightLight;\n${NIGHT_GLSL}`)
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -99,12 +116,14 @@ export function airGlow(mat, color, { night = null, sun = LIGHT } = {}) {
           vec3 sunV = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz);
           float day = dot(nonPerturbedNormal, sunV);
           float rim = pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), 3.0);
-          totalEmissiveRadiance += uRimColor * rim * uRimStrength * (0.2 + 0.8 * smoothstep(-0.3, 0.6, day));
+          float behind = backlitOf(dot(-normalize(vViewPosition), sunV));
+          totalEmissiveRadiance += uRimColor * rim * uRimStrength * (0.2 + 0.8 * smoothstep(-0.3, 0.6, day) + ${NIGHT.rim.toFixed(2)} * behind);
+          ${lift ? 'totalEmissiveRadiance += diffuseColor.rgb * uNightLight * nightOf(day);' : ''}
           ${night ? 'totalEmissiveRadiance += texture2D(uNight, vMapUv).rgb * 1.5 * smoothstep(0.12, -0.3, day);' : ''}
         }`,
       );
   };
-  mat.customProgramCacheKey = () => `${night ? 'air-night' : 'air'}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  mat.customProgramCacheKey = () => `${night ? 'air-night' : 'air'}${lift ? '-dusk' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
   return mat;
 }
 

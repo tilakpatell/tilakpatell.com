@@ -159,31 +159,39 @@
 .universe-twinkle-glint { fill: var(--tw); }
 .universe-twinkle-core { fill: #fff; }
 
-/* a generated place's name tag (places/placeTags.js): the pilots' tag's
-   face and a tag's corners, in the nav map's blue, its top-left set by transform */
+/* a generated place's name tag (places/placeTags.js): one line 20 px tall,
+   its name and how far in the pilots' mono, in the nav map's blue, on the chip
+   a hand-made world's name wears (universe.css's .universe-place-label); the
+   one the nose is on (data-aim) edged and brighter. Its sizes are placeTags.js's
+   TAG: a change here is a change there. Its top-left set by transform */
 .universe-place-tag {
   position: absolute;
   left: 0;
   top: 0;
   display: none;
-  flex-direction: column;
-  gap: 1px;
-  padding: 2px 8px;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid rgb(159 216 255 / 0.16);
   border-radius: var(--r-chip);
-  background: rgb(3 4 10 / 0.6);
-  color: #9fd8ff;
+  background: rgb(6 10 20 / 0.72);
+  color: #bfe4ff;
   font-family: var(--font-mono);
-  font-size: max(0.8rem, 12px);
-  line-height: 1.2;
-  letter-spacing: 0.02em;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0;
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
+  transition: border-color var(--t-fast), color var(--t-fast);
 }
 .universe-place-tag[data-on] { display: flex; }
+.universe-place-tag[data-aim] { border-color: rgb(159 216 255 / 0.62); color: #e6f4ff; }
 .universe-place-tag-measure { display: flex; width: max-content; visibility: hidden; pointer-events: none; }
-.universe-place-tag b { font-weight: 500; }
-.universe-place-tag small { font-size: 1em; opacity: 0.8; }
+.universe-place-tag b { font-weight: 600; }
+.universe-place-tag small { font-size: 1em; color: #9fd8ff; opacity: 0.7; }
 
 /* The hold's gauge (cargo/gauge.js, written by the scene): the kit's glass
    block, label and bar, bottom left while you fly, so the cluster's row
@@ -236,3 +244,56 @@
   .universe-cargo-dump { min-height: 44px; padding-inline: 14px; }
   .universe-cargo-dump kbd { display: none; }
 }
+
+/* the attack sight (AttackSight.jsx; the scene writes it, cataclysm/sight.js):
+   a mark round what the planet power is locked on to, its name and how far
+   on glass under it, and a card on the left, mid-height, clear of the top
+   row and the cluster: the power, the target, what it'll do, Fire and Cancel.
+   The sight lets the map have the pointer; the card takes it. */
+.universe-sight { position: absolute; inset: 0; overflow: hidden; color: var(--hud-cluster-ink, #e8f4ff); pointer-events: none; }
+.universe-sight[hidden] { display: none; }
+.universe-sight-mark { --size: 64px; position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); will-change: transform; }
+.universe-sight-mark[hidden] { display: none; }
+/* its four corners, the crew's colour; red-orange where the power will break or boil it */
+.universe-sight-mark > i { position: absolute; width: max(10px, 22%); height: max(10px, 22%); border: 0 solid var(--power, #9fd8ff); filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.85)); }
+.universe-sight-mark > i:nth-child(1) { left: 0; top: 0; border-width: 2px 0 0 2px; }
+.universe-sight-mark > i:nth-child(2) { right: 0; top: 0; border-width: 2px 2px 0 0; }
+.universe-sight-mark > i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 2px 2px; }
+.universe-sight-mark > i:nth-child(4) { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
+.universe-sight[data-tone='big'] .universe-sight-mark > i { border-color: #ff7a4a; }
+.universe-sight-tag { position: absolute; left: 50%; top: calc(100% + 6px); display: flex; gap: 6px; padding: 2px 8px; border-radius: var(--r-chip, 4px); background: rgb(3 6 14 / 0.82); font-size: 0.74rem; white-space: nowrap; translate: -50% 0; }
+.universe-sight-tag:has(b:empty) { display: none; }
+.universe-sight-tag small { color: #9fd8ff; font-size: 1em; font-variant-numeric: tabular-nums; }
+.universe-sight-card { position: absolute; left: var(--hud-edge); top: 50%; width: 248px; min-width: 0; gap: 6px; border-color: color-mix(in srgb, var(--power, #9fd8ff) 55%, transparent); pointer-events: auto; translate: 0 -50%; }
+.universe-sight-head { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; }
+.universe-sight-icon { grid-row: 1 / span 2; color: var(--power, #9fd8ff); }
+/* (the label and the uses on the first line, the power's name on the second, all its width) */
+.universe-sight-head .hud-label { grid-column: 2; grid-row: 1; }
+.universe-sight-power { grid-column: 2 / span 2; grid-row: 2; font-size: 0.9rem; }
+.universe-sight-uses { grid-column: 3; grid-row: 1; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.74rem; font-variant-numeric: tabular-nums; text-align: right; }
+.universe-sight-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 0.8rem; }
+.universe-sight-facts dt { align-self: center; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.universe-sight-facts dd { margin: 0; overflow: hidden; font-variant-numeric: tabular-nums; white-space: nowrap; text-overflow: ellipsis; }
+.universe-sight-verdict { min-height: 1.2em; margin: 0; color: var(--power, #9fd8ff); font-size: 0.82rem; font-weight: 600; }
+.universe-sight[data-tone='big'] .universe-sight-verdict { color: #ffb36a; }
+.universe-sight[data-state='empty'] .universe-sight-verdict { color: var(--hud-warn-tint); }
+.universe-sight-bar { display: none; }
+.universe-sight[data-state='active'] .universe-sight-bar { display: block; }
+.universe-sight-bar > span { --v: var(--fill, 0); background: var(--power, #9fd8ff); }
+.universe-sight-buttons { display: flex; gap: 6px; }
+.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.universe-sight-buttons button:hover { background: rgb(255 255 255 / 0.14); }
+.universe-sight-buttons button:focus-visible { outline: 2px solid var(--power, #9fd8ff); outline-offset: 2px; }
+.universe-sight-buttons .universe-sight-fire { border-color: color-mix(in srgb, var(--power, #9fd8ff) 70%, transparent); background: color-mix(in srgb, var(--power, #9fd8ff) 18%, transparent); }
+/* (no target, or none left: Fire dimmed by colour, as the house dims) */
+.universe-sight:is([data-state='aim'], [data-state='empty']) .universe-sight-fire { border-color: rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.04); color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
+/* (a payload in flight goes on: nothing for Fire to do) */
+.universe-sight[data-state='active'][data-power='payload'] .universe-sight-fire { display: none; }
+@media (pointer: coarse) {
+  .universe-sight-buttons button { min-height: 44px; }
+  .universe-sight-buttons kbd { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .universe-sight[data-state='locked'] .universe-sight-mark > i { animation: universe-sight-lock 1.2s ease-in-out infinite; }
+}
+@keyframes universe-sight-lock { 50% { opacity: 0.55; } }

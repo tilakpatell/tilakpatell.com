@@ -164,7 +164,27 @@ function face(out, d, k = 1) {
   out.look = v;
 }
 
+// Whatever its temper, a creature never lets the ship through it: where its
+// steering leaves it nearer the ship than its half-length and the ship's
+// (GIVE), it's put out to that, straight away from the ship, so a herd parts
+// round a ship flown into it and closes behind (the owner, 2026-12-08: the
+// ship “phasing through” things). A jumper mid-lunge and one already gone
+// keep their way.
+export const GIVE = Object.freeze({ reach: 0.5, pad: 0.3 });
 export function bend(mood, m, ship, out = { at: [0, 0, 0], size: 1, glow: 1, look: null, sync: 0 }) {
+  steer(mood, m, ship, out);
+  if (!ship || !(out.size > 0) || (mood.temper === 'jumper' && mood.jumpAt !== null)) return out;
+  const clear = (m.size ?? 1) * out.size * GIVE.reach + GIVE.pad;
+  const off = sub(out.at, ship);
+  const d = norm(off);
+  if (d >= clear) return out;
+  // (dead on the ship: out along the group's up, its own way's least likely to cross the ship's)
+  const dir = d > 1e-9 ? off.map((v) => v / d) : (m.up ?? [0, 1, 0]);
+  for (let c = 0; c < 3; c++) out.at[c] = ship[c] + dir[c] * clear;
+  return out;
+}
+
+function steer(mood, m, ship, out) {
   const T = TEMPER[mood.temper];
   for (let c = 0; c < 3; c++) out.at[c] = m.at[c];
   out.size = 1;

@@ -1,0 +1,15 @@
+{
+  "scan": "Ore: Aleba Belt · rich, Caala Belt · lean",
+  "j": {
+    "from": 3000,
+    "aimed": true,
+    "line": "JJump · Aleba Belt · rich",
+    "jumped": true,
+    "seconds": 3.5
+  },
+  "still": {
+    "ms": 366.6,
+    "calls": 35,
+    "triangles": 45956
+  }
+}

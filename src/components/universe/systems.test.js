@@ -126,8 +126,8 @@ describe('the hand-made worlds’ systems', () => {
     // a station's, under a thousand out, to the nearest ten, with its year in minutes; and its card says it
     // after its own line
     if (STATIONS_ORBIT) {
-      expect(systemLine('contact')).toBe('In the home sun’s system, 140 out from its star, a year of 14 minutes.');
-      expect(destination('contact').about).toBe('Say hello. In the home sun’s system, 140 out from its star, a year of 14 minutes.');
+      expect(systemLine('contact')).toBe('In the home sun’s system, 210 out from its star, a year of 25 minutes.');
+      expect(destination('contact').about).toBe('Say hello. In the home sun’s system, 210 out from its star, a year of 25 minutes.');
     } else {
       expect(systemLine('contact')).toBe('');
       expect(destination('contact').about).toBe('Say hello');
@@ -141,16 +141,17 @@ describe('the hand-made worlds’ systems', () => {
 
   it('gives a year by the distance: a station’s minutes, a fandom’s hours', () => {
     expect(orbitYear(RING)).toBeLessThan(30 * 60);
-    // the stations turn as one, a rigid hexagon: the same whole turns a cycle, about a unit a second
+    // the stations turn as one, a rigid hexagon: the same whole turns a cycle, about a unit a second till the home system
+    // grew about its bigger sun (scale.js's SUN_SCALE, 2026-12-09): 205 out, the same law makes it 0.85 and a year of 25 minutes
     const stations = BODIES.filter((b) => byId(b).kind === 'core');
     for (const id of stations) {
-      expect(systemOf(id).ring.revs, id).toBe(4887);
-      expect(systemOf(id).year, id).toBe(STATIONS_ORBIT ? WORLD_CYCLE / 4887 : orbitYear(systemOf(id).out));
+      expect(systemOf(id).ring.revs, id).toBe(2751);
+      expect(systemOf(id).year, id).toBe(STATIONS_ORBIT ? WORLD_CYCLE / 2751 : orbitYear(systemOf(id).out));
       expect(systemOf(id).ring.centre[0], id).toBe(0);
       expect(systemOf(id).ring.centre[2], id).toBe(0);
     }
-    expect(WORLD_CYCLE / 4887 / 60).toBeCloseTo(14.3, 1);
-    expect((2 * Math.PI * RING) / (WORLD_CYCLE / 4887)).toBeCloseTo(1.025, 3);
+    expect(WORLD_CYCLE / 2751 / 60).toBeCloseTo(25.4, 1);
+    expect((2 * Math.PI * RING) / (WORLD_CYCLE / 2751)).toBeCloseTo(0.846, 3);
     expect(systemOf('marvel').year).toBeGreaterThan(3600);
     expect(systemOf('transformers').year).toBeGreaterThan(systemOf('marvel').year * 2);
   });

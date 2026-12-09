@@ -268,6 +268,34 @@ async function grades() {
     if (shown && tag === want) pass(`its tag from ${Math.round(f.size * 6)} off: “${tag}”`);
     else fail(`the ${f.grade} field's tag: “${tag}”, wanted “${want}”`);
   }
+  // J at a field: off as it ships (state.jumpToFields, pacing's call), the nose on one 3,000 off; then on, the
+  // aim takes it, J's line names it rich, and J jumps out at its edge
+  const jFrom = await debug(page, (f) => {
+    const d = window.__universeDebug;
+    d.state.jumpToFields = false;
+    d.teleport(f.at[0], f.at[1], f.at[2] + 3000, 0, 0);
+    return 3000;
+  }, pick.rich);
+  await page.waitForTimeout(3000);
+  const offAim = await debug(page, () => window.__universeDebug.state.aim ?? null);
+  await page.screenshot({ path: join(OUT, 'j-off.png') });
+  if (offAim !== pick.rich.id) pass(`J's aim with the switch off, as it ships: not the field (${offAim ?? 'nothing'})`);
+  else fail(`J's aim took ${pick.rich.id} with the switch off`);
+  await debug(page, () => (window.__universeDebug.state.jumpToFields = true));
+  const aimed = await until(page, (id) => window.__universeDebug.state.aim === id, pick.rich.id, 30000);
+  await until(page, (name) => document.querySelector('.universe-prompt')?.textContent.includes(`Jump · ${name}`), pick.rich.name, 15000);
+  const jLine = await page.locator('.universe-prompt').innerText().then((t) => t.replace(/\s+/g, ' ')).catch(() => '');
+  await page.screenshot({ path: join(OUT, 'j-aim.png') });
+  const j0 = Date.now();
+  if (aimed) await page.keyboard.press('j');
+  const jumped = aimed && (await until(page, (f) => { const d = window.__universeDebug; const s = d.state.ship; return !d.state.auto && !d.state.jump && Math.hypot(s.x - f.at[0], s.z - f.at[2]) < f.size * 1.5; }, pick.rich, 120000));
+  const jSeconds = +((Date.now() - j0) / 1000).toFixed(1);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: join(OUT, 'j-arrived.png') });
+  numbers.grades.j = { from: jFrom, aimed, line: jLine, jumped, seconds: jSeconds };
+  if (aimed && jLine.includes(`Jump · ${pick.rich.name} · rich`) && jumped) pass(`J with the switch on: the aim took ${pick.rich.name} from ${jFrom} off, “${jLine}”, and the jump came out at its edge in ${jSeconds} s`);
+  else fail(`J at ${pick.rich.id}: ${JSON.stringify(numbers.grades.j)}`);
+  await debug(page, () => (window.__universeDebug.state.jumpToFields = false));
   await ctx.close();
   // on a tablet, both ways up: the course to a rich field is a 44 px target, and the readout stands
   // clear of the hold gauge (the gauge given goods, so it's at its tallest)
@@ -561,6 +589,23 @@ try {
     await phone.page.screenshot({ path: join(OUT, 'touch.png') });
     if (now > was) pass(`on a touch screen, a tap on the prompt mined: ${now - was} loose`);
     else fail(`the touch screen's tap: loose ${was} → ${now}`);
+    // (the finger the last input: the line said as the rock comes in reach again names no key, a note no finger
+    // presses, and the prompt after it reads as the button it is, its cap hidden, still a finger's)
+    const noteTouch = await debug(phone.page, async () => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      const back = { x: s.x, y: s.y, z: s.z, h: s.heading };
+      d.teleport(s.x, s.y + 4000, s.z, s.heading, 0);
+      await new Promise((r) => setTimeout(r, 1500));
+      d.teleport(back.x, back.y, back.z, back.h, 0);
+      for (let i = 0; i < 40 && !/Mine ·/.test(d.state.note?.text ?? ''); i++) await new Promise((r) => setTimeout(r, 100));
+      return { touch: d.state.touchSeen === true, note: d.state.note?.text ?? null };
+    });
+    await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 30000);
+    const shownTouch = await phone.page.locator('.universe-prompt').innerText().then((t) => t.replace(/\s+/g, ' ').trim()).catch(() => '');
+    await phone.page.screenshot({ path: join(OUT, 'touch-prompt.png') });
+    if (noteTouch.touch && noteTouch.note && /^Mine · /.test(noteTouch.note) && /^Mine · /.test(shownTouch)) pass(`on a touch screen, the line said in reach names no key (“${noteTouch.note}”), and the prompt reads “${shownTouch}”, a finger's to press`);
+    else fail(`the touch screen's prompt: ${JSON.stringify({ ...noteTouch, shownTouch })}`);
     // the gauge's Jettison chip by touch: goods aboard, the chip tapped, the lot gone behind the ship
     await debug(phone.page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).add('iron', 3));
     await until(phone.page, () => document.querySelector('.universe-cargo')?.hasAttribute('data-goods'), null, 30000);

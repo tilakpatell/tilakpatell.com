@@ -47,6 +47,15 @@ describe('createGuns', () => {
     guns.fire({ x: 9, y: 9, z: 9 }, [AHEAD], 5, { ...LINE, punch: 3, heavy: true });
     expect([a.punch, a.at.x, a.heavy, b.punch]).toEqual([3, 9, true, 2]);
   });
+  it('carries what the shot is drawn as (a scene’s look), and none when it’s given none', () => {
+    const LOOK = { form: 'quad' };
+    const guns = createGuns({ count: 2, point });
+    expect(guns.bolts[0].look).toBeNull();
+    guns.fire(AT, [AHEAD, AHEAD], 10, { ...LINE, look: LOOK });
+    expect(guns.bolts.map((b) => b.look)).toEqual([LOOK, LOOK]);
+    guns.fire(AT, [AHEAD], 10, LINE);
+    expect(guns.bolts[0].look).toBeNull();
+  });
   it('steps by v·dt through the sources in order till one takes it, and spends its life', () => {
     const log = [];
     const guns = createGuns({ count: 1, point });

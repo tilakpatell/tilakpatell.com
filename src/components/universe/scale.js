@@ -15,13 +15,17 @@
 //
 // The range that works is about 1 to 3.5: a station must stay smaller than
 // the smallest world, and the sun under the ship's ceiling (scale.test.js
-// checks both). Rerun ship.test.js and nav.test.js on any change: the
+// checks both). SUN_SCALE, below, grows the whole system again about its sun. Rerun ship.test.js and nav.test.js on any change: the
 // autopilot's hops, and the super-speed trip home, fly through this system.
 //
 // WORLD_SCALE: the same for the fandoms' planets, so the sizes stay in
 // order with the stations grown: a ship, a station (84 to 97 ship lengths),
-// a world (about four times a station across: 360 to 450 ship lengths), a
-// deep-space star bigger again. Only the planets' radius grows: where they
+// a world (about six times a station across: 540 to 680 ship lengths), a
+// deep-space star bigger again. It was 3 (360 to 450) till 2026-12-08, the
+// owner's “increase the size proportionally … we want it big”: half again,
+// as far as the deep-space wonders but two (Glacia and the Twins, grown with
+// it, deep.js) already stood a fifth past the biggest world; past it most of
+// the stars would have to grow too. Only the planets' radius grows: where they
 // sit (layout.js), the Star Wars gate (its own size), the people on foot
 // (foot.js's METRE) and the ship stay as they were; on foot the ground is
 // the planet itself, so it just curves away more gently. A world must stay
@@ -41,17 +45,42 @@
 // as they are (the sector itself moves out with the edge: layout.js).
 //
 // (No imports: everything sized by it imports this, never the other way.
-// universes.js writes HOME_SCALE, WORLD_SCALE and SPREAD out as numbers instead, so
+// universes.js writes HOME_SCALE, SUN_SCALE, WORLD_SCALE and SPREAD out as numbers instead, so
 // the prerender can load it in Node; scale.test.js keeps them the same.)
 
 export const LENGTH = 0.26;
 export const HOME_SCALE = 3;
 export const HOME_SPREAD = Math.cbrt(HOME_SCALE);
-export const WORLD_SCALE = 3;
+export const WORLD_SCALE = 4.5;
 export const SPREAD = 6;
+// SUN_SCALE: the home system grown about its sun, all of it alike: the sun
+// (75 to 110), the stations' ring and the stations on it, the belt, the
+// system's edge, its ceiling and the big ships' lanes over it, and the phone
+// out past the belt. The worlds grew half again (WORLD_SCALE, 2026-12-08)
+// and the home sun, held by its ring and the ceiling, stayed smaller than
+// them; the owner, 2026-12-09: “if the home sun needs to be bigger then make
+// it bigger and spread out the other worlds”. At 110 it is a fifth past the
+// biggest world, as every star is. Grown alike, every proportion inside the
+// system holds: the ring 1.87 of the sun out, past its brightest glow; a
+// station as big across the gap to the next one; the sun under the ceiling
+// by a fifth of it again; and the belt as thick with rocks (scene.js sows
+// the square of it more). Only distances and sizes in the home system grow:
+// the worlds, the deep-space stars and the ship stay as they were.
+export const SUN_SCALE = 110 / 75;
 // STAR_SCALE and HOLE_SCALE: deep space's suns (with their planets and
 // orbits) and the Maw (its shadow and disk), so each is bigger than any world
 // (deep.js). The nebulae, the gas and ice giants and the Star Wars gate
 // already are.
 export const STAR_SCALE = 2;
 export const HOLE_SCALE = 6;
+// ROCK_SCALE: the home belt's rocks, against the ship. They were drawn
+// about the ship's own size (the belt's middling rock 0.27, one ship
+// length), and the owner, 2026-12-08: “asteroids … need
+// to make it so they are much larger than the ship”. At 3 the middling rock
+// is three ship lengths and a boulder up to 47. The belt holds the square
+// of it fewer (layout.js's BELT.grow, belt.js), so the share of the sky
+// they cover, and how often a way across the belt meets one (the autopilot's
+// way out of home among them), stay as they were: the ship reads as if it
+// were a third the size. Every rock it grows is bigger than the ship, so the
+// ship glances off it rather than breaking it (rockHits.js's ROCK_HIT.breaks).
+export const ROCK_SCALE = 3;
