@@ -32,7 +32,6 @@ const CARRY = 0.12; // how high what's carried goes over the worktop
 const OVER = 0.08; // a pourer over where it pours: how high over it
 const BASE_SCALE = { plate: 0.45, leaf: 0.28, tumbler: 0.9 };
 const MINI = 0.5; // a dish on a tray: half its size
-const BACK = Math.PI / 2; // (a ladle's handle turned to point straight back, every one alike)
 const MAT = 0.008; // (the shelf's and the board's thickness: what stands on them stands this much up)
 const BATTERS = { rice: 0xf1e4c2, pesara: 0xb9c46a, rava: 0xeadcb0 };
 const COLOUR = { decoction: 0x2a1406, tea: 0x7a3a12, milk: 0xf7f2e6, sugar: 0xffffff, oil: 0xe6c35a, batter: 0xf1e4c2 };
@@ -173,7 +172,7 @@ export function createWorktop(food, kind) {
       home.add(pot(0.07, 0.09, colourOf(look)));
       carried = ladleWith(colourOf(look));
       carried.position.set(0, 0.08, 0);
-      carried.rotation.set(0, BACK, 0.2);
+      carried.rotation.z = 0.2; // (every handle leans the same way, to the cook's right)
       tip = 1.6;
     } else if (look === 'decoction' || look === 'tea' || look === 'milk') {
       carried = jug(colourOf(look), look === 'milk');
@@ -182,14 +181,14 @@ export function createWorktop(food, kind) {
       home.add(pot(0.045, 0.04, colourOf(look)));
       carried = ladleWith(colourOf(look), 0.55);
       carried.position.set(0, 0.04, 0);
-      carried.rotation.set(0, BACK, 0.3);
+      carried.rotation.z = 0.3;
     } else if (look === 'spreader' || look === 'ladle') {
       const plate = new THREE.Mesh(mine(new THREE.CylinderGeometry(0.06, 0.055, 0.006, 32)), steel());
       plate.position.y = 0.003;
       home.add(plate);
       carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, look === 'spreader' ? 0.9 : 1.1);
       carried.position.set(0, 0.02, 0);
-      carried.rotation.set(-1.2, BACK, 0);
+      carried.rotation.x = -1.2;
     } else if (look === 'turner') {
       carried = turner();
     } else if (look === 'lid') {
