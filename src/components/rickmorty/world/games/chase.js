@@ -18,7 +18,7 @@
 //   chaseGoal(game) → { x, z } of the next ring, for the map
 //   chaseStart(game) → { x, y, z, yaw } where a lost run starts again
 //   chaseCalls(events, to) what C-137 does about them, through the calls it
-//     hands over: { fight, now, ship(kind), note(text), complete(id), tell(e), again(), keep?(t) }
+//     hands over: { fight, now, ship(kind), note(text), complete(id), tell(e), again(), keep?(game, t) }
 //     (keep: a won run's time, for the arcade's board, ../arcadeBests.js)
 //
 // `perks` (the shop's, P13) are taken and, until the shop decides what they
@@ -158,7 +158,7 @@ export function chaseCalls(events, to) {
       to.ship('shaken');
       to.complete('fly');
       to.tell({ type: 'win', game: 'chase' });
-      to.keep?.(e.t);
+      to.keep?.('chase', e.t);
     } else if (e.type === 'lost') {
       to.fight.chase(false, to.now);
       to.fight.clear();

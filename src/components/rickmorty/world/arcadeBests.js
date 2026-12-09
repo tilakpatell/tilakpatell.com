@@ -14,9 +14,11 @@
 //   }
 //   rankOf(game, value) → 0 to 3, the marks it meets;  medalOf(game, value) → 'bronze' | 'silver' | 'gold' | null
 //   sewerFloor() → the sewer's fastest run, unbitten, in seconds
+//   keepBest(game, value) → keep() on the browser's own store (the pond's, in ./street.js)
 //   keptSaid(store, game, value) → { kept, line }   kept, and the run and its best in a line
 //   shownOf(game, value) → the number as the board says it;  bestLine(game, kept) → what an end card says of it
 
+import { local } from '../../../lib/hooks';
 import { TUNING as SEWER } from './sewer/rules';
 
 export const ARCADE = 'tp-c137-arcade';
@@ -76,6 +78,8 @@ export function arcadeBests(store) {
   };
   return { read, keep };
 }
+
+export const keepBest = (id, value) => arcadeBests(local).keep(id, value);
 
 export function shownOf(id, v) {
   if (v == null) return '—';
