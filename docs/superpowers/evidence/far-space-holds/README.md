@@ -35,6 +35,10 @@ Probe 7, the same set-up, wraps `window.__RUNTIME__.quality.hold` (the runtime c
 
 On `main` the pace judged every frame of both landings. On this branch it lets them go, from the frame after the landing (the runtime reads the cover a frame late: `scene.js` sets it as it draws) to 2.5 s and the runtime’s own 0.3 s past it. The first cut counted the 2.5 s from the landing’s own frame, and a far landing’s next frame, the one that draws both skies, took most of it (at 1e7 the first frame let go came 2.5 s in and only two were); counted from the frame after, the hold is the same length whatever that frame takes. Frames here are 300 to 500 ms, so the counts are small; on a real chip at 60 a second the same 2.8 s is about 170 frames.
 
+## The word on the HUD
+
+`between-the-galaxies.jpg`: the ship teleported from sector 30, 0, 0 to 31, 0, 0, where home’s band ends (`regionOf.js`’s `galaxyNote`, the first sector out along x whose centre is past `BAND_OUT`’s far end), at 1280 × 800, device scale 2. The prompt line reads “Between the galaxies · the nearest is The Home Galaxy”; the sky behind is the deep field’s galaxies and the gas, no band. Teleported on to the heart of the Ashax Bar, 2,973 sectors out, the scene’s note was “Into The Ashax Bar” (read from `__universeDebug.state.note`; the shot was taken before the slow frames after that jump had drawn it).
+
 ## What this does not show
 
 - **The step itself.** In this container every frame is a quarter of a second or more, and the pace takes a gap over 250 ms for a pause and judges nothing (`pace.js`), so it never stepped down here, on either build. What is shown is the runtime holding the pace through the landing on this branch and not on `main`. That the hold keeps the picture sharp on a real chip, where a landing’s frames are 20 to 100 ms and are judged, is read on a laptop and a supported tablet (the hand-off’s lane 1).
