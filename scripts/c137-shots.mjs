@@ -65,6 +65,8 @@ export const VIEWS = {
   street: { area: 'street', at: [-8, -4, N] },
   // just in from Dr. Wong's door: the couch, the low table, and her in her armchair beyond
   wong: { area: 'wong', at: [-300, 902.6, N], cam: [0, 0.35] },
+  // just in from Szechuan Palace's door: the tables under their lanterns, the dragon, the counter and the sauce case beyond
+  szechuan: { area: 'szechuan', at: [-300, 1004.4, N], cam: [0, 0.4] },
   // out in the road before the house: Jerry's car-ship and Space Beth's ship on the lawn
   lawn: { area: 'street', at: [-5.5, 2.5, N], cam: [0, 0.12] },
   // on the far sidewalk, looking south over the houses at the Gotron and its ferret
