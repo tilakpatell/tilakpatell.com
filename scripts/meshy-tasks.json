@@ -1339,5 +1339,45 @@
   "megaseed": {
     "image": "01a25a21-bdd3-7338-85dd-6f27262f4526",
     "model": "01a25a22-3096-7588-815f-e25054fb8b03"
+  },
+  "curiobarometer": {
+    "image": "01a25b82-d1fb-73e4-8612-836e58235cf8",
+    "model": "01a25b84-51f5-7496-8f0f-cf1dfdc812e2"
+  },
+  "curiothunder": {
+    "image": "01a25b82-d226-7051-bdab-60f6825ad6b3",
+    "model": "01a25b84-5202-7539-b29f-9d09486dd5cd"
+  },
+  "curioowl": {
+    "image": "01a25b83-ee74-7506-bb6e-8dca07a9e209",
+    "model": "01a25b84-5209-7662-bf63-6379195c345e"
+  },
+  "curiosnail": {
+    "image": "01a25b82-d206-7157-b489-2ebf5e9a2f7d",
+    "model": "01a25b84-5203-753d-8f38-162a12c2425f"
+  },
+  "curioteacup": {
+    "image": "01a25b83-112f-70f1-a8ec-ca912c5bb636",
+    "model": "01a25b85-23e7-73b8-8ab2-e3681df2d891"
+  },
+  "curiocrane": {
+    "image": "01a25b83-1149-741e-bece-dd6ee13950b5",
+    "model": "01a25b85-371f-73e0-bb4a-1d236b723511"
+  },
+  "curiolunchbox": {
+    "image": "01a25b83-1171-72f9-a742-818c80a007dc",
+    "model": "01a25b85-4b3e-702c-beb6-0c335bc12404"
+  },
+  "curiognome": {
+    "image": "01a25b83-11a5-7454-9740-d3c4be678b2b",
+    "model": "01a25b85-5eb1-7029-8cf7-0845cbddc760"
+  },
+  "curioegglamp": {
+    "image": "01a25b83-505f-75f9-9f43-46f9387238b6",
+    "model": "01a25b85-e023-721f-a9ba-9ecea1734d6a"
+  },
+  "curiomarble": {
+    "image": "01a25b83-647a-7238-9e0f-1354af3fd7fd",
+    "model": "01a25b86-0918-7141-ac10-3805479363da"
   }
 }
