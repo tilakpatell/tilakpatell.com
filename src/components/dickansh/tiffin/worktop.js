@@ -25,7 +25,7 @@ import { ladleMesh, latheOf } from './closefx';
 import { metal } from './foodkit';
 import { DISHES, SIDES } from './menu';
 import { piece } from './pieces';
-import { BASES, BELL, at, counterAt, frameOf, sideAt, toolRows } from './spots';
+import { BASES, BELL, at, counterAt, frameOf, sideAt, sideOf, toolRows } from './spots';
 import { INGREDIENTS } from './stations/stove';
 
 const CARRY = 0.12; // how high what's carried goes over the worktop
@@ -206,8 +206,8 @@ export function createWorktop(food, kind) {
     let hit = [0.13, 0.12, 0.13];
     let scoop = null;
     if (kind === 'tawa' && look.startsWith('batter:')) {
-      // (the tawa's batters: their pots alone, dipped into with the one ladle, the spreader's)
-      home.add(pot(0.07, 0.09, colourOf(look)));
+      // (the tawa's batters: their pots alone, smaller, dipped into with the one ladle, the spreader's)
+      home.add(pot(0.055, 0.07, colourOf(look)));
     } else if (look.startsWith('batter') || look.startsWith('ladle:')) {
       home.add(pot(0.07, 0.09, colourOf(look)));
       carried = ladleWith(colourOf(look));
@@ -230,7 +230,8 @@ export function createWorktop(food, kind) {
       const plate = new THREE.Mesh(mine(new THREE.CylinderGeometry(0.06, 0.055, 0.006, 32)), steel());
       plate.position.y = 0.003;
       home.add(plate);
-      carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, look === 'spreader' ? 0.9 : 1.1);
+      // (the tawa's ladle a little smaller: its handle out past the grid's edge, not off the screen's)
+      carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, look === 'spreader' ? 0.68 : 1.1);
       carried.position.set(0, 0.02, 0);
       carried.rotation.x = -1.2;
       // (the spreader's the tawa's one ladle: its scoop of batter seen only once it's dipped in a pot)
@@ -355,7 +356,8 @@ export function createWorktop(food, kind) {
           const p = t.look.startsWith('board') ? null : placeOf(t, i, 0, list);
           // (in a row it stands on the shelf or the board)
           if (p) m.group.position.set(p[0], kind !== 'plating' && inRow(t) ? MAT : 0, p[1]);
-          m.group.rotation.y = frame.yaw;
+          // (on the work's left, turned round: handles out to the left, not over the work)
+          m.group.rotation.y = frame.yaw + (sideOf(kind) < 0 && inRow(t) ? Math.PI : 0);
           root.add(m.group);
           items.push(m);
         }

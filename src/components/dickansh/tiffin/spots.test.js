@@ -57,7 +57,12 @@ describe('where things are on a station’s worktop', () => {
       // (to the cook's right, but at the tawa: there everything that goes in is on the left)
       const side = kind === 'tawa' ? -1 : 1;
       for (const group of [true, false]) {
-        const row = rows.filter((r) => pour(r.look) === group).slice(0, 4);
+        // (the tawa's oil tray in its own order, the ladle outermost)
+        const own = kind === 'tawa' && !group ? ['oil', 'turner', 'spreader'] : null;
+        const row = rows
+          .filter((r) => pour(r.look) === group)
+          .slice(0, 4)
+          .sort((a, b) => (own ? own.indexOf(a.look) - own.indexOf(b.look) : 0));
         // (one line across, outward from the work in the order given)
         for (let i = 1; i < row.length; i++) {
           expect(row[i].at[0]).toBeCloseTo(row[0].at[0]);
@@ -66,8 +71,8 @@ describe('where things are on a station’s worktop', () => {
       }
       const back = rows.find((r) => pour(r.look));
       const front = rows.find((r) => !pour(r.look));
-      // (the pourers behind the hand tools; at the tawa, the oil's tray behind the batters)
-      if (back && front) expect(back.at[0] < front.at[0]).toBe(kind !== 'tawa');
+      // (the pourers behind the hand tools)
+      if (back && front) expect(back.at[0]).toBeLessThan(front.at[0]);
       // (clear of the work in the middle, on their side)
       for (const r of rows) {
         expect(Math.hypot(...r.at), `${kind} ${r.look}`).toBeGreaterThan(0.3);
@@ -79,16 +84,26 @@ describe('where things are on a station’s worktop', () => {
     // (the tawa's: three batters behind, the spreader, the oil and the turner in front, in that order)
     const tawa = toolRows('tawa', ['batter:rice', 'batter:pesara', 'batter:rava', 'spreader', 'oil', 'turner']);
     expect(tawa.places).toHaveLength(6);
-    // (the tawa: the oil's tray at the back, the batters, the bins in front, all on the left and clear of
-    // the tawa; your tray and the meter on the right)
-    const tu = tawa.places.map((p) => p[0] * frameOf('tawa').u[0] + p[1] * frameOf('tawa').u[1]);
+    // (the tawa, a grid: on the left, in the bins' three columns, the oil's tray in front, the batters, the
+    // bins behind, clear of the tawa; your tray and the meter in one column on the right, in from the front)
+    const f = frameOf('tawa');
+    const ul = ([x, z]) => [x * f.u[0] + z * f.u[1], x * f.l[0] + z * f.l[1]];
+    const at = tawa.places.map(ul);
     const bins = binsAt('tawa');
-    const { rows: binRows, scale } = binGrid(9);
-    const s = Math.min(scale, bins.scale);
-    const binsBack = bins.u - (binRows - 1) * (0.12 + 0.03) * s - 0.06 * s;
-    expect(Math.max(...tu) + 0.07).toBeLessThan(binsBack);
-    expect(bins.l + (3 * 0.15 + 2 * 0.014) * s * 0.5).toBeLessThan(-0.3);
-    expect(meterAt('tawa').l).toBeGreaterThan(0.3);
+    const s = Math.min(binGrid(9).scale, bins.scale);
+    const cols = [-1, 0, 1].map((c) => bins.l + c * (0.15 + 0.014) * s);
+    for (const [u, l] of at) {
+      expect(cols.some((c) => Math.abs(c - l) < 1e-9), `column ${l}`).toBe(true);
+      expect(u - 0.07).toBeGreaterThan(bins.u + 0.06 * s);
+    }
+    const [batters, hands] = [at.slice(0, 3), at.slice(3)];
+    expect(Math.max(...batters.map((p) => p[0]))).toBeLessThan(Math.min(...hands.map((p) => p[0])));
+    expect(Math.max(...cols) + 0.075).toBeLessThan(-0.3);
+    const [hx, , hz] = handsAt('tawa');
+    const tray = ul([hx, hz]);
+    expect(tray[0]).toBeLessThan(0.3);
+    expect(tray[1]).toBeCloseTo(meterAt('tawa').l);
+    expect(meterAt('tawa').u).toBeLessThan(tray[0]);
     expect(meterAt('stove').l).toBeLessThan(0);
     // (a row past four goes on behind the shelf)
     const many = toolRows('fryer', ['raw:a', 'raw:b', 'raw:c', 'raw:d', 'raw:e']).mats;

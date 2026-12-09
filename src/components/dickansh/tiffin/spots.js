@@ -68,7 +68,8 @@ export function boardAt() {
 // you carried is set down on its counter)
 const HANDS = { u: 0.43, l: 0.36 };
 export const handsAt = (kind) => {
-  const [x, z] = at(kind, HANDS.u, HANDS.l);
+  const { u, l } = LAYOUT[kind]?.hands ?? HANDS;
+  const [x, z] = at(kind, u, l);
   return [x, 0, z];
 };
 
@@ -106,15 +107,31 @@ export function toolAt(kind, i) {
 export const pours = (look) => look.startsWith('batter') || look === 'decoction' || look === 'tea' || look === 'milk';
 const ROW = { pour: -0.17, hand: 0.07 };
 const FROM = 0.27; // (each row's near end, from the work's middle, to the cook's right)
-// a station laid out its own way. The tawa: all that goes into a dosa on the
-// cook's left, well clear of the tawa, from the back: the oil's tray (the oil,
-// the ladle, the turner), the batters, then the ingredients' bins in front;
-// on the right only your tray (where what's finished goes) and the meter.
-// side: the tools' side (−1 the left); rows: each row's u; from: their near
-// end, out from the work; hand: the hand row's mat; bins: binsAt's; meter:
-// meterAt's (the camera looks less far right to keep it all in sight: ./plan.js)
+// a station laid out its own way. The tawa, as a grid: all that goes into a
+// dosa on the cook's left, well clear of the tawa, in three columns lined up
+// with the bins' (each thing a column's room): from the front, the oil's tray
+// (the ladle, the oil, the turner), the batters, then the ingredients' bins
+// behind; on the right, in one column, your tray (where what's finished goes)
+// and the meter behind it, both in from the edges.
+// side: the tools' side (−1 the left; there everything's turned round, its
+// handle out to the left); rows: each row's u; from: their near end, out from
+// the work; room: each thing's; order: the looks' order, from the work out
+// (else the station's); hand: the hand row's mat;
+// bins: binsAt's (its front row); meter: meterAt's; hands: handsAt's (the
+// camera looks to keep it all in from the screen's edges: ./plan.js)
+const COLUMN = (0.15 + 0.014) * 0.854; // (a bin and the gap beside it, at the tawa's bins' size: ./bins.js)
 const LAYOUT = {
-  tawa: { side: -1, rows: { hand: -0.21, pour: -0.01 }, from: 0.36, hand: 'tray', bins: { u: 0.45, l: -0.56, scale: 0.82 }, meter: { u: -0.1, l: 0.42 } },
+  tawa: {
+    side: -1,
+    rows: { hand: 0.33, pour: 0.15 },
+    from: 0.4 - COLUMN / 2,
+    room: COLUMN,
+    order: ['oil', 'turner', 'spreader'], // (the ladle outermost, its long handle out past the grid)
+    hand: 'tray',
+    bins: { u: -0.04, l: -0.4 - COLUMN, scale: 0.854 },
+    meter: { u: -0.05, l: 0.42 },
+    hands: { u: 0.25, l: 0.42 },
+  },
 };
 const MOST = 4;
 const roomOf = (look, kind) => (look === 'lid' ? (kind === 'steamer' ? 0.29 : 0.37) : pours(look) ? 0.17 : 0.155);
@@ -127,17 +144,20 @@ export function toolRows(kind, looks) {
   const rows = {}; // 'pour:0' → { kind, u, from, to }
   const count = { pour: 0, hand: 0 };
   let extra = 0;
-  for (const look of looks) {
+  const rank = (i) => (lay.order?.includes(looks[i]) ? lay.order.indexOf(looks[i]) : i);
+  const by = looks.map((_, i) => i).sort((a, b) => rank(a) - rank(b));
+  for (const i of by) {
+    const look = looks[i];
     const group = pours(look) ? 'pour' : 'hand';
     const k = count[group]++;
     const r = k < MOST ? 0 : 1 + Math.floor((k - MOST) / MOST);
     // (past four in a row, on behind the shelf)
     const key = `${group}:${r}`;
     const row = (rows[key] ??= { kind: group === 'pour' ? 'shelf' : (lay.hand ?? 'board'), u: r ? Math.min(ROWS.pour, ROWS.hand) - 0.19 * ++extra : ROWS[group], from, to: from });
-    const room = roomOf(look, kind);
+    const room = lay.room ?? roomOf(look, kind);
     const l = row.to + room / 2;
     row.to += room;
-    places.push(at(kind, row.u, side * l));
+    places[i] = at(kind, row.u, side * l);
   }
   const mats = Object.values(rows).map((r) => {
     const [x, z] = at(kind, r.u, (side * (r.from + r.to)) / 2);
@@ -153,6 +173,8 @@ export function toolRows(kind, looks) {
 export const binsAt = (kind) => LAYOUT[kind]?.bins ?? { u: 0.45, l: -0.44 };
 // the station's meter (./stationmeter.js): behind the bins at the cook's left, or the layout's
 export const meterAt = (kind) => LAYOUT[kind]?.meter ?? { u: -0.1, l: -0.42 };
+// which side of the work a station's tools stand (1 the cook's right, −1 the left)
+export const sideOf = (kind) => LAYOUT[kind]?.side ?? 1;
 export function binGrid(n) {
   const cols = Math.max(1, Math.min(n, Math.max(3, Math.ceil(n / 6))));
   return { cols, rows: Math.ceil(n / cols), scale: Math.min(0.95, 3.2 / cols) };
