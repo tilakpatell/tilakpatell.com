@@ -15,13 +15,14 @@
 // (expanse.js's rings()), already in the map's frame.
 //
 // createRingPasses({ map, planets, generated, spray, carry, sound, note, nameOf }) → {
-//   step(p0, p1, { dt, clock }) → { id, band, pass, point, u } | null: the step from p0 to p1
+//   step(p0, p1, { dt, clock }) → { id, band, pass, point, u, clock } | null: the step from p0 to p1
 //     ([x, y, z], the map's frame); a pass, or null
 //   rings() → the rings as step last read them: [{ id, at, normal, inner, outer, band, colours }]
+//   last() → the last pass, as step gave it (for the browser check, scripts/ring-crash-check.mjs)
 // }
 // planets() → the hand-made planets ({ id, rings }); generated() → expanse.js's rings();
 // spray(info) and carry(d) are crash.js's; sound(f, { pluck }) the rattle; note(text) the HUD's
-// line; nameOf(id) a planet's name; clock is the wall's seconds.
+// line; nameOf(id) a planet's name; clock is the scene's seconds (scene.js's state.clock).
 
 import * as THREE from 'three';
 import { ringFlavour } from './crashFlavour';
@@ -43,6 +44,7 @@ export function createRingPasses({ map = null, planets = () => [], generated = (
   const passed = new Map(); // ring id → when it was last passed (the clock's)
   const said = new Map(); // ring id → when its line was last said
   let carrying = null; // { id, until }
+  let lastHit = null;
   const list = [];
   const v = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -106,12 +108,13 @@ export function createRingPasses({ map = null, planets = () => [], generated = (
         said.set(ring.id, clock);
         note(ring.band === 'music' ? RING_WORDS.strings : RING_WORDS.through(ring.planet ? nameOf(ring.planet) : null));
       }
-      hit = { id: ring.id, band: ring.band, pass, point: c.point, u: c.u };
+      hit = { id: ring.id, band: ring.band, pass, point: c.point, u: c.u, clock };
+      lastHit = hit;
     }
     // (rings gone from the list forget where they were: one come back starts again)
     if (last.size > rings.length * 2 + 16) for (const id of [...last.keys()]) if (!rings.some((r) => r.id === id)) last.delete(id);
     return hit;
   };
 
-  return { step, rings: () => list };
+  return { step, rings: () => list, last: () => lastHit };
 }

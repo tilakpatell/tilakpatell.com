@@ -61,6 +61,7 @@ describe('the ring passes', () => {
     // (it came down from +y, so the spray goes on down, off the face it came out of)
     expect(s.normal[1]).toBeCloseTo(-1, 9);
     expect(s.flavour.solid).toBe('note');
+    expect(passes.last()).toBe(hit);
   });
 
   it('meets the sitar’s gap faintly, as it’s drawn, and the hole in the middle not at all', () => {
