@@ -16,7 +16,8 @@
 // boardAt() → { x, z, yaw }: the stove's chopping board, toward the cook.
 // handsAt(kind) → [x, y, z]: where your tray is set down (but at the
 //   plating table).
-// toolAt(kind, i) → [x, z]: the i-th tool's place.
+// toolAt(kind, i) → [x, z]: the i-th tool's place, where no row is (the old
+//   grid, kept for what isn't in toolRows); toolRows(kind, looks): below.
 // binsAt(kind) → { u, l }: the middle of the bins' front row; binGrid(n) →
 //   { cols, rows, scale }: how n bins are laid.
 // plateAt(i) → [x, y, z]: the i-th plate on the plating table's serving tray.
@@ -91,6 +92,45 @@ export function toolAt(kind, i) {
   const [u, l] = TOOL_SLOTS[i] ?? [-0.34, -0.1 - (i - TOOL_SLOTS.length + 1) * 0.2];
   return at(kind, u, l);
 }
+// the tools, as they're set out at a station (all but the plating table's), in
+// the order the station lists them (its steps' order): what pours (a batter's
+// bucket and ladle, a jug) in a row along the back on a steel shelf, the hand
+// tools (the spreader, the oil, the turner, the stirring ladle, the lid, the
+// sugar, the raw things for the fryer) in a row in front of it on a wooden
+// board, each row from the work outward, each thing given the room it takes
+// (a pot's lid the most); a row past four goes on behind the shelf.
+// toolRows(kind, looks) → { places: [[x, z]] (one a look, in its order),
+//   mats: [{ kind ('shelf' | 'board'), x, z, long, deep }] (under each row,
+//   along l) }.
+export const pours = (look) => look.startsWith('batter') || look === 'decoction' || look === 'tea' || look === 'milk';
+const ROW = { pour: -0.17, hand: 0.07 };
+const FROM = 0.27; // (each row's near end, from the work's middle, to the cook's right)
+const MOST = 4;
+const roomOf = (look, kind) => (look === 'lid' ? (kind === 'steamer' ? 0.29 : 0.37) : pours(look) ? 0.17 : 0.155);
+export function toolRows(kind, looks) {
+  const places = [];
+  const rows = {}; // 'pour:0' → { kind, u, from, to }
+  const count = { pour: 0, hand: 0 };
+  let extra = 0;
+  for (const look of looks) {
+    const group = pours(look) ? 'pour' : 'hand';
+    const k = count[group]++;
+    const r = k < MOST ? 0 : 1 + Math.floor((k - MOST) / MOST);
+    // (past four in a row, on behind the shelf)
+    const key = `${group}:${r}`;
+    const row = (rows[key] ??= { kind: group === 'pour' ? 'shelf' : 'board', u: r ? ROW.pour - 0.19 * ++extra : ROW[group], from: FROM, to: FROM });
+    const room = roomOf(look, kind);
+    const l = row.to + room / 2;
+    row.to += room;
+    places.push(at(kind, row.u, l));
+  }
+  const mats = Object.values(rows).map((r) => {
+    const [x, z] = at(kind, r.u, (r.from + r.to) / 2);
+    return { kind: r.kind, x, z, long: r.to - r.from + 0.03, deep: r.kind === 'shelf' ? 0.17 : 0.16 };
+  });
+  return { places, mats };
+}
+
 // the bins: a grid in front to the cook's left, its front row's middle at
 // binsAt; binGrid(n) → { cols, rows, scale }: three across, more (and each
 // smaller) past six rows deep, never wider than the screen's left keeps in
