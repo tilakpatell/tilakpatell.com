@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { noseOf } from '../ship';
-import { BLOOM, HERDS, MIGRATION, bloomPlan, herdAt, herdPast, jellyAt, migrationPath } from './herds';
+import { BLOOM, HERDS, MIGRATION, bloomPlan, herdAt, herdPast, jellyAt, lightOf, migrationPath } from './herds';
 
 // The herds' rules: a migration of leviathans crossing your view,
 // gargantuan-sized, clear of what's there and always inside the camera's far
@@ -224,6 +224,31 @@ describe('a bloom of glowing things', () => {
     jellyAt(plan, 1, 20, b);
     jellyAt(plan, 0, 20, a);
     expect(len(a.at, b.at)).toBeGreaterThan(0);
+  });
+
+  it('lights each jelly at its own moment in its first seconds, from nothing, never all in a frame', () => {
+    const plan = bloomPlan(SHIPS[4], seeded(5), []);
+    const out = { at: [0, 0, 0], size: 0, glow: 0 };
+    const moments = plan.jellies.map(lightOf);
+    for (const m of moments) {
+      expect(m).toBeGreaterThanOrEqual(0);
+      expect(m).toBeLessThan(BLOOM.light);
+    }
+    // (spread over the whole of it, not bunched)
+    expect(Math.max(...moments) - Math.min(...moments)).toBeGreaterThan(BLOOM.light * 0.6);
+    plan.jellies.forEach((j, i) => {
+      expect(jellyAt(plan, i, lightOf(j), out).glow).toBe(0);
+      expect(out.size).toBe(0);
+      expect(jellyAt(plan, i, lightOf(j) + BLOOM.fade[0], out).glow).toBe(1);
+    });
+    // (how many are lit climbs a little a frame: at no frame does much of the bloom come on at once)
+    let was = 0;
+    for (let s = 0; s <= BLOOM.light + BLOOM.fade[0]; s += 1 / 60) {
+      let lit = 0;
+      for (let i = 0; i < plan.n; i++) lit += jellyAt(plan, i, s, out).glow;
+      expect(lit - was).toBeLessThan(plan.n * 0.02);
+      was = lit;
+    }
   });
 
   it('comes in and goes out over its life, never popping', () => {

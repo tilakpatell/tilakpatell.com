@@ -44,17 +44,15 @@ describe('how fast feels: speeding up', () => {
       expect(pulse[k]).toBeGreaterThan(boost[k] + 0.05);
       expect(top[k]).toBeGreaterThan(pulse[k]);
     }
-    expect(pulse.beta).toBeGreaterThan(boost.beta);
     expect(boost.lines.stretch).toBe(0);
     expect(top.lines.stretch).toBeGreaterThan(pulse.lines.stretch);
     expect(top.blur).toBeLessThanOrEqual(1);
-    expect(top.beta).toBeLessThanOrEqual(FEEL.beta.most);
   });
-  it('bends the sky’s light ahead at the boost, and draws no streaks', () => {
+  it('draws no streaks at the boost, and leaves the sky be (the Starlight shift was taken out)', () => {
     const boost = fly(hold(12, 240)).at(-1);
-    expect(boost.beta).toBeCloseTo(FEEL.beta.rush, 2);
     expect(boost).not.toHaveProperty('streaks');
-    expect(fly(hold(3.3, 60)).at(-1).beta).toBe(0);
+    expect(boost).not.toHaveProperty('beta');
+    expect(FEEL).not.toHaveProperty('beta');
   });
   it('surges the ship away as the boost lights, dying back while it holds, and rumbles while it burns', () => {
     const f = fly(hold(12, 120));
@@ -136,7 +134,7 @@ describe('how fast feels: held still', () => {
     const f = fly(hold(900, 120), { reduced: true });
     expect(f[0].lit).toBe(true);
     for (const x of f) {
-      expect(x.blur + x.fov + x.kick + x.flash + x.jolt + x.surge + x.rumble + x.beta + x.lines.stretch).toBe(0);
+      expect(x.blur + x.fov + x.kick + x.flash + x.jolt + x.surge + x.rumble + x.lines.stretch).toBe(0);
     }
   });
   it('starts again from nothing on reset (a landing, a crash, a pose)', () => {
