@@ -175,6 +175,15 @@ describe('whose name shows', () => {
     expect(nameShows({ ...base, noseDot: Math.cos(0.1) })).toBe(true);
     expect(nameShows({ ...base, noseDot: Math.cos(0.2) })).toBe(false);
   });
+  it('names no star beside the one the nose is on, only it, and a place near enough to be itself', () => {
+    const nosed = { ...base, id: 'lone-star', noseDot: Math.cos(0.05) };
+    expect(nameShows(nosed)).toBe(true);
+    expect(nameShows({ ...nosed, aimed: 'gaming' })).toBe(false);
+    expect(nameShows({ ...nosed, aimed: 'lone-star' })).toBe(true);
+    expect(nameShows({ ...nosed, aimed: 'gaming', k: 0.5 })).toBe(true);
+    expect(nameShows({ ...nosed, aimed: 'gaming', picked: true })).toBe(true);
+    expect(nameShows({ ...nosed, aimed: 'gaming', viewAll: true })).toBe(true);
+  });
   it('never names a far station by the nose: out there it is not drawn at all (home is the sun)', () => {
     expect(nameShows({ ...base, station: true, noseDot: 1 })).toBe(false);
     expect(nameShows({ ...base, station: true, k: 0 })).toBe(true);

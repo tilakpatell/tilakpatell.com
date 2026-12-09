@@ -1,8 +1,11 @@
-import { placeLabels } from './chartLabels';
+import { SIDES, placeLabels } from './chartLabels';
 
-// Lead with the side away from the sun for stations. In flight, put a name
-// below its destination first so it doesn't cross the direction of travel.
-const FLIGHT_SIDES = ['down', 'up', 'right', 'left', 'downright', 'downleft', 'upright', 'upleft'];
+// Lead with the side away from the sun for stations. In flight a name sits
+// beside its place, right then left, as a generated place's tag does: below it
+// first, a name aimed at fell onto the nose's reticle under it, and a world's
+// name and a tag beside it read two ways. The reticle is kept clear of every
+// name (noseClear).
+const FLIGHT_SIDES = SIDES;
 const RING_SIDES = {
   right: ['right', 'downright', 'upright', 'down', 'up', 'left', 'downleft', 'upleft'],
   left: ['left', 'downleft', 'upleft', 'down', 'up', 'right', 'downright', 'upright'],
@@ -32,3 +35,14 @@ export function layoutSceneLabels(items, { rect, signs = [], sun = null, previou
   if (sun) labels.push({ id: 'sun', x: sun.x, y: sun.y, r: sun.r, w: 0, h: 0, label: false });
   return placeLabels(labels, { box, obstacles: signs, gap: 6, room: 4 });
 }
+
+// the nose's reticle (runtime/hud/flight/flight.css's .universe-reticle: a ring 24 px across and its tick 17 up),
+// as a box no name may cover, round its middle on the screen: names over it hid where the ship points
+export const NOSE_CLEAR = Object.freeze({ side: 15, up: 19, down: 15 });
+export const noseClear = (x, y, out = { x0: 0, y0: 0, x1: 0, y1: 0 }) => {
+  out.x0 = x - NOSE_CLEAR.side;
+  out.x1 = x + NOSE_CLEAR.side;
+  out.y0 = y - NOSE_CLEAR.up;
+  out.y1 = y + NOSE_CLEAR.down;
+  return out;
+};

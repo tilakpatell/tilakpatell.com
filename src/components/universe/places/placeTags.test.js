@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { boxAt } from '../chartLabels';
 import { shortDistance } from '../nav';
-import { createPlaceTags, tagSize } from './placeTags';
+import { TAG, createPlaceTags, tagSize } from './placeTags';
 
 // a document of plain objects, counting every text and transform written; the
 // box has no getBoundingClientRect at all, so a layout read would throw
@@ -74,7 +74,9 @@ describe('the generated places’ name tags', () => {
     expect(box.children[0].children[1].textContent).toBe(shortDistance(1200));
     // (at the right edge it goes left, at the bottom above it, and in a frame too small for it, nowhere)
     const edge = { id: 'E:1,0:2', name: 'Ostra', dist: 10, x: 1250, y: 360 };
-    expect(tagSize('Ostra', shortDistance(10))[0]).toBe(55.5);
+    // (one line: the chip's padding and border, the gap, and the name and the distance at the mono's 6.6 px)
+    expect(tagSize('Ostra', shortDistance(10))).toEqual([2 * (TAG.pad + TAG.border) + TAG.gap + 6.6 * (5 + shortDistance(10).length), TAG.h]);
+    expect(TAG.h).toBe(20);
     const low = { id: 'E:1,0:3', name: 'Ostra', dist: 10, x: 640, y: 715 };
     tags.show([edge, low], frame);
     expect(xy(box.children[0])).toEqual(corner('left', edge));
@@ -126,6 +128,22 @@ describe('the generated places’ name tags', () => {
     expect(tags.show([place], { ...shallow, h: 80 })).toEqual([place]);
     tags.dispose();
     expect(box.children).toHaveLength(0);
+  });
+  it('marks the one the nose is on, and only it, writing the mark only when it moves', () => {
+    const { doc, box, writes } = fakeDoc();
+    const tags = createPlaceTags(box, { doc });
+    const a = { id: 'a', name: 'Ostra', dist: 100, x: 300, y: 300 };
+    const b = { id: 'b', name: 'Mire', dist: 200, x: 900, y: 300 };
+    const marked = () => box.children.filter((c) => c.hasAttribute('data-aim')).map((c) => c.children[0].textContent);
+    tags.show([{ ...a, aim: true }, b], frame);
+    expect(marked()).toEqual(['Ostra']);
+    const was = { ...writes };
+    tags.show([{ ...a, aim: true }, b], frame);
+    expect(writes).toEqual(was);
+    tags.show([a, { ...b, aim: true }], frame);
+    expect(marked()).toEqual(['Mire']);
+    tags.show([a, b], frame);
+    expect(marked()).toEqual([]);
   });
   it('hides them all on an empty list, keeps the pool, picks by click, and goes on dispose', () => {
     const { doc, box } = fakeDoc();

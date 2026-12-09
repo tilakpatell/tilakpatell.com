@@ -198,26 +198,34 @@
 .universe-label[data-off] { visibility: hidden; }
 .universe-label:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
 
-/* The Universe scene gives these labels their top-left corner in screen pixels. */
+/* The Universe scene gives these labels their top-left corner in screen pixels.
+   A world's name on the sky is a small chip, one line 20 px tall, as a
+   generated place's tag is (hud.css's .universe-place-tag): the world's colour
+   in its dot, and the one the nose is on (data-aim) edged in it. The button
+   stays 28 px tall to press (44 on a touch screen), the chip in its middle.
+   The owner, 2026-12-08: the names were “too large and sometimes weird”; they
+   were 28 px plates in the skin's frame, its rivets and notches over the name. */
 .universe-place-label {
   translate: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 7px;
   border: 1px solid transparent;
   border-radius: var(--r-chip);
   color: var(--text);
   text-shadow: none;
-  font: 600 0.8125rem/1 var(--font-sans);
-  letter-spacing: normal;
+  font: 600 0.6875rem/1 var(--font-sans);
+  letter-spacing: 0.01em;
   isolation: isolate;
   transition: color var(--t-fast);
 }
 .universe-place-label::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  flex: none;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--swatch);
 }
@@ -225,13 +233,14 @@
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 4px 0;
-  border: 1px solid rgb(219 232 255 / 0.24);
+  inset: calc(50% - 10px) 0;
+  border: 1px solid rgb(219 232 255 / 0.16);
   border-radius: inherit;
-  background: rgb(7 12 23 / 0.92);
+  background: rgb(6 10 20 / 0.72);
+  transition: border-color var(--t-fast);
 }
 .universe-place-label[aria-pressed='true'] { color: var(--swatch); }
-.universe-place-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
+.universe-place-label:is([data-hover], [data-aim], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
 .universe-place-label[data-packed] { opacity: 0; pointer-events: none; }
 @media (pointer: coarse) { .universe-label { min-height: 44px; } }
 
@@ -851,7 +860,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 
 /* the star the nose is on (aim.js): a jump to it, for a touch screen (a
-   keyboard has J, which the prompt shows); in the hyperspace jump's blue */
+   keyboard has J, which the prompt shows); in the hyperspace jump's blue,
+   or a skin's line and frame (skins.css, frames.css) */
 .universe-jump {
   position: absolute;
   z-index: 1;
