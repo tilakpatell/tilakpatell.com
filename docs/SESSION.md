@@ -69,6 +69,7 @@ A pull request is merged by the session that opened it, once all of this holds:
 
 - The work is whole. Nothing half-done reaches `main`.
 - Every check is green: `CI` (which holds every page to its shape), `AI`, `Docs` (the change and its page) and the three `Worlds`. `Multiplayer` is evidence, not a gate: a red run is read, then fixed or explained in the pull request.
+- A pull request that changes pages alone runs only the pages’ half of CI ([the decision](decisions/2026-12-09-ci-for-pages-alone.md)). A page here is Markdown, a picture or a record under `docs/`, or an entry file; `scripts/ci-scope.mjs` says which. `Scope` says so in a notice, `CI` runs the docs’ shapes, the tests that read the pages and the measure, and `AI`, the `Worlds` (one row) and `Multiplayer` show as skipped. Skipped is not red: such a pull request merges once `Scope`, `CI` and `Docs` are green. Add one file that is not a page and everything runs.
 - The branch has `main` merged into it, without conflict.
 - The owner did not ask for it to be left open. “Open the pull request and stop” is obeyed: say that it is waiting, and for what.
 
@@ -102,7 +103,7 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 | | a turn ends | once a turn, sends the session back when code changed with no page and no line |
 | git (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`) | before any push, from any tool | the docs gate on the refs being pushed |
 | the `Docs` check (`.github/workflows/docs.yml`) | every pull request, and every edit to its body | the change and its pages, and every page in its shape |
-| the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test`, `doc-map` and `doc-paths` in the measure |
+| the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test` (or, for pages alone, only the tests that read the pages: `scripts/ci-scope.mjs`), `doc-map` and `doc-paths` in the measure |
 | the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
 
 The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
