@@ -12,10 +12,12 @@ import { ORBIT_SKIN, SKIN_FINE, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinR
 // not, docs/superpowers/evidence/planets-unique/round-2/; its third, gas its generated giant's ovals,
 // pole hexagon and bands' wander, 0 on every canon giant, …/round-3/; its fifth, the ovals each their own
 // size and whiteness and a round vortex inside the hexagon, …/round-5/)
-const BEFORE = { desert: '0185611de40f9079', ice: '820851ee61b9da98', lush: 'af422d906d925c0b', city: '80db41e89002c055', lava: '875b46ff53ac017f', gas: '901a55fb4137990f', moon: 'e8b9db0196abc22e' };
+// (2026-12-09: every family's night side lit by the sky, lib/three/nightSide.js: its text moved by
+// that alone, the old text back byte for byte with it taken out)
+const BEFORE = { desert: '2c8449d9bd7b1c6e', ice: 'bc05d758e0c8d435', lush: '1cdb2ccf743ea179', city: '4c3104bea116cb54', lava: 'e52780b3704c58ac', gas: 'dcacd94ac867d435', moon: '2b44c6a2f6767465' };
 // and with a skin, as it was before an orbit map's lava could glow: a painted
 // look compiles exactly what it did
-const SKINNED_BEFORE = { desert: '01ba5d1123d64a7f', ice: '7bb29f535d7be44f', lush: 'a548654e02d67a50', city: '101e8c6f4e6af27e', lava: 'cc74c92224aa8f81', gas: '9819dd4943b701a0', moon: 'e81e79ec45320696' };
+const SKINNED_BEFORE = { desert: '6700d9829e2d8e53', ice: '79aab4e4b85a6b22', lush: '7470f53bf74712c7', city: '92dced06eb60e7ce', lava: 'a793a279367c9ccf', gas: 'dcf59b9a2f310618', moon: 'b037a7eba4d57259' };
 const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // a skin as the import writes one, and a loader that hands back a texture a call
