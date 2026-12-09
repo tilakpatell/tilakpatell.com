@@ -19,6 +19,13 @@
 // falls and craters what it hits. A world heated (the vaporiser) boils away
 // at full heat, and cools if it's let be. A world gone lets its moons go.
 //
+// A star heated (the vaporiser held on a sun) blows at full heat (suns.js
+// plays it, stars.js has its numbers): a nova, or for a blue giant a
+// supernova. Its pull goes with it, so its worlds go on straight, and a blast
+// front runs out from where it was, boiling away the worlds nearest it,
+// breaking those further out and throwing the rest. A world of a gone star
+// that no record names (one let go from the save) is gone too.
+//
 // Pure (no three.js): the scene reads where each world is (place), and turns
 // the events into fire and craters (play.js). Positions are the map's.
 //
@@ -27,6 +34,8 @@
 //     place(row, planet, system, at, t) → ON | MOVED (at written) | GONE
 //     record(id), shards(), records()            what's kept, for drawing
 //     touch / loosen / strike / heat / hold (row, planet, system, t, …) → the record
+//     heatStar(system, t, amount) → the star's record; star(system) → { heat, gone } | null (near.js's
+//       and discs.js's: how hot a star is, or that it's gone); sun(id), suns() its records
 //     steer(id, to), release(id, vel)            a held world's aim, and its letting go
 //     step(dt, t, { mute }), drain() → events    events wait till they're drained
 //     save(t) → a plain object; load(saved)      (restored worlds wait to be seen, then catch up)
@@ -34,9 +43,12 @@
 //   events: { type: 'impact', on, by, at, n, size, speed, big } | { type: 'shatter', id, at, r, fam, vel, why: 'blow' | 'crash' | 'tide' }
 //     | { type: 'swallow', id, star, at, r, starAt, starR, shard } | { type: 'vapour', id, at, r, fam, vel }
 //     | { type: 'loose', id } | { type: 'away', id }
+//     | { type: 'nova', id, at, r, colour, super, reach, speed, name } (a star blown; its worlds' fates follow as the front reaches them,
+//       a world thrown as an impact `by` 'nova', one broken a shatter `why` 'blast', one boiled away a vapour `why` 'nova')
 
 import { moonAt, orbitAt } from '../../expanse/shared/orbits';
 import { companionAt as companionAtLaw, companionsOf as companionsLaw } from '../../expanse/shared/gen';
+import { createSuns } from './suns';
 
 export const WARP = 24; // (a world off the law at 1,000 out goes round in 11 minutes, not 4½ hours; from rest it falls in in about two)
 export const ROCHE = 2.3; // (star radii: inside, the tides tear a world apart)
@@ -88,8 +100,9 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
     if (!mute) events.push(e);
   };
   const muCache = new Map(); // system id → its star's pull (u³/s², the law's)
+  const sunGone = (id) => suns.gone(id); // (suns, below: the stars heated and blown)
 
-  // the star's pull, from its own worlds' orbits: v² r, averaged
+  // the star's pull, from its own worlds' orbits: v² r, averaged (the law's, whatever has happened to it)
   const muOf = (s) => {
     let mu = muCache.get(s.id);
     if (mu != null) return mu;
@@ -110,6 +123,8 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
     muCache.set(s.id, mu);
     return mu;
   };
+  // what pulls now: nothing, once the star is gone
+  const pullOf = (s) => (sunGone(s.id) ? 0 : muOf(s));
   // a planet's pull: its star's, by how much of the star's mass it is
   const planetMu = (s, r, fam) => (muOf(s) * DENSITY[fam] * r * r * r) / (STAR_DENSITY * s.star.size ** 3);
 
@@ -408,14 +423,19 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
 
   // the bodies of a system as they are now (each a world's entry), made once a step
   const tables = new Map();
-  const tableOf = (s, t) => {
+  const tableOf = (s, t, fresh = false) => {
+    if (fresh) tables.delete(s.id);
     let tab = tables.get(s.id);
     if (tab) return tab;
     tab = [];
+    // (a gone star's worlds that no record names are gone with it)
+    const dead = sunGone(s.id);
     for (const p of s.planets ?? []) {
+      if (dead && !recs.has(p.id)) continue;
       const at = bodyAt(p, null, t);
       if (at) tab.push({ id: p.id, row: p, planet: null, r: p.radius, fam: famOf(p), at, moons: p.moonList?.length ?? 0 });
       for (const m of p.moonList ?? []) {
+        if (dead && !recs.has(m.id) && !live(recs.get(p.id))) continue;
         const ma = bodyAt(m, p, t);
         if (ma) tab.push({ id: m.id, row: m, planet: p, r: m.radius, fam: famOf(m), at: ma, moons: 0 });
       }
@@ -473,12 +493,13 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
             }
           }
           // (the star's pull on all but what falls round a planet on the law, whose frame barely turns)
-          if (!host || host.loose || !rec.host) {
+          const mu = pullOf(s);
+          if (mu > 0 && (!host || host.loose || !rec.host)) {
             const dx = rec.pos[0] - s.at[0];
             const dy = rec.pos[1] - s.at[1];
             const dz = rec.pos[2] - s.at[2];
             const d = Math.max(1, len(dx, dy, dz));
-            const g = (W2 * muOf(s)) / (d * d * d);
+            const g = (W2 * mu) / (d * d * d);
             ax -= dx * g;
             ay -= dy * g;
             az -= dz * g;
@@ -511,12 +532,13 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
     // the star, and its companions
     const sd = len(rec.pos[0] - s.at[0], rec.pos[1] - s.at[1], rec.pos[2] - s.at[2]);
     const S = s.star.size;
-    if (sd < S + rec.r * 0.5) return swallow(rec, s.id, s.at, S, t);
+    const dead = sunGone(s.id);
+    if (!dead && sd < S + rec.r * 0.5) return swallow(rec, s.id, s.at, S, t);
     for (const c of companions(s)) {
       const ca = companionAt(c, s, t);
       if (len(rec.pos[0] - ca[0], rec.pos[1] - ca[1], rec.pos[2] - ca[2]) < c.size + rec.r * 0.5) return swallow(rec, `${s.id}:c${c.k}`, ca, c.size, t);
     }
-    if (!shard && rec.r > 3 && sd < ROCHE * S) return shatter(rec, 'tide', t, null, 1.5);
+    if (!dead && !shard && rec.r > 3 && sd < ROCHE * S) return shatter(rec, 'tide', t, null, 1.5);
     if (sd > Math.max(6000, 3 * (s.reach ?? 2000))) {
       gone(rec, 'away');
       if (shard) rec.life = 0;
@@ -557,6 +579,17 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
     letMoonsGo(rec, t);
   };
 
+  // a world boiled away: its gas, a little molten rock, its moons let go
+  const vaporise = (rec, t, why = 'vapour') => {
+    if (rec.mode === 'orbit') rec.vel = [...bodyVel(rec.row, rec.planet, t)].map((v) => v * (rec.planet ? 1 : warp));
+    say({ type: 'vapour', id: rec.id, at: [...rec.pos], r: rec.r, fam: rec.fam, vel: [...rec.vel], why });
+    shardsOf(rec, 4, 2.5);
+    gone(rec, why);
+    letMoonsGo(rec, t);
+  };
+
+  const suns = createSuns({ recs, touch, setLoose, shatter, vaporise, addCrater, tableOf, bodyVel, warp, say, clock: () => clock, mark: () => made++ });
+
   const listNow = () => {
     const list = [];
     for (const rec of recs.values()) if (live(rec) && rec.system) list.push(rec);
@@ -587,7 +620,8 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
           return MOVED;
         }
       }
-      return ON;
+      // (a gone star's world that no record names went with it)
+      return sunGone(system?.id) ? GONE : ON;
     },
     record: recOf,
     records: () => recs.values(),
@@ -616,15 +650,14 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
       if (rec.mode === 'gone') return rec;
       rec.heat += amount;
       rec.heated = true;
-      if (rec.heat >= 1) {
-        if (rec.mode === 'orbit') rec.vel = [...bodyVel(row, planet, t)].map((v) => v * (planet ? 1 : warp));
-        say({ type: 'vapour', id: rec.id, at: [...rec.pos], r: rec.r, fam: rec.fam, vel: [...rec.vel] });
-        shardsOf(rec, 4, 2.5);
-        gone(rec, 'vapour');
-        letMoonsGo(rec, t);
-      }
+      if (rec.heat >= 1) vaporise(rec, t);
       return rec;
     },
+    // the vaporiser on a sun: it heats, and at full heat it blows
+    heatStar: (system, t, amount) => suns.heat(system, t, amount),
+    star: (system) => suns.look(system),
+    sun: (id) => suns.get(id),
+    suns: () => suns.all(),
     hold(row, planet, system, t, to, { stiff = 0.6, most = 20 } = {}) {
       const rec = touch(row, planet, system, t);
       if (rec.mode === 'gone') return rec;
@@ -666,6 +699,7 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
         if (rec.heat > 0 && !rec.heated) rec.heat = Math.max(0, rec.heat - COOL * d);
         rec.heated = false;
       }
+      suns.step(d, t);
       if (d > 0) advance(listNow(), d, t);
       shards = shards.filter((sh) => sh.life > 0);
       mute = was;
@@ -696,10 +730,12 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
           why: r.why,
           cr: r.craters.map((c) => ({ n: c.n.map((v) => Math.round(v * 1e4) / 1e4), t: c.t, size: c.size, age: Math.round(clock - c.at) })),
         })),
+        suns: suns.save(),
       };
     },
     load(saved) {
       if (!saved || saved.v !== 1 || !Array.isArray(saved.recs)) return;
+      suns.load(saved.suns);
       for (const o of saved.recs) {
         if (typeof o?.id !== 'string' || recs.has(o.id)) continue;
         const ok = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
@@ -735,6 +771,7 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
     clock: () => clock,
     clear() {
       recs.clear();
+      suns.clear();
       shards = [];
       events = [];
     },

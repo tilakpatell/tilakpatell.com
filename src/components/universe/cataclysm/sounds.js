@@ -3,8 +3,8 @@
 // loudness is by how near it is (`k`, 0 to 1, play.js's), its depth by its
 // size: a moon cratered thuds, a world broken roars for seconds.
 //
-//   boom({ k, big }) · shatter({ k }) · swallow({ k }) · vapour({ k }) · launch() · lift() · fling()
-//   ready() · refuse()
+//   boom({ k, big }) · shatter({ k }) · swallow({ k }) · vapour({ k }) · nova({ k, big }) · launch() · lift() · fling()
+//   ready() · refuse() · sight() (the attack sight opening: a lock-on chirp)
 //   hum('beam' | 'magnet') → { level(k), stop() }: a held sound, for the beam and the magnet's current
 
 import { audioContext, output } from '../../../lib/audio';
@@ -77,6 +77,19 @@ export function vapour({ k = 1 } = {}) {
   whoosh(2.4, 3000, 300, 0.25 * g);
 }
 
+// a star blown: a crack, then a roar that rolls on for seconds over a deep falling note; a supernova longer and lower
+export function nova({ k = 1, big = false } = {}) {
+  const a = live();
+  if (!a || k < 0.02) return;
+  const at = a.ac.currentTime + 0.01;
+  const g = Math.min(1, k);
+  burst(a.ac, a.out, { at, dur: 0.8, gain: 0.5 * g, type: 'lowpass', f: 3200 });
+  rumble(a.ac, a.out, { at, dur: big ? 9 : 6, gain: 0.7 * g, from: 2800, to: 30 });
+  rumble(a.ac, a.out, { at: at + 0.4, dur: big ? 7 : 4.5, gain: 0.45 * g, from: 700, to: 25 });
+  blip(a.ac, a.out, { type: 'sine', f: big ? 48 : 62, at, dur: big ? 6 : 4, gain: 0.45 * g, glide: big ? 3.5 : 2.4 });
+  whoosh(big ? 6 : 4, 4200, 160, 0.3 * g);
+}
+
 export function launch() {
   const a = live();
   if (!a) return;
@@ -109,6 +122,17 @@ export function ready() {
       [990, 0.1, 0.22],
     ],
     { type: 'triangle', gain: 0.05 },
+  );
+}
+
+export function sight() {
+  tones(
+    [
+      [1320, 0, 0.05],
+      [1760, 0.07, 0.05],
+      [1320, 0.14, 0.08],
+    ],
+    { type: 'square', gain: 0.03 },
   );
 }
 

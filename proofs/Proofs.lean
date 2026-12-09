@@ -7,6 +7,7 @@ public import Proofs.Home
 public import Proofs.Grown
 public import Proofs.Arrive
 public import Proofs.Fine
+public import Proofs.Nova
 public import Proofs.Exhaust
 public import Proofs.Arcade
 public import Proofs.Pay

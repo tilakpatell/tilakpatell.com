@@ -22,9 +22,13 @@ The Edge rush (`src/components/universe/rush.js`'s `rushed`):
 
 The heat haze (`rush.js`'s `hazed`): `noise2_unit` and `haze_shift_le`, the picture moved no more
 than half its `wave`. The Engine burn (`src/components/universe/engines.js`): `burnReach_bounds`,
-`burnReach_mono`, `glowCap_bounds`, `burn_full_length`. The surge and the rumble
-(`src/lib/flight/speedFeel.js`): `surgeShape_bounds`, `surge_lit_still`, `surge_step_le` (the
-camera never steps), `rumble_bounds` with `rumble_under_crash`, and `shake_mono`.
+`burnReach_mono`, `glowCap_bounds`, `burn_full_length`. The feel (`src/lib/flight/speedFeel.js`):
+a moment's curve, the surge's and the flare's and the lens's swell's (`surgeShape_bounds`,
+`surge_lit_still`, `surge_sets_off_still`, `surge_step_le`: the camera never steps,
+`surge_let_go`, `flare_bounds`), the drop-out's lurch (`lurch_bounds`, `lurch_ends`,
+`lurch_sets_off_still`), the levels' and the chase camera's two eases (`follow_within`: never past
+where they're going, `follow_sets_off_still`), and the rumble (`rumble_bounds` with
+`rumble_under_crash`, and `shake_mono`).
 -/
 
 open Real Sky
@@ -252,29 +256,80 @@ theorem burn_full_length :
       (1.5 : ℝ) < 0.85 * burnReach 0.8 1 ∧ (2.5 : ℝ) < 0.85 * burnReach 2 1 := by
   norm_num [burnReach, unit]
 
-/-! ## The surge and the rumble (`speedFeel.js`) -/
+/-! ## The surge and the moments (`speedFeel.js`) -/
 
-/-- The surge as the camera takes it: `4 s (1 − s)`, `s` lit at 1 and dying away. -/
-def surgeShape (s : ℝ) : ℝ := 4 * s * (1 - s)
+/-- The curve inside a moment's, `4 s (1 − s)`: the surge's own till 2026-12-09. -/
+def hump (s : ℝ) : ℝ := 4 * s * (1 - s)
 
-theorem surgeShape_bounds {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) :
-    0 ≤ surgeShape s ∧ surgeShape s ≤ 1 := by
-  unfold surgeShape
+theorem hump_bounds {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) : 0 ≤ hump s ∧ hump s ≤ 1 := by
+  unfold hump
   constructor
   · nlinarith [mul_nonneg h0 (sub_nonneg.mpr h1)]
   · nlinarith [sq_nonneg (2 * s - 1)]
 
-/-- As the burn lights (`s` 1) the surge is nothing, so the camera starts where it was. -/
-theorem surge_lit_still : surgeShape 1 = 0 := by norm_num [surgeShape]
-
-theorem surgeShape_lipschitz {a b : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 ≤ b) (hb1 : b ≤ 1) :
-    |surgeShape a - surgeShape b| ≤ 4 * |a - b| := by
-  have h : surgeShape a - surgeShape b = 4 * (a - b) * (1 - a - b) := by
-    unfold surgeShape
+theorem hump_lipschitz {a b : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 ≤ b) (hb1 : b ≤ 1) :
+    |hump a - hump b| ≤ 4 * |a - b| := by
+  have h : hump a - hump b = 4 * (a - b) * (1 - a - b) := by
+    unfold hump
     ring
   have hab : |1 - a - b| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
   rw [h, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
   nlinarith [mul_nonneg (abs_nonneg (a - b)) (sub_nonneg.mpr hab)]
+
+/-- A moment's curve, `speedFeel.js`'s `bump`: `(4 s (1 − s))²`, `s` 1 as the moment starts and
+dying away. The surge as the camera takes it, and the flare and the lens's swell of the boost
+lighting and of going into super speed. -/
+def surgeShape (s : ℝ) : ℝ := hump s ^ 2
+
+theorem surgeShape_bounds {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) :
+    0 ≤ surgeShape s ∧ surgeShape s ≤ 1 := by
+  obtain ⟨ha, hb⟩ := hump_bounds h0 h1
+  unfold surgeShape
+  exact ⟨sq_nonneg _, by nlinarith⟩
+
+/-- As the burn lights (`s` 1) the surge is nothing, so the camera starts where it was. -/
+theorem surge_lit_still : surgeShape 1 = 0 := by norm_num [surgeShape, hump]
+
+/-- All of it halfway, at `s` ½ (`ln 2 / rate` in). -/
+theorem surge_most : surgeShape (1 / 2) = 1 := by norm_num [surgeShape, hump]
+
+/-- Near its start it is under `16 (1 − s)²`: the square of how far `s` has come. -/
+theorem surge_near_start {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) :
+    surgeShape s ≤ 16 * (1 - s) ^ 2 := by
+  obtain ⟨ha, -⟩ := hump_bounds h0 h1
+  have hb : hump s ≤ 4 * (1 - s) := by
+    unfold hump
+    nlinarith [mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h1)]
+  unfold surgeShape
+  nlinarith [mul_le_mul hb hb ha (ha.trans hb)]
+
+/-- So it sets off from still: lit `t` seconds ago and dying at `rate`, it is under
+`16 (rate · t)²`, where `4 s (1 − s)` was all but `4 · rate · t` and set off at once. -/
+theorem surge_sets_off_still {rate t : ℝ} (hr : 0 ≤ rate) (ht : 0 ≤ t) :
+    surgeShape (exp (-(rate * t))) ≤ 16 * (rate * t) ^ 2 := by
+  have hrt : 0 ≤ rate * t := mul_nonneg hr ht
+  have h1 : exp (-(rate * t)) ≤ 1 := by
+    rw [← Real.exp_zero]
+    exact Real.exp_le_exp.mpr (by linarith)
+  have hd : 1 - exp (-(rate * t)) ≤ rate * t := by
+    linarith [Real.add_one_le_exp (-(rate * t))]
+  have hd0 : 0 ≤ 1 - exp (-(rate * t)) := by linarith
+  have hn := surge_near_start (exp_pos (-(rate * t))).le h1
+  nlinarith [mul_le_mul hd hd hd0 hrt]
+
+theorem surgeShape_lipschitz {a b : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 ≤ b) (hb1 : b ≤ 1) :
+    |surgeShape a - surgeShape b| ≤ 8 * |a - b| := by
+  obtain ⟨hfa0, hfa1⟩ := hump_bounds ha0 ha1
+  obtain ⟨hfb0, hfb1⟩ := hump_bounds hb0 hb1
+  have hd := hump_lipschitz ha0 ha1 hb0 hb1
+  have hs : |hump a + hump b| ≤ 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+  have h : surgeShape a - surgeShape b = (hump a - hump b) * (hump a + hump b) := by
+    unfold surgeShape
+    ring
+  rw [h, abs_mul]
+  calc |hump a - hump b| * |hump a + hump b| ≤ 4 * |a - b| * 2 :=
+        mul_le_mul hd hs (abs_nonneg _) (by positivity)
+    _ = 8 * |a - b| := by ring
 
 theorem surge_decays {s rate dt : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ rate) (hdt : 0 ≤ dt) :
     0 ≤ s * exp (-(rate * dt)) ∧ s * exp (-(rate * dt)) ≤ s := by
@@ -283,11 +338,12 @@ theorem surge_decays {s rate dt : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ rate) (hdt : 0
     exact Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hr hdt])
   exact ⟨mul_nonneg hs (exp_pos _).le, by nlinarith [mul_nonneg hs (sub_nonneg.mpr h1)]⟩
 
-/-- The camera never steps: a frame of `dt` moves the surge by at most `4 · rate · dt` (3.5 a
-second: under a quarter of its whole at 60 frames a second, `surge_step_at_60`). -/
+/-- The camera never steps: a frame of `dt` moves the surge by at most `8 · rate · dt` (2.5 a
+second: no more than a third of its whole at 60 frames a second, `surge_step_at_60`, and far
+less in fact). -/
 theorem surge_step_le {s rate dt : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hr : 0 ≤ rate)
     (hdt : 0 ≤ dt) :
-    |surgeShape (s * exp (-(rate * dt))) - surgeShape s| ≤ 4 * (rate * dt) := by
+    |surgeShape (s * exp (-(rate * dt))) - surgeShape s| ≤ 8 * (rate * dt) := by
   obtain ⟨h0, h1⟩ := surge_decays hs0 hr hdt
   have hl := surgeShape_lipschitz h0 (h1.trans hs1) hs0 hs1
   have he : 1 - rate * dt ≤ exp (-(rate * dt)) := by
@@ -299,9 +355,114 @@ theorem surge_step_le {s rate dt : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hr : 0 
       mul_le_mul_of_nonneg_right hs1 hrd]
   linarith
 
-theorem surge_step_at_60 : 4 * (3.5 * (1 / 60 : ℝ)) < 1 / 4 := by norm_num
+theorem surge_step_at_60 : 8 * (2.5 * (1 / 60 : ℝ)) ≤ 1 / 3 := by norm_num
 
-/-- `speedFeel.js`'s rumble: `still · rush · (steady + lit · s)` (0.25 and 0.3). -/
+/-- Let go once `s` is under a thousandth (`speedFeel.js`), the curve steps by under
+`1 / 50000`: not seen. -/
+theorem surge_let_go {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1 / 1000) : surgeShape s ≤ 1 / 50000 := by
+  have hb : hump s ≤ 4 / 1000 := by
+    unfold hump
+    nlinarith
+  have ha : 0 ≤ hump s := (hump_bounds h0 (by linarith)).1
+  unfold surgeShape
+  nlinarith [mul_le_mul hb hb ha (by norm_num)]
+
+/-- A moment's flare of the bloom, `1 + (peak − 1) k` (`flareOf`): between the bloom's own and
+its `peak`, on a curve `k` in [0, 1]. -/
+theorem flare_bounds {peak k : ℝ} (hp : 1 ≤ peak) (h0 : 0 ≤ k) (h1 : k ≤ 1) :
+    1 ≤ 1 + (peak - 1) * k ∧ 1 + (peak - 1) * k ≤ peak := by
+  constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr hp) h0,
+    mul_nonneg (sub_nonneg.mpr hp) (sub_nonneg.mpr h1)]
+
+/-- The drop-out's lurch, `sin² (π (1 − b))`, `b` the brake run down from 1 to 0 over its time:
+the lens pulled in by its `dip` times this, and the moment's flash and jolt on it too. -/
+noncomputable def lurch (b : ℝ) : ℝ := sin (π * (1 - b)) ^ 2
+
+theorem lurch_bounds (b : ℝ) : 0 ≤ lurch b ∧ lurch b ≤ 1 :=
+  ⟨sq_nonneg _, sin_sq_le_one _⟩
+
+/-- Nothing as it drops out and nothing once its time is up: the lens leaves where it was and
+comes back to it. -/
+theorem lurch_ends : lurch 1 = 0 ∧ lurch 0 = 0 := by
+  unfold lurch
+  constructor
+  · simp
+  · simp [sin_pi]
+
+/-- And it sets off from still: under `(π (1 − b))²`, the square of how far the brake has run
+(`sin`, the lurch's till 2026-12-09, set off at its fastest). -/
+theorem lurch_sets_off_still {b : ℝ} (h0 : 0 ≤ b) (h1 : b ≤ 1) :
+    lurch b ≤ (π * (1 - b)) ^ 2 := by
+  have hx0 : 0 ≤ π * (1 - b) := mul_nonneg pi_pos.le (by linarith)
+  have hxpi : π * (1 - b) ≤ π := by nlinarith [pi_pos]
+  have hs0 := sin_nonneg_of_nonneg_of_le_pi hx0 hxpi
+  have hs := sin_le hx0
+  unfold lurch
+  nlinarith [mul_le_mul hs hs hs0 hx0]
+
+/-! ## The levels and the pace: two eases one after the other (`speedFeel.js`'s `follow`) -/
+
+/-- One exponential ease, a frame of `dt` at `k` a second, from `a` toward `b`. -/
+noncomputable def ease1 (k dt a b : ℝ) : ℝ := a + (b - a) * (1 - exp (-(k * dt)))
+
+/-- Its share of the way a frame: none to all of it, and no more than `k dt`. -/
+theorem share_bounds {k dt : ℝ} (hk : 0 ≤ k) (hdt : 0 ≤ dt) :
+    0 ≤ 1 - exp (-(k * dt)) ∧ 1 - exp (-(k * dt)) ≤ 1 ∧ 1 - exp (-(k * dt)) ≤ k * dt := by
+  have hkd : 0 ≤ k * dt := mul_nonneg hk hdt
+  have h1 : exp (-(k * dt)) ≤ 1 := by
+    rw [← Real.exp_zero]
+    exact Real.exp_le_exp.mpr (by linarith)
+  refine ⟨by linarith, by linarith [exp_pos (-(k * dt))], ?_⟩
+  linarith [Real.add_one_le_exp (-(k * dt))]
+
+/-- An ease never passes where it's going: it lies between where it was and that. -/
+theorem ease1_between {k dt a b : ℝ} (hk : 0 ≤ k) (hdt : 0 ≤ dt) :
+    min a b ≤ ease1 k dt a b ∧ ease1 k dt a b ≤ max a b := by
+  obtain ⟨w0, w1, -⟩ := share_bounds hk hdt
+  unfold ease1
+  rcases le_total a b with h | h
+  · rw [min_eq_left h, max_eq_right h]
+    constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr h) w0,
+      mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr w1)]
+  · rw [min_eq_right h, max_eq_left h]
+    constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr h) w0,
+      mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr w1)]
+
+/-- `follow`: the middle `m` eases toward `b`, then the level `v` toward the middle as it now is.
+(`speedFeel.js` takes `k` by the way each goes, quicker up than down: these hold for any.) -/
+noncomputable def follow (k dt m v b : ℝ) : ℝ × ℝ :=
+  (ease1 k dt m b, ease1 k dt v (ease1 k dt m b))
+
+/-- Where both halves and the speed's level lie in `[lo, hi]`, both halves stay there: a level
+never passes where it's going (the blur never past 1, the lens never past its widest). -/
+theorem follow_within {k dt m v b lo hi : ℝ} (hk : 0 ≤ k) (hdt : 0 ≤ dt)
+    (hm : lo ≤ m ∧ m ≤ hi) (hv : lo ≤ v ∧ v ≤ hi) (hb : lo ≤ b ∧ b ≤ hi) :
+    (lo ≤ (follow k dt m v b).1 ∧ (follow k dt m v b).1 ≤ hi) ∧
+      (lo ≤ (follow k dt m v b).2 ∧ (follow k dt m v b).2 ≤ hi) := by
+  have h1 := ease1_between (a := m) (b := b) hk hdt
+  have hm' : lo ≤ ease1 k dt m b ∧ ease1 k dt m b ≤ hi :=
+    ⟨(le_min hm.1 hb.1).trans h1.1, h1.2.trans (max_le hm.2 hb.2)⟩
+  have h2 := ease1_between (a := v) (b := ease1 k dt m b) hk hdt
+  exact ⟨hm', (le_min hv.1 hm'.1).trans h2.1, h2.2.trans (max_le hv.2 hm'.2)⟩
+
+/-- From still it sets off with no speed: held at `a` and the speed's level leaping to `b`, the
+level moves a frame by no more than `(k dt)²` of the leap, where one ease alone moved all but
+`k dt` of it. -/
+theorem follow_sets_off_still {k dt a b : ℝ} (hk : 0 ≤ k) (hdt : 0 ≤ dt) :
+    |(follow k dt a a b).2 - a| ≤ (k * dt) ^ 2 * |b - a| := by
+  obtain ⟨w0, -, wk⟩ := share_bounds hk hdt
+  have h : (follow k dt a a b).2 - a = (b - a) * (1 - exp (-(k * dt))) ^ 2 := by
+    simp only [follow, ease1]
+    ring
+  have hw : (1 - exp (-(k * dt))) ^ 2 ≤ (k * dt) ^ 2 := by
+    nlinarith [mul_le_mul wk wk w0 (mul_nonneg hk hdt)]
+  rw [h, abs_mul, abs_of_nonneg (sq_nonneg (1 - exp (-(k * dt))))]
+  nlinarith [mul_le_mul_of_nonneg_right hw (abs_nonneg (b - a))]
+
+/-! ## The rumble (`speedFeel.js`) -/
+
+/-- `speedFeel.js`'s rumble: `still · rush · (steady + lit · s)` (0.25 and 0.3), `s` the surge's
+curve (`surgeShape_bounds`: in [0, 1]). -/
 def rumble (steady lit still rush s : ℝ) : ℝ := still * rush * (steady + lit * s)
 
 theorem rumble_bounds {steady lit still rush s : ℝ} (hst : 0 ≤ steady) (hl : 0 ≤ lit)
