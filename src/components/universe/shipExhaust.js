@@ -1,6 +1,6 @@
 // The flyable ships share their engine mouths between the attached jets and wake,
-// and the sparks each sheds by whose ship it is (exhaustSparks.js: a fire's
-// embers, a Star Wars drive's ion, Rick's portal fluid).
+// and what each sheds by whose ship it is (exhaustSparks.js: a fire's
+// embers, a Star Wars drive's flare, Rick's portal fluid).
 // Nozzles are authored in the hull pivot. Wake history lives in the space the ship flies through.
 // `plume` says where the main engines' flame lies, in that space, for the
 // boost's heat haze (rush.js, drawn by the post): { from (the nozzles'

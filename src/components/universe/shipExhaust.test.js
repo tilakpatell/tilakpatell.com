@@ -153,23 +153,28 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(exhaust.meshes).toEqual([]);
   });
 
-  it('sheds sparks by whose ship it is, the cruiser’s strapped-on rockets portal fluid like its own', () => {
-    const { exhaust, model, frame } = fixture();
+  it('sheds by whose ship it is: an X-wing’s flare and no sparks, the cruiser’s strapped-on rockets portal fluid like its own', () => {
+    const { exhaust, model, frame, camera } = fixture();
+    camera.position.set(0.08, 0.05, 2); // (astern, looking into its engine)
+    camera.lookAt(0.08, 0.015, 0.13);
     exhaust.set(1, 0);
     for (let i = 0; i < 30; i++) frame();
     const seen = exhaust.sparks.census();
-    expect(seen.spark).toBeGreaterThan(0);
-    expect(seen.blob).toBe(0); // (an X-wing's are ion, not goo)
+    expect(seen.flare).toBe(1);
+    expect(exhaust.sparks.count).toBe(0); // (a Star Wars drive sheds nothing)
     exhaust.mount('cruiser', model);
     exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], nozzleStyles: ['rocket'], boosterColor: '#ffb15c' });
     expect(exhaust.sparks.count).toBe(0); // (a ship mounted afresh starts clean)
     exhaust.set(1, 1);
     for (let i = 0; i < 30; i++) frame();
-    expect(exhaust.sparks.census().blob).toBeGreaterThan(0);
+    const cruiser = exhaust.sparks.census();
+    expect(cruiser.spark).toBeGreaterThan(0);
+    expect(cruiser.mote + cruiser.flare).toBe(0); // (no embers from its rocket: portal fluid)
   });
 
   it('clears its sparks across a jump and as its engines go out, so none streak across the gap', () => {
-    const { group, exhaust, frame } = fixture();
+    const { group, exhaust, model, frame } = fixture();
+    exhaust.mount('rv', model);
     exhaust.set(1, 1);
     for (let i = 0; i < 20; i++) frame();
     expect(exhaust.sparks.count).toBeGreaterThan(0);

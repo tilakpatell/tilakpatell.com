@@ -28,33 +28,74 @@ const pair = [
 ];
 
 describe('the sparks out of an exhaust', () => {
-  it('sheds a theme’s own kinds: portal fluid’s sparks and bubbles, and rings only boosting', () => {
+  it('sheds a theme’s own kinds: portal fluid’s sparks, and portal swirls only boosting', () => {
     const { sparks, run } = fixture();
     const bank = sparks.bank(pair, ['portal', 'portal']);
     run(bank, 60);
     let seen = sparks.census();
     expect(seen.spark).toBeGreaterThan(20);
-    expect(seen.blob).toBeGreaterThan(3);
     expect(seen.ring).toBe(0);
-    expect(seen.arc).toBe(0);
+    expect(seen.mote + seen.flare + seen.arc).toBe(0);
     run(bank, 30, { boost: 1 });
     seen = sparks.census();
     expect(seen.ring).toBeGreaterThan(0);
   });
 
-  it('crackles with ion and glitters, a Star Wars drive’s, but blows no rings', () => {
-    const { sparks, run } = fixture();
-    const bank = sparks.bank(pair, ['ion', 'ion']);
-    let arcs = 0;
-    for (let i = 0; i < 120; i++) {
-      run(bank, 1, { boost: 1 });
-      arcs = Math.max(arcs, sparks.census().arc);
-    }
+  it('holds a Star Wars drive’s flare at each nozzle and sheds nothing, the flare going with the engine', () => {
+    const { sparks, run, camera } = fixture();
+    const bank = sparks.bank(pair, ['sublight', 'sublight']);
+    run(bank, 120, { boost: 1 });
     const seen = sparks.census();
-    expect(seen.spark).toBeGreaterThan(20);
-    expect(seen.mote).toBeGreaterThan(20);
-    expect(arcs).toBeGreaterThan(0);
-    expect(seen.ring + seen.blob).toBe(0);
+    expect(seen.flare).toBe(2);
+    expect(sparks.count).toBe(0);
+    // (at its nozzle, a little out of its mouth, wider than it is tall)
+    const geo = sparks.mesh.geometry;
+    expect(geo.instanceCount).toBe(2);
+    const x = geo.attributes.iPos.getX(0) + sparks.mesh.position.x;
+    const z = geo.attributes.iPos.getZ(0) + sparks.mesh.position.z;
+    expect(Math.abs(Math.abs(x) - 0.1)).toBeLessThan(1e-6);
+    expect(z).toBeGreaterThan(0.16);
+    expect(z).toBeLessThan(0.17);
+    const wide = new THREE.Vector3().fromBufferAttribute(geo.attributes.iU, 0).length();
+    const tall = new THREE.Vector3().fromBufferAttribute(geo.attributes.iV, 0).length();
+    expect(wide / tall).toBeCloseTo(7, 6);
+    // (out the moment it isn't burning, and unseen from ahead)
+    sparks.update(1 / 60, 3, camera);
+    expect(sparks.census().flare).toBe(0);
+    expect(sparks.mesh.visible).toBe(false);
+    camera.position.set(0, 0.3, -1.2);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    run(bank, 2, { boost: 1 });
+    expect(sparks.census().flare).toBe(0);
+  });
+
+  it('burns a flare brighter boosting, a band of many sections as four engines', () => {
+    const { sparks, camera, burn } = fixture();
+    const bank = sparks.bank(pair, ['sublight', 'sublight']);
+    const light = (extra) => {
+      sparks.shed(bank, 1 / 60, burn(extra));
+      sparks.update(1 / 60, 0, camera);
+      return sparks.mesh.geometry.attributes.iCol.getX(0);
+    };
+    const idle = light({ throttle: 0 });
+    const full = light({ throttle: 1 });
+    const boosting = light({ throttle: 1, boost: 1 });
+    expect(full).toBeGreaterThan(idle);
+    expect(boosting).toBeGreaterThan(full);
+    const band = Array.from({ length: 13 }, (_, i) => ({ at: [-0.12 + i * 0.02, 0, 0.16], r: 0.01, colour: '#7da8ff' }));
+    const wide = sparks.bank(band, band.map(() => 'sublight'));
+    sparks.shed(wide, 1 / 60, burn({ lengths: band.map(() => 0.2) }));
+    sparks.update(1 / 60, 0, camera);
+    expect(sparks.census().flare).toBe(13);
+    let sum = 0;
+    for (let i = 0; i < 13; i++) sum += sparks.mesh.geometry.attributes.iCol.getZ(i);
+    const one = sparks.bank([band[6]], ['sublight']);
+    sparks.shed(one, 1 / 60, burn({ lengths: [0.2] }));
+    sparks.update(1 / 60, 0, camera);
+    const single = sparks.mesh.geometry.attributes.iCol.getZ(0);
+    expect(sum / single).toBeGreaterThan(3);
+    expect(sum / single).toBeLessThan(5);
   });
 
   it('sheds nothing powered down, and from a nozzle with no theme', () => {
@@ -97,7 +138,7 @@ describe('the sparks out of an exhaust', () => {
 
   it('writes its quads round the camera, small numbers even far out on the map', () => {
     const { sparks, run } = fixture({ at: [400782, 12, -3000] });
-    run(sparks.bank(pair, ['ion', 'ion']), 30, { boost: 1 });
+    run(sparks.bank(pair, ['portal', 'portal']), 30, { boost: 1 });
     const p = sparks.mesh.geometry.attributes.iPos;
     expect(sparks.mesh.geometry.instanceCount).toBeGreaterThan(0);
     for (let i = 0; i < sparks.mesh.geometry.instanceCount; i++) expect(Math.abs(p.getX(i)) + Math.abs(p.getY(i)) + Math.abs(p.getZ(i))).toBeLessThan(10);
@@ -114,11 +155,11 @@ describe('the sparks out of an exhaust', () => {
     expect(sparks.mesh.visible).toBe(false);
   });
 
-  it('colours an ion drive’s sparks its engine’s own colour', () => {
+  it('colours a Star Wars drive’s flare its engine’s own colour', () => {
     const { sparks } = fixture();
-    const red = sparks.bank([{ at: [0, 0, 0.1], r: 0.02, colour: '#ff2020' }], ['ion']);
-    const blue = sparks.bank([{ at: [0, 0, 0.1], r: 0.02, colour: '#2040ff' }], ['ion']);
-    const engineStop = (bank) => bank.groups[0].ramps[0].spark[2];
+    const red = sparks.bank([{ at: [0, 0, 0.1], r: 0.02, colour: '#ff2020' }], ['sublight']);
+    const blue = sparks.bank([{ at: [0, 0, 0.1], r: 0.02, colour: '#2040ff' }], ['sublight']);
+    const engineStop = (bank) => bank.groups[0].ramps[0].flare[2];
     expect(engineStop(red)[0]).toBeGreaterThan(engineStop(red)[2]);
     expect(engineStop(blue)[2]).toBeGreaterThan(engineStop(blue)[0]);
     // (and repainted with the ship's glow)
