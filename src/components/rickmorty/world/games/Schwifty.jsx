@@ -4,6 +4,8 @@ import '../../../../lib/faces/luckiest-guy.css';
 import { useFrameLoop, useMediaQuery, useReducedMotion } from '../../../../lib/hooks';
 import { readPad } from '../../../games/pad';
 import { SAY } from '../say';
+import { usePurse } from '../../adventure/purse';
+import { perksOf } from '../../adventure/perks';
 import { LANES, inView, newRhythm, stepRhythm } from './rhythm';
 import { drawn, keyFor, padEdges, padFor, padLanes } from './schwiftyPlay';
 import './schwifty.css';
@@ -54,8 +56,9 @@ export default function Schwifty({ onWin, onLeave }) {
   const line = SAY.mic?.text;
   const touch = useMediaQuery('(pointer: coarse)');
   const calm = useReducedMotion();
+  const { owns } = usePurse(); // (the Steady Fork widens every beat: ../../adventure/perks.js)
   const run = useRef(null);
-  run.current ??= newRhythm();
+  run.current ??= newRhythm({ perks: perksOf(owns) });
   const [view, setView] = useState(run.current);
   const [phase, setPhase] = useState('intro'); // intro | play | paused | won | lost
   const phaseRef = useRef(phase);
@@ -83,7 +86,7 @@ export default function Schwifty({ onWin, onLeave }) {
     setPhase('play');
   }, []);
   const again = useCallback(() => {
-    run.current = newRhythm();
+    run.current = newRhythm({ perks: perksOf(owns) });
     presses.current = [];
     acc.current = 0;
     told.current = false;
