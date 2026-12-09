@@ -371,8 +371,8 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // ── the place's record (./records.js): its game's run timed while it's
   // under way, marked seen once a hunter comes for him on his own (not those
   // the game sends: Gear World's police, a duel) and hurt once something
-  // goes wrong (`hurt`, above); its win kept as a run and said as a note
-  // behind the win's own; and, its task done, the game dealt again to run
+  // goes wrong (`hurt`, above); its win kept as a run (and, a replay's,
+  // said as a note: a first win's toast is the story's); and, its task done, the game dealt again to run
   // once more, when ./records.js's rearms says (a freeze, on the next visit) ──
   const kind = pw ? 'power' : dl ? 'deal' : fz ? 'freeze' : fd ? 'find' : sq ? 'sequence' : cb ? 'climb' : null;
   const par = parOf(d);
@@ -384,12 +384,15 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     const g = game();
     tally = tallyRun(tally, { phase: g.phase, dt, seen: seen(), hurt });
     hurt = false;
+    const done = (state.done ?? []).includes(d[kind].task);
     if (g.phase === 'won' && !recorded && !state.fading) {
       recorded = true;
       const r = endRun(tally, par);
-      state.emit?.('note', { area: id, text: recordLine(r, writeBest(id, r), par), after: true });
+      const kept = writeBest(id, r);
+      // (said for a replay's win; a first win's is the story's to say, and a note behind it would push it off the toast)
+      if (done) state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
     }
-    if (recorded && (state.done ?? []).includes(d[kind].task) && rearms(kind, { morty: state.morty })) afresh();
+    if (recorded && done && rearms(kind, { morty: state.morty })) afresh();
   };
 
   // (its game started afresh, and its run)

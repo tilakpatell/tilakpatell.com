@@ -158,7 +158,6 @@ describe('a catch in the update the job’s won in (../news.js hears the win thr
     expect(v.said.map(([n, e]) => [n, e.who ?? e.task ?? null])).toEqual([
       ['caught', 'heister-b1'],
       ['done', 'heistcon'],
-      ['note', null], // (the run, behind the win: ./records.js)
     ]);
   });
 });
@@ -259,7 +258,7 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     }
   };
 
-  it('keeps the first win as a run, says it behind the win, and deals the game again once the task’s kept', async () => {
+  it('keeps the first win as a run, says nothing over the story’s toast, and deals the game again once the task’s kept', async () => {
     const m = withStore();
     const v = visit('microverse');
     await settle();
@@ -267,9 +266,8 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     carry(v);
     // (said every frame till the task's kept, as ever)
     expect(new Set(v.heard('done').map((e) => JSON.stringify(e)))).toEqual(new Set([JSON.stringify({ area: 'microverse', task: 'microverse', unlock: null })]));
-    const [note] = v.heard('note');
-    expect(note.after).toBe(true);
-    expect(note.text).toMatch(/^Run: \d+\.\d s, ★★★ \(par 15 s\)\. A new best\.$/);
+    // (a first win's toast is the story's: no note to push it off)
+    expect(v.heard('note')).toEqual([]);
     const best = JSON.parse(m.get('tp-rm-bests')).microverse;
     expect(best.stars).toBe(3);
     expect(best.t).toBeGreaterThan(0);
@@ -289,8 +287,10 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     carry(v, 20);
     carry(v, 20); // (the second carried at once after the first: it's dealt again)
     expect(v.heard('done')).toEqual([]);
+    expect(v.heard('note').every((e) => e.after)).toBe(true);
     const notes = v.heard('note').map((e) => e.text);
     expect(notes).toHaveLength(2);
+    expect(notes[0]).toMatch(/^Run: \d+\.\d s, ★★★ \(par 15 s\)\. A new best\.$/);
     expect(notes[1]).toMatch(/Best: \d+\.\d s, ★★★\.$/);
     expect(Object.keys(JSON.parse(m.get('tp-rm-bests')))).toEqual(['microverse']);
     // (a third, left to run down: caught, as ever)
@@ -300,7 +300,7 @@ describe('a place’s game run again once won, every win a run kept (./records.j
   });
 
   it('marks a run with a wrong pick as not clean: a Jerry taken who isn’t ours', async () => {
-    withStore();
+    const m = withStore();
     const v = visit('jerryboree');
     await settle();
     v.step();
@@ -313,7 +313,7 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     }
     expect(v.area.actions.find().phase).toBe('won');
     expect(v.area.actions.record()).toMatchObject({ hurt: true, recorded: true });
-    expect(v.heard('note').at(-1).text).toMatch(/★★☆/);
+    expect(JSON.parse(m.get('tp-rm-bests')).jerryboree.stars).toBeLessThan(3);
   });
 
   it('readies Heist-Con’s job again without its crew once its task’s done', () => {
