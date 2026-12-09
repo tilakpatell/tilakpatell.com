@@ -397,6 +397,13 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       if (hid === null) sighted = true;
       else runIn = hid;
     }
+    // (an event's ship keeps its script's time and place, so one that would
+    // start in sight fades in there instead: nothing pops in)
+    if (view && event && !port && dock !== 'out') {
+      const from = at3(pts[0]);
+      const r = type.size * 0.5;
+      sighted = !unseen({ x: from.x - dirIn[0] * runIn, y: from.y - dirIn[1] * runIn, z: from.z - dirIn[2] * runIn }, r, view, { px: CROWD.px });
+    }
     // (an everyday civilian whose way passes near a shock doesn't come at all)
     if (!event && type.civil && !clearOfShocks(pts, dirIn, runIn, dirOut, runOut)) return null;
     const fadeIn = port || sighted || (dock !== 'out' && runIn < run);
@@ -866,8 +873,9 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     },
 
     // one of your universe's ordinary ships to see to the next place
-    // (escort.js): on `path` from where it drops in to where it jumps, no
-    // run in or out, at `speed` (quicker running from a fight, as any).
+    // (escort.js): on `path` from where it drops in (fading in there) to
+    // where it jumps, no run in or out, at `speed` (quicker running from a
+    // fight, as any).
     // { ship: what the pirates are after, arrived (it got to the end),
     // kill() → where it went up, or null }; or null. An `outlaw` (a runner
     // with the law after it: events/playFights.js's smuggler) is no ordinary
@@ -875,7 +883,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     escort(path, speed, side = sideFor(crew), { outlaw = false } = {}) {
       if (!side) return null;
       const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'escort' });
-      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: false, fadeOut: false, outlaw });
+      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: true, fadeOut: false, outlaw }); // (it drops in where you may well see it: it fades in)
       const m = g.members[0];
       return {
         ship: m.model.group,

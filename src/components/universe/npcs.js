@@ -3,7 +3,11 @@
 // way it's going and banked into its turns, and its shots as short bright
 // tracers from it to whatever it fired at. What each does is npcRules.js's
 // (plain rules, tested); who they are is npcs/index.js's. The scene voices
-// their events and puts their hits where they land.
+// their events and puts their hits where they land. Each drops out of
+// hyperspace where it comes in, long, behind its place and flashing, and one
+// that leaves goes the same way, out ahead along its way in a flash
+// (./arrive.js), never there or gone between two frames; one shot down is
+// the scene's to blow up.
 //
 // createNpcs(parent, { fleet, rand, memory, hulls }) → { add(npc, at) → id | null,
 //   update(dt, t, world) → events (npcRules.js's), hit(from, to, damage) →
@@ -14,6 +18,8 @@
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
+import { hyperIn, hyperOut } from './arrive';
+import { createJumpFlashes } from './arriveFx';
 import { createFleet } from './glbFleet';
 import { createBrains } from './npcRules';
 import { sweptHit } from './targeting';
@@ -22,6 +28,7 @@ import { grazeHit } from '../../lib/combat/hulls';
 import { drawnPose } from '../../lib/three/drawnHull';
 
 const TRACER = { speed: 60, length: 0.4 }; // map units a second; how long one's drawn
+const FLASH = 2.2; // (a jump's flash, how many of the ship's sizes across at its brightest: ./arriveFx.js)
 
 export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, memory = {}, hulls = null } = {}) {
   const brains = createBrains({ rand, memory }); // (memory: what each character remembers of you, kept by the scene for the visit)
@@ -29,6 +36,9 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
   const look = new THREE.Vector3();
   const POSE = drawnPose(parent, 1); // (scratch: a ship's pose as it is drawn, for its hull)
   const tracerGeo = new THREE.CylinderGeometry(0.012, 0.012, TRACER.length, 5).rotateX(Math.PI / 2);
+  const flashes = createJumpFlashes(parent, { most: 4 });
+  const pose = { k: 1, width: 1, length: 1, back: 0, ahead: 0, flash: 0, gone: false }; // (hyperIn's and hyperOut's, filled in place)
+  const way = new THREE.Vector3();
   const mats = new Map(); // colour → material
   const matFor = (rgb) => {
     const key = rgb.join(',');
@@ -44,8 +54,13 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
     return m;
   });
   // one hit by its number, worth `damage`: brains.hit's answer, `at` a Vector3
+  // (one shot down is blown up where it is, never jumped out)
   const hitOne = (n, damage) => {
     const r = brains.hit(n, damage);
+    if (r?.down) {
+      const v = views.get(n);
+      if (v) v.downed = true;
+    }
     return r && { ...r, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z) };
   };
   const drop = (id) => {
@@ -54,6 +69,16 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
     v.model.group.removeFromParent();
     v.model.dispose();
     views.delete(id);
+  };
+  // a ship as its jump has it now: drawn `width` across and `length` along its
+  // way, `shift` of its lengths along it (back in, ahead out), and its flash
+  const drawJump = (v, at, size, shift, flash) => {
+    const g = v.model.group;
+    const base = size * v.model.fit;
+    g.position.set(at.x, at.y, at.z);
+    if (shift && v.way) g.position.addScaledVector(way.copy(v.way), shift * size);
+    g.scale.set(base * pose.width, base * pose.width, base * pose.length);
+    flashes.show(v, g.position, size * FLASH, flash);
   };
 
   return {
@@ -68,7 +93,8 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
         const model = fleet.make(npc.ship);
         model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1);
         parent.add(model.group);
-        views.set(id, { model, prev: { ...at }, bank: 0, npc });
+        // (age: seconds since it dropped out of hyperspace; way: the way it's going, once it is)
+        views.set(id, { model, prev: { ...at }, bank: 0, npc, age: 0, way: null, speed: 0, leave: -1, downed: false, last: { ...at } });
       }
       return id;
     },
@@ -85,14 +111,42 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
       const { events } = brains.update(dt, world);
       parent.updateWorldMatrix(true, false);
       const alive = new Set(brains.live.map((m) => m.n));
-      for (const id of [...views.keys()]) if (!alive.has(id)) drop(id);
+      // one that's gone: shot down, gone at once (the scene's blast is there); else it jumps out
+      for (const [id, v] of [...views]) {
+        if (alive.has(id)) continue;
+        if (v.downed) {
+          drop(id);
+          continue;
+        }
+        // (one that never moved jumps out the way it faces)
+        if (!v.way) v.way = new THREE.Vector3(0, 0, 1).applyQuaternion(v.model.group.quaternion);
+        if (v.leave < 0) v.leave = 0;
+        v.leave += dt;
+        hyperOut(v.leave, pose);
+        if (pose.gone) {
+          drop(id);
+          continue;
+        }
+        // (on along its way at the pace it had, as it goes)
+        v.last.x += v.way.x * v.speed * dt;
+        v.last.y += v.way.y * v.speed * dt;
+        v.last.z += v.way.z * v.speed * dt;
+        drawJump(v, v.last, v.npc.size ?? 0.4, pose.ahead, pose.flash);
+        v.model.update(t);
+      }
       for (const me of brains.live) {
         const v = views.get(me.n);
         if (!v) continue;
         const g = v.model.group;
         g.position.set(me.pos.x, me.pos.y, me.pos.z);
+        v.last.x = me.pos.x;
+        v.last.y = me.pos.y;
+        v.last.z = me.pos.z;
         const { x, y, z } = me.vel;
         if (x * x + y * y + z * z > 0.04) {
+          const sp = Math.sqrt(x * x + y * y + z * z);
+          v.way = (v.way ?? new THREE.Vector3()).set(x / sp, y / sp, z / sp);
+          v.speed = sp;
           // (banked into the turn: how fast the way it's going swings round)
           const yaw = Math.atan2(x, z);
           const turn = v.yaw === undefined ? 0 : Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw)) / Math.max(dt, 1e-3);
@@ -101,9 +155,14 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
           g.lookAt(parent.localToWorld(look.set(me.pos.x + x, me.pos.y + y, me.pos.z + z)));
           g.rotateZ(-v.bank);
         }
-        g.scale.setScalar((v.npc.size ?? 0.4) * v.model.fit);
+        // (out of hyperspace: long and behind its place, flashing, then as it is)
+        v.age += dt;
+        hyperIn(v.age, pose);
+        drawJump(v, me.pos, v.npc.size ?? 0.4, -pose.back, pose.flash);
+        if (pose.k >= 1) g.scale.setScalar((v.npc.size ?? 0.4) * v.model.fit);
         v.model.update(t);
       }
+      flashes.sweep();
       // the shots, as tracers flying from the shooter to what it fired at
       for (const e of events) {
         if (e.type !== 'shot') continue;
@@ -198,6 +257,7 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
       this.clear();
       for (const m of tracers) m.removeFromParent();
       tracerGeo.dispose();
+      flashes.dispose();
       for (const m of mats.values()) m.dispose();
     },
   };

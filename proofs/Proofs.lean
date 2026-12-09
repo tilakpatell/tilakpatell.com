@@ -5,3 +5,5 @@ public import Proofs.Boost
 public import Proofs.Rocks
 public import Proofs.Home
 public import Proofs.Grown
+public import Proofs.Arrive
+public import Proofs.Fine

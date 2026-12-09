@@ -37,6 +37,9 @@
 //   knocking it off its line (the law's knock) }
 // `solids` is what they fly round: ship.js's, or a function giving them (the
 // galaxy's change from system to system).
+// One that comes in where you can see it (`ahead`, or waiting `at` a lane's
+// end: the rules' `jump`) drops out of hyperspace there, long, behind its
+// place and flashing (./arrive.js, ./arriveFx.js), never there in a frame.
 // A pack sent in `ahead` drops in ahead of you (an ambush on the way
 // somewhere) and one that `interdict`s says so in its 'hunted' event: the
 // scene holds the pulse drive down while it's on you. `heat` (the trouble
@@ -54,6 +57,8 @@
 import * as THREE from 'three';
 import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
+import { hyperIn } from './arrive';
+import { createJumpFlashes } from './arriveFx';
 import { packSkill } from './difficulty';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, NAMES, createHunt, hasTrait } from './hunterRules';
@@ -69,6 +74,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   const pool = {}; // kind → models not in use
   let difficulty = null; // (set: the `difficulty` below)
   const shown = new Set(); // the hunters with a model out
+  const jumping = new Map(); // hunter → seconds since it dropped out of hyperspace, while it's coming in
+  const flashes = createJumpFlashes(parent, { most: 6 });
+  const pose = { k: 1, width: 1, length: 1, back: 0, flash: 0 }; // (hyperIn's, filled in place)
+  const way = new THREE.Vector3();
   const laserGeo = boltGeometry(0.009, LASER.length); // (lib/three/bolts: a hot core in its own glow)
   const laserMats = Object.fromEntries(
     Object.entries(factions).map(([id, f]) => [id, boltMaterials(new THREE.Color(...f.laser))]),
@@ -108,6 +117,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     (pool[h.kind] ??= []).push(h.view);
     h.view = null;
     shown.delete(h);
+    jumping.delete(h);
   };
   // one flying its built stand-in, its model come since: the model takes over
   // where it is (the stand-in is not wanted again, so it goes, not to the pool)
@@ -164,6 +174,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       for (const h of members) {
         h.view = take(h.kind);
         shown.add(h);
+        if (h.jump) jumping.set(h, 0);
       }
       return members.map((h) => new THREE.Vector3(h.pos.x, h.pos.y, h.pos.z));
     },
@@ -190,6 +201,18 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         // (falling into a black hole: drawn out along its nose, and smaller as it fades at the horizon, wellFall.js)
         const fall = fallShape(h.falling);
         if (fall) g.scale.multiplyScalar(fall.shrink).multiply(look.set(1, 1, fall.stretch));
+        // (out of hyperspace: long along its way and behind its place, flashing, then as it is)
+        if (jumping.has(h)) {
+          const age = jumping.get(h) + dt;
+          hyperIn(age, pose);
+          const size = h.type.size;
+          g.scale.multiply(look.set(pose.width, pose.width, pose.length));
+          const sp = Math.sqrt(x * x + y * y + z * z);
+          if (sp > 1e-6) g.position.addScaledVector(way.set(x / sp, y / sp, z / sp), -pose.back * size);
+          flashes.show(h, g.position, size * 2.2, pose.flash);
+          if (pose.k >= 1) jumping.delete(h);
+          else jumping.set(h, age);
+        }
         g.visible = !(h.hidden > 0); // (a flicker, hit: gone from sight a moment)
         // its engines with how fast it's going, flaring past its cruising pace
         if (h.view.engine) {
@@ -198,6 +221,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         }
         h.view.update(t);
       }
+      flashes.sweep();
       hunt.lasers.forEach((l, i) => {
         const m = beams[i];
         m.visible = l.on;
@@ -266,6 +290,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       laserGeo.dispose();
       for (const m of [...Object.values(laserMats), ionMat, missileMat].flat()) m.dispose();
       for (const m of beams) m.removeFromParent();
+      flashes.dispose();
     },
   };
 }
