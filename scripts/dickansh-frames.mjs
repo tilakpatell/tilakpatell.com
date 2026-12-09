@@ -175,6 +175,8 @@ try {
       });
     }, PASS);
     const page = await ctx.newPage();
+    page.on('pageerror', (e) => console.log(`  (page error: ${String(e.message).slice(0, 300)})`));
+    page.on('console', (m) => m.type() === 'error' && console.log(`  (console: ${m.text().slice(0, 300)})`));
     const d = (fn, arg) => page.evaluate(fn, arg);
     const settle = async (ms = 6000) => {
       await page.waitForTimeout(ms);
@@ -235,14 +237,26 @@ try {
     await settle(8000);
     await take('island-foot');
     await d(() => window.__dickansh.walk(false));
-    if (want('party') || want('party-foot')) {
+    if (want('party') || want('party-foot') || want('porch')) {
       await d(() => window.__dickansh.leave());
       await page.waitForFunction(() => window.__dickansh.mode === 'gate', null, { timeout: 60000 });
-      await d(() => window.__dickansh.hero(true));
+      await d(() => {
+        window.__gateScene = window.__dickansh.scene;
+        window.__dickansh.hero(true);
+      });
       await page.waitForFunction(() => window.__dickansh.mode === 'party', null, { timeout: 120000 });
-      await page.waitForFunction(() => window.__dickansh.scene?.children.length > 20, null, { timeout: 120000 }).catch(() => {});
+      // (the party's own scene drawn, not the gate's still under it while the venue builds)
+      await page.waitForFunction(() => window.__dickansh.scene && window.__dickansh.scene !== window.__gateScene, null, { timeout: 240000 });
       await settle(25000);
       await take('party');
+      if (want('porch')) {
+        // (on foot before the mansion's front, ten metres off: the façade's plaster, close)
+        await d(() => window.__dickansh.party.walk(true, { x: 6, z: -22, yaw: 0 }));
+        await page.waitForFunction(() => window.__dickansh.party.where(), null, { timeout: 120000 }).catch(() => {});
+        await settle(12000);
+        await take('porch');
+        await d(() => window.__dickansh.party.walk(false));
+      }
         if (want('party-foot')) {
         await d(() => window.__dickansh.party.walk(true));
         await page.waitForFunction(() => window.__dickansh.party.where(), null, { timeout: 120000 }).catch(() => {});
