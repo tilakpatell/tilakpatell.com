@@ -16,6 +16,10 @@ describe('what Rick and Morty’s deeds pay (the one wallet’s keys)', () => {
   it('pays a fight won every time', () => {
     for (const deed of ['duel', 'parasite', 'boss', 'patrol']) expect(earnOf(deed, 'x').once, deed).toBe(null);
   });
+  it('pays a planet’s odd job every time, as the wallet’s jobDone', () => {
+    expect(earnOf('job')).toEqual({ what: 'jobDone', once: null });
+    expect(earnOf('job', 'job:gazorpazorp:3', 'gazorpazorp')).toEqual({ what: 'jobDone', once: null });
+  });
   it('pays nothing for a deed it doesn’t know, or a once-deed with no id', () => {
     expect(earnOf('nope', 'x')).toBe(null);
     expect(earnOf('task', null)).toBe(null);

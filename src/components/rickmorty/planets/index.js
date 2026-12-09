@@ -9,6 +9,7 @@ import { siteFrom } from '../../galaxy/surface/sites';
 import { byId } from '../../universe/universes';
 import { SITE as gazorpazorp } from './sites/gazorpazorp';
 import { LINES } from './lines';
+import { RM_JOBS } from './jobs';
 
 export const PLANET_SITES = { gazorpazorp };
 
@@ -27,8 +28,9 @@ export function planetSite(id) {
   if (!isBigPlanet(id)) return null;
   const raw = PLANET_SITES[id];
   // (Rick and Morty climbing out say the planet's landing lines, ./lines.js, unless the site has its own)
+  // (and the cruiser's board of odd jobs in the planets' kinds and words: ./jobs.js)
   const out = raw.lines?.out ?? LINES[id]?.landing;
-  return siteFrom(out ? { ...raw, lines: { ...raw.lines, out } } : raw, id, { name: byId(id)?.label ?? id, accent: ACCENT });
+  return siteFrom({ ...raw, ...(out ? { lines: { ...raw.lines, out } } : {}), jobs: RM_JOBS }, id, { name: byId(id)?.label ?? id, accent: ACCENT });
 }
 
 // a planet's mission (the galaxy's mission shape: missions/index.js), by id;
