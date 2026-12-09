@@ -213,6 +213,8 @@ const FANDOMS = [
     label: 'Rick and Morty',
     world: 'Dimension C-137',
     to: '/c-137',
+    // (the Central Finite Curve, a universe of its own, as the galaxy is: through the portal by this world, curve/)
+    pages: [{ to: '/curve', world: 'The Central Finite Curve' }],
     swatch: '#97ce4c',
     accent: '#97ce4c',
     rim: '#8fd2ff', // (the portal's green is the show's, but C-137 is Earth: its rim is its sky)
