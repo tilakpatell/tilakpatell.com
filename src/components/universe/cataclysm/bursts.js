@@ -72,10 +72,13 @@ varying vec3 vV;
 ${NOISE_GLSL}
 void main() {
   float t = clamp(uAge / uLife, 0.0, 1.0);
-  float rim = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-  float n = fbm3(vP * 2.6 + vec3(0.0, uAge * 0.35, uAge * 0.2));
-  float lace = smoothstep(0.35, 0.75, n);
-  float a = (0.18 + rim * rim * 1.1) * (0.35 + lace * 1.1) * (1.0 - t) * (1.0 - t);
+  float f = abs(dot(normalize(vN), normalize(vV)));
+  float rim = 1.0 - f;
+  float n = fbm3(vP * 3.4 + vec3(0.0, uAge * 0.35, uAge * 0.2));
+  float lace = smoothstep(0.32, 0.8, n);
+  // (in clouds, not an even fill; brightest just inside its edge and gone at the edge itself: gas has no
+  // outline, and its sphere's sides don't show)
+  float a = (0.035 + rim * rim * 1.3) * (0.12 + lace * 1.6) * (1.0 - t) * (1.0 - t) * smoothstep(0.0, 0.3, f);
   vec3 col = mix(uHot, uCool, smoothstep(0.0, 0.55, t));
   gl_FragColor = vec4(col * a, 1.0);
 }`;
@@ -90,9 +93,9 @@ varying vec3 vV;
 ${NOISE_GLSL}
 void main() {
   float f = abs(dot(normalize(vN), normalize(vV)));
-  float rim = pow(1.0 - f, 4.0);
+  float rim = pow(1.0 - f, 4.0) * smoothstep(0.0, 0.16, f);
   float lace = 0.55 + 0.45 * fbm3(vP * 4.0);
-  gl_FragColor = vec4(uColour * (rim * 1.8 + 0.04) * lace * uK, 1.0);
+  gl_FragColor = vec4(uColour * (rim * 2.4 + 0.03) * lace * uK, 1.0);
 }`;
 
 const HOT = new THREE.Color(3.2, 1.8, 0.8);
@@ -191,6 +194,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       shellFrom: 1,
       shellTo: 1,
       waveTo: 1,
+      ringN: new THREE.Vector3(0, 1, 0),
       owner: null,
       centre: new THREE.Vector3(),
     };
@@ -284,6 +288,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
   const ember = (centre, r, n, vel = null, life = 2.6) => embers.emit({ at: centre, speed: r * 1.3, n: Math.round(n * (low ? 0.4 : 1)), size: r * 0.028, life, drift: vel ? [vel[0] * 0.5, vel[1] * 0.5, vel[2] * 0.5] : null });
   const showRing = (s, at, normal, size, colour) => {
     s.ring.position.copy(at);
+    s.ringN.copy(normal);
     s.ring.quaternion.setFromUnitVectors(Z, normal);
     s.ring.material.color.copy(colour);
     s.ringSize = size;
@@ -362,7 +367,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       s.shell.visible = true;
       s.fire.emit({ point: at, normal: UP, scale: r * 1.3, heat: 1.3 });
       tintRock(s, colour);
-      throwRocks(s, Math.round(rocksMost * 0.6), at, null, r * 0.6, 1, 1);
+      throwRocks(s, Math.round(rocksMost * 0.6), at, null, r * 0.6, 1, 0.8);
       showWave(s, r * 7.5, nova ? new THREE.Color(3.4, 2.2, 1) : new THREE.Color(2.2, 3.4, 1.6));
       ember(centre, r, 220, vel, 3.2);
       return s;
@@ -417,6 +422,14 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
         }
         if (s.ring.visible) {
           const t = a / s.life;
+          // (a world's ring leant toward the eye, so it's never a line drawn edge-on across the view)
+          if (s.kind !== 'swallow') {
+            s.group.updateWorldMatrix(true, false);
+            const eye = s.group.worldToLocal(v.copy(camera.position)).sub(s.ring.position).normalize();
+            const n = s3.copy(s.ringN);
+            if (n.dot(eye) < 0) n.negate();
+            s.ring.quaternion.setFromUnitVectors(Z, n.addScaledVector(eye, 1.4).normalize());
+          }
           s.ring.scale.setScalar(s.ringSize * (0.15 + 0.85 * (1 - Math.exp(-a * 1.4))));
           s.ring.material.opacity = (1 - t) ** 2;
         }

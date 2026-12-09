@@ -87,8 +87,8 @@ void main() {
   float s = sin(uT * 0.7);
   vec3 q = vec3(vP.x * c - vP.z * s, vP.y, vP.x * s + vP.z * c);
   float swirl = smoothstep(0.52, 0.8, fbm3(q * vec3(2.0, 6.0, 2.0)));
-  float a = (rim * rim * 1.4 + ripple * 0.1 + swirl * (0.12 + rim * 0.7)) * uK;
-  gl_FragColor = vec4(vec3(0.35, 0.75, 2.2) * a + vec3(0.9, 1.3, 2.4) * swirl * rim * rim * uK * 0.5, 1.0);
+  float a = (rim * rim * 1.4 + ripple * 0.1 + swirl * (0.12 + rim * 0.7)) * uK * smoothstep(0.0, 0.25, 1.0 - rim);
+  gl_FragColor = vec4(vec3(0.35, 0.75, 2.2) * a + vec3(0.9, 1.3, 2.4) * swirl * rim * rim * uK * 0.5 * smoothstep(0.0, 0.25, 1.0 - rim), 1.0);
 }`;
 // a world's heat: its face cracked, glowing through, orange to white with the heat; a giant's bands burning
 // (uHit: where the heat comes from, in the world's own axes, uHitK 1 when there is one: the heat spreads from
@@ -242,7 +242,7 @@ export function createRays(parent, { tier = 'mid' } = {}) {
       field.material.opacity = 0.2 * o.k;
       field.visible = o.k > 0.01;
       plug.position.set(o.from[0], o.from[1], o.from[2]);
-      plug.material.opacity = o.k;
+      plug.material.opacity = 0.7 * o.k;
       plug.visible = o.k > 0.01;
     },
     hold(o) {
@@ -385,7 +385,7 @@ export function createRays(parent, { tier = 'mid' } = {}) {
         a.ribbon.mesh.material.uniforms.uK.value = a.k * a.flick;
       }
       // (the ship's size, never the world's: the chase camera sits a ship's length behind it)
-      plug.scale.setScalar(LENGTH * 0.45 * (0.85 + 0.3 * Math.random()));
+      plug.scale.setScalar(LENGTH * 0.22 * (0.85 + 0.3 * Math.random()));
       if (trail.mesh.visible && trail.points) trail.set(trail.points, (i) => 0.05 + (i / (TRAIL - 1)) * 0.6, eye);
       // the shards: where the physics has them, tumbling, cooling over their first half-minute
       let n = 0;

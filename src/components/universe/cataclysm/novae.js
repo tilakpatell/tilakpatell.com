@@ -61,7 +61,8 @@ varying vec3 vV;
 varying vec2 vUv;
 void main() {
   float facing = abs(dot(normalize(vN), normalize(vV)));
-  float rim = pow(1.0 - facing, 2.2);
+  // (bright just inside its edge, gone at the edge: its texture squeezed there, and its sphere's sides, don't show)
+  float rim = pow(1.0 - facing, 2.2) * smoothstep(0.0, 0.28, facing);
   vec2 uv = vUv * vec2(4.0, 2.0);
   float a1 = texture2D(uMap, uv + vec2(uAge * 0.011, uAge * 0.007)).r;
   float a2 = texture2D(uMap, uv * 1.9 - vec2(uAge * 0.017, -uAge * 0.005)).r;
