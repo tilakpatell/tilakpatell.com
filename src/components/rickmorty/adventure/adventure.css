@@ -56,3 +56,13 @@
 @media (prefers-reduced-motion: reduce) {
   .rm-episode { animation: none; }
 }
+
+/* the purse (./PurseChip.jsx): Schmeckles in the show's ink, a pay just made
+   popping beside it in slime green; tabular figures so the sum doesn't jig */
+.rm-purse { display: inline-flex; align-items: baseline; gap: 0.35rem; margin: 0; padding: 0.3rem 0.7rem; border: 2px solid #1b1424; border-radius: var(--hud-pill, 999px); background: #fdfbf5; box-shadow: 3px 3px 0 #1b1424; color: #1b1424; font: 800 0.82rem/1.2 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rm-purse-unit { font-weight: 600; font-size: 0.72rem; }
+.rm-purse-paid { padding: 0 0.35rem; border-radius: var(--hud-pill, 999px); background: #c9ff5a; animation: rm-purse-pop 1.6s ease-out both; }
+@keyframes rm-purse-pop { 0% { opacity: 0; translate: 0 4px; } 15%, 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rm-purse-paid { animation: none; }
+}
