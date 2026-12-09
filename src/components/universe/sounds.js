@@ -1,8 +1,9 @@
 // The universe map's sounds: each ship's engine, which follows its speed;
 // a voice for each of the crew under the lines that have no recording of
 // their own (Chewie's real roars and laughs; blips in the rhythm of the line
-// for the rest, and Artoo's chirps); each ship's shot (Han's DL-44, the
-// portal gun, the X-wing's laser, the RV's popping cork); and a sound bite
+// for the rest; Artoo's own phrases from the films, recordings.js's); each
+// ship's shot (the Falcon's quad lasers and the X-wing's cannons from the
+// films, the portal gun, the RV's popping cork); and a sound bite
 // when you reach a world, from the site's own clips where it has one. All
 // through the site's master volume, so the sound setting mutes them. Plain
 // functions: the scene drives the engine each frame and the comms box calls
@@ -11,6 +12,7 @@
 import { audioContext, loadBuffer, output, voiceOutput, voicesOn } from '../../lib/audio';
 import { playClip } from '../../lib/clips';
 import { speech } from '../../lib/speech';
+import { CANNON, artooPhrase } from './recordings';
 import { blip, burst, noise, tones, whoosh } from './synth';
 import { handShowSound, handSound, isUniqueGun } from './uniqueSounds';
 
@@ -108,16 +110,13 @@ export function speak(voice, text) {
   if (!ac || !out || speech.busy() || !voicesOn()) return 600 + words * 260;
   const t = ac.currentTime + 0.02;
   if (voice === 'r2') {
-    // Artoo: a run of whistles and chirps
-    const n = 6 + Math.floor(Math.random() * 6);
-    let at = t;
-    for (let i = 0; i < n; i++) {
-      const dur = 0.04 + Math.random() * 0.1;
-      const f = 900 + Math.random() * 1900;
-      blip(ac, out, { type: 'sine', f, at, dur, gain: 0.06, glide: 0.6 + Math.random() * 1.2 });
-      at += dur + Math.random() * 0.05;
-    }
-    return (at - t) * 1000 + 300;
+    // Artoo himself: the phrase of his the line names (a whistle, a beep, a
+    // warble, his scream, babble for a readout), or the made chirps if it
+    // won't play
+    const p = artooPhrase(text);
+    const at = p.clip ? {} : { offset: p.offset, duration: p.length + 0.35 }; // (the fade on the silence after it)
+    playClip(p.clip ?? 'r2Phrases', { voice: true, ...at }).then((h) => h || speech.busy() || chirps(ac, out, t));
+    return (p.length ?? ARTOO_SCREAM) * 1000 + 300;
   }
   if (voice === 'chewie') {
     // Chewie himself: a laugh when it's a laugh, a roar the rest of the time
@@ -138,6 +137,19 @@ export function speak(voice, text) {
     at += v.syl * (1 + Math.random() * 0.4) + (i % 4 === 3 ? 0.06 : 0);
   }
   return (at - t) * 1000 + 450;
+}
+
+// Artoo, made up: a run of whistles and chirps, in case his recording won't play
+const ARTOO_SCREAM = 1.9; // (r2-scream.mp3, in seconds)
+function chirps(ac, out, t) {
+  const n = 6 + Math.floor(Math.random() * 6);
+  let at = t;
+  for (let i = 0; i < n; i++) {
+    const dur = 0.04 + Math.random() * 0.1;
+    const f = 900 + Math.random() * 1900;
+    blip(ac, out, { type: 'sine', f, at, dur, gain: 0.06, glide: 0.6 + Math.random() * 1.2 });
+    at += dur + Math.random() * 0.05;
+  }
 }
 
 // Chewie's growl, made up: in case his recording won't play
@@ -295,10 +307,13 @@ export function boostSound(kind, first) {
   else if (BOOST[kind]) playClip(BOOST[kind], { gain: 0.8 });
 }
 
-// A shot: Han's DL-44 from the Falcon, the portal gun from the cruiser, a
-// laser from the X-wing, a cork popping out of a flask from the RV
+// A shot: the Falcon's quad lasers and the X-wing's cannons, from the films
+// (recordings.js's CANNON; if one won't play, Han's DL-44 and the made laser
+// as before), the portal gun from the cruiser, a cork popping out of a
+// flask from the RV
 export function fireSound(kind) {
-  if (kind === 'falcon') playClip('dl44', { gain: 0.8 });
+  if (kind === 'falcon') playClip(CANNON.falcon, { gain: 0.75 }).then((h) => h || playClip('dl44', { gain: 0.8 }));
+  else if (kind === 'xwing') playClip(CANNON.xwing, { gain: 0.7 }).then((h) => h || laser());
   else if (kind === 'cruiser') playClip('portalGun', { gain: 0.8, duration: 1.4 });
   else {
     const ac = audioContext();
@@ -310,9 +325,18 @@ export function fireSound(kind) {
       blip(ac, out, { type: 'triangle', f: 380, at: t + 0.01, dur: 0.12, gain: 0.08, glide: 0.5 });
       return;
     }
-    blip(ac, out, { type: 'sawtooth', f: 1800, at: t, dur: 0.16, gain: 0.07, glide: 0.25, filter: 3000 });
-    blip(ac, out, { type: 'square', f: 1200, at: t + 0.02, dur: 0.12, gain: 0.04, glide: 0.3, filter: 2500 });
+    laser();
   }
+}
+
+// the X-wing's laser as it was made, before its recording
+function laser() {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.01;
+  blip(ac, out, { type: 'sawtooth', f: 1800, at: t, dur: 0.16, gain: 0.07, glide: 0.25, filter: 3000 });
+  blip(ac, out, { type: 'square', f: 1200, at: t + 0.02, dur: 0.12, gain: 0.04, glide: 0.3, filter: 2500 });
 }
 
 // Into a planet too fast: a deep boom, the blast and the bits coming down
@@ -660,12 +684,13 @@ export function powerSound(id, what) {
   if (what === 'launch') return launchSound(id === 'heisenberg' ? 'rv' : 'xwing');
   if (what === 'blast') return boomSound(true);
   if (what === 'shot') {
-    // a quad laser: a quick falling zap, a little lower than an X-wing's
-    const ac = audioContext();
-    const out = ac ? output() : null;
-    if (!ac || !out) return;
-    const t = ac.currentTime + 0.01;
-    blip(ac, out, { type: 'sawtooth', f: 1300, at: t, dur: 0.13, gain: 0.045, glide: 0.3, filter: 2600 });
+    // Chewie's quad laser: the Falcon's own, from the films, or the quick
+    // falling zap made for it, a little lower than an X-wing's
+    playClip(CANNON.falcon, { gain: 0.55 }).then((h) => {
+      const ac = !h && audioContext();
+      const out = ac ? output() : null;
+      if (out) blip(ac, out, { type: 'sawtooth', f: 1300, at: ac.currentTime + 0.01, dur: 0.13, gain: 0.045, glide: 0.3, filter: 2600 });
+    });
     return;
   }
   if (what !== 'use') return;
