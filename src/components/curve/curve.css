@@ -36,6 +36,7 @@
   position: absolute;
   left: 50%;
   top: calc(var(--hud-under, 4rem) + 0.5rem);
+  z-index: 1; /* (over the toast, which hangs at the same place) */
   transform: translateX(-50%);
   width: min(22rem, calc(100% - 2rem));
   max-height: calc(100% - var(--hud-under, 4rem) - var(--guide-clear, 4rem));

@@ -8,9 +8,9 @@
 // through it the ship comes out beside it. Near a place and slow, E lands
 // (the page goes to its address); U opens a portal home, out to the map.
 //
-// create(canvas, ctx) → { render(ms, now), resize(w, h), dispose(), scene }
+// create(canvas, ctx) → { render(ms, now), resize(w, h), dispose(), …the page's calls }
 // ctx.at: the place it opens beside (places.js's startOf).
-// scene: { jump(id), home(), land(), stick(x, y), press(key, on), where() }
+// the page's calls (runtime's world.scene): jump(id), home(), land(), stick(x, y), press(key, on), where()
 // What it tells the page (ctx.onEvent): { type: 'ready' }, { type: 'near',
 // id, label } (id null when it's left), { type: 'line', who, text },
 // { type: 'portal', to, open }, { type: 'cross' } (into the goo: the page's
@@ -287,7 +287,7 @@ export function create(canvas, ctx) {
   }
 
   return {
-    scene: api,
+    ...api,
     resize(w, h) {
       size.w = Math.max(1, w);
       size.h = Math.max(1, h);

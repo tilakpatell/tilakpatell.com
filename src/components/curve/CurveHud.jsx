@@ -40,7 +40,7 @@ export default function CurveHud({ touch, near, toast, picking, places, onPick, 
         ) : null
       }
     >
-      <Toast toast={toast} className="curve-toast" />
+      {!picking && <Toast toast={toast} className="curve-toast" />}
       {picking && (
         <div className="curve-picker" role="dialog" aria-label="Where the portal opens">
           <p className="curve-picker-title">Open a portal to</p>

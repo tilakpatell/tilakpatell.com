@@ -111,9 +111,9 @@ void main() {
   }
 
   // the stars: small and many, middling, and a few big twinkles
-  float s = stars(d, 220.0, 0.32, 0.05, 0.0) * 0.8;
-  s = max(s, stars(d, 90.0, 0.18, 0.06, 0.0));
-  s = max(s, stars(d, 26.0, 0.10, 0.03, 1.0));
+  float s = stars(d, 220.0, 0.07, 0.06, 0.0) * 0.7;
+  s = max(s, stars(d, 90.0, 0.08, 0.07, 0.0));
+  s = max(s, stars(d, 26.0, 0.05, 0.035, 1.0));
   col = mix(col, vec3(1.0), s * (1.0 - inner * 0.5));
 
   gl_FragColor = vec4(col, 1.0);

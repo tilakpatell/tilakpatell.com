@@ -44,8 +44,8 @@ void main() {
   vec3 v = normalize(vW - cameraPosition);
   float edgeOn = 1.0 - abs(dot(n, v));
   // the film: faint face on, brighter edge on
-  float film = 0.05 + pow(edgeOn, 4.0) * 0.4;
-  vec3 col = mix(uFilm, uFilmHi, pow(edgeOn, 4.0));
+  float film = 0.1 + pow(edgeOn, 3.0) * 0.55;
+  vec3 col = mix(uFilm, uFilmHi, pow(edgeOn, 3.0));
   float a = film;
 
   // the walled-off realities
@@ -76,9 +76,9 @@ void main() {
 
   // ripples out from where the ship is nearest, and the flare where it met it
   float dn = distance(vW, uNearAt);
-  float ring = sin(dn * 0.018 - uTime * 3.0);
+  float ring = sin(dn * 0.006 - uTime * 3.0);
   float wd = fwidth(ring);
-  float ripple = smoothstep(0.7 - wd, 0.7 + wd, ring) * (1.0 - smoothstep(0.0, 2600.0, dn)) * uNear;
+  float ripple = smoothstep(0.7 - wd, 0.7 + wd, ring) * (1.0 - smoothstep(0.0, 4200.0, dn)) * uNear;
   col = mix(col, uFilmHi, ripple * 0.8);
   a = max(a, ripple * 0.7 + uNear * 0.12 * (1.0 - smoothstep(0.0, 3000.0, dn)));
   float df = distance(vW, uFlareAt);
