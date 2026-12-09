@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, HOTSPOTS, MORTY, PEOPLE, START, TASKS, canLand, floorAt, newCruiser, solidIn, wallsIn } from '../rules';
 import { SAY } from '../say';
-import { TOWN_ROOFS, TOWN_TASKS, BACK, BANDSTAND, CROSS, LIGHTS, LOT, LOT_CARS, PARK, POND, POSTERS, ROADS, SHOPS, SHOPS_BLOCK, SIGNS, SKIP_AT, STATUE, TOWN, TOWN_HOUSES, TOWN_SOLIDS, TOWN_TREES, WATER_TOWER, inPond, onRoad, treeFitsTown } from './plan';
+import { SEEDS, SEED_MEESEEKS, TOWN_ROOFS, TOWN_TASKS, BACK, BANDSTAND, CROSS, LIGHTS, LOT, LOT_CARS, PARK, POND, POSTERS, ROADS, SHOPS, SHOPS_BLOCK, SIGNS, SKIP_AT, STATUE, TOWN, TOWN_HOUSES, TOWN_SOLIDS, TOWN_TREES, WATER_TOWER, inPond, onRoad, treeFitsTown } from './plan';
 
 const overlap = (a, b, gap = 0) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + gap && Math.abs(a.z - b.z) < (a.d + b.d) / 2 + gap;
 const within = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
@@ -175,6 +175,31 @@ describe('the town round the street', () => {
     const agent = PEOPLE.find((o) => o.id === 'cinemaagent');
     const h = HOTSPOTS.find((o) => o.id === 'cinemaagent');
     expect(Math.hypot(agent.x - h.x, agent.z - h.z)).toBeLessThan(h.r + 0.3);
+  });
+
+  it('drops its Mega Seeds where Morty can walk to each, apart, clear of what’s solid and out of the pond', () => {
+    const solids = solidIn('street');
+    const clear = (x, z, r) => !solids.some((o) => (o.kind === 'circle' ? Math.hypot(x - o.x, z - o.z) < o.r + r : Math.abs(x - o.x) < o.w / 2 + r && Math.abs(z - o.z) < o.d / 2 + r));
+    expect(SEEDS).toHaveLength(10);
+    expect(new Set(SEEDS.map((s) => s.id)).size).toBe(SEEDS.length);
+    for (const [i, s] of SEEDS.entries()) {
+      expect(within(TOWN, s.x, s.z), s.id).toBe(true);
+      expect(inPond(s.x, s.z, 2), s.id).toBe(false);
+      expect(clear(s.x, s.z, 0.6), s.id).toBe(true);
+      expect(reachable(s.x, s.z, 0.8), s.id).toBe(true);
+      for (const o of SEEDS.slice(i + 1)) expect(Math.hypot(s.x - o.x, s.z - o.z), `${s.id} and ${o.id}`).toBeGreaterThan(25);
+      // (no tree's crown over one: it's seen from the street)
+      for (const t of TOWN_TREES) expect(Math.hypot(s.x - t.x, s.z - t.z), `${s.id} under a tree`).toBeGreaterThan(2.5);
+    }
+    // the Meeseeks who starts it, at the park's gate, talked to from somewhere Morty can stand
+    const m = PEOPLE.find((p) => p.id === 'seedrush');
+    expect(m).toMatchObject({ who: 'meeseeks', area: 'street', x: SEED_MEESEEKS.x, z: SEED_MEESEEKS.z });
+    expect(within(PARK, m.x, m.z)).toBe(true);
+    const h = HOTSPOTS.find((o) => o.id === 'seedrush');
+    expect(Math.hypot(m.x - h.x, m.z - h.z)).toBeLessThan(h.r + 0.3);
+    expect(reachable(h.x, h.z)).toBe(true);
+    expect(SAY.seedrush.who).toBe('Mr. Meeseeks');
+    expect(TASKS.find((t) => t.id === 'seedrush').hint).toMatch(/Meeseeks/);
   });
 
   it('stands its roofs in the cruiser’s way: it flies over them, and never sets down on one', () => {
