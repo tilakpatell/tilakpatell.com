@@ -5,7 +5,7 @@ import { WORLDS } from '../worlds/worlds';
 
 describe('what a phone is shown', () => {
   it('keeps the universe and every world for bigger screens', () => {
-    for (const path of ['/', '/universe', '/universe/marvel', '/battlefront', '/battlefront/hoth/assault', '/galaxy/hoth/surface', '/middle-earth/moria', '/c-137/squanch', '/%67aLaXY/HOTH', '/UNIVERSE/', '/dickansh', '/str%65am', '//']) {
+    for (const path of ['/', '/universe', '/universe/marvel', '/battlefront', '/battlefront/hoth/assault', '/galaxy/hoth/surface', '/middle-earth/moria', '/c-137/squanch', '/curve', '/CURVE/', '/%67aLaXY/HOTH', '/UNIVERSE/', '/dickansh', '/str%65am', '//']) {
       expect(bigScreenOnly(path), path).toBe(true);
     }
     for (const w of WORLDS) expect(bigScreenOnly(w.to), w.to).toBe(true);
