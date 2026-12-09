@@ -67,6 +67,16 @@
    buttons: their pressed glass is their feedback, and would lose to this.) */
 :root[data-hud-skin] :is(.universe-prompt, .universe-earn, .universe-wanted, .universe-hint) { background-color: var(--skin-glass); }
 :root[data-hud-skin] :is(.universe-prompt, .universe-hint, .universe-said) { font-family: var(--skin-face); }
+/* the jump: a touch screen's button over the map (universe.css draws it in
+   the hyperspace jump's blue, the house look's) in the skin's line, ink and
+   type, framed as the prompts beside it are (frames.css); pressed, its glass
+   takes the accent through the frame's fill, which the frame's background
+   would otherwise draw over. And the jump's mark at the strip's end, a
+   keyboard's, lit in the skin's accent rather than the star's cyan (a colour
+   set on the button itself still wins: the way home's, where it goes) */
+:root[data-hud-skin] .universe-jump { border-color: color-mix(in srgb, var(--skin-accent) 60%, transparent); color: var(--skin-ink); font-family: var(--skin-face); }
+:root[data-hud-skin] .universe-jump:active { --fr-fill: color-mix(in srgb, var(--skin-accent) 24%, var(--skin-glass)); }
+:root[data-hud-skin] .universe-cluster .fc-jump { --star: var(--skin-accent); }
 /* the menu's chip, shut (a ship's dress draws its own over this: menu/dresses.css weighs more) */
 :root[data-hud-skin] .hud-pause-chip { --pause-ink: var(--skin-ink); --pause-line: var(--skin-line); --pause-accent: var(--skin-accent); background: var(--skin-glass); font-family: var(--skin-title); }
 /* the view switch beside it, on the same glass */
@@ -78,7 +88,7 @@
 :root[data-hud-skin] .universe-place-label { color: var(--skin-ink); font-family: var(--skin-face); }
 :root[data-hud-skin] .universe-place-label::after { border-color: var(--skin-line); background: var(--skin-glass-hi); }
 :root[data-hud-skin] .universe-place-label[aria-pressed='true'] { color: var(--swatch); }
-:root[data-hud-skin] .universe-place-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
+:root[data-hud-skin] .universe-place-label:is([data-hover], [data-aim], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
 
 /* the Esc menu and the nav map in it, in a world's skin: the kit's tokens
    from the palette (a ship's dress sets its own: menu/dresses.css) */

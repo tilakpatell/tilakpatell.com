@@ -357,9 +357,11 @@
 
 /* ── every part in its frame ── */
 /* the panels over the 3D: the chip and the switch, the crew's line, the
-   hold, the prompts (the strip of instruments, and its blocks, below) */
-:root[data-hud-skin] :is(.universe-toprow > .hud-pause-chip, .view-switch[data-size='hud'], .universe-line, .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted),
-:root[data-hud-skin] .universe-place-label::after {
+   hold, the prompts and the jump's button among them (the strip of
+   instruments, and its blocks, below). Not the names on the sky: a 20 px
+   chip has no room for a frame, whose rivets and notches stood over the name
+   (skins.css gives them the skin's ink, face, glass and line) */
+:root[data-hud-skin] :is(.universe-toprow > .hud-pause-chip, .view-switch[data-size='hud'], .universe-line, .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted, .universe-jump) {
   border-radius: var(--fr-r);
   background: var(--fr-img), var(--fr-fill, var(--skin-glass));
   border-image: var(--fr-bimg);
@@ -389,7 +391,7 @@
   }
 }
 /* (the crew's line is a sheet: the higher glass) */
-:root[data-hud-skin] :is(.universe-line, .universe-place-label) { --fr-fill: var(--skin-glass-hi); }
+:root[data-hud-skin] .universe-line { --fr-fill: var(--skin-glass-hi); }
 /* the buttons in them: the jump's, the way home's, the switch's two ways */
 :root[data-hud-skin] :is(.universe-cluster .fc-jump, .view-switch[data-size='hud'] > button) { border-radius: var(--fr-btn-r); }
 /* the radar: its rim and the glass behind its face (the face is drawn: radarDraw.js) */
