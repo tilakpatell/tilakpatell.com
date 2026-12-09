@@ -2,8 +2,8 @@
 // A boost on the universe map in software GL, four shots: at cruise, as the
 // burn lights, held, and let go. For looking at the boost's look before and
 // after a change to lib/flight/speedFeel.js, lib/three/speedFx.js,
-// universe/rush.js, engines.js or lib/three/starShift.js
-// (docs/decisions/2026-12-09-the-boost-look.md). It holds W, then Shift.
+// universe/rush.js or engines.js (docs/decisions/2026-12-09-the-boost-look.md).
+// It holds W, then Shift.
 // Each shot says the ship's speed, the boost's level (`streak`), the surge
 // and the lens, and one frame's draw calls and triangles, with what hangs on
 // the camera (the boost's own draws: super speed's lines; the streaks before).

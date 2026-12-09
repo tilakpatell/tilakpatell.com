@@ -274,3 +274,46 @@ describe('a shock out here', () => {
     expect(shaken.closest).toBeGreaterThan(SHOCK.blast.block * 0.5);
   });
 });
+
+// someone's script keeps its time and place, so its ship can't start further
+// back out of sight as an everyday one does: one that would start in sight
+// fades in where it starts, from nothing (the owner's rule: nothing pops in)
+describe('an event’s ship doesn’t pop in either', () => {
+  it('a distress call that starts in sight fades in there; one out of sight is drawn whole', () => {
+    const { fleet, parent, traffic } = setup();
+    const camera = cameraAt(parent, [parked.x + 14, parked.y + 3, parked.z + 6], planet.at);
+    const seen = { in: 0, out: 0 };
+    for (let i = 0; i < 40; i++) {
+      traffic.clear();
+      traffic.update(DT, i - DT, parked, { camera, px: PX }); // (the view it's called in: a frame's)
+      traffic.clear();
+      const ship = traffic.distress(parked, SIDES.starwars);
+      if (!ship) continue;
+      traffic.update(DT, i, parked, { camera, px: PX });
+      const g = traffic.groups.find((x) => x.event === 'distress');
+      const m = fleet.made.find((x) => x.group === ship); // (kept models are used again)
+      const px = drawnPx(camera, parent, ship.position, TYPES[m.kind].size * 0.5);
+      if (px >= 3) {
+        seen.in++;
+        expect(g.fade).toBe(true);
+        expect(ship.scale.x).toBeLessThan(TYPES[m.kind].size * 0.1);
+      } else seen.out++;
+    }
+    expect(seen.in).toBeGreaterThan(0); // (so the test sees one)
+  });
+
+  it('an escort’s ship fades in from where it drops in', () => {
+    const { traffic } = setup();
+    const path = [
+      [parked.x + 20, parked.y, parked.z],
+      [parked.x + 20, parked.y, parked.z - 60],
+      [parked.x + 20, parked.y, parked.z - 120],
+    ];
+    const run = traffic.escort(path, 2, SIDES.starwars);
+    traffic.update(DT, DT, parked);
+    const first = run.ship.scale.x;
+    for (let t = 2 * DT; t < 6; t += DT) traffic.update(DT, t, parked);
+    expect(first).toBeLessThan(run.ship.scale.x * 0.1);
+    expect(traffic.groups.find((x) => x.event === 'escort').fade).toBe(true);
+  });
+});

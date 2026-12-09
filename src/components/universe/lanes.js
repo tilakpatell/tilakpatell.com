@@ -15,7 +15,8 @@
 // of you, from one side to the other, near enough to see. convoyLane(ship,
 // rand) is a long straight run past you at a good distance, for a convoy;
 // meteorLane(ship, rand) a straight run across your path ahead, for a
-// stream of rocks.
+// stream of rocks; STORM_CLEAR how far any lane a stream of rocks is laid
+// along keeps clear of what's solid (past the furthest its rocks scatter).
 // Now that the places are far apart (a lane between two would run for
 // minutes out of sight), everyday traffic keeps to where you are:
 // laneLocal(place, rand) curves round the place you're at, from beside it
@@ -48,7 +49,7 @@
 // a group starts so you see it.
 
 import { HOME_RADIUS, MAP_RADIUS, ORDER, POSITIONS, REACH } from './layout';
-import { SUN_SCALE } from './scale';
+import { ROCK_SCALE, SUN_SCALE } from './scale';
 import { SOLIDS, forward, noseOf } from './ship';
 import { byId } from './universes';
 
@@ -270,7 +271,13 @@ export function convoyLane(ship, rand, solids = SOLIDS) {
 // ahead, from far out on one side to far out on the other, at the ship's
 // height or near it, clear of anything solid; [from, to], or null when
 // nothing fits (the ship's in among the planets)
-const METEORS = { ahead: [50, 75], side: 70, rise: 2, clear: 6 }; // (clear: the rocks scatter four across the lane, and up to 0.7 wide)
+// (clear: the rocks scatter four across the lane and three up, and are up to 0.7 wide, each grown by ROCK_SCALE
+// since 2026-12-09, meteors.js: the furthest a rock's edge goes from the lane, 17.1, and room past it,
+// proofs/Proofs/Grown.lean's storm_clear. The band ahead it's laid in, 25 deep till then, deepens by ROCK_SCALE
+// too, so a stream that many times wider has as much room to step round what's in its way: 25 deep, it could
+// not clear a rock where it would have gone)
+export const STORM_CLEAR = 6 * ROCK_SCALE; // (any lane a storm of rocks is laid along: a comet's shower and a tide's debris too, sweeps.js)
+const METEORS = { ahead: [50, 50 + 25 * ROCK_SCALE], side: 70, rise: 2, clear: STORM_CLEAR };
 export function meteorLane(ship, rand, solids = SOLIDS) {
   if (ship.pitch) return alongNose(ship, solids, (level, near) => meteorLane(level, rand, near));
   const [fx, fz] = forward(ship.heading);

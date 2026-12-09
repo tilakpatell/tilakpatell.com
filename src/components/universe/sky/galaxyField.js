@@ -24,7 +24,6 @@
 //   target's id is the way into, focus(id | null) (the one aimed at or gone to: it beats), dispose() }
 
 import * as THREE from 'three';
-import { STAR_SHIFT_GLSL } from '../../../lib/three/starShift';
 import { DEEP_GLSL, bandWidth } from './deep';
 import { skyMaterial } from './shaders';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
@@ -55,7 +54,6 @@ varying vec3 vYoung;
 varying vec3 vShow;
 varying vec3 vLane;     // a heart's: its disc's axis on the screen, and how face on it is
 ${DEEP_GLSL}
-${STAR_SHIFT_GLSL}
 void main() {
   vUv = position.xy;
   vShape = aShape;
@@ -76,11 +74,6 @@ void main() {
   } else {
     mv = modelViewMatrix * vec4(aCentre + aU * position.x + aV * position.y, 1.0);
   }
-  // (boosting, seen where its light now comes from, coloured there: lib/three/starShift.js)
-  mv.xyz = starlit(mv.xyz);
-  vec3 shift = starTint(mv.xyz);
-  vOld *= shift;
-  vYoung *= shift;
   vec4 p = projectionMatrix * mv;
   // (on the far plane, as the stars are; one with nothing to show is not drawn)
   gl_Position = aShow.x > 0.0 ? vec4(p.xy, p.w * 0.99999, p.w) : vec4(2.0, 2.0, 2.0, 1.0);
@@ -220,7 +213,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
     name: 'sky.galaxies',
     vertexShader: GALAXY_VERT,
     fragmentShader: GALAXY_FRAG,
-    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, uStarBeta: { value: 0 }, uStarFwd: { value: new THREE.Vector3(0, 0, -1) } },
+    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) } },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,

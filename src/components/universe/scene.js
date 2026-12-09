@@ -129,7 +129,6 @@ import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
-import { createStarShift } from '../../lib/three/starShift';
 import { createShots } from './shotForms';
 import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { houseOn } from '../../lib/three/house';
@@ -437,7 +436,6 @@ export async function create(canvas, ctx) {
   const travelVelocity = [0, 0, 0];
   const speedFx = createSpeedFx({ small: device().tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600 });
   camera.add(speedFx.group);
-  const starShift = createStarShift(); // (the boost's sky: the far stars' light bent ahead, lib/three/starShift.js)
 
   // shots, flown by lib/combat/flight/guns.js and drawn as what each crew's
   // guns fire (shotForms.js, shotLooks.js: a laser, the Falcon's quad pair,
@@ -929,7 +927,7 @@ export async function create(canvas, ctx) {
   // “not blurry and not massive it should be a twinkle and look very hd”, 2026-12-07. A world or a wonder nearer
   // than the light, over its point, hides it, as a name is hidden (coveredAt)
   let lit = { id: null, light: null, at: 0 };
-  const twinkle = createTwinkle({ box: () => props.tags?.current ?? null, toScreen: (...a) => skyScreen(...a), frame: () => size, behind: (...a) => coveredAt(...a) });
+  const twinkle = createTwinkle({ box: () => props.tags?.current ?? null, toScreen: (...a) => toScreen(...a), frame: () => size, behind: (...a) => coveredAt(...a) });
   const twinkleCam = [0, 0, 0];
   const twinkleNow = { t: null, live: true, lock: null, go: false };
   const twinkleLight = (dt) => {
@@ -1831,16 +1829,6 @@ export async function create(canvas, ctx) {
     map.localToWorld(hudPoint.set(x, y, z));
     out.z = -hudDepth.copy(hudPoint).applyMatrix4(camera.matrixWorldInverse).z;
     hudPoint.project(camera);
-    out.x = ((hudPoint.x + 1) / 2) * size.w;
-    out.y = ((1 - hudPoint.y) / 2) * size.h;
-    return out;
-  };
-  // a light of the sky's on screen, where the boost's Starlight shift draws it (starShift.seen)
-  const skyScreen = (x, y, z, out) => {
-    map.localToWorld(hudPoint.set(x, y, z)).applyMatrix4(camera.matrixWorldInverse);
-    starShift.seen(hudPoint);
-    out.z = -hudPoint.z;
-    hudPoint.applyMatrix4(camera.projectionMatrix);
     out.x = ((hudPoint.x + 1) / 2) * size.w;
     out.y = ((1 - hudPoint.y) / 2) * size.h;
     return out;
@@ -5997,10 +5985,6 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
-    // boosting, the far sky's light bent toward where the ship is going (the Starlight shift: speedFeel's beta)
-    starShift.set(flying() && !onFoot() && state.view !== 'map' ? speedFeel.look.beta : 0, speedFx.heading);
-    starShift.share(sky.group);
-    starShift.share(farStars.points);
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
