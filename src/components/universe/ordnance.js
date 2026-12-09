@@ -148,7 +148,7 @@ function shapes() {
   const crystal = new THREE.LatheGeometry([new THREE.Vector2(0, -0.06), new THREE.Vector2(0.021, -0.02), new THREE.Vector2(0.021, 0.015), new THREE.Vector2(0, 0.042)], 6).rotateX(Math.PI / 2).toNonIndexed();
   crystal.computeVertexNormals();
   return {
-    ball: new THREE.SphereGeometry(1, 16, 12),
+    ball: new THREE.SphereGeometry(1, 24, 16),
     missile,
     grenade,
     lamp,

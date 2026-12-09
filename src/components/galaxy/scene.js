@@ -852,7 +852,7 @@ export async function create(canvas, ctx) {
       .addScaledVector(camR, (s.lean || 0) * 0.45);
     viewTo.quat.copy(camQ).multiply(TILT);
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean)
-    viewTo.dist = (1.7 + Math.min(Math.abs(s.speed), 30) * 0.045 + state.streak * 0.7) * (1 - SEAT_LEAN * state.cabLean);
+    viewTo.dist = (1.7 + Math.min(speedFeel.look.pace, 30) * 0.045 + state.streak * 0.7) * (1 - SEAT_LEAN * state.cabLean); // (the speed eased: speedFeel's pace)
     return viewTo;
   };
   const cockpitView = () => {

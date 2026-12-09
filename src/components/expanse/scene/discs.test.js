@@ -82,6 +82,22 @@ describe('the discs fed', () => {
     expect(w.got.some((d) => d.r === 30)).toBe(false);
   });
 
+  it('draws no disc for a star something has blown, nor for its worlds no record names', () => {
+    const s = HAND.systems[0];
+    const cam = [390000, 0, -2000];
+    // (universe/cataclysm/cosmos.js's star: { heat, gone }; its place answers 2 for a gone star's worlds)
+    const disturb = { star: (sys) => (sys.id === s.id ? { heat: 0, gone: true } : null), place: (row, planet, sys) => (sys.id === s.id ? 2 : 0) };
+    const w = writer();
+    const discs = createDiscs(w, { budget: { discs: 100 }, disturb });
+    discs.feed([HAND], cam, 0);
+    expect(w.got.some((d) => d.r === s.star.size)).toBe(false);
+    expect(w.got.some((d) => d.r === s.planets[0].radius)).toBe(false);
+    // (with nothing blown, the same feed draws it)
+    const plain = writer();
+    createDiscs(plain, { budget: { discs: 100 } }).feed([HAND], cam, 0);
+    expect(plain.got.some((d) => d.r === s.star.size)).toBe(true);
+  });
+
   it('fades a system out over the far plane’s last fifth', () => {
     const w = writer();
     const discs = createDiscs(w, { budget: { discs: 100 } });
