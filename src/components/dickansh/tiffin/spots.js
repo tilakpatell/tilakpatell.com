@@ -18,8 +18,9 @@
 //   plating table).
 // toolAt(kind, i) → [x, z]: the i-th tool's place, where no row is (the old
 //   grid, kept for what isn't in toolRows); toolRows(kind, looks): below.
-// binsAt(kind) → { u, l }: the middle of the bins' front row; binGrid(n) →
-//   { cols, rows, scale }: how n bins are laid.
+// binsAt(kind) → { u, l, scale? }: the middle of the bins' front row (and
+//   at most how big, if smaller); binGrid(n) → { cols, rows, scale }: how n
+//   bins are laid. meterAt(kind) → { u, l }: the meter's foot.
 // plateAt(i) → [x, y, z]: the i-th plate on the plating table's serving tray.
 // counterAt(i) → [x, y, z]: the i-th food set down on its counter.
 // sideAt(i) → [x, z]: the i-th side's pot on it; BELL, BASES: theirs.
@@ -105,9 +106,23 @@ export function toolAt(kind, i) {
 export const pours = (look) => look.startsWith('batter') || look === 'decoction' || look === 'tea' || look === 'milk';
 const ROW = { pour: -0.17, hand: 0.07 };
 const FROM = 0.27; // (each row's near end, from the work's middle, to the cook's right)
+// a station laid out its own way. The tawa: all that goes into a dosa on the
+// cook's left, well clear of the tawa, from the back: the oil's tray (the oil,
+// the ladle, the turner), the batters, then the ingredients' bins in front;
+// on the right only your tray (where what's finished goes) and the meter.
+// side: the tools' side (−1 the left); rows: each row's u; from: their near
+// end, out from the work; hand: the hand row's mat; bins: binsAt's; meter:
+// meterAt's (the camera looks less far right to keep it all in sight: ./plan.js)
+const LAYOUT = {
+  tawa: { side: -1, rows: { hand: -0.21, pour: -0.01 }, from: 0.36, hand: 'tray', bins: { u: 0.45, l: -0.56, scale: 0.82 }, meter: { u: -0.1, l: 0.42 } },
+};
 const MOST = 4;
 const roomOf = (look, kind) => (look === 'lid' ? (kind === 'steamer' ? 0.29 : 0.37) : pours(look) ? 0.17 : 0.155);
 export function toolRows(kind, looks) {
+  const lay = LAYOUT[kind] ?? {};
+  const side = lay.side ?? 1;
+  const ROWS = lay.rows ?? ROW;
+  const from = lay.from ?? FROM;
   const places = [];
   const rows = {}; // 'pour:0' → { kind, u, from, to }
   const count = { pour: 0, hand: 0 };
@@ -118,15 +133,15 @@ export function toolRows(kind, looks) {
     const r = k < MOST ? 0 : 1 + Math.floor((k - MOST) / MOST);
     // (past four in a row, on behind the shelf)
     const key = `${group}:${r}`;
-    const row = (rows[key] ??= { kind: group === 'pour' ? 'shelf' : 'board', u: r ? ROW.pour - 0.19 * ++extra : ROW[group], from: FROM, to: FROM });
+    const row = (rows[key] ??= { kind: group === 'pour' ? 'shelf' : (lay.hand ?? 'board'), u: r ? Math.min(ROWS.pour, ROWS.hand) - 0.19 * ++extra : ROWS[group], from, to: from });
     const room = roomOf(look, kind);
     const l = row.to + room / 2;
     row.to += room;
-    places.push(at(kind, row.u, l));
+    places.push(at(kind, row.u, side * l));
   }
   const mats = Object.values(rows).map((r) => {
-    const [x, z] = at(kind, r.u, (r.from + r.to) / 2);
-    return { kind: r.kind, x, z, long: r.to - r.from + 0.03, deep: r.kind === 'shelf' ? 0.17 : 0.16 };
+    const [x, z] = at(kind, r.u, (side * (r.from + r.to)) / 2);
+    return { kind: r.kind, x, z, long: r.to - r.from + 0.03, deep: r.kind === 'board' ? 0.16 : 0.17 };
   });
   return { places, mats };
 }
@@ -135,7 +150,9 @@ export function toolRows(kind, looks) {
 // binsAt; binGrid(n) → { cols, rows, scale }: three across, more (and each
 // smaller) past six rows deep, never wider than the screen's left keeps in
 // sight beside the work
-export const binsAt = () => ({ u: 0.45, l: -0.44 });
+export const binsAt = (kind) => LAYOUT[kind]?.bins ?? { u: 0.45, l: -0.44 };
+// the station's meter (./stationmeter.js): behind the bins at the cook's left, or the layout's
+export const meterAt = (kind) => LAYOUT[kind]?.meter ?? { u: -0.1, l: -0.42 };
 export function binGrid(n) {
   const cols = Math.max(1, Math.min(n, Math.max(3, Math.ceil(n / 6))));
   return { cols, rows: Math.ceil(n / cols), scale: Math.min(0.95, 3.2 / cols) };

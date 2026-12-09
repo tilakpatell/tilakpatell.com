@@ -446,7 +446,9 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
         const l = new THREE.Vector2(...f.l);
         const home = binsAt(at.kind);
         const n = at.items.length;
-        const { cols, rows, scale } = binGrid(n);
+        const grid = binGrid(n);
+        const { cols, rows } = grid;
+        const scale = Math.min(grid.scale, home.scale ?? 1); // (smaller where the station's layout wants room)
         at.items.forEach((o, i) => {
           const row = Math.floor(i / cols); // (the front row first)
           const inRow = row < rows - 1 ? cols : n - cols * (rows - 1);

@@ -256,7 +256,14 @@ function createHands(food) {
   rim.scale.set(1, 1, 1);
   rim.position.y = 0.01;
   rim.visible = false;
-  group.add(tray, rim);
+  // (a big green check laid in its middle: where what's finished goes)
+  const check = new THREE.Shape();
+  // (drawn as seen from above, up the shape away from the cook: the tray's −z)
+  [[-0.065, 0], [-0.04, 0.025], [-0.018, 0.003], [0.04, 0.06], [0.065, 0.035], [-0.018, -0.047]].forEach(([x, y], i) => (i ? check.lineTo(x, y) : check.moveTo(x, y)));
+  const tick = new THREE.Mesh(new THREE.ShapeGeometry(check).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.6 }));
+  tick.position.y = 0.0105;
+  tick.receiveShadow = true;
+  group.add(tray, rim, tick);
   let key = '';
   let minis = [];
   const v = new THREE.Vector3();
@@ -313,6 +320,8 @@ function createHands(food) {
       for (const m of minis) food.release(m);
       group.removeFromParent();
       tray.geometry.dispose();
+      tick.geometry.dispose();
+      tick.material.dispose();
       rim.geometry.dispose();
       steel.dispose();
     },

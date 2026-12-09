@@ -313,9 +313,9 @@ export function createWorktop(food, kind) {
   // (what stands in the rows: all but the take, the board's, the davara; the plating table has its own)
   const inRow = (t) => !t.bin && !t.look.startsWith('take:') && !t.look.startsWith('board') && t.look !== 'davara';
   const rowsOf = (all) => toolRows(kind, all.filter(inRow).map((t) => t.look));
-  // the steel shelf under the pourers, the wooden board under the hand tools
+  // the steel shelf under the pourers, the wooden board under the hand tools (at the tawa, a steel tray: the oil's)
   const matOf = (m) => {
-    const g = new THREE.Mesh(mine(new THREE.BoxGeometry(m.long, MAT, m.deep).translate(0, MAT / 2, 0)), m.kind === 'shelf' ? steel() : flat(0x9a6a3c, 0.8));
+    const g = new THREE.Mesh(mine(new THREE.BoxGeometry(m.long, MAT, m.deep).translate(0, MAT / 2, 0)), m.kind === 'board' ? flat(0x9a6a3c, 0.8) : steel());
     g.receiveShadow = true;
     g.position.set(m.x, 0, m.z);
     g.rotation.y = frame.yaw;

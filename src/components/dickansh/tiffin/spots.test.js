@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STATION_KINDS } from './stations';
-import { binGrid, binsAt, boardAt, frameOf, handsAt, handsTarget, plateAt, targets, toolAt, toolRows } from './spots';
+import { binGrid, binsAt, boardAt, frameOf, handsAt, handsTarget, meterAt, plateAt, targets, toolAt, toolRows } from './spots';
 import { createStation } from './stations';
 import { DISHES } from './menu';
 
@@ -54,27 +54,42 @@ describe('where things are on a station’s worktop', () => {
       const ul = ([x, z]) => [x * f.u[0] + z * f.u[1], x * f.l[0] + z * f.l[1]];
       const pour = (look) => look.startsWith('batter') || ['decoction', 'tea', 'milk'].includes(look);
       const rows = looks.map((look, i) => ({ look, at: ul(places[i]) }));
+      // (to the cook's right, but at the tawa: there everything that goes in is on the left)
+      const side = kind === 'tawa' ? -1 : 1;
       for (const group of [true, false]) {
         const row = rows.filter((r) => pour(r.look) === group).slice(0, 4);
         // (one line across, outward from the work in the order given)
         for (let i = 1; i < row.length; i++) {
           expect(row[i].at[0]).toBeCloseTo(row[0].at[0]);
-          expect(row[i].at[1], `${kind} ${row[i].look}`).toBeGreaterThan(row[i - 1].at[1] + 0.14);
+          expect(side * row[i].at[1], `${kind} ${row[i].look}`).toBeGreaterThan(side * row[i - 1].at[1] + 0.14);
         }
       }
       const back = rows.find((r) => pour(r.look));
       const front = rows.find((r) => !pour(r.look));
-      if (back && front) expect(back.at[0]).toBeLessThan(front.at[0]);
-      // (clear of the work in the middle, to the cook's right)
+      // (the pourers behind the hand tools; at the tawa, the oil's tray behind the batters)
+      if (back && front) expect(back.at[0] < front.at[0]).toBe(kind !== 'tawa');
+      // (clear of the work in the middle, on their side)
       for (const r of rows) {
         expect(Math.hypot(...r.at), `${kind} ${r.look}`).toBeGreaterThan(0.3);
-        expect(r.at[1]).toBeGreaterThan(0.2);
+        expect(side * r.at[1]).toBeGreaterThan(0.2);
       }
-      expect(mats.map((m) => m.kind).sort()).toEqual([...new Set([...(back ? ['shelf'] : []), ...(front ? ['board'] : [])])].sort());
+      const hand = kind === 'tawa' ? 'tray' : 'board';
+      expect(mats.map((m) => m.kind).sort()).toEqual([...new Set([...(back ? ['shelf'] : []), ...(front ? [hand] : [])])].sort());
     }
     // (the tawa's: three batters behind, the spreader, the oil and the turner in front, in that order)
     const tawa = toolRows('tawa', ['batter:rice', 'batter:pesara', 'batter:rava', 'spreader', 'oil', 'turner']);
     expect(tawa.places).toHaveLength(6);
+    // (the tawa: the oil's tray at the back, the batters, the bins in front, all on the left and clear of
+    // the tawa; your tray and the meter on the right)
+    const tu = tawa.places.map((p) => p[0] * frameOf('tawa').u[0] + p[1] * frameOf('tawa').u[1]);
+    const bins = binsAt('tawa');
+    const { rows: binRows, scale } = binGrid(9);
+    const s = Math.min(scale, bins.scale);
+    const binsBack = bins.u - (binRows - 1) * (0.12 + 0.03) * s - 0.06 * s;
+    expect(Math.max(...tu) + 0.07).toBeLessThan(binsBack);
+    expect(bins.l + (3 * 0.15 + 2 * 0.014) * s * 0.5).toBeLessThan(-0.3);
+    expect(meterAt('tawa').l).toBeGreaterThan(0.3);
+    expect(meterAt('stove').l).toBeLessThan(0);
     // (a row past four goes on behind the shelf)
     const many = toolRows('fryer', ['raw:a', 'raw:b', 'raw:c', 'raw:d', 'raw:e']).mats;
     expect(many).toHaveLength(2);

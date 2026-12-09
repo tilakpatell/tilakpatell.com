@@ -11,14 +11,13 @@
 
 import * as THREE from 'three';
 import { STATIONS } from './plan';
+import { at, frameOf, meterAt } from './spots';
 
 const TALL = 0.3;
 const WIDE = 0.06;
 const LEAN = -0.95; // (back, toward the eye over the work)
-// (where on the top: to the cook's left, behind the bins (./spots.js binsAt, out all day at the
-// left front), in the close-up's view and clear of the main ticket)
-const SIDE = -0.42;
-const BACK = 0.1;
+// (where on the top: ./spots.js meterAt, to the cook's left behind the bins, or at the tawa to the
+// right behind your tray: in the close-up's view and clear of the main ticket)
 const INK = 0x3b1d10;
 const RAMP = [
   [0, [0.96, 0.9, 0.72]],
@@ -87,18 +86,12 @@ export function createStationMeters(anchors) {
     const s = STATIONS[kind];
     if (!s) continue;
     const m = makeMeter();
-    const cx = (s.box[0] + s.box[1]) / 2;
-    const cz = (s.box[2] + s.box[3]) / 2;
-    const dx = cx - s.stand[0];
-    const dz = cz - s.stand[1];
-    const d = Math.hypot(dx, dz) || 1;
-    const fx = dx / d;
-    const fz = dz / d;
-    // (the cook's right, as they face the work)
-    const rx = -fz;
-    const rz = fx;
-    m.group.position.set(rx * SIDE + fx * BACK, 0, rz * SIDE + fz * BACK);
-    m.group.rotation.y = Math.atan2(-fx, -fz);
+    const { u: mu, l: ml } = meterAt(kind);
+    const [x, z] = at(kind, mu, ml);
+    const { u } = frameOf(kind);
+    m.group.position.set(x, 0, z);
+    // (facing the cook)
+    m.group.rotation.y = Math.atan2(u[0], u[1]);
     m.group.visible = false;
     m.group.name = `meter-${kind}`;
     anchor.add(m.group);
