@@ -7,17 +7,24 @@
 // there is to see. It is drawn at ./galaxies.js's `drawn` size, bigger than
 // it is when far off, and its light spread out over its disc, so it reads as
 // a galaxy and not as a star; the farther, the fainter (`light`). No picture
-// is stored: the look is worked out a pixel.
+// is stored: the look is worked out a pixel. Its arms are clumped and fray
+// into spurs, strung with blue clusters and red knots where stars are being
+// made, and their dust is broken up; the finest of it shows only where a
+// pixel is a small part of the galaxy, so a small one never shimmers. Seen
+// edge on, its dust is a dark lane across its heart. Behind the band's own
+// plane it is dimmed, as the deep field's are (./deep.js's avoidance).
 //
 // They follow the ship: the rows are made again every STEP it flies (a
 // galaxy is far, and a short flight moves none of them a pixel), and at
 // once after a leap.
 //
 // createGalaxyField({ small, level }) → { mesh, count, setPlace([x, y, z]), setTime(t, live = true) (live false: nothing beats),
+//   setBand({ axis, band, near }) (the band's plane, how much band and how wide: what dims a galaxy behind it),
 //   rows() → ./galaxies.js's, as last made, targets() → its galaxyTargets of them, nameOf(id) → the galaxy a
 //   target's id is the way into, focus(id | null) (the one aimed at or gone to: it beats), dispose() }
 
 import * as THREE from 'three';
+import { DEEP_GLSL, bandWidth } from './deep';
 import { skyMaterial } from './shaders';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
 
@@ -30,28 +37,39 @@ const HEART = { spiral: 0.3, barred: 0.26, elliptical: 0.85, ring: 0.2 };
 export const GALAXY_VERT = /* glsl */ `
 attribute vec3 aCentre; // the way to it, at the sky's radius
 attribute vec3 aU;      // its disc's two ways, as long as its radius is there (a heart: x, its radius)
-attribute vec3 aV;
+attribute vec3 aV;      // (a heart: its disc's axis, unit, for the dust lane across it edge on)
 attribute vec4 aShape;  // kind, arms, wind, its own number
 attribute vec3 aOld;
 attribute vec3 aYoung;
 attribute vec4 aShow;   // how much of it shows, 1 for a heart, its lift edge on, 1 when it is the aim
 uniform float uTime;
 uniform float uLive;
+uniform vec3 uAxis;     // the band's plane, how much band there is and how wide it is (./deep.js's avoidance)
+uniform float uBand;
+uniform float uWidth;
 varying vec2 vUv;
 varying vec4 vShape;
 varying vec3 vOld;
 varying vec3 vYoung;
 varying vec3 vShow;
+varying vec3 vLane;     // a heart's: its disc's axis on the screen, and how face on it is
+${DEEP_GLSL}
 void main() {
   vUv = position.xy;
   vShape = aShape;
   vOld = aOld;
   vYoung = aYoung;
   float beat = aShow.w * (0.75 + 0.25 * sin(uTime * 6.0) * uLive);
-  vShow = vec3(aShow.x * aShow.z * (1.0 + 0.7 * beat), aShow.y, aShow.w);
+  float avoid = avoidance(dot(normalize(aCentre), uAxis), uWidth, uBand);
+  vShow = vec3(aShow.x * aShow.z * (1.0 + 0.7 * beat) * avoid, aShow.y, aShow.w);
   vec4 mv;
+  vLane = vec3(0.0, 1.0, 1.0);
   if (aShow.y > 0.5) {
     mv = modelViewMatrix * vec4(aCentre, 1.0);
+    vec3 n = normalize((modelViewMatrix * vec4(aV, 0.0)).xyz);
+    vec3 c = normalize(mv.xyz);
+    vec2 across = n.xy - c.xy * dot(n, c);
+    vLane = vec3(dot(across, across) > 1e-8 ? normalize(across) : vec2(0.0, 1.0), abs(dot(n, c)));
     mv.xy += position.xy * aU.x;
   } else {
     mv = modelViewMatrix * vec4(aCentre + aU * position.x + aV * position.y, 1.0);
@@ -68,10 +86,16 @@ varying vec4 vShape;
 varying vec3 vOld;
 varying vec3 vYoung;
 varying vec3 vShow;
+varying vec3 vLane;
 float hash2(vec2 p) {
   p = fract(p * vec2(0.1031, 0.1030));
   p += dot(p, p.yx + 33.33);
   return fract((p.x + p.y) * p.x);
+}
+vec3 hash32(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
 }
 float noise2(vec2 p) {
   vec2 i = floor(p);
@@ -82,33 +106,55 @@ float noise2(vec2 p) {
 float fbm2(vec2 p) {
   return noise2(p) * 0.5 + noise2(p * 2.07 + 7.1) * 0.3 + noise2(p * 4.3 + 3.7) * 0.2;
 }
+// its clusters: a bright knot in some cells of a grid over its disc, each at its own spot, as bright as its hash
+float knots(vec2 q, float cells, float seed) {
+  vec2 g = q * cells;
+  vec3 h = hash32(floor(g) + seed * 91.0 + cells);
+  vec2 o = fract(g) - (0.2 + 0.6 * h.xy);
+  // (few cells have one, each as bright as its own hash, so they never read as a grid)
+  return exp(-dot(o, o) * 110.0) * smoothstep(0.78, 1.0, h.z) * (0.4 + 1.2 * h.x * h.y);
+}
 void main() {
   vec2 q = vUv;
   float r = length(q);
   if (r >= 1.0) discard;
   float kind = vShape.x;
   float seed = vShape.w;
+  // (how much of it a pixel is: its finest grain only where a pixel is a small part of it, or it would shimmer)
+  float px = fwidth(r);
+  float fine = 1.0 - smoothstep(0.025, 0.07, px);
+  float finest = 1.0 - smoothstep(0.012, 0.035, px);
   vec3 col;
   if (vShow.y > 0.5) {
     // its heart: old light, bright at the middle and soft a long way out
     float cloud = step(1.5, kind) * step(kind, 2.5);
     col = vOld * (exp(-r * r * mix(22.0, 9.0, cloud)) * 0.7 + exp(-r * 4.2) * mix(0.16, 0.3, cloud)) * (1.0 - smoothstep(0.6, 1.0, r));
+    // (and a whiter glint at its very middle, where the old stars crowd)
+    col += mix(vOld, vec3(1.0), 0.5) * exp(-r * r * 90.0) * 0.35;
+    // seen edge on, its disc's dust is a dark lane across it, a little off the middle and ragged
+    float h = dot(q, vLane.xy) - 0.035;
+    float w = mix(0.08, 0.22, vLane.z);
+    float rag = 0.75 + 0.5 * noise2(vec2(dot(q, vec2(-vLane.y, vLane.x)) * 9.0, seed * 17.0));
+    float lane = exp(-h * h / (w * w)) * (1.0 - smoothstep(0.12, 0.55, vLane.z)) * (1.0 - cloud) * rag;
+    col *= 1.0 - 0.85 * clamp(lane, 0.0, 1.0);
   } else {
     float th = atan(q.y, q.x);
     float lr = log(r + 0.04);
     vec2 s = q + seed * 37.0;
     float n = fbm2(s * 5.0);
     float n2 = fbm2(s * 8.0 + 5.3);
-    float edge = 1.0 - smoothstep(0.7, 1.0, r);
-    float disc = exp(-r * 2.7);
+    float n3 = fbm2(s * 17.0 + 11.9);
+    float edge = 1.0 - smoothstep(0.55, 1.0, r);
+    float disc = exp(-r * 3.0);
     if (kind > 2.5) {
-      // a ring: its young stars in one bright round, a gap inside it
+      // a ring: its young stars in one bright round, clumped, a gap inside it
       float rr = (r - 0.58) / 0.1; // (squared by a product: GLSL's pow of a negative is undefined)
-      float ring = exp(-rr * rr) * (0.5 + 0.9 * n2);
+      float ring = exp(-rr * rr) * (0.5 + 0.9 * n2) * mix(1.0, 0.5 + n3, fine);
       col = vOld * disc * 0.2 + vYoung * ring * 0.55 + vec3(1.0, 0.45, 0.55) * ring * smoothstep(0.6, 0.8, n) * 0.3;
+      col += mix(vYoung, vec3(1.0), 0.5) * (knots(q, 26.0, seed) + knots(q, 41.0, seed + 3.1) * 0.7) * exp(-rr * rr * 0.5) * finest * 1.1;
     } else if (kind > 1.5) {
-      // a cloud of old stars: no arms, no dust
-      col = vOld * exp(-r * 3.4) * 0.3;
+      // a cloud of old stars: no arms, no dust; redder in, bluer at its thin edge
+      col = mix(vOld, vOld * vec3(0.92, 0.96, 1.08), smoothstep(0.2, 0.9, r)) * (exp(-r * 3.4) * 0.3 + exp(-r * r * 14.0) * 0.08);
     } else {
       float bar = 0.0;
       float turn = seed * 6.2832;
@@ -120,15 +166,27 @@ void main() {
         bar = exp(-(b.x * b.x * 16.0 + b.y * b.y * 190.0));
         inner = smoothstep(0.2, 0.34, r);
       }
-      float phase = arms * (th - turn - vShape.z * lr) + (n - 0.5) * 1.8;
-      float arm = pow(0.5 + 0.5 * cos(phase), 2.4);
-      // (its dust rides the inside of each arm)
-      float lane = pow(0.5 + 0.5 * cos(phase + 0.95), 4.0);
+      float phase = arms * (th - turn - vShape.z * lr) + (n - 0.5) * 2.2;
+      float arm = pow(0.5 + 0.5 * cos(phase), 3.0);
+      // (each arm in clumps, and fraying into spurs: a finer pattern wound across it, as real arms feather)
+      float clump = mix(1.0, 0.45 + 1.1 * n3, fine);
+      float spur = pow(0.5 + 0.5 * cos(phase * 2.0 + 1.3 + (n3 - 0.5) * 3.2), 5.0) * smoothstep(0.1, 0.6, arm) * fine;
+      // (its dust rides the inside of each arm, broken up)
+      float lane = pow(0.5 + 0.5 * cos(phase + 0.95), 4.0) * mix(1.0, 0.55 + 0.9 * n3, fine);
       col = vOld * (disc * 0.3 * (1.0 - 0.45 * inner) + bar * 0.5);
-      col += vYoung * arm * inner * exp(-r * 1.6) * (0.45 + 1.0 * n2) * 0.8;
+      vec3 young = mix(vYoung, vec3(1.0), 0.3);
+      // (an arm comes and goes along its length, and close to is grainy with its own stars)
+      float run = 0.35 + 0.9 * smoothstep(0.3, 0.72, n2);
+      float grain = mix(1.0, 0.55 + 0.9 * noise2(q * 70.0 + seed * 13.0), finest);
+      col += young * (arm * clump * run + spur * 0.4) * grain * inner * exp(-r * 2.0) * 1.05;
+      // (and the disc between its arms is not empty: a faint light of the young and the old together)
+      col += mix(young, vOld, 0.5) * inner * exp(-r * 2.4) * 0.07;
+      // (its young clusters strung along the crests of its arms, blue-white, two sizes of them)
+      float k = knots(q, 21.0, seed) + knots(q, 37.0, seed + 3.1) * 0.7;
+      col += mix(vYoung, vec3(1.0), 0.5) * k * arm * arm * inner * exp(-r * 1.2) * finest * 1.3;
       // (and its red knots, where stars are being made)
-      col += vec3(1.0, 0.42, 0.52) * pow(arm, 3.0) * inner * smoothstep(0.62, 0.82, n2) * exp(-r * 1.8) * 0.35;
-      col *= 1.0 - 0.62 * lane * inner * exp(-r * 1.4);
+      col += vec3(1.0, 0.42, 0.52) * pow(arm, 3.0) * inner * smoothstep(0.62, 0.82, mix(n2, n2 * 0.6 + n3 * 0.4, fine)) * exp(-r * 1.8) * 0.4;
+      col *= 1.0 - 0.66 * clamp(lane, 0.0, 1.0) * inner * exp(-r * 1.4);
     }
     col *= edge;
   }
@@ -155,7 +213,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
     name: 'sky.galaxies',
     vertexShader: GALAXY_VERT,
     fragmentShader: GALAXY_FRAG,
-    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 } },
+    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) } },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,
@@ -176,12 +234,14 @@ export function createGalaxyField({ small = false, level = null } = {}) {
     const hit = focused ? (aims ??= galaxyTargets(list)).find((t) => t.id === focused)?.galaxy : null;
     list.forEach((g, n) => {
       const size = Math.tan(g.drawn ?? g.span) * SKY_R;
+      // (its axis, across its disc's two ways: a heart's dust lane edge on)
+      const axis = [g.u[1] * g.v[2] - g.u[2] * g.v[1], g.u[2] * g.v[0] - g.u[0] * g.v[2], g.u[0] * g.v[1] - g.u[1] * g.v[0]];
       for (const heart of [0, 1]) {
         const i = n * 2 + heart;
         for (let j = 0; j < 3; j++) {
           centre.array[i * 3 + j] = g.dir[j] * SKY_R;
           u.array[i * 3 + j] = heart ? (j ? 0 : size * HEART[g.kind]) : g.u[j] * size;
-          v.array[i * 3 + j] = heart ? 0 : g.v[j] * size;
+          v.array[i * 3 + j] = heart ? axis[j] : g.v[j] * size;
           old.array[i * 3 + j] = g.old[j];
           young.array[i * 3 + j] = g.young[j];
         }
@@ -207,6 +267,12 @@ export function createGalaxyField({ small = false, level = null } = {}) {
     setTime(t, live = true) {
       material.uniforms.uTime.value = t;
       material.uniforms.uLive.value = live ? 1 : 0;
+    },
+    setBand({ axis = null, band = 1, near = 0 } = {}) {
+      if (gone) return;
+      if (axis) material.uniforms.uAxis.value.set(axis[0], axis[1], axis[2]).normalize();
+      material.uniforms.uBand.value = band;
+      material.uniforms.uWidth.value = bandWidth(near);
     },
     rows: () => list,
     targets: () => (gone ? [] : (aims ??= galaxyTargets(list))),
