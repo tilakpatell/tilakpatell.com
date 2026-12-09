@@ -54,4 +54,8 @@ C-137’s load had 13 shaders compiled mid-frame at low (the arcade’s toon mat
 
 ## The devices check
 
-`/c-137` and `/c-137/citadel` are now 3D routes in `scripts/lib/devices.mjs`. On the phone, both stop at the Classic site’s message, light and dark.
+`/c-137` and `/c-137/citadel` are now 3D routes in `scripts/lib/devices.mjs`. Twelve visits, 395 s:
+
+- **The phone:** both stop at the Classic site’s message, light and dark. Nothing found.
+- **The tablets, both ways up:** `no canvas: the 3D never started` on both routes. This is the software browser, not the tablet: with no graphics chip the site asks before the 3D downloads (“Install · 176 MB”, “Open without installing”, “Keep it light”), and the check presses none of them, so C-137 stays on its cards. On a tablet’s graphics chip the ask isn’t made. Left: the check could answer the ask the way the shot scripts do (`tp-worlds` and `tp-software` set before the page opens).
+- **C-137’s cards on the tablets:** Portal panic’s steps (`.rm-pf-step`, “Start with a dinglebop”) are 339 × 37 to the touch, under the 44 px floor (`docs/health/RULES.md`, rule 2). Not lane R2’s files (`rickmorty.css`); left in the hand-off.
