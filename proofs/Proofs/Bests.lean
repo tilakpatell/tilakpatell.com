@@ -14,6 +14,9 @@ reals and proved:
   has a lesser medal;
 * `rank_gold`, `rankLow_gold`: with the marks in order, gold is exactly meeting the last mark,
   so a gold best has met silver's and bronze's too;
+* `combo_bounds`, `combo_mono`: Plumbus Smash's combo multiplier (`games/cabinet.js`'s `comboOf`),
+  one more every `step` smashes in a row and held to `top`, is between one and `top` and never
+  falls as the run goes on, so a smash in an endless run scores between 250 and `top` times it;
 * `sewer_gold`: the sewer's fastest run, unbitten, its speed ramping from `speed` to `top` over
   `goal` metres, takes `goal / (top - speed) * log (top / speed)` seconds; at 8, 14 and 420 that
   is under the sewer's gold of 42 s, so gold can be had.
@@ -77,6 +80,24 @@ theorem rankLow_gold {a b c : ℝ} (hba : b ≤ a) (hcb : c ≤ b) (v : ℝ) :
     have hb : v ≤ b := le_trans hc hcb
     have ha : v ≤ a := le_trans hb hba
     simp [ha, hb, hc]
+
+/-! ## Plumbus Smash's combo -/
+
+/-- `comboOf`: `1 + ⌊c / step⌋`, held to `top`. -/
+noncomputable def combo (step top c : ℝ) : ℝ := min top (1 + ⌊c / step⌋)
+
+theorem combo_bounds {step top c : ℝ} (hs : 0 < step) (ht : 1 ≤ top) (hc : 0 ≤ c) :
+    1 ≤ combo step top c ∧ combo step top c ≤ top := by
+  unfold combo
+  have hf : (0 : ℝ) ≤ ⌊c / step⌋ := by exact_mod_cast Int.floor_nonneg.2 (div_nonneg hc hs.le)
+  exact ⟨le_min ht (by linarith), min_le_left _ _⟩
+
+theorem combo_mono {step top c d : ℝ} (hs : 0 < step) (h : c ≤ d) :
+    combo step top c ≤ combo step top d := by
+  unfold combo
+  have : (⌊c / step⌋ : ℝ) ≤ ⌊d / step⌋ := by
+    exact_mod_cast Int.floor_mono (div_le_div_of_nonneg_right h hs.le)
+  exact min_le_min le_rfl (by linarith)
 
 /-! ## The sewer's gold within reach -/
 

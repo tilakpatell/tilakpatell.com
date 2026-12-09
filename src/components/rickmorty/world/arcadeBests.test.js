@@ -89,4 +89,13 @@ describe('the arcade’s bests (tp-c137-arcade)', () => {
     expect(keptSaid(s, 'chase', 52)).toEqual({ kept: false, line: '52.0 s. Your best: 29.9 s, gold.' });
     expect(keptSaid(s, 'nope', 1)).toEqual({ kept: false, line: '' });
   });
+
+  it('keeps Plumbus Smash’s score, the most wins: bronze its win, silver and gold an endless run’s', () => {
+    const s = store();
+    expect(arcadeBests(s).keep('plumbus', 10000)).toMatchObject({ kept: true, best: 10000 });
+    expect(medalOf('plumbus', 10000)).toBe('bronze');
+    expect(medalOf('plumbus', 9999)).toBe(null);
+    expect(medalOf('plumbus', 40000)).toBe('gold');
+    expect(shownOf('plumbus', 23750)).toBe('23,750');
+  });
 });

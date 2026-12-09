@@ -14,12 +14,13 @@ describe('the arcade’s high-score board', () => {
   });
 
   it('shows each of the town’s games, its best or a dash, and its medal', () => {
-    const { games } = boardRows(null, { chase: 29.5, sewer: 47, pond: 4, quiz: 10 });
+    const { games } = boardRows(null, { chase: 29.5, sewer: 47, pond: 4, quiz: 10, plumbus: 21250 });
     expect(games.map((g) => [g.id, g.shown, g.medal])).toEqual([
       ['chase', '29.5 S', 'gold'],
       ['sewer', '47.0 S', 'silver'],
       ['pond', '4 SKIPS', null],
       ['quiz', '10/10', 'gold'],
+      ['plumbus', '21,250', 'silver'],
     ]);
     expect(boardRows(null, {}).games.every((g) => g.shown === '—' && g.medal === null)).toBe(true);
   });

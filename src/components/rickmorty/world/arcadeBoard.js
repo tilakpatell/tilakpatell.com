@@ -63,7 +63,7 @@ export function drawBoard(g, w, h, best, bests = {}) {
   g.textAlign = 'center';
   g.fillText('YOUR BESTS', w * 0.73, h * 0.32);
   games.forEach(({ name, shown, medal }, i) => {
-    const y = h * (0.43 + i * 0.115);
+    const y = h * (0.41 + i * 0.095);
     const r = h * 0.03;
     const cx = w * 0.57;
     g.beginPath();
@@ -80,7 +80,7 @@ export function drawBoard(g, w, h, best, bests = {}) {
       g.stroke();
     }
     g.fillStyle = medal ? '#ffffff' : '#b9a6ff';
-    g.font = `700 ${h * 0.058}px ${MONO}`;
+    g.font = `700 ${h * 0.052}px ${MONO}`;
     g.textAlign = 'left';
     g.fillText(name, w * 0.6, y);
     g.textAlign = 'right';

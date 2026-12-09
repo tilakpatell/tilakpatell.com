@@ -27,8 +27,8 @@ describe('what the HUD shows of the story', () => {
     const next = progress([]).next;
     expect(next.id).toBe('cable');
     expect(listNext(fresh(), next, rows)).toEqual({ id: 'diner' });
-    // (a step that's a game won isn't a row: the checklist's own next)
-    expect(listNext({ ...fresh(), episode: 1, step: 1 }, next, rows)).toBe(next);
+    // (a step that's a game won lights its row: Plumbus Smash's is the `cabinet` thing to do)
+    expect(listNext({ ...fresh(), episode: 1, step: 1 }, next, rows)).toEqual({ id: 'cabinet' });
     expect(listNext({ ...fresh(), episode: 13 }, next, rows)).toBe(next);
   });
 
