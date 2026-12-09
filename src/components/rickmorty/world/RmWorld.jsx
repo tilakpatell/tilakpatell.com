@@ -17,33 +17,17 @@ import PlumbusFactory from '../PlumbusFactory';
 import PortalPanic from '../portal/PortalPanic'; // (the page has it already, so not lazy)
 import Quiz from './Quiz';
 import {
-  ARCADE,
   AREAS,
   CRUISER,
   cruiserOf,
-  DINER,
-  DRIVEWAY,
-  FRONT_WALK,
-  FURNITURE,
-  GARAGE,
-  HATCH,
   HOTSPOTS,
-  HOUSE_PARTS,
-  INNER_WALLS,
-  LIMO,
   LINKS,
   MEMORIES,
-  NEIGHBOURS,
   PEOPLE,
   PLAN,
   PLANET_TASKS,
-  RINGS,
-  ROAD,
-  SCHOOL_PARTS,
   START,
   TASKS,
-  TREES,
-  YARDS,
   behindYaw,
   cameraMove,
   canLand,
@@ -51,7 +35,6 @@ import {
   exitCruiser,
   floorAt,
   FLY,
-  hotspotsIn,
   inArea,
   nearHotspot,
   nearLink,
@@ -77,7 +60,7 @@ import { ROOMS, newTrial, pick as pickRoom, retry as retryRooms } from './dimens
 import { speak, stopSpeaking } from './shipVoice';
 import { ROOMS_SAY, SAY } from './say';
 import { gameGoal } from './dimensions/gameGoal';
-import { BANDSTAND, LOT, PARK, POND, POSTERS, ROADS, SHOPS, TOWN_HOUSES, TOWN_TREES } from './town/plan';
+import { POSTERS } from './town/plan';
 import { useRmToast } from './useRmToast';
 import { stopVoiced } from '../../../lib/voiced';
 import { useLooks } from '../wardrobe/useLooks';
@@ -102,6 +85,7 @@ import { padActs, padFiring } from './padActs';
 import { dialPad } from './dimensions/dialKey';
 import { madeIt } from './escape';
 import { newsHeard } from './news';
+import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 
 // Dimension C-137, the world: walk about the Smiths' street as Morty, go into
 // the house, Rick's garage and Harry Herpson High, fly Rick's space cruiser
@@ -124,6 +108,9 @@ import { newsHeard } from './news';
 const Roy = lazy(() => import('./roy/Roy').catch(() => ({ default: placeDown('Roy’s headset', 'Back to the arcade') })));
 const Sewer = lazy(() => import('./sewer/Sewer').catch(() => ({ default: placeDown('The sewer', 'Back to the agency') })));
 const Cabinet = lazy(() => import('./games/Cabinet.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
+const Arcade = lazy(() => import('./games/Arcade.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
+// (the town map, N or a tap on the corner map: nothing to show if it won't load)
+const TownMap = lazy(() => import('./TownMap.jsx').catch(() => ({ default: () => null })));
 const Schwifty = lazy(() => import('./games/Schwifty.jsx').catch(() => ({ default: placeDown('The show', 'Back to the stage') })));
 const sound = (name) =>
   import('../../games/gameAudio')
@@ -150,7 +137,9 @@ const PLACES = {
   quiz: { title: 'Mr. Goldenfold’s pop quiz', where: 'Harry Herpson High' },
   roy: { title: 'Roy: A Life Well Lived', where: 'Blips and Chitz', full: true },
   sewer: { title: 'Pickle Rick’s sewer run', where: 'The agency', full: true, wait: 'Down the drain…' },
+  cabinet1: { title: 'Space Mortyball', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
   cabinet2: { title: 'Plumbus Smash', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
+  cabinet3: { title: 'Cronenberg Crush', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
   mic: { title: 'Get Schwifty', where: 'The Get Schwifty show', task: 'schwifty', full: true, wait: 'The heads are tuning in…' },
 };
 const AREA_NAME = {
@@ -180,7 +169,8 @@ const TALK_UNLOCK = { therapy: 'wong', ...Object.assign({}, ...DESTINATIONS.map(
 const FREEZE_SPOTS = new Set(DESTINATIONS.filter((d) => d.freeze).map((d) => d.freeze.spot));
 const ESCAPES = Object.fromEntries(DESTINATIONS.filter((d) => d.escape).map((d) => [d.escape.spot, { ...d.escape, area: d.id }]));
 // and what using a hotspot tells its place's builder
-const ACTS = Object.assign({}, ...DESTINATIONS.map((d) => Object.fromEntries(Object.entries(d.acts).map(([spot, name]) => [spot, [d.id, name]]))));
+// (and the street's own: the Meeseeks at the park's gate starts the Mega Seed rush, ./town/seeds.js)
+const ACTS = Object.assign({ seedrush: ['street', 'seeds'] }, ...DESTINATIONS.map((d) => Object.fromEntries(Object.entries(d.acts).map(([spot, name]) => [spot, [d.id, name]]))));
 // and the things done by using every one of a set of hotspots (the simulation's slips), by each hotspot
 const COLLECT = Object.assign({}, ...DESTINATIONS.filter((d) => d.collect).map((d) => Object.fromEntries(d.collect.spots.map((spot) => [spot, { ...d.collect, area: d.id }]))));
 // a memory's run in the Mind Blowers chair, and how far Morty can stray from the chair before it stops
@@ -210,7 +200,7 @@ const WHEEL_R = 110;
 
 // Where the next thing to do is, for the map's marker: the area and the spot
 // in it, and from anywhere else, the way towards it.
-const GOAL = { cable: ['house', 'spot:cable'], butter: ['house', 'spot:butter'], meeseeks: ['garage', 'spot:meeseeks'], plumbus: ['garage', 'spot:plumbus'], portalpanic: ['garage', 'spot:portalpanic'], quiz: ['school', 'spot:quiz'], fly: ['street', 'cruiser'], portal: ['garage', 'link:garage-portal'], dial: ['garage', 'spot:dial'], basement: ['garage', 'link:garage-hatch'], roy: ['arcade', 'spot:roy'], roy55: ['arcade', 'spot:roy'], president: ['street', 'spot:president'], oval: ['garage', 'link:garage-oval'], diner: ['diner', 'spot:dineragent'], mindblowers: ['mindblowers', 'spot:chair'], rickall: ['house', 'spot:egg'], wong: ['wong', 'spot:therapy'], ...Object.fromEntries(DESTINATIONS.flatMap((d) => d.tasks.map((t) => [t.id, [d.id, `spot:${Object.keys(d.done).find((k) => d.done[k] === t.id) ?? d.escape?.after ?? d.escape?.spot ?? d.goal}`]]))), sewer: ['agency', 'spot:sewer'], cabinet: ['arcade', 'spot:cabinet2'], chase: ['street', 'cruiser'], pond: ['street', 'spot:pond'], posters: ['street', 'spot:poster1'] };
+const GOAL = { cable: ['house', 'spot:cable'], butter: ['house', 'spot:butter'], meeseeks: ['garage', 'spot:meeseeks'], plumbus: ['garage', 'spot:plumbus'], portalpanic: ['garage', 'spot:portalpanic'], quiz: ['school', 'spot:quiz'], fly: ['street', 'cruiser'], portal: ['garage', 'link:garage-portal'], dial: ['garage', 'spot:dial'], basement: ['garage', 'link:garage-hatch'], roy: ['arcade', 'spot:roy'], roy55: ['arcade', 'spot:roy'], president: ['street', 'spot:president'], oval: ['garage', 'link:garage-oval'], diner: ['diner', 'spot:dineragent'], mindblowers: ['mindblowers', 'spot:chair'], rickall: ['house', 'spot:egg'], wong: ['wong', 'spot:therapy'], ...Object.fromEntries(DESTINATIONS.flatMap((d) => d.tasks.map((t) => [t.id, [d.id, `spot:${Object.keys(d.done).find((k) => d.done[k] === t.id) ?? d.escape?.after ?? d.escape?.spot ?? d.goal}`]]))), sewer: ['agency', 'spot:sewer'], cabinet: ['arcade', 'spot:cabinet2'], chase: ['street', 'cruiser'], pond: ['street', 'spot:pond'], posters: ['street', 'spot:poster1'], mortyball: ['arcade', 'spot:cabinet1'], crush: ['arcade', 'spot:cabinet3'], seedrush: ['street', 'spot:seedrush'] };
 // (every destination on the dial is through the garage's portal; the other planets are landed on from the universe map)
 const DIALLED = new Set(DIAL.map((d) => d.id));
 const toDest = (via) => Object.fromEntries(DESTINATIONS.filter((d) => !isPlanet(d.id) || DIALLED.has(d.id)).map((d) => [d.id, via]));
@@ -226,6 +216,9 @@ const OUT = { upstairs: 'stairs-down', school: 'school-exit', annex: 'annex-port
 // the tasks done: ./dimensions/gameGoal.js; `dialled` where the gun's set)
 function goalOf(next, s, planet = null, act = null, done = [], dialled = null) {
   if (s.flying) return null;
+  // (a Mega Seed rush under way in the street: the nearest seed, whatever's next, or if nothing is)
+  const seed = !planet && s.area === 'street' && act?.('street', 'seedGoal');
+  if (seed) return seed;
   // (on a planet with everything there done, or a clock running to get back out: its portal home; from C-137, a planet's not pointed at)
   if (!next || (planet && s.escape?.area === planet.id)) return planet ? PROMPT[`link:${planet.id}-portal`].link : null;
   // (a place's clock running: its portal home, whatever's next)
@@ -604,8 +597,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   // Rick's rooms on the Vindicators' ship, asked one at a time (it holds him still too)
   const [trial, setTrial] = useState(null);
   const trialRef = useRef(newTrial());
+  // the town map (N, or a tap on the corner map: ./TownMap.jsx), which holds him still too
+  const [townMap, setTownMap] = useState(false);
   const wardrobeRef = useRef(wardrobe);
-  wardrobeRef.current = wardrobe || dialing || !!trial;
+  wardrobeRef.current = wardrobe || dialing || !!trial || townMap;
   const dialPadRef = useRef(false); // (the dial's up: the pad's presses are its keys)
   dialPadRef.current = dialing || !!trial;
   const overRef = useRef(open); // (a place open over the page, the sewer's or a cabinet's: the pad's for it)
@@ -1509,6 +1504,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       } else if (e.key === 'm' || e.key === 'M') {
         if (listRef.current) closeList();
         else setList(true);
+      } else if ((e.key === 'n' || e.key === 'N') && !listRef.current && !planet) {
+        s.keys.clear();
+        setTownMap(true);
       } else if (e.key === 'Escape') {
         if (listRef.current) closeList();
         else if (cardRef.current == null && !wardrobeRef.current) menuRef.current?.(e);
@@ -1886,19 +1884,22 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const kmh = s.flying ? Math.round((Math.abs(s.c.speed) * 3.6) / 2) * 2 : 0;
     // (and, at a game's thing, its game as the prompt reads it: a look over, then a take, ./planetMode.js)
     const play = playOf(s.near, (area, name) => api.current?.act(area, name));
-    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}`;
+    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}`;
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play });
+      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play, meter: s.meterKind });
     }
     if (++s.frame % 3 === 0) {
       // the place's people, for the map (stage.js's NPC layer says where they are)
       s.npcs = api.current?.act(s.area, 'npcs') ?? null;
+      // (the Mega Seed rush's seeds still out, for the map)
+      s.seeds = s.area === 'street' ? (api.current?.act('street', 'seedsLeft') ?? null) : null;
       // (kept on the sim, where the checks read it)
       s.goal = goalOf(markRef.current, s, planet, (area, name) => api.current?.act(area, name), doneRef.current, planet ? null : dialRef.current) ?? (s.flying && !planet ? chaseGoal(s.chase) : null);
       drawMap(map.current, s, s.goal, s.t, doneRef.current);
       // (and a place's game, its meter: ./dimensions/stage.js's `meter`)
       const charge = api.current?.act(s.area, 'meter') ?? METER_OFF;
+      s.meterKind = charge.kind ?? null; // (the street's two: the HUD names its meter by it)
       chargeMeter.place(chargeRef.current, { on: charge.on, vitals: charge.vitals, arms: null });
       if (chargeLine.current) chargeLine.current.textContent = charge.line;
       // (and the cruiser's chase, its hits left)
@@ -2043,8 +2044,14 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         </div>
       )}
       <LoadingVeil shown={gl === 'loading'} progress={view.progress.value} step={view.progress.step} title={`Opening a portal${planet ? ` to ${planet.name}` : ''}`} />
+      {townMap && (
+        <Suspense fallback={null}>
+          <TownMap sim={sim} done={done} onClose={() => setTownMap(false)} />
+        </Suspense>
+      )}
 
       <RmHud
+        onMap={planet ? null : () => setTownMap(true)}
         earned={earned}
         touch={touch}
         gl={gl}
@@ -2134,227 +2141,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   );
 }
 
-// ── the map in the corner ──
-// The street from above (the road, the houses, the school, the trees, the
-// cruiser), a room as its plan (the rooms, the walls, the furniture), or the
-// alien street; the doors as rings, the next thing to do as a gold one, and Morty.
-const MAP_W = 184;
-const MAP_H = 124;
-const MAP_PX = 2; // canvas pixels to a CSS pixel
-const INK = '#1b1424';
-const css = (n) => `#${n.toString(16).padStart(6, '0')}`;
-const FLOORS = { garage: 0xa9b3a4, school: 0xa9c6e0, arcade: 0x3d2a5c };
-// the window the street's map shows: `wide` metres across round `at`, as
-// tall as the canvas has it (`aspect`, its width over its height), and
-// slid in from the hedges rather than past them
-function streetWindow(at, aspect, wide) {
-  const A = AREAS.street;
-  const w = Math.min(wide, A.x1 - A.x0);
-  const h = Math.min(w / aspect, A.z1 - A.z0);
-  const cx = Math.min(A.x1 - w / 2, Math.max(A.x0 + w / 2, at.x));
-  const cz = Math.min(A.z1 - h / 2, Math.max(A.z0 + h / 2, at.z));
-  return { x0: cx - w / 2, x1: cx + w / 2, z0: cz - h / 2, z1: cz + h / 2 };
-}
-
-function drawMap(c, s, goal, t, done) {
-  const g = c?.getContext('2d');
-  if (!g) return;
-  const W = c.width;
-  const H = c.height;
-  const u = MAP_PX;
-  // (the street, out to the town's hedges, is too big to show whole: a
-  // window on it round Morty, or the cruiser, kept inside the hedges)
-  const A = s.area === 'street' ? streetWindow(s.flying ? { x: s.c.x, z: s.c.z } : s.m, W / H, s.flying ? 220 : 130) : AREAS[s.area];
-  const pad = 8 * u;
-  const k = Math.min((W - pad * 2) / (A.x1 - A.x0), (H - pad * 2) / (A.z1 - A.z0));
-  const ox = W / 2 - ((A.x0 + A.x1) / 2) * k;
-  const oz = H / 2 - ((A.z0 + A.z1) / 2) * k;
-  const X = (x) => ox + x * k;
-  const Z = (z) => oz + z * k;
-  const rect = (x0, x1, z0, z1) => g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k);
-  const edge = (x0, x1, z0, z1) => g.strokeRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k);
-  const foot = (b, fill) => {
-    g.fillStyle = fill;
-    rect(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2);
-    edge(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2);
-  };
-  const disc = (x, z, r, fill, stroke) => {
-    g.beginPath();
-    g.arc(X(x), Z(z), r, 0, Math.PI * 2);
-    if (fill) {
-      g.fillStyle = fill;
-      g.fill();
-    }
-    if (stroke) {
-      g.strokeStyle = stroke;
-      g.stroke();
-    }
-  };
-  g.setLineDash([]);
-  g.lineJoin = 'round';
-
-  if (s.area === 'street') {
-    g.fillStyle = '#7cc25a';
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = '#6bb04b';
-    for (const y of YARDS) rect(y.x0, y.x1, y.z0, y.z1);
-    // the town round the street: the park and its pond, the shops' lot, the side roads, its houses and shops
-    g.fillStyle = '#8ad06a';
-    rect(PARK.x0, PARK.x1, PARK.z0, PARK.z1);
-    g.fillStyle = '#4da6d8';
-    g.beginPath();
-    g.ellipse(X(POND.x), Z(POND.z), POND.rx * k, POND.rz * k, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#7d8088';
-    rect(LOT.x0, LOT.x1, LOT.z0, LOT.z1);
-    for (const r of ROADS) {
-      g.fillStyle = r.kind === 'road' ? '#4b5060' : '#d8d1c1';
-      rect(r.x0, r.x1, r.z0, r.z1);
-    }
-    for (const tr of TOWN_TREES) disc(tr.x, tr.z, Math.max(1.8 * u, 1.7 * tr.s * k), '#3f8a35');
-    g.strokeStyle = INK;
-    g.lineWidth = 1 * u;
-    for (const h of TOWN_HOUSES) foot(h, css(h.tint));
-    for (const sh of SHOPS) foot(sh, css(sh.tint));
-    disc(BANDSTAND.x, BANDSTAND.z, BANDSTAND.r * k, '#f4f0e6', INK);
-    g.fillStyle = '#d8d1c1';
-    rect(A.x0 - 20, A.x1 + 20, ROAD.z - ROAD.w / 2 - ROAD.sidewalk, ROAD.z + ROAD.w / 2 + ROAD.sidewalk);
-    g.fillStyle = '#4b5060';
-    rect(A.x0 - 20, A.x1 + 20, ROAD.z - ROAD.w / 2, ROAD.z + ROAD.w / 2);
-    g.strokeStyle = '#f2d34b';
-    g.lineWidth = 1 * u;
-    g.setLineDash([3 * u, 3 * u]);
-    g.beginPath();
-    g.moveTo(0, Z(ROAD.z));
-    g.lineTo(W, Z(ROAD.z));
-    g.stroke();
-    g.setLineDash([]);
-    g.fillStyle = '#c8c0b0';
-    rect(DRIVEWAY.x0, DRIVEWAY.x1, DRIVEWAY.z0, DRIVEWAY.z1);
-    g.fillStyle = '#b4533e';
-    rect(FRONT_WALK.x0, FRONT_WALK.x1, FRONT_WALK.z0, FRONT_WALK.z1);
-    for (const tr of TREES) disc(tr.x, tr.z, Math.max(1.8 * u, 1.7 * tr.s * k), '#3f8a35');
-    g.strokeStyle = INK;
-    g.lineWidth = 1 * u;
-    // Shoney's, yellow, and its lot; the limo at the kerb while the President's there
-    g.fillStyle = '#7d8088';
-    rect(DINER.x - DINER.w / 2 - 1.5, DINER.x + DINER.w / 2 + 1.5, DINER.z + DINER.d / 2, -ROAD.w / 2 - ROAD.sidewalk);
-    for (const n of NEIGHBOURS) foot(n, n === DINER ? '#f0dc86' : css(n.tint));
-    if (s.motorcade) foot({ x: LIMO.x, z: LIMO.z, w: LIMO.d, d: LIMO.w }, '#16171b');
-    for (const p of SCHOOL_PARTS) foot(p, '#c0603f');
-    foot(GARAGE, '#f4e3b5');
-    for (const p of HOUSE_PARTS) foot(p, '#f4e3b5');
-  } else if (s.area === 'annex') {
-    g.fillStyle = '#3a2560';
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = '#5e4290';
-    rect(A.x0, A.x1, A.z0, A.z1);
-    g.strokeStyle = INK;
-    g.lineWidth = 1 * u;
-    foot(ARCADE, '#ff7ac8');
-  } else {
-    g.fillStyle = '#211a2b';
-    g.fillRect(0, 0, W, H);
-    const rooms = PLAN.filter((r) => r.area === s.area);
-    const ring = RINGS[s.area];
-    g.strokeStyle = 'rgba(27, 20, 36, 0.55)';
-    g.lineWidth = 0.75 * u;
-    if (ring) {
-      // a round room: its ellipse
-      g.fillStyle = css(rooms[0]?.floor ?? 0xc4a77a);
-      g.beginPath();
-      g.ellipse(X(ring.x), Z(ring.z), ring.a * k, ring.b * k, 0, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-    } else if (rooms.length)
-      for (const r of rooms) {
-        g.fillStyle = css(r.floor);
-        rect(r.x0, r.x1, r.z0, r.z1);
-        edge(r.x0, r.x1, r.z0, r.z1);
-      }
-    else {
-      g.fillStyle = css(FLOORS[s.area] ?? 0xc4a77a);
-      rect(A.x0, A.x1, A.z0, A.z1);
-    }
-    g.fillStyle = 'rgba(27, 20, 36, 0.42)';
-    for (const f of FURNITURE) {
-      if (f.area !== s.area) continue;
-      const side = Math.abs(Math.sin(f.turn)) > 0.5;
-      const w = side ? f.d : f.w;
-      const d = side ? f.w : f.d;
-      rect(f.x - w / 2, f.x + w / 2, f.z - d / 2, f.z + d / 2);
-    }
-    g.strokeStyle = INK;
-    g.lineWidth = 1.6 * u;
-    g.lineCap = 'round';
-    for (const [x0, z0, x1, z1] of INNER_WALLS[s.area] ?? []) {
-      g.beginPath();
-      g.moveTo(X(x0), Z(z0));
-      g.lineTo(X(x1), Z(z1));
-      g.stroke();
-    }
-    // (as there are to reach: not a crystal picked up, nor one gone with its task)
-    for (const h of hotspotsIn(s.area, done, (id) => PICKS.has(id) && s.used?.has(id))) disc(h.x, h.z, 2.1 * u, '#c9ff5a');
-    // the hatch in the garage floor
-    if (s.area === 'garage') {
-      g.fillStyle = '#3a4046';
-      g.strokeStyle = '#f2c23c';
-      g.lineWidth = 1 * u;
-      rect(HATCH.x - HATCH.w / 2, HATCH.x + HATCH.w / 2, HATCH.z - HATCH.d / 2, HATCH.z + HATCH.d / 2);
-      edge(HATCH.x - HATCH.w / 2, HATCH.x + HATCH.w / 2, HATCH.z - HATCH.d / 2, HATCH.z + HATCH.d / 2);
-    }
-  }
-
-  // the doors and portals
-  g.lineWidth = 1.4 * u;
-  for (const l of LINKS) if (l.area === s.area) disc(l.x, l.z, 3 * u, null, l.kind === 'portal' ? '#9dff5a' : '#ffffff');
-  // the next thing to do, pulsing
-  // the place's people: a dot each, red and pulsing for one who's after Morty, grey for one who's down
-  if (Array.isArray(s.npcs))
-    for (const n of s.npcs) {
-      if (!n.visible) continue;
-      if (n.hunting) disc(n.x, n.z, (2.6 + Math.sin(t * 8) * 0.8) * u, '#ff3a3a', '#ffffff');
-      else disc(n.x, n.z, 1.8 * u, n.dead ? '#6a6a6a' : '#ffffff', null);
-    }
-  if (goal) {
-    g.lineWidth = 2 * u;
-    // (off the window: at its edge, the way to go)
-    const pad = 7 * u;
-    const gx = Math.min(W - pad, Math.max(pad, X(goal.x)));
-    const gz = Math.min(H - pad, Math.max(pad, Z(goal.z)));
-    g.beginPath();
-    g.arc(gx, gz, (6 + Math.sin(t * 4.5) * 1.6) * u, 0, Math.PI * 2);
-    g.strokeStyle = '#ffd23a';
-    g.stroke();
-  }
-  // the cruiser, parked; or flying, as the arrow
-  const arrow = (x, z, turn, fill) => {
-    g.save();
-    g.translate(X(x), Z(z));
-    g.rotate(turn);
-    g.fillStyle = fill;
-    g.strokeStyle = INK;
-    g.lineWidth = 1.5 * u;
-    g.beginPath();
-    g.moveTo(0, -6.5 * u);
-    g.lineTo(4.8 * u, 5 * u);
-    g.lineTo(0, 2.4 * u);
-    g.lineTo(-4.8 * u, 5 * u);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    g.restore();
-  };
-  if (s.area === 'street') {
-    if (s.flying) arrow(s.c.x, s.c.z, Math.PI - s.c.yaw, '#9dff5a');
-    else {
-      g.lineWidth = 1.2 * u;
-      disc(s.c.x, s.c.z, Math.max(3.6 * u, CRUISER.radius * k), '#c4cad2', INK);
-    }
-  }
-  if (!s.flying) arrow(s.m.x, s.m.z, Math.PI / 2 - s.m.face, '#f3d84b');
-}
-
 // An overlay, if its code won't load (offline, or a deploy since the page opened)
 function placeDown(what, back) {
   return function PlaceDown({ onLeave }) {
@@ -2440,7 +2226,9 @@ function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTask }) {
         {() => <Sewer onLeave={onSewer} onWin={() => onTask('sewer')} />}
       </GpuGate>
     ),
+    cabinet1: <Arcade game="cabinet1" onWin={() => onTask('mortyball')} onLeave={onClose} />,
     cabinet2: <Cabinet game="cabinet2" onWin={onWin} onLeave={onClose} />,
+    cabinet3: <Arcade game="cabinet3" onWin={() => onTask('crush')} onLeave={onClose} />,
     mic: <Schwifty onWin={used} onLeave={onClose} />,
   }[id];
   return createPortal(

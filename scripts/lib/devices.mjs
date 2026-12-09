@@ -54,6 +54,8 @@ export const ROUTES = [
   { path: '/no-such-page' },
   { path: '/universe', threeD: true },
   { path: '/scranton', threeD: true },
+  { path: '/c-137', threeD: true },
+  { path: '/c-137/citadel', threeD: true },
 ];
 
 // rest first: the others open over it and are shut again (scrolled is the

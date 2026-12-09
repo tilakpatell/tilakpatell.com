@@ -17,7 +17,7 @@ import Face from '../universe/Faces';
 import { VEHICLES, firstVehicle, stepVehicle, vehicleById } from './vehicles';
 import { cockpitPossible, cockpitScene, preloadCockpit } from './load';
 import { plan } from './timeline';
-import { artoo, sayClip } from './sounds';
+import { sayClip } from './sounds';
 import { speak } from '../universe/sounds';
 import './cockpit.css';
 
@@ -121,7 +121,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
     setLine({ who, text, key: Math.random() });
     (async () => {
       if (clip && (await sayClip(clip))) return;
-      if (who === 'r2') return artoo();
+      if (who === 'r2') return speak('r2', text); // (his own phrase for the sound the line names: universe/recordings.js)
       const src = await voicedSrc(who, text);
       if (!(src && (await playFile(src, { keep: true, voice: true })))) speak(who, text);
     })();
