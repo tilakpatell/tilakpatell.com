@@ -104,7 +104,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       .then(async (m) => {
         loading('build');
         await nextFrame().then(() => new Promise((done) => setTimeout(done, 0))); // (the overlay says so before the build holds the page)
-        return m.buildVenue({ detail, reduced });
+        return m.buildVenue({ detail, reduced, progress: (k) => loading('build', k) }); // (made in slices: ./heroset.js)
       })
       .then(async (v) => {
         // (gone, or let go while it was being made)

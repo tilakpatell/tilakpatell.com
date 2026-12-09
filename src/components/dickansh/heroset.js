@@ -8,7 +8,7 @@
 // over that; the food is in front of the stage, the romance to the east, the
 // rain behind the stage, the pool between the floor and the house.
 //
-// buildVenue({ detail }) → { scene, screen, spots, portal, tiffin (./tiffin/house.js),
+// buildVenue({ detail, reduced, progress }) → { scene, screen, spots, portal, tiffin (./tiffin/house.js),
 //   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
 //   cue, beat), fire(what), setPower(p), setView(px), setCalm(on) (no
 //   strobe, the flashes dimmed), ready, dispose }
@@ -137,6 +137,14 @@ void main() {
 }`;
 
 const pick = (list, i) => list[i % list.length];
+// a breath between slices of the making: the next frame, or a moment where there are no frames (a tab out of sight, a test)
+const SLICES = 17;
+const breath = () =>
+  new Promise((ok) => {
+    const done = () => (clearTimeout(t), ok());
+    const t = setTimeout(done, 40);
+    globalThis.requestAnimationFrame?.(done);
+  });
 const hash = (n) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
@@ -144,7 +152,14 @@ const hash = (n) => {
 const ease = (u) => u * u * (3 - 2 * u);
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export async function buildVenue({ detail = 'high', reduced = false } = {}) {
+export async function buildVenue({ detail = 'high', reduced = false, progress } = {}) {
+  // (made in slices with a breath between them, so the page goes on drawing while the party's
+  // made instead of stopping for all of it at once: `progress(k)`, k to 1, says how far)
+  let sliced = 0;
+  const slice = async () => {
+    progress?.(Math.min(1, ++sliced / SLICES));
+    await breath();
+  };
   const low = detail === 'low';
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
   const kit = createKit({ bead: low ? -1 : 1, few: true, exact: !low, coarse: low }); // (the plain materials in a few draws on every tier: ./herokit.js flatten())
@@ -188,10 +203,14 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   kit.add('box', paving, { p: [0, 0.02, (GATE_Z + 16) / 2], s: [6, 0.04, GATE_Z - 16 + 4] });
 
   const mansion = move(buildMansion(kit, scene, { detail }));
+  await slice();
   const facade = dressFacade(kit, scene, { detail }); // (the life on its front: ./mansionfacade.js)
+  await slice();
   const grounds = move(plantGrounds(scene, { detail }));
+  await slice();
   const horizon = move(buildHorizon(kit, scene, { detail })); // (the sky, and the neighbourhood past the bounds)
   const lights = move(partyLights(scene, { detail })); // (the house's serial sets, the washes, the pools of light)
+  await slice();
   const tiffin = buildTiffin(scene, { detail }); // (the Tiffin House across the court: ./tiffin/house.js; its life is ./tiffin/run.js's)
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
@@ -226,6 +245,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   }
   for (let z = 21.8; z < GATE_Z - 2; z += 7.2) for (const s of [-1, 1]) lamp(kit, s * 4.4, z, 0.9);
 
+  await slice();
   // the cutouts at the gate: the Rebel Star, and the birthday boy
   const big = cutout(kit, { top: 'REBEL STAR', name: 'PRABHAS', sub: 'DARLING · MASS', w: 6, h: 12, sword: true });
   big.position.set(-9.5, 6.4, GATE_Z - 3);
@@ -252,6 +272,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   move(P.discoBall(kit, scene, [FLOOR.x, 12.5, FLOOR.z], 1.7));
   move(P.mirrorCeiling(kit, scene, [FLOOR.x, 11, FLOOR.z], 12, low ? 14 : 28)); // (its posts stand off the floor, either side)
 
+  await slice();
   // the stage, the truss and the wall of video over it, the neon over that
   const black = kit.mat('stageBlack', { color: 0x0e0b10, roughness: 0.5 });
   const truss = kit.mat('truss', { color: 0x9aa0a8, metalness: 0.9, roughness: 0.35 });
@@ -322,6 +343,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   // (a premiere's searchlights on their trailers: warm carbon-arc white, either side of the gate, crossing high over it)
   const search = [searchlight(kit, scene, [-13, GATE_Z + 3], { time: beamTime }), searchlight(kit, scene, [13, GATE_Z + 3], { time: beamTime })];
 
+  await slice();
   // everything else at the party
   move(P.ledCubes(kit, scene, low ? 8 : 16, (i) => [Math.cos(i * 0.8) * (17 + (i % 3) * 3), 6.5 + (i % 4) * 1.2, FLOOR.z + Math.sin(i * 0.8) * (15 + (i % 3) * 3), 1 + (i % 3) * 0.4]));
   move(P.discoMushrooms(kit, [[-30, -42, 1.3], [32, -36, 1.2], [46, -10, 1.4], [-46, 6, 1.4], [-40, 30, 1.1], [42, 34, 1.2], [-18, -26, 0.9], [20, 40, 1]]));
@@ -350,6 +372,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const statueSpots = [[13, 2], [13, 14], [-13, 2], [-13, 14]];
   for (const [x, z] of statueSpots) kit.add('cyl', kit.mat('plinthWhite'), { p: [x, 0.6, z], s: [1.3, 1.2, 1.3] });
 
+  await slice();
   // the people
   const rows = [];
   const add = (r) => (rows.push({ y: onFloor(r.x, r.z) ? FLOOR_TOP : 0, ...r }), rows.length - 1);
@@ -417,6 +440,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     const s = i % 2 ? 1 : -1;
     add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i, ...guestOf(300 + i) });
   }
+  await slice();
   // (everyone a Meshy body can be is one, ./herocrowd.js: the hand-made figures keep their rows and shadows)
   const handed = handOver(rows);
   const folk = createFolk(rows, { coarse: low });
@@ -424,6 +448,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const crowdOf = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 16 });
   scene.add(crowdOf.group);
   const meshyPeople = createPartyMeshy({ scene, spots: meshy.spots, ground: (x, z) => (onFloor(x, z) ? FLOOR_TOP : 0) });
+  await slice();
   // the hero: Meshy's model of him (./herofigure.js), the hand-made one until it's in
   const hero = createHeroBody();
   scene.add(hero.group);
@@ -446,11 +471,16 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const wants = createWants();
   const fxLight = new THREE.PointLight(0xffffff, 0, 40, 1.4);
   if (!low) scene.add(fxLight);
+  await slice();
   const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), light: wants.want, time: beamTime });
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
+  await slice();
   const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
+  await slice();
   const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
+  await slice();
   const mela = move(buildMela(kit, scene, { detail, fx: fxOf })); // (the fair at the end of the street: ./granbymela.js)
+  await slice();
   const fountains = [];
   for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
   for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
@@ -501,10 +531,14 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       return { sp, next: Math.random() * 2, on: 0 };
     });
 
+  await slice();
   fxPool.build(scene);
+  await slice();
   kit.build(scene);
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
   const ready = Promise.all([mansion.ready, crowdOf.ready]).catch(() => {});
+
+  progress?.(1);
 
   // ---- what happens, and when ----
   let now = 0;

@@ -14,4 +14,5 @@ public import Proofs.Load
 public import Proofs.Curve
 public import Proofs.PortalShot
 public import Proofs.NavMap
+public import Proofs.Fall
 public import Proofs.Records
