@@ -13,7 +13,9 @@ at most `cap` times a visit. What its rules keep, stated over the reals and prov
 * `visit_le_cap`: however many repeats are won in a visit, they pay no more than `cap` of them;
 * `visit_mono`: one more repeat never pays less in all;
 * `visit_lt_first`: with `cap * share < 1` (three a visit at a tenth, in `PAY`), a visit's repeats
-  together pay less than one first win, so a new place is always worth more than an old one again.
+  together pay less than one first win, so a new place is always worth more than an old one again;
+* `day_le`: Encore's contracts (`encore.js`'s `CONTRACT`): `k` of `n` done in a day, each paying
+  `pay` and the last of them `full` on top, pay no more than all `n` do.
 -/
 
 namespace Pay
@@ -53,6 +55,15 @@ theorem visit_lt_first {k cap : ℕ} {first share : ℝ} (hf : 0 < first) (hs : 
     _ = first * (cap * share) := by ring
     _ < first * 1 := mul_lt_mul_of_pos_left hcap hf
     _ = first := mul_one first
+
+/-- What `k` of a day's `n` contracts pay in all: `pay` each, and `full` once all are done. -/
+def dayPay (k n : ℕ) (pay full : ℝ) : ℝ := k * pay + if n ≤ k then full else 0
+
+theorem day_le {k n : ℕ} {pay full : ℝ} (hk : k ≤ n) (hp : 0 ≤ pay) (hf : 0 ≤ full) :
+    dayPay k n pay full ≤ n * pay + full := by
+  unfold dayPay
+  have h1 : (k : ℝ) * pay ≤ n * pay := mul_le_mul_of_nonneg_right (by exact_mod_cast hk) hp
+  split_ifs <;> linarith
 
 end
 
