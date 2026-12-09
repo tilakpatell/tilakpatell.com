@@ -71,3 +71,14 @@ The first frame waits for the street, its five models (`boot.js`’s `STREET_MOD
 
 The frame is the same (the street 63 calls and 282,835 triangles at low, 76 and 338,468 at mid; the garage 27 and 40; Squanch 57 and 71), and the pictures are the same scene, Morty’s pose and the clock aside. The garage is now built on the way in: sent there by the hook (which teleports, so the walk-up fetch isn’t tried) it was ready in 2 s at low and 4 and 10 s at mid, against 2 to 5 s when it was built at the boot; walking up, its room is fetched and made from 8 m out, at least 1.4 s before the fade ends (`proofs/Proofs/Doors.lean`), and only its shaders are left for the fade. Squanch, lazy before and after, was ready in 2 to 3 s at low and 7 to 9 at mid, against 5 and 8 to 10.
 
+## The Citadel’s load and lamps (task 3)
+
+The rooms, the people (once the rooms are up), the crowd’s copies and the saucer are fetched beside the font wait (`citadel/boot.js`); only the concourse, whose Central Finite Curve is painted in Orbitron, waits for it, and the people and crowd are made into groups of their own, put on the concourse once it’s built. Mid lends two lamps round Rick, not four (`POOL`). Measured 2026-12-09 on `main` (5197) and the branch (5199), dev servers side by side, with a scratch script that times the address to the dev hook (`window.__CITADEL__.api`) and counts the bytes, the same as `c137-shots.mjs`’s boot line, then the renderer’s counts 8 s later.
+
+| quality | boot, s (before) | boot, s (after) | assets, MB | calls | triangles |
+| --- | --- | --- | --- | --- | --- |
+| low | 6.0, 7.3 | 6.2, 6.8 | 10.6 | 86 | 662,205 |
+| mid | 8.8, 7.7 | 6.9, 6.5 | 11.2 | 137 | 1,364,359 |
+
+Low’s boot is the same within the noise: there the font comes before the models anyway. Mid’s is one to two seconds shorter. The frame is the same scene (`citadel-shots.mjs lift club` at mid: 58 and 76 calls before and after, 3.3 % and 1.7 % of pixels moved, the crowd’s and Rick’s poses). Two lamps fewer is per-pixel work, which software GL doesn’t show: perf-probe’s idle at mid was 1,700 ms a frame before and 1,784 after, its triangles the cost there. It wants reading on a tablet’s chip.
+
