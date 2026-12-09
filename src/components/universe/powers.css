@@ -1,7 +1,8 @@
 /* The ship's two powers (PowerBar.jsx): the tiles are the HUD kit's
    (runtime/hud/cluster.css's .hud-power); this is only each crew's colour
-   for their ring, icon and glow. */
-.hud-powers[data-ship='xwing'] { --power: #ff8a5c; }
-.hud-powers[data-ship='falcon'] { --power: #7cc8ff; }
-.hud-powers[data-ship='cruiser'] { --power: #8dff6a; }
-.hud-powers[data-ship='rv'] { --power: #ffb15c; }
+   for their ring, icon and glow, and for the attack sight's mark and card
+   (AttackSight.jsx). */
+.hud-powers[data-ship='xwing'], .universe-sight[data-ship='xwing'] { --power: #ff8a5c; }
+.hud-powers[data-ship='falcon'], .universe-sight[data-ship='falcon'] { --power: #7cc8ff; }
+.hud-powers[data-ship='cruiser'], .universe-sight[data-ship='cruiser'] { --power: #8dff6a; }
+.hud-powers[data-ship='rv'], .universe-sight[data-ship='rv'] { --power: #ffb15c; }

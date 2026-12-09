@@ -1,6 +1,6 @@
 # Hand-off: the black holes
 
-The Maw and the generated universe’s black holes as places you can be pulled into and get out of: their light ray-traced close in, their pull on you and on the ships after you, the fall, and breaking free. The map’s part is the architecture entry for `src/components/universe/maw.js` and its kin in [`architecture/universe.md`](../architecture/universe.md). Today the Maw is supermassive (a shadow 180 across its radius, its disk out to 2160), traced from 60 shadows in, and still where `deep.js` puts it; the next pull request sets it moving.
+The Maw and the generated universe’s black holes as places you can be pulled into and get out of: their light ray-traced close in, their pull on you and on the ships after you, the fall, and breaking free. The map’s part is the architecture entry for `src/components/universe/maw.js` and its kin in [`architecture/universe-space.md`](../architecture/universe-space.md). Today the Maw is supermassive (a shadow 180 across its radius, its disk out to 2160), traced from 60 shadows in, and still where `deep.js` puts it; the next pull request sets it moving.
 
 ## The designs
 

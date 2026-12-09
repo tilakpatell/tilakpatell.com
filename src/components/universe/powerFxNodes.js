@@ -97,17 +97,17 @@ export function createPowerFx(parent) {
   // sides drawn: it's an open tube, and from behind the ship you look into
   // its end, which would otherwise be a hole)
   const beamMat = keep(facing(beamColour, { uColor: { value: GREEN.clone().multiplyScalar(2.2) }, uTime: { value: 0 }, uLen: { value: 1 }, uK: { value: 0 } }, { side: THREE.DoubleSide }));
-  const ray = hidden(new THREE.Mesh(keep(new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).rotateX(Math.PI / 2)), beamMat), 'ray');
+  const ray = hidden(new THREE.Mesh(keep(new THREE.CylinderGeometry(1, 1, 1, 32, 1, true).rotateX(Math.PI / 2)), beamMat), 'ray');
 
   // the magnet: three rings round its point, each spinning its own way
-  const rings = hidden(new THREE.InstancedMesh(keep(new THREE.TorusGeometry(1, 0.022, 6, 48)), keep(glow(BLUE.clone())), 3), 'magnet');
+  const rings = hidden(new THREE.InstancedMesh(keep(new THREE.TorusGeometry(1, 0.022, 10, 128)), keep(glow(BLUE.clone())), 3), 'magnet');
   rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const ringAxes = [new THREE.Vector3(1, 0.2, 0).normalize(), new THREE.Vector3(0, 1, 0.3).normalize(), new THREE.Vector3(0.3, 0, 1).normalize()];
 
   // the bang's shockwave
   const shellMat = keep(facing(shellColour, { uColor: { value: BLUE.clone().multiplyScalar(1.4) }, uK: { value: 0 } }));
   // (round enough not to show its facets when it's close and fills the view)
-  const shell = hidden(new THREE.Mesh(keep(new THREE.SphereGeometry(1, 48, 32)), shellMat), 'shock');
+  const shell = hidden(new THREE.Mesh(keep(new THREE.SphereGeometry(1, 64, 40)), shellMat), 'shock');
 
   let clock = 0;
   let magnetK = 0;

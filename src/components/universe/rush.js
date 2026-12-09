@@ -6,8 +6,8 @@
 // holds still. Each of its reads back along the way is split by how far
 // back it reads, red from the furthest and blue the nearest, so a star near
 // a corner smears into a fringed streak, as a lens drawn past a light does,
-// and the corners darken with it. One read a step: the fringe costs nothing
-// over the smear.
+// and the corners darken a little with it. One read a step: the fringe costs
+// nothing over the smear.
 //
 // And behind a boosting ship's engines the picture shimmers (the Engine
 // burn's heat, as a film has it): the haze, a band from the stern down the
@@ -18,7 +18,11 @@
 //   FEEL.blur.rush), `length` the furthest a read goes back at the full,
 //   as a share of the way to the vanishing point, `taps` the reads (fewer
 //   on a small device), `vignette` how much darker the corners go at the
-//   full, never past `darkest`
+//   full, never past `darkest`, and `close` how far in toward the middle
+//   the dark comes at the full. The owner, 2026-12-09, asked for less of
+//   it: it was 0.75 to 0.85 dark, closing 0.06 in, the sides of the picture
+//   a fifth as bright as at cruise (the pass's own vignette, 0.3, darkens
+//   them to 0.7); 0.15 to 0.45, closing 0.03, leaves them four fifths
 // HAZE: { wave (how far it wavers the picture, as a share of it), widen
 //   (how many times wider at the flame's end than at the stern) }
 // rushUniforms() → the uniforms ./post.js's last pass adds for these
@@ -27,7 +31,7 @@
 
 import * as THREE from 'three';
 
-export const RUSH = Object.freeze({ full: 0.6, length: 0.1, taps: { small: 6, high: 10 }, vignette: 0.75, darkest: 0.85 });
+export const RUSH = Object.freeze({ full: 0.6, length: 0.1, taps: { small: 6, high: 10 }, vignette: 0.15, darkest: 0.45, close: 0.03 });
 export const HAZE = Object.freeze({ wave: 0.006, widen: 5 });
 
 export const rushUniforms = () => ({

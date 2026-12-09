@@ -5,9 +5,10 @@
 // world's own spin then (lib/space/spin.js, on the shared clock), so a
 // crater stays where it was made however long ago, through a reload too.
 //
-// A rock world's: a bowl, darker, a bright rim and rays of thrown rock past
-// it, lit from its star; its floor glows molten and cools over half a
-// minute. A gas giant's: a dark bruise in its clouds, its edge swirled, that
+// A rock world's: a bowl, shading the ground it's dug in (its own colour
+// shows through), a ragged lip, its wall lit away from its star and dark on
+// the near side, a skirt of thrown rock and rays past it; its floor glows
+// molten and cools over half a minute. A gas giant's: a dark bruise in its clouds, its edge swirled, that
 // the clouds close over in four minutes.
 //
 // createCraters() → { sync(bodies, cosmos, sunWay), count(), dispose() }
@@ -54,25 +55,34 @@ void main() {
     vec3 col = vec3(0.07, 0.045, 0.035) + vec3(2.6, 0.9, 0.2) * uHot * (1.0 - smoothstep(0.0, 0.9, xr));
     outc = vec4(col, a * uFade);
   } else {
-    // a bowl: down in the middle, a rim up at its edge, the rays past it
-    float rimD = (xr - 1.0) / 0.17;
-    float rim = exp(-rimD * rimD);
-    float slope = (xr < 1.0 ? 1.4 * xr : 0.0) - 2.0 * rimD / 0.17 * rim * 0.45;
+    // a bowl, shading the ground it's dug in rather than covering it: its lip ragged, its inner wall lit
+    // on the side away from its star and in shadow on the near, its floor a shade darker, a raised lip,
+    // a skirt of thrown rock falling away outside and rays past that
+    float rag = (fbm3(vec3(cos(az) * 2.2, sin(az) * 2.2, uSeed) + p * 5.0 / max(uSize, 0.05)) - 0.5) * 0.32;
+    float xb = x * (1.0 + rag);
+    float lipD = (xb - 1.0) / 0.15;
+    float lip = exp(-lipD * lipD);
+    float skirt = xb > 1.0 ? exp(-(xb - 1.0) * 2.4) : 1.0;
+    // (the ground's slope out from the middle, down the wall, up the lip, down the skirt)
+    float slope = (xb < 1.0 ? 1.1 * xb * xb : 0.0) - lip * lipD * 0.32 - (xb > 1.0 ? skirt * 0.12 : 0.0);
     vec3 t = vec3(p.y * cos(az), -sin(ang), p.y * sin(az));
-    vec3 n = normalize(p - t * slope * 0.35);
-    float l = clamp(dot(n, uSun), 0.0, 1.0);
+    vec3 n = normalize(p - t * slope * 0.5);
     float lift = smoothstep(-0.15, 0.25, dot(p, uSun)); // (the night side's dark)
-    float rays = smoothstep(0.55, 0.9, noise3(vec3(cos(az) * 14.0, sin(az) * 14.0, uSeed + xr * 0.6)));
-    float out1 = 1.0 - smoothstep(1.05, ${RAYS.toFixed(1)}, xr);
-    float floorK = 1.0 - smoothstep(0.82, 1.0, xr);
-    vec3 col = vec3(0.07, 0.06, 0.055) * (0.3 + l) * floorK + vec3(0.62, 0.58, 0.54) * l * rim + vec3(0.5, 0.47, 0.44) * l * rays * out1 * (1.0 - floorK);
-    float a = floorK * 0.78 + rim * 0.6 + rays * out1 * 0.35 * (1.0 - floorK);
-    col *= lift;
+    float rel = dot(n, uSun) - dot(p, uSun);
+    float floorK = 1.0 - smoothstep(0.75, 1.0, xb);
+    float rays = smoothstep(0.55, 0.9, noise3(vec3(cos(az) * 14.0, sin(az) * 14.0, uSeed + xb * 0.6)));
+    float out1 = 1.0 - smoothstep(1.05, ${RAYS.toFixed(1)}, xb);
+    float fade = 1.0 - smoothstep(${(RAYS * 0.8).toFixed(2)}, ${RAYS.toFixed(1)}, xb);
+    float dark = (floorK * 0.32 + max(-rel, 0.0) * 1.6 + skirt * (1.0 - floorK) * 0.12) * fade;
+    float lit = (max(rel, 0.0) * 1.3 + lip * 0.18 + rays * out1 * 0.3 * (1.0 - floorK)) * lift * fade;
+    vec3 pale = vec3(0.62, 0.58, 0.54) * (0.4 + 0.6 * lift);
     // (molten: the floor glowing, and cracks through it, cooling)
-    float crack = 1.0 - smoothstep(0.0, 0.08, abs(noise3(p * 40.0 / uSize + uSeed) - 0.5));
-    float glow = uHot * (floorK * (0.55 + crack * 0.9) + rim * 0.25);
-    col += mix(vec3(0.9, 0.12, 0.01), vec3(3.4, 1.7, 0.5), uHot) * glow;
-    outc = vec4(col, clamp(max(a, glow), 0.0, 1.0));
+    float crack = 1.0 - smoothstep(0.0, 0.07, abs(fbm3(p * 30.0 / uSize + uSeed) - 0.5));
+    float glowA = uHot * (floorK * (0.12 + crack * 1.1) + lip * 0.15);
+    vec3 glowC = mix(vec3(0.9, 0.12, 0.01), vec3(3.4, 1.7, 0.5), uHot);
+    float a = clamp(dark + lit + glowA, 0.0, 1.0);
+    vec3 col = a > 0.001 ? (pale * lit + glowC * glowA) / max(a, dark + lit + glowA) : vec3(0.0);
+    outc = vec4(col, a);
   }
   gl_FragColor = outc;
 }`;
@@ -84,7 +94,7 @@ const v = new THREE.Vector3();
 const Y = new THREE.Vector3(0, 1, 0);
 
 export function createCraters() {
-  const caps = CAPS.map((t) => new THREE.SphereGeometry(1, 48, Math.max(6, Math.round(t * 18)), 0, Math.PI * 2, 0, t));
+  const caps = CAPS.map((t) => new THREE.SphereGeometry(1, 96, Math.max(8, Math.round(t * 28)), 0, Math.PI * 2, 0, t));
   const held = new Map(); // body (near.js's record) → { holder, made: [{ crater, mesh, mat }] }
   let total = 0;
 
