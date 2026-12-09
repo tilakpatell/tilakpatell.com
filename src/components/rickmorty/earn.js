@@ -18,6 +18,7 @@ export const RM_EARN = {
   parasite: 'killPirate', // a Total Rickall parasite
   boss: 'killCapital', // a Portal panic boss
   patrol: 'killHunter', // the street's Federation patrol, shot down
+  job: 'jobDone', // an odd job on a big planet's board (planets/jobs.js): every time, in the job's units
 };
 
 const ONCE = { task: (id) => `task:${id}`, citadel: (id) => `citadel:${id}`, quest: (id, where) => `quest:${where}:${id}`, found: (id, where) => `found:${where}:${id}` };

@@ -11,3 +11,4 @@ public import Proofs.Nova
 public import Proofs.Arcade
 public import Proofs.Pay
 public import Proofs.Load
+public import Proofs.Jobs

@@ -23,6 +23,10 @@ import { useRmEarn } from '../useRmEarn';
 import { seedsOf } from '../earn';
 import { GroundMenu, readGroundTab, useFlightMode } from '../../universe/shared/menu';
 import { WorldTab } from '../../galaxy/shared/hud';
+import { useAdventure } from '../adventure/useAdventure';
+import JobRows from './JobRows';
+import MissionRow from './MissionRow';
+import { planetWin } from './wins';
 
 // The planets' kit laid over the galaxy's books (the scene keeps the
 // galaxy's rocks and lamps, and the planets' own come first where both
@@ -55,7 +59,7 @@ const CLIMB = 700; // ms after the cruiser's away before the page goes back to s
 // worlds have it, but not in a battle)
 export default function RmSurface({ id, onLeave, frozen = false, onHangar = null, skillFx = null }) {
   const { pathname } = useLocation();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const site = useMemo(() => planetSite(id), [id]);
   // a mission played here (?mission=<id>): the planet's, when it has one by that name
   const mission = useMemo(() => {
@@ -71,6 +75,10 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
   const doneNow = useRef(done);
   // (a place found and a quest done pay into the one wallet, once each)
   const { earn, note: earned } = useRmEarn(() => [...seedsOf('found', found, id), ...seedsOf('quest', done, id)]);
+  // (and a quest done and the mission won are the adventure's wins too: ./wins.js)
+  const { feed } = useAdventure();
+  // the cruiser's board of odd jobs (the scene's 'jobs' event, ./jobs.js's words), paid each time
+  const [jobs, setJobs] = useState([]);
   // (and a place that's an achievement earns it as it's found, or on landing
   // for a save that found it before: ./index.js's PLANET_ACHIEVE)
   const { unlock } = useAchievements();
@@ -84,7 +92,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
   const [talk, setTalk] = useState(null); // { who, text, voice, n }
   const [toast, setToast] = useState(null); // { key, text, bad }
   const [quest, setQuest] = useState(null); // { id, name, text, left }
-  const [list, setList] = useState(false);
+  const [list, setList] = useState(false); // (true, or 'jobs' as J opens it)
   const [chase, setChase] = useState(null); // the mission's view, when it changes
   const chaseFeed = useRef(new Set());
   const [best, setBest] = useState(() => readBests()[id] ?? null);
@@ -159,7 +167,12 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
         earn('found', e.id, id);
         say(`${place.name}. ${place.about}`);
       } else if (e.type === 'quest') setQuest(e.id ? e : null);
-      else if (e.type === 'questDone' && e.id !== mission?.quest?.id) {
+      else if (e.type === 'jobs') setJobs(e.list ?? []);
+      else if (e.type === 'questDone' && e.job) {
+        // an odd job: paid every time, never kept as one of the planet's quests
+        earn('job', null, null, Math.max(1, e.pay ?? 1));
+        say(e.reward ?? 'Job done.');
+      } else if (e.type === 'questDone' && e.id !== mission?.quest?.id) {
         const q = site?.quests.find((x) => x.id === e.id);
         if (!doneNow.current.includes(e.id)) {
           doneNow.current = [...doneNow.current, e.id];
@@ -167,6 +180,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
           setDone(doneNow.current);
           earn('quest', e.id, id);
         }
+        if (q) feed({ type: 'win', game: planetWin(id, e.id) });
         say(q?.reward ?? `${q?.name ?? 'Done'}.`);
       } else if (e.type === 'questFail' && e.id !== mission?.quest?.id) say(e.why === 'time' ? 'Out of time. Back to the start of it: try again.' : 'Try that again.', true);
       else if (e.type === 'fell') say('Long way down. Back to the cruiser.', true);
@@ -176,13 +190,14 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
         setChase(e.view);
         if (e.event?.type === 'won' && e.view?.result) {
           const run = { t: e.view.result.t, stars: e.view.result.stars };
+          feed({ type: 'win', game: planetWin(id, 'mission') });
           const kept = writeBest(id, run);
           setFresh(kept);
           if (kept) setBest(run);
         }
       } else if (e.type === 'leave') leave();
     },
-    [site, id, mission, leave, later, say, earn],
+    [site, id, mission, leave, later, say, earn, feed],
   );
 
   // M for the things to do, Esc to shut the list, or else the menu (quiet;
@@ -194,6 +209,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
       if (frozen) return;
       if (e.key === 'm' || e.key === 'M') setList((l) => !l);
+      else if ((e.key === 'j' || e.key === 'J') && jobs.length) setList((l) => (l ? false : 'jobs'));
       else if (e.key === 'Escape') {
         if (list) setList(false);
         else if (!quiet) takeOff();
@@ -205,13 +221,15 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [list, takeOff, frozen, quiet, openMenu]);
+  }, [list, takeOff, frozen, quiet, openMenu, jobs.length]);
 
   if (!site) return null;
   const place = site.places.find((p) => p.id === here);
   const unfound = site.places.filter((p) => !found.includes(p.id)).length;
   const objective = quest ? `${quest.name}: ${quest.text}${quest.left != null ? ` · ${quest.left}s` : ''}` : unfound ? `${site.places.length - unfound} of ${site.places.length} places found` : `All ${site.places.length} places found`;
   const others = online?.on ? online.room.peers.filter((p) => !p.blocked && p.where === online.where).length : 0;
+  // (the Missions row plays the planet's mission: ?mission=<id>, as the galaxy's)
+  const playMission = () => (closeMenu(), setParams((p) => ({ ...Object.fromEntries(p), mission: planetMission(id).id }), { replace: true }));
   const fighting = (mission?.kind === 'chase' || mission?.kind === 'assault') && chase && !chase.result;
   const accent = { '--accent': ACCENT, '--accent-text': ACCENT, '--btn-bg': ACCENT, '--btn-ink': '#03040a' };
   return (
@@ -266,7 +284,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
                 Hangar
               </button>
             )}
-            <Menu className="rm-menu" todo={site.quests.length ? { onOpen: () => setList(true), done: done.length, total: site.quests.length } : null} players={online ? { available: true, on: Boolean(online.on), count: others, onJoin: null } : null} way={wayOut(pathname)} />
+            <Menu className="rm-menu" todo={site.quests.length || jobs.length ? { onOpen: () => setList(true), done: done.length, total: site.quests.length } : null} players={online ? { available: true, on: Boolean(online.on), count: others, onJoin: null } : null} way={wayOut(pathname)} />
           </>
         }
         // (a touch screen has no E: there the prompt is the button itself, the view's own, with the thumb's)
@@ -274,7 +292,11 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
       >
         <Toast toast={toast} className="rm-toast" />
         {talk && <Bubble key={talk.n} className="rm-talk" name={talk.who} line={talk.text} voice={talk.voice ?? voiceFor(talk.who)} />}
-        {list && <QuestList className="rm-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done} />}
+        {list && (
+          <QuestList className="rm-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done}>
+            <JobRows jobs={jobs} busy={quest?.name ?? null} onTake={(jid) => (view.current?.input?.('track', jid), setList(false))} />
+          </QuestList>
+        )}
         {others > 0 && <p className="rm-others">{othersText(others)}</p>}
       </Hud>
 
@@ -293,23 +315,28 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
           sub={zone?.name ?? place?.name ?? site.place}
           stats={others > 0 ? [[others, others === 1 ? 'other here' : 'others here']] : []}
           online={online}
-          keys={`1–7 change tab${site.quests.length ? ' · M things to do' : ''}${onHangar ? ' · H the Hangar' : ''}`}
+          keys={`1–7 change tab${site.quests.length || jobs.length ? ' · M things to do' : ''}${jobs.length ? ' · J odd jobs' : ''}${onHangar ? ' · H the Hangar' : ''}`}
           world={
-            <WorldTab
-              world={site.name}
-              place={zone?.name ?? place?.name ?? site.place}
-              found={site.places.length - unfound}
-              places={site.places.length}
-              done={done.length}
-              quests={site.quests.length}
-              quest={quest ? { name: quest.name, text: quest.text } : null}
-              listKey="M"
-              onList={site.quests.length ? () => (closeMenu(), setList(true)) : null}
-              kit={{ label: 'Hangar', key: 'H', note: 'the crew and the cruiser' }}
-              onLoadout={onHangar ? () => (closeMenu(), onHangar()) : null}
-              orbit="Back to space"
-              onOrbit={() => (closeMenu(), takeOff())}
-            />
+            <>
+              <WorldTab
+                world={site.name}
+                place={zone?.name ?? place?.name ?? site.place}
+                found={site.places.length - unfound}
+                places={site.places.length}
+                done={done.length}
+                quests={site.quests.length}
+                jobs={jobs.length}
+                onJobs={jobs.length ? () => (closeMenu(), setList('jobs')) : null}
+                quest={quest ? { name: quest.name, text: quest.text } : null}
+                listKey="M"
+                onList={site.quests.length ? () => (closeMenu(), setList(true)) : null}
+                kit={{ label: 'Hangar', key: 'H', note: 'the crew and the cruiser' }}
+                onLoadout={onHangar ? () => (closeMenu(), onHangar()) : null}
+                orbit="Back to space"
+                onOrbit={() => (closeMenu(), takeOff())}
+              />
+              <MissionRow mission={planetMission(id)} best={best} on={Boolean(mission)} onPlay={playMission} />
+            </>
           }
         />
       )}
