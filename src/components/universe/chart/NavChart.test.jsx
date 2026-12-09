@@ -709,3 +709,55 @@ describe('the thinning, with the generated places giving way', () => {
     expect(li(core, 'E:40,0:0')).toContain('data-under');
   });
 });
+
+describe('the chart as an instrument', () => {
+  const ship = { x: 0, y: 0, z: 0, heading: 0 };
+  const far = markById('marvel');
+  it('writes the trip on the course, where the line has room for it, and keeps the names off it', () => {
+    const html = draw({ ship, pick: far.id, course: { to: far.at, drive: 'plot', tag: '18 s · 5,200 ship-lengths' } });
+    const tag = tags(html, 'navmap-eta')[0];
+    expect(tag).toBeDefined();
+    expect(tag).toContain('data-drive="plot"');
+    expect(tag).toContain('aria-hidden="true"');
+    expect(html).toContain('>18 s · 5,200 ship-lengths</span>');
+    // (two fifths of the way from the ship: the ship is at the focus)
+    const p = project(view, far.at);
+    const to = toFrame(frame, [p.u, p.v], { pin: true });
+    const m = /left:([-\d.e]+)%;top:([-\d.e]+)%/.exec(tag);
+    expect(Number(m[1])).toBeCloseTo(((frame.cx + (to.x - frame.cx) * 0.4) / frame.w) * 100, 4);
+    expect(Number(m[2])).toBeCloseTo(((frame.cy + (to.y - frame.cy) * 0.4) / frame.h) * 100, 4);
+    // (no tag, or a course too short to write it on, or no ship: none)
+    expect(tags(draw({ ship, pick: far.id, course: { to: far.at, drive: 'plot' } }), 'navmap-eta')).toHaveLength(0);
+    expect(tags(draw({ ship, course: { to: [10, 0, 10], drive: 'plot', tag: '1 s' } }), 'navmap-eta')).toHaveLength(0);
+    expect(tags(draw({ ship: null, course: { to: far.at, drive: 'plot', tag: '1 s' } }), 'navmap-eta')).toHaveLength(0);
+  });
+  it('puts no name under the trip it writes on the course', () => {
+    // (a place right where the tag goes, two fifths along a course 400 px long: its name, on its right with no tag,
+    // is set off on a leader once the tag is there)
+    const there = { id: 'there', kind: 'world', name: 'There', at: unproject(view, [160 / frame.r, 0]), priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true };
+    const to = unproject(view, [400 / frame.r, 0]);
+    const side = (tag) => /data-side="([a-z]+)"/.exec(li(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={[there]} ship={ship} course={{ to, drive: 'plot', tag }} />), 'there'))?.[1];
+    expect(side(null)).toBe('right');
+    expect(side('18 s · 5,200 ship-lengths')).toBe('lead');
+  });
+  it('frames its readouts as one strip, the tools beside it', () => {
+    const html = draw({ ship, readout: 'Sector 0, 0, 0', helmNote: 'W A S D to drive', tools: { onZoomIn() {}, onZoomOut() {} } });
+    const strip = html.slice(html.indexOf('class="navmap-strip"'), html.indexOf('class="navmap-tools"'));
+    expect(strip).toContain('Sector 0, 0, 0');
+    expect(strip).toContain('navmap-scale');
+    expect(strip).toContain('navmap-helm');
+    expect(html.indexOf('class="navmap-strip"')).toBeLessThan(html.indexOf('class="navmap-tools"'));
+  });
+  it('says when the helm is held, so a narrow stage keeps that and not the keys', () => {
+    const held = draw({ ship, readout: 'Sector 0, 0, 0', helmNote: 'Jammed: the helm is held', helmHeld: true });
+    expect(held).toMatch(/<p class="navmap-readout navmap-helm" data-held="true">Jammed: the helm is held<\/p>/);
+    // (under way, it's under way, held or not)
+    expect(draw({ ship, readout: 'Sector 0, 0, 0', helmNote: 'Jammed: the helm is held', helmHeld: true, driving: true })).not.toContain('data-held');
+  });
+  it('rings the ship with a reticle, but not when it is pinned to the edge', () => {
+    expect(tags(draw({ ship }), 'navmap-ship-ticks')).toHaveLength(1);
+    const d = tags(draw({ ship }), 'navmap-ship-ticks')[0].match(/d="([^"]+)"/)[1];
+    expect(d.match(/M/g)).toHaveLength(36);
+    expect(tags(draw({ ship: { x: 9e6, y: 2e5, z: 0, heading: 0 } }), 'navmap-ship-ticks')).toHaveLength(0);
+  });
+});
