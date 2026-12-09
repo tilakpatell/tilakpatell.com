@@ -29,6 +29,5 @@ From the same camera on `main` and the branch at mid: the elephants at the floor
 
 ## Left
 
-- The models’ cut follows the tier, not the distance: a far copy past 16 m would want the `.lo` cut loaded beside the tier’s and the camera handed to `heroelephants.js`’s update.
 - The Meshy elephants don’t lift their trunks on a drop (no trunk in a rig they haven’t got); the petals still spray from where the trunk’s tip would be. Their mahouts and umbrellas are gone with the code-built ones.
 - Read it on a supported tablet: frame time and the 2.6 MB more.
