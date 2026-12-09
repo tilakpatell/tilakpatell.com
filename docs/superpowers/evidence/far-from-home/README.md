@@ -31,7 +31,7 @@ This container has no GPU. It draws with SwiftShader, about a quarter of a secon
 | 1e8, arrival | 128 | 1,383 | 1,394 | 44 | 25 | 356 | 220 |
 | 1e8, settled | 153 | 683 | 171 | 0 | 25 | 382 | 220 |
 
-Every long jump lands with one frame of 1.4 to 1.9 s. Programs go on being compiled after the drop (212 at home, 220 a hundred million out), and the heap grows by about 125 MB over the five jumps without coming back.
+Every long jump lands with one frame of 1.4 to 1.9 s. Programs go on being compiled after the drop (212 at home, 220 a hundred million out), and the heap rose from 257 to 382 MB over the five jumps (the run on today’s `main`, below, went from 229 to 247 MB, so that is not a leak this shows).
 
 ## The arrival, frame by frame: probe 2
 
@@ -73,6 +73,22 @@ The far stars (`src/components/universe/farStars.js`, its `range()` near line 44
 `ship-by-distance.jpg`: the ship close up at a million, ten million and a hundred million. Its outline, panels and stripes are the same in all three. The stair-steps are the half-size drawing, and they are there at home too. What changes is its colour: at ten million the canopy is pale and the hull green-grey, at a hundred million the edges are peach. Its light is the nearest star’s, leaning to the colour of the space round it (`lighting.js`’s `lightAt`, `sky/place.js`’s `spaceLightAt`).
 
 `sky-by-distance.jpg`: home, a million, ten million and a hundred million. At home the star, the planets and the band; at a million the band and the near stars; at ten million, out between galaxies, a few smudged galaxies, a grey rock and a green-blue cloud of gas, and the HUD offering only “Jump”; at a hundred million another galaxy, a world (Aiveeqi) and a station (the Krokirkxa Exchange) in view and stars round them, but no band.
+
+## Again on today’s `main`
+
+The same day the sky was made sharp at the pixel (#1826, `sky/fine.js`, `shaders.js`), so probes 1 and 2 were run again on this branch with it merged (`541aa18e`). The same picture:
+
+| | then (`b0feace2`) | today (`541aa18e`) |
+| --- | --- | --- |
+| worst frame of each arrival: 1e6, 1e7, 1e8 (ms) | 1,867, 1,817, 1,383 | 683, 1,750, 1,417 (1e6’s long task still 1,495) |
+| 1e7 arrival: the GPU-only frame | 1.5 s, 3 MB texture, 76 draws | 1.7 s, 3 MB texture, 76 draws |
+| 1e7 arrival: the burst after it | 108 ms page work, 26.3 MB | 91 ms page work, 26.3 MB |
+| 3e7 arrival: the bursts | 47.3 and 26.2 MB | 46.6, 26.9 and 22.9 MB |
+| worker answers over an arrival (1e7, 3e7) | 33, 33 | 33, 32 |
+| uploaded each idle frame, home and 1e7 | 2.6 MB | 2.6 MB |
+| programs, home to 1e8 | 212 to 220 | 212 to 220 |
+
+The sky out there looks as it did: at ten million the smudged galaxies, the rock and the green-blue gas; at a hundred million another galaxy’s stars and Aiveeqi.
 
 ## What this does not show
 
