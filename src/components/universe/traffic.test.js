@@ -780,7 +780,8 @@ describe('a runner', () => {
         [100, 0, -190],
       ];
       const run = outlaw ? traffic.escort(path, 2, SIDES.starwars, { outlaw: true }) : traffic.escort(path, 2, SIDES.starwars);
-      traffic.update(DT, DT, { x: 300, y: 0, z: 0, heading: 0, speed: 0 });
+      // (past where it fades in from its drop: a dot isn't there to hit)
+      for (let t = DT; t < 5; t += DT) traffic.update(DT, t, { x: 300, y: 0, z: 0, heading: 0, speed: 0 });
       const { x, y, z } = run.ship.position;
       // (rammed, or seen near a crime: no witness either)
       const body = traffic.bodies(run.ship.position, 1).find((o) => o.at === run.ship.position);

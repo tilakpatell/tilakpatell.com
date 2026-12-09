@@ -124,3 +124,34 @@ describe('the hunters, as bodies for ship contact', () => {
     hunters.dispose();
   });
 });
+
+describe('the hunters, coming in', () => {
+  const flashes = (parent) => parent.children.filter((c) => c.name === 'a jump’s flash' && c.visible).length;
+
+  it('drops an ambush ahead out of hyperspace, long and flashing, and settles it to its size', () => {
+    const fleet = fakeFleet();
+    const parent = new THREE.Group();
+    const hunters = createHunters(parent, { fleet });
+    hunters.pack('empire', ship, { size: 1, ace: false, ahead: true, kinds: ['tie'] });
+    hunters.update(1 / 60, 0, ship);
+    const [h] = shown(parent, fleet);
+    expect(h.group.scale.z).toBeGreaterThan(h.group.scale.x * 2);
+    expect(flashes(parent)).toBe(1);
+    for (let i = 0; i < 120; i++) hunters.update(1 / 60, i / 60, ship);
+    expect(h.group.scale.z).toBeCloseTo(h.group.scale.x, 6);
+    expect(flashes(parent)).toBe(0);
+    hunters.dispose();
+  });
+
+  it('brings a pack behind you in as it always came: out of sight, at its size', () => {
+    const fleet = fakeFleet();
+    const parent = new THREE.Group();
+    const hunters = createHunters(parent, { fleet });
+    hunters.pack('empire', ship, { size: 1, ace: false, kinds: ['tie'] });
+    hunters.update(1 / 60, 0, ship);
+    const [h] = shown(parent, fleet);
+    expect(h.group.scale.z).toBeCloseTo(h.group.scale.x, 6);
+    expect(flashes(parent)).toBe(0);
+    hunters.dispose();
+  });
+});
