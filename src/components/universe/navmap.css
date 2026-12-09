@@ -7,8 +7,22 @@
    chart is the frame's whole ground (the stage: chart/NavChart.jsx's canvas
    of space and sectors), and the header, the filters, the side panel and the
    chart's bar float over it on glass. On a phone the stage is a box of its
-   own over the panel. */
+   own over the panel.
+   The map's own tokens (--nm-*), below: its ink, glass and accent, and the
+   chart's (--nm-chart-*, which chart/paint.js reads as it paints: its ground,
+   grid, writing and glow). With no skin they're navigation's blue; in a skin
+   (skins.css) they're the HUD's, so the chart, its names, its bar and its
+   panel are the same instrument as the cluster and the radar. */
 .navmap {
+  --nm-ink: #e8f2ff;
+  --nm-muted: rgb(220 233 255 / 0.68);
+  --nm-accent: #9fd8ff;
+  --nm-line: rgb(159 216 255 / 0.24);
+  --nm-plate: rgb(4 9 22 / 0.86);
+  --nm-glass: rgb(4 9 22 / 0.84);
+  --nm-lit: rgb(34 62 104 / 0.92);
+  --nm-group: #ffd9a0;
+  --nm-num: var(--font-mono);
   position: fixed;
   z-index: var(--z-cover);
   inset: 0;
@@ -19,6 +33,29 @@
   animation: navmap-in 0.22s ease-out;
 }
 @keyframes navmap-in { from { opacity: 0; } }
+/* in a skin: the HUD's colours for the map's own, and the chart's ground the skin's dark (a ship's own below; a
+   world's its page's), its grid and glow in the skin's accent, the sky's haze turned down under them */
+:root[data-hud-skin] .navmap {
+  --nm-ink: var(--skin-ink);
+  --nm-muted: var(--skin-muted);
+  --nm-accent: var(--skin-accent);
+  --nm-line: var(--skin-line);
+  --nm-plate: var(--skin-glass-hi);
+  --nm-glass: var(--skin-glass);
+  --nm-lit: color-mix(in srgb, var(--skin-accent) 22%, var(--skin-glass-hi));
+  --nm-num: var(--skin-num);
+  --nm-chart-top: var(--skin-bg, #070a10);
+  --nm-chart-foot: #010203;
+  --nm-chart-line: var(--skin-accent);
+  --nm-chart-major: var(--skin-accent);
+  --nm-chart-text: var(--skin-ink);
+  --nm-chart-glow: var(--skin-accent);
+  --nm-chart-haze: 0.4;
+}
+:root[data-hud-skin='falcon'] .navmap { --nm-chart-top: #191b1e; --nm-chart-foot: #060708; }
+:root[data-hud-skin='xwing'] .navmap { --nm-chart-top: #041027; --nm-chart-foot: #01040c; }
+:root[data-hud-skin='cruiser'] .navmap { --nm-chart-top: #0e1b0c; --nm-chart-foot: #030702; }
+:root[data-hud-skin='rv'] .navmap { --nm-chart-top: #0f1d17; --nm-chart-foot: #030806; }
 /* in the flight menu's Map tab (NavMap.jsx's `embedded`): the tab's whole body, the menu's frame its frame */
 .navmap[data-embedded] { position: relative; z-index: auto; inset: auto; display: block; min-width: 0; min-height: 0; padding: 0; background: none; animation: none; }
 .navmap[data-embedded] .navmap-frame { border: 0; border-radius: 0; box-shadow: none; }
@@ -36,7 +73,8 @@
   .navmap[data-embedded] .navmap-head-tools > .navmap-tool { width: 36px; padding: 0; justify-content: center; }
   .navmap[data-embedded] .navmap-side { gap: 0.6rem; padding: 0.75rem; }
   .navmap[data-embedded] .navmap-drive { min-height: 56px; padding: 0.35rem 0.2rem; }
-  .navmap[data-embedded] .navmap-bar { left: 0.75rem; bottom: 0.75rem; }
+  .navmap[data-embedded] .navmap-bar { left: 0.75rem; right: calc(320px + 1.5rem); bottom: 0.75rem; }
+  .navmap[data-embedded][data-wide] .navmap-bar { right: 0.75rem; }
 }
 /* (a phone's chart there, a box over the panel: shorter than the dialog's, the tab being shorter than the window, so
    where you are and the place picked keep their room under it) */
@@ -83,74 +121,79 @@
 .navmap-head .navmap-kicker { text-shadow: 0 0 10px #02040b, 0 0 3px #02040b; }
 /* the buttons over the stage: on glass, so each reads on whatever is under it */
 .navmap-head-tools > button,
-.navmap-views button,
-.navmap-kinds button,
-.navmap-modes,
-.navmap-tools .navmap-tool { background: rgb(4 9 22 / 0.8); }
-.navmap-kicker { margin: 0; color: #9fd8ff; font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
-.navmap-title { margin: 0.15rem 0 0; color: #fff; font-size: 1.35rem; font-weight: 650; }
+.navmap-views,
+.navmap-kinds,
+.navmap-modes { background: var(--nm-glass); }
+.navmap-kicker { margin: 0; color: var(--nm-accent); font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.navmap-title { margin: 0.15rem 0 0; color: var(--nm-ink); font-size: 1.35rem; font-weight: 650; }
 .navmap-close {
   display: grid;
   flex: none;
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid rgb(159 216 255 / 0.35);
+  border: 1px solid var(--nm-line);
   border-radius: var(--r-btn);
-  color: #cfe9ff;
+  color: var(--nm-ink);
 }
-.navmap-head-tools > .navmap-close:hover { background: rgb(22 40 70 / 0.9); }
+.navmap-head-tools > .navmap-close:hover { border-color: var(--nm-accent); background: var(--nm-lit); }
 .navmap button:focus-visible,
-.navmap input:focus-visible { outline: 2px solid #9fd8ff; outline-offset: 2px; }
+.navmap input:focus-visible { outline: 2px solid var(--nm-accent); outline-offset: 2px; }
 .navmap-tool {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   height: 32px;
   padding: 0 0.7rem;
-  border: 1px solid rgb(159 216 255 / 0.25);
+  border: 1px solid var(--nm-line);
   border-radius: var(--r-btn);
-  color: #cfe9ff;
+  color: var(--nm-ink);
   font-size: 0.74rem;
+  font-weight: 600;
 }
-.navmap-head-tools > .navmap-tool:hover,
-.navmap-tools .navmap-tool:hover { background: rgb(22 40 70 / 0.9); }
+.navmap-head-tools > .navmap-tool:hover { border-color: var(--nm-accent); background: var(--nm-lit); }
 .navmap-copy {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-top: 10px;
   font: 500 12px/1 var(--font-mono);
-  color: rgb(159 216 255 / 0.75);
+  color: var(--nm-muted);
   background: none;
   border: 0;
   padding: 4px 0;
   cursor: pointer;
 }
-.navmap-copy:hover { color: #9fd8ff; }
+.navmap-copy:hover { color: var(--nm-accent); }
+/* the charts and the kinds: each one segmented control, as the HUD's view switch is (the one in use lit and marked
+   under its word in the accent), not a row of loose boxes */
 .navmap-views,
-.navmap-kinds { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.navmap-kinds { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--nm-line); border-radius: min(var(--r-btn), 10px); }
 .navmap-views button,
 .navmap-kinds button {
   height: 30px;
-  padding: 0 0.7rem;
-  border: 1px solid rgb(159 216 255 / 0.22);
-  border-radius: var(--r-btn);
-  color: #cfe9ff;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: min(var(--r-btn), 8px);
+  color: var(--nm-muted);
   font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
+.navmap-views button:hover,
+.navmap-kinds button:hover { background: color-mix(in srgb, var(--nm-accent) 10%, transparent); color: var(--nm-ink); }
 .navmap-views button[aria-pressed='true'],
-.navmap-kinds button[aria-pressed='true'] { border-color: #9fd8ff; background: rgb(34 62 104 / 0.92); color: #fff; }
+.navmap-kinds button[aria-pressed='true'] { background: var(--nm-lit); color: var(--nm-ink); box-shadow: inset 0 -2px 0 var(--nm-accent); }
 .navmap-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; } /* (a desktop's has the search alone: over the panel it searches) */
 .navmap-kinds { flex: none; } /* (heading the list in the panel, which is a column that would squeeze it) */
 /* a phone's: List or Chart, and the charts over its chart (on a desktop both show, and the charts are in the header) */
 .navmap-modes,
 .navmap-filters > .navmap-views,
 .navmap-tap { display: none; }
-.navmap-modes { gap: 2px; padding: 2px; border: 1px solid rgb(159 216 255 / 0.25); border-radius: min(var(--r-btn), 10px); }
-.navmap-modes button { display: inline-flex; align-items: center; gap: 0.3rem; height: 34px; padding: 0 0.65rem; border-radius: min(var(--r-btn), 8px); color: #cfe9ff; font-size: 0.76rem; }
-.navmap-modes button[aria-pressed='true'] { background: rgb(159 216 255 / 0.18); color: #fff; }
-.navmap-tap { margin: 0; color: rgb(220 233 255 / 0.72); font-size: 0.8rem; line-height: 1.45; }
+.navmap-modes { gap: 2px; padding: 2px; border: 1px solid var(--nm-line); border-radius: min(var(--r-btn), 10px); }
+.navmap-modes button { display: inline-flex; align-items: center; gap: 0.3rem; height: 34px; padding: 0 0.65rem; border-radius: min(var(--r-btn), 8px); color: var(--nm-muted); font-size: 0.76rem; }
+.navmap-modes button[aria-pressed='true'] { background: var(--nm-lit); color: var(--nm-ink); }
+.navmap-tap { margin: 0; color: var(--nm-muted); font-size: 0.8rem; line-height: 1.45; }
 .navmap-search {
   display: flex;
   align-items: center;
@@ -158,14 +201,14 @@
   width: min(280px, 100%);
   height: 34px;
   padding: 0 0.7rem;
-  border: 1px solid rgb(159 216 255 / 0.25);
+  border: 1px solid var(--nm-line);
   border-radius: min(var(--r-btn), 10px);
-  background: color-mix(in srgb, var(--glass-solid) 80%, #000);
-  color: #9fd8ff;
+  background: var(--nm-glass);
+  color: var(--nm-accent);
 }
-.navmap-search input { flex: 1; min-width: 0; border: 0; background: none; color: #fff; font-size: 0.85rem; outline: none; }
-.navmap-search input::placeholder { color: rgb(207 233 255 / 0.45); }
-.navmap-search:focus-within { border-color: #9fd8ff; }
+.navmap-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--nm-ink); font-size: 0.85rem; outline: none; }
+.navmap-search input::placeholder { color: color-mix(in srgb, var(--nm-muted) 75%, transparent); }
+.navmap-search:focus-within { border-color: var(--nm-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--nm-accent) 18%, transparent); }
 
 .navmap-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1rem; min-height: 0; }
 /* the stage: the frame's whole ground, under everything else in it */
@@ -184,45 +227,75 @@
 /* (the open plane is somewhere to go: a click on it picks the star system of the sector under the hand, chart/spot.js) */
 .navmap-chart[data-spot] { cursor: crosshair; }
 .navmap-chart:active { cursor: grabbing; }
-.navmap-chart:focus-visible { outline: 2px solid #9fd8ff; outline-offset: -2px; }
-/* along the stage's foot, clear of the side panel: where the ship is, on glass, and the chart's tools */
+.navmap-chart:focus-visible { outline: 2px solid var(--nm-accent); outline-offset: -2px; }
+/* along the stage's foot, clear of the side panel: one strip of instruments on the left (where the ship is, the
+   chart's scale, the helm), framed once as the HUD's cluster is, and the chart's tools on the right, one group.
+   What's between them is the chart's to drag. */
 .navmap-bar {
   position: absolute;
   z-index: 1;
   left: 1.1rem;
+  right: calc(320px + 2.1rem); /* (the side panel's width, the frame's padding and the gap between them) */
   bottom: 1.1rem;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: calc(100% - 320px - 3.2rem); /* (the side panel's width, the frame's padding and the gap between them) */
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
   min-width: 0;
+  pointer-events: none;
+}
+.navmap-bar > * { pointer-events: auto; }
+.navmap-strip {
+  display: flex;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+  border: 1px solid var(--nm-line);
+  border-radius: min(var(--r-btn), 10px);
+  background: var(--nm-glass);
 }
 .navmap-readout {
   flex: 0 1 auto;
   min-width: 0;
   margin: 0;
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.8rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border: 1px solid rgb(159 216 255 / 0.2);
-  border-radius: min(var(--r-btn), 10px);
-  background: rgb(4 9 22 / 0.82);
-  color: #cfe9ff;
-  font-family: var(--font-mono);
+  color: var(--nm-ink);
+  font-family: var(--nm-num);
   font-size: var(--fs-xs);
   line-height: 1.35;
+  font-variant-numeric: tabular-nums;
 }
-.navmap-scale { flex: 0 1 auto; color: rgb(207 233 255 / 0.78); }
-.navmap-scale strong { color: #e8f2ff; font-weight: 600; }
+.navmap-readout + .navmap-readout { border-left: 1px solid var(--nm-line); }
+.navmap-scale { flex: 0 1 auto; color: var(--nm-muted); }
+.navmap-scale strong { color: var(--nm-ink); font-weight: 600; }
 .navmap-focus-help { display: block; font-size: 0.7rem; white-space: normal; }
 /* the chart's rule: a round length, as long on the page as that is at the chart's middle */
-.navmap-rule { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: 0.75rem; white-space: nowrap; vertical-align: middle; }
-.navmap-rule i { display: block; height: 6px; border: solid currentcolor; border-width: 0 1px 1px; }
-.navmap-tools { display: flex; flex: none; gap: 0.3rem; }
-.navmap-tools .navmap-tool { width: 36px; height: 36px; padding: 0; justify-content: center; font-size: 1rem; }
-.navmap-tools .navmap-tool[aria-disabled='true'] { color: var(--muted); cursor: default; }
-.navmap-tools .navmap-tool[aria-disabled='true']:hover { background: rgb(4 9 22 / 0.8); }
+.navmap-rule { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: 0.75rem; white-space: nowrap; vertical-align: middle; color: var(--nm-ink); }
+.navmap-rule i { display: block; height: 6px; border: solid var(--nm-accent); border-width: 0 1px 1px; }
+/* (the helm: how the ship is driven on the chart. A narrow stage keeps it only while it says something, under way
+   or why the helm is held: the keys alone are in the Help tab and the guide) */
+.navmap-helm { color: var(--nm-muted); }
+.navmap-helm[data-driving] { color: var(--nm-accent); }
+.navmap-helm[data-held] { color: #ffcf7a; }
+@media (max-width: 1359px) {
+  .navmap-helm:not([data-driving], [data-held]) { display: none; }
+}
+/* (a narrower stage, a laptop's or a tablet's on its side: the readouts one over the other, each whole, rather than
+   side by side and cut off) */
+@media (min-width: 821px) and (max-width: 1279px) {
+  .navmap-strip { flex-direction: column; }
+  .navmap-strip .navmap-readout { padding-block: 0.4rem; }
+  .navmap-strip .navmap-readout + .navmap-readout { border-top: 1px solid var(--nm-line); border-left: 0; }
+  .navmap .navmap-out { bottom: 96px; } /* (clear of the strip, two readouts high) */
+}
+.navmap-tools { display: flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--nm-line); border-radius: min(var(--r-btn), 10px); background: var(--nm-glass); }
+.navmap-tools .navmap-tool { width: 34px; height: 34px; padding: 0; justify-content: center; border: 0; background: transparent; color: var(--nm-ink); font-size: 1rem; }
+.navmap-tools .navmap-tool:hover { background: color-mix(in srgb, var(--nm-accent) 16%, transparent); color: var(--nm-ink); }
+.navmap-tools .navmap-tool[aria-disabled='true'] { color: color-mix(in srgb, var(--nm-muted) 70%, transparent); cursor: default; }
+.navmap-tools .navmap-tool[aria-disabled='true']:hover { background: transparent; }
 @media (pointer: coarse) {
   .navmap-tools .navmap-tool { width: 44px; height: 44px; }
 }
@@ -239,11 +312,28 @@
   background: linear-gradient(180deg, rgb(2 4 11 / 0.5), rgb(2 4 11 / 0) 7.5rem);
 }
 .navmap-course { stroke: var(--pick); stroke-width: 2; stroke-dasharray: 8 7; animation: navmap-dash 1s linear infinite; filter: drop-shadow(0 0 3px var(--pick)); }
-.navmap-course[data-drive='hyper'] { stroke: #fff; stroke-width: 2.5; stroke-dasharray: none; animation: none; filter: drop-shadow(0 0 4px #9fd8ff); }
+.navmap-course[data-drive='hyper'] { stroke: #fff; stroke-width: 2.5; stroke-dasharray: none; animation: none; filter: drop-shadow(0 0 4px var(--nm-accent)); }
 .navmap-course[data-drive='super'] { stroke-dasharray: 18 6; animation-duration: 0.35s; }
 .navmap-course[data-drive='cruise'] { stroke-dasharray: 2 8; stroke-linecap: round; stroke-width: 3; }
 .navmap-course[data-drive='plot'] { stroke-opacity: 0.75; }
 @keyframes navmap-dash { to { stroke-dashoffset: -30; } }
+/* the trip, halfway along the course: the time by the drive and how far, on a plate in the place's colour */
+.navmap-eta {
+  position: absolute;
+  z-index: 0;
+  translate: -50% -50%;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--pick) 60%, transparent);
+  border-radius: min(4px, var(--r-chip));
+  background: var(--nm-plate);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pick) 25%, transparent);
+  color: var(--nm-ink);
+  font: 600 0.72rem/1.4 var(--nm-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.navmap-eta[data-drive='plot'] { border-style: dashed; }
 /* the sight on the place picked: four corners, in its colour, breathing */
 .navmap-sight path { fill: none; stroke: var(--pick); stroke-width: 1.6; stroke-linecap: square; filter: drop-shadow(0 0 3px var(--pick)); transform-box: fill-box; transform-origin: center; animation: navmap-sight 1.8s ease-in-out infinite; }
 @keyframes navmap-sight { 50% { scale: 1.16; opacity: 0.7; } }
@@ -252,23 +342,22 @@
 .navmap-ship-trim { fill: #4a78b8; stroke: #06122a; stroke-width: 0.5; }
 .navmap-ship-engine { fill: #8fe0ff; filter: drop-shadow(0 0 4px #6fd0ff); animation: navmap-engine 1.1s ease-in-out infinite; }
 @keyframes navmap-engine { 50% { opacity: 0.45; } }
-.navmap-ship-beam { fill: rgb(159 216 255 / 0.1); }
-.navmap-ship-ring { fill: none; stroke: rgb(159 216 255 / 0.6); stroke-width: 1; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
-.navmap-ship-halo { fill: rgb(159 216 255 / 0.12); stroke: rgb(159 216 255 / 0.5); stroke-width: 1; vector-effect: non-scaling-stroke; animation: navmap-ping 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.navmap-ship-beam { fill: var(--nm-accent); fill-opacity: 0.12; }
+.navmap-ship-ring { fill: none; stroke: var(--nm-accent); stroke-opacity: 0.6; stroke-width: 1; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
+.navmap-ship-ticks { fill: none; stroke: var(--nm-accent); stroke-opacity: 0.5; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.navmap-ship-halo { fill: var(--nm-accent); fill-opacity: 0.12; stroke: var(--nm-accent); stroke-opacity: 0.5; stroke-width: 1; vector-effect: non-scaling-stroke; animation: navmap-ping 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes navmap-ping { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 /* the ship in 3D (chart/ShipModel.jsx): a small canvas over the stage, riding a little over its shadow on the plane,
    lit round its edge so it stands off the dark; under way at the helm, its wake behind it and its ring held still */
-.navmap-ship3d { position: absolute; z-index: 0; pointer-events: none; filter: drop-shadow(0 0 6px rgb(159 216 255 / 0.55)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); animation: navmap-ride 2.6s ease-in-out infinite; }
+.navmap-ship3d { position: absolute; z-index: 0; pointer-events: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nm-accent) 55%, transparent)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); animation: navmap-ride 2.6s ease-in-out infinite; }
 @keyframes navmap-ride { 50% { translate: 0 -2px; } }
 .navmap-ship3d canvas { display: block; width: 100%; height: 100%; }
 .navmap-chart[data-driving] .navmap-ship3d { animation: none; }
 .navmap-ship-shadow { fill: rgb(0 2 8 / 0.5); filter: blur(3px); }
-.navmap-ship[data-model] .navmap-ship-halo { fill: rgb(159 216 255 / 0.08); }
+.navmap-ship[data-model] .navmap-ship-halo { fill-opacity: 0.08; }
 .navmap-ship[data-edge] .navmap-ship-halo { animation: none; }
 .navmap-ship[data-driving] .navmap-ship-halo { animation: none; opacity: 0.6; }
 .navmap-ship-wake { fill: rgb(143 224 255 / 0.5); filter: blur(2.5px); animation: navmap-engine 0.5s ease-in-out infinite; }
-.navmap-helm { flex: 0 1 auto; color: rgb(207 233 255 / 0.78); }
-.navmap-helm[data-driving] { border-color: rgb(143 224 255 / 0.55); color: #cfe9ff; }
 .navmap-pilot { fill: #7dff9a; stroke: #04120a; stroke-width: 1; filter: drop-shadow(0 0 3px #7dff9a); }
 
 /* The places: a dot each, a button round it, and its name on whichever
@@ -288,7 +377,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: #e8f2ff;
+  color: var(--nm-ink);
   font-size: 0.75rem; /* (NavChart.jsx's NAME_REM: chartLabels.js measures the names at it) */
 }
 @media (pointer: coarse) {
@@ -303,13 +392,13 @@
   border-radius: min(6px, var(--r-chip)); /* (a tag: the colour's, as small as a name on a chart wants) */
   line-height: 20px;
   white-space: nowrap;
-  background: rgb(2 5 14 / 0.84);
+  background: var(--nm-plate);
   text-shadow: 0 0 4px #000;
 }
 .navmap-name[data-off] { display: none; }
-.navmap-places > li:is(:hover, :focus-within, [data-hover], [data-pick]) .navmap-name { display: block; background: rgb(3 6 16 / 0.85); }
+.navmap-places > li:is(:hover, :focus-within, [data-hover], [data-pick]) .navmap-name { display: block; background: var(--nm-plate); }
 .navmap-place:hover .navmap-name { color: var(--c); }
-.navmap-place[aria-pressed='true'] .navmap-name { box-shadow: 0 0 0 1px var(--c); color: #fff; }
+.navmap-place[aria-pressed='true'] .navmap-name { box-shadow: inset 2px 0 0 var(--c), 0 0 0 1px var(--c), 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); color: var(--nm-ink); }
 .navmap-places > li[data-hover] .navmap-dot { box-shadow: 0 0 0 2px var(--c); }
 /* (the place itself is the stage's, painted: the dot is the rings round it, where it's hovered, picked or where you are) */
 .navmap-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; }
@@ -339,11 +428,11 @@
   width: max-content;
   height: auto;
   border-radius: min(6px, var(--r-chip));
-  color: #ffd9a0;
+  color: var(--nm-group);
   font-weight: 600;
 }
 .navmap-region-btn .navmap-name { position: static; }
-.navmap-region-btn:hover .navmap-name { color: #fff; }
+.navmap-region-btn:hover .navmap-name { color: var(--nm-ink); }
 .navmap-area { color: #a8b6cc; font-weight: 400; }
 span.navmap-area { pointer-events: none; }
 /* Names in classes (chart/names.js's TYPE lays them out by these same numbers; names.test.js holds the two
@@ -354,17 +443,17 @@ span.navmap-area { pointer-events: none; }
 .navmap-places > li[data-class='place'] .navmap-name {
   padding: 0 7px;
   border-radius: 2px min(6px, var(--r-chip)) min(6px, var(--r-chip)) 2px;
-  background: rgb(4 9 22 / 0.82);
-  box-shadow: inset 2px 0 0 var(--c), 0 0 0 1px rgb(150 190 255 / 0.13);
+  background: var(--nm-plate);
+  box-shadow: inset 2px 0 0 var(--c), 0 0 0 1px color-mix(in srgb, var(--nm-line) 70%, transparent);
   font-weight: 550;
 }
 /* a generated place: small and plain on the sky, the Expanse's texture under the portfolio's names */
-.navmap-places > li[data-class='gen'] .navmap-name { padding: 0 4px; background: none; color: #a9bcd9; font-size: 0.7rem; letter-spacing: 0.01em; text-shadow: var(--name-halo); }
+.navmap-places > li[data-class='gen'] .navmap-name { padding: 0 4px; background: none; color: var(--nm-muted); font-size: 0.7rem; letter-spacing: 0.01em; text-shadow: var(--name-halo); }
 /* a part of space (the Core, the Home system, a neighbourhood, the Curve): spaced capitals, what's in it beside it */
 .navmap-places > li[data-class='group'] .navmap-name { padding: 0 6px; background: none; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-shadow: var(--name-halo); }
 /* (held at the stage's edge, far off: an arrow that says which way it lies; names.js's TOWARD is its room) */
 .navmap-toward { display: inline-block; width: 9px; height: 8px; margin-right: 6px; background: currentcolor; clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%); }
-.navmap-sub { margin-left: 6px; color: #c3cfe3; font-size: 0.7rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.navmap-sub { margin-left: 6px; color: var(--nm-muted); font-size: 0.7rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
 /* (open, its places are named and it's a caption over them: dimmed by colour, not faded) */
 .navmap-places > li[data-caption] .navmap-region-btn { color: #c2a67c; }
 /* an area of the Expanse: wide and faint, lying across it, in its kind's colour */
@@ -372,7 +461,7 @@ span.navmap-area { pointer-events: none; }
 /* what moves or passes: its own colour, a little smaller than a place */
 .navmap-places > li[data-class='live'] .navmap-name { padding: 0 5px; font-size: 0.72rem; font-weight: 500; }
 /* (any of them hovered, picked or lit from the list comes up on glass, over the rest) */
-.navmap-places > li:is(:hover, :focus-within, [data-hover], [data-pick]):not([data-class='place']) .navmap-name { background: rgb(3 6 16 / 0.85); text-shadow: none; }
+.navmap-places > li:is(:hover, :focus-within, [data-hover], [data-pick]):not([data-class='place']) .navmap-name { background: var(--nm-plate); text-shadow: none; }
 /* a name set off from a crowd on its leader (chartLabels.js), in its place's colour */
 .navmap-leader { fill: none; stroke-width: 1; stroke-opacity: 0.62; stroke-linecap: round; }
 .navmap-leader[data-dim] { stroke-opacity: 0.2; }
@@ -385,12 +474,13 @@ span.navmap-area { pointer-events: none; }
   align-items: center;
   gap: 0.3rem;
   padding: 0.3rem 0.7rem;
-  border: 1px solid rgb(159 216 255 / 0.3);
+  border: 1px solid var(--nm-line);
   border-radius: var(--r-btn);
-  background: rgb(3 6 16 / 0.8);
-  color: #cfe9ff;
+  background: var(--nm-glass);
+  color: var(--nm-ink);
   font-size: 0.72rem;
 }
+.navmap-out:hover { border-color: var(--nm-accent); }
 
 .navmap-side {
   display: flex;
@@ -400,15 +490,40 @@ span.navmap-area { pointer-events: none; }
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.9rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--nm-line);
   border-radius: var(--r-panel);
-  background: rgb(5 10 24 / 0.9); /* (glass over the stage, dark enough that its words read on any of it) */
+  background: var(--nm-plate); /* (glass over the stage, dark enough that its words read on any of it) */
+  color: var(--nm-ink);
+  scrollbar-width: thin;
+  scrollbar-color: var(--nm-line) transparent;
 }
 .navmap-side > * { flex-shrink: 0; }
-.navmap-status { padding-bottom: 0.75rem; border-bottom: 1px solid rgb(159 216 255 / 0.12); }
-.navmap-where { margin: 0.25rem 0 0; color: #fff; font-size: 1rem; font-weight: 600; }
-.navmap-meta { margin: 0.2rem 0 0; color: rgb(220 233 255 / 0.72); font-size: 0.78rem; line-height: 1.45; }
+.navmap-status { padding-bottom: 0.75rem; border-bottom: 1px solid var(--nm-line); }
+.navmap-where { margin: 0.25rem 0 0; color: var(--nm-ink); font-size: 1rem; font-weight: 600; }
+.navmap-meta { margin: 0.2rem 0 0; color: var(--nm-muted); font-size: 0.78rem; line-height: 1.45; }
 .navmap-meta[data-warn] { color: #ffcf7a; }
+/* the ship's state, flying: how it's going and the jump, two chips side by side under where it is, each with a
+   light (lit while it moves; the jump's green while it's ready, amber while it isn't) */
+.navmap-status[data-flying] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; }
+.navmap-status[data-flying] > :not(.navmap-state) { flex-basis: 100%; }
+.navmap-status .navmap-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--nm-line);
+  border-radius: min(var(--r-chip), 6px);
+  color: var(--nm-ink);
+  font-family: var(--nm-num);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+.navmap-status .navmap-state::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--nm-muted); }
+.navmap-status .navmap-state[data-moving]::before { background: var(--nm-accent); box-shadow: 0 0 6px var(--nm-accent); }
+.navmap-status .navmap-jump::before { background: #7dff9a; box-shadow: 0 0 6px #7dff9a; }
+.navmap-status .navmap-jump[data-warn] { border-color: rgb(255 207 122 / 0.5); color: #ffcf7a; }
+.navmap-status .navmap-jump[data-warn]::before { background: #ffcf7a; box-shadow: 0 0 6px #ffcf7a; }
 .navmap-drives { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
 .navmap-drive {
   display: grid;
@@ -416,29 +531,32 @@ span.navmap-area { pointer-events: none; }
   gap: 0.15rem;
   min-height: 72px;
   padding: 0.5rem 0.3rem;
-  border: 1px solid rgb(159 216 255 / 0.2);
+  border: 1px solid var(--nm-line);
   border-radius: min(var(--r-panel), 10px);
-  color: #cfe9ff;
+  color: var(--nm-muted);
   text-align: center;
 }
-.navmap-drive:hover { background: rgb(159 216 255 / 0.07); }
-.navmap-drive[aria-checked='true'] { border-color: #9fd8ff; background: rgb(159 216 255 / 0.15); color: #fff; box-shadow: inset 0 0 18px rgb(159 216 255 / 0.12); }
+.navmap-drive:hover { background: color-mix(in srgb, var(--nm-accent) 8%, transparent); color: var(--nm-ink); }
+.navmap-drive[aria-checked='true'] { border-color: var(--nm-accent); background: color-mix(in srgb, var(--nm-accent) 16%, transparent); color: var(--nm-ink); box-shadow: inset 0 -2px 0 var(--nm-accent); }
 .navmap-drive-icon { width: 18px; height: 18px; }
 .navmap-drive[data-drive='hyper'] .navmap-drive-icon { color: #e9f6ff; }
 .navmap-drive[data-drive='super'] .navmap-drive-icon { color: #ffb35c; }
 .navmap-drive[data-drive='cruise'] .navmap-drive-icon { color: #7dd8a2; }
 .navmap-drive-name { font-size: 0.72rem; font-weight: 600; line-height: 1.1; }
 .navmap-drive-time { font-family: var(--font-mono); font-size: 0.68rem; opacity: 0.8; }
-.navmap-drive-about { margin: -0.2rem 0 0; color: rgb(220 233 255 / 0.65); font-size: 0.74rem; line-height: 1.45; }
+.navmap-drive-about { margin: -0.2rem 0 0; color: var(--nm-muted); font-size: 0.74rem; line-height: 1.45; }
 .navmap-note { margin: 0; padding: 0.45rem 0.6rem; border-radius: min(var(--r-panel), 8px); background: rgb(255 207 122 / 0.1); color: #ffdca0; font-size: 0.74rem; line-height: 1.4; }
 .navmap-pick { display: flex; flex-direction: column; gap: 0.35rem; }
-.navmap-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.3rem; color: #9fd8ff; font-size: 0.74rem; }
+.navmap-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.3rem; color: var(--nm-accent); font-size: 0.74rem; }
 .navmap-back:hover { text-decoration: underline; text-underline-offset: 2px; }
 .navmap-place-name { margin: 0; font-size: 1.4rem; font-weight: 650; line-height: 1.15; }
-.navmap-about { margin: 0.1rem 0 0; color: rgb(220 233 255 / 0.82); font-size: 0.82rem; line-height: 1.5; }
-.navmap-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.5rem 0 0.4rem; }
-.navmap-stats dt { color: #9fd8ff; font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; }
-.navmap-stats dd { margin: 0.1rem 0 0; font-size: 0.84rem; }
+.navmap-about { margin: 0.1rem 0 0; color: color-mix(in srgb, var(--nm-ink) 84%, transparent); font-size: 0.82rem; line-height: 1.5; }
+/* (the place's own colour on its card: a light before what it is, and its name in it) */
+.navmap-pick > .navmap-kicker { display: inline-flex; align-items: center; gap: 0.45rem; }
+.navmap-pick > .navmap-kicker::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--nm-accent)); box-shadow: 0 0 8px var(--c, var(--nm-accent)); }
+.navmap-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.5rem 0 0.4rem; padding: 0.55rem 0.7rem; border: 1px solid var(--nm-line); border-left: 2px solid var(--c, var(--nm-accent)); border-radius: min(var(--r-panel), 8px); }
+.navmap-stats dt { color: var(--nm-muted); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.navmap-stats dd { margin: 0.15rem 0 0; color: var(--nm-ink); font-family: var(--nm-num); font-size: 0.92rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .navmap-go { width: 100%; justify-content: center; margin-top: 0.3rem; --btn-bg: var(--pick); --btn-ink: #03040a; white-space: normal; height: auto; min-height: 44px; text-align: center; }
 .navmap-go:disabled { opacity: 0.55; cursor: default; }
 .navmap-enter { width: 100%; justify-content: center; }
@@ -452,16 +570,16 @@ span.navmap-area { pointer-events: none; }
   justify-content: space-between;
   margin: 0 0 2px;
   padding: 0.4rem 0.4rem 0.3rem;
-  border-bottom: 1px solid rgb(159 216 255 / 0.12);
-  background: rgb(5 10 24); /* (the side panel's own glass, whole: the rows scroll under it) */
-  color: #9fd8ff;
+  border-bottom: 1px solid var(--nm-line);
+  background: linear-gradient(var(--nm-plate) 0 0), #000; /* (the side panel's own glass, made whole: the rows scroll under it) */
+  color: var(--nm-accent);
   font-family: var(--font-mono);
   font-size: 0.62rem;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.navmap-group-name span { color: rgb(220 233 255 / 0.6); letter-spacing: 0.05em; }
+.navmap-group-name span { color: var(--nm-muted); letter-spacing: 0.05em; }
 .navmap-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .navmap-list button {
   display: flex;
@@ -471,18 +589,18 @@ span.navmap-area { pointer-events: none; }
   min-height: 34px;
   padding: 0.2rem 0.4rem;
   border-radius: min(var(--r-panel), 8px);
-  color: #e8f2ff;
+  color: var(--nm-ink);
   font-size: 0.8rem;
   text-align: left;
 }
-.navmap-list button:hover { background: rgb(159 216 255 / 0.08); }
+.navmap-list button:hover { background: color-mix(in srgb, var(--nm-accent) 9%, transparent); box-shadow: inset 2px 0 0 var(--c); }
 .navmap-list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* (flying, the meta is the distance: what the place is goes under its name) */
-.navmap-list-type { display: block; overflow: hidden; color: rgb(220 233 255 / 0.6); font-family: var(--font-mono); font-size: 0.62rem; text-overflow: ellipsis; }
-.navmap-list-meta { flex: none; color: rgb(220 233 255 / 0.55); font-family: var(--font-mono); font-size: 0.64rem; }
+.navmap-list-type { display: block; overflow: hidden; color: var(--nm-muted); font-family: var(--font-mono); font-size: 0.7rem; text-overflow: ellipsis; }
+.navmap-list-meta { flex: none; color: var(--nm-muted); font-family: var(--nm-num); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
 .navmap-list button[aria-current='location'] .navmap-list-meta { color: #7dff9a; }
-.navmap-keys { margin: auto 0 0; padding-top: 0.5rem; color: rgb(220 233 255 / 0.5); font-size: 0.68rem; }
-.navmap-keys kbd { padding: 0 0.3rem; border: 1px solid rgb(159 216 255 / 0.3); border-radius: min(4px, var(--r-chip)); font-family: var(--font-mono); font-size: 0.62rem; }
+.navmap-keys { margin: auto 0 0; padding-top: 0.5rem; color: var(--nm-muted); font-size: 0.7rem; }
+.navmap-keys kbd { padding: 0 0.3rem; border: 1px solid var(--nm-line); border-radius: min(4px, var(--r-chip)); font-family: var(--font-mono); font-size: 0.7rem; }
 
 /* A phone: the list or the chart (NavMap.jsx's mode, the list first), the
    kinds or the charts in a row that scrolls under the search, and the go
@@ -519,10 +637,11 @@ span.navmap-area { pointer-events: none; }
   .navmap[data-mode='list'] .navmap-body { grid-template-rows: minmax(0, 1fr); }
   .navmap[data-mode='list'] .navmap-stage { display: none; }
   .navmap-stage { position: relative; inset: auto; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-  .navmap-chart { position: relative; inset: auto; width: 100%; height: min(46svh, 26rem); border-radius: min(var(--r-panel), 14px); box-shadow: 0 0 0 1px rgb(159 216 255 / 0.18); }
+  .navmap-chart { position: relative; inset: auto; width: 100%; height: min(46svh, 26rem); border-radius: min(var(--r-panel), 14px); box-shadow: 0 0 0 1px var(--nm-line); }
   .navmap-chart::after { content: none; }
-  .navmap-bar { position: static; max-width: none; flex-wrap: wrap; justify-content: space-between; }
-  .navmap-readout { flex: 1 1 12rem; padding: 0.3rem 0.6rem; white-space: normal; }
+  .navmap-bar { position: static; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .navmap-strip { flex: 1 1 12rem; }
+  .navmap-readout { padding: 0.3rem 0.6rem; white-space: normal; }
   .navmap-rule,
   .navmap-helm { display: none; } /* (a phone's bar has the room for where the ship is and the tools, no more) */
   .navmap-scale { order: -1; overflow: hidden; }
@@ -573,7 +692,7 @@ span.navmap-area { pointer-events: none; }
 .navmap-places > li[data-kind='fight'] .navmap-place { color: #ff8a5c; }
 
 /* the traffic close in: a dot a ship, unnamed, in the map's own blue (the ship's glow's) */
-.navmap-traffic { fill: #9fd8ff; fill-opacity: 0.55; }
+.navmap-traffic { fill: var(--nm-accent); fill-opacity: 0.55; }
 /* an event going on: a dashed ring round a dot, in the front's amber; its name a label, no place to pick */
 .navmap-event { fill: none; stroke: #ffb347; stroke-width: 2; }
 .navmap-event-ring { stroke-dasharray: 4 3; opacity: 0.8; }
@@ -583,7 +702,7 @@ span.navmap-area { pointer-events: none; }
 .navmap-places > li[data-kind='came'] button { pointer-events: auto; } /* (the way back is a place to go when it's one) */
 .navmap-places > li[data-kind='event'] .navmap-place { color: #ffb347; }
 /* the way back, in the map's blue, as the regions' names are */
-.navmap-places > li[data-kind='came'] .navmap-place { color: #9fd8ff; }
+.navmap-places > li[data-kind='came'] .navmap-place { color: var(--nm-accent); }
 /* a generated place under a hand-made name or light, or the name of what moves, gives way: not drawn over it,
    and out of that click's way (NavChart.jsx gives its li no button while it's under, and chart/paint.js paints
    it no light and no stem, till the list lights it: a hovered or picked place is kept on the chart, so never
@@ -596,17 +715,23 @@ span.navmap-area { pointer-events: none; }
   .navmap-stage { flex-direction: row; align-items: flex-end; width: 100%; }
   .navmap-chart { flex: 1 1 auto; width: auto; height: min(70svh, 100vw - 12rem); }
   .navmap-bar { flex: 0 1 12rem; flex-direction: column; align-items: flex-start; }
-  .navmap-readout { flex: none; max-width: 100%; }
+  .navmap-strip { flex: none; flex-direction: column; max-width: 100%; }
+  .navmap-readout + .navmap-readout { border-top: 1px solid var(--nm-line); border-left: 0; }
   .navmap-tools { flex-wrap: wrap; }
 }
 
-/* the list's dots keep their own light (the chart's are the stage's, painted) */
+/* the list's dots keep their own light (the chart's are the stage's, painted), each in its kind's shape as the chart
+   draws it: a station a diamond, a world a lit globe, a star system a star in its ring, a wonder a spark */
 .navmap-list .navmap-dot { background: radial-gradient(circle, var(--c) 0 3.5px, color-mix(in srgb, var(--c) 30%, transparent) 4.5px, transparent 8px); }
+.navmap-list [data-kind='station'] .navmap-dot { width: 12px; height: 12px; margin: 2px; border-radius: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 55%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.navmap-list [data-kind='world'] .navmap-dot { width: 12px; height: 12px; margin: 2px; background: radial-gradient(circle at 35% 32%, color-mix(in srgb, var(--c) 45%, #fff) 0 12%, var(--c) 48%, color-mix(in srgb, var(--c) 45%, #000) 100%); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 45%, transparent); }
+.navmap-list [data-kind='system'] .navmap-dot { background: radial-gradient(circle, #fff 0 1.5px, var(--c) 2.5px, transparent 4px), radial-gradient(circle, transparent 6px, color-mix(in srgb, var(--c) 70%, transparent) 6.5px 7.5px, transparent 8px); }
+.navmap-list [data-kind='wonder'] .navmap-dot { width: 14px; height: 14px; margin: 1px; border-radius: 0; background: radial-gradient(circle, #fff 0 10%, var(--c) 30%, color-mix(in srgb, var(--c) 60%, transparent) 60%); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
 
 /* the chart given the whole dialog (NavMap.jsx's `wide`): the side panel away, the bar the stage's full width;
    on a phone the stage takes the panel's room too */
 .navmap[data-wide] .navmap-side { display: none; }
-.navmap[data-wide] .navmap-bar { max-width: calc(100% - 2.2rem); }
+.navmap[data-wide] .navmap-bar { right: 1.1rem; }
 @media (max-width: 820px) {
   .navmap[data-wide] .navmap-body { grid-template-rows: minmax(0, 1fr); }
   .navmap[data-wide] .navmap-stage { min-height: 0; }
@@ -623,25 +748,42 @@ span.navmap-area { pointer-events: none; }
    kept for a screen reader and not drawn; the drives are one segmented row,
    as Settings' choices are; and the way to a place stays in sight at the
    panel's foot however long its card is. */
-.fm .navmap[data-embedded] { --nm-glass: color-mix(in srgb, var(--pause-bg) 90%, transparent); --nm-lit: color-mix(in srgb, var(--pause-accent) 24%, var(--pause-bg)); font-family: var(--pause-body); }
+.fm .navmap[data-embedded] {
+  --nm-ink: var(--pause-ink);
+  --nm-muted: var(--pause-muted);
+  --nm-accent: var(--pause-accent);
+  --nm-line: var(--pause-line);
+  --nm-num: var(--pause-num);
+  --nm-glass: color-mix(in srgb, var(--pause-bg) 90%, transparent);
+  --nm-plate: color-mix(in srgb, var(--pause-bg) 94%, transparent);
+  --nm-lit: color-mix(in srgb, var(--pause-accent) 24%, var(--pause-bg));
+  font-family: var(--pause-body);
+}
 .fm .navmap[data-embedded] .navmap-frame { padding: 0.9rem 1rem 1rem; color: var(--pause-ink); }
 .fm .navmap[data-embedded] .navmap-head { justify-content: flex-start; align-items: center; }
 .fm .navmap[data-embedded] .navmap-head > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fm .navmap[data-embedded] :is(button, input):focus-visible { outline-color: var(--pause-accent); }
-/* the chips and the tools over the chart */
-.fm .navmap[data-embedded] :is(.navmap-views button, .navmap-kinds button, .navmap-tool, .navmap-modes, .navmap-out) { border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: var(--nm-glass); color: var(--pause-ink); font: 600 0.78rem/1 var(--pause-body); }
-.fm .navmap[data-embedded] :is(.navmap-views, .navmap-kinds) button { height: 34px; padding: 0 0.8rem; }
-.fm .navmap[data-embedded] :is(.navmap-views button, .navmap-kinds button, .navmap-tool, .navmap-out):hover { border-color: var(--pause-accent); background: var(--nm-glass); }
-.fm .navmap[data-embedded] :is(.navmap-views, .navmap-kinds) button[aria-pressed='true'] { border-color: var(--pause-accent); background: var(--nm-lit); color: var(--pause-ink); }
-/* (the two tools their pictures, each named by its title: the row is the charts and the search, no more) */
-.fm .navmap[data-embedded] .navmap-head-tools > .navmap-tool { width: 36px; height: 34px; padding: 0; justify-content: center; }
-.fm .navmap[data-embedded] .navmap-head-tools > .navmap-tool span,
+/* the chips and the tools over the chart: the charts, the kinds, List or Chart and the chart's tools each one
+   segmented group on the menu's glass, as the menu's own choices are; the two tools beside the charts and the way
+   out of a system's view each a button of its own */
+.fm .navmap[data-embedded] :is(.navmap-views, .navmap-kinds, .navmap-modes, .navmap-tools) { border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: var(--nm-glass); }
+.fm .navmap[data-embedded] :is(.navmap-views button, .navmap-kinds button, .navmap-modes button, .navmap-tools .navmap-tool) { border: 0; border-radius: min(var(--pause-btn-radius), 6px); font: 600 0.78rem/1 var(--pause-body); }
+.fm .navmap[data-embedded] :is(.navmap-head-tools > .navmap-tool, .navmap-out) { border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: var(--nm-glass); color: var(--pause-ink); font: 600 0.78rem/1 var(--pause-body); }
+.fm .navmap[data-embedded] :is(.navmap-views, .navmap-kinds) button { height: 32px; padding: 0 0.8rem; }
+.fm .navmap[data-embedded] :is(.navmap-head-tools > .navmap-tool, .navmap-out):hover { border-color: var(--pause-accent); background: var(--nm-lit); }
+.fm .navmap[data-embedded] .navmap-tools .navmap-tool { font-size: 1rem; }
+/* (the two tools: their pictures and their names on a wide tab; their pictures alone on a narrower one, each named by
+   its title, so the row is the charts and the search, no more) */
+.fm .navmap[data-embedded] .navmap-head-tools > .navmap-tool { height: 36px; padding: 0 0.75rem; }
+@media (max-width: 1279px) {
+  .fm .navmap[data-embedded] .navmap-head-tools > .navmap-tool { width: 36px; padding: 0; justify-content: center; }
+  .fm .navmap[data-embedded] .navmap-head-tools > .navmap-tool span { display: none; }
+}
 .fm .navmap[data-embedded] .navmap-drive-about { display: none; }
-/* (the kinds, heading the list they sort: one row of it, each its share, on a phone's panel too) */
-.fm .navmap[data-embedded] .navmap-side .navmap-kinds { flex-wrap: wrap; gap: 3px; overflow: visible; }
-.fm .navmap[data-embedded] .navmap-side .navmap-kinds button { flex: 1 1 auto; min-height: 30px; padding: 0 0.2rem; font-size: 0.7rem; white-space: nowrap; }
-.fm .navmap[data-embedded] .navmap-tools .navmap-tool[aria-disabled='true'] { color: var(--pause-muted); }
-.fm .navmap[data-embedded] .navmap-modes button { border-radius: var(--pause-btn-radius); color: var(--pause-muted); font: inherit; }
+/* (the kinds, heading the list they sort: one segmented row, each its share, on a phone's panel too) */
+.fm .navmap[data-embedded] .navmap-side .navmap-kinds { flex-wrap: wrap; overflow: visible; }
+.fm .navmap[data-embedded] .navmap-side .navmap-kinds button { flex: 1 1 auto; height: 30px; padding: 0 0.45rem; font-size: 0.7rem; }
+.fm .navmap[data-embedded] .navmap-modes button { color: var(--pause-muted); }
 .fm .navmap[data-embedded] .navmap-modes button[aria-pressed='true'] { background: var(--nm-lit); color: var(--pause-ink); }
 .fm .navmap[data-embedded] .navmap-search { border-color: var(--pause-line); border-radius: var(--pause-btn-radius); background: var(--nm-glass); color: var(--pause-muted); }
 .fm .navmap[data-embedded] .navmap-search input { color: var(--pause-ink); font-family: var(--pause-body); }
@@ -652,8 +794,9 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] .navmap-kicker { color: var(--pause-accent); font: 700 0.7rem/1.2 var(--pause-display); letter-spacing: 0.18em; opacity: 1; }
 .fm .navmap[data-embedded] .navmap-status { padding-bottom: 0.85rem; border-bottom-color: var(--pause-line); }
 .fm .navmap[data-embedded] .navmap-where { margin-top: 0.35rem; color: var(--pause-ink); font: 700 1.1rem/1.2 var(--pause-display); }
-.fm .navmap[data-embedded] :is(.navmap-meta, .navmap-tap) { color: var(--pause-muted); font-size: 0.82rem; }
-.fm .navmap[data-embedded] .navmap-meta[data-warn] { color: var(--pause-accent); }
+.fm .navmap[data-embedded] :is(.navmap-meta:not(.navmap-state), .navmap-tap) { color: var(--pause-muted); font-size: 0.82rem; }
+.fm .navmap[data-embedded] .navmap-meta[data-warn]:not(.navmap-state) { color: var(--pause-accent); }
+.fm .navmap[data-embedded] .navmap-status .navmap-state { border-color: var(--pause-line); border-radius: min(var(--pause-btn-radius), 6px); font-family: var(--pause-num); font-size: 0.74rem; }
 .fm .navmap[data-embedded] .navmap-home { border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: transparent; box-shadow: none; color: var(--pause-ink); font: 600 0.86rem/1.3 var(--pause-body); }
 .fm .navmap[data-embedded] .navmap-home:hover { border-color: var(--pause-accent); }
 /* the drives: one segmented row, the one in use lit and underlined, what it is in a line under them */
@@ -691,10 +834,12 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] :is(.navmap-list-type, .navmap-list-meta) { color: var(--pause-muted); font: 500 0.72rem/1.3 var(--pause-num); }
 .fm .navmap[data-embedded] .navmap-list button[aria-current='location'] .navmap-list-meta { color: var(--hud-good, #7cff8a); }
 .fm .navmap[data-embedded] .navmap-keys { display: none; } /* (the menu's foot and its Help tab have the keys) */
-/* the bar along the chart's foot */
-.fm .navmap[data-embedded] .navmap-readout { border-color: var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--nm-glass); color: var(--pause-ink); font: 500 0.8rem/1.35 var(--pause-num); letter-spacing: 0.02em; }
+/* the bar along the chart's foot: the strip on the menu's glass, its readouts in the menu's numbers */
+.fm .navmap[data-embedded] .navmap-strip { border-color: var(--pause-line); border-radius: var(--pause-slot-radius); }
+.fm .navmap[data-embedded] .navmap-readout { color: var(--pause-ink); font: 500 0.8rem/1.35 var(--pause-num); letter-spacing: 0.02em; }
 .fm .navmap[data-embedded] :is(.navmap-scale, .navmap-helm) { color: var(--pause-muted); }
-.fm .navmap[data-embedded] .navmap-helm[data-driving] { border-color: var(--pause-accent); color: var(--pause-accent); }
+.fm .navmap[data-embedded] .navmap-helm[data-driving] { color: var(--pause-accent); }
+.fm .navmap[data-embedded] .navmap-helm[data-held] { color: #ffcf7a; }
 /* a desktop's or a laptop's tab: one row over the chart (the charts and the two tools on the left, the search over
    the panel it searches), so the chart and the panel have the height a second row took */
 @media (min-width: 821px) and (min-height: 521px) {
@@ -704,8 +849,8 @@ span.navmap-area { pointer-events: none; }
   .fm .navmap[data-embedded] .navmap-filters { display: contents; }
   .fm .navmap[data-embedded] .navmap-search { grid-area: 1 / 2; position: relative; z-index: 1; width: auto; pointer-events: auto; }
   .fm .navmap[data-embedded] .navmap-body { grid-area: 2 / 1 / 3 / -1; grid-template-columns: minmax(0, 1fr) var(--nm-side); }
-  .fm .navmap[data-embedded] .navmap-bar { left: 1rem; bottom: 1rem; max-width: calc(100% - var(--nm-side) - 3rem); }
-  .fm .navmap[data-embedded][data-wide] .navmap-bar { max-width: calc(100% - 2rem); }
+  .fm .navmap[data-embedded] .navmap-bar { left: 1rem; right: calc(var(--nm-side) + 2rem); bottom: 1rem; }
+  .fm .navmap[data-embedded][data-wide] .navmap-bar { right: 1rem; }
 }
 @media (min-width: 1360px) and (min-height: 521px) {
   .fm .navmap[data-embedded] { --nm-side: 340px; }
@@ -723,7 +868,8 @@ span.navmap-area { pointer-events: none; }
   .fm .navmap[data-embedded] .navmap-place-name { font-size: 1.3rem; }
   .fm .navmap[data-embedded] .navmap-stats { margin: 0.4rem 0 0.3rem; padding: 0.45rem 0.6rem; }
   .fm .navmap[data-embedded] .navmap-side :is(.navmap-go, .navmap-enter) { min-height: 42px; }
-  .fm .navmap[data-embedded] .navmap-bar { left: 0.8rem; bottom: 0.8rem; }
+  .fm .navmap[data-embedded] .navmap-bar { left: 0.8rem; right: calc(var(--nm-side) + 1.6rem); bottom: 0.8rem; }
+  .fm .navmap[data-embedded][data-wide] .navmap-bar { right: 0.8rem; }
   /* (the way out of a system's view: under the top row, where the plane runs off, not on the system a short stage has in its middle) */
   .fm .navmap[data-embedded] .navmap-out { top: 3.5rem; bottom: auto; }
 }
