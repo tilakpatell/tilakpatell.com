@@ -57,8 +57,11 @@ export const atlasKey = (name) =>
     .replace(/[- ]\d+$/, '');
 const OURS = new Set(SYSTEMS.flatMap((s) => [s.name, s.system].filter(Boolean).map(atlasKey)));
 const LISTED = new Map();
+// (a system of the sequel trilogy is an empty slot, its name left out by the
+// owner's rule: the slot is kept, so the square's others keep their numbers and
+// places, and nothing is made there)
 for (const [name, sector, region, col, row] of ATLAS.systems) {
-  if (OURS.has(atlasKey(name))) continue;
+  if (name && OURS.has(atlasKey(name))) continue;
   const key = `${col},${row}`;
   if (!LISTED.has(key)) LISTED.set(key, []);
   LISTED.get(key).push({ name, sector: sector < 0 ? null : ATLAS.sectors[sector], region: ATLAS.regions[region] });
@@ -126,10 +129,7 @@ const MULTIPLE = { single: 58, binary: 34, triple: 8 }; // (about as common as i
 
 // the atlas's worlds whose stars canon names (Wookieepedia): their own, not the seed's
 export const KNOWN_STARS = Object.freeze({
-  Jakku: ['F'], // (Jakku's sun: yellow-white)
-  Exegol: ['B'], // (blue-white)
   Ilum: ['B'], // (Asar, a bright blue dwarf)
-  'Ahch-To': ['G', 'G'], // (two suns: Luke's twin sunset)
   Umbara: ['G'], // (yellow, all but hidden by the Ghost Nebula)
   Byss: ['A'], // (one, its light an eerie glow)
 });
@@ -194,12 +194,8 @@ export const LOOK_BASES = Object.freeze({
 });
 // the atlas's worlds canon shows: their own kind of world (and, for an ocean world, an ocean's look), not the seed's
 export const KNOWN_WORLDS = Object.freeze({
-  Jakku: ['desert', 'tatooine'],
-  Exegol: ['desert', 'geonosis'],
-  Pasaana: ['desert', 'tatooine'],
   Ilum: ['ice', 'hoth'],
   Csilla: ['ice', 'hoth'],
-  'Ahch-To': ['lush', 'kamino'],
   Umbara: ['lush', 'dagobah'],
   Chandrila: ['lush', 'naboo'],
   Onderon: ['lush', 'kashyyyk'],
@@ -210,7 +206,6 @@ export const KNOWN_WORLDS = Object.freeze({
   Brendok: ['lush', 'saleucami'],
   Shili: ['lush', 'lothal'],
   Prakith: ['lava', 'mustafar'],
-  'Hosnian Prime': ['city', 'coruscant'],
   Kuat: ['city', 'fondor'],
   Daiyu: ['city', 'coruscant'],
 });
@@ -337,11 +332,13 @@ function listedIn(col, row, square, listed) {
     const j = Math.floor(rand() * (i + 1));
     [cells[i], cells[j]] = [cells[j], cells[i]];
   }
-  return listed.map((s, i) => {
-    const c = cells[i % cells.length];
-    const pos = [col + ((c % k) + between(rand, 0.25, 0.75)) * cell, row + (Math.floor(c / k) + between(rand, 0.25, 0.75)) * cell];
-    return makeSystem(`w-${square}-${i + 1}`, pos, rngOf(`atlas ${s.name} ${square}`), s);
-  });
+  return listed
+    .map((s, i) => {
+      const c = cells[i % cells.length];
+      const pos = [col + ((c % k) + between(rand, 0.25, 0.75)) * cell, row + (Math.floor(c / k) + between(rand, 0.25, 0.75)) * cell];
+      return s.name ? makeSystem(`w-${square}-${i + 1}`, pos, rngOf(`atlas ${s.name} ${square}`), s) : null;
+    })
+    .filter(Boolean);
 }
 
 function makeSystem(id, pos, rand, listed = null) {

@@ -192,7 +192,7 @@ describe('overlaysFor', () => {
   });
   it('the kind from the record’s own `kind` (weather.json) or the world', () => {
     expect(kindOf('hoth')).toBe('snow');
-    expect(kindOf('jakku')).toBe('sand');
+    expect(kindOf('tatooine')).toBe('sand');
     expect(kindOf('kamino')).toBe('wet');
     expect(kindOf('endor')).toBe(null);
     expect(overlaysFor({ ...hothWeather, kind: 'snow' }, undefined, stub).map((c) => c.kind)).toEqual(['snow']);

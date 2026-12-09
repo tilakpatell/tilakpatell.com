@@ -27,7 +27,7 @@ describe('laneLinks', () => {
       expect(routeBetween(id, 'coruscant').onLane, id).toBe(false);
       expect(laneLinks(id), id).toEqual([]);
     }
-    expect(laneLinks('jakku')).toEqual([]); // (nowhere it knows)
+    expect(laneLinks('nowhere')).toEqual([]); // (nowhere it knows)
   });
   it('has Coruscant, where the great lanes start, as busy as anywhere', () => {
     const most = Math.max(...SYSTEMS.map((s) => laneLinks(s.id).length));

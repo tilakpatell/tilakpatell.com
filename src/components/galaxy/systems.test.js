@@ -78,6 +78,7 @@ describe('the systems', () => {
   it('sits in the grid square and the region the atlas gives it', () => {
     const entries = new Map();
     for (const [name, sector, region, col, row] of ATLAS.systems) {
+      if (!name) continue; // (a sequel trilogy's slot, its name left out)
       const k = atlasKey(name);
       if (!entries.has(k)) entries.set(k, []);
       entries.get(k).push({ region: ATLAS.regions[region], sector: sector < 0 ? null : ATLAS.sectors[sector], grid: `${String.fromCharCode(65 + col)}-${row + 1}` });
