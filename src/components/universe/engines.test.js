@@ -553,10 +553,10 @@ describe('the Engine burn: boosting, the engines roar', () => {
     expect(burnReach(0)).toBe(1);
     expect(burnReach(1)).toBe(1 + BURN.reach);
     expect(burnReach(2)).toBe(burnReach(1));
-    // (a flame about one and a half of its ship at the full of it: past a ship, short of two, the
-    // owner's word on the first burn, 2.55 of a ship, being that it was a bit too long)
-    expect(FLAME_CAP * burnReach(1)).toBeGreaterThan(1.4);
-    expect(FLAME_CAP * burnReach(1)).toBeLessThan(1.7);
+    // (a flame three quarters of its ship at the full of it, shorter than the ship: the owner's
+    // word on 2.55 of a ship was “a bit to long”, and on 1.53, “when it’s super long it looks weird”)
+    expect(FLAME_CAP * burnReach(1)).toBeGreaterThan(0.6);
+    expect(FLAME_CAP * burnReach(1)).toBeLessThan(0.8);
     expect(glowCap(0)).toBe(ENGINE_CAP.luminance);
     expect(glowCap(1)).toBeCloseTo(ENGINE_CAP.luminance * (1 + BURN.glow), 9);
     expect(burnHeat(1, 0)).toBeCloseTo(burn(1, 0) / 1.5, 9);
