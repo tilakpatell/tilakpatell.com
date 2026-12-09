@@ -698,5 +698,85 @@
   "curiomarble": {
     "status": "done",
     "by": "local"
+  },
+  "curioshell": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiocandle": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiocube": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiohourglass": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiocompass": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiofish": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curioglobe": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curioslipper": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiotrumpet": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiopebble": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiofeather": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiorobot": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiospoon": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiostamp": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiotag": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiocapsule": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiobell": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiolanyard": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curioqueue": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiokey": {
+    "status": "claimed",
+    "by": "local"
   }
 }
