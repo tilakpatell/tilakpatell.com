@@ -18,8 +18,10 @@
 //   sequenceReadout(snapshot, labels, words) → { on, vitals, line }   for the HUD's meter
 //   litSets(game, done) → the sets whose lights are on
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): the clock that much longer
+// (withClock); none, or none owned, and it's as it always was.
+
+import { withClock } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   s: 45, // seconds on the clock, from the countdown
@@ -35,8 +37,8 @@ export const WORDS = Object.freeze({
   again: (label) => `That one’s on already: next, ${label}`,
 });
 
-// (the options may carry `perks`; none is read yet)
-export function newSequence({ items, order, s = TUNING.s, start = false, ready = true } = {}) {
+export function newSequence({ items, order, s = TUNING.s, start = false, ready = true, perks = null } = {}) {
+  s = withClock(s, perks);
   return { phase: 'idle', items, order, on: 0, start, ready, left: s, len: s, last: null, told: false, events: [] };
 }
 
