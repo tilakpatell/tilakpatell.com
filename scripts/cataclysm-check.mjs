@@ -88,8 +88,10 @@ async function run(ship, first) {
       const card = q('.universe-sight-card');
       const cr = card.getBoundingClientRect();
       const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const hits = [...document.querySelectorAll('.universe-thumbs button, .universe-thumbs .hud-power, .universe-stick, .hud-cluster, .hud-powers')]
-        .filter((o) => o.getClientRects().length && window.getComputedStyle(o).visibility !== 'hidden' && Number(window.getComputedStyle(o).opacity) > 0 && over(cr, o.getBoundingClientRect()))
+      // (the cluster's pieces, not the cluster: on a touch screen it is a layer over the whole screen, its pieces placed in it)
+      const whole = (r) => r.width >= window.innerWidth * 0.9 && r.height >= window.innerHeight * 0.9;
+      const hits = [...document.querySelectorAll('.universe-thumbs button, .universe-thumbs .hud-power, .universe-stick, .hud-cluster, .hud-cluster .hud-vitals-block, .hud-cluster .fc-radar-place, .hud-cluster .fc-ship, .hud-cluster .fc-jump, .universe-cargo, .hud-powers')]
+        .filter((o) => o.getClientRects().length && !whole(o.getBoundingClientRect()) && window.getComputedStyle(o).visibility !== 'hidden' && Number(window.getComputedStyle(o).opacity) > 0 && over(cr, o.getBoundingClientRect()))
         .map((o) => o.dataset.slot ?? o.className);
       return { open: true, state: el.dataset.state, tone: el.dataset.tone, target: q('.universe-sight-target').textContent, kind: q('.universe-sight-kind').textContent, verdict: q('.universe-sight-verdict').textContent, fire: q('.universe-sight-fire-word').textContent, mark: box(q('.universe-sight-mark')), card: box(card), hits };
     });
