@@ -22,6 +22,8 @@
 //   hand-made one ({ id, name, at, reach, … }), among them
 // nearestGalaxy([x, y, z], { home }) → the one the point is deepest in (least `over`), with dist and over
 // galaxyById(id, { home }) → the galaxy an id names, or null
+// galaxyShown(cx, cy, cz, { home }) → the galaxy a cell holds as the sky has it: none in home's cell, nor one too near
+//   home (what galaxiesNear walks; the deep field, universe/sky/deep.js, walks further with it)
 
 import { SECTOR } from './address.js';
 
@@ -88,7 +90,8 @@ export function galaxyIn(cx, cy, cz) {
       seed: r(15),
     });
   }
-  if (made.size > 4000) made.clear();
+  // (enough for the deep field's whole walk on the high tier, 19³ cells, and the near walks beside it)
+  if (made.size > 8000) made.clear();
   made.set(key, g);
   return g;
 }
@@ -103,18 +106,24 @@ const seenFrom = (g, p) => {
 // (none where the home galaxy is: not in its cell, and not within two of both their reaches of it)
 const clearOf = (g, home) => !home || Math.hypot(g.at[0] - home.at[0], g.at[1] - home.at[1], g.at[2] - home.at[2]) > 2 * (g.reach + home.reach);
 
+export function galaxyShown(cx, cy, cz, { home = null } = {}) {
+  if (home) {
+    const mine = galaxyCell(home.at);
+    if (cx === mine[0] && cy === mine[1] && cz === mine[2]) return null;
+  }
+  const g = galaxyIn(cx, cy, cz);
+  return g && clearOf(g, home) ? g : null;
+}
+
 function around(point, home, rings, each) {
   const p = [0, 1, 2].map((i) => num(point?.[i]));
   const c = galaxyCell(p);
-  const mine = home ? galaxyCell(home.at) : null;
   if (home) each(seenFrom(home, p));
   for (let z = -rings; z <= rings; z++)
     for (let y = -rings; y <= rings; y++)
       for (let x = -rings; x <= rings; x++) {
-        const cell = [c[0] + x, c[1] + y, c[2] + z];
-        if (mine && cell[0] === mine[0] && cell[1] === mine[1] && cell[2] === mine[2]) continue;
-        const g = galaxyIn(...cell);
-        if (g && clearOf(g, home)) each(seenFrom(g, p));
+        const g = galaxyShown(c[0] + x, c[1] + y, c[2] + z, { home });
+        if (g) each(seenFrom(g, p));
       }
 }
 

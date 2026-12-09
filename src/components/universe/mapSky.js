@@ -5,7 +5,9 @@
 // on the sky where it really lies (./sky/gas.js), the stars are the
 // Expanse's own systems (./sky/stars.js: each one a place the nose can be
 // put on and jumped to) and the far galaxies are places too
-// (./sky/galaxies.js, ./sky/galaxyField.js). galaxy/sky.js lends its noise and its seed
+// (./sky/galaxies.js, ./sky/galaxyField.js): the biggest on the sky with their arms and dust, and every other one
+// out to the deep field's reach as the small smudge it is from here (./sky/deep.js, ./sky/deepField.js), each
+// dimmed behind the band's own plane. galaxy/sky.js lends its noise and its seed
 // (createSky with nothing of its own drawn), so the band is that galaxy's.
 // Turning with the map and riding with the camera, as ever. The light the
 // nose is on twinkles over it, drawn on the page by the scene, not in here
@@ -43,6 +45,7 @@ import { SYSTEMS } from '../galaxy/systems';
 import { createBand } from './sky';
 import { gasFor } from './sky/gas';
 import { createGasPass } from './sky/gasPass';
+import { createDeepField } from './sky/deepField';
 import { createGalaxyField } from './sky/galaxyField';
 import { createStarField } from './sky/starField';
 import { vantageAt } from './sky/place';
@@ -73,11 +76,13 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   const gas = createGasPass({ renderer, small, level });
   const stars = createStarField({ small, level, ask: lead });
   const galaxies = createGalaxyField({ small, level });
+  const deep = createDeepField({ small, level });
   // (as the galaxy draws it: its faint glow between and its warmth kept, not
   // taken toward black and dimmed, so the band looks as the Star Wars
   // galaxy's own sky does; the owner's ask, 2026-12-06, over PR #1311's deep)
   band.setDeep(SKY_DEEP);
   sky.group.add(band.mesh);
+  sky.group.add(deep.mesh);
   sky.group.add(galaxies.mesh);
   sky.group.add(stars.points);
   // (its stars sized in the pixels the post draws at, which the quality
@@ -113,6 +118,21 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   band.setVantage(vantage);
   stars.setPlace(place);
   galaxies.setPlace(place);
+  // (the deep field's first rows made at once, under the map's loading; after that a slab of cells a frame)
+  deep.setPlace(place, place, { quick: true });
+  let nearRows = null; // (the near field's rows the deep field was last told to leave out)
+  const leaveNear = () => {
+    if (galaxies.rows() === nearRows) return;
+    nearRows = galaxies.rows();
+    deep.hide(nearRows.map((g) => g.id));
+  };
+  leaveNear();
+  // (both fields dimmed behind the band's plane, as it lies from here)
+  const showBand = (v) => {
+    galaxies.setBand(v);
+    deep.setBand(v);
+  };
+  showBand(vantage);
 
   const showGas = () => {
     const t = gas.textures();
@@ -170,6 +190,9 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       stars.setPlace(cam, jump ? jump.point : cam);
       galaxies.setTime(clock, !reduced);
       galaxies.setPlace(cam);
+      // (a jump's far end made at once behind its tunnel; on a cruise, a slab of cells a frame once one is crossed)
+      deep.setPlace(cam, jump ? jump.point : cam, { quick: Boolean(jump) });
+      leaveNear();
       if (!ready) return;
       const at = jump ? jump.point : cam;
       const want = vantageAt(at);
@@ -183,6 +206,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
         vantage = { core: core.map((v) => v / l), near: to('near'), side: to('side'), inside: to('inside'), drift: want.drift, band: to('band'), old: hue('old'), young: hue('young'), galaxy: want.galaxy, axis: want.axis };
       }
       band.setVantage(vantage);
+      showBand(vantage);
       if (jump) {
         // a face of the shapes a frame, the gas beside it; all in, the jump is let go
         if (jump.face < FACES) {
@@ -251,6 +275,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       gas.dispose();
       stars.dispose();
       galaxies.dispose();
+      deep.dispose();
       sky.dispose();
     },
   };

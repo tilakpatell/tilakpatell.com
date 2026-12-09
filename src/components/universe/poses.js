@@ -34,6 +34,8 @@ import { CHASE } from './flight';
 import { ARRIVAL_FRAME, arrivalPark } from './arrival/parks';
 import { HEART } from './sky/place';
 import { REGION_SPAN, gasNear, regionGas, regionLook } from '../../lib/space/gas';
+import { SECTOR } from '../../lib/space/address';
+import { GALAXY_CELL, galaxiesNear } from '../../lib/space/galaxies';
 
 export const POSES = {
   overview: { view: 'map', at: [0, SHIP.height, HOME_RADIUS + 1.5], heading: 0 },
@@ -88,13 +90,17 @@ export const FIRST_POSES = { arrival: { first: true } };
 export const FIRST_POSE_NAMES = Object.keys(FIRST_POSES);
 // and the sky's (sky/: the band and the heart from where the ship is, the regions' gas), named only
 // likewise: half-way to the galaxy's heart and all but at it, nose on it; outside a region's nearest
-// body of gas, looking at it; inside that body; and off the first reef's gas, another colour altogether
+// body of gas, looking at it; inside that body; and off the first reef's gas, another colour altogether;
+// out between the galaxies, half a galaxy's cell from home's, where the deep field is all there is
+// (sky/deep.js); and four of its reaches west of the spiral biggest on that sky, level with it, nose on it
 export const SKY_POSES = {
   heartward: { toHeart: 0.5 },
   heart: { toHeart: 0.92 },
   'region-edge': { near: [1, 1], off: 60000 },
   'region-in': { near: [1, 1], inside: 0.4 },
   'region-other': { kind: 'reef', off: 60000 },
+  between: { between: [0.5, 0.2, 0.5] },
+  'galaxy-near': { between: [0.5, 0.2, 0.5], spiral: 4 },
 };
 export const SKY_POSE_NAMES = Object.keys(SKY_POSES);
 // and the light's (systems.js, lighting.js, lib/space/starlight.js), named only likewise: a generated
@@ -163,6 +169,14 @@ function endlessPose(name, p) {
 
 // the sky's: a place found from the space's own numbers when asked (nothing at import), the same each time
 function skyPose(name, p) {
+  if (p.between) {
+    const out = p.between.map((v) => v * GALAXY_CELL * SECTOR);
+    if (!p.spiral) return { name, at: out, heading: headingOf([1, 0, 0]), ...chase(out, headingOf([1, 0, 0])) };
+    const g = galaxiesNear(out, { most: Infinity }).find((r) => r.kind === 'spiral');
+    const at = [g.at[0] - g.reach * p.spiral, g.at[1], g.at[2]];
+    const heading = headingOf([1, 0, 0]);
+    return { name, galaxy: g.id, at, heading, ...chase(at, heading, { look: g.at }) };
+  }
   if (p.toHeart) {
     const at = [HEART[0] * p.toHeart, SHIP.height, HEART[2] * p.toHeart];
     const heading = headingOf(unit([HEART[0], 0, HEART[2]]));

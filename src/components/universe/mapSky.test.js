@@ -5,13 +5,15 @@ import { SECTOR } from '../../lib/space/address';
 const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
 const band = vi.hoisted(() => ({ parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
 const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
-const galaxies = vi.hoisted(() => ({ setPlace: vi.fn(), setTime: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
+const galaxies = vi.hoisted(() => ({ setPlace: vi.fn(), setTime: vi.fn(), setBand: vi.fn(), rows: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
+const deep = vi.hoisted(() => ({ setPlace: vi.fn(), setBand: vi.fn(), hide: vi.fn(), settled: vi.fn(() => true), dispose: vi.fn() }));
 const gas = vi.hoisted(() => ({ key: null, drew: vi.fn(() => false), setSlow: vi.fn(), prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
 vi.mock('../galaxy/sky', () => ({ createSky: vi.fn(() => stub) }));
 vi.mock('./sky', () => ({ createBand: vi.fn(() => band) }));
 vi.mock('./sky/gasPass', () => ({ createGasPass: vi.fn(() => gas) }));
 vi.mock('./sky/starField', () => ({ createStarField: vi.fn(() => stars) }));
 vi.mock('./sky/galaxyField', () => ({ createGalaxyField: vi.fn(() => galaxies) }));
+vi.mock('./sky/deepField', () => ({ createDeepField: vi.fn(() => deep) }));
 const { createSky } = await import('../galaxy/sky');
 const { RIM, coreBearing, systemById } = await import('../galaxy/systems');
 const { createBand } = await import('./sky');
@@ -21,6 +23,7 @@ const { galaxiesNear } = await import('../../lib/space/galaxies');
 const { BAND_OUT, HEART, HOME_BEARING, HOME_GALAXY, HOME_OVER, REACH, vantageAt } = await import('./sky/place');
 const { createStarField } = await import('./sky/starField');
 const { createGalaxyField } = await import('./sky/galaxyField');
+const { createDeepField } = await import('./sky/deepField');
 const { CRUISE, SKY_DEEP, createMapSky } = await import('./mapSky');
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -38,6 +41,10 @@ beforeEach(() => {
   band.mesh = new THREE.Mesh();
   stars.points = new THREE.Points();
   galaxies.mesh = new THREE.Mesh();
+  deep.mesh = new THREE.Mesh();
+  // (the near field's rows: one list until it is made again)
+  const nearRows = [{ id: 'G:1,0,0' }, { id: 'G:home' }];
+  galaxies.rows.mockImplementation(() => nearRows);
   // (stars all in, none arriving, and nothing yet to put the nose on)
   stars.settled.mockImplementation(() => true);
   stars.version.mockImplementation(() => 0);
@@ -83,7 +90,7 @@ describe('the map’s sky', () => {
     expect(stub.group.children).toContain(band.mesh);
     // (the far galaxies over the band and the stars over them, and nothing else: the highlight is drawn on the page,
     // over the picture, by the scene, sky/twinkle.js, since 2026-12-07)
-    expect(stub.group.children).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    expect(stub.group.children).toEqual([band.mesh, deep.mesh, galaxies.mesh, stars.points]);
     expect(stub.group.getObjectByName('sky-twinkle')).toBeUndefined();
     expect(band.bake).not.toHaveBeenCalled();
     await settle();
@@ -324,6 +331,35 @@ describe('the map’s sky', () => {
     expect(stars.setPlace).toHaveBeenLastCalledWith(on, on);
   });
 
+  it('has the deep field behind the near galaxies: made at once where the ship is, a jump’s far end at once, the near field’s left out', async () => {
+    const parent = new THREE.Group();
+    createMapSky(parent, { renderer: null, small: true, level: 'low', post: { ratio: 1 } });
+    expect(createDeepField).toHaveBeenCalledWith({ small: true, level: 'low' });
+    const kids = stub.group.children;
+    expect(kids).toContain(deep.mesh);
+    expect(kids.indexOf(band.mesh) < kids.indexOf(deep.mesh) && kids.indexOf(deep.mesh) < kids.indexOf(galaxies.mesh)).toBe(true);
+    expect(deep.setPlace).toHaveBeenCalledWith([0, 0, 0], [0, 0, 0], { quick: true });
+    expect(deep.hide).toHaveBeenCalledWith(['G:1,0,0', 'G:home']);
+    // (both fields dimmed behind the band's plane, as it lies from here)
+    for (const f of [galaxies.setBand, deep.setBand]) expect(f).toHaveBeenCalledWith(vantageAt([0, 0, 0]));
+
+    const sky = await made();
+    vi.clearAllMocks();
+    sky.update(cam(10, 0, 0), 0.016);
+    expect(deep.setPlace).toHaveBeenLastCalledWith([10, 0, 0], [10, 0, 0], { quick: false });
+    // (told again only when the near field's rows are made again)
+    expect(deep.hide).not.toHaveBeenCalled();
+    const next = [{ id: 'G:2,0,0' }];
+    galaxies.rows.mockImplementation(() => next);
+    sky.update(cam(20, 0, 0), 0.016);
+    expect(deep.hide).toHaveBeenCalledWith(['G:2,0,0']);
+    expect(deep.setBand).toHaveBeenLastCalledWith(expect.objectContaining({ axis: vantageAt([20, 0, 0]).axis, band: expect.any(Number), near: expect.any(Number) }));
+    sky.jumpTo(FAR, { done: vi.fn() });
+    sky.update(cam(30, 0, 0), 0.016);
+    expect(deep.setPlace).toHaveBeenLastCalledWith([30, 0, 0], FAR, { quick: true });
+    sky.dispose();
+  });
+
   it('holds a jump for the stars of where it comes out, but not for ever', async () => {
     const sky = await made();
     vi.clearAllMocks();
@@ -449,7 +485,7 @@ describe('the map’s sky', () => {
     const light = { id: 'E:1,0:0', at: [0, 0, -SECTOR], color: '#ffd9a0', tint: null, reach: 200, seen: null };
     // (handed one as it was before 2026-12-07, it draws none: the scene draws it, sky/twinkle.js)
     sky.update(cam(), 0.5, { twinkle: light, reduced: true });
-    expect(stub.group.children).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    expect(stub.group.children).toEqual([band.mesh, deep.mesh, galaxies.mesh, stars.points]);
     expect(stars.setTime.mock.calls.at(-1)).toEqual([0.5, false]);
     stars.tintOf.mockImplementation((id) => (id === 'S:1' ? [1, 0.5, 0.25] : null));
     expect(sky.tintOf('S:1')).toEqual([1, 0.5, 0.25]);
@@ -490,12 +526,12 @@ describe('the map’s sky', () => {
     sky.dispose();
     sky.dispose();
     expect(held).toHaveBeenCalledTimes(1); // (the page is not left holding its tunnel)
-    expect([band.dispose, gas.dispose, stars.dispose, galaxies.dispose, stub.dispose].map((f) => f.mock.calls.length)).toEqual([1, 1, 1, 1, 1]);
+    expect([band.dispose, gas.dispose, stars.dispose, galaxies.dispose, deep.dispose, stub.dispose].map((f) => f.mock.calls.length)).toEqual([1, 1, 1, 1, 1, 1]);
     vi.clearAllMocks();
     sky.update(cam(1, 2, 3), 0.016);
     sky.jumpTo(FAR, {});
     expect(band.setVantage).not.toHaveBeenCalled();
-    expect([stars.setPlace, stars.setTime, galaxies.setPlace, galaxies.setTime].map((f) => f.mock.calls.length)).toEqual([0, 0, 0, 0]);
+    expect([stars.setPlace, stars.setTime, galaxies.setPlace, galaxies.setTime, deep.setPlace].map((f) => f.mock.calls.length)).toEqual([0, 0, 0, 0, 0]);
     // (disposed before its making came round: nothing is made)
     const gone = createMapSky(new THREE.Group(), { renderer: null, post: { ratio: 1 } });
     gone.dispose();

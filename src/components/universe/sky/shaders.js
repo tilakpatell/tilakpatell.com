@@ -187,13 +187,19 @@ void main() {
   float dust = smoothstep(0.52, 0.76, dustN);
   float dustBand = dust * exp(-lat * lat / (width * width * 2.5));
   float thread = 1.0 - abs(2.0 * threadN - 0.94);
-  thread = smoothstep(0.84, 0.99, thread) * mid;
+  // (a thread of dust comes and goes along its length, not one unbroken line round the sky)
+  thread = smoothstep(0.84, 0.99, thread) * mid * mix(0.5, 1.0, smoothstep(0.35, 0.68, dustN));
   // (dust takes the blue first: what's behind it goes amber, then rust, then out)
   vec3 veil = exp(-(lanes * 2.6 + dustBand * 0.9 + thread * 1.1) * vec3(0.62, 0.95, 1.5));
   vec3 young = uYoung;
   vec3 old = uOld;
   vec3 bandCol = mix(young, old, clamp(pow(toward, 1.5) * 0.85 + mid * 0.18, 0.0, 1.0));
-  vec3 col = bandCol * band * side * (0.045 + mass * (0.3 + 0.75 * clouds) + 0.3 * knots * (0.25 + mass)) * 0.4;
+  // (its light is stars too many to tell apart, so it is never smooth: a finer count of them than the grain's,
+  // at the scale of a few pixels, over its clouds, as a long exposure of a star cloud is grainy, not a fog)
+  vec3 sp = d * 230.0 + uSeed * 3.1;
+  float count = 0.65 * vnoise(sp) + 0.35 * vnoise(sp * 2.11 + vec3(3.1, 7.7, 1.9));
+  float crowd = mix(1.0, 0.5 + 2.0 * count * count, clamp(1.0 - px * 300.0, 0.0, 1.0));
+  vec3 col = bandCol * band * side * (0.045 + mass * (0.3 + 0.75 * clouds) * crowd + 0.3 * knots * (0.25 + mass)) * 0.4;
   col += mix(bandCol, vec3(1.0), 0.3) * exp(-wl * wl / (width * width * 0.45)) * side * grainy * grainy * grainy * (0.05 + 0.1 * mass);
   float born = smoothstep(0.6, 0.8, bornN);
   col += vec3(1.0, 0.2, 0.36) * born * mid * side * (0.25 + lanes + dustBand) * 0.2;
@@ -258,6 +264,9 @@ void main() {
   }
   vec2 s1 = dustStar(f, id, 190.0, px);
   vec2 s2 = dustStar(f, id, 83.0, px);
+  // (and a finer layer still, where a cell of it is still a few pixels: the dust of stars a star cloud is)
+  vec2 s3 = dustStar(f, id, 430.0, px);
+  float fine3 = clamp(1.6 - px * 430.0 * 0.5, 0.0, 1.0);
   // (their brightness spread as a sky's is, most of them faint and a few bright:
   // LOOK_FRAG's squares gave three in ten within half of the brightest, an even
   // salt over every lit cloud; a fourth and a sixth power give one in six and
@@ -273,7 +282,8 @@ void main() {
   float dim = mix(1.0, 0.6, clamp(uDeep - 1.0, 0.0, 1.0));
   // (only where the galaxy's own light is: the grain of its far stars, too many and too far to tell apart. The
   // thin scatter this laid over the dark as well is gone: a star out there is a system, ./starField.js)
-  c += mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5) * glow * 0.55 * dim * uLit;
+  float q3 = s3.y * s3.y;
+  c += mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5 + s3.x * q3 * fine3 * 1.4 * (0.4 + mass)) * glow * 0.55 * dim * uLit;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);
