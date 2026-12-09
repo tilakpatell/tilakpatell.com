@@ -5,7 +5,7 @@
 // encoding and a light grade (a touch of contrast and saturation, a
 // vignette), and, while the ship boosts, a rush: the Edge rush (./rush.js),
 // the picture's edges poured back toward where the ship is going (the ship
-// and the middle stay sharp), fringed, the vignette drawn in, and the heat
+// and the middle stay sharp), fringed, the vignette drawn in a little, and the heat
 // haze behind its engines. A laser hit flashes the edges red. Near a black hole
 // the universe map's picture is traced round it first, before the bloom
 // (hole(): holeLens.js's pass, its shadow, its disk and the sky bent round
@@ -475,7 +475,7 @@ const FINAL = {
       }
       vec2 q = vUv - 0.5;
       q.x *= uAspect;
-      c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * 0.1, 1.1, length(q) * 1.25);
+      c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * ${(RUSH.close / RUSH.full).toFixed(3)}, 1.1, length(q) * 1.25);
       // a hit: the edges flash red
       c = mix(c, vec3(1.0, 0.12, 0.08), uHit * 0.4 * smoothstep(0.45, 1.15, length(q) * 1.3));
       // the dither: under a step of the 8 bits it's written at, so a dark

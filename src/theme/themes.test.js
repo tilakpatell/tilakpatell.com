@@ -50,7 +50,12 @@ describe('routeCorners', () => {
   });
 
   it('is round only where the place is: Rick and Morty’s', () => {
-    expect(Object.entries(ROUTE_CORNERS).filter(([, look]) => look === 'round').map(([route]) => route)).toEqual(['/c-137']);
+    expect(Object.entries(ROUTE_CORNERS).filter(([, look]) => look === 'round').map(([route]) => route)).toEqual(['/c-137', '/curve']);
+  });
+
+  it('dresses the Curve as C-137: the portal’s colours, round', () => {
+    expect(routeTheme('/curve')).toBe('portal');
+    expect(routeCorners('/curve')).toBe('round');
   });
 
   it('leaves the classic pages to the colour', () => {
