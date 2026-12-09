@@ -59,7 +59,6 @@
 // (alpha nought); a disc is drawn over (alpha one: a dark rock hides the stars).
 
 import * as THREE from 'three';
-import { STAR_SHIFT_GLSL } from '../../lib/three/starShift';
 import { WONDERS, reachOf } from './deep';
 import { POSITIONS, REACH, SUN } from './layout';
 import { MOONS, UNIVERSES } from './universes';
@@ -135,7 +134,6 @@ const VERT = /* glsl */ `
   uniform float uSkyFar;
   uniform float uFar;
   uniform vec4 uSlot[SLOTS]; // a slot's centre from the camera, and how much of it shows
-  ${STAR_SHIFT_GLSL}
   varying vec3 vColor;
   varying float vK;
   varying float vBright;
@@ -214,14 +212,7 @@ const VERT = /* glsl */ `
       vHalo = 1.0 + 1.6 * sun * (1.0 - smoothstep(90.0, 240.0, size * uDpr));
       size *= vHalo;
     }
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    // a speck is the far sky: boosting, it takes the Starlight shift
-    // (lib/three/starShift.js); a place, near enough to fly at, stays put
-    if (aKind > 0.5 && aKind < 1.5) {
-      mv.xyz = starlit(mv.xyz);
-      color *= starTint(mv.xyz);
-    }
-    gl_Position = projectionMatrix * mv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     // (never cut by the far plane: on foot it's at the landing's sky,
     // footScene's far(), which the stars are well past)
     gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
@@ -399,7 +390,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uDpr: { value: 1 }, uTime: { value: 0 }, uHeight: { value: 1080 }, uSkyFar: { value: skyFar }, uFar: { value: farPlane }, uSlot: { value: slotU }, uStarBeta: { value: 0 }, uStarFwd: { value: new THREE.Vector3(0, 0, -1) } },
+    uniforms: { uDpr: { value: 1 }, uTime: { value: 0 }, uHeight: { value: 1080 }, uSkyFar: { value: skyFar }, uFar: { value: farPlane }, uSlot: { value: slotU } },
     blending: THREE.CustomBlending,
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,
