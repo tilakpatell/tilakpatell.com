@@ -69,6 +69,7 @@ import { wireImpacts } from '../../../lib/three/impacts';
 import { createImpacts, impactGroups } from '../../../lib/impact';
 import { createSpring, springGroups } from '../../../lib/spring';
 import { BLOOMS, CAST_INK, PLAIN } from './look';
+import { BOOT_AREA, bootModels, doorsNear } from './boot';
 
 export { kitMaterials };
 
@@ -87,7 +88,9 @@ export { kitMaterials };
 // load the builder doesn't wait for, such as a figure fetched once its room is
 // up, counted in api.loading() all the same), mats (kitMaterials), tier,
 // camera, fit (lib/device's budget), portal (the swirl's material) }.
-// The rooms add theirs here, and are built before the first frame.
+// The rooms add theirs here, a line each. Only the street is built before
+// the first frame; a room is built the first time it's wanted, as a LAZY
+// place is (./boot.js: behind its door's fade, or as Morty nears the door).
 export const AREA_BUILDERS = { street: buildStreet, house: buildHouse, upstairs: buildUpstairs, garage: buildGarage, school: buildSchoolRoom, arcade: buildArcade, basement: buildBasement, mindblowers: buildMindBlowers, oval: buildOval, diner: buildDiner };
 // The areas built only when they're first wanted, each with its builder in a
 // chunk of its own, so the page's first download doesn't carry them: the
@@ -243,11 +246,24 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
         return asked.get(key);
       }),
     );
-  const [loaded] = await Promise.all([
-    Promise.all(MODELS.map((n) => loader.loadAsync(`/models/c137/${n}.glb`).then((g) => [n, toonify(g.scene, { gradientMap: gentleRamp(), aniso: fit.aniso, dispose: true })], () => [n, null]))),
+  // every model fetched at once, but the first frame waits only for the
+  // street's (./boot.js); an area built later waits for them all (allModels)
+  const models = new Map();
+  const fetchModel = (n) =>
+    loader.loadAsync(`/models/c137/${n}.glb`).then(
+      (g) => {
+        const o = toonify(g.scene, { gradientMap: gentleRamp(), aniso: fit.aniso, dispose: true });
+        if (stage.disposed) disposeTree(o); // (arrived after the world went)
+        else models.set(n, o);
+      },
+      () => models.set(n, null),
+    );
+  const modelLoads = new Map(MODELS.map((n) => [n, fetchModel(n)]));
+  const allModels = Promise.all(modelLoads.values());
+  await Promise.all([
+    ...bootModels(MODELS).map((n) => modelLoads.get(n)),
     need(['morty', 'saucer', bodyAsset(looks?.morty ?? defaultLook('morty'))], { clips: ['idle', 'walk', 'run', 'sit'] }),
   ]);
-  const models = new Map(loaded);
 
   // ── the areas ──
   const kit = { renderer, models, cast, need, track, mats, tier, camera, fit, portal: portalMaterial, adopt: (o) => house.adopt(o) };
@@ -260,6 +276,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     const make = LAZY[id] ? async (k, i) => (await LAZY[id]())(k, i) : (AREA_BUILDERS[id] ?? plain);
     let a = null;
     try {
+      await allModels;
       a = await make(kit, id);
     } catch (err) {
       if (stage.disposed) return null;
@@ -276,7 +293,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     areas[id] = a;
     return a;
   };
-  await Promise.all(Object.keys(AREA_BUILDERS).map(build));
+  await build(BOOT_AREA);
 
   // ── Morty, walking, and sat at the cruiser's wheel, as the wardrobe has him ──
   let look = looks?.morty ?? defaultLook('morty');
@@ -494,12 +511,10 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
       })
     : null;
 
-  // every shader compiled before the first frame, an area at a time (each
-  // with its own lights, which pick which shaders the materials need)
-  for (const id of Object.keys(areas)) {
-    showArea(id);
-    await stage.precompile();
-  }
+  // the street's shaders compiled before the first frame, in its own light
+  // (one round: an area built later compiles its own as it's built, below)
+  showArea(BOOT_AREA);
+  await stage.precompile();
   shown = null;
 
   // ── an area built later ──
@@ -507,21 +522,30 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   // (the same promise each time), then its shaders compiled with its own
   // light as the rest were, the area on screen put back in the same moment,
   // so no frame is drawn in between
-  const building = {};
+  // Two steps: fetched and made (fetchArea, all a prefetch asks: a compile
+  // holds the stage's frames, which on the street would be a freeze), then
+  // compiled (ensureArea, behind the door's fade). Only a compiled area is
+  // shown, or counted by hasArea.
+  const making = { [BOOT_AREA]: Promise.resolve(areas[BOOT_AREA]) };
+  const building = { [BOOT_AREA]: Promise.resolve() };
+  const compiled = new Set([BOOT_AREA]);
+  const fetchArea = (id) => (making[id] ??= areas[id] ? Promise.resolve(areas[id]) : track(build(id)));
   const ensureArea = (id) =>
-    (building[id] ??= areas[id]
-      ? Promise.resolve()
-      : track(
-          build(id).then((a) => {
-            if (!a || stage.lost || stage.disposed) return undefined;
-            const was = shown;
-            showArea(id);
-            const compiled = stage.precompile();
-            if (was) showArea(was);
-            else shown = null;
-            return compiled;
-          }),
-        ));
+    (building[id] ??= track(
+      fetchArea(id).then((a) => {
+        if (!a || stage.lost || stage.disposed) return undefined;
+        const was = shown;
+        showArea(id);
+        const done = stage.precompile();
+        if (was) showArea(was);
+        else shown = null;
+        return done.then(() => {
+          compiled.add(id);
+        });
+      }),
+    ));
+  const prefetched = { has: (id) => Object.hasOwn(making, id) }; // (for ./boot.js's doorsNear)
+  let nearTick = 0;
 
   // ── the ink past a pixel ──
   // Each figure's line (lib/three/ink's hull) is a second draw of it: where
@@ -569,7 +593,13 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     const dt = state.held ? 0 : Math.min(0.1, ms / 1000);
     t += dt;
     const area = state.area ?? 'street';
+    if (area !== shown && !compiled.has(area)) {
+      ensureArea(area); // (one not built yet, or not compiled: built and compiled on the way in, and drawn once it is)
+      return;
+    }
     if (area !== shown && !showArea(area)) return;
+    // the rooms behind the doors he's near, fetched and made ahead of him (./boot.js), a look every few frames
+    if (!state.flying && ++nearTick % 8 === 0) for (const id of doorsNear(LINKS, { area, x: state.morty.x, z: state.morty.z }, prefetched)) fetchArea(id);
     const jump = cam.area !== area || cam.flying !== !!state.flying;
     const outdoors = area === 'street';
 
@@ -838,7 +868,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     tune: (groups = []) => stage.tune([...feelGroups(feel), ...impactGroups(hits), ...springGroups(squash, 'landing squash'), ...groups]),
     setLooks,
     ensureArea,
-    hasArea: (id) => Boolean(areas[id]),
+    hasArea: (id) => compiled.has(id),
     loading: () => loads,
     // where (x, y, z) is on the canvas, in CSS pixels from its top left, as
     // the last frame drew it; null if it's behind the camera

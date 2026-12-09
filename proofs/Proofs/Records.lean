@@ -1,0 +1,99 @@
+module
+
+public import Mathlib
+
+/-!
+# A place's record, proved
+
+The stars, par and best of the Rick and Morty places' games
+(`src/components/rickmorty/world/dimensions/records.js`), stated over the reals and proved:
+
+* `stars_bounds`: a won run has between one star and three (`starsOf`);
+* `stars_anti`, `stars_clean`: a faster run never has fewer stars, nor a clean one;
+* `stars_three`: three stars is exactly a clean run at or under par;
+* `par_inside`: a clocked game's par, `PAR_SHARE` (3/5) of its clock, is above nothing and
+  under the clock, so a par run can be won before the clock runs out;
+* `better_irrefl`, `better_trans`, `better_total`: `better` is a strict order, and of two runs
+  that differ in stars or time one beats the other, so a kept best is never swapped for its equal;
+* `tally_step`: a frame adds between nothing and a tenth of a second to a run (`tallyRun`'s
+  `FRAME`), so a hidden tab or a slow frame is never a long run.
+-/
+
+namespace Records
+
+public section
+
+/-! ## Stars -/
+
+/-- `starsOf`: one for the win, one at or under par, one for a clean run. -/
+noncomputable def stars (t par : ℝ) (clean : Bool) : ℕ :=
+  1 + (if t ≤ par then 1 else 0) + (if clean then 1 else 0)
+
+theorem stars_bounds (t par : ℝ) (c : Bool) : 1 ≤ stars t par c ∧ stars t par c ≤ 3 := by
+  unfold stars
+  constructor <;> split_ifs <;> simp
+
+theorem stars_anti {t u par : ℝ} (htu : t ≤ u) (c : Bool) : stars u par c ≤ stars t par c := by
+  unfold stars
+  by_cases hu : u ≤ par
+  · have ht : t ≤ par := le_trans htu hu
+    simp [hu, ht]
+  · simp only [hu, ite_false]
+    split_ifs <;> omega
+
+theorem stars_clean (t par : ℝ) (c : Bool) : stars t par c ≤ stars t par true := by
+  unfold stars
+  cases c <;> simp
+
+theorem stars_three (t par : ℝ) (c : Bool) : stars t par c = 3 ↔ t ≤ par ∧ c = true := by
+  unfold stars
+  by_cases h : t ≤ par <;> cases c <;> simp [h]
+
+/-! ## Par -/
+
+/-- `PAR_SHARE`. -/
+noncomputable def share : ℝ := 3 / 5
+
+theorem par_inside {s : ℝ} (hs : 0 < s) : 0 < share * s ∧ share * s < s := by
+  unfold share
+  constructor <;> nlinarith
+
+/-! ## The best -/
+
+/-- `better`: more stars, or as many and faster. -/
+def better (s t : ℕ × ℝ) : Prop := s.1 > t.1 ∨ (s.1 = t.1 ∧ s.2 < t.2)
+
+theorem better_irrefl (s : ℕ × ℝ) : ¬ better s s := by
+  unfold better
+  rintro (h | ⟨-, h⟩) <;> exact lt_irrefl _ h
+
+theorem better_trans {r s t : ℕ × ℝ} (hrs : better r s) (hst : better s t) : better r t := by
+  unfold better at *
+  rcases hrs with h1 | ⟨e1, h1⟩ <;> rcases hst with h2 | ⟨e2, h2⟩
+  · exact Or.inl (lt_trans h2 h1)
+  · exact Or.inl (by omega)
+  · exact Or.inl (by omega)
+  · exact Or.inr ⟨e1.trans e2, lt_trans h1 h2⟩
+
+theorem better_total (s t : ℕ × ℝ) (h : s ≠ t) : better s t ∨ better t s := by
+  unfold better
+  rcases lt_trichotomy s.1 t.1 with h1 | h1 | h1
+  · exact Or.inr (Or.inl h1)
+  · rcases lt_trichotomy s.2 t.2 with h2 | h2 | h2
+    · exact Or.inl (Or.inr ⟨h1, h2⟩)
+    · exact absurd (Prod.ext h1 h2) h
+    · exact Or.inr (Or.inr ⟨h1.symm, h2⟩)
+  · exact Or.inl (Or.inl h1)
+
+/-! ## A run's time -/
+
+/-- `tallyRun`'s step: a frame's time, at least nothing and at most `FRAME`, a tenth. -/
+noncomputable def step (dt : ℝ) : ℝ := min (max dt 0) (1 / 10)
+
+theorem tally_step (dt : ℝ) : 0 ≤ step dt ∧ step dt ≤ 1 / 10 := by
+  unfold step
+  exact ⟨le_min (le_max_right _ _) (by norm_num), min_le_right _ _⟩
+
+end
+
+end Records

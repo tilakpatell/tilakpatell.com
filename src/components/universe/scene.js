@@ -1070,7 +1070,7 @@ export async function create(canvas, ctx) {
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const engines = createEngines({ parent: map, steps: small ? 8 : 18 }); // (a flame's samples along each line of sight: fewer on a weak device)
-  const exhaust = createShipExhaust({ parent: map, engines });
+  const exhaust = createShipExhaust({ parent: map, engines, small });
   const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls });
   const pops = createCrash(map, { tier });
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
@@ -2543,7 +2543,7 @@ export async function create(canvas, ctx) {
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
     // flash (pages/Universe's tp:board)
-    for (const root of [state.model.group, ...exhaust.meshes]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
+    for (const root of [state.model.group, ...exhaust.meshes, exhaust.sparks.mesh]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
     if (state.build || !hasModel(kind)) {
       // a garage build is whole as it is: no model to load over it
       shipMounted(kind);
@@ -4658,7 +4658,7 @@ export async function create(canvas, ctx) {
     camQOn = false;
     crashFx.arrive({ point: new THREE.Vector3(out.ship.x, out.ship.y, out.ship.z), kind: 'cruiser', heading: out.ship.heading }); // (a portal, whatever the ship)
     state.note = { text: `Through the portal: ${SECTORS[out.sector].name}`, until: wall() + 3.5 };
-    emit({ type: 'sector', id: out.sector, through: id });
+    emit({ type: 'sector', id: out.sector, through: id, ...(then ? { then: then.id } : {}) }); // (`then`: where a trip through it goes on to, for the Curve's way in, curve/wayIn.js)
     // (on to where the trip was going: the jump's charging now, so at super speed)
     if (then && !travel(then.id, then.drive === 'hyper' ? 'super' : then.drive) && pilotId(then.id)) pilotGone(then.id, then.name); // (a pilot gone while it went through)
   };
