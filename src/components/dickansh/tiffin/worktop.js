@@ -60,7 +60,7 @@ export function createWorktop(food, kind) {
   // the soft dark under each thing where it meets what it stands on: without it every jug and
   // lid looked set down a hair above the steel (one plane and one material, shared by them all)
   const contact = kit.get('geo:worktop:contact', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
-  const contactMat = kit.get('mat:worktop:contact', () => new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: soft(kit), transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  const contactMat = kit.get('mat:worktop:contact2', () => new THREE.MeshBasicMaterial({ color: 0x000000, map: soft(kit), transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   const streamMat = new THREE.MeshPhysicalMaterial({ color: COLOUR.batter, roughness: 0.25, clearcoat: 0.7 });
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 1, 10, 1, true), streamMat);
   stream.visible = false;
@@ -236,7 +236,7 @@ export function createWorktop(food, kind) {
     }
     carried.traverse((m) => m.isMesh && (m.castShadow = true));
     const under = new THREE.Mesh(contact, contactMat);
-    under.scale.set(hit[0] * 1.15, 1, hit[2] * 1.15);
+    under.scale.set(hit[0] * 0.95, 1, hit[2] * 0.95);
     under.position.y = 0.0005;
     under.renderOrder = -1;
     carried.add(under);
