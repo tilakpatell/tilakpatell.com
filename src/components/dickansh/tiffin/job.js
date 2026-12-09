@@ -21,7 +21,8 @@
 // createJob(ctx) → { on, start(), quit(), update(dt), act(id, value, how) →
 //   bool, station (the open one: { kind, st }, or null), work(kind) (a
 //   station's: { kind, st }), hands (the foods you carry), signs() (each
-//   station as its sign shows it), peek() → the HUD's view of the day,
+//   station as its sign shows it), peek() → the HUD's view of the day (at a
+//   station, its steps: ./stations/guide.js),
 //   dismiss(), dispose }
 // acts: 'window' (take the order of the guest stood at the counter, not of
 //   one still walking up to it), 'main' (value: a ticket's number, or
@@ -40,6 +41,7 @@ import { DISHES, LAST_RANK, RANKS, SIDES, dishesFor, rankOf } from './menu';
 import { endDay, planDay, rate } from './day';
 import { JUDGES, STATION_KINDS, createStation, judgeFood } from './stations';
 import { bestOf } from './stations/free';
+import { guideOf } from './stations/guide';
 import { matchOrder } from './stations/plating';
 import { RECIPES } from './stations/stove';
 import { STATION_NAMES, queueSpot, route } from './plan';
@@ -310,6 +312,13 @@ export function createJob(ctx) {
   };
   // the tickets still wanting dishes, the main one first
   const waiting = () => [...(main ? [main] : []), ...day.tickets.filter((t) => t !== main && !t.ready)];
+  // the dish a station's steps are for: what's on it, if a ticket wants that there; else the
+  // first a ticket wants there (the main one's first); else what's on it
+  const guideDish = (kind) => {
+    const like = likeOf(kind);
+    const wanted = waiting().flatMap((t) => t.items.filter((i) => i.station === kind).map((i) => i.dish));
+    return like && wanted.includes(like) ? like : (wanted[0] ?? like);
+  };
 
   const job = {
     get on() {
@@ -472,7 +481,7 @@ export function createJob(ctx) {
         })),
         // (what went out last, for a few seconds)
         slip: slip && day.t - slip.at < SLIP ? slip : null,
-        station: open ? { kind: open, name: STATION_NAMES[open], plating: open === 'plating' ? { slot: slot?.n ?? null, plates: plating.plates.length, counter: plating.counter.length } : null } : null,
+        station: open ? { kind: open, name: STATION_NAMES[open], guide: guideOf(open, stations[open].view(), guideDish(open), { slot: slot?.n ?? null }), plating: open === 'plating' ? { slot: slot?.n ?? null, plates: plating.plates.length, counter: plating.counter.length } : null } : null,
       };
     },
     dispose() {

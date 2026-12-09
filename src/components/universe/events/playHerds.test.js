@@ -323,11 +323,15 @@ describe('a bloom, played', () => {
     // (a dome: the top half of a sphere)
     jelly.geometry.computeBoundingBox();
     expect(jelly.geometry.boundingBox.min.y).toBeGreaterThan(-1e-6);
-    // (its colours hot: some channel over 1)
+    // (unlit as it starts: each jelly lights from nothing, never there in a frame)
     const c = new THREE.Color();
     jelly.getColorAt(0, c);
-    expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(1);
+    expect(Math.max(c.r, c.g, c.b)).toBe(0);
     expect(r.run(5)).toBe(true);
+    // (and its colours hot once it's lit: some channel over 1)
+    r.run(BLOOM.light + BLOOM.fade[0] - 5 + 1);
+    jelly.getColorAt(0, c);
+    expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(1);
     r.run(BLOOM.life);
     expect(r.p.running()).toEqual([]);
     expect(jelly.visible).toBe(false);
@@ -381,6 +385,8 @@ describe('a bloom, played', () => {
     const [from, to] = bloomTints(regionOf(sectorAt(r.ship.x, r.ship.y, r.ship.z))).map((c) => hot(c, JELLY.glow));
     const [mesh] = r.meshes();
     const c = new THREE.Color();
+    // (once it's lit)
+    r.run(BLOOM.light + BLOOM.fade[0] + 1);
     mesh.getColorAt(0, c);
     const want = from.clone().lerp(to, r.p.bloom().jellies[0].hue);
     expect(Math.abs(c.r - want.r) + Math.abs(c.g - want.g) + Math.abs(c.b - want.b)).toBeLessThan(1e-3);

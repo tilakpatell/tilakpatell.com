@@ -293,6 +293,9 @@ const levelShips = () =>
 // about a station (Home's, Terminal's, Resume's) and about the three ships parked inside the home system
 // (the fifth, sixth and seventh, 150 to 220 from the sun, now by the ring), and those alone, were taken
 // again that day; every other lane came out as it was.
+// And a meteor storm's rocks grew by ROCK_SCALE later that day (meteors.js), the band ahead its lane is
+// laid in deepening with them (lanes.js's METEORS): every ship's meteor lane but the sixth's, whose stream
+// came out where it was, and those alone, were taken again then.
 const ADDED = new Set(['lodestar']);
 const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));

@@ -5,22 +5,10 @@ public import Proofs.Sky
 /-!
 # The boost's maths, proved
 
-The boost's three looks (the owner's pick, 2026-12-09:
+The boost's two looks (the owner's pick, 2026-12-09:
 `docs/decisions/2026-12-09-the-boost-look.md`) and the feel they share, stated over the reals and
-proved.
-
-The Starlight shift (`src/lib/three/starShift.js`'s `bendLight` and `shiftTint`, and their GLSL
-twins in `STAR_SHIFT_GLSL`):
-
-* `bend_bounds`, `bend_den_pos`: the bent cosine is a cosine, its sum never divided by nothing;
-* `bend_toward`: every light is bent toward the heading, never away;
-* `bend_strictMono`: a light nearer the heading stays nearer, so the sky never folds;
-* `bend_ahead`, `bend_behind`, `bend_at_rest`: the heading and the point behind stay put, and
-  at rest nothing moves;
-* `bend_unbend`: every seen light came from one place, so the sky has no hole and no double;
-* `seen_unit`, `seen_cos`: the light is drawn at its own distance, at the bent angle;
-* `tint_glow_bounds`, `channel_pos`, `tintK_mono`, `tint_at_rest`: its colour, brighter ahead,
-  dimmer round the rim but never below nothing (`unclamped_rim_negative`: the first version was).
+proved. The third the owner picked, the Starlight shift, bent and tinted the sky and was taken out
+the same day; its theorems went with it (they are in this file's history).
 
 The Edge rush (`src/components/universe/rush.js`'s `rushed`):
 
@@ -36,7 +24,7 @@ The heat haze (`rush.js`'s `hazed`): `noise2_unit` and `haze_shift_le`, the pict
 than half its `wave`. The Engine burn (`src/components/universe/engines.js`): `burnReach_bounds`,
 `burnReach_mono`, `glowCap_bounds`, `burn_full_length`. The surge and the rumble
 (`src/lib/flight/speedFeel.js`): `surgeShape_bounds`, `surge_lit_still`, `surge_step_le` (the
-camera never steps), `rumble_bounds` with `rumble_under_crash`, `shake_mono`, and `beta_bounds`.
+camera never steps), `rumble_bounds` with `rumble_under_crash`, and `shake_mono`.
 -/
 
 open Real Sky
@@ -44,157 +32,6 @@ open Real Sky
 namespace Boost
 
 public section
-
-/-! ## The Starlight shift's bend (`bendLight`, `starBend`) -/
-
-/-- `bendLight`'s cosine: a light at cosine `c` from the heading, seen at a share `b` of light's
-speed along it, is seen at `(c + b) / (1 + b c)` (relativistic aberration). -/
-noncomputable def bend (b c : ℝ) : ℝ := (c + b) / (1 + b * c)
-
-theorem bend_den_pos {b c : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) (hc : -1 ≤ c) : 0 < 1 + b * c := by
-  nlinarith [mul_nonneg hb0 (show 0 ≤ c + 1 by linarith)]
-
-theorem bend_at_rest (c : ℝ) : bend 0 c = c := by simp [bend]
-
-theorem bend_ahead {b : ℝ} (hb : -1 < b) : bend b 1 = 1 := by
-  change (1 + b) / (1 + b * 1) = 1
-  rw [mul_one]
-  exact div_self (by linarith : (0 : ℝ) < 1 + b).ne'
-
-theorem bend_behind {b : ℝ} (hb : b < 1) : bend b (-1) = -1 := by
-  change (-1 + b) / (1 + b * -1) = -1
-  have h : (0 : ℝ) < 1 + b * -1 := by linarith
-  rw [div_eq_iff h.ne']
-  ring
-
-theorem bend_bounds {b c : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) (hc0 : -1 ≤ c) (hc1 : c ≤ 1) :
-    -1 ≤ bend b c ∧ bend b c ≤ 1 := by
-  have hd := bend_den_pos hb0 hb1 hc0
-  unfold bend
-  constructor
-  · rw [le_div_iff₀ hd]
-    nlinarith [mul_nonneg (show 0 ≤ 1 + b by linarith) (show 0 ≤ 1 + c by linarith)]
-  · rw [div_le_iff₀ hd]
-    nlinarith [mul_nonneg (show 0 ≤ 1 - b by linarith) (show 0 ≤ 1 - c by linarith)]
-
-theorem bend_toward {b c : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) (hc0 : -1 ≤ c) (hc1 : c ≤ 1) :
-    c ≤ bend b c := by
-  have hd := bend_den_pos hb0 hb1 hc0
-  unfold bend
-  rw [le_div_iff₀ hd]
-  nlinarith [mul_nonneg hb0 (mul_nonneg (show 0 ≤ 1 - c by linarith) (show 0 ≤ 1 + c by linarith))]
-
-theorem bend_strictMono {b c d : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) (hc : -1 ≤ c) (hcd : c < d) :
-    bend b c < bend b d := by
-  have h1 := bend_den_pos hb0 hb1 hc
-  have h2 := bend_den_pos hb0 hb1 (show -1 ≤ d by linarith)
-  have hb2 : 0 < 1 - b ^ 2 := by nlinarith [mul_pos (sub_pos.mpr hb1) (show 0 < 1 + b by linarith)]
-  unfold bend
-  rw [div_lt_div_iff₀ h1 h2]
-  nlinarith [mul_pos (sub_pos.mpr hcd) hb2]
-
-/-- Bent back at `−b` and on again at `b`, a light is where it was: the bend is one to one and
-onto, so no two stars are drawn at one place and no place on the sky is left without its star. -/
-theorem bend_unbend {b s : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1) (hs1 : s ≤ 1) :
-    bend b (bend (-b) s) = s := by
-  have hd : 0 < 1 - b * s := by nlinarith [mul_nonneg hb0 (show 0 ≤ 1 - s by linarith)]
-  have hu : bend (-b) s * (1 - b * s) = s - b := by
-    change (s + -b) / (1 + -b * s) * (1 - b * s) = s - b
-    rw [show (1 : ℝ) + -b * s = 1 - b * s by ring, div_mul_cancel₀ _ hd.ne']
-    ring
-  have hb2 : 0 < 1 - b ^ 2 := by nlinarith [mul_pos (sub_pos.mpr hb1) (show 0 < 1 + b by linarith)]
-  have hpos : 0 < 1 + b * bend (-b) s := by
-    have h : (1 + b * bend (-b) s) * (1 - b * s) = 1 - b ^ 2 := by linear_combination b * hu
-    nlinarith
-  change (bend (-b) s + b) / (1 + b * bend (-b) s) = s
-  rw [div_eq_iff hpos.ne']
-  linear_combination hu
-
-/-- The light is drawn at its own distance: `fwd · cs + u · √(1 − cs²)`, `u` the unit way across
-the heading in the plane of the light and the heading (`bendLight`'s `p / l`), is a unit way. -/
-theorem seen_unit {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f u : E}
-    (hf : ‖f‖ = 1) (hu : ‖u‖ = 1) (hfu : inner ℝ f u = 0) {cs : ℝ} (hcs : cs ^ 2 ≤ 1) :
-    ‖cs • f + √(1 - cs ^ 2) • u‖ = 1 := by
-  have hs : √(1 - cs ^ 2) ^ 2 = 1 - cs ^ 2 := Real.sq_sqrt (by linarith)
-  have h : ‖cs • f + √(1 - cs ^ 2) • u‖ ^ 2 = 1 := by
-    rw [norm_add_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right, hfu,
-      hf, hu, Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs, sq_abs, hs]
-    ring
-  nlinarith [norm_nonneg (cs • f + √(1 - cs ^ 2) • u)]
-
-/-- …and at the bent angle: its cosine with the heading is `cs`. -/
-theorem seen_cos {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f u : E}
-    (hf : ‖f‖ = 1) (hfu : inner ℝ f u = 0) (cs s : ℝ) :
-    inner ℝ f (cs • f + s • u) = cs := by
-  rw [inner_add_right, real_inner_smul_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
-    hf, hfu]
-  ring
-
-/-! ## The Starlight shift's colour (`shiftTint`, `starTint`) -/
-
-/-- GLSL's `clamp(x, -1.0, 1.0)`. -/
-def clampOne (x : ℝ) : ℝ := max (-1) (min 1 x)
-
-theorem clampOne_bounds (x : ℝ) : -1 ≤ clampOne x ∧ clampOne x ≤ 1 :=
-  ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
-
-theorem clampOne_mono {x y : ℝ} (h : x ≤ y) : clampOne x ≤ clampOne y :=
-  max_le_max (le_refl _) (min_le_min (le_refl _) h)
-
-/-- `shiftTint`'s `k`: how far a light seen at cosine `c` is toward the blue (above 0) or the red,
-from `ahead` (0.82) on, at the share `b` and times the `tint` (1.7), held to ±1 after them. -/
-noncomputable def tintK (ahead tint b c : ℝ) : ℝ :=
-  clampOne (clampOne ((c - ahead) / (1 - ahead)) * b * tint)
-
-/-- The light's brightness at `k`: `1 + g k` (`g` 0.9). -/
-def glow (g k : ℝ) : ℝ := 1 + g * k
-
-theorem glow_bounds {g k : ℝ} (hg : 0 ≤ g) (hk : -1 ≤ k ∧ k ≤ 1) :
-    1 - g ≤ glow g k ∧ glow g k ≤ 1 + g := by
-  unfold glow
-  constructor
-  · nlinarith [mul_nonneg hg (show 0 ≤ k + 1 by linarith [hk.1])]
-  · nlinarith [mul_nonneg hg (show 0 ≤ 1 - k by linarith [hk.2])]
-
-/-- With `g` 0.9 a light is never under a tenth of itself, nor over 1.9 of it. -/
-theorem tint_glow_bounds {g ahead tint b c : ℝ} (hg : 0 ≤ g) :
-    1 - g ≤ glow g (tintK ahead tint b c) ∧ glow g (tintK ahead tint b c) ≤ 1 + g :=
-  glow_bounds hg (clampOne_bounds _)
-
-/-- A colour's channel at `k`: `glow · (1 + (x − 1)|k|)`, `x` that channel of the colour it goes
-toward (`BLUE` or `RED`, each channel of them over nothing). -/
-noncomputable def channel (g x k : ℝ) : ℝ := glow g k * (1 + (x - 1) * |k|)
-
-theorem channel_pos {g x k : ℝ} (hg0 : 0 ≤ g) (hg1 : g < 1) (hx : 0 < x)
-    (hk : -1 ≤ k ∧ k ≤ 1) : 0 < channel g x k := by
-  unfold channel
-  have h1 : 0 < glow g k := by linarith [(glow_bounds hg0 hk).1]
-  have ha : |k| ≤ 1 := abs_le.mpr hk
-  have h2 : 0 < 1 + (x - 1) * |k| := by
-    rcases le_total x 1 with h | h <;>
-      nlinarith [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr ha),
-        mul_nonneg (sub_nonneg.mpr h) (abs_nonneg k)]
-  exact mul_pos h1 h2
-
-/-- Nearer the heading, never redder: `k` never falls as the cosine rises. -/
-theorem tintK_mono {ahead tint b c d : ℝ} (ha : ahead < 1) (hbt : 0 ≤ b * tint) (hcd : c ≤ d) :
-    tintK ahead tint b c ≤ tintK ahead tint b d := by
-  unfold tintK
-  apply clampOne_mono
-  rw [mul_assoc, mul_assoc]
-  apply mul_le_mul_of_nonneg_right _ hbt
-  apply clampOne_mono
-  rw [div_le_div_iff_of_pos_right (by linarith)]
-  linarith
-
-theorem tint_at_rest (ahead tint c : ℝ) : tintK ahead tint 0 c = 0 := by
-  simp [tintK, clampOne]
-
-/-- Without the hold to ±1 after the share (the first version), the rim's light went below
-nothing at the top of super speed (`b` 0.75): why `tintK` holds it. -/
-theorem unclamped_rim_negative :
-    1 + 0.9 * (clampOne ((-1 - 0.82) / (1 - 0.82)) * 0.75 * 1.7) < (0 : ℝ) := by
-  norm_num [clampOne]
 
 /-! ## The Edge rush (`rushed`) -/
 
@@ -415,7 +252,7 @@ theorem burn_full_length :
       (1.5 : ℝ) < 0.85 * burnReach 0.8 1 ∧ (2.5 : ℝ) < 0.85 * burnReach 2 1 := by
   norm_num [burnReach, unit]
 
-/-! ## The surge, the rumble and the share of light's speed (`speedFeel.js`) -/
+/-! ## The surge and the rumble (`speedFeel.js`) -/
 
 /-- The surge as the camera takes it: `4 s (1 − s)`, `s` lit at 1 and dying away. -/
 def surgeShape (s : ℝ) : ℝ := 4 * s * (1 - s)
@@ -486,20 +323,6 @@ theorem rumble_under_crash : (0.25 : ℝ) + 0.3 < 0.9 := by norm_num
 /-- The shake goes with the square of its trauma (`lib/three/feel.js`): less trauma, less shake. -/
 theorem shake_mono {o a b : ℝ} (ho : 0 ≤ o) (ha : 0 ≤ a) (hab : a ≤ b) : o * a ^ 2 ≤ o * b ^ 2 :=
   mul_le_mul_of_nonneg_left (by nlinarith) ho
-
-/-- `speedFeel.js`'s β: `still · min most (rushβ · rush + warpβ · warp)`, never past `most`
-(0.75), so under light's own speed and the bend is defined (`bend_den_pos`). -/
-noncomputable def beta (most rb wb still rush warp : ℝ) : ℝ :=
-  still * min most (rb * rush + wb * warp)
-
-theorem beta_bounds {most rb wb still rush warp : ℝ} (hm : 0 ≤ most) (hrb : 0 ≤ rb)
-    (hwb : 0 ≤ wb) (h1 : 0 ≤ still ∧ still ≤ 1) (h2 : 0 ≤ rush) (h3 : 0 ≤ warp) :
-    0 ≤ beta most rb wb still rush warp ∧ beta most rb wb still rush warp ≤ most := by
-  unfold beta
-  have hx : 0 ≤ min most (rb * rush + wb * warp) :=
-    le_min hm (add_nonneg (mul_nonneg hrb h2) (mul_nonneg hwb h3))
-  have hy : min most (rb * rush + wb * warp) ≤ most := min_le_left _ _
-  exact ⟨mul_nonneg h1.1 hx, by nlinarith [mul_le_mul h1.2 hy hx zero_le_one]⟩
 
 end
 
