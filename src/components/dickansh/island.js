@@ -14,6 +14,10 @@
 //   of an upright drum standing on it (r its reach, h its height) from an
 //   eye under the floor's level: from a station under the rim, the exhibits
 //   are behind the floor, and needn't be drawn
+// nearestLamps(eye, spots, k, held) → the k cases nearest the eye ([indices],
+//   nearest first): the ones whose lids hold a real lamp on the high tier.
+//   A case already lit (`held`) keeps its lamp until another is nearer by
+//   more than a metre, so lamps don't hop between two cases as you move
 
 import { box, round } from './walk';
 
@@ -78,4 +82,13 @@ export function underFloor(eye, { x, z, r, h }) {
   const cx = eye.x + (x - eye.x) * k;
   const cz = eye.z + (z - eye.z) * k;
   return Math.hypot(cx, cz) + r * k <= SOLID && Math.hypot(x, z) + r <= SOLID;
+}
+
+export function nearestLamps(eye, spots, k, held = []) {
+  const keep = new Set(held);
+  const away = (i) => Math.hypot(spots[i].x - eye.x, spots[i].z - eye.z) - (keep.has(i) ? 1 : 0);
+  return spots
+    .map((_, i) => i)
+    .sort((a, b) => away(a) - away(b) || a - b)
+    .slice(0, Math.min(k, spots.length));
 }

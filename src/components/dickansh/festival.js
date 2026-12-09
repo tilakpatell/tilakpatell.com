@@ -18,6 +18,45 @@ import { rng } from './textures';
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const cyl = (r0, r1, h, x, y, z, seg = 12) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
 
+// a banana leaf, its foot at the origin, reaching out along x: a blade
+// widest past its middle and coming to a point, folded up a little either
+// side of its midrib, rising and then arching over by `droop`; its corners
+// shared, so it shades as one bent surface, the midrib a paler line and the
+// edges darker, as a leaf is
+function bananaLeaf(len, droop, hex) {
+  const ALONG = 10;
+  const ACROSS = 4; // (each side of the midrib: two)
+  const c = new THREE.Color(hex);
+  const pos = [];
+  const col = [];
+  const idx = [];
+  for (let j = 0; j <= ALONG; j++) {
+    const u = j / ALONG;
+    const half = 0.3 * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 0.7;
+    // (up off the stem, over, and down: a quadratic arch)
+    const x = u * len * (1 - 0.18 * droop * u);
+    const y = len * (0.5 * u - (0.55 + droop) * u * u) * 0.6;
+    for (let i = 0; i <= ACROSS; i++) {
+      const v = i / ACROSS - 0.5;
+      pos.push(x, y + Math.abs(v) * half * 0.35, v * 2 * half);
+      const k = 1.12 - Math.abs(v) * 0.5;
+      col.push(c.r * k, c.g * k, c.b * k);
+      if (i < ACROSS && j < ALONG) {
+        const a = j * (ACROSS + 1) + i;
+        const b = a + ACROSS + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 const ARCH_FRONT = 1.42; // the arch's face, where its garlands hang
 const PLANTS = [
   [-4.9, 1.0],
@@ -52,9 +91,8 @@ export function build({ arch }) {
       const a = (i / LEAVES) * Math.PI * 2 + r() * 0.5;
       const len = 1.5 + r() * 0.5;
       const droop = 0.35 + r() * 0.45;
-      // (a leaf: a long flat oval, its near end at the stem's top, tipped up and out)
-      const leaf = new THREE.SphereGeometry(1, 10, 6).scale(len / 2, 0.02, 0.3).translate(len / 2, 0, 0).rotateZ(droop).rotateY(a);
-      matte.push(tint(leaf.translate(px, 2.65, pz), i % 3 ? 0x3d8f33 : 0x57a53c));
+      // (a leaf: a blade folded a little along its midrib, rising off the stem's top and arching over)
+      matte.push(bananaLeaf(len, droop, i % 3 ? 0x3d8f33 : 0x57a53c).rotateY(a).translate(px, 2.65, pz));
     }
     matte.push(tint(new THREE.SphereGeometry(0.2, 8, 6).scale(1, 1.5, 1).translate(px + 0.22, 2.2, pz + 0.12), 0xc8b432), tint(new THREE.ConeGeometry(0.09, 0.3, 6).rotateX(Math.PI).translate(px + 0.22, 1.82, pz + 0.12), 0x6a2a4a));
   }

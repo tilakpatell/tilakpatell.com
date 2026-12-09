@@ -483,6 +483,8 @@ export async function build({ rich, level, coarse, renderer }) {
   return {
     inside,
     outside,
+    // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
+    rig: { key: sun, hemi },
     eye: EYE,
     rest: [0, -0.14],
     range: [1.4, 0.45],
