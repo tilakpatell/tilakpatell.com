@@ -157,11 +157,13 @@ export function toolRows(kind, looks) {
     const room = lay.room ?? roomOf(look, kind);
     const l = row.to + room / 2;
     row.to += room;
+    // (a lid wider than the row is deep: its tray deeper, to hold it)
+    if (look === 'lid') row.deep = Math.max(row.deep ?? 0, room);
     places[i] = at(kind, row.u, side * l);
   }
   const mats = Object.values(rows).map((r) => {
     const [x, z] = at(kind, r.u, (side * (r.from + r.to)) / 2);
-    return { kind: r.kind, x, z, long: r.to - r.from + 0.03, deep: r.kind === 'board' ? 0.16 : 0.17 };
+    return { kind: r.kind, x, z, long: r.to - r.from + 0.03, deep: Math.max(r.kind === 'board' ? 0.16 : 0.17, r.deep ?? 0) };
   });
   return { places, mats };
 }

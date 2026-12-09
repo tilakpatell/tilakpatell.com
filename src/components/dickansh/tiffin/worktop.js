@@ -314,10 +314,34 @@ export function createWorktop(food, kind) {
   // (what stands in the rows: all but the take, the board's, the davara; the plating table has its own)
   const inRow = (t) => !t.bin && !t.look.startsWith('take:') && !t.look.startsWith('board') && t.look !== 'davara';
   const rowsOf = (all) => toolRows(kind, all.filter(inRow).map((t) => t.look));
-  // the steel shelf under the pourers, the wooden board under the hand tools (at the tawa, a steel tray: the oil's)
+  // a tray under each row: the pourers' and the hand tools' (at the tawa, the oil's)
+  // (each a wooden tray: rounded corners, a raised lip all round, the batters' and the hand tools' a
+  // shade apart)
   const matOf = (m) => {
-    const g = new THREE.Mesh(mine(new THREE.BoxGeometry(m.long, MAT, m.deep).translate(0, MAT / 2, 0)), m.kind === 'board' ? flat(0x9a6a3c, 0.8) : steel());
-    g.receiveShadow = true;
+    const g = new THREE.Group();
+    const [w, d] = [m.long, m.deep];
+    const round = (x, z, hw, hd, r) => {
+      const p = new THREE.Path();
+      p.moveTo(x - hw + r, z - hd);
+      p.lineTo(x + hw - r, z - hd);
+      p.quadraticCurveTo(x + hw, z - hd, x + hw, z - hd + r);
+      p.lineTo(x + hw, z + hd - r);
+      p.quadraticCurveTo(x + hw, z + hd, x + hw - r, z + hd);
+      p.lineTo(x - hw + r, z + hd);
+      p.quadraticCurveTo(x - hw, z + hd, x - hw, z + hd - r);
+      p.lineTo(x - hw, z - hd + r);
+      p.quadraticCurveTo(x - hw, z - hd, x - hw + r, z - hd);
+      return p;
+    };
+    const outline = () => new THREE.Shape(round(0, 0, w / 2, d / 2, 0.025).getPoints(6));
+    const flatUp = (geo) => geo.rotateX(Math.PI / 2);
+    const wood = m.kind === 'shelf' ? 0xb98250 : 0xa06a3a;
+    const base = new THREE.Mesh(mine(flatUp(new THREE.ExtrudeGeometry(outline(), { depth: MAT, bevelEnabled: false })).translate(0, MAT, 0)), flat(wood, 0.75));
+    const lip = outline();
+    lip.holes.push(new THREE.Path(round(0, 0, w / 2 - 0.01, d / 2 - 0.01, 0.017).getPoints(6).reverse()));
+    const rim = new THREE.Mesh(mine(flatUp(new THREE.ExtrudeGeometry(lip, { depth: 0.014, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2 })).translate(0, MAT + 0.014, 0)), flat(0x7a4a26, 0.6));
+    base.receiveShadow = rim.castShadow = rim.receiveShadow = true;
+    g.add(base, rim);
     g.position.set(m.x, 0, m.z);
     g.rotation.y = frame.yaw;
     return g;
