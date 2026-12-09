@@ -562,7 +562,7 @@ export default function Galaxy() {
         return;
       }
       if (e.type === 'jumpCover') {
-        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak, to: e.to, seconds: e.seconds }));
+        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
         return;
       }
       if (e.type === 'jump') {
