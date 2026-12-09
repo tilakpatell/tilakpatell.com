@@ -17,7 +17,8 @@
 // real the star fades and the real thing takes over. A world (a planet or a
 // moon, given its body) is held real out to WORLD_HOLD of that, and past it
 // is the ball it is: its true size, its own colours (planetTone.js), lit from
-// its own star, until it's as small as its star and becomes it, in the same
+// its own star and its night side by the sky as up close (lib/three/nightSide.js;
+// a far disc too, not a rock), until it's as small as its star and becomes it, in the same
 // draw. Before, a world 93 pixels across went to a 20-pixel star in a frame.
 //
 // Only the camera's own sector shows (`sector`, layout.js's mapSectorOf):
@@ -67,6 +68,7 @@ import { WONDERS, reachOf } from './deep';
 import { POSITIONS, REACH, SUN } from './layout';
 import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
+import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { SHIMMER } from '../../lib/space/starSky';
 import { BEACON_GLSL } from '../../lib/three/beaconLook';
 
@@ -84,6 +86,7 @@ export const WORLD_HOLD = 1.5;
 const WHITE = new THREE.Color('#ffffff');
 export const FAR_SLOTS = 64; // sectors' specks the far layer can hold (universe/budget.js's nearSlots)
 const SPECK_DIM = '0.06'; // the dimmest a generated speck goes (expanse/scene/levels.js's speckBright)
+const FAR_NIGHT = nightLight(1).map((v) => v.toFixed(4)).join(', '); // a world's night side far off: its full sun here is 1
 
 // each light's own seed for its twinkle, from where it is in the draw (0 … 1): the shader's, so a test can
 // say how one wavers (lib/space/starSky.js's shimmerAt, by this seed)
@@ -257,6 +260,9 @@ const VERT = /* glsl */ `
 // spikes, brighter for the brighter stars and the one in focus; a disc a
 // ball lit from one side, or all over for a star's own)
 const FRAG = /* glsl */ `
+  // (a world's night side lit by the sky, as it is up close: lib/three/nightSide.js; its full sun here is 1)
+  ${NIGHT_GLSL}
+  const vec3 NIGHT_LIGHT = vec3(${FAR_NIGHT});
   ${BEACON_GLSL}
   float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) {
@@ -333,8 +339,11 @@ const FRAG = /* glsl */ `
       vec3 n = normalize(vec3(qd.x / edge, -qd.y / edge, sqrt(max(0.0, 1.0 - rr * rr))) + bend);
       vec3 col = vColor;
       float lit = 1.0;
+      vec3 sky = vec3(0.0);
       if (dot(vLight, vLight) > 0.0) {
         lit = 0.04 + 0.96 * max(dot(n, vLight), 0.0);
+        // (a world's, not a rock's: rocks keep their dark sides, as the near ones do)
+        if (vBright <= 0.0) sky = NIGHT_LIGHT * nightOf(dot(n, vLight));
         if (vBright < 0.0) {
           // a giant's bands of cloud across the map's up, as its mesh has them (seeded by -vBright)
           float lat = dot(n, vUp);
@@ -356,7 +365,7 @@ const FRAG = /* glsl */ `
         lit = 0.4 + 0.6 * n.z;
         col = mix(col * vec3(1.0, 0.78, 0.6), col + vec3(0.3) * max(col.r, max(col.g, col.b)), n.z * n.z);
       }
-      gl_FragColor = vec4(col * lit * cover + corona * (1.0 - cover), cover);
+      gl_FragColor = vec4(col * (lit + sky) * cover + corona * (1.0 - cover), cover);
       return;
     }
     if (vBall > 0.0) {
@@ -379,7 +388,8 @@ const FRAG = /* glsl */ `
         float f = vn(w.xy * 2.2 + vSeed) * 0.35 + vn(w.zy * 2.2 + vSeed + 3.7) * 0.35 + vn(w.xz * 5.0 + vSeed) * 0.3;
         float t = mix(0.3, 0.7, 1.0 - vTone2.w);
         vec3 tone = mix(vTone, vTone2.rgb, smoothstep(t - 0.04, t + 0.04, f));
-        ball = tone * (0.04 + 0.96 * max(sun, 0.0)) + vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4) * air * 0.3;
+        vec3 sky = dot(vLight, vLight) > 0.0 ? NIGHT_LIGHT * nightOf(sun) : vec3(0.0);
+        ball = tone * (0.04 + 0.96 * max(sun, 0.0) + sky) + vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4) * air * 0.3;
       }
       gl_FragColor = vec4(ball * cover + starOf(q * vStarQ) * (1.0 - vBall) * vK, cover);
       return;

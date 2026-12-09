@@ -77,7 +77,7 @@ describe('routeBetween', () => {
     expect(routeBetween('tatooine', 'coruscant').squares).toBeCloseTo(routeBetween('coruscant', 'tatooine').squares, 6);
   });
   it('is null for a system it doesn’t know', () => {
-    expect(routeBetween('jakku', 'hoth')).toBeNull();
+    expect(routeBetween('nowhere', 'hoth')).toBeNull();
   });
 });
 
