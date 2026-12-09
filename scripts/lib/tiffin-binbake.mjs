@@ -1,6 +1,6 @@
 // The Tiffin Room's pans, settled by physics (docs/health/RULES.md, “Piles are
 // set by physics, as in Blender”): each pan's pieces dropped in as rigid
-// bodies with hull colliders, onto its bed and between its walls, let come to
+// bodies with hull colliders (one a part), onto its bed and between its walls, let come to
 // rest, and their poses written down for the game to read
 // (src/components/dickansh/tiffin/bins.js), so no piece passes through
 // another and none floats. A pan marked `pile` in binlooks.js has its first
@@ -44,22 +44,30 @@ export const baked = (id) => {
   return Boolean(look && look.parts.some(([m]) => settles(m)));
 };
 
-// a piece's points (for its hull, and for where its top is) and its box
+// a piece's points (for where its top is), its box, and a hull for each of its parts: a
+// piece of several parts (a drumstick's meat and its bone) collides as all of them, so a
+// thin bone can lie in the hollow by another's meat, not held off by one hull round both
 function shapeOf(maker) {
-  const g = mergeGeometries(pieceGeo(maker).map(({ geo }) => {
+  const parts = pieceGeo(maker).map(({ geo }) => {
     const x = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const k of Object.keys(x.attributes)) if (k !== 'position') x.deleteAttribute(k);
     return x;
-  }));
+  });
+  const g = mergeGeometries(parts);
   g.computeBoundingBox();
-  const p = g.attributes.position;
-  // (a few hundred of its points are plenty for its hull)
-  const step = Math.max(1, Math.floor(p.count / 400));
-  const pts = [];
-  for (let i = 0; i < p.count; i += step) pts.push(new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)));
+  // (a few hundred of its points are plenty for a hull)
+  const pointsOf = (geo, most) => {
+    const p = geo.attributes.position;
+    const step = Math.max(1, Math.floor(p.count / most));
+    const out = [];
+    for (let i = 0; i < p.count; i += step) out.push(new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)));
+    return out;
+  };
+  const pts = pointsOf(g, 400);
   const box = g.boundingBox;
   const size = box.getSize(new THREE.Vector3());
-  return { pts, box, size, hull: new Float32Array(pts.flatMap((v) => [v.x * S, v.y * S, v.z * S])) };
+  const hulls = parts.map((x) => new Float32Array(pointsOf(x, 300).flatMap((v) => [v.x * S, v.y * S, v.z * S])));
+  return { pts, box, size, colliders: hulls.map((h) => ({ shape: 'hull', args: [h] })) };
 }
 
 const hashOf = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
@@ -130,7 +138,8 @@ async function settle(id, log) {
     return { cells, high };
   };
   // how far a piece stands over where it may: over the rim by a heap's allowance, or (on a
-  // bed heaped higher than that) over the bed under it by its own size
+  // bed heaped higher than that) over the bed under it by its own size; a look's `over`, if it
+  // names one, is its own allowance (a heap of long pieces lies at the rim, none stood up over it)
   const over = (x) => {
     const t = x.body.body.translation();
     const o = x.body.body.rotation();
@@ -138,7 +147,7 @@ async function settle(id, log) {
     let high = -Infinity;
     for (const pt of x.shape.pts) high = Math.max(high, v3.copy(pt).applyQuaternion(q).y + t.y / S);
     const big = Math.max(x.shape.size.x, x.shape.size.y, x.shape.size.z);
-    const limit = Math.max(H + Math.max(OVER, x.shape.size.y * 0.9), h(t.x / S, t.z / S) + big + 0.003);
+    const limit = look.over != null ? H + look.over : Math.max(H + Math.max(OVER, x.shape.size.y * 0.9), h(t.x / S, t.z / S) + big + 0.003);
     return high - limit;
   };
   const rest = () => {
@@ -181,7 +190,7 @@ async function settle(id, log) {
         angularDamping: 4,
         friction: 1.2,
         restitution: 0,
-        colliders: [{ shape: 'hull', args: [shape.hull] }],
+        colliders: shape.colliders,
       });
       body.body.enableCcd(true);
       pieces.push({ body, part: pi, v: Math.floor(r() * variants), shape });
@@ -230,7 +239,7 @@ async function settle(id, log) {
             angularDamping: 1,
             friction: 0.8,
             restitution: 0.02,
-            colliders: [{ shape: 'hull', args: [shape.hull] }],
+            colliders: shape.colliders,
           });
           body.body.enableCcd(true);
           body.body.setAngvel({ x: (r() - 0.5) * 10, y: (r() - 0.5) * 6, z: (r() - 0.5) * 10 }, true);

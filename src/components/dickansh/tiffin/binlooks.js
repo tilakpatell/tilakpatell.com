@@ -415,8 +415,8 @@ export const LOOKS = {
   jaggery: { pile: 'block', parts: [['block', [0x9a5a1a, 0xb06a22, 0x8a4a14], 13]] },
   fried_onion: { pile: 'crisp', fill: { c: 0xa86424, dome: 0, level: H - 0.016 }, parts: [['crisp', [0xd08a34, 0xe0a044, 0xb87028], 40]] },
   // ── meat and fish ──
-  chicken: { pile: 'drumstick', fill: { c: 0x9a2e16, dome: 0, level: H - 0.024 }, parts: [['drumstick', C.drum, 11]] },
-  kodi: { pile: 'drumstick', fill: { c: 0xa8601c, dome: 0, level: H - 0.024 }, parts: [['drumstick', C.golden, 11]] },
+  chicken: { pile: 'drumstick', over: 0.016, fill: { c: 0x9a2e16, dome: 0, level: H - 0.034 }, parts: [['drumstick', C.drum, 11]] },
+  kodi: { pile: 'drumstick', over: 0.016, fill: { c: 0xa8601c, dome: 0, level: H - 0.034 }, parts: [['drumstick', C.golden, 11]] },
   mutton: { pile: 'slab', parts: [['slab', [0xa82a1e, 0xfff0e0], 20]] },
   fish: { pile: 'fish', parts: [['ice', [0xffffff, 0xd8eef8], 12], ['fish', C.fish, 7]] },
   prawns: { pile: 'prawn', parts: [['ice', [0xffffff, 0xd8eef8], 10], ['prawn', C.prawn, 22]] },
