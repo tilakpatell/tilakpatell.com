@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DROP, LAUNCH, LENGTH, alignInput, dropAt, launchAt, launchTime, lengthOf, paceOf } from './jump';
+import { DROP, GLIDE, LAUNCH, LENGTH, alignInput, dropAt, glideAt, launchAt, launchTime, lengthOf, paceOf } from './jump';
 
 // each map's own drive, as speedFeel.test.js has them
 const UNIVERSE = { cruise: 3.3, boost: 12, top: 900 };
@@ -126,5 +126,33 @@ describe('the jump: dropping out at the far end', () => {
     // most of the snap is early: halfway, most of the stretch has gone
     expect(dropAt(DROP.time / 2).stretch - 1).toBeLessThan((DROP.stretch - 1) * 0.25);
     expect(dropAt(DROP.time * 2).stretch).toBe(1);
+  });
+});
+
+describe('the jump: out of a crew’s door', () => {
+  it('comes out short of its park with the way it went in, and coasts to rest on it', () => {
+    const start = glideAt(0);
+    expect(start.back).toBeCloseTo(GLIDE.back, 9);
+    expect(start.fov).toBeCloseTo(GLIDE.fov, 9);
+    expect(start.done).toBe(false);
+    const end = glideAt(GLIDE.time);
+    expect(end.back).toBe(0);
+    expect(end.fov).toBe(0);
+    expect(end.done).toBe(true);
+    // never backing up: nearer its park every step, quickest at the mouth
+    let was = start.back;
+    let step = Infinity;
+    for (let t = 0.05; t <= GLIDE.time + 1e-9; t += 0.05) {
+      const b = glideAt(t).back;
+      expect(b).toBeLessThanOrEqual(was);
+      expect(was - b).toBeLessThanOrEqual(step + 1e-12);
+      step = was - b;
+      was = b;
+    }
+    // and at rest on it: no step at the end
+    expect(glideAt(GLIDE.time - 0.01).back).toBeLessThan(1e-4);
+    // well clear of the chase camera (1.1 behind the ship, in a ship of 0.26)
+    expect(GLIDE.back * 0.26).toBeLessThan(0.7);
+    expect(glideAt(Number.NaN).back).toBeCloseTo(GLIDE.back, 9);
   });
 });

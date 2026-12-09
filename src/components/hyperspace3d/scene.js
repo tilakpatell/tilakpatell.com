@@ -270,9 +270,10 @@ function screenPass(frag, uniforms, blend, order) {
 }
 
 // Runs the jump on `canvas` (a full-screen fixed canvas), from `from` ms
-// along its timeline (Hyperspace.jsx). Returns { stop }.
+// along its timeline (Hyperspace.jsx), calling onExit as its tunnel opens
+// (after any hold). Returns { stop }.
 // Throws if WebGL can't start; calls onFail if the context is lost mid-jump.
-export function run(canvas, { entry = false, from = 0, onPeak, onDone, onFail, uncover }) {
+export function run(canvas, { entry = false, from = 0, onPeak, onExit, onDone, onFail, uncover }) {
   let failed = false;
   const fail = () => {
     if (failed) return;
@@ -360,6 +361,7 @@ export function run(canvas, { entry = false, from = 0, onPeak, onDone, onFail, u
   let travel = 0;
   let clock = 0; // the tunnel's own time: it goes on flowing while a jump is held in it
   let peaked = false;
+  let exited = false;
   let done = false;
   let covered = entry;
   const cover = {}; // (this jump's say in lib/screenCover.js)
@@ -424,6 +426,10 @@ export function run(canvas, { entry = false, from = 0, onPeak, onDone, onFail, u
       uncover?.();
     }
     if (atPeak(t)) peak();
+    if (t >= T.tunnel && !exited) {
+      exited = true;
+      onExit?.();
+    }
 
     if (t < T.end) raf = requestAnimationFrame(frame);
     else {
