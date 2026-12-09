@@ -1,0 +1,8 @@
+# Pages that only ever grow merge by keeping both sides' lines, so two branches that each
+# add an entry at the same place merge without a hand fix (docs/decisions/2026-12-09-append-only-pages-merge-themselves.md).
+# Only for files that are added to and not rewritten: a living page (a hand-off, a part of the map,
+# a stack page) stays out, because keeping both sides of an edited line would leave it twice.
+docs/superpowers/landed/*.md merge=union
+docs/superpowers/evidence/*/README.md merge=union
+docs/decisions/README.md merge=union
+proofs/Proofs.lean merge=union
