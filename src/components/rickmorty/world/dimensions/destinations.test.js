@@ -52,15 +52,17 @@ describe('the destinations', () => {
       expect(g.area, id).toBe(area);
       expect(d.tasks.map((t) => t.id), `${area}: ${id}'s task`).toContain(g.task);
       expect(g.rest, id).toBe(d.people.some((p) => p.id === id) ? 'Talk' : 'Look');
+      // (a game's own spots play again once it's won; a collect's crew doesn't)
+      expect(g.replays, id).toBe(g.game !== 'collect');
       expect(g.take, id).toBe(d.deal?.items.includes(id) ? d.deal.take : d.find?.items.includes(id) ? d.find.take : undefined);
     }
     expect(['typewriter', 'claim-moons', 'jerrytv', 'cablebooth', 'heister-a1', 'heistbadge'].map((id) => GAME_SPOTS[id])).toEqual([
-      { area: 'needful', game: 'deal', task: 'needful', rest: 'Look', take: 'Take' },
-      { area: 'pluto', game: 'deal', task: 'pluto', rest: 'Look', take: 'Tell the king' },
-      { area: 'jerryboree', game: 'find', task: 'jerryboree', rest: 'Talk', take: 'Take him' },
-      { area: 'cablestudio', game: 'sequence', task: 'cablestudio', rest: 'Look' },
-      { area: 'heistcon', game: 'collect', task: 'heistcon', rest: 'Talk' },
-      { area: 'heistcon', game: 'collect', task: 'heistcon', rest: 'Look' },
+      { area: 'needful', game: 'deal', task: 'needful', rest: 'Look', replays: true, take: 'Take' },
+      { area: 'pluto', game: 'deal', task: 'pluto', rest: 'Look', replays: true, take: 'Tell the king' },
+      { area: 'jerryboree', game: 'find', task: 'jerryboree', rest: 'Talk', replays: true, take: 'Take him' },
+      { area: 'cablestudio', game: 'sequence', task: 'cablestudio', rest: 'Look', replays: true },
+      { area: 'heistcon', game: 'collect', task: 'heistcon', rest: 'Talk', replays: false },
+      { area: 'heistcon', game: 'collect', task: 'heistcon', rest: 'Look', replays: false },
     ]);
   });
   it('name every Rick and Morty achievement differently', () => {
