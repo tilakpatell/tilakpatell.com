@@ -18,6 +18,7 @@ const Roy = lazy(() => import('./roy/Roy').catch(() => ({ default: placeDown('Ro
 const Sewer = lazy(() => import('./sewer/Sewer').catch(() => ({ default: placeDown('The sewer', 'Back to the agency') })));
 const Cabinet = lazy(() => import('./games/Cabinet.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
 const Arcade = lazy(() => import('./games/Arcade.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
+const Bench = lazy(() => import('../adventure/Bench.jsx').catch(() => ({ default: placeDown('Rick’s bench', 'Back to the garage') })));
 const Schwifty = lazy(() => import('./games/Schwifty.jsx').catch(() => ({ default: placeDown('The show', 'Back to the stage') })));
 
 // An overlay, if its code won't load (offline, or a deploy since the page opened)
@@ -80,6 +81,7 @@ export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTa
     plumbus: <PlumbusFactory onUsed={used} />,
     portalpanic: <PortalPanic onUsed={used} />,
     quiz: <Quiz onDone={onQuiz} />,
+    bench: <Bench />,
     // (behind the site's 3D gate, as Portal panic is, with a way back from its cards)
     roy: (
       <GpuGate

@@ -66,3 +66,30 @@
 @media (prefers-reduced-motion: reduce) {
   .rm-purse-paid { animation: none; }
 }
+
+/* Rick's bench (./Bench.jsx): a paper counter in the show's ink, the perks a
+   row each, the shelf a grid of slots with the picked curio turning under it */
+.rm-bench { display: grid; gap: 1rem; width: min(100%, 52rem); margin: 0 auto; padding: clamp(1rem, 0.6rem + 2vw, 1.8rem); border: 3px solid var(--rm-ink); border-radius: 16px; background: var(--rm-paper, #fdfbf5); box-shadow: 4px 4px 0 var(--rm-ink); color: var(--rm-ink); }
+.rm-bench-purse { margin: 0; font: 800 1rem/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+.rm-bench-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rm-bench .rm-btn-ghost { background: transparent; color: var(--rm-ink); border-color: var(--rm-ink); }
+.rm-bench .rm-btn-ghost[aria-pressed='true'] { background: var(--rm-lime); box-shadow: 0 3px 0 var(--rm-ink); }
+.rm-bench-list { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.rm-bench-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.7rem 0.9rem; border: 2px solid var(--rm-ink); border-radius: 12px; background: #fff; }
+.rm-bench-row > div { display: grid; gap: 0.2rem; flex: 1 1 18rem; }
+.rm-bench-row b { font: 800 1rem/1.2 var(--font-sans); }
+.rm-bench-row span { font: 500 0.9rem/1.4 var(--font-sans); }
+.rm-bench-row em { font: 700 0.85rem/1.2 var(--font-sans); font-style: normal; color: #5b5266; }
+.rm-bench-row[data-state='owned'] { background: #ecffd0; }
+.rm-bench-row[data-state='owned'] em { color: #2f6b10; }
+.rm-bench-said { min-height: 1.4em; margin: 0; font: 700 0.9rem/1.4 var(--font-sans); }
+.rm-shelf { display: grid; gap: 0.8rem; }
+.rm-shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.rm-shelf-slot { display: grid; place-items: center; gap: 0.2rem; width: 100%; min-height: 4.2rem; padding: 0.5rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: #fff; color: var(--rm-ink); font: 700 0.82rem/1.25 var(--font-sans); text-align: center; cursor: pointer; }
+.rm-shelf-slot[aria-pressed='true'] { background: var(--rm-lime); box-shadow: 0 3px 0 var(--rm-ink); }
+.rm-shelf-slot:focus-visible { outline: 3px solid var(--rm-gold); outline-offset: 2px; }
+.rm-shelf-slot[data-empty] { border-style: dashed; background: transparent; color: #5b5266; font-weight: 600; cursor: default; }
+.rm-shelf-slot[data-empty] span[aria-hidden] { font: 400 1.4rem/1 'Luckiest Guy', var(--font-sans); }
+.rm-shelf-pick { display: grid; justify-items: center; gap: 0.5rem; margin: 0; }
+.rm-curio-view { width: min(100%, 18rem); aspect-ratio: 1; }
+.rm-shelf-pick figcaption { max-width: 32rem; font: 500 0.95rem/1.45 var(--font-sans); text-align: center; }

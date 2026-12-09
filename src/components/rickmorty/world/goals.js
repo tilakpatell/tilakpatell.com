@@ -17,6 +17,7 @@ export const PLACES = {
   plumbus: { title: 'The plumbus factory', where: 'Rick’s garage', task: 'plumbus' },
   portalpanic: { title: 'Portal panic', where: 'The cabinet in Rick’s garage', task: 'portalpanic' },
   quiz: { title: 'Mr. Goldenfold’s pop quiz', where: 'Harry Herpson High' },
+  bench: { title: 'Rick’s bench', where: 'Rick’s garage', wait: 'Clearing a space on the bench…' },
   roy: { title: 'Roy: A Life Well Lived', where: 'Blips and Chitz', full: true },
   sewer: { title: 'Pickle Rick’s sewer run', where: 'The agency', full: true, wait: 'Down the drain…' },
   cabinet1: { title: 'Space Mortyball', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
