@@ -54,6 +54,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { createRenderer } from '../../lib/three/renderer';
@@ -65,11 +66,28 @@ import { budget, device } from '../../lib/device';
 import { exhibitNear } from './island';
 import { PLANS, crossing, worldPlan } from './routes';
 import { teluguReady } from './signs';
+import { createFiltering } from './filtering';
 import { ARRIVE, arrivalAt, crossingAt, skipTo, veil as veilOver } from './crossing';
 
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
 const BLOOM_MAX_SIDE = 640; // pixels in the largest blur target
 const FOV = 50;
+// The depth planes for where the eye is, [near, far] in metres: as far as the
+// place's sky (the gate's at 500, the island's nebula at 800, the party's at
+// 900 from a camera that walks to the mela, 250 m down the street) and as near
+// as the eye ever comes to something. A near plane of 0.1 everywhere spent the
+// depth buffer's precision on the first metre: coplanar floors, decals and the
+// LED floor fought for it in the distance, and crawled as the camera moved.
+// (a 24-bit buffer's step at distance z is about z² / (near × 2²⁴): 0.25 is
+// two and a half times finer than 0.1 everywhere past it)
+export const PLANES = Object.freeze({
+  gate: [0.25, 600], // (the orbit 8 m at least from the gopuram; the crossing stops 0.9 m short of the swirl)
+  orbit: [0.25, 1000], // (the island's circle and its tour: a pose stands 2 m or more off what it shows)
+  foot: [0.1, 1000], // (on foot on the island, its stations and the picture hall: up to its walls and seats)
+  party: [0.3, 1400], // (the party's overview, 4 m at least from what it circles, and the entry's shots)
+  partyFoot: [0.15, 1400], // (on foot at the party, up to its walls)
+  station: [0.03, 150], // (sat at a table or at a station in the Tiffin House: its bins and plates within a hand)
+});
 const VIEWS = {
   // (from the same eye, 5.8 m up, aimed a little higher: the whole gopuram stands under the title with dusk between)
   gate: { target: new THREE.Vector3(0, 4.6, 0), yaw: 0, pitch: 0.055, dist: 22, yawMax: 1.05, pitchMin: 0.0, pitchMax: 0.55, distMin: 8, distMax: 36 },
@@ -78,15 +96,18 @@ const VIEWS = {
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 class WorldBloomPass extends HouseBloomPass {
+  side = BLOOM_MAX_SIDE;
   setSize(w, h) {
     // three's pass (the house's is it) halves these dimensions for its first blur level.
-    const scale = Math.min(1, (2 * BLOOM_MAX_SIDE) / Math.max(w, h));
+    const scale = Math.min(1, (2 * this.side) / Math.max(w, h));
     super.setSize(Math.max(1, w * scale), Math.max(1, h * scale));
   }
 }
 
 export async function create(canvas, ctx) {
-  const gl = createRenderer(canvas, { alpha: true, ratio: 2, toneMapping: THREE.ACESFilmicToneMapping, exposure: 0.88, onLost: ctx.onLost, onSlow: ctx.onSlow, guard: { invalidate: ctx.invalidate } });
+  // (slow frames: the dear things given back first, the glow's size, then the shadows,
+  // then the glow, before the watchdog takes any sharpness: `shed`, below)
+  const gl = createRenderer(canvas, { alpha: true, ratio: 2, toneMapping: THREE.ACESFilmicToneMapping, exposure: 0.88, onLost: ctx.onLost, onSlow: ctx.onSlow, shed: () => shed(), guard: { invalidate: ctx.invalidate } });
   const { renderer } = gl;
   renderer.setClearColor(0x000000, 1); // (solid everywhere the screen's cut-out isn't)
   renderer.shadowMap.enabled = true;
@@ -151,6 +172,16 @@ export async function create(canvas, ctx) {
   // (the low tier has no glow to spare: lib/device's budget gives it none, and the passes are a dozen draws over the screen)
   bloom.enabled = budget().bloom > 0;
   composer.addPass(output);
+  // (where nothing is multisampled, low's tier and a visitor who turned it off: FXAA over
+  // the finished frame, or every edge and thin line crawled as the camera moved. Its blend
+  // across a pixel at half strength: at full it greyed the island's gold inlay and softened
+  // the plaques' words, and SMAA's three passes popped more pixels, measured
+  // (docs/superpowers/evidence/dickansh/frames-2026-12-09.md). After the output pass, on the
+  // tone-mapped sRGB frame, as FXAA reads its edges)
+  const fxaa = new FXAAPass();
+  fxaa.material.fragmentShader = fxaa.material.fragmentShader.replace('_SubpixelBlending = 1.0', '_SubpixelBlending = 0.5');
+  composer.addPass(fxaa);
+  fxaa.enabled = smooth() === 0;
   composer.setPixelRatio(1); // size the compositor from the actual drawing buffer
   const drawn = new THREE.Vector2();
   const sizePost = () => {
@@ -160,10 +191,29 @@ export async function create(canvas, ctx) {
       t.samples = n;
       t.dispose(); // (made again with its new samples when next drawn into)
     }
+    fxaa.enabled = n === 0;
     const { x, y } = renderer.getDrawingBufferSize(drawn);
     composer.setSize(x, y);
   };
   let ratio = gl.ratio;
+  const ratio0 = gl.ratio;
+  let held = false; // (the sharpness held for the QA scripts: `hold`)
+  // (every texture in the scene filtered to the world's rule, ./filtering.js: swept again
+  // whenever the chip takes a new texture, or the scene drawn changes)
+  const filtering = createFiltering(renderer);
+  let swept = { scene: null, textures: -1 };
+  const sweep = () => {
+    const n = renderer.info.memory.textures;
+    if (swept.scene === pass.scene && swept.textures === n) return;
+    swept = { scene: pass.scene, textures: n };
+    filtering.sweep(pass.scene);
+  };
+  const planes = ([n, f]) => {
+    if (camera.near === n && camera.far === f) return;
+    camera.near = n;
+    camera.far = f;
+    camera.updateProjectionMatrix();
+  };
 
   // the camera: an orbit round a target, every part eased toward its goal
   let mode = 'gate';
@@ -459,6 +509,46 @@ export async function create(canvas, ctx) {
   document.addEventListener('pointerlockchange', onTaken);
 
   let lowered = false;
+  let nudged = 0;
+  const turned = new THREE.Quaternion();
+  const draw = (dt) => {
+    if (nudged) {
+      turned.copy(camera.quaternion);
+      camera.rotateY(nudged);
+      camera.updateMatrixWorld();
+    }
+    renderer.info.reset(); // (counted across the composer's passes: `drawn`)
+    composer.render(dt);
+    if (nudged) camera.quaternion.copy(turned);
+  };
+  // what a slow device gives back before sharpness, one thing each time the
+  // watchdog finds the frames slow (lib/three/renderer.js `watchdog`'s `shed`):
+  // the glow drawn at half its size, then no shadows, then no glow; true while
+  // something was given
+  const shadowsOff = () => {
+    let any = false;
+    for (const s of new Set([gate.scene, uni.scene, pass.scene]))
+      s.traverse((o) => {
+        if (o.isLight && o.castShadow) {
+          o.castShadow = false;
+          any = true;
+        }
+      });
+    return any;
+  };
+  const shed = () => {
+    if (bloom.enabled && bloom.side > BLOOM_MAX_SIDE / 2) {
+      bloom.side = BLOOM_MAX_SIDE / 2;
+      sizePost();
+      return true;
+    }
+    if (shadowsOff()) return true;
+    if (bloom.enabled) {
+      bloom.enabled = false;
+      return true;
+    }
+    return false;
+  };
   let frames = 0;
   let lastNow = 0; // (the last frame's `now`, for the party's walk)
   // the universe's shaders and textures go up to the chip while you're still at the gate
@@ -540,6 +630,23 @@ export async function create(canvas, ctx) {
       uni.showing(Boolean(fn));
       if (!fn) seen = false;
     },
+    // the camera turned this far (radians) about its own upright for the frames
+    // drawn while it's set, and put back after each (for scripts/dickansh-frames.mjs:
+    // the same frame from a hair to one side, to see what crawls)
+    nudge(rad = 0) {
+      nudged = rad;
+    },
+    // the sharpness held where it started, the watchdog off (for the QA scripts:
+    // software GL is slow enough to trip it, at a different moment each run)
+    hold() {
+      held = true;
+      gl.setRatio(ratio0);
+    },
+    // the orbit held at this yaw (radians), its idle turn stopped (the same frame before and after a change)
+    aim(yaw) {
+      goal.yaw = cam.yaw = yaw;
+      idle = 0;
+    },
     // the camera straight to where it's easing to (for the QA scripts' screenshots)
     snap() {
       Object.assign(cam, { yaw: goal.yaw, pitch: goal.pitch, dist: goal.dist });
@@ -613,10 +720,11 @@ export async function create(canvas, ctx) {
       if (party.own) {
         pass.scene = party.scene;
         bloom.strength = party.bloom;
-        renderer.info.reset(); // (counted across the composer's passes: `drawn`)
-        composer.render(dt);
+        planes(stage.tiffin?.holds ? PLANES.station : stage.walking ? PLANES.partyFoot : PLANES.party);
+        sweep();
+        draw(dt);
         frames += 1;
-        gl.watch(now);
+        if (!held) gl.watch(now);
         return true;
       }
       if (pass.scene === gate.scene) gate.update(dt, t, camera);
@@ -676,10 +784,11 @@ export async function create(canvas, ctx) {
         if (q || seen) onScreen(q);
         seen = Boolean(q);
       }
-      renderer.info.reset(); // (counted across the composer's passes: `drawn`)
-      composer.render(dt);
+      planes(pass.scene === gate.scene ? PLANES.gate : walk.on ? PLANES.foot : PLANES.orbit);
+      sweep();
+      draw(dt);
       frames += 1;
-      gl.watch(now);
+      if (!held) gl.watch(now);
       return true;
     },
     dispose() {
@@ -705,6 +814,7 @@ export async function create(canvas, ctx) {
       composer.dispose?.();
       bloom.dispose?.();
       output.dispose();
+      fxaa.dispose();
       gl.dispose();
     },
   };

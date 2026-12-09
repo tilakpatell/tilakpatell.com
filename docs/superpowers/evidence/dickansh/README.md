@@ -17,6 +17,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-phone.json`, `cost-phone.md`: the phone.
 - `cost-merged-low.json`: the branch with `main` merged in after the gate was rebuilt in code, low only (below).
 - `cost-rerun-low.json`: `main` at `c2762c92`, later the same day, low only (“The re-run”).
+- `frames-2026-12-09.md`: how sharp and how steady each place draws, before and after the image-quality lane (`scripts/dickansh-frames.mjs`).
 
 ## Before and after
 
