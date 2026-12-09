@@ -728,7 +728,11 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         const stretch = (flameLength(now.throttle, now.boost) / MAX_FLAME) * (1 + KICK * h.kick) * burnReach(now.boost);
         const most = FLAME_CAP * h.long * s * h.reach; // (no flame longer than the cap's share of its ship, but for the burn)
         const heat = burnHeat(now.throttle, now.boost);
+        const lengths = (h.lengths ??= []);
+        lengths.length = h.list.length;
+        let j = -1;
         for (const e of h.list) {
+          j++;
           if (n >= max) break;
           p.fromArray(e.at).applyMatrix4(relative);
           const height = e.heightRatio ?? 1;
@@ -749,6 +753,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
             const r0 = e.r * s;
             const r = r0 * (style.shape[3] < -0.5 ? 1 : 1 + BURN.wide * now.boost);
             const length = Math.min(r0 * MAX_FLAME * h.reach, most) * stretch * style.long * (e.share ?? 1);
+            lengths[j] = length;
             m4.compose(p, turn, sc.set(r, r * height, length));
             // (a section of a band: its root along the stern, not square to the ship)
             if (e.slope) for (let k = 0; k < 3; k++) m4.elements[k] += ((e.slope * r) / Math.max(length, 1e-9)) * m4.elements[8 + k];

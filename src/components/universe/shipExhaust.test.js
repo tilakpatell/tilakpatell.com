@@ -153,6 +153,36 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(exhaust.meshes).toEqual([]);
   });
 
+  it('sheds sparks by whose ship it is, the cruiser’s strapped-on rockets portal fluid like its own', () => {
+    const { exhaust, model, frame } = fixture();
+    exhaust.set(1, 0);
+    for (let i = 0; i < 30; i++) frame();
+    const seen = exhaust.sparks.census();
+    expect(seen.spark).toBeGreaterThan(0);
+    expect(seen.blob).toBe(0); // (an X-wing's are ion, not goo)
+    exhaust.mount('cruiser', model);
+    exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], nozzleStyles: ['rocket'], boosterColor: '#ffb15c' });
+    expect(exhaust.sparks.count).toBe(0); // (a ship mounted afresh starts clean)
+    exhaust.set(1, 1);
+    for (let i = 0; i < 30; i++) frame();
+    expect(exhaust.sparks.census().blob).toBeGreaterThan(0);
+  });
+
+  it('clears its sparks across a jump and as its engines go out, so none streak across the gap', () => {
+    const { group, exhaust, frame } = fixture();
+    exhaust.set(1, 1);
+    for (let i = 0; i < 20; i++) frame();
+    expect(exhaust.sparks.count).toBeGreaterThan(0);
+    group.position.x += 5000;
+    frame();
+    // (only what this frame shed, at the far end)
+    const after = exhaust.sparks.mesh.geometry;
+    for (let i = 0; i < after.instanceCount; i++) expect(Math.abs(after.attributes.iPos.getX(i) + exhaust.sparks.mesh.position.x - 5000)).toBeLessThan(2);
+    exhaust.set(1, 1, 0);
+    frame();
+    expect(exhaust.sparks.count).toBe(0);
+  });
+
   it('says where its flame lies, for the heat haze: from its nozzles, aft, reaching further boosting', () => {
     const { exhaust, frame, at } = fixture();
     exhaust.set(1, 0);

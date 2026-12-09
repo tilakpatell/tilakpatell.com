@@ -592,7 +592,7 @@ export async function create(canvas, ctx) {
 
   // ── The ship ──
   const engines = createEngines({ parent: scene, max: 64, steps: small ? 8 : 18 });
-  const exhaust = createShipExhaust({ parent: scene, engines });
+  const exhaust = createShipExhaust({ parent: scene, engines, small });
 
   const heard = () => {
     if (!state.kind) return;
