@@ -6,6 +6,7 @@ import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import curveModule from '../components/curve/module';
 import CurveHud from '../components/curve/CurveHud';
 import { PLACES, startOf } from '../components/curve/places';
+import { markCurveReady } from '../components/curve/ready';
 import '../components/curve/curve.css';
 
 // The Central Finite Curve (/curve), a universe of its own (components/curve):
@@ -14,7 +15,8 @@ import '../components/curve/curve.css';
 // the map); anything else opens beside the Citadel. What the scene says comes
 // in as events: a place near enough to land on, a line, a portal, the goo
 // flown into (the page's green flash), and the way out (`leave`: a place's
-// page, or the map), which the page takes.
+// page, or the map), which the page takes. Its first frame tells the portal
+// ride in (curve/ready.js) that the far mouth can open onto it.
 const FLASH_MS = 700;
 
 export default function Curve() {
@@ -33,7 +35,8 @@ export default function Curve() {
 
   const onEvent = useCallback(
     (e) => {
-      if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
+      if (e.type === 'ready') markCurveReady(true);
+      else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
       else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
       else if (e.type === 'cross') setFlash(Date.now());
       else if (e.type === 'arrived') setHere(e.id);
@@ -43,6 +46,9 @@ export default function Curve() {
   );
   const { host, status, rt } = useWorld(curveModule, { props, onEvent });
   const scene = useCallback(() => (rt?.current?.module === curveModule ? rt.current.world.scene : null), [rt]);
+
+  // (the portal ride into the Curve holds until it's drawn: curve/ready.js; gone with the page)
+  useEffect(() => () => markCurveReady(false), []);
 
   // the HUD wears Rick and Morty's skin (the map's, universe/skins.css), as the Curve's pocket did
   useEffect(() => {

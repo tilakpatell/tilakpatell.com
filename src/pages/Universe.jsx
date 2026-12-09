@@ -21,7 +21,6 @@ import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
 import UniverseMap from '../components/universe/UniverseMap';
-import { entryFrom } from '../components/curve/places';
 import UniversePanel from '../components/universe/UniversePanel';
 import Comms from '../components/universe/Comms';
 import StartChoice from '../components/universe/StartChoice';
@@ -493,9 +492,6 @@ export default function Universe({ ask = false }) {
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
     if (e.type === 'land') return landed(e);
-    // through a portal into the Curve (the one by Rick and Morty's world, the gun's, a rift's): the Curve is a
-    // universe of its own now (components/curve), opened beside the place nearest where the ship came out
-    if (e.type === 'sector' && e.id === 'rickmorty') return navigate(`/curve?at=${entryFrom(map.current.where()?.ship)}`);
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);
     else if (e.type === 'depart') setAt((was) => (was === e.id ? null : was));

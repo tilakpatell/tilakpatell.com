@@ -56,11 +56,13 @@ export function create(canvas, ctx) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, FAR);
   const space = curveSpace();
 
-  // the light: the Curve's sun, and a little everywhere so a night side isn't black
+  // the light: the Curve's sun, from where it stands onto wherever the ship is (a
+  // directional light, as the map's key is: the ships' liveries read one), and a
+  // little everywhere so a night side isn't black
   scene.add(new THREE.AmbientLight('#8a86c8', 0.5));
-  const sunLight = new THREE.PointLight('#f4ffd8', 2.4, 0, 0);
+  const sunLight = new THREE.DirectionalLight('#f4ffd8', 2.4);
   sunLight.position.set(...SUN.at);
-  scene.add(sunLight);
+  scene.add(sunLight, sunLight.target);
 
   const sky = createSky(scene, { small });
   const wall = createWall(scene, bubbles());
@@ -207,6 +209,7 @@ export function create(canvas, ctx) {
     model.group.position.set(s.x, s.y, s.z);
     shipQ.set(...fromAngles(s.heading, s.pitch || 0, s.bank || 0));
     model.group.quaternion.copy(shipQ);
+    sunLight.target.position.set(s.x, s.y, s.z);
   };
 
   let saidReady = false;
