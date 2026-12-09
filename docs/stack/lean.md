@@ -1,14 +1,15 @@
 # Lean
 
-**Version** Lean 4 `v4.37.0-rc2` and Mathlib `v4.37.0-rc2` (`proofs/lean-toolchain`, `proofs/lakefile.toml`, pinned in `proofs/lake-manifest.json`) · **Page owner** `proofs/` · **Decision** none recorded; the owner asked for the sky’s maths to be proved in Lean (2026-12-08)
+**Version** Lean 4 `v4.37.0-rc2` and Mathlib `v4.37.0-rc2` (`proofs/lean-toolchain`, `proofs/lakefile.toml`, pinned in `proofs/lake-manifest.json`) · **Page owner** `proofs/` · **Decision** none recorded; the owner asked for the sky’s maths to be proved in Lean (2026-12-08), then for “any math and complexity” (2026-12-09: `docs/health/RULES.md`’s standing rules)
 
 ## What it is, and why it is here
 
-Lean 4 is a theorem prover, and Mathlib its library of mathematics. The sky’s rules (how big and how bright a far galaxy is drawn, how the deep field fades and dims) are stated over the reals in `proofs/` and proved, so a rule said to stay in [0, 1] or never to fall with distance does. The site builds, tests and runs without it: nothing under `src/` or `scripts/` reads `proofs/`, and no check runs it.
+Lean 4 is a theorem prover, and Mathlib its library of mathematics. The site’s maths (the sky’s: how big and how bright a far galaxy is drawn, how the deep field fades and dims; the boost’s: the starlight’s bend and colour, the edge rush, the heat haze, the burn, the surge and the rumble) is stated over the reals in `proofs/` and proved, so a rule said to stay in [0, 1] or never to fall with distance does. The site builds, tests and runs without it: nothing under `src/` or `scripts/` reads `proofs/`, and no check runs it.
 
 ## Where it is used
 
 - `proofs/Proofs/Sky.lean`: `galaxyDrawn` and `galaxyLight` (`src/components/universe/sky/galaxies.js`), GLSL’s `smoothstep`, and `deepFade`, `avoidance` and `deepInside` with their product, a deep galaxy’s light in `DEEP_VERT` (`src/components/universe/sky/deep.js`, `src/components/universe/sky/deepField.js`).
+- `proofs/Proofs/Boost.lean`: the boost’s looks and feel. `bendLight` and `shiftTint` (`src/lib/three/starShift.js`, and `STAR_SHIFT_GLSL`): a cosine stays a cosine, every light bends toward the heading, the order of the sky and its every point are kept, the drawn way is a unit way at the bent angle, and the colour is never below nothing (the first version was, at the top of super speed: `unclamped_rim_negative`). `rushed` and `hazed` (`src/components/universe/rush.js`): each colour a weighted mean of its reads, every read between the pixel and the point flown at, the reads `RUSH_TAPS` whatever the rush, the middle still, the haze’s shift under half its wave. `burnReach` and `glowCap` (`src/components/universe/engines.js`), and `speedFeel.js`’s surge (never a step), rumble (under a crash’s) and β (under `most`). It imports `Proofs.Sky` for `ease`; a body it needs to unfold it has as its own (`unit`, `edge`), Sky’s being that module’s.
 - `proofs/Proofs.lean` imports each file, so `lake build` checks them all.
 
 ## How the site uses it
@@ -26,7 +27,9 @@ Lean 4 is a theorem prover, and Mathlib its library of mathematics. The sky’s 
 
 ## Rules
 
-- A change to a rule a theorem states (`deep.js`’s `DEEP_SKY` and `DEEP_GLSL`, `galaxies.js`’s `galaxyDrawn` and `galaxyLight`) re-runs `lake build` in `proofs/` and changes the theorem with it. Nothing enforces this.
+- A change to a rule a theorem states (`deep.js`’s `DEEP_SKY` and `DEEP_GLSL`, `galaxies.js`’s `galaxyDrawn` and `galaxyLight`; `starShift.js`, `rush.js`’s `RUSH_GLSL`, `engines.js`’s `BURN`, `speedFeel.js`’s `FEEL`) re-runs `lake build` in `proofs/` and changes the theorem with it. Nothing enforces this.
+- New maths, or logic intricate enough to get wrong, is proved here as it lands (`docs/health/RULES.md`, “Maths is proved in Lean”).
+- A `module`’s definitions don’t show their bodies to another file: a proof that unfolds one keeps its own copy, named for what it mirrors.
 - `proofs/.lake/` (Mathlib and the built files) is never committed (`proofs/.gitignore`) and never linted (`eslint.config.js`’s ignores: Mathlib’s packages carry JavaScript of their own).
 - Lines of at most 100 characters and Mathlib’s other style linters (`weak.linter.mathlibStandardSet` in `proofs/lakefile.toml`); a warning is fixed, not silenced.
 
@@ -39,4 +42,5 @@ In `proofs/`: set `lean-toolchain` and the `rev` in `lakefile.toml` to a newer M
 - `lake exe cache get` comes before the first `lake build`; without it Lake builds Mathlib from source, for hours.
 - The copyright-header linter is off in `proofs/lakefile.toml`: it asks for Mathlib’s own header, which a file outside Mathlib does not carry.
 - Mathlib’s `import Mathlib` warns in a file that is not a `module`; the files are modules for that reason (2026-12-08).
-- Elan (Lean’s toolchain manager) installs to `~/.elan`; a shell needs `~/.elan/bin` on its `PATH` before `lake` is found.
+- Elan (Lean’s toolchain manager) installs to `~/.elan`; a shell needs `~/.elan/bin` on its `PATH` before `lake` is found. A fresh container has none: `curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none`, then the cache (2026-12-09: about ten minutes in all).
+- `fun i => ((i : ℝ) + j) / n` over `List.range n` makes `i` a real and the list a cast of one: write `fun i : ℕ => …`.

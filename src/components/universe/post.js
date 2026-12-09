@@ -3,9 +3,10 @@
 // doesn't reach an offscreen one, so the canvas goes without), then bloom for what's brighter than lit paint (the sun,
 // lit windows, engines, shots), then one last pass: the tone map, the sRGB
 // encoding and a light grade (a touch of contrast and saturation, a
-// vignette), and, while the ship boosts, a rush: the picture smeared out
-// from the ship toward the edges (the ship itself stays sharp) and the
-// vignette drawn in. A laser hit flashes the edges red. Near a black hole
+// vignette), and, while the ship boosts, a rush: the Edge rush (./rush.js),
+// the picture's edges poured back toward where the ship is going (the ship
+// and the middle stay sharp), fringed, the vignette drawn in, and the heat
+// haze behind its engines. A laser hit flashes the edges red. Near a black hole
 // the universe map's picture is traced round it first, before the bloom
 // (hole(): holeLens.js's pass, its shadow, its disk and the sky bent round
 // it, worked out from each pixel's ray, so its light blooms as the rest
@@ -110,6 +111,7 @@ import { guardOf } from '../../lib/three/frameGuard';
 import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
 import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
+import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 
 export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the key light, upper left
 export const FILL = new THREE.Vector3(0.7, -0.4, -0.3).normalize();
@@ -351,6 +353,7 @@ const FINAL = {
     uAspect: { value: 16 / 9 },
     uRush: { value: 0 },
     uCenter: { value: new THREE.Vector2(0.5, 0.5) },
+    ...rushUniforms(),
     uHit: { value: 0 },
     // the finish (all of it as it was, by default: the galaxy's picture)
     tNoise: { value: null },
@@ -398,6 +401,10 @@ const FINAL = {
       return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
     vec3 scene(vec2 uv) { return finite(texture2D(tDiffuse, uv).rgb); }
+    #ifndef RUSH_TAPS
+    #define RUSH_TAPS ${RUSH.taps.high}
+    #endif
+    ${RUSH_GLSL}
     #ifdef UNIVERSE_FOLD
     // A fractional supersample can cover three texels per axis. Combine the
     // first two with hardware filtering, then blend in the third texel
@@ -421,6 +428,7 @@ const FINAL = {
     #endif
     void main() {
       vec2 uv = vUv;
+      if (uHazeK > 0.001) uv = hazed(uv);
       #ifdef UNIVERSE_FOLD
       vec3 lin = uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv);
       #else
@@ -444,19 +452,8 @@ const FINAL = {
           lin = mix(lin, soft / 5.0, w);
         }
       }
-      if (uRush > 0.001) {
-        // a few taps back toward the ship, more smeared the further out; each
-        // pixel's set off along the way by the blue noise, moved each frame,
-        // so at speed they smear into one streak and not five copies of the
-        // picture stepped apart (the stars' beads, a planet's ripples)
-        vec2 d = uv - uCenter;
-        // (none of it near the ship: it and its exhaust stay sharp, the smear is out at the edges)
-        float k = uRush * smoothstep(0.24, 0.9, length(d * vec2(uAspect, 1.0)));
-        float j = noise(uFrame + vec2(41.0, 7.0));
-        vec3 acc = lin;
-        for (int i = 1; i <= 6; i++) acc += scene(uv - d * (k * 0.0094 * (float(i) - j)));
-        lin = acc / 7.0;
-      }
+      // the Edge rush (./rush.js): the edges poured back toward where the ship is going
+      if (uRush > 0.001) lin = rushed(uv, lin);
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
@@ -473,7 +470,7 @@ const FINAL = {
       }
       vec2 q = vUv - 0.5;
       q.x *= uAspect;
-      c *= 1.0 - (uVignette + uRush * 0.22) * smoothstep(0.35 - uRush * 0.1, 1.1, length(q) * 1.25);
+      c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * 0.1, 1.1, length(q) * 1.25);
       // a hit: the edges flash red
       c = mix(c, vec3(1.0, 0.12, 0.08), uHit * 0.4 * smoothstep(0.45, 1.15, length(q) * 1.3));
       // the dither: under a step of the 8 bits it's written at, so a dark
@@ -529,6 +526,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const grade = upscale ? new FinishPass(FINAL) : new ShaderPass(FINAL);
   const coverageResolve = upscale && CH;
   if (coverageResolve) grade.material.defines.UNIVERSE_FOLD = 1;
+  grade.material.defines.RUSH_TAPS = small ? RUSH.taps.small : RUSH.taps.high;
   composer.addPass(grade);
   // (a smaller tile on a small screen: made once, in a few ms rather than tens)
   const noiseSize = small ? 32 : 64;
@@ -719,10 +717,23 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       glowAmount = Number.isFinite(amount) ? Math.max(0, amount) : 1;
       if (glow) syncBloom();
     },
-    // the boost's rush, 0…1, out from (x, y) on the canvas (0…1, y up)
-    rush(k, x = 0.5, y = 0.5) {
+    // the boost's rush, 0…1 (./rush.js): still round (x, y) on the canvas
+    // (0…1, y up), poured back toward (vx, vy), where the flight heads
+    rush(k, x = 0.5, y = 0.5, vx = x, vy = y) {
       grade.uniforms.uRush.value = k;
       grade.uniforms.uCenter.value.set(x, y);
+      grade.uniforms.uVanish.value.set(vx, vy);
+    },
+    // the heat haze behind boosting engines (./rush.js), 0…1: a band on the
+    // canvas from [ax, ay] (the stern) to [bx, by] (the flame's end), `width`
+    // its half-width at the stern as a share of the canvas's height; `t` the
+    // scene's clock, in seconds
+    haze(k, [ax, ay] = [0.5, 0.5], [bx, by] = [0.5, 0.5], width = 0.01, t = 0) {
+      const u = grade.uniforms;
+      u.uHazeK.value = k;
+      u.uHaze.value.set(ax, ay, bx, by);
+      u.uHazeW.value = Math.max(1e-4, width);
+      u.uTime.value = t % 1000;
     },
     // a laser hit's red flash, 0…1
     hit(k) {

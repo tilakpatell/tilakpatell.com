@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createEngines } from './engines';
+import { burnReach, createEngines } from './engines';
 import { createShipExhaust } from './shipExhaust';
 
 function fixture() {
@@ -151,5 +151,27 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(engines.count).toBe(0);
     expect(current.every((holder) => !holder.parent)).toBe(true);
     expect(exhaust.meshes).toEqual([]);
+  });
+
+  it('says where its flame lies, for the heat haze: from its nozzles, aft, reaching further boosting', () => {
+    const { exhaust, frame, at } = fixture();
+    exhaust.set(1, 0);
+    for (let i = 0; i < 30; i++) frame();
+    const cruise = { ...exhaust.plume, from: exhaust.plume.from.clone(), to: exhaust.plume.to.clone() };
+    expect(cruise.k).toBe(0);
+    expect(cruise.from.distanceTo(new THREE.Vector3(...at))).toBeLessThan(1e-9);
+    expect(cruise.radius).toBeCloseTo(0.012, 9);
+    exhaust.set(1, 1);
+    for (let i = 0; i < 60; i++) frame();
+    const p = exhaust.plume;
+    expect(p.k).toBeGreaterThan(0.95);
+    // (aft is +z in the pivot: a model's nose is −z there)
+    expect(p.to.z).toBeGreaterThan(p.from.z);
+    // (as far past the cruise's as the burn reaches: engines.js's burnReach)
+    expect(p.to.distanceTo(p.from) / cruise.to.distanceTo(cruise.from)).toBeCloseTo(burnReach(p.k), 2);
+    // (powered down: none)
+    exhaust.set(1, 1, 0);
+    frame();
+    expect(exhaust.plume.k).toBe(0);
   });
 });
