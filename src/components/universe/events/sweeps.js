@@ -23,7 +23,8 @@
 //   comet whose way comes within `pass` of your path, at `speed`, for `life`
 //   seconds, at its closest `at` seconds on; it sheds `shards` of ice `shed`
 //   seconds short of its closest, each a hit of `damage`; and its way keeps
-//   `clear` of anything solid
+//   `clear` of anything solid (lanes.js's STORM_CLEAR: past the furthest its
+//   shards scatter, grown with a storm's rocks on 2026-12-09; 12 till then)
 // cometPass(ship, rand, solids = []) → { from, vel, closest, life, at } | null:
 //   its closest point beside where a ship flying on at cruise will be when
 //   it's there (`at` seconds on), across or a little toward you, from eight
@@ -48,17 +49,19 @@
 //   starts isn't clear
 
 import { SHIP } from '../ship';
-import { clearance, noseFrame } from '../lanes';
+import { STORM_CLEAR, clearance, noseFrame } from '../lanes';
 
 export const SWEEPS = Object.freeze(['stormfront', 'cometpass', 'tidal']);
 export const STORM = Object.freeze({ width: 3000, depth: 240, speed: Object.freeze([25, 45]), ahead: 900, static: 1.2, lead: 8 });
-export const COMETPASS = Object.freeze({ pass: Object.freeze([40, 90]), speed: Object.freeze([30, 50]), life: 30, at: 6, shards: 36, damage: 4, shed: 4, clear: 12 });
+export const COMETPASS = Object.freeze({ pass: Object.freeze([40, 90]), speed: Object.freeze([30, 50]), life: 30, at: 6, shards: 36, damage: 4, shed: 4, clear: STORM_CLEAR });
 export const TIDAL = Object.freeze({ range: 6, pull: 6, debris: 24, lane: 400, speed: 10 });
 
 const TILT = Math.PI / 6; // (how far a front's normal turns off the right, either way)
 const LEAN = 0.6; // (how far a comet's way leans toward you off straight across, at most: radians)
 const TRIES = 8;
-const BESIDE = Object.freeze({ ahead: [30, 60], aside: [15, 35], rise: 5, clear: 10 }); // where what's dragged in starts, by you
+// where what's dragged in starts, by you: the ship's lane `clear` of anything solid, and the debris's, a storm of
+// rocks, `rocks` clear (lanes.js's STORM_CLEAR, past the furthest they scatter: both 10 till a storm's rocks grew)
+const BESIDE = Object.freeze({ ahead: [30, 60], aside: [15, 35], rise: 5, clear: 10, rocks: STORM_CLEAR });
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -166,9 +169,9 @@ export function dragLanes(hole, ship, rand, solids = []) {
   const p = posOf(ship);
   const side = rand() < 0.5 ? -1 : 1;
   const beside = (s) => [0, 1, 2].map((k) => p[k] + f[k] * between(rand, BESIDE.ahead) + r[k] * s * between(rand, BESIDE.aside) + u[k] * (rand() * 2 - 1) * BESIDE.rise);
-  const clear = (q) => solids.every((o) => far(q, o.at) > o.r + BESIDE.clear);
+  const clear = (q, by = BESIDE.clear) => solids.every((o) => far(q, o.at) > o.r + by);
   const from = beside(side);
-  const debris = clear(from) ? [from, [...hole.at]] : null;
+  const debris = clear(from, BESIDE.rocks) ? [from, [...hole.at]] : null;
   const a = beside(-side);
   const toward = unit([hole.at[0] - a[0], hole.at[1] - a[1], hole.at[2] - a[2]]);
   const l = Math.min(TIDAL.lane, far(a, hole.at) - hole.reach);

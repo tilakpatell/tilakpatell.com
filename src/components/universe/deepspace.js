@@ -65,6 +65,7 @@ import { spaceSuns } from '../../lib/space/starlight';
 import { TILT } from './maw';
 import { blackHoleParts, fadeLight } from './blackHole';
 import { rng } from './kit';
+import { ROCK_SCALE } from './scale';
 import { NOISE_GLSL } from './sun';
 import { PULSAR_FRAG } from './supernova';
 import { parts } from './kit';
@@ -398,17 +399,21 @@ const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = project
 // The two streams of rock between the wonders, as plain numbers (the mesh
 // and the ship's collider, rockHits.js, read the same rocks): each stream a
 // gentle S along its length, thickest in the middle, a rock now and then
-// much bigger than the rest. The draws from the seeded random are in the
-// order they always were, so the streams look as they did.
+// much bigger than the rest. Its rocks are grown against the ship as the
+// home belt's are (scale.js's ROCK_SCALE, the owner's ask of 2026-12-09:
+// "make the meteor storm rocks and debris streams bigger too"): each `grow`
+// times bigger and the square of it fewer, so a stream covers as much of
+// the sky as it did and a way through it meets a rock as often. The draws
+// from the seeded random are in the order they always were.
 // → [{ x, y, z, sx, sy, sz, rx, ry, rz, tone, tint, r }]
 const DEBRIS_FIELDS = [
   { at: [1800, 60, -1500], dir: [0.62, 0.05, 0.78], len: 700, wide: 90, thick: 20 },
   { at: [-1075, -90, 1650], dir: [0.9, 0.08, -0.42], len: 640, wide: 80, thick: 18 },
 ];
 const DEBRIS_TONES = ['#5d5953', '#4a4743', '#67605a', '#544a40', '#3f3b38', '#6b5a48'];
-export function debrisRocks({ small = false } = {}) {
+export function debrisRocks({ small = false, grow = ROCK_SCALE } = {}) {
   const rand = rng('deep-debris');
-  const per = small ? 160 : 420;
+  const per = Math.round((small ? 160 : 420) / (grow * grow));
   const rocks = [];
   const norm = (v) => {
     const l = hypot(v[0], v[1], v[2]) || 1;
@@ -426,7 +431,9 @@ export function debrisRocks({ small = false } = {}) {
       const bend = sin((along / f.len) * PI * 2) * f.wide * 0.6;
       const a = across * f.wide * thin + bend;
       const u = (rand() - 0.5) * f.thick * thin;
-      const size = 0.3 + rand() ** 5 * 7;
+      // (each rock's draw from its own even share of the law, in turn: a stream of few rocks still holds
+      // its big ones in their share, so it covers the sky that many more smaller ones did)
+      const size = (0.3 + ((n + rand()) / per) ** 5 * 7) * grow;
       const sx = size;
       const sy = size * (0.7 + rand() * 0.5);
       const sz = size * (0.8 + rand() * 0.4);
