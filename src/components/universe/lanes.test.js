@@ -284,7 +284,11 @@ const levelShips = () =>
 // (2026-12-06, decisions/2026-12-06-every-world-goes-round-a-sun.md): Hero Reach, Marvel's neighbourhood,
 // 2,500 further from its sector's face, its solids with it, and Glacia out past Aurelia. A lane is laid
 // about its place, so each lane of theirs is the fixture's own moved as far as its place moved, to the
-// last bit (`moved` below).
+// last bit (`moved` below). And the worlds grew half again on 2026-12-08 (scale.js's WORLD_SCALE), Glacia
+// with them: a lane laid about a world is laid by its reach, so the lanes laid about one of those, its
+// local, departing and docking lanes (Marvel's, Travel's, Music's, Rick and Morty's, the Caribbean's,
+// Glacia's, Middle-earth's), and those alone, were taken again that day, stored as before their place
+// moved; every lane laid about the ship came out as it was.
 const ADDED = new Set(['lodestar']);
 const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));

@@ -234,12 +234,12 @@ describe('a shock out here', () => {
   });
 
   it('keeps every new civilian’s way clear of it while it lasts; fighters still come', () => {
-    const near = (shocked) => {
+    const near = (shocked, at) => {
       random.mockImplementation(seeded(9));
       const { traffic } = setup();
-      const at = [parked.x, parked.y, parked.z];
       const born = new Map(); // id → whether it was born while the shock was going
       let closest = Infinity;
+      let where = null;
       let civil = 0;
       let armed = 0;
       for (let i = 0; i < 1500; i++) {
@@ -253,14 +253,22 @@ describe('a shock out here', () => {
             else armed++;
           }
           if (!born.get(g.id) || g.event || !TYPES[g.kind].civil) continue;
-          for (const p of g.ships) closest = Math.min(closest, Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]));
+          for (const p of g.ships) {
+            const d = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]);
+            if (d < closest) [closest, where] = [d, [p[0], p[1], p[2]]];
+          }
         }
       }
-      return { closest, civil, armed };
+      return { closest, where, civil, armed };
     };
-    const calm = near(false);
-    expect(calm.closest).toBeLessThan(SHOCK.blast.block * 0.5); // (without it they do come close)
-    const shaken = near(true);
+    // (the fight where a civilian came nearest the parked ship with nothing
+    // going on: one flies right through there without it. It was beside the
+    // ship, under 25 off; the worlds grew half again, 2026-12-08, and the
+    // lanes round them with their reach, and the nearest is now 56 off)
+    const calm = near(false, [parked.x, parked.y, parked.z]);
+    expect(calm.where).not.toBeNull();
+    expect(calm.closest).toBeLessThan(SHOCK.blast.reach); // (and that's still where you are, in a blast's reach)
+    const shaken = near(true, calm.where);
     expect(shaken.civil).toBeGreaterThan(0);
     expect(shaken.armed).toBeGreaterThan(0);
     expect(shaken.closest).toBeGreaterThan(SHOCK.blast.block * 0.5);
