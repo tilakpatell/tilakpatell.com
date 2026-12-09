@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { T } from '../hyperspace3d/timeline';
-import { JUMP_STYLES, jumpEvent, jumpFrom, jumpStyle, warmCrewJump, warmJump } from './styles';
+import { JUMP_STYLES, RIDE_LOOKS, jumpEvent, jumpFrom, jumpStyle, rideOf, warmCrewJump, warmJump } from './styles';
 
 const linked = vi.hoisted(() => []);
 vi.mock('./jumpGL', () => ({ keepShader: (frag) => linked.push(frag) }));
@@ -50,6 +50,27 @@ describe('the jump styles', () => {
     expect(jumpEvent('portal', { onExit: out }).detail.onExit).toBe(out);
     expect(jumpEvent('portal', { onExit: 'soon' }).detail).not.toHaveProperty('onExit');
     expect(jumpEvent('portal').detail).not.toHaveProperty('onExit');
+  });
+
+  it('carry a ride through a great portal, its look one of the two, and nothing else as one', () => {
+    expect(RIDE_LOOKS).toEqual(['hyper', 'rift']);
+    expect(jumpEvent('hyper', { ride: { look: 'hyper' } }).detail.ride).toEqual({ look: 'hyper' });
+    expect(jumpEvent('hyper', { from: 1030, ride: { look: 'rift' } }).detail).toMatchObject({ from: 1030, ride: { look: 'rift' } });
+    expect(jumpEvent('hyper').detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: true }).detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: 'rift' }).detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: { look: 'warp' } }).detail).not.toHaveProperty('ride');
+    expect(jumpEvent('hyper', { ride: null }).detail).not.toHaveProperty('ride');
+  });
+
+  it('read a ride as its look alone, a fresh one each time, or none', () => {
+    const asked = { look: 'rift', ship: 'cruiser' };
+    expect(rideOf(asked)).toEqual({ look: 'rift' });
+    expect(rideOf(asked)).not.toBe(asked);
+    expect(rideOf(undefined)).toBeNull();
+    expect(rideOf({})).toBeNull();
+    expect(rideOf({ look: 'portal' })).toBeNull();
+    expect(rideOf(['hyper'])).toBeNull();
   });
 
   it('carry no caption: where it goes and how long are the scene’s alone', () => {
