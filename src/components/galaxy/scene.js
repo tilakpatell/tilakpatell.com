@@ -146,6 +146,10 @@ import { warNow } from './warState';
 import { createWingmen } from '../universe/wingmen';
 import { LASER, createBolts, createFlashes } from './fx';
 import { buildSystem } from './world';
+import { holeIn, holeOf, outOf } from './holes';
+import { createHoleDraw } from './holeDraw';
+import { createHoleFlight } from './holeFlight';
+import { fallAt, fallWatch, plungeAt, pullAt, startFall, wellSound } from '../universe/shared/holes';
 import { AHEAD, FACTIONS, KINDS, NAMES } from './hunted';
 import { createPayLedger, hunterEarn } from '../universe/earnRules';
 import { createRoam } from './roam';
@@ -271,7 +275,8 @@ export async function create(canvas, ctx) {
   // sharp it's drawn: universe/post.js's finish. Asked each frame, so the
   // settings' render resolution is the next frame's)
   const mostRatio = () => rt?.quality?.ratioUnder?.(1.5, { unscaled: true }) ?? pixelRatio(1.5);
-  const post = createPost(renderer, scene, camera, { small, bloom: LOOK.bloom, ratio: mostRatio(), upscale: true, top: mostRatio });
+  // (with the black holes' trace close in, the map's: holeDraw.js)
+  const post = createPost(renderer, scene, camera, { small, bloom: LOOK.bloom, ratio: mostRatio(), upscale: true, top: mostRatio, hole: true });
   // the visitor's video settings, what they turned of them (lib/videoLook.js):
   // the bloom and the multisampling (the galaxy draws no grain and no
   // aberration of its own), at the start and live (onVideo, below)
@@ -330,9 +335,14 @@ export async function create(canvas, ctx) {
   const flashes = createFlashes(scene, { count: small ? 32 : 56 });
   const crashFx = createCrash(scene);
   const pops = createCrash(scene);
+  // the system's black hole, if it has one (holes.js): drawn and traced (holeDraw.js), and its hold on you (holeFlight.js)
+  const holeDraw = createHoleDraw(scene, { post, small, tier });
+  const holeFlight = createHoleFlight({ hum: wellSound });
   const fleet = createFleet({ build: buildGalaxyShip, glb: HUNTER_GLB });
   fleet.prepare = (o) => warm(o);
-  const hunters = reduced ? null : createHunters(scene, { small, fleet, factions: FACTIONS, kinds: KINDS, solids: () => state.space?.solids ?? [], hulls: models.hulls });
+  // (a black hole here takes them as it takes you: the map's wells, holes.js)
+  const holeWell = (x, y, z) => (state.hole ? pullAt(x, y, z, state.hole.well) : null);
+  const hunters = reduced ? null : createHunters(scene, { small, fleet, factions: FACTIONS, kinds: KINDS, solids: () => state.space?.solids ?? [], hulls: models.hulls, wells: holeWell });
   let hunts = 0; // packs sent this visit (the first is a small one)
   const roam = createRoam(); // what happens while you roam: the director on the system's side
   const wingmen = hunters ? createWingmen(scene, { fleet, solids: () => state.space?.solids ?? [] }) : null; // (your side's escort: roamRules.js)
@@ -449,6 +459,8 @@ export async function create(canvas, ctx) {
     pullSaid: false,
     shieldSaid: -1e9, // (the clock when the crew last had their say on Scarif's shield)
     held: null, // { at, hangar, since, pack, to, faction } while an Interdictor's gravity well holds you (interdiction.js)
+    hole: null, // the system's black hole (holes.js's holeIn), or null
+    escFov: 0, // the lens on breaking free of one (escape.js's feel)
     heldSaid: -1e9,
     flare: 1,
     eclipse: 1,
@@ -538,6 +550,15 @@ export async function create(canvas, ctx) {
     world.solids.push(gate);
     world.goals.push(gate);
     state.gate = gate;
+    // (its black hole, if it has one: solid, somewhere to fly to, pulling; the gate's hung clear of its pull)
+    state.hole = holeIn(sys);
+    if (state.hole) {
+      const solid = { ...state.hole.solid, at: [...state.hole.solid.at] };
+      world.solids.push(solid);
+      world.goals.push(solid);
+    }
+    holeDraw.set(state.hole);
+    holeFlight.set(state.hole);
     state.homeAt = -Infinity;
     hangGate(arrival(sys, null, () => 0.5, camera.aspect));
     skyStreaks?.setSystem(laneLinks(sys.id), Math.max(world.solids.find((o) => o.id === 'planet').r, 20));
@@ -865,11 +886,21 @@ export async function create(canvas, ctx) {
   // after a crash: back and up from where it went in
   const crashView = () => {
     const c = state.crash;
+    if (c.swallow) return fallView(c);
     camP.copy(c.point).addScaledVector(c.normal, c.radius * 1.4 + 2.6);
     camP.y += 1.2;
     viewTo.quat.setFromRotationMatrix(lookM.lookAt(camP, c.point, UP));
     viewTo.target.copy(c.point);
     viewTo.dist = c.radius * 1.4 + 3;
+    return viewTo;
+  };
+  // into a black hole: from well off and nearly level with its disk, the whole of it in view while the ship goes
+  // down it; then in after it, its shadow growing over the screen, and on through (maw.js's fallWatch)
+  const fallView = (c) => {
+    viewTo.target.set(...c.well.at);
+    camP.set(...c.fall.view).multiplyScalar(fallWatch(c.well, c.age)).add(viewTo.target);
+    viewTo.quat.setFromRotationMatrix(lookM.lookAt(camP, viewTo.target, UP));
+    viewTo.dist = camP.distanceTo(viewTo.target);
     return viewTo;
   };
   // Between the seats the camera is on its way from one to the other
@@ -945,15 +976,16 @@ export async function create(canvas, ctx) {
     const els = props.labels?.current;
     const world = state.world;
     if (!els || !world) return;
-    // (inside a level's area of its own, the system's places are shut out: no names)
-    const inTunnel = Boolean(state.jump && state.jump.phase === 'tunnel') || state.enclosed;
+    // (inside a level's area of its own, the system's places are shut out: no names; nor falling into a
+    // black hole, as the universe map's)
+    const hidden = Boolean(state.jump && state.jump.phase === 'tunnel') || state.enclosed || Boolean(state.crash?.swallow);
     for (const g of world.goals) {
       const el = els[g.id];
       if (!el) continue;
       toScreen(g.at[0], g.at[1], g.at[2], labelAt);
       const r = labelAt.z > 0 ? ((g.reach ?? g.r) / (labelAt.z * tanHalf)) * (size.h / 2) : 0;
       const ly = labelAt.y + Math.min(r * 0.55, size.h * 0.3) + 8;
-      const off = inTunnel || labelAt.z <= 0.5 || labelAt.x < -60 || labelAt.x > size.w + 60 || ly < -40 || ly > size.h + 40 || state.view === 'cockpit';
+      const off = hidden || labelAt.z <= 0.5 || labelAt.x < -60 || labelAt.x > size.w + 60 || ly < -40 || ly > size.h + 40 || state.view === 'cockpit';
       const near = state.at === g.id;
       // (the gate home's name kept whole on the screen: it hangs beside the planet as you come out, by the edge of a phone's)
       let lx = labelAt.x;
@@ -1332,6 +1364,15 @@ export async function create(canvas, ctx) {
     engine?.set({ speed: 0, boost: false, on: false });
     retarget(650);
   };
+  // Into a black hole (holes.js): past its point of no return, the fall, as the map's Maw has it (maw.js's
+  // startFall, from where the camera is, so its swing round to watch is short); the crew's word as it begins
+  // (there's no impact to wait for); then through, and out of the other (throughHole)
+  const swallowed = (well) => {
+    const s = state.ship;
+    startCrash({ id: well.id, speed: s.speed });
+    Object.assign(state.crash, { swallow: true, well, fall: startFall([s.x, s.y, s.z], camera.position.toArray(), well) });
+    emit({ type: 'crash', id: well.id, swallowed: true });
+  };
   const startDestroyed = (by = null, rammed = false) => {
     cancelJump('destroyed');
     powers.cancel();
@@ -1463,6 +1504,7 @@ export async function create(canvas, ctx) {
     const m = state.model;
     m.setThrottle(0);
     m.drive?.(dt, {}); // (the engines are out)
+    if (c.swallow) return swallowing(c, m, dt);
     if (c.age < CRASH.impact) {
       const k = c.age / CRASH.impact;
       m.group.position.copy(c.from).addScaledVector(c.normal, -k * k * (SHIP.radius + 0.25));
@@ -1529,6 +1571,57 @@ export async function create(canvas, ctx) {
       state.lastInput = performance.now();
     }
     return true;
+  };
+
+  // The fall into a black hole, as the map plays it (universe/scene.js's swallowing; maw.js's fallAt): round and
+  // down its disk, faster and faster, nose first and drawn out thin, rolling as it goes; then held at the edge of
+  // the shadow, shrinking as its light fades, and gone. The camera watches from well off (fallView), then goes in
+  // after it; and through, it's out of the other black hole (throughHole)
+  const NOSE = new THREE.Vector3(0, 0, -1);
+  const along = new THREE.Vector3();
+  const swallowing = (c, m, dt) => {
+    const w = c.well;
+    const s = fallAt(c.fall, reduced ? w.horizon : c.age);
+    if (!s.gone) {
+      m.group.position.set(...s.at);
+      m.group.quaternion.setFromUnitVectors(NOSE, along.set(...s.dir));
+      m.pivot.rotation.z += dt * (1.2 + s.stretch * 9);
+      const fade = s.held ? s.glow : 1;
+      const thin = (1 - s.stretch * 0.85) * fade;
+      m.group.scale.set(thin, thin, (1 + s.stretch * 8) * fade);
+    } else if (!c.impact) {
+      c.impact = true;
+      m.group.visible = false;
+    }
+    if (c.age >= w.through) throughHole(c);
+    return true;
+  };
+  // Through: on, behind the jump's tunnel, to the other black hole's system (holes.js's `out`), and out of it
+  // past its pull facing the planet (jumpFrame, `out`), as a fall into one of the generated universe's black
+  // holes comes out of the nearest other (universe/farSide.js)
+  const throughHole = (c) => {
+    const m = state.model;
+    m.group.scale.setScalar(1);
+    m.group.quaternion.identity();
+    m.pivot.rotation.set(0, 0, 0);
+    m.group.visible = true;
+    const out = holeOf(state.hole?.out);
+    const to = out && systemById(out.sys);
+    if (!to || !state.sys || to.id === state.sys.id) {
+      // (nowhere to come out: back out of hyperspace off the planet, as after a crash)
+      c.swallow = false;
+      c.impact = true;
+      c.age = CRASH.back;
+      return;
+    }
+    state.crash = null;
+    state.jump = { to, from: state.sys, phase: 'tunnel', age: 0, dir: courseTo(state.sys, to), dur: jumpSeconds(state.sys, to), route: null, built: false, dressed: false, counted: true, why: 'hole', out };
+    models.want(kindsIn(to));
+    state.world.group.visible = false;
+    hunters?.clear();
+    // (the page plays the site's jump over it, as for any other: Galaxy.jsx)
+    emit({ type: 'jump', phase: 'spool', to: to.id, why: 'hole' });
+    emit({ type: 'jump', phase: 'tunnel', to: to.id });
   };
 
   // ── The dive: down on the planet, flown (the page hands over to its
@@ -1671,6 +1764,8 @@ export async function create(canvas, ctx) {
       // come round onto the course: a fast ship near it keeps its way, else easing off to cruise (lib/flight/jump.js)
       const input = { ...alignInput({ speed: s.speed, cruise: SHIP.cruise, aligned: aligned(s, j.dir) }), ...steerToward(s, j.dir) };
       state.ship = step(s, input, dt, state.space.solids, state.space).ship;
+      // (coming round in a black hole's grip, it still has you: it can win)
+      if (holeHold(dt)) return input;
       if (aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align) {
         j.phase = 'spool';
         j.age = 0;
@@ -1762,7 +1857,8 @@ export async function create(canvas, ctx) {
       if (j.ready && j.dressed && (j.age >= j.dur || bitten)) {
         // out: off the new system's planet, on the side you came in from;
         // or, pulled out by the Interdictor's well, a long way short of it
-        const stop = arrival(j.to, j.from, Math.random, camera.aspect);
+        // (or out of the other black hole, after a fall: past its pull, facing the planet)
+        const stop = j.out ? outOf(j.out) : arrival(j.to, j.from, Math.random, camera.aspect);
         const a = bitten ? dropPoint(stop) : stop;
         // (the gate home where you'll see it as you come out, bursting open as the way in does when a ship comes out of it)
         hangGate(a);
@@ -1786,6 +1882,15 @@ export async function create(canvas, ctx) {
         emit({ type: 'jump', phase: 'out', to: j.to.id });
         emit({ type: 'arrive', id: j.to.id, from: j.from.id });
         if (bitten) bite(j);
+        if (j.out) {
+          // (thrown out of it: the glare, the jolt, and the crew's word)
+          if (!reduced) {
+            state.flare = Math.max(state.flare, 2.4);
+            state.shake = Math.max(state.shake, 0.8);
+            state.kick = 1;
+          }
+          emit({ type: 'event', id: 'holeout' });
+        }
       } else if (j.loadAge > j.dur + 6 && !j.ready) j.ready = true; // (never stuck in there)
       return;
     }
@@ -1807,7 +1912,23 @@ export async function create(canvas, ctx) {
   // ── Flying ──
   const tractorPull = new THREE.Vector3();
   const candBuf = []; // (what the guns can lock on to: the hunters, the war’s, the capital ship’s parts and the other pilots, in one list, kept)
+  // a black hole's hold, a frame of it (holeFlight.js): the ship drawn in, the crew's word, the shake and the
+  // glare, breaking free; past its point of no return, the fall (true: it has you)
+  const holeHold = (dt) => {
+    const h = holeFlight.step(state.ship, dt);
+    state.ship = h.ship;
+    for (const e of h.events) emit(e);
+    state.escFov = reduced ? 0 : h.fov;
+    if (!reduced) {
+      state.shake = Math.max(state.shake, h.shake);
+      state.flare = Math.max(state.flare, h.flare);
+    }
+    if (!h.fall) return false;
+    swallowed(h.fall);
+    return true;
+  };
   const fly = (dt, t) => {
+    if (state.crash || (state.jump && state.jump.phase !== 'align')) holeFlight.step(null, dt, { off: true }); // (mid-jump or down: nothing pulls, its hum dies)
     if (state.crash) return (padRead = null), crashing(dt);
     // a controller, read once a flying frame: its presses with the galaxy's meanings (galaxy/pad.js), as their
     // keys, on a trip or a jump too; its sticks taking a trip, or a jump still coming round, off the autopilot
@@ -1909,6 +2030,9 @@ export async function create(canvas, ctx) {
     }
     ship = heldOffHulls(before, ship, events); // (kept out of the capitals' hulls: the galaxy's hulls design)
     state.ship = ship;
+    // a black hole's pull, as the map's (holes.js): past its point of no return, the fall
+    if (holeHold(dt)) return true;
+    ship = state.ship;
     // into the gate home: the page takes you back to the universe (said once, not every frame you're in its mouth)
     if (throughGate(before, ship, state.gate) && state.clock - state.homeAt > 4) {
       state.homeAt = state.clock;
@@ -2481,7 +2605,9 @@ export async function create(canvas, ctx) {
     const baseWant = flying() && state.cabWant ? cabFov() : FOV;
     state.fovBase += (baseWant - state.fovBase) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
     const spool = state.jump && state.jump.phase !== 'align' ? 1 : 0;
-    const fov = state.fovBase + (state.dive ? 34 * diveAt(state.dive, state.dive.age).k ** 2 : 0) + (reduced || !flying() ? 0 : speedFeel.look.fov + 4 * state.kick * (1 - state.kick * 0.5) + 14 * spool * (jumpRun.launching && state.jump?.phase === 'spool' ? jumpRun.look.fov / 14 : state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : state.jump?.phase === 'tunnel' ? 1 : 1 - clamp01((state.jump?.age ?? 0) / JUMP.exit)));
+    // (and going in after the ship into a black hole, it widens as it goes; breaking free of one, its own: escape.js)
+    const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
+    const fov = state.fovBase + (state.dive ? 34 * diveAt(state.dive, state.dive.age).k ** 2 : 0) + (reduced || !flying() ? 0 : speedFeel.look.fov + state.escFov + 18 * plunging ** 2 + 4 * state.kick * (1 - state.kick * 0.5) + 14 * spool * (jumpRun.launching && state.jump?.phase === 'spool' ? jumpRun.look.fov / 14 : state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : state.jump?.phase === 'tunnel' ? 1 : 1 - clamp01((state.jump?.age ?? 0) / JUMP.exit)));
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -2592,6 +2718,8 @@ export async function create(canvas, ctx) {
     post.overlay(showCab ? cabScene : null, camIn);
     // (the shade follows the suns through an eclipse; what's come in since, taken on now and then)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
+    // the system's black hole: its light traced round it close in, its meshes giving way (holeDraw.js)
+    holeDraw.frame(camera, t, { shown: Boolean(state.world?.group.visible), reduced });
     renderer.info.reset();
     post.render(size.w, size.h);
     if (first) {
@@ -3189,6 +3317,8 @@ export async function create(canvas, ctx) {
       holo.dispose();
       disposed = true;
       engine?.stop();
+      holeFlight.stop();
+      holeDraw.dispose();
       dropCab();
       roomEnv?.dispose();
       state.model?.dispose();

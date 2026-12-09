@@ -221,7 +221,7 @@ import { createWorldCarry } from './worldCarry';
 import { createCrash } from './crash';
 import { createExplosions } from '../../lib/three/explosions';
 import { createInfall } from './infall';
-import { DISK_N, MAW, captured, fallAt, plungeAt, startFall, wellOf } from './maw';
+import { DISK_N, MAW, captured, fallAt, fallWatch, plungeAt, startFall, wellOf } from './maw';
 import { pullFrom } from './wellFall';
 import { createEscape, strainFeel, strainFor } from './escape';
 import { TRACE, traceDisk, traceTake } from './holeTrace';
@@ -4390,12 +4390,9 @@ export async function create(canvas, ctx) {
       // hole in view while the ship goes down it; then in after it: its
       // shadow grows steadily over the screen (as one over the distance)
       // till it's all of it, and on in through it
-      const k = plungeAt(c.age);
       const w = c.well;
-      const near = w.shadow * 2.2;
-      const dist = k < 0.8 ? 1 / (1 / w.witness + (1 / near - 1 / w.witness) * (k / 0.8) ** 1.3) : near + (w.shadow * 0.5 - near) * ((k - 0.8) / 0.2);
       const [wx, wz] = rotate(w.at[0], w.at[2]);
-      return { target: [wx, w.at[1], wz], dist, pitch: Math.asin(clamp(c.fall.view[1], -0.95, 0.95)) };
+      return { target: [wx, w.at[1], wz], dist: fallWatch(w, c.age), pitch: Math.asin(clamp(c.fall.view[1], -0.95, 0.95)) };
     }
     const [wx, wz] = rotate(c.point.x, c.point.z);
     return { target: [wx, c.point.y, wz], dist: c.radius * 1.4 + 2.6, pitch: 0.42 };

@@ -3,7 +3,9 @@
 // loose cargo (ore, ice, a canister, a crystal cluster), a crashed ship's
 // torn hull, the meteors and the asteroid fields, the mines, and lane 4a's
 // things in space (a beacon, a relay, an outpost, a mining rig, a comet, a
-// hauler, a derelict, a herd's creature). Each is drawn from words first, a
+// hauler, a derelict, a herd's creature), and the rock a broken world throws
+// (a chunk, a shard, a slab: cataclysm/glow.js draws them in its own shader,
+// so the map doesn't fit them as it does the rest). Each is drawn from words first, a
 // concept image, then a textured model from it, by
 // scripts/meshy-galaxy-buildings.mjs in its format (that script's header has
 // the fields), into public/models/universe/props/<kind>.glb, a metre across;
@@ -68,6 +70,27 @@ export const BUILDINGS = named({
   ],
   creature: ['A gentle space whale creature: a long streamlined body with smooth blue-grey skin and glowing pale cyan markings along its sides, broad wing-like fins, a tapering tail ending in a fan-shaped fluke, seen from the side.', 5000],
 });
+// what a broken world throws (cataclysm/glow.js's rocks: a burst's great chunks and stones, the
+// beam's and the payload's shards): three shapes of a planet's own rock, broken, not an
+// asteroid's; plain grey-brown, as the map greys them toward the world's own colour and glows
+// their cracks with their heat (none of it in the maps)
+Object.assign(
+  BUILDINGS,
+  named({
+    chunk: [
+      'A large jagged fragment of a shattered rocky planet: a thick irregular wedge of dark grey-brown stone, its top the planet’s own weathered surface, gently curved and pitted with small craters, its other sides sharp fresh fracture faces showing layered bands of rock strata, deep cracks running into it, angular and chunky.',
+      1600,
+    ],
+    shard: [
+      'A long splintered shard of a shattered planet’s rock: a tapering angular spike of dark grey basalt-like stone, sharp fractured faces and broken edges, faint layered strata along one side, cracks and chips, a rough broken end where it split off.',
+      1200,
+    ],
+    slab: [
+      'A thick broken slab of a planet’s crust torn away in one piece: an irregular plate of dark grey-brown rock, its upper face weathered, dusty and lightly cratered, its edges and underside jagged fresh fracture faces with layered strata and deep crevices.',
+      1600,
+    ],
+  }),
+);
 // the field's rocks and shards, a hundred a field, and the home belt's
 BUILDINGS['u-asteroidlo'] = light(BUILDINGS['u-asteroid'], 600);
 BUILDINGS['u-icelo'] = light(BUILDINGS['u-ice'], 500);
