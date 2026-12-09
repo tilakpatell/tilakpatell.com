@@ -46,8 +46,8 @@ const MODELS = {
 // the tiers that load a model's lighter copy (scripts/dickansh-lods.mjs:
 // public/models/dickansh/lod/): the statues and the palms on low and mid, the
 // diyas on every tier (a clay lamp a hand across is worth 500 triangles,
-// not 3,000), and the cart's 1K maps on low and mid
-const LO = { ganesha: ['low', 'mid'], nandi: ['low', 'mid'], palm: ['low', 'mid'], diya: ['low', 'mid', 'high', 'ultra'], cart: ['low', 'mid'] };
+// not 3,000), and Meshy's props with smaller maps on low and mid
+const LO = { ganesha: ['low', 'mid'], nandi: ['low', 'mid'], palm: ['low', 'mid'], diya: ['low', 'mid', 'high', 'ultra'], cart: ['low', 'mid'], banana: ['low', 'mid'], mast: ['low', 'mid'], bell: ['low', 'mid'] };
 // (the copy sits in a lod/ folder beside its original)
 const modelUrl = (name, tier) => (LO[name]?.includes(tier) ? MODELS[name].replace(/([^/]+)$/, 'lod/$1') : MODELS[name]);
 // the sun, just set behind the gopuram's shoulder

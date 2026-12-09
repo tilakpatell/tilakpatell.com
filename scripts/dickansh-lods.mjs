@@ -32,6 +32,10 @@ const MODELS = {
   palm: { tris: 3600, error: 0.01 },
   // Meshy's tiffin cart (scripts/meshy-gate.mjs): its shape kept, its 2K maps at 1K (`tex`)
   'gate/cart': { tris: 12000, error: 0.004, tex: 1024 },
+  // and the plants, the mast and the bell, their maps at 512, a little lighter in shape
+  'gate/banana': { tris: 6000, error: 0.004, tex: 512 },
+  'gate/mast': { tris: 6000, error: 0.004, tex: 512 },
+  'gate/bell': { tris: 4500, error: 0.004, tex: 512 },
 };
 const SRC = 'public/models/dickansh';
 
