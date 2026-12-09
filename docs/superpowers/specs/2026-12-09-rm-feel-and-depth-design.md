@@ -1,6 +1,6 @@
 # Rick and Morty: feel and depth. The design
 
-Date: 2026-12-09. Status: design, for the owner to agree before the lanes start. The plan of tasks, lane by lane, is `docs/superpowers/plans/2026-12-09-rm-feel-and-depth.md`; the hand-off is `docs/superpowers/HANDOFF-worlds.md` (“C-137, the multiverse and the sector”).
+Date: 2026-12-09. Status: agreed by the owner on 2026-12-09, all seven lanes, with Schmeckles on the site’s wallet (`docs/decisions/2026-12-09-schmeckles-on-the-sites-wallet.md`). The plan of tasks, lane by lane, is `docs/superpowers/plans/2026-12-09-rm-feel-and-depth.md`; the hand-off is `docs/superpowers/HANDOFF-worlds.md` (“C-137, the multiverse and the sector”).
 
 ## What the owner asked
 
@@ -84,7 +84,7 @@ Seven lanes, each its own session and its own pull requests, named R1 to R7. The
 
 ### R5 After the story
 
-- **Schmeckles on the wallet** (P13). `adventure/purse.js` is the one adapter over `useEarn`; `pay.js` pays an episode, a first win and a tenth for repeats (three a visit at most); `perks.js` supplies what the games read. If the owner’s own currency lands later, only the adapter changes.
+- **Schmeckles on the wallet** (P13). `adventure/purse.js` is the one adapter over `useEarn`; `pay.js` pays an episode, a first win and a tenth for repeats (three a visit at most); `perks.js` supplies what the games read. If the owner’s own currency lands later, only the adapter changes (the owner’s choice, `docs/decisions/2026-12-09-schmeckles-on-the-sites-wallet.md`).
 - **Rick’s bench as a counter.** Perks, dial coordinates and new wardrobe tints for Schmeckles; nothing the wardrobe has today is locked.
 - **Curios.** Thirty original oddities hidden through C-137, the places and the Citadel, kept in `tp-rm-curios` and shown on a shelf in the garage.
 - **Encore.** After episode 13 the Story tab becomes Encore: medals per place, the Rift of the day, three seeded contracts a day across C-137, the Citadel and the planets.

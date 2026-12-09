@@ -64,7 +64,7 @@ Paths are under `src/components/rickmorty/` unless they start `src/`, `lib/`, `g
 
 ## R5 After the story
 
-1. **The purse.** `purse.js` over `useEarn`, `pay.js` and its rates proved, Schmeckles as the wallet’s Rick and Morty face (the owner agreed in the design’s review, or the lane waits).
+1. **The purse.** `purse.js` over `useEarn`, `pay.js` and its rates proved, Schmeckles as the wallet’s Rick and Morty face (the owner’s choice, `docs/decisions/2026-12-09-schmeckles-on-the-sites-wallet.md`).
 2. **Perks.** `perks.js`, read by the kinds that take `perks` (R3 wires the reading in its files on request).
 3. **The bench** (after R1’s split). Perks, coordinates and new tints for Schmeckles; nothing existing locked.
 4. **Curios.** Thirty original oddities, `tp-rm-curios`, the garage shelf.
