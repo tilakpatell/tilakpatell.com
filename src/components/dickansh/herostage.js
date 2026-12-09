@@ -25,7 +25,9 @@
 //   synth, time, playing }) (where the music is: the page says, from
 //   YouTube's player or the synth beat), beat (./beatclock.js's clock now),
 //   calm(on) (no flashing: reduced motion's, or the party menu's switch),
-//   tiffin (the Tiffin House at work, or null), dispose }
+//   tiffin (the Tiffin House at work, or null), progress (how far the
+//   party's making is, 0 to 1, or null: it's built in slices across frames
+//   and its shaders made, COMPILE_WAIT at most, before it's shown), dispose }
 // `pace` is the frame's own seconds (to 0.25), which the walk keeps to.
 // The party keeps one clock (./beatclock.js): the song playing's beats from
 // ./beats.json, the synth loop's where there are none, or with nothing
@@ -44,6 +46,7 @@ import { clockAt, readMap, synthMap } from './beatclock';
 import BEATS from './beats.json';
 
 export const AWAY = 30000;
+export const COMPILE_WAIT = 8000; // ms: the most the party waits on its shaders before it's shown
 const BLOOM = 0.32;
 const WARP = 2.2;
 const COOK = { shirt: 'white', legs: 'black' }; // the Tiffin Room's whites, worn on the job (./granbywalk.js dress)
@@ -91,21 +94,35 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let calm = reduced;
 
   let away = null;
+  let progress = null; // how far the party's making is, 0 to 1, while it's being made
+  // (its shaders made before it's shown, or COMPILE_WAIT at most: the count waits for the party)
+  const compiled = (scene) => {
+    let timer = null;
+    const made = Promise.resolve(renderer.compileAsync?.(scene, camera)).catch(() => {});
+    return Promise.race([made, new Promise((ok) => (timer = setTimeout(ok, COMPILE_WAIT)))]).finally(() => clearTimeout(timer));
+  };
   const build = () => {
     if (building) return building;
+    progress = 0;
+    // (gone, or let go while it was being made)
+    const stale = () => gone || building !== made;
     const made = import('./heroset')
-      .then((m) => m.buildVenue({ detail, reduced }))
-      .then((v) => {
-        // (gone, or let go while it was being made)
-        if (gone || building !== made) {
+      .then((m) => m.buildVenue({ detail, reduced, progress: (k) => !stale() && (progress = 0.9 * k) }))
+      .then(async (v) => {
+        if (stale()) {
           v.dispose();
           return null;
         }
         v.scene.environment = env;
         v.scene.environmentIntensity = 0.18; // (deep night: the party's own lights show it off, the house its washes)
-        venue = v;
         v.setCalm?.(calm);
-        renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
+        await compiled(v.scene);
+        if (stale()) {
+          v.dispose();
+          return null;
+        }
+        venue = v;
+        progress = null;
         return v;
       });
     building = made;
@@ -141,6 +158,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     venue?.dispose();
     venue = null;
     building = null;
+    progress = null;
   };
 
   // the Tiffin House's life fetched the first time you're on foot within TIFFIN_NEAR of it
@@ -200,6 +218,10 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   const stage = {
     get on() {
       return on;
+    },
+    // how far the party's making is (0 to 1), or null when it's made or not being made
+    get progress() {
+      return progress;
     },
     get entering() {
       return entering;
