@@ -13,16 +13,20 @@ import { gentleRamp } from '../world/kit';
 // world's gentle ramp), and the cast's ink round it. Still if motion is
 // reduced. It draws with the site's renderer (lib/three/renderer.js) and only
 // while it's on screen (lib/shownLoop.js); its renderer and model go when it
-// closes.
+// closes. (No watchdog: a small still life that sheds its sharpness, then
+// its context, on a slow chip's frames would be worse than one that's slow.)
 export default function CurioViewer({ curio }) {
-  const canvas = useRef(null);
+  const box = useRef(null);
   useEffect(() => {
-    const el = canvas.current;
-    if (!el || !curio) return undefined;
+    if (!box.current || !curio) return undefined;
+    // (a canvas of its own each time: a disposed renderer loses its canvas's context for good)
+    const el = document.createElement('canvas');
+    box.current.append(el);
     let view;
     try {
       view = createRenderer(el, { ratio: 2 });
     } catch {
+      el.remove();
       return undefined;
     }
     const size = () => view.setSize(el.clientWidth, el.clientHeight);
@@ -45,10 +49,9 @@ export default function CurioViewer({ curio }) {
     const start = () => {
       draw();
       if (!still)
-        loop = shownLoop(el, (now) => {
+        loop = shownLoop(el, () => {
           turn.rotation.y += 0.008;
           draw();
-          view.watch(now);
         });
     };
     gltfLoader()
@@ -81,7 +84,8 @@ export default function CurioViewer({ curio }) {
       });
       ink?.dispose();
       view.dispose();
+      el.remove();
     };
   }, [curio]);
-  return <canvas ref={canvas} className="rm-curio-view" aria-hidden="true" />;
+  return <div ref={box} className="rm-curio-view" aria-hidden="true" />;
 }
