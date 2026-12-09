@@ -14,7 +14,10 @@
 // Chrome), W and H the window (1280 × 720), FRAMES how many frames to wait
 // once it's ready. Headless browsers draw in software (SwiftShader), slowly:
 // the first view waits for the whole world to build. BACK=1 shoots each view
-// turned round too (<name>-back.png); INFO=1 prints, a line a view, what the
+// turned round too (<name>-back.png); INFO=1 prints, first, the boot (seconds
+// from the address to the first frame, and the megabytes fetched by then,
+// all and only the assets: models, pictures and fonts),
+// then a line a view, what the
 // frame cost (the renderer's calls, triangles, geometries and textures, every
 // pass), how long the place took to be ready, and how many of its crowd
 // stand; QUALITY=low|mid|high|ultra draws at that level (?quality=, lib/device:
@@ -156,11 +159,28 @@ page.on('pageerror', (e) => errors.push(String(e)));
 // (a file that won't load, by its address: the console's own line doesn't say which)
 page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
 page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+// (INFO: what was fetched before the first frame, the bytes on the wire as the network counted them)
+// the code (scripts and styles, unminified on the dev server) apart from the rest (models, pictures, fonts)
+let fetched = 0;
+let assets = 0;
+if (INFO) {
+  const kind = new Map();
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Network.enable');
+  cdp.on('Network.responseReceived', (e) => kind.set(e.requestId, e.type));
+  cdp.on('Network.loadingFinished', (e) => {
+    fetched += e.encodedDataLength;
+    if (!['Script', 'Stylesheet', 'Document'].includes(kind.get(e.requestId))) assets += e.encodedDataLength;
+  });
+}
+const opened = Date.now();
 // (a cold dev server takes a while to serve the first page)
 await page.goto(`${BASE}/${QUALITY}#/c-137`, { waitUntil: 'domcontentloaded', timeout: 600000 });
 // the hook's there once the world's built; if it couldn't start, the page shows cards instead
 await page.waitForFunction(() => window.__C137__?.goto || document.querySelector('.rm-world')?.dataset.mode === 'cards', null, { timeout: 600000, polling: 1000 });
 if (!(await page.evaluate(() => Boolean(window.__C137__?.goto)))) throw new Error(`the 3D world didn't start (${errors.slice(0, 3).join('; ') || 'no errors'})`);
+// (the boot: from the address to the hook, which is there once the street's first frame can be drawn)
+if (INFO) console.log(JSON.stringify({ boot: true, bootS: Math.round((Date.now() - opened) / 100) / 10, fetchedMB: Math.round(fetched / 1e5) / 10, assetsMB: Math.round(assets / 1e5) / 10 }));
 // the world at the top of the window, under the nav (it only draws while it's on screen)
 await page.evaluate(() => document.querySelector('.rm-world')?.scrollIntoView({ block: 'start' }));
 if (!process.env.HUD) await page.addStyleTag({ content: '.rm-world-stage > :not(.rm-world-canvas), .guide-btn, .guide-nudge { visibility: hidden !important; }' });

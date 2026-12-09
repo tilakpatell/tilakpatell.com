@@ -17,7 +17,7 @@
 import { scanOf } from './scans';
 
 export const SPLAT = {
-  // deserts: Tatooine, Jakku
+  // deserts: Tatooine
   sand: { macro: ['dryground', 'redsoil'], steep: ['aerialrock', 'rock'], decal: ['stones', 'gravel'] },
   beach: { macro: ['sand'], steep: ['rock'], decal: ['stones', 'gravel'] },
   redsoil: { macro: ['dryground', 'sand'], steep: ['redrock'], decal: ['stones', 'gravel'] },
