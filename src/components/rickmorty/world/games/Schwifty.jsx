@@ -95,7 +95,7 @@ export default function Schwifty({ onWin, onLeave }) {
     setView(run.current);
     setPhase('play');
     clip('showMe');
-  }, []);
+  }, [owns]);
 
   // where each note is down its lane and how the heads feel, straight to their elements; the rest only when it changes
   const draw = useCallback((g) => {
