@@ -36,3 +36,14 @@ describe('the Curve’s space', () => {
     expect(s.edge).toBeGreaterThan(CURVE_EDGE);
   });
 });
+
+describe('coming in from the map', () => {
+  it('names the place nearest where the ship came out in the pocket', async () => {
+    const { entryFrom } = await import('./places');
+    const o = SECTORS.rickmorty.origin;
+    const bird = POSITIONS.birdworld;
+    expect(entryFrom({ x: bird[0] + 30, y: bird[1], z: bird[2] })).toBe('birdworld');
+    expect(entryFrom({ x: o[0], y: o[1] + 20, z: o[2] + 420 })).toBe('citadel');
+    expect(entryFrom(null)).toBe('citadel');
+  });
+});
