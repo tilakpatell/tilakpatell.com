@@ -5,7 +5,9 @@
 // event), with no recordings: the crew's blips carry them. Lines are
 // [speaker, text], as crews.js's are.
 //
-//   PLANET_LINES: { [crew]: { use, ready, refuse: { none, empty, active }, big: { shatter, vapour, swallow, crater } } }
+//   PLANET_LINES: { [crew]: { use, ready, refuse: { none, empty, active }, big: { shatter, vapour, swallow, crater }, aim } }
+//   (Rick's vaporiser blows stars too: his `big` has `nova` and `supernova` as well; every crew's `aim` is
+//   said as the attack sight opens: sight.js)
 //   planetLinesFor(crew, what, why) → the lines, or null (what: 'use' | 'ready' | 'refuse' | 'big')
 
 export const PLANET_LINES = Object.freeze({
@@ -29,7 +31,16 @@ export const PLANET_LINES = Object.freeze({
       shatter: [['rick', 'And that’s why you don’t build a planet out of rocks, Morty.']],
       swallow: [['rick', 'Into the sun! Ha! It had that coming, Morty.']],
       crater: [['morty', 'Rick, we put a hole in it!']],
+      nova: [
+        ['morty', 'Rick! Rick, you blew up the sun!'],
+        ['rick', 'It’s a star, Morty. There’s, like, a hundred billion of them. Look at all the planets go.'],
+      ],
+      supernova: [
+        ['morty', 'Oh geez, Rick, the whole system’s on fire!'],
+        ['rick', 'That’s a supernova, Morty. Big ones don’t go quietly. Hold onto something.'],
+      ],
     },
+    aim: [['rick', 'Pick something, Morty. Planet, moon, the sun, I don’t care.']],
   },
   xwing: {
     use: [
@@ -54,6 +65,7 @@ export const PLANET_LINES = Object.freeze({
       crater: [['r2', '[an impressed burble]']],
       vapour: [['luke', 'Gone. All of it.']],
     },
+    aim: [['r2', '[a quick run of beeps: the targeting computer is up]']],
   },
   falcon: {
     use: [
@@ -75,6 +87,7 @@ export const PLANET_LINES = Object.freeze({
       crater: [['han', 'Direct hit! See, Chewie? Easy.']],
       vapour: [['han', 'Well, it was a nice planet.']],
     },
+    aim: [['han', 'Payload’s armed. Just point us at a rock, Chewie.']],
   },
   rv: {
     use: [
@@ -96,6 +109,7 @@ export const PLANET_LINES = Object.freeze({
       crater: [['walt', 'Mass times velocity, Jesse.']],
       vapour: [['jesse', 'It’s gone, yo. Like, all the way gone.']],
     },
+    aim: [['walt', 'The magnet’s live, Jesse. Choose the planet.']],
   },
 });
 

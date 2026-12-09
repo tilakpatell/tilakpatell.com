@@ -19,6 +19,7 @@ import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../
 import { settle } from '../../lib/settle';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
+import AttackSight from './AttackSight';
 import SurveyRadar from './explore/SurveyRadar';
 // (the kit's parts by their files, not its index: the index brings the
 // Battlefront screens and their records, 260 KB of JSON parsed before the
@@ -84,6 +85,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
   const cargoEl = useRef(null); // the hold's gauge, flying (cargo/gauge.js: the scene writes it)
+  const sightEl = useRef(null); // the planet power's attack sight, opened by B (cataclysm/sight.js: the scene writes it)
   const enterBtn = useRef(null); // into the world you're down on (landings/wayin.js): the scene shows it
   // out of the ship on a planet (the controls change), and where you could land
   const [onFoot, setOnFoot] = useState(false);
@@ -148,6 +150,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       tags,
       prompt,
       cargo: cargoEl,
+      sight: sightEl,
       enter: enterBtn,
       frozen: frozen || hangar, // (the Shipyard over it: nothing moves, nothing's drawn)
       drive,
@@ -492,6 +495,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </button>
                 </div>
               )}
+              {/* the planet power's attack sight: B (or its tile) opens it, B again or Fire uses it (the scene writes it: cataclysm/sight.js) */}
+              {!onFoot && <AttackSight ship={ship} reduced={reduced} rootRef={sightEl} onFire={() => view.current?.power?.('planet')} onCancel={() => view.current?.closeSight?.()} />}
               {arrive && (
                 <div className="universe-arrive" key={arrive.at} role="status">
                   <p className="universe-arrive-title">{arrive.title}</p>
