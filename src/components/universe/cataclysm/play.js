@@ -123,6 +123,14 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
   };
   const keepWorlds = () => write(storage, COSMOS_KEPT(universe), JSON.stringify(cosmos.save(last.t)));
   const bodyOf = (id) => bodies().find((b) => b.row?.id === id) ?? null;
+  // (a world's own colour, for the dust and rock it throws; kept, as a world blown is gone from the bodies)
+  const colours = new Map();
+  const colourOf = (id) => {
+    const sw = bodyOf(id)?.swatch ?? colours.get(id);
+    if (!sw) return null;
+    colours.set(id, sw);
+    return new THREE.Color(sw);
+  };
   const nameOf = (id) => cosmos.record(id)?.row?.name ?? bodyOf(id)?.row?.name ?? 'A world';
   // the star nearest a point, of the systems built round the ship (for the rock's light)
   const sunAt = (p) => {
@@ -311,20 +319,20 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
       const b = bodyOf(e.on);
       const r = rec?.r ?? b?.row?.radius ?? 10;
       const centre = rec?.pos ?? e.at;
-      bursts.impact({ group: b && !b.gone ? b.body.group : null, centre, n: e.n, r, size: e.size, big: e.big });
+      bursts.impact({ group: b && !b.gone ? b.body.group : null, centre, n: e.n, r, size: e.size, big: e.big, colour: colourOf(e.on) });
       const f = feel(d, r, e.big);
       sounds.boom({ k: f.k, big: e.big });
       shake(f.shake);
       if (e.by === 'payload') sayBig('crater', f.k);
     } else if (e.type === 'shatter') {
-      bursts.shatter({ centre: e.at, r: e.r, vel: e.vel });
+      bursts.shatter({ centre: e.at, r: e.r, vel: e.vel, colour: colourOf(e.id) });
       const f = feel(d, e.r, true);
       sounds.shatter({ k: f.k });
       shake(f.shake);
       sayBig('shatter', f.k);
       if (e.r > 5) note(e.why === 'tide' ? `${nameOf(e.id)} was torn apart by the tides` : `${nameOf(e.id)} broke apart`, 3);
     } else if (e.type === 'vapour') {
-      bursts.vapour({ centre: e.at, r: e.r, fam: e.fam, vel: e.vel, nova: e.why === 'nova' });
+      bursts.vapour({ centre: e.at, r: e.r, fam: e.fam, vel: e.vel, nova: e.why === 'nova', colour: colourOf(e.id) });
       const f = feel(d, e.r, true);
       sounds.vapour({ k: f.k });
       shake(f.shake);

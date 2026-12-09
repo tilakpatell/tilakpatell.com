@@ -142,7 +142,7 @@ export function createBeam(parent, { spot = null, sparks = null, tier = 'mid' } 
   const group = new THREE.Group();
   group.name = 'cataclysm-beam';
   parent.add(group);
-  const geo = new THREE.CylinderGeometry(1, 1, 1, low ? 14 : 20, 24, true).translate(0, 0.5, 0);
+  const geo = new THREE.CylinderGeometry(1, 1, 1, low ? 20 : 36, 24, true).translate(0, 0.5, 0);
   const uniforms = (halo) => ({ uT: { value: 0 }, uK: { value: 0 }, uLen: { value: 1 }, uR0: { value: 0.01 }, uR1: { value: 1 }, uReach: { value: 0 }, uHot: { value: 0 }, uHalo: { value: halo ? 1 : 0 }, uColour: { value: GREEN.clone() } });
   const coreMat = add(new THREE.ShaderMaterial({ uniforms: uniforms(false), vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, side: THREE.DoubleSide }));
   const haloMat = add(new THREE.ShaderMaterial({ uniforms: uniforms(true), vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, side: THREE.DoubleSide }));

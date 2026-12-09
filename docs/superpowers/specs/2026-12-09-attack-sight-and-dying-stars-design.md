@@ -6,6 +6,8 @@ The owner, 2026-12-09: “Make it so if we press b or something thats in the pow
 
 Then, mid-session: “Make the planet destruction adn the animation of the laser and shit better”
 
+Then, seeing it: “mskr it look bettter it looks too polygony. Make all the weapons and abilities look good”
+
 ## What is missing today
 
 - **No screen for the planet power.** B (or a tap on the power’s tile) used the power at once on whatever was under the nose and in range ([the planet powers’ design](2026-12-08-planet-powers-design.md)). Nothing said what it was locked on to, how far it was, or what the power would do to it; a press with nothing in range was a refusal and a line.
@@ -38,7 +40,7 @@ At full heat the star blows. A blue giant (class O or B, `isSuper`) goes superno
 
 - **The beam** (`beam.js`, its pure parts tested): it lances out from the nose to the world’s face in 0.22 s, thin, with a bright head, then swells to its full width over 0.6 s (`lanceAt`, `chargeAt`, `beamWidths`: a ship-scaled width at the nose, the world’s radius times 0.04 at the world). A white core in a green sheath and a halo three times as wide; pulses run down it to the world, its width ripples; two ribbons of current twist round it (`helixAt`; one on the low tier). At the nose a flare 0.42 ship lengths across and a streak 1.8 across it. Where it hits, a hot spot from green-white through white to orange as the world heats, a glow round it, and sparks sprayed off the face that arc back down (70 a second at full heat).
 - **The heat** (`rays.js`’s `HEAT_FRAG`): it spreads over the face from where the beam hits (or, for a world thrown by a blast, the side that faced its star), a molten pool at its heart, the cracks widest there; from 0.86 the whole world goes white and throbs, its glow swelling, before it boils away.
-- **Sparks** (`sparks.js`, tested): one pool of points a user, each flying out, slowing, pulled back to a world’s middle where asked, cooling white to yellow to red to nothing, sized in the map’s units.
+- **Sparks** (`sparks.js`, tested): one pool a user, each flying out, slowing, pulled back to a world’s middle where asked, cooling white to yellow to red to nothing; drawn as a streak along its flight, as long as the ground it covers in 0.07 s, with round ends, its width in the map’s units and never under a pixel and a half (round blobs, before, read as soft balls).
 - **A world’s death** (`bursts.js`): a shock wave, a thin bright skin racing out to 6 or 7.5 radii; a world boiled away keeps its gas glowing ten seconds (out to 4.6 radii, short of the ship holding off it at about six) and throws 220 embers; a broken one throws 180 embers and nine great chunks (a tenth to a sixth of it across) that drift apart and glow along their breaks for ten seconds; an impact sprays sparks off the face. A world boiled by a star’s blast burns gold, not the beam’s green.
 
 ### What it looks and sounds like (`cataclysm/novae.js`, `near.js`, `discs.js`, `sounds.js`, `lines.js`)
@@ -49,9 +51,22 @@ At full heat the star blows. A blue giant (class O or B, `isSuper`) goes superno
 - **Sound and lines**: `sounds.js`’s `nova` (a burst, two rumbles, a falling tone and a rush) and `sight` (three short tones); Rick’s `nova` and `supernova` lines.
 - **Textures, made ahead** (Meshy text to image, `scripts/meshy-nova-textures.mjs`, its task ids in `scripts/meshy-nova-textures-tasks.json`): `nova-remnant` (a supernova remnant face-on, faded to black at its edge) and `nova-plasma` (a seamless greyscale plasma, cross-faded with a half-offset copy so it tiles), each 1,024 and 512 (`-sm`) WebP in `public/textures/universe/`, credited in `public/games/credits.json`. No call to Meshy at run time.
 
+### Rounder, and each power its own look (the third ask)
+
+What read as polygons: the rock a world throws was an 80- or 180-face lump, lit face by face from far off; a crater was a dark disc laid over the ground with a hard edge; an impact’s shock washed the whole face pale; the embers were round blobs. Now:
+
+- **The rock** (`glow.js`’s `createRocks`, tested; `bursts.js`, `rays.js`’s shards): the house stone (`lib/three/stone.js`’s `stone()`, its corners shared so the light runs round it), 1,280 faces from mid up and 500 on the low tier, each instance stretched its own way and seeded its own; a finer relief from the pixels (a noise height, its slope read off the screen; none on the low tier), lit from its star with a lit edge where the star is behind it; hot, it glows first along its veins and then all over, a haze of it round its edge. A world’s rock is greyed from its own colour (`near.js`’s `swatch`).
+- **A crater** (`craters.js`): a bowl that shades the ground it is dug in, the world’s own colour showing through: a ragged lip, its wall lit on the side away from its star and dark on the near, a skirt of thrown rock, rays past it; its molten floor as before. Its cap has twice the segments.
+- **An impact’s shock** (`bursts.js`’s `SHOCK_FRAG`): a ragged front and a fainter one after it; the face behind it only faintly lit in patches.
+- **The magnet** (`rays.js`): each arc a bolt split in halves five times (33 points), landing somewhere its own on the world’s near face, a fork off it, sparks thrown where it lands (a yellow pool of its own), a glow at the RV.
+- **The Force** (`rays.js`’s `HOLD_FRAG`): a swirl turning round the held world over its shimmer, and motes lifted off its whole face that fall back as they cool (a blue pool of its own, which the payload shares).
+- **The payload**: a flare across its point and a halo, sparks shed behind it, its trail a hot core in a soft one.
+- **The beam**: its tubes 36 sides round (20 on the low tier).
+- **The ship powers on G and X** (`powerFx.js` and its node twin, alike: `scripts/twin-parity.mjs`): the death ray 32 sides round, the magnet’s rings 10 by 128, the bang’s shell 64 by 40; the skill tree’s weapons (`uniqueFx.js`): the seismic charge and the dark matter’s core and glow rounder, the Energon arc’s struts eight-sided; a torpedo’s ball (`ordnance.js`) 24 by 16.
+
 ## What is tested, and how it is checked
 
-- `beam.test.js`: the lance, the charge, the widths, the helix, the spray only once it has reached, the flare the ship’s size; `sparks.test.js`: cooling, the way out, the pull back, the pool; `novae.test.js`: the shell at the front, the remnant left and swelling.
+- `beam.test.js`: the lance, the charge, the widths, the helix, the spray only once it has reached, the flare the ship’s size; `sparks.test.js`: cooling, the way out, the pull back, the pool, each drawn as a streak from its place and speed; `glow.test.js`: the rock, round and seeded, hidden till placed; `novae.test.js`: the shell at the front, the remnant left and swelling.
 - `sight.test.js`: the presses, the words, the mark’s box, the measure (the map’s), the writer; `stars.test.js`: the blast’s numbers; `suns.test.js`: heating and cooling, the nova and its event, the worlds loose and straight, the blast in order (boiled, broken, thrown and cratered), a supernova taking the whole system, nothing swallowed once gone, saved and loaded; `play.test.js`: the sight opened, shut and refused, shut after a power and on cancel, Rick’s beam blowing a sun, no other crew able to aim at one; `near.test.js`, `discs.test.js`: a heated star swelled, a gone one hidden.
 - `proofs/Proofs/Nova.lean`: the front only runs outward and meets every world inside its reach, the doom only lightens outward, the reach covers the shatter line, the blow is positive and falls outward within its bound, the beam’s time is within its bounds and longer for a bigger star, a supernova’s numbers past a nova’s.
 - `scripts/cataclysm-check.mjs`: each crew opens the sight, its mark and card on the screen (on a tablet the card clear of the thumbs), fires from it; the sight refuses when no use is left and shuts on Cancel; Rick’s beam on a sun till it goes nova and every world of it is thrown or blown apart.

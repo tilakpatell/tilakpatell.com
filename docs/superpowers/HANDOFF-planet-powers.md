@@ -6,7 +6,7 @@ A lane of the universe map (`src/components/universe/cataclysm/`): each crew’s
 
 - `specs/2026-12-08-planet-powers-design.md`: what was asked, the four powers, the physics and its numbers, the expanse’s hook, what it looks like, what is tested.
 - `../decisions/2026-12-08-generated-worlds-leave-the-clock.md`: why a struck world leaves the shared clock for this visitor alone, and on a faster clock.
-- `specs/2026-12-09-attack-sight-and-dying-stars-design.md`: the attack sight, the vaporiser on suns, the nova and the supernova and their numbers, the Meshy textures.
+- `specs/2026-12-09-attack-sight-and-dying-stars-design.md`: the attack sight, the vaporiser on suns, the nova and the supernova and their numbers, the Meshy textures, and how each power and its rock look (“Rounder, and each power its own look”).
 - `../decisions/2026-12-09-b-opens-the-attack-sight.md`: why the first press opens the sight and the second fires.
 
 ## Landed
@@ -34,3 +34,4 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 - 2026-12-08: “these are limited use and make it so they need a long time to recharge also the planet damage can naturally occur if they are losing orbit or get flung out or something etc. basicallt space physocs”
 - 2026-12-09: “Make it so if we press b or something thats in the powers section the gui comes for the attack gui. Make pr and merge also make the planet destroyer affect suns as well and if it blows up a sun it affects the planets and if its a supermassive sun it blows up in a massive supernova. Use meshy for textures we don't have”
 - 2026-12-09: “Make the planet destruction adn the animation of the laser and shit better”
+- 2026-12-09: “mskr it look bettter it looks too polygony. Make all the weapons and abilities look good”: nothing a power draws shows its facets (the rock is the house stone, round-shaded; a sphere or a tube has the sides to stay round filling the view), and each power has a look of its own beyond a glow.

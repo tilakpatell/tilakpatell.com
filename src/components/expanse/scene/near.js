@@ -35,7 +35,8 @@
 //   solids() → [{ id, at, r, reach }] (one array, its rows' `at` moved in place),
 //   setStep(step): the pace's quality step, 0 to 3: fewer octaves on the ground,
 //   make(look, opts) → a body, built and dressed as a planet's is (rogues.js builds its worlds with it),
-//   bodies() → the built planets and moons, each { row, body, kind, planet?, system, solid, spin, normal, gone } (one array, reused),
+//   bodies() → the built planets and moons, each { row, body, kind, planet?, system, family, swatch, solid, spin, normal, gone } (one array, reused;
+//     swatch: its look's colour, '#rrggbb', for what it throws when it's struck: cataclysm/bursts.js),
 //   dispose() }
 
 import * as THREE from 'three';
@@ -166,7 +167,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         const solid = { id: p.id, at: [0, 0, 0], r: p.radius, reach: (body.reach ?? p.radius) * 1.02 };
         // (its turn about the way round its orbit, leaned; a ringed world upright in its ring)
         const spin = spinOf(p.id, { kind: look.family === 'gas' ? 'gas' : 'planet', ...(p.ringBand ? { tilt: 0 } : {}) });
-        const rec = { row: p, body, kind: 'planet', system: s, family: look.family, solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full), ready: false, gone: false };
+        const rec = { row: p, body, kind: 'planet', system: s, family: look.family, swatch: look.swatch, solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full), ready: false, gone: false };
         show(body.group, sys, () => (rec.ready = true));
         sys.bodies.push(rec);
         sys.solids.push(solid);
@@ -186,7 +187,8 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       });
       for (const m of p.moonList ?? []) {
         sys.queue.push(() => {
-          const mb = make(planetLook(moonRowOf(m, p)), { r: m.radius, small: true, tier, of: { id: m.id, row: m, system: s, planet: p } });
+          const moonLook = planetLook(moonRowOf(m, p));
+          const mb = make(moonLook, { r: m.radius, small: true, tier, of: { id: m.id, row: m, system: s, planet: p } });
           mb.group.name = `moon:${m.id}`;
           mb.setDetail?.(1 - step * 0.25);
           // (a mined-out moon's rigs and tailings ride in its group, so they are readied and shown with it: workings.js)
@@ -194,7 +196,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           if (works) mb.group.add(works.mesh);
           g.add(mb.group);
           const ms = { id: m.id, at: [0, 0, 0], r: m.radius, reach: m.radius * 1.05 };
-          const rec = { row: m, body: mb, kind: 'moon', planet: p, system: s, family: 'moon', solid: ms, works, ready: false, gone: false, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
+          const rec = { row: m, body: mb, kind: 'moon', planet: p, system: s, family: 'moon', swatch: moonLook.swatch, solid: ms, works, ready: false, gone: false, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
           show(mb.group, sys, () => (rec.ready = true));
           sys.bodies.push(rec);
           sys.solids.push(ms);
