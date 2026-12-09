@@ -47,8 +47,6 @@ export function createBand({ renderer = null, small = false, level = null, seed 
     fragmentShader: lookFrag(noise),
     defines,
     uniforms: {
-      // (the boost's Starlight shift, at rest till the scene shares its own: lib/three/starShift.js)
-      uStarBeta: { value: 0 }, uStarFwd: { value: new THREE.Vector3(0, 0, -1) },
       uFieldA: { value: fields.a },
       uFieldB: { value: fields.b },
       uGasA: { value: null },
