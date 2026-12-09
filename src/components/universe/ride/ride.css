@@ -13,14 +13,40 @@
 body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-hud[data-on='true'] .gunner-view { display: block; }
 
-/* the pilot's line: who's on their guns */
-.gunner-crew { display: none; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.2rem); left: 50%; margin: 0; padding: 0.3rem 0.75rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); white-space: nowrap; }
-.gunner-hud[data-pilot='true'] .gunner-crew { display: block; }
+/* the pilot's line: who's on their guns, their face, the swap */
+.gunner-crew { display: none; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.2rem); left: 50%; align-items: center; gap: 0.55rem; padding: 0.25rem 0.3rem 0.25rem 0.3rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); white-space: nowrap; }
+.gunner-hud[data-pilot='true'] .gunner-crew { display: flex; }
+.gunner-crew .gunner-face { width: 1.9rem; height: 1.9rem; }
+.gunner-hud[data-firing='true'] .gunner-crew .gunner-face { box-shadow: 0 0 0 2px var(--gun-ink), 0 0 10px var(--gun-ink); }
+.gunner-crew .gunner-swap { min-height: 2.75rem; padding: 0.2rem 0.75rem; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 999px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.74rem; cursor: pointer; pointer-events: auto; }
 
-/* who you are, whose guns */
-.gunner-who { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); left: 50%; display: grid; justify-items: center; gap: 0.1rem; margin: 0; padding: 0.4rem 0.9rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 0.6rem; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); text-align: center; }
+/* the crews' faces: the ship's own shown */
+.gunner-face { display: none; flex: none; overflow: hidden; border: 2px solid var(--gun-ink); border-radius: 50%; background: rgb(255 255 255 / 0.08); }
+.gunner-face svg { display: block; width: 100%; height: 100%; }
+.gunner-hud[data-kind='falcon'] .gunner-face[data-for='falcon'],
+.gunner-hud[data-kind='xwing'] .gunner-face[data-for='xwing'],
+.gunner-hud[data-kind='cruiser'] .gunner-face[data-for='cruiser'],
+.gunner-hud[data-kind='rv'] .gunner-face[data-for='rv'] { display: block; }
+
+/* the gunner's target, on the pilot's screen: a bracket in the gunner's colour */
+.gunner-mark { display: none; position: absolute; top: 0; left: 0; will-change: transform; }
+.gunner-hud[data-pilot='true'] .gunner-mark:not([hidden]) { display: block; }
+.gunner-mark::before { content: ''; position: absolute; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; border: 2px dashed var(--gun-ink); border-radius: 50%; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.8)); }
+.gunner-hud[data-firing='true'] .gunner-mark::before { border-style: solid; animation: gunner-mark 0.6s ease-in-out infinite alternate; }
+.gunner-mark b { position: absolute; top: 2rem; left: 0; transform: translateX(-50%); color: var(--gun-ink); font-size: 0.72rem; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+
+/* who you are, whose guns, the pilot's face */
+.gunner-who { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); left: 50%; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.9rem 0.35rem 0.4rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); }
+.gunner-who .gunner-face { width: 2.5rem; height: 2.5rem; }
+.gunner-who p { display: grid; gap: 0.05rem; margin: 0; }
 .gunner-who b { color: var(--gun-ink); font-size: 0.95rem; }
 .gunner-who span { color: var(--hud-muted, #cfc8b4); font-weight: 500; }
+
+/* closing from behind: a line under the crew, a glow at the foot of the view, a blip on the arc */
+.gunner-behind { display: none; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.6rem); left: 50%; margin: 0; padding: 0.3rem 0.85rem; transform: translateX(-50%); border: 1px solid var(--hud-bad, #ff7a5a); border-radius: 999px; background: rgb(60 10 6 / 0.82); color: #ffd9cf; font-size: 0.78rem; letter-spacing: 0.04em; white-space: nowrap; }
+.gunner-hud[data-behind='true'] .gunner-behind { display: block; animation: gunner-warn 0.9s ease-in-out infinite; }
+.gunner-view::before { content: ''; position: absolute; inset: auto 0 0; height: 22vh; background: linear-gradient(to top, rgb(255 70 40 / 0.32), transparent); opacity: 0; transition: opacity 0.25s; }
+.gunner-hud[data-behind='true'] .gunner-view::before { opacity: 1; }
 
 /* the sight: the station's reticle, the heat round it */
 .gunner-sight { position: absolute; top: 50%; left: 50%; width: 8.5rem; height: 8.5rem; transform: translate(-50%, -50%); color: var(--gun-ink); }
@@ -61,6 +87,8 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-hud[data-kind='cruiser'] .gunner-arc-blocked[data-for='cruiser'] { display: inline; }
 .gunner-arc-ship { fill: rgb(255 255 255 / 0.75); stroke: none; }
 .gunner-arc-needle { stroke: var(--gun-ink); stroke-width: 2.4; stroke-linecap: round; transform: rotate(var(--yaw)); }
+.gunner-arc-behind { display: none; fill: var(--hud-bad, #ff7a5a); stroke: none; transform: rotate(var(--behind, 180deg)); }
+.gunner-hud[data-behind='true'] .gunner-arc-behind { display: inline; }
 
 /* the ship's shields, the pilot's */
 .gunner-shield { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 2.6rem); left: calc(50% + 3.6rem); display: grid; gap: 0.25rem; width: 7rem; }
@@ -76,16 +104,36 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 /* the way in and the way out */
 .gunner-hint { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 7.6rem); left: 50%; margin: 0; padding: 0.3rem 0.8rem; transform: translateX(-50%); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); color: var(--hud-muted, #cfc8b4); white-space: nowrap; }
 .gunner-hud[data-locked='true'] .gunner-hint { display: none; }
-.gunner-leave { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); right: calc(env(safe-area-inset-right, 0px) + 1rem); display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); color: var(--hud-ink, #f6f3ea); font: inherit; cursor: pointer; pointer-events: auto; }
+.gunner-seat { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); right: calc(env(safe-area-inset-right, 0px) + 1rem); display: grid; justify-items: end; gap: 0.5rem; }
+.gunner-leave { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); color: var(--hud-ink, #f6f3ea); font: inherit; cursor: pointer; pointer-events: auto; }
 .gunner-leave:focus-visible { outline: 2px solid var(--gun-ink); outline-offset: 2px; }
 .gunner-leave kbd { padding: 0.05rem 0.35rem; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 0.25rem; font: inherit; font-size: 0.72rem; }
+/* the swap: its words by who has asked */
+.gunner-swap [data-when] { display: none; }
+.gunner-hud:not([data-swap='asking']):not([data-swap='asked']) .gunner-swap [data-when='none'],
+.gunner-hud[data-swap='asking'] .gunner-swap [data-when='asking'],
+.gunner-hud[data-swap='asked'] .gunner-swap [data-when='asked'] { display: inline; }
+.gunner-crew .gunner-swap kbd { margin-right: 0.35rem; padding: 0.05rem 0.35rem; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 0.25rem; font: inherit; font-size: 0.72rem; }
+.gunner-hud[data-swap='asking'] .gunner-swap { opacity: 0.7; }
+.gunner-hud[data-swap='asked'] .gunner-swap { border-color: var(--gun-ink); box-shadow: 0 0 0 1px var(--gun-ink); animation: gunner-warn 1.1s ease-in-out infinite; }
+.gunner-swap:focus-visible { outline: 2px solid var(--gun-ink); outline-offset: 2px; }
 .gunner-touch { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 1.2rem); bottom: calc(env(safe-area-inset-bottom, 0px) + 1.2rem); display: flex; align-items: end; gap: 0.7rem; pointer-events: auto; }
 
 @keyframes gunner-vent {
   50% { opacity: 0.45; }
 }
+@keyframes gunner-warn {
+  50% { opacity: 0.62; }
+}
+@keyframes gunner-mark {
+  to { transform: scale(0.86); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .gunner-hud[data-state='locked'] .gunner-sight { animation: none; }
+  .gunner-hud[data-state='locked'] .gunner-sight,
+  .gunner-hud[data-behind='true'] .gunner-behind,
+  .gunner-hud[data-swap='asked'] .gunner-swap,
+  .gunner-hud[data-firing='true'] .gunner-mark::before { animation: none; }
+  .gunner-view::before { transition: none; }
   .gunner-kill,
   .gunner-jumping { transition: none; }
 }

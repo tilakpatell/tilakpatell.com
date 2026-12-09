@@ -246,6 +246,11 @@ describe('the crew’s panel', () => {
     expect(textOf(tree)).toContain('You’re Chewie in the quad-laser well; ANN flies as Han.');
     button(tree, 'Leave the guns').props.onClick();
     expect(act).toHaveBeenCalledWith('leave');
+    button(tree, 'Ask for the controls').props.onClick();
+    expect(act).toHaveBeenCalledWith('swap');
+    expect(textOf(CrewPanel({ view: ann.view(), act }))).toContain('Hand over the controls');
+    bob.act('swap');
+    expect(textOf(CrewPanel({ view: bob.view(), act }))).toContain('Asked');
   });
 });
 

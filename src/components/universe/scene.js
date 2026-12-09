@@ -313,6 +313,7 @@ import { createOreLabel } from './cargo/oreLabel';
 import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { createRide } from './ride/ride';
+import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { SEAT_LEAN, blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
 import { REST_PITCH, SIT, seatControls } from '../../lib/flight/seatControls';
@@ -2805,7 +2806,7 @@ export async function create(canvas, ctx) {
   };
   // (the room a portal's way out needs: the map's solids as this frame has them; no wall at the edge and none above or below, the universe goes on)
   Object.defineProperty(state, 'space', { get: () => ({ solids: solidsNow, edge: Infinity }) });
-  const powers = createGalaxyPowers({ parent: map, reduced, hunters, war: null, bolts: powerBolts, flashes: powerFlashes, crashFx, pops, post: powerPost, state, emit, controls, strike: (...a) => powerStrike(...a), scored: (...a) => powerScored(...a), teleport: (pose) => powerTeleport(pose) });
+  const powers = createGalaxyPowers({ parent: map, reduced, hunters, war: null, bolts: powerBolts, flashes: powerFlashes, crashFx, pops, post: powerPost, state, emit, controls, strike: (...a) => powerStrike(...a), scored: (...a) => powerScored(...a), teleport: (pose) => powerTeleport(pose), refuse: (id) => heldBySeat(id, ride.seated()) }); // (no AI Chewie on the quad guns with a player on them: ride/rideRules.js)
   // the skill tree's four ship weapons (uniqueArms.js): fired as the guns are, played out beside the powers
   const unique = createUniqueArms({ parent: map, reduced, foes: () => sight.foes, bolts: powerBolts, flashes: powerFlashes, state, emit, strike: (from, to, shot) => guns.strike(from, to, shot, UNIQUE_HITS) });
   // the big one charged by what the guns hit (a power's own hits, `by` it, charge nothing)
@@ -5976,7 +5977,7 @@ export async function create(canvas, ctx) {
     }
     const piloting = pilots.update(dt, now, net, { project: toScreen, tags: props.tags?.current ?? null, locked: state.lockTarget?.peer ?? null, footOn: onFoot() ? foot.id : null, me: flying() ? state.ship : null, factions: net?.factions ?? null, from: state.ship ?? null, inside: ride.pilotId() });
     placeHud();
-    ride.place(props.gunner?.current ?? null, { project: toScreen, hit: state.hitMark, kill: state.killMark, ship: state.ship });
+    ride.place(props.gunner?.current ?? null, { project: toScreen, hit: state.hitMark, kill: state.killMark, ship: state.ship, ...(ride.seated() === 'pilot' ? { own: hunters?.targets ?? null, targets: pilots.targets } : null) }); // (a pilot's: their gunner's target, from theirs and everyone else's)
     ride.pilotFrame(state.model, dt);
     placePrompt();
     placeEnter();
@@ -6686,7 +6687,7 @@ export async function create(canvas, ctx) {
       return b.key;
     } };
     window.__universeDebug.planets = planetPlay.debug; // (the planet powers: cataclysm/play.js)
-    window.__universeDebug.gunner = (kind, aim = null) => (kind !== undefined && ride.preview(kind, aim), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, nothing reads it)
+    window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
     window.__universe = () => ({
       diving: landing.diving(), t: state.spaceT, place: places.here()?.id ?? null, docked: places.docked(),
       start: first.debug.plan()?.kind ?? null, // (where the ship started: arrival/start.js's plan)

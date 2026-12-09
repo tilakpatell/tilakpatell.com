@@ -8,7 +8,7 @@
 // With the dev server up (npx vite --port 5173):
 //   node scripts/crew-shots.mjs [out dir] [quality] [kinds, comma-separated]
 //     quality: high (the default), mid or low; kinds: falcon,xwing,cruiser,rv
-//   W, H (1280 × 720), PORT (5173), CHROME
+//   W, H (1280 × 720), PORT (5173), CHROME, TAIL=1 (a foe closing from behind: the warning)
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -67,7 +67,8 @@ try {
   const summary = [];
   for (const kind of kinds) {
     // (seated in the preview, then the station's built off the next frames)
-    await page.evaluate((k) => window.__universeDebug.gunner(k), kind);
+    const opts = process.env.TAIL ? { tail: true } : null;
+    await page.evaluate(([k, o]) => window.__universeDebug.gunner(k, null, o), [kind, opts]);
     for (let t = 0; t < 120; t++) {
       const d = await page.evaluate(() => window.__universeDebug.gunner());
       if (d.built === kind && d.ridden) break;
@@ -75,7 +76,7 @@ try {
     }
     await wait(1500);
     for (const [i, aim] of AIMS[kind].entries()) {
-      const d = await page.evaluate(([k, a]) => window.__universeDebug.gunner(k, a), [kind, aim]);
+      const d = await page.evaluate(([k, a, o]) => window.__universeDebug.gunner(k, a, o), [kind, aim, opts]);
       await wait(1500);
       const f = await frame();
       await page.screenshot({ path: `${out}/${kind}-${i}.png` });

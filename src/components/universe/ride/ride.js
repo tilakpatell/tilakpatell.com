@@ -9,8 +9,12 @@
 // point (lib/flight/turret.js): the mouse aims them (the pointer locked), a
 // drag on a tablet, a pad's right stick; the left button, F, a touch's Fire
 // or the right trigger fires; the right button, Z or the left trigger holds a
-// closer sight; T takes the target nearest the sight; Esc leaves. The pilot's
-// client turns a turret on its own ship where the gunner aims.
+// closer sight; T takes the target nearest the sight; C asks for the
+// controls; Esc leaves. The pilot's client turns a turret on its own ship
+// where the gunner aims, and brackets the gunner's target on its screen; C
+// there offers the gunner the controls. A swap agreed, the one who took the
+// controls flies on from where the ship was (their own ship, in the pair's
+// seat), and the one who gave them up rides it on its guns.
 //
 // createRide({ renderer, tier, reduced, coarse, canvas, fire, note, act })
 //   fire(at, dir, weaponId, speed, kind): a turret's bolt from `at` along `dir`
@@ -27,11 +31,15 @@
 //   drive(ship, dt, now, client) → the ship set to the pilot's, ridden (true)
 //   view(ship) → the camera's view in the map's space, as scene.js's views are: { target, quat, dist }
 //   fov(base) → the lens, closer while the sight's held
-//   step(dt, now, ship, targets) → true: the guns aimed, cooled and fired
+//   step(dt, now, ship, targets) → true: the guns aimed, cooled and fired, the
+//     pack told the target, and what's closing from behind found (rideRules.js's
+//     behindOf: never the pilot's own ship)
 //   frame(dt, t, camera, light) → the station drawn over the flight: { scene, cam } or null
 //     light: { key, keyColour, keyIntensity, fill, fillColour, fillIntensity (the
 //     map's lights, toward each in the world's axes), yaw (the map's turn), shield, hit, jump }
-//   place(root, { project, hit, kill }): the gunner's HUD written
+//   place(root, { project, hit, kill, ship, own, targets }): the gunner's HUD
+//     written; to a pilot, their gunner's line and the bracket on their target
+//     (`own`: the pilot's own hunters, hunters.js's targets; `targets`: pilots.js's)
 //   pilotFrame(model, dt): the pilot's ship's turret turned to the gunner's aim
 //   key(e, down) → true when the gunner's seat took the key
 //   pointer(e, type) → true when it took the pointer
@@ -47,11 +55,11 @@ import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
 import { pairOf } from './pairs';
-import { BACK, KITS_MS, STEER, TURRET_WEAPON, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, toWorld, zoomed } from './rideRules';
+import { BACK, BEHIND, KITS_MS, STEER, TURRET_WEAPON, behindLine, behindOf, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, takenLine, targetOf, toWorld, zoomed } from './rideRules';
 
 const POLL_MS = 200;
 // the keys a gunner's seat keeps from the flight (the flight's own, and its own)
-const KEPT = new Set(['w', 'a', 's', 'd', 'q', 'e', 'r', 'g', 'v', 'x', 'b', 'f', 'z', 't', 'escape', ' ', 'shift', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', '1', '2', '3']);
+const KEPT = new Set(['w', 'a', 's', 'd', 'q', 'e', 'r', 'g', 'v', 'x', 'b', 'f', 'z', 't', 'c', 'escape', ' ', 'shift', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', '1', '2', '3']);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 export function createRide({ renderer, tier = 'mid', reduced = false, coarse = false, canvas = null, fire = () => {}, note = () => {}, act = () => false }) {
@@ -74,6 +82,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let firing = 0;
   let target = null;
   let lead = null;
+  let behind = null; // (closing from behind: rideRules.js's behindOf, kept BEHIND.hold seconds)
+  let behindAt = -Infinity;
   let locked = false; // (the pointer)
   let drag = null;
   let station = null;
@@ -81,6 +91,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let stationScene = null;
   let shot = 0;
   let preview = null;
+  let previewTail = false; // (the preview's: a foe on the tail, for the warning)
   const previewSnaps = [];
   const stationCam = new THREE.PerspectiveCamera(60, 1, 0.02, 60);
   stationCam.rotation.order = 'YXZ';
@@ -88,12 +99,16 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   const aimQ = new THREE.Quaternion();
   const euler = new THREE.Euler();
   const v = new THREE.Vector3();
+  let hudRoot = null; // (place()'s: the HUD's parts by their data-g)
+  const hudEls = new Map();
   // the pilot's side: a turret on the ship's model
   let mesh = null;
   let pilotAim = { y: 0, p: 0.1 };
 
   const firingNow = () => trigger.mouse || trigger.key || trigger.touch || trigger.pad;
   const mount = () => mountOf(seat?.kind) ?? null;
+  // (the pilot's own ship, as pilots.js names it: never the gunner's target, nor behind)
+  const pilotShip = () => (seat?.pilot?.id ? `p:${seat.pilot.id}` : null);
 
   const dropStation = () => {
     building = null;
@@ -133,6 +148,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   const sit = (next, ship = null) => {
     const was = role;
     const r = roleOf(next);
+    // (the controls handed over: from the guns straight to the controls, the ship flown on from where it is)
+    const swapped = was === 'gunner' && r === 'pilot';
     seat = next;
     role = r;
     if (r === 'gunner' && was !== 'gunner') {
@@ -144,6 +161,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       want = { ...aim };
       heat = COLD;
       target = null;
+      behind = null;
       makeStation(next.kind);
       note(gunnerLine(next));
     }
@@ -152,11 +170,12 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       letGoPointer();
       dropStation();
       // (out of the pilot's hold, beside their ship, at its speed)
-      if (ridden && ship) api.stepOut(ship);
+      if (ridden && ship && !swapped) api.stepOut(ship);
       ridden = null;
-      note(BACK);
+      behind = null;
+      note(swapped ? takenLine(next) : BACK);
     }
-    if (r === 'pilot' && was !== 'pilot') note(pilotLine(next));
+    if (r === 'pilot' && was !== 'pilot' && !swapped) note(pilotLine(next));
   };
 
   const api = {
@@ -232,6 +251,12 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       const boltSpeed = AIM.bolt * w.speed;
       // the target: kept while it's still there, else none (T picks one)
       if (target && !targets.includes(target)) target = targets.find((t) => t.id === target.id) ?? null;
+      // what's closing from behind, held a moment so the warning doesn't flicker
+      const b = behindOf(previewTail ? [...targets, tailFoe(ship)] : targets, ship, pilotShip());
+      if (b) {
+        behind = b;
+        behindAt = now;
+      } else if (behind && now - behindAt > BEHIND.hold * 1000) behind = null;
       // (a bolt flies at its own speed and the ship's, along its way: scene.js's fire)
       lead = leadOf(from, boltSpeed + Math.max(0, ship.speed), target) ?? null;
       // the guns: at their cadence while the trigger's held, not locked, not against the hull
@@ -254,14 +279,14 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       }
       heat = stepHeat(heat, shots, dt, m.gun);
       firing += ((wantFire ? 1 : 0) - firing) * (1 - Math.exp(-dt * 18));
-      act('aim', { y: aim.y, p: aim.p, f: firingNow() });
+      act('aim', { y: aim.y, p: aim.p, f: firingNow(), x: target?.id ?? null });
       return true;
     },
     pick(targets, ship) {
       const m = mount();
       if (!m) return;
       const dirShip = dirOf(aim);
-      target = pickTarget(targets, mountAt(ship, m, dirShip, 0), toWorld(dirShip, ship), AIM.cone) ?? null;
+      target = pickTarget(targets, mountAt(ship, m, dirShip, 0), toWorld(dirShip, ship), AIM.cone, pilotShip()) ?? null;
     },
     frame(dt, t, camera, light) {
       if (role !== 'gunner' || !station || !stationScene) return null;
@@ -294,52 +319,78 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       });
       return { scene: stationScene, cam: stationCam };
     },
-    place(root, { project, hit = 0, kill = 0, ship = null } = {}) {
+    place(root, { project, hit = 0, kill = 0, ship = null, own = null, targets = null } = {}) {
       if (!root) return;
       const on = role === 'gunner' && Boolean(ridden);
       const pilotOn = role === 'pilot';
       if (root.dataset.on !== String(on)) root.dataset.on = String(on);
       if (root.dataset.pilot !== String(pilotOn)) root.dataset.pilot = String(pilotOn);
+      if (!on && !pilotOn) return;
+      const q = (g) => {
+        // (the HUD's parts, looked up once: GunnerHud.jsx draws them once)
+        if (root !== hudRoot) {
+          hudRoot = root;
+          hudEls.clear();
+        }
+        if (!hudEls.has(g)) hudEls.set(g, root.querySelector(`[data-g="${g}"]`));
+        return hudEls.get(g);
+      };
+      const text = (g, t) => {
+        const el = q(g);
+        if (el && el.textContent !== t) el.textContent = t;
+      };
+      const flag = (name, v) => {
+        if (root.dataset[name] !== v) root.dataset[name] = v;
+      };
+      flag('kind', seat.kind);
+      flag('swap', seat.swap ?? 'none');
+      const spot = { x: 0, y: 0, z: 0 };
       if (pilotOn) {
-        const line = root.querySelector('[data-g="crew"]');
-        const text = `${pilotLine(seat)} · ${seat?.gunner?.name ?? ''}`;
-        if (line && line.textContent !== text) line.textContent = text;
+        text('crew', `${pilotLine(seat)} · ${seat?.gunner?.name ?? ''}`);
+        flag('firing', String(Boolean(seat.aim?.f)));
+        // the gunner's target, bracketed in their colour
+        const mark = q('mark');
+        if (!mark) return;
+        const t = targetOf(seat.aim?.x ?? null, seat.pilot?.id ?? null, own, targets);
+        if (t && project) project(t.at.x, t.at.y, t.at.z, spot);
+        const shown = Boolean(t && spot.z > 0);
+        if (mark.hidden === shown) mark.hidden = !shown;
+        if (!shown) return;
+        mark.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
+        text('markName', `${seat.pair?.gunner ?? 'Gunner'}’s target`);
         return;
       }
-      if (!on) return;
       const m = mount();
-      const set = (sel, fn) => {
-        const el = root.querySelector(sel);
-        if (el) fn(el);
-      };
-      if (root.dataset.kind !== seat.kind) root.dataset.kind = seat.kind;
-      root.dataset.zoom = String(zoom.k > 0.5);
-      root.dataset.locked = String(locked || coarse);
-      root.dataset.jump = String(Boolean(seat.jump));
-      set('[data-g="who"]', (el) => {
-        const text = gunnerLine(seat);
-        if (el.textContent !== text) el.textContent = text;
-      });
-      set('[data-g="pilot"]', (el) => {
-        const text = `${seat.pair?.pilot ?? 'Pilot'} · ${seat.pilot?.name ?? ''}`;
-        if (el.textContent !== text) el.textContent = text;
-      });
+      flag('zoom', String(zoom.k > 0.5));
+      flag('locked', String(locked || coarse));
+      flag('jump', String(Boolean(seat.jump)));
+      text('who', gunnerLine(seat));
+      text('pilot', `${seat.pair?.pilot ?? 'Pilot'} · ${seat.pilot?.name ?? ''}`);
       root.style.setProperty('--heat', heat.v.toFixed(3));
       root.style.setProperty('--yaw', `${(-aim.y * 180) / Math.PI}deg`);
       root.style.setProperty('--shield', String(Math.max(0, Math.min(1, (ridden.shield ?? 100) / 100))));
       const state = heat.locked ? 'locked' : m && blocked(want, m.arc) ? 'blocked' : target ? 'target' : 'ready';
-      if (root.dataset.state !== state) root.dataset.state = state;
-      root.dataset.hit = String(hit > 0);
-      root.dataset.kill = String(kill > 0);
+      flag('state', state);
+      flag('hit', String(hit > 0));
+      flag('kill', String(kill > 0));
+      // closing from behind: the line, and its blip on the arc's dial (the clock, round from the nose)
+      flag('behind', String(Boolean(behind)));
+      if (behind) {
+        text('behind', behindLine(behind));
+        root.style.setProperty('--behind', `${behind.clock * 30}deg`);
+      }
+      const set = (g, fn) => {
+        const el = q(g);
+        if (el) fn(el);
+      };
       // the lead pip and the lock's bracket, on the target
-      const spot = { x: 0, y: 0, z: 0 };
-      set('[data-g="lead"]', (el) => {
+      set('lead', (el) => {
         if (lead && project) project(lead.x, lead.y, lead.z, spot);
         const shown = Boolean(lead && spot.z > 0);
         el.hidden = !shown;
         if (shown) el.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
       });
-      set('[data-g="lock"]', (el) => {
+      set('lock', (el) => {
         if (target && project) project(target.at.x, target.at.y, target.at.z, spot);
         const shown = Boolean(target && spot.z > 0);
         el.hidden = !shown;
@@ -348,8 +399,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         const d = ship ? Math.hypot(target.at.x - ship.x, target.at.y - ship.y, target.at.z - ship.z) : 0;
         target.range = d;
         const label = el.querySelector('b');
-        const text = `${target.name ?? target.kind ?? ''} ${Math.round(d)}`;
-        if (label && label.textContent !== text) label.textContent = text;
+        const words = `${target.name ?? target.kind ?? ''} ${Math.round(d)}`;
+        if (label && label.textContent !== words) label.textContent = words;
       });
     },
     pilotFrame(model, dt) {
@@ -371,14 +422,20 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       mesh.children[1].rotation.x = pilotAim.p;
     },
     key(e, down) {
-      if (role !== 'gunner') return false;
       const key = e.key.toLowerCase();
+      // (C: a pilot offers the controls, as a gunner asks for them)
+      if (role === 'pilot' && key === 'c') {
+        if (down && !e.repeat) act('swap');
+        return true;
+      }
+      if (role !== 'gunner') return false;
       if (!KEPT.has(key)) return false;
       if (down && e.repeat && key !== 'f') return true;
       e.preventDefault?.();
       if (key === 'f') trigger.key = down;
       if (key === 'z') zoom.held = down;
       if (key === 't' && down) api.wantPick = true;
+      if (key === 'c' && down) act('swap');
       if (key === 'escape' && down) act('leave');
       return true;
     },
@@ -425,6 +482,10 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     },
     // (the HUD's buttons: GunnerHud.jsx's tp:gunner events)
     hud(what, on) {
+      if (what === 'swap') {
+        if (on && role) act('swap');
+        return;
+      }
       if (role !== 'gunner') return;
       if (what === 'fire') trigger.touch = on;
       if (what === 'zoom') zoom.held = on;
@@ -439,14 +500,15 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       ship.z -= Math.sin(ship.heading) * r;
     },
     // (DEV: a gun station from your own ship, its pair as the kind's, without a second player:
-    // __universeDebug.gunner(kind, aim); null leaves it)
-    preview(kind, at = null) {
+    // __universeDebug.gunner(kind, aim, { tail }); null leaves it; tail: a foe closing from behind)
+    preview(kind, at = null, opts = null) {
+      previewTail = Boolean(kind && opts?.tail);
       preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__preview', name: 'Preview' }, gunner: { id: '__me', name: 'You' }, kind, jump: false, aim: null, pair: pairOf(kind) } : null;
       previewSnaps.length = 0;
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
     },
-    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot }),
+    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot }),
     dispose() {
       letGoPointer();
       dropStation();
@@ -467,6 +529,14 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   if (typeof document !== 'undefined') document.addEventListener('pointerlockchange', onLock);
   if (typeof window !== 'undefined') window.addEventListener('tp:gunner', onHud);
   return api;
+}
+
+// (the preview's foe on the tail: astern, a little high and to the right, coming on)
+function tailFoe(ship) {
+  const n = toWorld([0, 0, -1], ship);
+  const r = toWorld([1, 0, 0], ship);
+  const k = Math.max(0, ship.speed || 0) + 30;
+  return { id: 'preview:tail', name: 'Tail', at: { x: ship.x - n[0] * 18 + r[0] * 5, y: ship.y - n[1] * 18 + 5, z: ship.z - n[2] * 18 + r[2] * 5 }, vel: { x: n[0] * k, y: n[1] * k, z: n[2] * k } };
 }
 
 // a small turret for the pilot's ship to wear: a ring, a pair of barrels on a pin
