@@ -28,7 +28,7 @@ import { PILLARS, flicker } from './gateplan';
 import { kolam } from './kolam';
 import { WORDS, paintSign } from './signs';
 import { temple } from './temple';
-import { glowTexture, rng } from './textures';
+import { discTexture, glowTexture, rng } from './textures';
 
 export const ARCH = { halfWidth: 2.1, lintel: 3.5, notchHalf: 1.3, top: 4.6 }; // the doorway, in metres
 const MODELS = {
@@ -38,6 +38,12 @@ const MODELS = {
   ganesha: '/models/dickansh/ganesha.glb',
   diya: '/models/dickansh/diya.glb',
 };
+// the tiers that load a model's lighter copy (scripts/dickansh-lods.mjs:
+// public/models/dickansh/lo/): the statues and the palms on low and mid, the
+// diyas on every tier (a clay lamp a hand across is worth 500 triangles,
+// not 3,000)
+const LO = { ganesha: ['low', 'mid'], nandi: ['low', 'mid'], palm: ['low', 'mid'], diya: ['low', 'mid', 'high', 'ultra'] };
+const modelUrl = (name, tier) => (LO[name]?.includes(tier) ? MODELS[name].replace('/dickansh/', '/dickansh/lo/') : MODELS[name]);
 // the sun, just set behind the gopuram's shoulder
 const SUN = new THREE.Vector3(-0.1, 0.075, -1).normalize();
 
@@ -221,7 +227,9 @@ function ground(keep, jobs) {
 
 export function build({ renderer, still }) {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x8a4a48, 70, 260);
+  // (the haze the colour of the sky at the horizon behind it, so the far
+  // earth melts into the dusk instead of meeting it along a line)
+  scene.fog = new THREE.Fog(0xb86a52, 60, 240);
   const r = rng(21);
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
@@ -397,7 +405,7 @@ export function build({ renderer, still }) {
 
   // the models
   const place = async (name, fn) => {
-    const got = await loadGltf(MODELS[name], { renderer, fresh: true });
+    const got = await loadGltf(modelUrl(name, tier), { renderer, fresh: true });
     if (!got || disposed) return null;
     // materials of its own (the loader's copies are shared with every visit,
     // and this tints them), and shadows cast and caught
@@ -418,6 +426,42 @@ export function build({ renderer, still }) {
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const at = (x, y, z, s, turn) => m4.clone().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn), new THREE.Vector3(s, s, s));
+
+  // where things stand on the ground, the ground darkened softly under and
+  // round them: the light the sky can't get in under a plinth, a lamp's foot
+  // or a palm's crown (the low tier draws no shadow map, and without this
+  // everything stood on the flags as if pasted there). One instanced draw.
+  {
+    const DARK = [
+      // [x, z, across, along, turn, how dark]
+      [0, 0.2, 12.5, 6.2, 0, 0.5], // the mandapam's plinth
+      [-6.2, 6.5, 3.6, 4.4, Math.PI * 0.82, 0.55], // Nandi's
+      [6.2, 5.6, 3.6, 3.6, 0, 0.55], // Ganesha's
+      [-3.7, 2.6, 1.3, 1.3, 0, 0.5], // the tall lamps
+      [3.7, 2.6, 1.3, 1.3, 0, 0.5],
+      [-4.9, 1.0, 1.1, 1.1, 0, 0.45], // the banana plants
+      [4.9, 1.0, 1.1, 1.1, 0, 0.45],
+      ...(tier === 'low' ? PALMS.slice(0, 8) : PALMS).map(([x, z, k]) => [x, z, 2.6 * k, 2.6 * k, 0, 0.3]), // under each palm's crown
+    ];
+    const blob = new THREE.InstancedMesh(
+      keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+      keep(new THREE.MeshBasicMaterial({ color: 0xffffff, map: keep(discTexture()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })),
+      DARK.length,
+    );
+    const shade = new THREE.Color();
+    DARK.forEach(([x, z, w, d, turn, k], i) => {
+      blob.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0.012, z), q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn), new THREE.Vector3(w, 1, d)));
+      blob.setColorAt(i, shade.setScalar(k));
+    });
+    // (each its own darkness: the instance's grey is how much, read as alpha)
+    blob.material.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n#ifdef USE_INSTANCING_COLOR\ndiffuseColor.a = diffuseColor.a * diffuseColor.a * vColor.r;\n#endif\ndiffuseColor.rgb = vec3(0.0);');
+    };
+    blob.material.customProgramCacheKey = () => 'dk-contact';
+    blob.computeBoundingSphere();
+    blob.renderOrder = 1;
+    scene.add(blob);
+  }
 
   const ready = Promise.all([
     festival.ready,
