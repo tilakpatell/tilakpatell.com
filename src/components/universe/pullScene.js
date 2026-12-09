@@ -85,7 +85,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       const words = PULL_WORDS[e.id]?.[e.type];
       if (words) note(words);
       if (e.type !== 'through') emit({ type: 'event', id: e.id === 'starwars' ? 'beam' : 'rift', sub: e.type });
-      else if (e.id === 'starwars') emit({ type: 'portal', id: 'starwars' }); // (the gate's way through: the page's jump)
+      else if (e.id === 'starwars') emit({ type: 'portal', id: 'starwars', beam: true }); // (the gate's way through: the page's jump, joined at its flash)
       else through(e.id);
     }
     // (once through, free again: the far side's its own)

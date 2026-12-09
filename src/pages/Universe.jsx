@@ -16,7 +16,8 @@ import { useAchievements } from '../components/Achievements';
 import { VIEW_EVENT, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
-import { holdFor, holdJump } from '../components/hyperspace3d/timeline';
+import { JOIN, holdFor, holdJump } from '../components/hyperspace3d/timeline';
+import { canRide } from '../components/hyperspace3d/load';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
@@ -69,6 +70,10 @@ const PANEL_COVERS_CONTROLS = '(pointer: coarse) and (max-width: 767px) and (min
 // (the page you go into knows you came from the map, so its way out can be
 // back to space: the Citadel's)
 const FROM_MAP = { state: { from: 'universe' } };
+// how long at most the Star Wars gate's hyperspace waits for the galaxy to
+// draw, the tunnel held (past 4 s with the galaxy's loading line in it,
+// hyperspace3d/timeline.js): the crawl that used to cover a slow load is gone
+const GATE_HOLD = 20000;
 
 // The galaxy's page and its scene, fetched once its gate is picked or
 // flown into, so the jump into it isn't waiting on them (App.jsx loads the
@@ -360,8 +365,9 @@ export default function Universe({ ask = false }) {
 
   // into a place: the selected one (Enter, E), or a station whose sign was
   // clicked (`to`: somewhere inside it to go on to, a star system through the gate);
-  // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through
-  const go = (u, to = u?.to, { colour = null } = {}) => {
+  // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through;
+  // `beam`: brought into the Star Wars gate's eye by the Maelstrom's beam (its jump joins at the flash)
+  const go = (u, to = u?.to, { colour = null, beam = false } = {}) => {
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
@@ -383,7 +389,13 @@ export default function Universe({ ask = false }) {
       // not its loading line
       const galaxy = Boolean(to?.startsWith('/galaxy'));
       if (galaxy) prefetchGalaxy();
-      trip.current = jumpOut({ style: crew?.jump, to, navigate: (page) => navigate(page, FROM_MAP), hold: galaxy, delay: plan.delay });
+      // The Star Wars gate picks its own crossing, whatever the ship: the
+      // films' hyperspace, the ship riding it (jumps/styles.js's `ride`),
+      // joined at its flash after the beam's run into the eye (the stars'
+      // stretch was the run), and held up to GATE_HOLD for the galaxy to draw
+      // (no crawl comes between: the portal takes you straight into it)
+      const gate = u.id === 'starwars';
+      trip.current = jumpOut({ style: gate ? 'hyper' : crew?.jump, to, navigate: (page) => navigate(page, FROM_MAP), hold: galaxy, ...(galaxy ? { holdMost: GATE_HOLD } : {}), delay: plan.delay, ...(gate ? { ride: { look: 'hyper' }, from: beam ? JOIN : 0 } : {}) });
       return;
     }
     if (plan.mode === 'portal') portalSound();
@@ -563,7 +575,11 @@ export default function Universe({ ask = false }) {
       // under its flash (the scene goes anyway if this never says); quiet,
       // for the gun was heard as it fired and the portal's swirl is heard as
       // the ship comes out (Comms, on 'sector')
-      window.dispatchEvent(jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
+      // The Curve Rift's crossing is the 3D jump in the show's green, the ship
+      // riding it, joined at its flash as the ship goes into the goo (where it
+      // can't play, no 3D or less motion, its 2D portal as before)
+      const ride = e.ride && canRide() ? { look: e.ride } : null;
+      window.dispatchEvent(ride ? jumpEvent('hyper', { from: JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
     } else if (e.type === 'jumpShot') {
       warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {
@@ -586,7 +602,7 @@ export default function Universe({ ask = false }) {
       // The beam can bring the ship through before its plotted trip finishes.
       const on = onward.current;
       onward.current = null;
-      go(byId(e.id), on?.via === e.id ? on.to : undefined);
+      go(byId(e.id), on?.via === e.id ? on.to : undefined, { beam: Boolean(e.beam) });
     }
     else if (e.type === 'phone') {
       if (e.what === 'open') setPhone(true);
