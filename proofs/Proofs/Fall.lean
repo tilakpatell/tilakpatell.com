@@ -6,8 +6,9 @@ public import Proofs.Arrive
 # Watching a fall into a black hole, proved
 
 Where the camera watches a fall from (`src/components/universe/maw.js`'s `fallWatch`), the
-universe's black holes' and the galaxy's alike (`docs/decisions/2026-12-09-the-galaxys-black-holes-are-the-maps.md`):
-well off, the well's `witness` (`W`), while the ship goes down; then in after it, the shadow
+universe's black holes' and the galaxy's alike
+(`docs/decisions/2026-12-09-the-galaxys-black-holes-are-the-maps.md`): well off, the well's
+`witness` (`W`), while the ship goes down; then in after it, the shadow
 growing steadily over the screen (one over the distance going from `1 / W` to `1 / N` along
 `(k / c) ^ p`) till it fills it at `N`; then on in through it, a straight line to `E`.
 `fallWatch`'s `k` is `plungeAt(age)`, `maw.js`'s `smooth(MAW.plunge, MAW.through, age)`, and
