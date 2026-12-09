@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { makeFx } from './herofx';
 import { createKit } from './herokit';
 import { buildDesi } from './herodesi';
 import { DESI } from './partywalk';
@@ -21,7 +22,7 @@ const build = (detail = 'high') => {
   const kit = createKit();
   const scene = new THREE.Scene();
   const fx = [];
-  const desi = buildDesi(kit, scene, { detail, fx: (o) => (fx.push(o), scene.add(o.points), o) });
+  const desi = buildDesi(kit, scene, { detail, fx: (spec) => { const o = makeFx(spec); fx.push(o); scene.add(o.points); return o; } });
   kit.build(scene);
   return { kit, scene, fx, desi };
 };
