@@ -493,7 +493,7 @@ export async function create(canvas, ctx) {
       // the Tiffin House (./tiffin/run.js): what the HUD shows, what it does, Esc
       tiffin: {
         peek: () => stage.tiffin?.peek() ?? null,
-        act: (id, value) => stage.tiffin?.act(id, value) ?? false,
+        act: (id, value, how) => stage.tiffin?.act(id, value, how) ?? false,
         back: () => stage.tiffin?.back() ?? false,
         thumb: (id) => stage.tiffin?.thumb(id) ?? '',
       },

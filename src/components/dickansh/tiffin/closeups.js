@@ -91,23 +91,35 @@ export function createCloseups(food) {
           made.group.children[2].visible = (v.toppings ?? []).length > 0;
         } else {
           made.group.scale.setScalar(r / R);
-          const fold = v.folded ? (v.folded === 'roll' ? (m === 'rava' ? 'lacy' : 'roll') : v.folded === 'half' && v.filling ? 'halfFilled' : v.folded) : null;
-          if (fold !== s.fold) {
+          // (a fold under way follows the hand; let go, it goes on over, or falls back open)
+          const shape = (f) => (f === 'roll' ? (m === 'rava' ? 'lacy' : 'roll') : f === 'half' && v.filling ? 'halfFilled' : f);
+          const fold = v.folding ? shape(v.folding.fold) : v.folded ? shape(v.folded) : null;
+          if (fold && fold !== s.fold) {
+            const half = s.fold === 'half' || s.fold === 'halfFilled';
+            // (a half folded again: a triangle's first half is the half; a triangle let go of, the half again)
+            s.p = half && fold === 'triangle' ? s.p * 0.5 : s.fold === 'triangle' && fold !== 'triangle' ? Math.min(1, s.p * 2) : s.fold ? 0 : s.p;
             s.fold = fold;
-            s.p = 0;
           }
-          s.p = fold ? Math.min(1, s.p + dt / 0.9) : 0;
+          const goal = v.folding ? v.folding.p : v.folded ? 1 : 0;
+          s.p = v.folding ? ease(s.p, goal, dt, 18) : goal > s.p ? Math.min(goal, s.p + dt / 0.6) : Math.max(goal, s.p - dt / 0.35);
+          if (!fold && s.p <= 0) s.fold = null;
+          made.group.rotation.y = v.foldYaw ?? 0;
           const toppings = [...(v.toppings ?? []), ...(v.filling ? [v.filling] : [])];
-          made.set({ brown: v.brown ?? 0, toppings, holes: Math.pow(spread, 1.6) * 0.9, wet: 1 - clamp01((v.brown ?? 0) * 3), fold, p: smooth(0, 1, s.p) });
+          made.set({ brown: v.brown ?? 0, toppings, holes: Math.pow(spread, 1.6) * 0.9, wet: 1 - clamp01((v.brown ?? 0) * 3), fold: s.fold, p: v.folding ? s.p : smooth(0, 1, s.p) });
         }
         // turned over: the browned face comes up
         s.flip = ease(s.flip, v.flipped ? 1 : 0, dt, 8);
         made.group.rotation.x = s.flip * Math.PI;
         // (a fold moves the dosa to one side of where it lay: drawn back to the middle)
-        const k = uttapam ? 0 : smooth(0, 1, s.p) * (r / R);
-        const shift = { roll: [0, -R], lacy: [0, -R], half: [0, -R / 2], halfFilled: [0, -R / 2], triangle: [-R / 2, -R / 2] }[s.fold] ?? [0, 0];
-        made.group.position.x = shift[0] * k;
-        made.group.position.z = shift[1] * k;
+        // (a triangle is a half first, then folded again: drawn back to the middle the same way)
+        const k = uttapam ? 0 : r / R;
+        const q = v.folding ? clamp01(s.p) : smooth(0, 1, s.p);
+        const shift = s.fold === 'triangle' ? (q <= 0.5 ? [0, (-R / 2) * (q / 0.5)] : [(-R / 2) * ((q - 0.5) / 0.5), -R / 2]) : ({ roll: [0, -R], lacy: [0, -R], half: [0, -R / 2], halfFilled: [0, -R / 2] }[s.fold] ?? [0, 0]).map((x) => x * q);
+        // (turned with the sheet: its fold comes from the edge that was grabbed)
+        const yaw = uttapam ? 0 : (v.foldYaw ?? 0);
+        const [cy, sy] = [Math.cos(yaw), Math.sin(yaw)];
+        made.group.position.x = (shift[0] * cy + shift[1] * sy) * k;
+        made.group.position.z = (-shift[0] * sy + shift[1] * cy) * k;
         made.group.position.y = Math.sin(s.flip * Math.PI) * 0.06 + (s.flip > 0.5 ? (uttapam ? 0.012 * made.group.scale.y : 0.0015) : 0);
         oil.visible = on;
         oil.scale.setScalar(Math.min(1.2, (r * 1.15) / 0.2));
