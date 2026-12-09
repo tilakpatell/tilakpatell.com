@@ -5994,7 +5994,7 @@ export async function create(canvas, ctx) {
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     deep.update(t, camera, camLocal, { plasmaTime, orbitT: state.worldT, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
-    farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector });
+    farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector, live: !reduced });
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
     landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT });
     aimAt();

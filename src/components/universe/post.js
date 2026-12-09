@@ -148,12 +148,17 @@ const smooth = (a, b, x) => {
 // The universe map's lens (scene.js sets it). The toe is on linear light
 // after exposure, where 0.08 is already 30 % grey on screen: wide, it took
 // rocks and ships in shadow and planets' night sides down to black with the
-// sky. So it takes only what's under about 3 % grey on screen (the black
-// between the stars) and leaves anything lit, however dimly; the contrast
-// stays gentle, since it darkens what's under mid-grey too.
-export const MAP_LENS = { toe: [0.002, 0.012], contrast: 0.1 };
+// sky. It takes only what's darker than the dark between the stars, the sky
+// shader's blue-black (sky/shaders.js's, galaxy/sky.js's: a luminance of
+// about 0.005), so that dark and the faint stars scattered over it come
+// through as the Star Wars galaxy draws them (its lens has no toe), and the
+// bloom's veil over a black that is darker still goes to black; anything lit
+// is left as it is. The contrast stays gentle, since it darkens what's under
+// mid-grey too.
+export const MAP_LENS = { toe: [0.0005, 0.004], contrast: 0.1 };
 
-// The toe, as the last pass works it out on a luminance (`hi` 0: off)
+// The toe, as the last pass works it out on a luminance (`hi` 0: off; proved in
+// proofs/Proofs/Sky.lean: `toe_keeps`, `toe_black`, `toe_bounds`, `dark_kept`)
 export const toe = (l, lo, hi) => (hi > 0 ? l * smooth(lo, hi, l) : l);
 
 // How much of the soft edge a pixel at uv (0…1) gets on a frame `aspect`
