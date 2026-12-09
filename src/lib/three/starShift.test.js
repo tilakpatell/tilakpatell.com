@@ -41,6 +41,12 @@ describe('the Starlight shift: the sky’s light bent ahead', () => {
     // (a little off the heading, untouched: the shift is ahead and at the rim)
     const between = shiftTint(unit([0, Math.sqrt(1 - STAR_SHIFT.ahead ** 2), -STAR_SHIFT.ahead]), FWD, 0.5);
     between.forEach((x) => expect(x).toBeCloseTo(1, 9));
+    // (at the top of super speed, and past it, the rim is dim but never below nothing,
+    // the heading bright but held: proofs/Proofs/Boost.lean's tint_glow_bounds)
+    for (const beta of [0.75, 0.95]) {
+      for (const x of shiftTint([0, 0, 1], FWD, beta)) expect(x).toBeGreaterThan(0);
+      for (const x of shiftTint(FWD, FWD, beta)) expect(x).toBeLessThanOrEqual(1.9 * 1.6 + 1e-9);
+    }
   });
   it('is one pair of uniforms every far material shares, set in the camera’s space', () => {
     const shift = createStarShift();

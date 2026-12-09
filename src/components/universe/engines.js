@@ -22,10 +22,11 @@
 // third of a nozzle wide, and the boost. Boosting, the engines roar (the
 // Engine burn, the owner's pick of the boost looks, 2026-12-09, over the
 // rule that a boost adds length and never brightness): the flame reaches
-// past its cap to two and a half of its ship (burnReach), a jet a half
-// again as wide, hotter all the way down (burnHeat: its heart longer and
-// whiter, its diamonds harder), and the glow let over the bloom's threshold
-// (glowCap). The trail's wake stays under its cap.
+// past its cap to about one and a half of its ship (burnReach: two and a
+// half was a bit too long, the owner said), a jet a half again as wide,
+// hotter all the way down (burnHeat: its heart longer and whiter, its
+// diamonds harder), and the glow let over the bloom's threshold (glowCap).
+// The trail's wake stays under its cap.
 //
 // HERO_ENGINES: { [kind]: [{ at: [x, y, z], r, colour }] }: the ships you
 //   fly, in BUILT units inside their pivot (from where their plumes leave)
@@ -89,7 +90,7 @@ export function capPlume(look, length = LENGTH) {
 }
 
 // The Engine burn, at the full of the boost (the shader's vBurn.y)
-export const BURN = Object.freeze({ reach: 2, wide: 0.45, heat: 0.6, glow: 1.2, heart: 0.6, diamonds: 2.6 });
+export const BURN = Object.freeze({ reach: 0.8, wide: 0.45, heat: 0.6, glow: 1.2, heart: 0.6, diamonds: 2.6 });
 const boostOf = (boost) => Math.max(0, Math.min(1, boost));
 export const burnReach = (boost) => 1 + BURN.reach * boostOf(boost);
 export const glowCap = (boost) => ENGINE_CAP.luminance * (1 + BURN.glow * boostOf(boost));

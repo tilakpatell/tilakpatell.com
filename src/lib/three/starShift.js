@@ -50,11 +50,12 @@ export function bendLight(dir, fwd, beta) {
 export function shiftTint(seen, fwd, beta) {
   if (!beta) return [1, 1, 1];
   const c = seen[0] * fwd[0] + seen[1] * fwd[1] + seen[2] * fwd[2];
-  const k = Math.max(-1, Math.min(1, (c - STAR_SHIFT.ahead) / (1 - STAR_SHIFT.ahead))) * beta * STAR_SHIFT.tint;
+  // (k held to ±1 after β: past it the rim's light went below nothing, −0.15 at
+  // the top of super speed, which an additive star takes away; proofs/Proofs/Boost.lean)
+  const k = Math.max(-1, Math.min(1, Math.max(-1, Math.min(1, (c - STAR_SHIFT.ahead) / (1 - STAR_SHIFT.ahead))) * beta * STAR_SHIFT.tint));
   const glow = 1 + 0.9 * k;
   const to = k > 0 ? BLUE : RED;
-  const m = Math.min(Math.abs(k), 1);
-  return to.map((x) => glow * (1 + (x - 1) * m));
+  return to.map((x) => glow * (1 + (x - 1) * Math.abs(k)));
 }
 
 export function createStarShift() {
@@ -107,6 +108,6 @@ vec3 starlit(vec3 v) {
 }
 vec3 starTint(vec3 v) {
   if (uStarBeta < 1e-4) return vec3(1.0);
-  float k = clamp((dot(normalize(v), uStarFwd) - ${f(STAR_SHIFT.ahead)}) / ${f(1 - STAR_SHIFT.ahead)}, -1.0, 1.0) * uStarBeta * ${f(STAR_SHIFT.tint)};
-  return (1.0 + 0.9 * k) * mix(vec3(1.0), k > 0.0 ? ${vec(BLUE)} : ${vec(RED)}, min(abs(k), 1.0));
+  float k = clamp(clamp((dot(normalize(v), uStarFwd) - ${f(STAR_SHIFT.ahead)}) / ${f(1 - STAR_SHIFT.ahead)}, -1.0, 1.0) * uStarBeta * ${f(STAR_SHIFT.tint)}, -1.0, 1.0);
+  return (1.0 + 0.9 * k) * mix(vec3(1.0), k > 0.0 ? ${vec(BLUE)} : ${vec(RED)}, abs(k));
 }`;

@@ -1,13 +1,21 @@
 # The boost’s look, before and after
 
-2026-12-09, `claude/beautiful-hopper-ncserv` ([the decision](../../../decisions/2026-12-09-the-boost-look.md)). The owner: “I dont like the acceleration lines when the ship speeds up is there a better way to do this”, and of the six looks shown, “Edge rush and mix with engine rush and starlight. Those are the best”.
+2026-12-09, `claude/beautiful-hopper-ncserv` ([the decision](../../../decisions/2026-12-09-the-boost-look.md)). The owner: “I dont like the acceleration lines when the ship speeds up is there a better way to do this”, and of the six looks shown, “Edge rush and mix with engine rush and starlight. Those are the best”. Of the first video: “Engine burn is a bit to long tho in the video find a good mix”.
 
 `before-after.jpg`, 1280 × 720 shots at high quality in software GL, each held a second and a half into a full boost:
 
 - top left, `main` at `75645ff0`: the streaks. Its checkout drew the Falcon as its built hull, since that dev server refused the files outside its own folder (a 403 each);
-- top right, this branch: the edges poured past, the plume white-hot and long, the far sky gathered blue toward the heading;
+- top right, this branch: the edges poured past, the plume white-hot, the far sky gathered blue toward the heading;
 - bottom left, the X-wing as its burn lights;
 - bottom right, the galaxy (Hoth), boosting: the same Edge rush and Engine burn, its sky not bent.
+
+## The burn’s length
+
+`burn.jpg`: along the top, the X-wing from the side at a full boost, the burn reaching past its cap by 2, 1.2 and 0.8 (`BURN.reach`), so the flame runs 2.55, 1.9 and 1.53 of the ship; below, the X-wing as its burn lights, at 2 (left, the first video’s) and at 0.8 (right). At 2 the flame ran out of the side shot and down past the HUD from behind; at 0.8 it still reads as a burn, about one and a half ships, and the ship stays the thing you look at. The length is a scale on the plume the ship already draws, so the counts below are the same at either.
+
+## The maths, proved
+
+`proofs/Proofs/Boost.lean` proves the bend of the Starlight shift (a cosine stays a cosine, ahead and behind stay put, nothing crosses, it undoes), the tint, the Edge rush’s taps and spectral weights and its still middle, the haze’s bound, the burn’s reach (1.4 < 0.85 × 1.8 < 1.7, and the first was over 2.5), the surge’s shape and its most a frame can move, the rumble under a crash’s and β under three quarters. Proving the tint found a fault the tests had missed: unclamped, its rim went below nothing (−0.15 of a channel at β 0.75), so the tint is held to ±1 now and the light stays between 0.1 and 1.9 of itself.
 
 ## The numbers
 

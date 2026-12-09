@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createEngines } from './engines';
+import { burnReach, createEngines } from './engines';
 import { createShipExhaust } from './shipExhaust';
 
 function fixture() {
@@ -167,7 +167,8 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(p.k).toBeGreaterThan(0.95);
     // (aft is +z in the pivot: a model's nose is −z there)
     expect(p.to.z).toBeGreaterThan(p.from.z);
-    expect(p.to.distanceTo(p.from)).toBeGreaterThan(2.5 * cruise.to.distanceTo(cruise.from));
+    // (as far past the cruise's as the burn reaches: engines.js's burnReach)
+    expect(p.to.distanceTo(p.from) / cruise.to.distanceTo(cruise.from)).toBeCloseTo(burnReach(p.k), 2);
     // (powered down: none)
     exhaust.set(1, 1, 0);
     frame();
