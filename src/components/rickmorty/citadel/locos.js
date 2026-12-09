@@ -6,7 +6,7 @@
 // their alley; go back up to the concourse and they do the same. No
 // drawing: ./district.js draws them where this puts them.
 //
-//   newHunt(seed) → { locos: [{ id, hide, x, z, face, speed, state }], state }
+//   newHunt(seed) → { locos: [{ id, hide, x, z, face, speed, state }], state, t (seconds hunted) }
 //   stepHunt(hunt, rick, dt, { push }) → events: found, lost, delivered, won
 //   leaveHunt(hunt) → the ids sent back to their alleys
 
@@ -34,7 +34,7 @@ export function newHunt(seed = 1) {
     const h = left[(i + turn) % left.length];
     return { id, hide: h.id, x: h.x, z: h.z, face: h.face, speed: 0, state: 'hiding', order: -1 };
   });
-  return { locos, state: 'on', found: 0, handed: 0 };
+  return { locos, state: 'on', found: 0, handed: 0, t: 0 };
 }
 
 const backHome = (l) => {
@@ -63,6 +63,7 @@ function walkTo(l, tx, tz, gap, top, dt, push) {
 export function stepHunt(hunt, rick, dt, { push = defaultPush } = {}) {
   const events = [];
   if (hunt.state !== 'on') return events;
+  hunt.t += dt; // (the hunt's time down here, for its best: ./shifts.js)
   // found: up close, and nothing between you
   for (const l of hunt.locos) {
     if (l.state !== 'hiding') continue;
