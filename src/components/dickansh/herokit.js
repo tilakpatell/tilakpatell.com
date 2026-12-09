@@ -3,7 +3,7 @@
 // boxes is a dozen draws), neon signs and painted cutouts on canvases, and
 // strings of things (marigold garlands, fairy lights) as one draw a string.
 //
-// createKit({ bead, few, coarse }) → { mat(name, opts), glow(name, hex, k), live(mat),
+// createKit({ bead, few, exact, coarse }) → { mat(name, opts), glow(name, hex, k), live(mat),
 //   add(shape, mat, at), addGeo(geo, mat, at), beads(points, hexes, r, glow),
 //   near(eye, reach), build(parent), keep, dispose }
 //   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
@@ -11,14 +11,17 @@
 //   detail, where a bead is a few pixels and there are thousands of them;
 //   near() gives a short string (a garland, an arch's bulbs) within `reach`
 //   metres of the eye the eighty, so a garland walked up to is flowers and
-//   not polyhedra; a long one stays as it is. `few`, for low detail: build()
-//   puts the plain materials in a few draws (flatten()), except those marked
-//   live(), which change as the party goes; `coarse`, for low detail too:
-//   the unit shapes in about half the segments)
-// flatten(pairs, { live, keep }) → pairs: [[material, geometry]] with the
+//   not polyhedra; a long one stays as it is. `few`: build() puts the plain
+//   materials in a few draws (flatten()), except those marked live(), which
+//   change as the party goes, and joins the long strings; with `exact` (the
+//   tiers over low) only those that differ in nothing but their colour, so
+//   nothing looks any different; `coarse`, for low detail: the unit shapes
+//   in about half the segments)
+// flatten(pairs, { live, keep, exact }) → pairs: [[material, geometry]] with the
 //   pieces of plain materials (no picture, not see-through) that differ only
-//   in colour, or near enough in how rough or metallic they are or in their
-//   glow, merged into one draw a kind, their colours in the vertices
+//   in colour, or (unless `exact`) near enough in how rough or metallic they
+//   are or in their glow, merged into one draw a kind, their colours in the
+//   vertices
 // `at`: { p: [x, y, z], r: [x, y, z], s: [x, y, z] | number }; shapes are
 // a metre across: 'box', 'cyl', 'cone', 'sphere', 'half' (a dome), 'ring'
 // neonSign(kit, lines, opts) → a mesh: tubes of light on a dark board
@@ -57,7 +60,7 @@ const SHORT = 4; // metres: a string's bounds no bigger than this, it rounds out
 
 // ---- the plain materials, a few draws between them (low detail) ----
 const snap = (v, step) => Math.round(v / step) * step;
-const plainKey = (m) => {
+const plainKey = (m, exact) => {
   if (m.transparent || m.opacity !== 1 || m.vertexColors || m.alphaTest) return null;
   // (nor one with its own shader: a scan worn on it, ../../lib/three/core.js's wear())
   if (m.userData.core || Object.hasOwn(m, 'onBeforeCompile') || Object.hasOwn(m, 'customProgramCacheKey')) return null;
@@ -66,14 +69,16 @@ const plainKey = (m) => {
   if (m.type === 'MeshBasicMaterial') return `basic|${side}|${m.toneMapped}|${m.blending}`;
   if (m.type !== 'MeshStandardMaterial') return null;
   // (a glow near enough another's, an eighth of each channel, goes with it: a marigold's with a yellow's)
-  const glow = m.emissiveIntensity ? [m.emissive.r, m.emissive.g, m.emissive.b].map((v) => snap(v * m.emissiveIntensity, 0.125)).join(',') : '0';
-  return `std|${side}|${m.flatShading}|${snap(m.metalness, 0.5)}|${snap(m.roughness, 0.25)}|${glow}|${m.envMapIntensity}`;
+  // (`exact`: only those the same but for their colour, so nothing looks any different)
+  const q = exact ? 1e-4 : null;
+  const glow = m.emissiveIntensity ? [m.emissive.r, m.emissive.g, m.emissive.b].map((v) => snap(v * m.emissiveIntensity, q ?? 0.125)).join(',') : '0';
+  return `std|${side}|${m.flatShading}|${snap(m.metalness, q ?? 0.5)}|${snap(m.roughness, q ?? 0.25)}|${glow}|${m.envMapIntensity}`;
 };
-export function flatten(pairs, { live = new Set(), keep = (x) => x } = {}) {
+export function flatten(pairs, { live = new Set(), keep = (x) => x, exact = false } = {}) {
   const out = [];
   const kinds = new Map();
   for (const [mat, geo] of pairs) {
-    const key = live.has(mat) ? null : plainKey(mat);
+    const key = live.has(mat) ? null : plainKey(mat, exact);
     if (!key) {
       out.push([mat, geo]);
       continue;
@@ -101,7 +106,7 @@ export function flatten(pairs, { live = new Set(), keep = (x) => x } = {}) {
     const mat = keep(first.clone());
     mat.color.set(0xffffff);
     mat.vertexColors = true;
-    if (mat.type === 'MeshStandardMaterial') {
+    if (mat.type === 'MeshStandardMaterial' && !exact) {
       mat.metalness = snap(first.metalness, 0.5);
       mat.roughness = Math.max(0.05, snap(first.roughness, 0.25));
     }
@@ -115,7 +120,7 @@ export function flatten(pairs, { live = new Set(), keep = (x) => x } = {}) {
   return out;
 }
 
-export function createKit({ bead = 1, few = false, coarse = false } = {}) {
+export function createKit({ bead = 1, few = false, exact = false, coarse = false } = {}) {
   const live = new Set();
   const own = [];
   const keep = (x) => (own.push(x), x);
@@ -236,7 +241,7 @@ export function createKit({ bead = 1, few = false, coarse = false } = {}) {
         for (const g of list) g.dispose();
       }
       if (few) {
-        pairs = flatten(pairs, { live, keep });
+        pairs = flatten(pairs, { live, keep, exact });
         joinStrings(parent);
       }
       for (const [mat, geo] of pairs) {
