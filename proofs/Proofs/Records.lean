@@ -16,7 +16,10 @@ The stars, par and best of the Rick and Morty places' games
 * `better_irrefl`, `better_trans`, `better_total`: `better` is a strict order, and of two runs
   that differ in stars or time one beats the other, so a kept best is never swapped for its equal;
 * `tally_step`: a frame adds between nothing and a tenth of a second to a run (`tallyRun`'s
-  `FRAME`), so a hidden tab or a slow frame is never a long run.
+  `FRAME`), so a hidden tab or a slow frame is never a long run;
+* `memory_bounds`, `memory_mono`, `memory_step`: a replayed sequence's running order
+  (`games/sequence.js`'s `memoryLength`) is never shorter than the place's own nor longer than its
+  sets, grows with each win, and by at most one set a win.
 -/
 
 namespace Records
@@ -93,6 +96,26 @@ noncomputable def step (dt : ℝ) : ℝ := min (max dt 0) (1 / 10)
 theorem tally_step (dt : ℝ) : 0 ≤ step dt ∧ step dt ≤ 1 / 10 := by
   unfold step
   exact ⟨le_min (le_max_right _ _) (by norm_num), min_le_right _ _⟩
+
+/-! ## A replayed sequence's length -/
+
+/-- `memoryLength`: the place's `need` and a set a win, never past its `items`. -/
+def memory (need items wins : ℕ) : ℕ := min items (need + wins)
+
+theorem memory_bounds {need items : ℕ} (h : need ≤ items) (wins : ℕ) :
+    need ≤ memory need items wins ∧ memory need items wins ≤ items := by
+  unfold memory
+  exact ⟨le_min h (Nat.le_add_right _ _), min_le_left _ _⟩
+
+theorem memory_mono (need items : ℕ) {w v : ℕ} (h : w ≤ v) :
+    memory need items w ≤ memory need items v := by
+  unfold memory
+  exact min_le_min (le_refl _) (by omega)
+
+theorem memory_step (need items wins : ℕ) :
+    memory need items (wins + 1) ≤ memory need items wins + 1 := by
+  unfold memory
+  omega
 
 end
 

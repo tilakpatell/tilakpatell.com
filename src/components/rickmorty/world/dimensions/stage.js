@@ -30,7 +30,7 @@ import { TUNING as POWER, newPower, powerNews, powerReadout, stepPower } from '.
 import { curse, dealNews, dealReadout, newDeal, stepDeal } from '../games/deal';
 import { freezeEyes, freezeNews, freezeReadout, jumpSplashes, moving, newFreeze, stepFreeze } from '../games/freeze';
 import { findNews, findReadout, newFind, pickOurs, stepFind } from '../games/find';
-import { litSets, newSequence, runningOrder, sequenceNews, sequenceReadout, stepSequence } from '../games/sequence';
+import { TUNING as SEQUENCE, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showing, stepSequence } from '../games/sequence';
 import { climbNews, climbReadout, moods, newClimb, poseTime, stairPose, stepClimb } from '../games/climb';
 import { cheerTask, newCheer, stepCheer } from '../games/cheer';
 import { TRIS, WORLDS } from './worlds';
@@ -243,9 +243,14 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // and every one once its task's done. With `before`, its countdown waits
   // for the place's collect (the `collected` it's told: Heist-Con's crew). ──
   const sq = d.sequence;
-  // (once its task's done, the place's collect needn't come again: the crew's been in)
+  // (once its task's done, the place's collect needn't come again: the crew's been in; and
+  // it's a memory game, its order shown and then hidden, a set longer for each win this visit)
   let sqDone = false;
-  const aired = () => newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, sq.need, Math.random), s: sq.s, start: Boolean(sq.start), ready: !sq.before || sqDone });
+  let sqWins = 0;
+  const aired = () => {
+    const n = sqDone ? memoryLength({ need: sq.need, items: sq.items.length, wins: sqWins }) : sq.need;
+    return newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, n, Math.random), s: sq.s, start: Boolean(sq.start), ready: !sq.before || sqDone, ...(sqDone && { show: SEQUENCE.show }) });
+  };
   let airing = sq ? aired() : null;
   let switched = [];
   let lamps = null;
@@ -256,11 +261,11 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     grant(sq, done, state);
     if (done && !sqDone) {
       sqDone = true;
-      if (!airing.ready && airing.phase === 'idle') airing = { ...airing, ready: true };
+      if (airing.phase === 'idle') airing = aired();
     }
     // (`hunt`: the place's hunters after him while the clock runs, home when it stops: Gear World's police)
     if (sq.hunt) {
-      const on = airing.phase === 'run';
+      const on = airing.phase === 'run' && !showing(airing); // (not while it shows its order: he's watching)
       if (N.hunting !== on) N.hunt(on);
     }
     if (lamps) {
@@ -382,7 +387,9 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const seen = () => !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
   const keeping = (dt, state) => {
     const g = game();
-    tally = tallyRun(tally, { phase: g.phase, dt, seen: seen(), hurt });
+    // (a memory game's showing is no part of the run's time: the clock's still)
+    const watching = g === airing && airing.show && airing.phase === 'run' && !hidden(airing);
+    tally = tallyRun(tally, { phase: watching ? 'idle' : g.phase, dt, seen: seen(), hurt });
     hurt = false;
     const done = (state.done ?? []).includes(d[kind].task);
     if (g.phase === 'won' && !recorded && !state.fading) {
@@ -390,7 +397,10 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       const r = endRun(tally, par);
       const kept = writeBest(id, r);
       // (said for a replay's win; a first win's is the story's to say, and a note behind it would push it off the toast)
-      if (done) state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
+      if (done) {
+        state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
+        if (sq) sqWins += 1; // (a replay's memory game a set longer next time)
+      }
     }
     if (recorded && done && rearms(kind, { morty: state.morty })) afresh();
   };
@@ -429,6 +439,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const calm = () => {
     N.calm();
     called = false;
+    sqWins = 0;
     afresh();
     cheer = newCheer();
   };
@@ -588,7 +599,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
         ...Object.fromEntries(sq.items.map((u) => [`sequence-${u}`, () => switched.push({ use: u })])),
         'sequence-start': () => switched.push({ start: true }),
         ...(sq.before && { collected: () => switched.push({ ready: true }) }),
-        sequence: () => ({ phase: airing.phase, order: [...airing.order], on: airing.on, left: airing.left, len: airing.len, last: airing.last, ready: airing.ready }),
+        sequence: () => ({ phase: airing.phase, order: [...airing.order], on: airing.on, left: airing.left, len: airing.len, last: airing.last, ready: airing.ready, showing: showing(airing), hidden: hidden(airing) }),
         meter: () => sequenceReadout(woundUp && airing.phase !== 'run' ? null : airing, labels, sq.words),
         // (in development, the builder's lamps by set too: lit 1, dark 0.15)
         ...(import.meta.env.DEV && { setSequence: (patch) => (airing = { ...airing, ...patch }), lamps: () => Object.fromEntries(Object.entries(lamps ?? {}).map(([u, l]) => [u, l.material.color.r])) }),
