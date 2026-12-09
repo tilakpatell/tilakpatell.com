@@ -352,5 +352,4 @@ export function cockpitSound(id) {
 // The crew's lines that have a recording: played under their subtitles.
 // (both through the voice tap, so the speaker's face moves with them)
 export const sayClip = (name) => playClip(name, { keep: true, voice: true });
-// Artoo has no recording: his whistles stand in.
-export const artoo = () => chirps(0, 6, true);
+// (Artoo's lines with none are his own phrases: universe/sounds.js's speak)
