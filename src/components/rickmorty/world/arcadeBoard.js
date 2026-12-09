@@ -39,13 +39,13 @@ export function drawBoard(g, w, h, best, bests = {}) {
   logoText(g, 'HIGH SCORES', w / 2, h * 0.16, h * 0.11, { maxW: w * 0.7 });
   // the rule between the halves
   g.fillStyle = 'rgba(185,166,255,0.35)';
-  g.fillRect(w * 0.5 - 2, h * 0.28, 4, h * 0.6);
+  g.fillRect(w * 0.5 - 2, h * 0.28, 4, h * 0.54);
   g.textBaseline = 'middle';
   // left: Roy's ages
   g.fillStyle = '#2ff5e0';
   g.font = `700 ${h * 0.055}px ${MONO}`;
   g.textAlign = 'center';
-  g.fillText('ROY: AGE', w * 0.27, h * 0.32);
+  g.fillText('ROY: A LIFE WELL LIVED', w * 0.27, h * 0.32, w * 0.4);
   roy.forEach(([name, age, col], i) => {
     const y = h * (0.47 + i * 0.17);
     g.fillStyle = col;
