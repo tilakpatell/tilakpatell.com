@@ -18,16 +18,21 @@
 // cross of spikes, as a lens gives a bright star. Its light wavers a little in its own time
 // (uLive 0 holds it still: reduced motion), and the one the nose is on
 // (uFocus, its place in the buffer) is brighter and beats (held bright,
-// not beating, at uLive 0).
+// not beating, at uLive 0). Boosting, it takes the Starlight shift
+// (./starShift.js): it's drawn where its light is now seen, bunched ahead,
+// bluer there and redder round the rim (none until a world shares the
+// shift's uniforms with it and sets them).
 //
 // starDefines(radius) → the defines STAR_OUT and STAR_FRAG need (radius: how far out the points sit)
 // STAR_UNIFORMS → GLSL: uDpr, uTime, uLive, uFocus
 // STAR_OUT → GLSL for a vertex shader: void starOut(vec3 dir, float stops, vec3 tint, float seed, float fade),
 //   which sets the varyings, gl_PointSize and gl_Position (`dir` a unit way in the points' own frame)
 // STAR_FRAG → the fragment shader
-// starUniforms() → { uDpr, uTime, uLive, uFocus }, fresh
+// starUniforms() → { uDpr, uTime, uLive, uFocus, uStarBeta, uStarFwd }, fresh (the shift's at rest)
 
+import * as THREE from 'three';
 import { SHIMMER, SKY_STAR } from '../space/starSky';
+import { STAR_SHIFT_GLSL } from './starShift';
 
 const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
@@ -56,6 +61,7 @@ uniform float uLive;
 uniform float uFocus;`;
 
 export const STAR_OUT = /* glsl */ `
+${STAR_SHIFT_GLSL}
 varying vec3 vColor;
 varying float vBig;
 varying float vPx;
@@ -82,7 +88,11 @@ void starOut(vec3 dir, float stops, vec3 tint, float seed, float fade) {
   vWant = size * uDpr;
   vPx = max(vWant, 3.0) * (1.0 + 2.2 * big);
   gl_PointSize = vPx;
-  vec4 p = projectionMatrix * modelViewMatrix * vec4(dir * STAR_R, 1.0);
+  // (the boost's Starlight shift: where its light is now seen, and its colour there)
+  vec4 mv = modelViewMatrix * vec4(dir * STAR_R, 1.0);
+  mv.xyz = starlit(mv.xyz);
+  vColor *= starTint(mv.xyz);
+  vec4 p = projectionMatrix * mv;
   // (one with no light is not drawn at all)
   gl_Position = bright > 0.0 ? vec4(p.xy, p.w * 0.99999, p.w) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -108,4 +118,4 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export const starUniforms = () => ({ uDpr: { value: 1 }, uTime: { value: 0 }, uLive: { value: 1 }, uFocus: { value: -1 } });
+export const starUniforms = () => ({ uDpr: { value: 1 }, uTime: { value: 0 }, uLive: { value: 1 }, uFocus: { value: -1 }, uStarBeta: { value: 0 }, uStarFwd: { value: new THREE.Vector3(0, 0, -1) } });

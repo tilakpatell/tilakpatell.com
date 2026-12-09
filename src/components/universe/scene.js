@@ -128,7 +128,8 @@ import { orbits } from './stationOrbits';
 import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
-import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
+import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
+import { createStarShift } from '../../lib/three/starShift';
 import { createShots } from './shotForms';
 import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { houseOn } from '../../lib/three/house';
@@ -413,11 +414,6 @@ export async function create(canvas, ctx) {
   // puts its own sun in the key's place (planets.js's keyHook)
   const keyW = { value: LIGHT.clone() };
 
-  let seed = 7;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
   const rings = orbits();
   map.add(rings);
   // the asteroid belt, and dust round the camera to feel the speed by (belt.js)
@@ -439,8 +435,9 @@ export async function create(canvas, ctx) {
   // what rides with the camera drawn from it (lib/three/speedFx.js)
   const speedFeel = createSpeedFeel();
   const travelVelocity = [0, 0, 0];
-  const speedFx = createSpeedFx({ small: device().tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600, rand });
+  const speedFx = createSpeedFx({ small: device().tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600 });
   camera.add(speedFx.group);
+  const starShift = createStarShift(); // (the boost's sky: the far stars' light bent ahead, lib/three/starShift.js)
 
   // shots, flown by lib/combat/flight/guns.js and drawn as what each crew's
   // guns fire (shotForms.js, shotLooks.js: a laser, the Falcon's quad pair,
@@ -931,7 +928,7 @@ export async function create(canvas, ctx) {
   // “not blurry and not massive it should be a twinkle and look very hd”, 2026-12-07. A world or a wonder nearer
   // than the light, over its point, hides it, as a name is hidden (coveredAt)
   let lit = { id: null, light: null, at: 0 };
-  const twinkle = createTwinkle({ box: () => props.tags?.current ?? null, toScreen: (...a) => toScreen(...a), frame: () => size, behind: (...a) => coveredAt(...a) });
+  const twinkle = createTwinkle({ box: () => props.tags?.current ?? null, toScreen: (...a) => skyScreen(...a), frame: () => size, behind: (...a) => coveredAt(...a) });
   const twinkleCam = [0, 0, 0];
   const twinkleNow = { t: null, live: true, lock: null, go: false };
   const twinkleLight = (dt) => {
@@ -1750,7 +1747,7 @@ export async function create(canvas, ctx) {
       .addScaledVector(camU, CHASE.up)
       .addScaledVector(camR, (s.lean || 0) * 0.45);
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean)
-    return { target, quat: camQ.clone().multiply(TILT), dist: chaseDist({ speed: s.speed, boost: SHIP.boost, streak: state.streak }) * (1 - SEAT_LEAN * state.cabLean) };
+    return { target, quat: camQ.clone().multiply(TILT), dist: chaseDist({ speed: s.speed, boost: SHIP.boost, streak: state.streak, surge: state.surge ?? 0 }) * (1 - SEAT_LEAN * state.cabLean) };
   };
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
@@ -1833,6 +1830,16 @@ export async function create(canvas, ctx) {
     map.localToWorld(hudPoint.set(x, y, z));
     out.z = -hudDepth.copy(hudPoint).applyMatrix4(camera.matrixWorldInverse).z;
     hudPoint.project(camera);
+    out.x = ((hudPoint.x + 1) / 2) * size.w;
+    out.y = ((1 - hudPoint.y) / 2) * size.h;
+    return out;
+  };
+  // a light of the sky's on screen, where the boost's Starlight shift draws it (starShift.seen)
+  const skyScreen = (x, y, z, out) => {
+    map.localToWorld(hudPoint.set(x, y, z)).applyMatrix4(camera.matrixWorldInverse);
+    starShift.seen(hudPoint);
+    out.z = -hudPoint.z;
+    hudPoint.applyMatrix4(camera.projectionMatrix);
     out.x = ((hudPoint.x + 1) / 2) * size.w;
     out.y = ((1 - hudPoint.y) / 2) * size.h;
     return out;
@@ -2299,7 +2306,6 @@ export async function create(canvas, ctx) {
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
     exhaust.paint(paint.glow, state.tiers.engines);
-    speedFx.setTint(exhaust.colour);
   };
   // What the ship does, from what's fitted, the tune, the skills and its
   // tiers: the core (its tiers on its own Mk I) and the space it flies at
@@ -5869,7 +5875,7 @@ export async function create(canvas, ctx) {
     rushSeat[1] = 1 - (state.rect.y + state.rect.h / 2) / size.h;
     const flightBlur = !reduced && flying() && !onFoot() && state.view !== 'map' ? video.flightBlur : 0;
     const rush = speedFeel.look.blur * flightBlur;
-    rushFrom(post, rush, { seat: seat.inside && rushSeat, ship: !seat.inside && state.model?.group, camera, least: seat.rush * flightBlur });
+    rushFrom(post, rush, { seat: seat.inside && rushSeat, ship: !seat.inside && state.model?.group, camera, heading: speedFx.heading, least: seat.rush * flightBlur });
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;
     rings.material.opacity += (ringsWant - rings.material.opacity) * clamp01(dt * 3);
@@ -5990,6 +5996,10 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
+    // boosting, the far sky's light bent toward where the ship is going (the Starlight shift: speedFeel's beta)
+    starShift.set(flying() && !onFoot() && state.view !== 'map' ? speedFeel.look.beta : 0, speedFx.heading);
+    starShift.share(sky.group);
+    starShift.share(farStars.points);
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
@@ -6003,6 +6013,7 @@ export async function create(canvas, ctx) {
     post.overlay(showCab ? cabScene : null, camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
     exhaust.update(dt, t, camera);
+    hazeFrom(post, exhaust.plume, { camera, space: map, t, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
     engines.update(t, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all

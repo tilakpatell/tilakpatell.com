@@ -48,7 +48,7 @@ const bakeOf = (sky) => {
 const ATLAS = [...SYSTEMS, ...allWilds()];
 const atlas = () => ATLAS;
 const STARS = 1; // (the stars are the sky's second child)
-const LOOK_ONLY = ['uTime', 'uLive', 'uFocus'];
+const LOOK_ONLY = ['uTime', 'uLive', 'uFocus', 'uStarBeta', 'uStarFwd']; // (the last two the Starlight shift's, at rest in the galaxy)
 // → { count: how many ../sky.js draws, off: the most any of the twin's numbers for them is out by (a place, by
 //   its share of the radius), dark: nothing of the twin's past them has a size or a colour }
 const starsBeside = (a, n) => {

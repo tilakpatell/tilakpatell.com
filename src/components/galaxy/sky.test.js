@@ -410,7 +410,9 @@ describe('its stars, each a system of the atlas', () => {
   it('draws them with every sky’s star look, as ways out from the middle, just inside the sphere', () => {
     const sky = skyOf(tatooine);
     const { material, geometry } = starsIn(sky);
-    expect(Object.keys(material.uniforms).sort()).toEqual(['uDpr', 'uFocus', 'uLive', 'uTime']);
+    // (and the Starlight shift's, at rest here: the galaxy's sky isn't bent)
+    expect(Object.keys(material.uniforms).sort()).toEqual(['uDpr', 'uFocus', 'uLive', 'uStarBeta', 'uStarFwd', 'uTime']);
+    expect(material.uniforms.uStarBeta.value).toBe(0);
     expect(material.fragmentShader).toBe(STAR_FRAG);
     expect(material.vertexShader).toContain(STAR_OUT);
     expect(material.vertexShader).toContain('starOut(position, aStops, aColor, aSeed, 1.0)');

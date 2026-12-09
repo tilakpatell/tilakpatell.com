@@ -14,12 +14,19 @@
 // among them (`flame: false` for none; a handle's `power` for a booster that
 // only burns as you boost).
 //
-// The engines sit under the ship (ENGINE_CAP): no glow brighter at its
-// hottest than 0.8, below a lit hull's 1 and the bloom's threshold, so the
+// The engines sit under the ship (ENGINE_CAP): no glow brighter at full
+// throttle than 0.8, below a lit hull's 1 and the bloom's threshold, so the
 // ship is the brightest thing in its own picture and not its exhaust; and
 // the hero's plumes (trail.js, capped by capPlume) never longer than 0.6 of
-// the ship. The boost adds size and length, never brightness. One thing is
-// over it: the flame's heart (FLAME_HEART), a third of a nozzle wide.
+// the ship. Two things are over it: the flame's heart (FLAME_HEART), a
+// third of a nozzle wide, and the boost. Boosting, the engines roar (the
+// Engine burn, the owner's pick of the boost looks, 2026-12-09, over the
+// rule that a boost adds length and never brightness): the flame reaches
+// past its cap to about one and a half of its ship (burnReach: two and a
+// half was a bit too long, the owner said), a jet a half again as wide,
+// hotter all the way down (burnHeat: its heart longer and whiter, its
+// diamonds harder), and the glow let over the bloom's threshold (glowCap).
+// The trail's wake stays under its cap.
 //
 // HERO_ENGINES: { [kind]: [{ at: [x, y, z], r, colour }] }: the ships you
 //   fly, in BUILT units inside their pivot (from where their plumes leave)
@@ -39,6 +46,14 @@
 // capPlume(look) → a trail.js look whose length at the boost's full stretch
 //   (MAX_STRETCH) is the cap, with { cap: { length, peak } } for the trail
 // enginePeak([r, g, b]) → an engine's luminance at its centre, glow and core
+// BURN: { reach, wide, heat, glow, heart, diamonds }: the burn at the full
+//   of the boost: how much further a flame reaches (times its cap), wider
+//   a jet goes, hotter it burns, brighter its glow is let be (times
+//   ENGINE_CAP's), and how much hotter its heart and harder its diamonds
+// burnReach(boost) → how many times its cap a flame reaches, 1 unboosted
+// burnHeat(throttle, boost) → how hot a flame burns (its shader's heat: 1 at
+//   full throttle, past it boosting)
+// glowCap(boost) → the brightest an engine's glow is let be
 // flameLength(throttle, boost) → an uncapped flame's length in nozzle radii
 // FLAME_HEART: how hot a flame's heart is
 // createEngines({ parent, max, steps, clock }) → { add(kind, object, { size, list, aft, flame }) →
@@ -73,6 +88,12 @@ export function capPlume(look, length = LENGTH) {
   const cap = ENGINE_CAP.length * length;
   return { ...look, length: Math.min(look.length, cap / MAX_STRETCH), cap: { length: cap, peak: ENGINE_CAP.luminance } };
 }
+
+// The Engine burn, at the full of the boost (the shader's vBurn.y)
+export const BURN = Object.freeze({ reach: 0.8, wide: 0.45, heat: 0.6, glow: 1.2, heart: 0.6, diamonds: 2.6 });
+const boostOf = (boost) => Math.max(0, Math.min(1, boost));
+export const burnReach = (boost) => 1 + BURN.reach * boostOf(boost);
+export const glowCap = (boost) => ENGINE_CAP.luminance * (1 + BURN.glow * boostOf(boost));
 
 // the glow's core, as a share of its colour's brightest channel (FRAG below)
 const CORE = 0.6;
@@ -167,6 +188,7 @@ export function enginesFor(kind, size = null) {
 
 // how bright an engine burns, 0.35 idle to 1 at full throttle and 1.5 boosting
 export const burn = (throttle, boost) => 0.35 + 0.65 * throttle + 0.5 * boost;
+export const burnHeat = (throttle, boost) => (burn(throttle, boost) / 1.5) * (1 + BURN.heat * boostOf(boost));
 
 export function glowSize(throttle, boost, min = 0.004, r = 1) {
   return Math.max(min, r * (0.6 + 0.9 * throttle + 1.2 * boost));
@@ -456,7 +478,7 @@ vec3 flame(vec3 p) {
   float node = exp(-kn * kn) * step(0.0, k);
   float fade = exp(-s / (spacing * (1.1 + 0.8 * vBurn.y))) * (1.0 - smoothstep(coreLen * 1.4, coreLen * 2.2, s));
   float discR = 0.62 * max(0.0, 1.0 - s / (coreLen * 2.4 + 1e-3));
-  heart += node * fade * smoothstep(discR + 0.2, max(discR - 0.15, 0.0), r) * vStyle.z * smoothstep(0.35, 0.75, heat) * (1.6 + 1.4 * vBurn.y);
+  heart += node * fade * smoothstep(discR + 0.2, max(discR - 0.15, 0.0), r) * vStyle.z * smoothstep(0.35, 0.75, heat) * (1.6 + ${BURN.diamonds.toFixed(2)} * vBurn.y);
   // (and how much of the sheath is fresh out of the nozzle, for its colour)
   return vec3(sheath, heart, sheath * (1.0 - z) * (1.0 - z));
 }
@@ -516,7 +538,7 @@ void main() {
   vec3 flameColour = level * mix(cool, mix(tint, vec3(1.0), 0.18) * 1.35, fresh);
   // the heart goes with how hard it burns (none to speak of idling), and a
   // little of the fire's colour stays in it at its rim
-  vec3 heart = mix(tint, vec3(1.0), 0.25 + 0.4 * hotAll * hotAll) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level) * (1.0 + 0.15 * vBurn.y);
+  vec3 heart = mix(tint, vec3(1.0), 0.25 + 0.4 * hotAll * hotAll) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level) * (1.0 + ${BURN.heart.toFixed(2)} * vBurn.y);
   // a burning thing never holds quite still: a shimmer of its own, quicker the harder it burns
   float seed = vStyle.w < -0.5 ? 0.0 : vSeed; // (a band's sections flicker as one light)
   float flick = 1.0 + (0.035 + 0.03 * vBurn.x) * sin(uTime * (27.0 + 9.0 * vBurn.x) + seed * 3.1) * sin(uTime * 13.7 + seed);
@@ -702,9 +724,10 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         relative.multiplyMatrices(inv, o.matrixWorld);
         const s = sc.setFromMatrixColumn(relative, 0).length();
         turn.setFromRotationMatrix(rotation.extractRotation(relative)).multiply(h.aim);
-        const stretch = (flameLength(now.throttle, now.boost) / MAX_FLAME) * (1 + KICK * h.kick);
-        const most = FLAME_CAP * h.long * s * h.reach; // (no flame longer than the cap's share of its ship)
-        const heat = burn(now.throttle, now.boost) / 1.5;
+        // (boosting, the burn's reach on top: past the cap)
+        const stretch = (flameLength(now.throttle, now.boost) / MAX_FLAME) * (1 + KICK * h.kick) * burnReach(now.boost);
+        const most = FLAME_CAP * h.long * s * h.reach; // (no flame longer than the cap's share of its ship, but for the burn)
+        const heat = burnHeat(now.throttle, now.boost);
         for (const e of h.list) {
           if (n >= max) break;
           p.fromArray(e.at).applyMatrix4(relative);
@@ -714,16 +737,18 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
           mesh.setMatrixAt(n, m4);
           // (how hard it burns: a third at idle, all of it at full throttle, more boosting)
           col.set(h.colour ?? e.colour).multiplyScalar(burn(now.throttle, now.boost));
-          // (no brighter than the cap, however hard it burns; and only as much of that as it's lit)
-          col.multiplyScalar(Math.min(1, ENGINE_CAP.luminance / Math.max(1e-6, enginePeak([col.r, col.g, col.b]))) * h.power);
+          // (no brighter than the cap, however hard it burns, but for the burn's; and only as much of that as it's lit)
+          col.multiplyScalar(Math.min(1, glowCap(now.boost) / Math.max(1e-6, enginePeak([col.r, col.g, col.b]))) * h.power);
           mesh.setColorAt(n, col);
           n++;
           if (h.flame && nf < max) {
-            const r = e.r * s;
             // Apply the size cap to the full boost length so a wide nozzle
             // still has room to grow between cruise and boost.
             const style = e.style ? flameStyle(e.style) : h.style;
-            const length = Math.min(r * MAX_FLAME * h.reach, most) * stretch * style.long * (e.share ?? 1);
+            // (a jet swells boosting; a band's sections keep their width, or they'd overlap and the sheet stop being one light)
+            const r0 = e.r * s;
+            const r = r0 * (style.shape[3] < -0.5 ? 1 : 1 + BURN.wide * now.boost);
+            const length = Math.min(r0 * MAX_FLAME * h.reach, most) * stretch * style.long * (e.share ?? 1);
             m4.compose(p, turn, sc.set(r, r * height, length));
             // (a section of a band: its root along the stern, not square to the ship)
             if (e.slope) for (let k = 0; k < 3; k++) m4.elements[k] += ((e.slope * r) / Math.max(length, 1e-9)) * m4.elements[8 + k];

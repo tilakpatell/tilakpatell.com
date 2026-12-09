@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHIMMER, SKY_STAR } from '../space/starSky';
 import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from './starLook';
+import { STAR_SHIFT_GLSL } from './starShift';
 
 const FLOAT = /^-?\d+\.\d+$/;
 const named = (src) => [...new Set(src.match(/\bSTAR_[A-Z0-9_]+\b/g) ?? [])];
@@ -42,13 +43,14 @@ describe('a sky’s stars, drawn', () => {
     for (const sum of ['fract(seed * 7.31 + 0.17)', 'fract(seed * 13.7 + 0.61)', 'mix(STAR_W0, STAR_W1, a)', '(1.618 + 0.4 * b)', 'seed * 40.0', 'b * 40.0']) expect(STAR_OUT).toContain(sum);
   });
 
-  it('declares its four uniforms, and hands out fresh ones', () => {
+  it('declares its four uniforms, and hands out fresh ones (and the Starlight shift’s, at rest)', () => {
     const names = ['uDpr', 'uTime', 'uLive', 'uFocus'];
     for (const name of names) expect(STAR_UNIFORMS).toContain(`uniform float ${name};`);
     expect(STAR_UNIFORMS.match(/\buniform\b/g)).toHaveLength(names.length);
     const a = starUniforms();
     const b = starUniforms();
-    expect(Object.keys(a).sort()).toEqual([...names].sort());
+    expect(Object.keys(a).sort()).toEqual([...names, 'uStarBeta', 'uStarFwd'].sort());
+    expect(a.uStarBeta.value).toBe(0);
     for (const name of names) {
       expect(typeof a[name].value).toBe('number');
       expect(a[name]).not.toBe(b[name]);
@@ -65,6 +67,10 @@ describe('a sky’s stars, drawn', () => {
     for (const v of VARYINGS) for (const src of [STAR_OUT, STAR_FRAG]) expect(src).toContain(`varying ${v};`);
     expect(STAR_OUT).toContain('gl_PointSize = vPx;');
     expect(STAR_OUT).toContain('dir * STAR_R');
+    // (the boost's Starlight shift: each star where its light is seen, coloured there; ./starShift.js)
+    expect(STAR_OUT).toContain(STAR_SHIFT_GLSL);
+    expect(STAR_OUT).toContain('mv.xyz = starlit(mv.xyz);');
+    expect(STAR_OUT).toContain('vColor *= starTint(mv.xyz);');
     expect(STAR_OUT).not.toContain('void main');
     expect(STAR_FRAG).toContain('void main()');
     expect(STAR_FRAG).toContain('#include <colorspace_fragment>');

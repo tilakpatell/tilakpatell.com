@@ -120,7 +120,7 @@ import { createSky } from './sky';
 import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
-import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
+import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
 import { HOLD_AT, JOIN, T as JUMP_T, clearAfter, jumpHeld } from '../hyperspace3d/timeline';
 import { DIVE, LAUNCH_KEY, diveAt, planDive } from './travel';
 import { INTERDICTION, createInterdiction, cutAt, dropPoint, holdLifts, inWell, interdictorPlace } from './interdiction';
@@ -609,7 +609,6 @@ export async function create(canvas, ctx) {
     const paint = coat();
     state.model?.paint?.(paint);
     exhaust.paint(paint.glow ?? null);
-    speedFx.setTint(exhaust.colour);
     rounds.setColor(arsenalOf(state.kind).heavy);
   };
   const refit = () => {
@@ -2567,7 +2566,8 @@ export async function create(canvas, ctx) {
     dust.update(camera.position, dustAmount, post.ratio);
     const blur = speedFeel.look.blur;
     const rush = !reduced && flying() ? Math.max(blur, state.jump?.phase === 'spool' ? (jumpRun.launching ? jumpRun.k : clamp01(state.jump.age / JUMP.spool)) : 0) : 0;
-    rushFrom(post, rush, { seat: seat.inside, ship: state.model?.group, camera, least: !reduced && flying() ? seat.rush : 0 });
+    rushFrom(post, rush, { seat: seat.inside, ship: state.model?.group, camera, heading: speedFx.heading, least: !reduced && flying() ? seat.rush : 0 });
+    hazeFrom(post, exhaust.plume, { camera, space: scene, t, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
     // (dimmed between the seats: the galaxy sets no exposure of its own)
     if (seatLight !== seatLit) post.exposure((seatLit = seatLight));
     // the edges' red and blue apart with the rush, as the universe map's (none at rest)
