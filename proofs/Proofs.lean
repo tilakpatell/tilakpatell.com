@@ -9,3 +9,4 @@ public import Proofs.Arrive
 public import Proofs.Fine
 public import Proofs.Exhaust
 public import Proofs.Arcade
+public import Proofs.Pay
