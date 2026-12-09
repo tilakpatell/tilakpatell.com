@@ -285,3 +285,26 @@ describe('the light’s poses', () => {
     expect(poseFor('travel').planet).toBe('travel');
   });
 });
+
+describe('the night side’s poses', () => {
+  it('put the ship behind a world, its own star past it, the camera looking at its dark side', async () => {
+    const { NIGHT_POSE_NAMES } = await import('./poses');
+    const { sunFor } = await import('./lighting');
+    expect(NIGHT_POSE_NAMES).toEqual(['middleearth-night', 'inner-night']);
+    const me = poseFor('middleearth-night');
+    const planet = POSITIONS.middleearth;
+    const star = sunFor('middleearth');
+    const level = norm([star[0], 0, star[2]]);
+    // (its own star, not the home sun's way: a fandom's world goes round a deep star)
+    expect(dot(norm(sub(me.at, planet)), level)).toBeLessThan(-0.85);
+    expect(dot(norm(sub(me.eye, planet)), level)).toBeLessThan(-0.85);
+    expect(len(sub(me.at, planet)) / REACH.middleearth).toBeCloseTo(2.4, 1);
+    expect(me.look).toEqual(planet);
+    const inner = poseFor('inner-night');
+    const s = fullSector(UNIVERSE, 1, 0, 0, { things: false }).systems[0];
+    expect(inner.world).toBe(s.planets[0].id);
+    expect(inner.world).toBe(poseFor('inner-world').world);
+    const toStar = norm(sub([s.at[0], 0, s.at[2]], [inner.look[0], 0, inner.look[2]]));
+    expect(dot(norm(sub([inner.at[0], 0, inner.at[2]], [inner.look[0], 0, inner.look[2]])), toStar)).toBeLessThan(-0.85);
+  });
+});

@@ -13,7 +13,9 @@
 // and on a day's work there you're dressed as one of the site's own people in
 // the kitchen's whites (the walker's dress), yourself again when it's done.
 //
-// createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode })
+// createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode, target })
+// (`target()`: the buffer the party is drawn into, its shaders compiled for it; as it
+// loads it tells the page 'load' { of: 'party' | 'tiffin', step, value }, ./loadplan.js)
 //   → { on, start({ skip, clip }), release() (on from the real entry, its
 //   clip played), stop(), frame(dt, wall, pace) → { own, scene, bloom,
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
@@ -40,6 +42,8 @@
 import * as THREE from 'three';
 import { FOOT_FOV } from '../universe/shared/foot';
 import { CLIP_AT, ENTRY, PARTY_VIEW, advance, cueAt, titleAt } from './hero';
+import { precompile } from '../../lib/three/renderer';
+import { nextFrame } from '../../lib/three/gpuWork';
 import { clockAt, readMap, synthMap } from './beatclock';
 import BEATS from './beats.json';
 
@@ -58,7 +62,7 @@ const mapOf = (id) => {
   return maps.get(id);
 };
 
-export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {} }) {
+export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {}, target = () => null }) {
   let venue = null;
   let building = null;
   let isle = null;
@@ -93,21 +97,37 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let away = null;
   const build = () => {
     if (building) return building;
+    // (said to the page's loading overlay; the venue is the party's only once its shaders are in)
+    const loading = (step, value = 0) => tell({ type: 'load', of: 'party', step, value });
+    loading('fetch');
     const made = import('./heroset')
-      .then((m) => m.buildVenue({ detail, reduced }))
-      .then((v) => {
+      .then(async (m) => {
+        loading('build');
+        await nextFrame().then(() => new Promise((done) => setTimeout(done, 0))); // (the overlay says so before the build holds the page)
+        return m.buildVenue({ detail, reduced });
+      })
+      .then(async (v) => {
         // (gone, or let go while it was being made)
-        if (gone || building !== made) {
+        const stale = () => gone || building !== made;
+        if (stale()) {
           v.dispose();
           return null;
         }
         v.scene.environment = env;
         v.scene.environmentIntensity = 0.18; // (deep night: the party's own lights show it off, the house its washes)
+        loading('shaders');
+        await precompile(renderer, v.scene, camera, v.scene, target(), { onStep: (k) => loading('shaders', k) });
+        if (stale()) {
+          v.dispose();
+          return null;
+        }
         venue = v;
         v.setCalm?.(calm);
-        renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
         return v;
       });
+    // (built, let go or failed: the overlay goes either way)
+    const over = () => loading('done', 1);
+    made.then(over, over);
     building = made;
     return made;
   };
@@ -149,14 +169,18 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     const at = walker.state();
     if (Math.hypot(at.x - TIFFIN_AT[0], at.z - TIFFIN_AT[1]) > TIFFIN_NEAR) return;
     const v = venue;
+    const loading = (step, value = 0) => tell({ type: 'load', of: 'tiffin', step, value });
+    loading('fetch');
     tiffinLoading = import('./tiffin/run')
       .then((m) => {
         if (gone || venue !== v) return;
+        loading('build');
         tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, earn: (id) => tell({ type: 'earn', id }) });
       })
       .catch(() => {
         tiffinLoading = null;
-      });
+      })
+      .finally(() => loading('done', 1));
   };
 
   const setGoal = (s) => {
