@@ -5776,5 +5776,23 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "size": "1K, and 512 (-sm)"
+  },
+  "gen3d/party-elephant": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b5b-c603-777e-ab58-a80e08603b4f",
+    "name": "a decorated South Indian temple elephant, for the party at Granby Ct, made for this site with Meshy (scripts/meshy-party.mjs) and cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Meshy, on the site owner’s account"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/party-bull": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b5c-97f1-7567-af05-8c06b7813ff4",
+    "name": "a decorated gangireddu festival bull, for the party at Granby Ct, made for this site with Meshy (scripts/meshy-party.mjs) and cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Meshy, on the site owner’s account"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }
