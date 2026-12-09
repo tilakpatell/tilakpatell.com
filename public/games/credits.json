@@ -5748,6 +5748,15 @@
     "license": "CC0 1.0",
     "size": "the model’s far copy: its geometry only, 548 of its 2765 triangles"
   },
+  "meshy/rm/megaseed": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25a22-3096-7588-815f-e25054fb8b03",
+    "name": "megaseed, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "tex/nova-remnant": {
     "source": "https://www.meshy.ai",
     "id": "01a25965-1509-755c-8d92-91de487466fe",
