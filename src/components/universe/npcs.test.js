@@ -92,3 +92,60 @@ describe('the characters’ ships, hit on their hulls', () => {
     expect(down(npcs, at, 0)).not.toBeNull();
   });
 });
+
+describe('the characters’ ships, coming and going', () => {
+  const world = () => ({ you: { x: 0, y: 0, z: 0, heading: 0, speed: 3 }, hunters: [], stations: [], solids: [], next: null, heat: 0, shield: 100, stims: [] });
+  const shipOf = (parent) => parent.children.find((c) => c.isGroup);
+  const flashesShown = (parent) => parent.children.filter((c) => c.isMesh && c.name === 'a jump’s flash' && c.visible).length;
+
+  it('drops out of hyperspace long and flashing, and settles to its size', () => {
+    const parent = new THREE.Group();
+    const npcs = createNpcs(parent, { fleet: fakeFleet(), rand: () => 0.5 });
+    npcs.add(friend, { x: 0, y: 0, z: -80 });
+    const w = world();
+    npcs.update(1 / 60, 0, w);
+    const g = shipOf(parent);
+    expect(g.scale.z).toBeGreaterThan(g.scale.x * 2);
+    expect(flashesShown(parent)).toBe(1);
+    for (let i = 0; i < 120; i++) npcs.update(1 / 60, i / 60, w);
+    const size = (friend.size ?? 0.4) * 1;
+    expect(g.scale.x).toBeCloseTo(size, 6);
+    expect(g.scale.z).toBeCloseTo(size, 6);
+    expect(flashesShown(parent)).toBe(0);
+    npcs.dispose();
+  });
+
+  it('jumps out when it leaves, rather than going between two frames', () => {
+    const parent = new THREE.Group();
+    const npcs = createNpcs(parent, { fleet: fakeFleet(), rand: () => 0.5 });
+    npcs.add(friend, { x: 0, y: 0, z: -80 });
+    const w = world();
+    for (let i = 0; i < 150; i++) npcs.update(1 / 60, i / 60, w);
+    const me = npcs.live[0];
+    me.leaving = true;
+    me.left = -Infinity;
+    npcs.update(1 / 60, 3, w);
+    expect(npcs.count).toBe(0);
+    // (its brain has let it go; its ship is still drawn, on its way out)
+    const g = shipOf(parent);
+    expect(g).toBeTruthy();
+    for (let i = 0; i < 30; i++) npcs.update(1 / 60, 3 + i / 60, w);
+    expect(g.scale.z).toBeGreaterThan(g.scale.x);
+    for (let i = 0; i < 60; i++) npcs.update(1 / 60, 4 + i / 60, w);
+    expect(shipOf(parent)).toBeUndefined();
+    npcs.dispose();
+  });
+
+  it('is gone at once when it’s shot down: the scene blows it up', () => {
+    const parent = new THREE.Group();
+    const npcs = createNpcs(parent, { fleet: fakeFleet(), rand: () => 0.5 });
+    const a = npcs.add(enemy, { x: 0, y: 0, z: -40 });
+    const w = world();
+    for (let i = 0; i < 100; i++) npcs.update(1 / 60, i / 60, w);
+    const foe = npcs.bodies.find((o) => o.id === a);
+    expect(foe.hit(1e6).down).toBe(true);
+    npcs.update(1 / 60, 2, w);
+    expect(shipOf(parent)).toBeUndefined();
+    npcs.dispose();
+  });
+});
