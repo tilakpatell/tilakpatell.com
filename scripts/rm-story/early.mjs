@@ -2,7 +2,7 @@
 // Roy and Plumbus Smash, the house guests and the sewer run, the Microverse
 // and Anatomy Park.
 /* global window */
-import { BASE, OUT, N, check, done, isDone, built, goto, use, place, story, reads, WIPED, ARCADE, GUESTS, SMALL, HEAT, throughPortal, toast, inArea, cardFor, at, opens, shootAt, warp, warpUse, caught, rickallOn, PLACES, homeOf, spotAt, wayInOf, goalIs } from './helpers.mjs';
+import { BASE, OUT, N, check, done, isDone, built, goto, use, place, story, reads, WIPED, ARCADE, GUESTS, SMALL, HEAT, throughPortal, toast, inArea, cardFor, at, opens, shootAt, warp, warpUse, caught, rickallOn, PLACES, homeOf, spotAt, wayInOf, goalIs, achieved } from './helpers.mjs';
 
 export const EARLY = {
   // a new visitor plays episode 2: Roy, then Plumbus Smash on the walkway
@@ -139,6 +139,8 @@ export const EARLY = {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('tp-c137-done') ?? '[]').includes('sewer'), null, { timeout: 5000 }).catch(() => {
       throw new Error('the sewer didn’t count once it was won');
     });
+    // (and the run's own achievement, from its win)
+    await achieved(page, 'sewerrun', 'the sewer run’s win gave no achievement');
     check((await page.locator('.rm-toast', { hasText: GUESTS.outro[0][1] }).count()) === 0, 'the closing line was said under the overlay');
     await page.keyboard.press('Escape');
     await hole.waitFor({ state: 'detached', timeout: 10000 });
