@@ -26,13 +26,57 @@ pixels (`docs/decisions/2026-12-09-the-sky-is-sharp-at-the-pixel.md`): `sky/fine
 * `cr_sum`, `cr_mid_bounds`, `cr_ends_nonpos`, `den_eq`, `den_bounds`: the Catmull-Rom weights
   sum to one, and the five reads' weights (its corners dropped) sum to between 63/64 and 1, so
   `cubeSharp` is never divided by nothing.
--/
 
-open Sky
+GLSL's `clamp`, `smoothstep`'s cubic and `smoothstep` are this file's own `clamp01`, `ease` and
+`smooth`, copies of `Sky`'s, whose bodies are their own file's.
+-/
 
 namespace Fine
 
 public section
+
+/-! ## GLSL's `smoothstep` -/
+
+/-- `clamp(x, 0, 1)`, as `Sky.clamp01` is. -/
+def clamp01 (x : ℝ) : ℝ := max 0 (min 1 x)
+
+theorem clamp01_nonneg (x : ℝ) : 0 ≤ clamp01 x := le_max_left _ _
+
+theorem clamp01_le_one (x : ℝ) : clamp01 x ≤ 1 := max_le zero_le_one (min_le_left _ _)
+
+theorem clamp01_mono {x y : ℝ} (h : x ≤ y) : clamp01 x ≤ clamp01 y :=
+  max_le_max (le_refl 0) (min_le_min (le_refl 1) h)
+
+/-- The cubic of `smoothstep`, on t already clamped to [0, 1], as `Sky.ease` is. -/
+def ease (t : ℝ) : ℝ := t * t * (3 - 2 * t)
+
+theorem ease_bounds {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : 0 ≤ ease t ∧ ease t ≤ 1 := by
+  unfold ease
+  constructor
+  · exact mul_nonneg (mul_nonneg h0 h0) (by linarith)
+  · nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h1))
+      (by linarith : (0 : ℝ) ≤ 1 + 2 * t)]
+
+theorem ease_mono {t u : ℝ} (h0 : 0 ≤ t) (htu : t ≤ u) (h1 : u ≤ 1) : ease t ≤ ease u := by
+  unfold ease
+  have hd : 0 ≤ u - t := sub_nonneg.mpr htu
+  have hu0 : 0 ≤ u := le_trans h0 htu
+  have hf : 0 ≤ 3 * (u + t) - 2 * (u * u + u * t + t * t) := by nlinarith
+  nlinarith [mul_nonneg hd hf]
+
+/-- `smoothstep(a, b, x)`, as `Sky.smooth` is. -/
+noncomputable def smooth (a b x : ℝ) : ℝ := ease (clamp01 ((x - a) / (b - a)))
+
+theorem smooth_bounds (a b x : ℝ) : 0 ≤ smooth a b x ∧ smooth a b x ≤ 1 :=
+  ease_bounds (clamp01_nonneg _) (clamp01_le_one _)
+
+theorem smooth_mono {a b x y : ℝ} (hab : a < b) (hxy : x ≤ y) :
+    smooth a b x ≤ smooth a b y := by
+  unfold smooth
+  have hk : 0 < b - a := sub_pos.mpr hab
+  have hq : (x - a) / (b - a) ≤ (y - a) / (b - a) :=
+    div_le_div_of_nonneg_right (by linarith) hk.le
+  exact ease_mono (clamp01_nonneg _) (clamp01_mono hq) (clamp01_le_one _)
 
 /-! ## What a cube holds (`fineCut`) -/
 

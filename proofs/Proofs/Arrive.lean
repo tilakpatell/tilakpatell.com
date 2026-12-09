@@ -23,16 +23,43 @@ their constants as variables (`HYPER`'s `time`, `out`, `stretch`, `from`, `ahead
 * `gone_bounds`, `out_start`, `out_done`, `gone_mono`: jumping away starts from the ship as it
   is, so leaving never pops either, and is gone (`gone`) once its time is up.
 
-`arrive.js`'s `unit` is `Math.min(1, Math.max(0, v))`, `Sky.clamp01` here (the same on the reals).
+`arrive.js`'s `unit` is `Math.min(1, Math.max(0, v))`, `clamp01` here, and the fade's cubic is
+GLSL's `smoothstep`'s, `ease`: this file's own copies of `Sky.clamp01` and `Sky.ease`, whose
+bodies are their own file's.
 -/
-
-open Sky
 
 namespace Arrive
 
 public section
 
 /-! ## A fade (`fadeIn`, `fadeOut`) -/
+
+/-- `arrive.js`'s `unit(v)`, `Math.min(1, Math.max(0, v))`, as `Sky.clamp01` is. -/
+def clamp01 (x : ℝ) : ℝ := max 0 (min 1 x)
+
+theorem clamp01_nonneg (x : ℝ) : 0 ≤ clamp01 x := le_max_left _ _
+
+theorem clamp01_le_one (x : ℝ) : clamp01 x ≤ 1 := max_le zero_le_one (min_le_left _ _)
+
+theorem clamp01_mono {x y : ℝ} (h : x ≤ y) : clamp01 x ≤ clamp01 y :=
+  max_le_max (le_refl 0) (min_le_min (le_refl 1) h)
+
+/-- The cubic of `smoothstep`, on t already clamped to [0, 1], as `Sky.ease` is. -/
+def ease (t : ℝ) : ℝ := t * t * (3 - 2 * t)
+
+theorem ease_bounds {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : 0 ≤ ease t ∧ ease t ≤ 1 := by
+  unfold ease
+  constructor
+  · exact mul_nonneg (mul_nonneg h0 h0) (by linarith)
+  · nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h1))
+      (by linarith : (0 : ℝ) ≤ 1 + 2 * t)]
+
+theorem ease_mono {t u : ℝ} (h0 : 0 ≤ t) (htu : t ≤ u) (h1 : u ≤ 1) : ease t ≤ ease u := by
+  unfold ease
+  have hd : 0 ≤ u - t := sub_nonneg.mpr htu
+  have hu0 : 0 ≤ u := le_trans h0 htu
+  have hf : 0 ≤ 3 * (u + t) - 2 * (u * u + u * t + t * t) := by nlinarith
+  nlinarith [mul_nonneg hd hf]
 
 /-- `fadeIn(age, time)` for `time > 0`: GLSL's smoothstep of the share of `time` gone. -/
 noncomputable def fadeIn (time age : ℝ) : ℝ := ease (clamp01 (age / time))
