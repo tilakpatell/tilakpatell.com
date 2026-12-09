@@ -29,6 +29,27 @@ describe('the sky’s shaders', () => {
     expect(src).not.toContain('colorspace_fragment');
   });
 
+  it('bakes only the octaves a cube holds, the rest at their mean, all of them unless told', () => {
+    const src = fieldsFrag(NOISE);
+    // (the twist's own three, then A's three fields and B's four, each cut where the cube is told)
+    expect(src.match(/fbmA\(dw/g)).toHaveLength(3);
+    expect(src.match(/fbmB\(dw/g)).toHaveLength(4);
+    expect(src).not.toMatch(/fbm7\(dw/);
+    expect(src).toContain('#define HELD_A 7');
+    expect(src).toContain('#define HELD_B 4');
+    expect(src).toContain('a * (1.0 - exp2(float(HELD_A - 7)))');
+  });
+
+  it('reads the cubes smoothly and adds what they left out, on the tiers that ask', () => {
+    const src = lookFrag(NOISE);
+    expect(src).toContain('uniform highp sampler3D uFine;');
+    expect(src).toMatch(/#ifdef SKY_FINE\s+vec4 fa = cubeSharp\(uFieldA/);
+    expect(src).toContain('for (int k = HELD_A; k < 7; k++)');
+    expect(src).toContain('#if HELD_B < 4');
+    // (the old grain stood in for them: gone)
+    expect(src).not.toContain('FINE_DUST');
+  });
+
   it('colours them by where the ship is, with no deep noise worked out a frame', () => {
     const src = lookFrag(NOISE);
     for (const u of ['uFieldA', 'uFieldB', 'uGasA', 'uGasB', 'uGasMix', 'uCore', 'uNear', 'uSide', 'uInside', 'uTexel', 'uLit', 'uDeep', 'uOld', 'uYoung', 'uBand']) expect(src).toContain(`${u};`);
