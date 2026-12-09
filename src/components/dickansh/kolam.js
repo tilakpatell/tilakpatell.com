@@ -9,7 +9,7 @@
 // kolam({ keep, size, low }) → Mesh, `size` metres a side, flat on y = 0
 
 import * as THREE from 'three';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { kolamDots } from './gateplan';
 import { reliefOf } from './surfaces';
 import { rng } from './textures';
@@ -127,7 +127,7 @@ export function kolam({ keep, size = 12, low = false }) {
 
   const map = keep(new THREE.CanvasTexture(paint));
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = anisotropyFor(8);
+  map.anisotropy = anisoFor('ground');
   const normalMap = low ? null : keep(reliefOf(soft, 4));
   if (normalMap) normalMap.wrapS = normalMap.wrapT = THREE.ClampToEdgeWrapping;
   const mat = keep(
