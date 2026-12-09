@@ -11,7 +11,7 @@
 // say() and the Telugu face are ./signs.js's
 
 import * as THREE from 'three';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { say } from './signs';
 
 export const TELUGU = "'Noto Sans Telugu', 'Kohinoor Telugu', 'Telugu Sangam MN', 'Nirmala UI', Gautami, 'Lohit Telugu', sans-serif";
@@ -61,7 +61,7 @@ export function cards(list, { width = 1024, keep = (x) => x } = {}) {
   const g = c.getContext('2d');
   const texture = keep(new THREE.CanvasTexture(c));
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = anisotropyFor(8);
+  texture.anisotropy = anisoFor('text');
   const paint = () => {
     for (const cell of list) {
       const { x, y, w, h } = cells[cell.name];

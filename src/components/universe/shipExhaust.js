@@ -1,4 +1,6 @@
-// The flyable ships share their engine mouths between the attached jets and wake.
+// The flyable ships share their engine mouths between the attached jets and wake,
+// and what each sheds by whose ship it is (exhaustSparks.js: a fire's
+// embers, a Star Wars drive's flare, Rick's portal fluid).
 // Nozzles are authored in the hull pivot. Wake history lives in the space the ship flies through.
 // `plume` says where the main engines' flame lies, in that space, for the
 // boost's heat haze (rush.js, drawn by the post): { from (the nozzles'
@@ -10,6 +12,8 @@ import { FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from '.
 import { BUILT, LENGTH } from './shipModels';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
+import { createExhaustSparks } from './exhaustSparks';
+import { themeFor } from './exhaustSparkRules';
 
 const WAKE = {
   cruiser: { core: '#e6ffd2', life: 0.42, wobble: 1.3, sparks: 40 },
@@ -30,7 +34,10 @@ const AFT = [0, 0, 1];
 const CAN_R = 0.022;
 const CAN_IN = new THREE.Vector3(0.0076, -0.008, -0.029); // (outboard: x mirrored by the can's side)
 
-export function createShipExhaust({ parent, engines }) {
+// (a ship that moves further than this many of its lengths in a frame has jumped: its sparks don't streak across the gap)
+const JUMPED = 40;
+
+export function createShipExhaust({ parent, engines, small = false }) {
   let model = null;
   let kind = null;
   let main = null;
@@ -48,6 +55,11 @@ export function createShipExhaust({ parent, engines }) {
   const nozzle = new THREE.Vector3();
   const stern = new THREE.Vector3();
   const plume = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 0, k: 0 };
+  // (half as many sparks on a weak device)
+  const sparks = createExhaustSparks({ parent, density: small ? 0.5 : 1 });
+  const was = new THREE.Vector3();
+  const velocity = new THREE.Vector3();
+  let seen = false;
 
   function remove(bank) {
     if (!bank) return;
@@ -69,7 +81,7 @@ export function createShipExhaust({ parent, engines }) {
       parent.add(trail.mesh);
       return trail;
     });
-    return { handle, list, look, wakes };
+    return { handle, list, look, wakes, sparks: sparks.bank(list, list.map((e) => themeFor(kind, e.style))) };
   }
 
   function tint() {
@@ -77,6 +89,7 @@ export function createShipExhaust({ parent, engines }) {
     const list = engineList(main.list, tier, glow);
     engines.set(main.handle, { list });
     main.wakes.forEach((trail, i) => trail?.setColors(list[i].colour, main.look.core));
+    sparks.paint(main.sparks, list.map((e) => e.colour));
   }
 
   function setNozzles(list) {
@@ -89,6 +102,8 @@ export function createShipExhaust({ parent, engines }) {
     for (const bank of [main, boosters]) {
       if (bank) for (const trail of bank.wakes) trail?.clear();
     }
+    sparks.clear();
+    seen = false;
     cleared = true;
   }
 
@@ -133,6 +148,8 @@ export function createShipExhaust({ parent, engines }) {
       model = nextModel;
       throttle = boost = 0;
       power = 1;
+      sparks.clear();
+      seen = false;
       cleared = true;
       if (model) setNozzles(model.nozzles ?? HERO_ENGINES[kind] ?? []);
     },
@@ -190,6 +207,18 @@ export function createShipExhaust({ parent, engines }) {
       placePlume(burn * lit);
       updateWake(main, dt, t, drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
       updateWake(boosters, dt, t, burn * lit, 1 + burn);
+      // the ship's own motion, which its sparks are shed with (none across a jump)
+      const shipLength = BUILT * stern.setFromMatrixColumn(local, 0).length();
+      nozzle.setFromMatrixPosition(local);
+      const jumped = seen && nozzle.distanceTo(was) > JUMPED * shipLength;
+      if (jumped) sparks.clear();
+      if (!seen || jumped) velocity.set(0, 0, 0);
+      else if (dt > 0) velocity.copy(nozzle).sub(was).divideScalar(dt);
+      was.copy(nozzle);
+      seen = true;
+      if (main) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
+      if (boosters) sparks.shed(boosters.sparks, dt, { local, throttle: 1, boost: burn, power: burn * lit, lengths: boosters.handle.lengths, velocity, shipLength, rings: false });
+      sparks.update(dt, t, camera);
     },
     clear,
     plume,
@@ -199,9 +228,11 @@ export function createShipExhaust({ parent, engines }) {
     get meshes() {
       return [...(main?.wakes ?? []), ...(boosters?.wakes ?? [])].filter(Boolean).map((trail) => trail.mesh);
     },
+    sparks,
     dispose() {
       remove(main);
       remove(boosters);
+      sparks.dispose();
       main = boosters = model = null;
     },
   };

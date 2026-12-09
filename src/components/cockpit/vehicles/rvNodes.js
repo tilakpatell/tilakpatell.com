@@ -292,6 +292,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
   return {
     inside,
     outside,
+    // the cabin rig's handles, as ./rv.js's
+    rig: { key, hemi, practicals: [bounce] },
     environment: env,
     eye: EYE,
     rest: REST,

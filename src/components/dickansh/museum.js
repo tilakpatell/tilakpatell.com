@@ -5,10 +5,13 @@
 // part is one instanced mesh and the plaques are one sheet: a dozen draw
 // calls for what was ten apiece.
 //
-// The lamps: on the high tier each lid holds a real light. Below that the
-// light is painted (a pool on the velvet, a pool on the floor, a shadow
-// where the plinth meets the slabs), and on the middle tier one real lamp
-// goes to whichever case is being looked at (`attend`).
+// The lamps: the light is painted on every tier (a pool on the velvet, a
+// pool on the floor, a shadow where the plinth meets the slabs). On the high
+// tier four real lamps go to the four cases nearest the eye (./island.js's
+// `nearestLamps`), each dimming out before it moves and coming up where it
+// lands: every lit pixel on the island paid for thirteen when each lid had
+// its own. On the middle tier one real lamp goes to whichever case is being
+// looked at (`attend`).
 //
 // build({ exhibits, mats, renderer, beam }) → { group, groups, pickables,
 //   poses, top(i), attend(i), setHover(i), update(dt, t), ready, dispose }
@@ -19,8 +22,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { budget } from '../../lib/device';
-import { exhibitSpot, underFloor } from './island';
+import { exhibitSpot, nearestLamps, underFloor } from './island';
 import { discTexture, plaqueSheet } from './textures';
+import { anisoFor } from './filtering';
 import { lathe as turned } from './props/kit';
 
 export const PH = 1.15; // a plinth's height, to scale: its velvet's top
@@ -143,9 +147,9 @@ export function build({ exhibits, mats, renderer, beam }) {
     mesh.renderOrder = order;
     return mesh;
   };
-  painted(flat(3.3, 0.012), 0x000000, real ? 0.5 : 0.72, THREE.NormalBlending, 1);
+  painted(flat(3.3, 0.012), 0x000000, real ? 0.6 : 0.72, THREE.NormalBlending, 1);
   const pools = painted(flat(4.4, 0.016), LAMP, 1, THREE.AdditiveBlending, 2);
-  painted(flat(1.5, PH + 0.006), LAMP, real ? 0.06 : 0.16, THREE.AdditiveBlending, 2);
+  painted(flat(1.5, PH + 0.006), LAMP, real ? 0.1 : 0.16, THREE.AdditiveBlending, 2);
   // a soft beam down onto each case from over it
   const beams = each(keep(new THREE.CylinderGeometry(0.42, 1.25, 5.2, 28, 1, true).translate(0, PH + CH + 2.7, 0)), beam, { shadow: false });
   beams.receiveShadow = false;
@@ -175,7 +179,7 @@ export function build({ exhibits, mats, renderer, beam }) {
     { cell, cols },
   ).then((tex) => {
     keep(tex);
-    tex.anisotropy = Math.min(B.aniso, renderer.capabilities.getMaxAnisotropy());
+    tex.anisotropy = anisoFor('text', B.aniso, renderer.capabilities.getMaxAnisotropy());
     plaqueMat.map = plaqueMat.emissiveMap = tex;
     plaqueMat.needsUpdate = true;
   });
@@ -210,12 +214,13 @@ export function build({ exhibits, mats, renderer, beam }) {
   // light a hand's width from the top of a tall exhibit burns it white, and
   // from over the case it falls on the whole of it (the brass takes no shadow)
   const OVER = 0.9;
-  if (real)
-    spots.forEach((spot) => {
-      const lamp = new THREE.PointLight(LAMP, 5 * spot.s * spot.s, 7.5 * spot.s, 1.8);
-      lamp.position.set(spot.x, (PH + CH + OVER) * spot.s, spot.z);
-      group.add(lamp);
-    });
+  const REAL = 4;
+  const bulbs = real ? Array.from({ length: Math.min(REAL, n) }, () => {
+    const lamp = new THREE.PointLight(LAMP, 0, 7.5, 1.8);
+    lamp.userData = { at: -1, to: -1, lit: 0 };
+    group.add(lamp);
+    return lamp;
+  }) : [];
   // and the one that follows the eye, where there are none (not on the low tier: it has no light to spare)
   let follow = null;
   if (B.tier === 'mid') {
@@ -253,6 +258,12 @@ export function build({ exhibits, mats, renderer, beam }) {
         tall ||= !underFloor(eye, { x: spot.x, z: spot.z, r: 1.3 * spot.s, h: (PH + CH + 5.3) * spot.s });
       });
       for (const part of group.children) if (part.isInstancedMesh || part === plaques) part.visible = part === beams ? tall : cases;
+      // (the real lamps to the cases nearest the eye: one let go goes dark, then lands where it's wanted)
+      if (bulbs.length) {
+        const want = nearestLamps(eye, spots, bulbs.length, bulbs.map((b) => b.userData.to).filter((i) => i >= 0));
+        for (const b of bulbs) if (!want.includes(b.userData.to)) b.userData.to = -1;
+        for (const i of want) if (!bulbs.some((b) => b.userData.to === i)) bulbs.find((b) => b.userData.to < 0).userData.to = i;
+      }
     },
     update(dt, t) {
       // the pool round each plinth breathes a little, and the one pointed at comes up
@@ -265,6 +276,19 @@ export function build({ exhibits, mats, renderer, beam }) {
         pools.setColorAt(i, tint.setScalar(next));
       }
       pools.instanceColor.needsUpdate = true;
+      for (const b of bulbs) {
+        const u = b.userData;
+        if (u.at !== u.to) {
+          u.lit += (0 - u.lit) * Math.min(1, dt * 10);
+          if (u.lit < 0.02 && u.to >= 0) {
+            const spot = spots[u.to];
+            u.at = u.to;
+            b.position.set(spot.x, (PH + CH + OVER) * spot.s, spot.z);
+            b.distance = 7.5 * spot.s;
+          }
+        } else u.lit += (1 - u.lit) * Math.min(1, dt * 4);
+        b.intensity = u.at >= 0 ? 5 * u.lit * spots[u.at].s ** 2 : 0;
+      }
       if (follow) {
         const to = attending >= 0 ? attending : hover;
         if (to >= 0 && to < n) {

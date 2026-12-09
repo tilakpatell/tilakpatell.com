@@ -9,7 +9,8 @@ import tag from './tag';
 import ready from './ready';
 import ping from './ping';
 import duel from './duel';
+import crew from './crew';
 
-export const EXPANSIONS = Object.freeze([hunt, tag, ready, ping, duel]);
+export const EXPANSIONS = Object.freeze([hunt, tag, ready, ping, duel, crew]);
 const BY_ID = new Map(EXPANSIONS.map((x) => [x.id, x]));
 export const byId = (id) => BY_ID.get(id) ?? null;
