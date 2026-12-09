@@ -259,6 +259,11 @@ export function rideShip(ship, look) {
   rim.target = holder;
   const lights = [sky, key, rim];
   const fading = [...copy.materials, [glowMat, 1]];
+  // unseen till its first update says how much of it shows: a frame drawn
+  // before then (the check of the shaders in development) would show it
+  // whole over the page it's leaving. Faded, not hidden, so its shaders
+  // still link with the rest (a compile passes over what's hidden).
+  for (const [m] of fading) m.opacity = 0;
   let shown = -1;
 
   return {

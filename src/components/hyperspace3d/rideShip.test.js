@@ -165,6 +165,7 @@ describe('the ship riding the tunnel', () => {
       });
       return m;
     };
+    expect(glass().opacity).toBe(0); // (a frame drawn before its first update shows nothing of it)
     ride.update(0, 0, 0);
     expect(ride.holder.visible).toBe(false);
     ride.update(HOLD_AT, 3, 1);
