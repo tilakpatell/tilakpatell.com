@@ -84,6 +84,14 @@ export const CLIPS = {
   r2Scream: { src: '/audio/clips/r2-scream.mp3', by: 'R2-D2' },
   saberOn: { src: '/audio/clips/lightsaber-on.mp3' },
   tieScream: { src: '/audio/clips/tie-fighter.mp3' },
+  // the fight in space, from the films (the Star Wars SFX Archive’s, credited in the README)
+  xwingCannon: { src: '/audio/clips/xwing-cannon.mp3' },
+  falconCannon: { src: '/audio/clips/falcon-cannon.mp3' },
+  tieCannon: { src: '/audio/clips/tie-cannon.mp3' },
+  blasterHit: { src: '/audio/clips/blaster-hit.mp3' },
+  shipExplosion: { src: '/audio/clips/ship-explosion.mp3' },
+  explosionBig: { src: '/audio/clips/explosion-big.mp3' },
+  r2Phrases: { src: '/audio/clips/r2-phrases.mp3', by: 'R2-D2' }, // (all his phrases in one: universe/recordings.js’s ARTOO)
   imperialMarch: { src: '/audio/clips/imperial-march.mp3', line: 'The Imperial March', by: 'John Williams' },
   // Dimension C-137
   canDo: { src: '/audio/clips/can-do.mp3', line: 'Ooh, yeah! Can do!', by: 'Mr. Meeseeks' },
