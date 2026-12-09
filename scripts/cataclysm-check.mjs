@@ -10,6 +10,7 @@
 //    flown in and set off (a crater, the world knocked loose), the vaporiser's
 //    beam till the world boils away, Luke's lift and throw, Walt's magnet and
 //    its arcs;
+//    the rock thrown Meshy's shapes (cataclysm/glow.js) from mid up, the stone on the low tier;
 // 2. the use spent and the tile saying so, and when the uses are gone the
 //    sight says none are left and Fire is refused;
 // 3. once (the first ship): a world sent at its star, which takes it;
@@ -180,6 +181,13 @@ async function run(ship, first) {
     await shot('3-after');
     const r = await rec(target.id);
     ok(r && (r.mode === 'gone' || r.craters > 0), `${ship}: broken, or cratered and knocked (${JSON.stringify(r)})`);
+    // (the rock it threw is Meshy's from mid up, fetched as the sight opened; the stone on the low tier)
+    const shapes = await page.evaluate(() => {
+      const names = new Set();
+      window.__universeDebug.scene.traverse((o) => o.isInstancedMesh && o.material?.defines?.MAPS && o.material.uniforms?.uMap?.value && names.add(o.geometry.uuid));
+      return names.size;
+    });
+    ok(quality === 'low' ? shapes === 0 : shapes > 0, `${ship}: the rock thrown is ${quality === 'low' ? 'the stone' : 'Meshy’s'} (${shapes} shapes drawn from their models)`);
   } else if (ship === 'cruiser') {
     await page.waitForTimeout(2500);
     await shot('1-beam');

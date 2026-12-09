@@ -141,6 +141,19 @@ export const GALAXY_LINES = {
         ['morty', 'Rick, the controls aren’t working! It’s pulling us in!'],
         ['rick', 'Tractor beam, Morty. Don’t fight it. I’ve always wanted the tour.'],
       ],
+      // the galaxy's black holes (holes.js): one has you, the first time a visit; and out of the other
+      maw: [
+        ['morty', 'R-Rick, why are the stars bending? Is that the Maw?'],
+        ['rick', 'A cluster of black holes, Morty. Smugglers cut the Kessel Run past it. Idiots. Burn everything.'],
+      ],
+      endorgate: [
+        ['rick', 'The Endor Gate. It’s a black hole, Morty, not a gate. Somebody in marketing named it.'],
+        ['morty', 'It’s pulling us, Rick! Why is it pulling us?!'],
+      ],
+      holeout: [
+        ['morty', 'W-we’re alive? We went IN, Rick!'],
+        ['rick', 'And out of the other one, Morty. They’re connected. Don’t think about it too hard.'],
+      ],
       boarded: [
         ['morty', 'Rick, they pulled us right inside the Death Star!'],
         ['rick', 'You son of a bitch. I’m in.', 'imIn'],
@@ -425,6 +438,19 @@ export const GALAXY_LINES = {
         ['luke', 'Why are we still moving towards it?'],
         ['r2', '[a frantic warble: tractor beam]'],
       ],
+      // the galaxy's black holes (holes.js): one has you, the first time a visit; and out of the other
+      maw: [
+        ['luke', 'The Maw. Han said nobody flies this close on purpose.'],
+        ['r2', '[a shrill warble: the gravity readings are off the scale]'],
+      ],
+      endorgate: [
+        ['luke', 'There’s a black hole out past Endor, Artoo. Keep us out of its pull.'],
+        ['r2', '[an anxious string of beeps]'],
+      ],
+      holeout: [
+        ['r2', '[a dazed, wobbling whistle]'],
+        ['luke', 'We came through! Artoo, where are we?'],
+      ],
       boarded: [
         ['comms', 'TK-421, why aren’t you at your post?'],
         ['luke', 'Artoo, plug in. Find the tractor beam, and find the princess.'],
@@ -686,6 +712,19 @@ export const GALAXY_LINES = {
         ['han', 'We’re caught in a tractor beam! It’s pulling us in!'],
         ['chewie', '[a furious roar]'],
         ['han', 'I’m gonna have to shut down. But they’re not getting me without a fight!'],
+      ],
+      // the galaxy's black holes (holes.js): one has you, the first time a visit; and out of the other
+      maw: [
+        ['han', 'The Maw. Skirt it close enough and the run’s a lot shorter. Close enough, Chewie, not in.'],
+        ['chewie', '[a doubtful growl]'],
+      ],
+      endorgate: [
+        ['han', 'A black hole by Endor. Nobody told me about a black hole by Endor.'],
+        ['chewie', '[a worried moan]'],
+      ],
+      holeout: [
+        ['han', 'Ha! Told you she’d hold together.'],
+        ['chewie', '[a long, relieved roar]'],
       ],
       boarded: [
         ['comms', 'TK-421, why aren’t you at your post?'],
@@ -950,6 +989,19 @@ export const GALAXY_LINES = {
       tractor: [
         ['jesse', 'Mr. White, the wheel’s not doing anything! Something’s got us!'],
         ['walt', 'A tractor beam. They’re reeling us in, Jesse. Stay calm, and let me do the talking.'],
+      ],
+      // the galaxy's black holes (holes.js): one has you, the first time a visit; and out of the other
+      maw: [
+        ['jesse', 'Mr. White, the stars are doing a thing. Like, bending, yo.'],
+        ['walt', 'Gravitational lensing, Jesse. That is a black hole, and it is not a metaphor.'],
+      ],
+      endorgate: [
+        ['walt', 'A singularity. Whatever crosses that line is gone, Jesse. Gone.'],
+        ['jesse', 'Then maybe don’t fly at it?!'],
+      ],
+      holeout: [
+        ['jesse', 'Yo! We went in one black hole and came out another one! Science!'],
+        ['walt', 'Two mouths of one throat. Remarkable. Now check the hull.'],
       ],
       boarded: [
         ['comms', 'TK-421, why aren’t you at your post?'],

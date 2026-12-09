@@ -12,12 +12,12 @@
 // bamboo(a, b, r) → a cane from a to b, a node every hand or two
 // turned(geo, { rx, ry, rz, at }) → the geometry turned, then moved
 // weld(geometries) → one geometry of them all
-// bench() → { add(surface, colour, ...geometries), mesh(surface, material, keep),
+// bench() → { add(surface, colour, ...geometries), mesh(surface, material, keep, { indexed }),
 //   surfaces() }: the parts by surface, and each surface's one mesh
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // a box's faces come px, nx, py, ny, pz, nz, four corners each: each face's
 // UVs stretched to its own two sides, in metres
@@ -178,10 +178,19 @@ export function bench(sizes = {}) {
     marks() {
       return Object.fromEntries([...parts].map(([surface, list]) => [surface, list.length]));
     },
-    mesh(surface, material, keep = (x) => x) {
+    // (`indexed`: the corners every part shares, colour, UV and normal alike,
+    // made one, so the chip shades each once and not once a triangle; a hard
+    // edge stays hard, its two sides' normals differing)
+    mesh(surface, material, keep = (x) => x, { indexed = false } = {}) {
       const list = parts.get(surface);
       if (!list?.length) return null;
-      const mesh = new THREE.Mesh(keep(mergeGeometries(list)), material);
+      let geo = mergeGeometries(list);
+      if (indexed) {
+        const shared = mergeVertices(geo, 1e-4);
+        geo.dispose();
+        geo = shared;
+      }
+      const mesh = new THREE.Mesh(keep(geo), material);
       list.forEach((g) => g.dispose());
       parts.delete(surface);
       return mesh;
