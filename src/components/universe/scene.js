@@ -652,8 +652,9 @@ export async function create(canvas, ctx) {
   const spacePools = sectorPools(ctx.rt?.workers, spaceBudget);
   skyLead = leadAsk(spacePools);
   leadThunk.chunk = skyLead.chunk;
-  // the planet powers (B in flight) and the space physics they set off: the expanse's worlds go where it has them (cataclysm/play.js; state and wall are declared further down)
-  const planetPlay = createPlanetPlay({ parent: map, universe, tier, reduced, bodies: () => expanse.bodies(), emit: (e) => emit(e), note: (text, s = 3) => (state.note = { text, until: wall() + s }), shake: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); } });
+  // the planet powers (B in flight, through the attack sight) and the space physics they set off: the expanse's worlds go where it has them, and its suns
+  // can be blown (a blue giant's supernova flashed across the sky as the map's own far ones are) (cataclysm/play.js; state and wall are declared further down)
+  const planetPlay = createPlanetPlay({ parent: map, universe, tier, reduced, bodies: () => expanse.bodies(), stars: () => expanse.stars(), supernova: (at, o) => novae.explode(at, o), emit: (e) => emit(e), note: (text, s = 3) => (state.note = { text, until: wall() + s }), shake: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); } });
   const expanse = createExpanse(map, {
     disturb: planetPlay.cosmos,
     drawers: thingDrawers.drawers,
@@ -5949,7 +5950,7 @@ export async function create(canvas, ctx) {
     if (!planetOn) planetPlay.cancel();
     planetPlay.step(dt, state.spaceT, state.ship, state.ship ? noseOf(state.ship) : null, Boolean(state.held));
     expanse.update({ camera, ship: state.ship, t, dt, now: nowMs, hidden: onFoot() || Boolean(state.dive && !state.dive.generated) || skySector === 'rickmorty' });
-    if (planetPlay.draw(dt, camera, props.powers?.current ?? null, planetOn)) ctx.invalidate();
+    if (planetPlay.draw(dt, camera, props.powers?.current ?? null, planetOn, props.sight?.current ?? null)) ctx.invalidate();
     // docked at a station: the data bank sold (explore/record.js; half as much again at a research station)
     const dockedNow = places.docked();
     if (dockedNow !== state.dockedAt) {
@@ -6944,6 +6945,12 @@ export async function create(canvas, ctx) {
       heard();
       return slot === 'planet' ? planetPower() : power(slot);
     },
+    // the attack sight's Cancel (Esc does the same through escape)
+    closeSight() {
+      heard();
+      planetPlay.close();
+      ctx.invalidate();
+    },
     fire(down = true) {
       heard();
       if (onFoot()) {
@@ -7022,9 +7029,10 @@ export async function create(canvas, ctx) {
       if (way) takeover();
       ctx.invalidate();
     },
-    // Escape: back from the map view, or stop flying itself. False when
+    // Escape: the attack sight shut, back from the map view, or stop flying itself. False when
     // there was nothing to undo.
     escape() {
+      if (planetPlay.close()) return true; // (the attack sight first: shut, the power left as it is)
       if (stopHops()) return true;
       if (state.view === 'map' && flying()) {
         state.view = state.seat;

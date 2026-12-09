@@ -2,24 +2,30 @@
 // leaves flying (play.js sets them every frame, from the act and from
 // cosmos.js):
 //
-// - the vaporiser's beam: green, white at its core, flowing from the cruiser's
-//   nose to the world's face, where it boils (a small flare at the nose,
-//   sized to the ship, never the world);
+// - the vaporiser's beam (beam.js): lanced out from the cruiser's nose, a
+//   white core in a green sheath with pulses and twisting current, a hot spot
+//   on the world's face spraying sparks (sparks.js);
 // - the magnet's arcs: four jumping ribbons of yellow-white current from
 //   the RV to the world, and a glow round the world they hold;
 // - the Force's hold: a blue shimmer round the world Luke has;
 // - a world's heat: its face cracking orange, then white, as it heats (a
-//   gas giant's bands burning), in its own group so it turns with it;
+//   gas giant's bands burning), spreading out from where the beam hits it
+//   (or the side that faced a star blown), a molten pool there, and at the
+//   last the whole world swelling white before it goes; in its own group so
+//   it turns with it;
 // - the payload: a blue-white point and its trail;
 // - the shards: hot rock flying, each its own lump, glowing and cooling.
 //
 // createRays(parent, { tier }) → { beam(o | null), arcs(o | null), hold(o | null), heat(list), payload(o | null),
 //   shards(list), update(dt, camera, sunAt), clear(), dispose() }
-//   beam({ from, to, r, k }) · arcs({ from, to, r, k }) (points the parent's) · hold({ group, r, k }) · heat([{ id, group, r, heat, gas }])
+//   beam({ from, to, centre, r, k, heat, age }) · arcs({ from, to, r, k }) (points the parent's) · hold({ group, r, k })
+//   heat([{ id, group, r, heat, gas, hit }]): hit, where the heat comes from (a point the parent's), or none for all over
 //   payload({ at, trail: [[x, y, z]…] }) · shards(cosmos.js's shards(): { id, pos, r, life, seed })
 
 import * as THREE from 'three';
+import { createBeam } from './beam';
 import { NOISE_GLSL, SURF_VERT, createRibbon, rockGeometry, rockMaterial, spotTexture } from './glow';
+import { createSparks } from './sparks';
 
 const ARCS = 4;
 const ARC_POINTS = 22;
@@ -29,38 +35,6 @@ const HEATS = 4;
 const SHARD_LIFE = 150; // (cosmos.js's: a shard cools over its first SHARD_COOL seconds)
 const SHARD_COOL = 30;
 
-const BEAM_VERT = `
-uniform float uR0;
-uniform float uR1;
-varying vec2 vUv;
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  vUv = uv;
-  float w = mix(uR0, uR1, uv.y);
-  vec3 p = vec3(position.x * w, position.y, position.z * w);
-  vN = normalize(normalMatrix * vec3(position.x, 0.0, position.z));
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vV = normalize(-mv.xyz);
-  gl_Position = projectionMatrix * mv;
-}`;
-const BEAM_FRAG = `
-uniform float uT;
-uniform float uK;
-uniform float uLen;
-uniform vec3 uColour;
-varying vec2 vUv;
-varying vec3 vN;
-varying vec3 vV;
-${NOISE_GLSL}
-void main() {
-  float f = abs(dot(normalize(vN), normalize(vV)));
-  float flow = noise3(vec3(vUv.x * 6.0, vUv.y * uLen * 0.08 - uT * 9.0, uT));
-  float core = pow(f, 7.0) * 3.5;
-  float glow = pow(f, 1.6) * (0.55 + 0.9 * flow);
-  vec3 col = (vec3(1.0) * core + uColour * glow) * uK;
-  gl_FragColor = vec4(col, 1.0);
-}`;
 const ARC_FRAG = `
 uniform vec3 uColour;
 uniform float uK;
@@ -105,10 +79,14 @@ void main() {
   gl_FragColor = vec4(vec3(0.35, 0.75, 2.2) * a, 1.0);
 }`;
 // a world's heat: its face cracked, glowing through, orange to white with the heat; a giant's bands burning
+// (uHit: where the heat comes from, in the world's own axes, uHitK 1 when there is one: the heat spreads from
+// there over the face as it rises, a molten pool at its heart; at the last, the whole world white and throbbing)
 const HEAT_FRAG = `
 uniform float uT;
 uniform float uHeat;
 uniform float uGas;
+uniform vec3 uHit;
+uniform float uHitK;
 varying vec3 vP;
 varying vec3 vN;
 varying vec3 vV;
@@ -116,15 +94,23 @@ ${NOISE_GLSL}
 void main() {
   vec3 p = normalize(vP);
   float h = uHeat;
-  // (cracks: where the noise crosses its middle, wider as it heats)
+  float ang = acos(clamp(dot(p, normalize(uHit)), -1.0, 1.0));
+  float reach = mix(3.3, 0.35 + h * 3.2, uHitK);
+  float edge = fbm3(p * 3.0 + vec3(uT * 0.1)) * 0.6;
+  float near = 1.0 - smoothstep(reach * 0.55, reach + edge, ang);
+  float pool = exp(-ang * ang / (0.012 + h * 0.06)) * uHitK;
+  // (cracks: where the noise crosses its middle, wider as it heats and nearer the hit)
   float n = fbm3(p * 5.0 + vec3(0.0, uT * 0.05, 0.0));
-  float crack = 1.0 - smoothstep(0.0, 0.025 + h * 0.06, abs(n - 0.5));
+  float crack = 1.0 - smoothstep(0.0, 0.025 + h * 0.06 + pool * 0.08, abs(n - 0.5));
   float bands = fbm3(vec3(p.x * 2.0, p.y * 14.0 + uT * 0.4, p.z * 2.0));
   float burn = mix(crack, smoothstep(0.45, 0.8, bands), uGas);
   float rim = 1.0 - abs(dot(normalize(vN), normalize(vV)));
   vec3 hot = mix(vec3(1.2, 0.18, 0.02), vec3(3.6, 2.6, 1.4), smoothstep(0.55, 1.0, h));
-  float a = h * h * (burn * 2.2 + 0.25 + rim * rim * 1.2 * h);
-  gl_FragColor = vec4(hot * a, 1.0);
+  float a = h * h * (burn * 2.2 + 0.25) * near + rim * rim * 1.2 * h * h * h;
+  float crit = smoothstep(0.86, 1.0, h) * (0.75 + 0.25 * sin(uT * 28.0));
+  vec3 col = hot * a + vec3(4.0, 3.2, 2.2) * pool * (0.4 + 1.6 * h) * (0.8 + 0.2 * sin(uT * 37.0 + n * 9.0));
+  col += vec3(3.6, 3.2, 2.7) * crit * (0.35 + 0.9 * rim);
+  gl_FragColor = vec4(col, 1.0);
 }`;
 
 const add = (mat) => {
@@ -152,14 +138,11 @@ export function createRays(parent, { tier = 'mid' } = {}) {
   const sphere = new THREE.SphereGeometry(1, 64, 40);
   let time = 0;
 
-  // ── the beam ──
-  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 20, 24, true).translate(0, 0.5, 0);
-  const beamMat = add(new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uK: { value: 0 }, uLen: { value: 1 }, uR0: { value: 0.1 }, uR1: { value: 1 }, uColour: { value: new THREE.Color(0.45, 2.4, 0.5) } }, vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, side: THREE.DoubleSide }));
-  const beam = new THREE.Mesh(beamGeo, beamMat);
-  beam.frustumCulled = false;
+  // ── the beam, and the sparks it sprays ──
+  const sparks = createSparks(group, { most: low ? 90 : 220, tint: [1, 3.2, 1.2] });
+  const beamFx = createBeam(group, { spot, sparks, tier });
+  let beamOn = false;
   const sprite = (colour) => new THREE.Sprite(add(new THREE.SpriteMaterial({ map: spot, color: colour })));
-  const muzzle = sprite(new THREE.Color(1.2, 3, 1.1));
-  const boil = sprite(new THREE.Color(2.4, 3.2, 1.4));
   // ── the arcs ──
   const arcMats = [];
   const arcs = Array.from({ length: ARCS }, () => {
@@ -173,8 +156,8 @@ export function createRays(parent, { tier = 'mid' } = {}) {
   const holdShell = new THREE.Mesh(sphere, holdMat);
   // ── the heat ──
   const heats = Array.from({ length: HEATS }, () => {
-    const mat = add(new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uHeat: { value: 0 }, uGas: { value: 0 } }, vertexShader: SURF_VERT, fragmentShader: HEAT_FRAG }));
-    return { id: null, mesh: new THREE.Mesh(sphere, mat), mat };
+    const mat = add(new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uHeat: { value: 0 }, uGas: { value: 0 }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uHitK: { value: 0 } }, vertexShader: SURF_VERT, fragmentShader: HEAT_FRAG }));
+    return { id: null, mesh: new THREE.Mesh(sphere, mat), mat, fresh: true };
   });
   // ── the payload ──
   const payloadDot = sprite(new THREE.Color(2.2, 3, 4));
@@ -189,40 +172,18 @@ export function createRays(parent, { tier = 'mid' } = {}) {
   shardMesh.frustumCulled = false;
   const shardGlows = Array.from({ length: SHARDS }, () => sprite(new THREE.Color(3, 1.4, 0.5)));
 
-  for (const o of [beam, muzzle, boil, field, payloadDot, trail.mesh, shardMesh, ...shardGlows, ...arcs.map((a) => a.ribbon.mesh)]) {
+  for (const o of [field, payloadDot, trail.mesh, shardMesh, ...shardGlows, ...arcs.map((a) => a.ribbon.mesh)]) {
     o.visible = false;
     group.add(o);
   }
   holdShell.visible = false;
 
-  const toV = (p) => w.set(p[0], p[1], p[2]);
   let shardList = [];
   let sunAtFn = null;
 
   return {
     beam(o) {
-      if (!o) {
-        beam.visible = muzzle.visible = boil.visible = false;
-        return;
-      }
-      const from = v.set(o.from[0], o.from[1], o.from[2]);
-      const to = toV(o.to);
-      const d = to.clone().sub(from);
-      const len = d.length();
-      beam.position.copy(from);
-      beam.quaternion.setFromUnitVectors(Y, d.normalize());
-      beam.scale.set(1, len, 1);
-      beamMat.uniforms.uR0.value = 0.05;
-      beamMat.uniforms.uR1.value = Math.max(0.6, o.r * 0.05);
-      beamMat.uniforms.uLen.value = len;
-      beamMat.uniforms.uK.value = o.k;
-      muzzle.position.copy(from);
-      muzzle.scale.setScalar(0.7 + 0.2 * Math.sin(time * 40));
-      muzzle.material.opacity = o.k;
-      boil.position.copy(to);
-      boil.scale.setScalar(o.r * (0.35 + 0.08 * Math.sin(time * 23)) * (0.6 + 0.6 * (o.heat ?? 0)));
-      boil.material.opacity = o.k;
-      beam.visible = muzzle.visible = boil.visible = o.k > 0.01;
+      beamFx.set(o);
     },
     arcs(o) {
       if (!o) {
@@ -260,9 +221,19 @@ export function createRays(parent, { tier = 'mid' } = {}) {
         let h = heats.find((x) => x.id === o.id) ?? heats.find((x) => !x.used && !list.some((y) => y.id === x.id));
         if (!h) continue;
         h.used = true;
+        if (h.id !== o.id) h.fresh = true;
         h.id = o.id;
         if (h.mesh.parent !== o.group) o.group.add(h.mesh);
-        h.mesh.scale.setScalar(o.r * 1.006);
+        // (where it's heated from, in the world's own axes; kept once the beam is off, so the heat stays where it was)
+        if (o.hit) {
+          parent.updateWorldMatrix(true, false);
+          o.group.updateWorldMatrix(true, false);
+          h.mat.uniforms.uHit.value.copy(o.group.worldToLocal(parent.localToWorld(v.set(o.hit[0], o.hit[1], o.hit[2])))).normalize();
+          h.mat.uniforms.uHitK.value = 1;
+        } else if (h.fresh) h.mat.uniforms.uHitK.value = 0;
+        h.fresh = false;
+        // (swelling a little as it goes white, at the last)
+        h.mesh.scale.setScalar(o.r * (1.006 + Math.max(0, o.heat - 0.86) * 0.35));
         h.mat.uniforms.uHeat.value = o.heat;
         h.mat.uniforms.uGas.value = o.gas ? 1 : 0;
         h.mesh.visible = o.heat > 0.02;
@@ -270,6 +241,7 @@ export function createRays(parent, { tier = 'mid' } = {}) {
       for (const h of heats) {
         if (h.used) continue;
         h.id = null;
+        h.fresh = true;
         h.mesh.visible = false;
         h.mesh.removeFromParent();
       }
@@ -291,13 +263,14 @@ export function createRays(parent, { tier = 'mid' } = {}) {
     update(dt, camera, sunAt = null) {
       time += dt;
       sunAtFn = sunAt;
-      beamMat.uniforms.uT.value = time;
       holdMat.uniforms.uT.value = time;
       for (const h of heats) h.mat.uniforms.uT.value = time;
       parent.updateWorldMatrix(true, false);
       // the eye in the parent's frame, for the ribbons to face it
       eye.setFromMatrixPosition(camera.matrixWorld);
       parent.worldToLocal(eye);
+      beamOn = beamFx.update(dt, eye);
+      const sparking = sparks.update(dt);
       // the arcs: each a jagged line from the RV to the world, jumping a few times a second
       for (const a of arcs) {
         if (!a.ribbon.mesh.visible) continue;
@@ -364,7 +337,7 @@ export function createRays(parent, { tier = 'mid' } = {}) {
         const sun = sunAtFn(first.pos);
         if (sun) shardMat.uniforms.uSun.value.set(sun[0] - first.pos[0], sun[1] - first.pos[1], sun[2] - first.pos[2]).normalize().transformDirection(parent.matrixWorld);
       }
-      return beam.visible || field.visible || holdShell.visible || payloadDot.visible || n > 0 || heats.some((h) => h.mesh.visible);
+      return beamOn || sparking || field.visible || holdShell.visible || payloadDot.visible || n > 0 || heats.some((h) => h.mesh.visible);
     },
     clear() {
       this.beam(null);
@@ -372,14 +345,15 @@ export function createRays(parent, { tier = 'mid' } = {}) {
       this.hold(null);
       this.heat([]);
       this.payload(null);
+      sparks.clear();
       shardList = [];
     },
     dispose() {
       this.clear();
       group.removeFromParent();
       sphere.dispose();
-      beamGeo.dispose();
-      beamMat.dispose();
+      beamFx.dispose();
+      sparks.dispose();
       for (const m of arcMats) m.dispose();
       for (const a of arcs) a.ribbon.dispose();
       holdMat.dispose();
@@ -388,7 +362,7 @@ export function createRays(parent, { tier = 'mid' } = {}) {
       trailMat.dispose();
       shardGeo.dispose();
       shardMat.dispose();
-      for (const o of [muzzle, boil, field, payloadDot, ...shardGlows]) o.material.dispose();
+      for (const o of [field, payloadDot, ...shardGlows]) o.material.dispose();
     },
   };
 }

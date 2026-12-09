@@ -22,14 +22,16 @@
 // STAR_STRENGTH: how strongly a star of a class lights what's near it
 // createNear(group, { budget, tier, build = buildBody, prepare = null, dress = null, perFrame = 1, disturb = null }) → {
 //   disturb: where a world something has disturbed is (universe/cataclysm/cosmos.js's place: 0 on its
-//   orbit, 1 moved, its place written into the one given, 2 gone: not drawn, no solid); null, every one on its orbit
+//   orbit, 1 moved, its place written into the one given, 2 gone: not drawn, no solid); null, every one on its orbit.
+//   Its optional star(system) → { heat, gone } | null: a star heated swells and blazes (STAR_SWELL) and lights
+//   its worlds the brighter; a gone one is hidden, lights nothing, is no solid, and leaves its worlds REMNANT_LIGHT
 //   dress(look, opts, build) → body: each planet and moon built through it, if given, with its
 //   build and its context in opts.of ({ id, row, system }, a moon's `planet` too), so the scene
 //   can dress a body (its map from orbit) without importing the build itself
 //   update(systems, cam, t, camera, dt, surfaceTime): systems are addBodies'd rows in the map's space; t the
 //   orbit clock, which may stand still (reduced motion, a held pose), dt the frame's own step, surfaceTime the scene clock for the planet textures,
 //   built() → Set of system ids drawn whole (every body made and readied; till then its discs show),
-//   stars() → [{ id, at, r, colour, strength, reach }] (one array, reused),
+//   stars() → [{ id, at, r, colour, strength, reach, system }] (one array, reused; a gone star left out),
 //   solids() → [{ id, at, r, reach }] (one array, its rows' `at` moved in place),
 //   setStep(step): the pace's quality step, 0 to 3: fewer octaves on the ground,
 //   make(look, opts) → a body, built and dressed as a planet's is (rogues.js builds its worlds with it),
@@ -76,6 +78,9 @@ export const buildReach = (s) => {
   return s.reach + AHEAD * most;
 };
 const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it; its surface is lib/three/starSurface.js's)
+// a star heated by something (the vaporiser): its size, its glow and its light on its worlds, each 1 + k · heat²
+export const STAR_SWELL = Object.freeze({ size: 0.28, glow: 2.5, light: 1.2 });
+export const REMNANT_LIGHT = 0.05; // (what lights a gone star's worlds: the glow of what it left)
 
 // the way round a planet's orbit (orbits.js's turning axis), for its ring's plane
 export const axisOf = (p) => {
@@ -133,9 +138,12 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     star.scale.setScalar(s.star.size);
     g.add(star);
     const sys = { system: s, group: g, star, starMat, bodies: [], rings: [], entry: null, solids: [], queue: [], pending: 0, full: fullOf(s.star) };
-    show(star, sys);
-    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full };
-    sys.solids.push({ id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 });
+    show(star, sys, () => (sys.starReady = true));
+    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full, system: s };
+    sys.solid = { id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 };
+    sys.solids.push(sys.solid);
+    sys.heat = 0;
+    sys.gone = false;
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
     // the disc gives way to one like it; made with the star, in its group, so readied with it)
     sys.companions = companionsOf(s).map((c) => {
@@ -271,6 +279,23 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       bodyList.length = 0;
       for (const sys of built.values()) {
         const s = sys.system;
+        // (its star as something has left it: heated, or gone)
+        const look = disturb?.star?.(s) ?? null;
+        const gone = Boolean(look?.gone);
+        const heat = gone ? 0 : Math.max(0, Math.min(1, look?.heat ?? 0));
+        if (gone !== sys.gone) {
+          sys.gone = gone;
+          sys.solid.gone = gone;
+          if (!gone && sys.starReady) sys.star.visible = true;
+        }
+        if (gone) sys.star.visible = false; // (every frame: a star readied after it was gone stays hidden)
+        if (heat !== sys.heat) {
+          sys.heat = heat;
+          const h2 = heat * heat;
+          sys.star.scale.setScalar(s.star.size * (1 + STAR_SWELL.size * h2));
+          sys.starMat.uniforms.uGlow.value = STAR_GLOW * (1 + STAR_SWELL.glow * h2);
+        }
+        const light = gone ? REMNANT_LIGHT : 1 + STAR_SWELL.light * heat * heat;
         for (const b of sys.bodies) {
           bodyList.push(b);
           const at = b.kind === 'planet' ? orbitAt(b.row, t) : moonAt(b.row, b.planet, t);
@@ -296,7 +321,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           // this group is in turns with the ship, so left in the map's a world's day side swung
           // round with your heading and seldom faced its star)
           sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
-          sunColour.set(s.star.color).multiplyScalar(b.share);
+          sunColour.set(s.star.color).multiplyScalar(b.share * light);
           b.body.setSuns(sun);
           b.body.update(surfaceTime, camera, dt);
           // (drawn only from near enough to be more than a pixel. Till its moon is readied it is left
@@ -328,7 +353,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           r.mat.uniforms.uSun.value.set(s.at[0] - ringAt[0], s.at[1] - ringAt[1], s.at[2] - ringAt[2]).normalize().transformDirection(group.matrixWorld);
         }
         sys.belt?.update(t, cam);
-        starList.push(sys.entry);
+        if (!gone) starList.push(sys.entry);
         for (const so of sys.solids) if (!so.gone) solidList.push(so);
       }
     },

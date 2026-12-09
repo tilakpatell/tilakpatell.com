@@ -8,22 +8,28 @@
 //   thrown up in the world's colour and rock thrown out that arcs back down
 //   onto it, glowing and cooling as it falls. It rides the world it hit
 //   (in its group, so a loose world carries it on), and is sized in its radii.
-// - shatter: a world broken: a flash, a ring out along its middle, a
-//   fireball and a cloud from its heart, and its rock flung out in a shell.
-// - vapour: a world boiled away: a shell of glowing gas that swells and
-//   cools to smoke, a ring, a fireball, a little molten rock.
+// - shatter: a world broken: a flash, a shock wave out from it, a ring out
+//   along its middle, a fireball and a cloud from its heart, its rock flung
+//   out in a shell, great chunks of it drifting apart and glowing along their
+//   breaks as they cool, and embers (sparks.js) thrown from its heart.
+// - vapour: a world boiled away: a flash, a shock wave, a shell of glowing
+//   gas that swells and cools slowly to smoke, a ring, a fireball, molten
+//   rock and a storm of embers.
+// (and an impact sprays sparks off the face where it hit)
 // - swallow: a star taking a world (or a shard): a flare off its face, a
 //   wave across it and a ring of plasma thrown up.
 //
 // createBursts(parent, { tier }) → { impact(o), shatter(o), vapour(o), swallow(o), update(dt, camera, sunAt) → busy, clear(), dispose() }
 //   points are parent's (the map's); o.group: the struck body's group, if it's built (the burst rides it)
 //   impact({ group?, centre, n, r, size, fam, colour, big })   centre: the world's middle; n: the way out to where it hit
-//   shatter({ centre, r, fam, colour, vel }) · vapour({ centre, r, fam, colour, vel }) · swallow({ starAt, starR, n, r, shard })
+//   shatter({ centre, r, fam, colour, vel }) · vapour({ centre, r, fam, colour, vel, nova }) · swallow({ starAt, starR, n, r, shard })
+//   (vapour's flash and ring are the vaporiser beam's green; with nova, a world boiled by a star's blast, a star's gold)
 //   sunAt(centre) → the star's place, for the rock's light (or null)
 
 import * as THREE from 'three';
 import { createPuffs, puffTexture, softRing } from '../crashBits';
 import { NOISE_GLSL, SURF_VERT, rockGeometry, rockMaterial, spotTexture } from './glow';
+import { createSparks } from './sparks';
 
 const FIRE = 14;
 const DUST = 16;
@@ -69,6 +75,21 @@ void main() {
   gl_FragColor = vec4(col * a, 1.0);
 }`;
 
+// the shock wave: a thin bright skin racing out, brightest at its rim, laced
+const WAVE_FRAG = `
+uniform float uK;
+uniform vec3 uColour;
+varying vec3 vP;
+varying vec3 vN;
+varying vec3 vV;
+${NOISE_GLSL}
+void main() {
+  float f = abs(dot(normalize(vN), normalize(vV)));
+  float rim = pow(1.0 - f, 4.0);
+  float lace = 0.55 + 0.45 * fbm3(vP * 4.0);
+  gl_FragColor = vec4(uColour * (rim * 1.8 + 0.04) * lace * uK, 1.0);
+}`;
+
 const HOT = new THREE.Color(3.2, 1.8, 0.8);
 const WHITE = new THREE.Color(4, 3.6, 3);
 const v = new THREE.Vector3();
@@ -98,6 +119,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
   };
   const slots = [];
   const most = low ? 3 : 6;
+  const embers = createSparks(parent, { most: low ? 200 : 600, tint: [3.4, 2.4, 1.2] });
   const rocksMost = low ? 14 : ROCKS;
 
   const makeSlot = () => {
@@ -125,6 +147,8 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       toneMapped: false,
     });
     const shell = new THREE.Mesh(shared.sphere, vapourMat);
+    const waveMat = new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 }, uColour: { value: new THREE.Color() } }, vertexShader: SURF_VERT, fragmentShader: WAVE_FRAG, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false });
+    const wave = new THREE.Mesh(shared.sphere, waveMat);
     const ringMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide, toneMapped: false });
     const ring = new THREE.Mesh(shared.ring, ringMat);
     const puffMat = () => new THREE.MeshBasicMaterial({ map: shared.puff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false });
@@ -138,7 +162,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
     rocks.geometry = shared.rock.clone(); // (its own copy: the heat is an attribute of this mesh's)
     rocks.geometry.setAttribute('aHeat', heat);
     for (let i = 0; i < rocksMost; i++) rocks.setMatrixAt(i, m4.makeScale(0, 0, 0));
-    for (const o of [flash, shock, shell, ring, fireMesh, dustMesh, rocks]) {
+    for (const o of [flash, shock, shell, wave, ring, fireMesh, dustMesh, rocks]) {
       o.visible = false;
       group.add(o);
     }
@@ -147,13 +171,14 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       flash,
       shock,
       shell,
+      wave,
       ring,
       rocks,
       heat,
       rockMat,
       fire: createPuffs(fireMesh, { kind: 'fire' }),
       dust: createPuffs(dustMesh, { kind: 'dust' }),
-      bits: Array.from({ length: rocksMost }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), axis: new THREE.Vector3(), ang: 0, spin: 0, s: 0, heat: 0, live: false })),
+      bits: Array.from({ length: rocksMost }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), axis: new THREE.Vector3(), ang: 0, spin: 0, s: 0, heat: 0, cool: 0.35, live: false })),
       kind: null,
       age: 0,
       life: 0,
@@ -164,6 +189,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       ringSize: 1,
       shellFrom: 1,
       shellTo: 1,
+      waveTo: 1,
       owner: null,
       centre: new THREE.Vector3(),
     };
@@ -185,7 +211,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
     s.fire.clear();
     s.dust.clear();
     for (const b of s.bits) b.live = false;
-    for (const o of [s.flash, s.shock, s.shell, s.ring, s.rocks]) o.visible = false;
+    for (const o of [s.flash, s.shock, s.shell, s.wave, s.ring, s.rocks]) o.visible = false;
     s.group.removeFromParent();
     s.group.visible = false;
     s.owner = null;
@@ -211,7 +237,8 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
     if (s.owner) v.applyQuaternion(qi.copy(s.owner.quaternion).invert());
     return v.normalize();
   };
-  const throwRocks = (s, count, from, dir, speed, spread, heat0) => {
+  // (big: great chunks, a tenth to a sixth of the world across, slow, cooling slowly along their breaks)
+  const throwRocks = (s, count, from, dir, speed, spread, heat0, big = false) => {
     let k = 0;
     for (const b of s.bits) {
       if (k >= count) break;
@@ -225,8 +252,9 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       randomDir(b.axis);
       b.ang = rand(0, 6.28);
       b.spin = rand(-3, 3);
-      b.s = s.r * rand(0.012, 0.05) * (dir ? 1 : 1.8);
+      b.s = big ? s.r * rand(0.08, 0.17) : s.r * rand(0.012, 0.05) * (dir ? 1 : 1.8);
       b.heat = heat0 * rand(0.7, 1);
+      b.cool = big ? 0.1 : 0.35;
     }
     s.rocks.visible = true;
   };
@@ -236,6 +264,15 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
     s.flashSize = size;
     s.flash.visible = true;
   };
+  const showWave = (s, size, colour) => {
+    s.wave.position.set(0, 0, 0);
+    s.wave.scale.setScalar(s.r);
+    s.wave.material.uniforms.uColour.value.copy(colour);
+    s.waveTo = size;
+    s.wave.visible = true;
+  };
+  // embers from a world's heart (centre: the map's), flung every way, carried on with what it was doing
+  const ember = (centre, r, n, vel = null, life = 2.6) => embers.emit({ at: centre, speed: r * 1.3, n: Math.round(n * (low ? 0.4 : 1)), size: r * 0.028, life, drift: vel ? [vel[0] * 0.5, vel[1] * 0.5, vel[2] * 0.5] : null });
   const showRing = (s, at, normal, size, colour) => {
     s.ring.position.copy(at);
     s.ring.quaternion.setFromUnitVectors(Z, normal);
@@ -265,17 +302,20 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       s.dust.emit({ point: at, normal: dir, scale: r * k * 1.6, colour: colour ?? undefined });
       s.fall = 0.45;
       throwRocks(s, Math.round((big ? 1 : 0.4) * rocksMost * Math.min(1, 0.4 + k * 2)), at, dir, r * (0.35 + k), 0.7, 1);
+      const nl = Math.hypot(n[0], n[1], n[2]) || 1;
+      const way = [n[0] / nl, n[1] / nl, n[2] / nl];
+      embers.emit({ at: [centre[0] + way[0] * r, centre[1] + way[1] * r, centre[2] + way[2] * r], dir: way, spread: 0.7, speed: r * (0.4 + k), n: Math.round((big ? 70 : 24) * (low ? 0.4 : 1)), size: r * 0.03, life: 1.6, pull: r * 0.45, centre });
       return s;
     },
     shatter({ centre, r, colour = null, vel = null }) {
       const s = take();
       s.kind = 'shatter';
       s.r = r;
-      s.life = 9;
+      s.life = 12;
       place(s, null, centre);
       if (vel) s.drift.set(vel[0], vel[1], vel[2]).multiplyScalar(0.5);
       const at = new THREE.Vector3();
-      showFlash(s, at, r * 6, WHITE);
+      showFlash(s, at, r * 4, WHITE);
       showRing(s, at, randomDir(new THREE.Vector3()), r * 9, new THREE.Color(2.6, 1.6, 0.9));
       s.shell.scale.setScalar(r);
       s.shellFrom = r * 0.9;
@@ -286,28 +326,33 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       s.shell.visible = true;
       s.fire.emit({ point: at, normal: UP, scale: r * 1.5, heat: 1.4 });
       s.dust.emit({ point: at, normal: UP, scale: r * 1.4, colour: colour ?? undefined });
-      throwRocks(s, rocksMost, at, null, r * 0.9, 1, 1);
+      throwRocks(s, Math.round(rocksMost * 0.75), at, null, r * 0.9, 1, 1);
+      throwRocks(s, low ? 4 : 9, at, null, r * 0.28, 1, 1, true);
+      showWave(s, r * 6, new THREE.Color(3, 2, 1.2));
+      ember(centre, r, 180, vel);
       return s;
     },
-    vapour({ centre, r, fam = 'rock', colour = null, vel = null }) {
+    vapour({ centre, r, fam = 'rock', colour = null, vel = null, nova = false }) {
       const s = take();
       s.kind = 'vapour';
       s.r = r;
-      s.life = 8;
+      s.life = 11;
       place(s, null, centre);
       if (vel) s.drift.set(vel[0], vel[1], vel[2]).multiplyScalar(0.5);
       const at = new THREE.Vector3();
-      showFlash(s, at, r * 7, new THREE.Color(3, 4, 2.6));
-      showRing(s, at, UP, r * 11, fam === 'gas' ? new THREE.Color(2.4, 1.8, 1.2) : new THREE.Color(1.6, 3.2, 1.2));
+      showFlash(s, at, r * 4.2, nova ? new THREE.Color(4, 3.3, 2.4) : new THREE.Color(3, 4, 2.6));
+      showRing(s, at, UP, r * 11, nova ? new THREE.Color(3, 1.7, 0.6) : fam === 'gas' ? new THREE.Color(2.4, 1.8, 1.2) : new THREE.Color(1.6, 3.2, 1.2));
       s.shell.scale.setScalar(r);
       s.shellFrom = r * 1.02;
-      s.shellTo = r * 4.6;
-      s.shell.material.uniforms.uLife.value = 7;
+      s.shellTo = r * 4.6; // (short of where the vaporiser holds off it, about six radii out: the ship watches it from outside)
+      s.shell.material.uniforms.uLife.value = 10;
       s.shell.material.uniforms.uHot.value.setRGB(3.4, 2.4, 1.2);
       s.shell.material.uniforms.uCool.value.copy(colour ?? new THREE.Color(0.6, 0.5, 0.4)).multiplyScalar(fam === 'gas' ? 0.9 : 0.4);
       s.shell.visible = true;
       s.fire.emit({ point: at, normal: UP, scale: r * 1.3, heat: 1.3 });
-      throwRocks(s, Math.round(rocksMost * 0.5), at, null, r * 0.5, 1, 1);
+      throwRocks(s, Math.round(rocksMost * 0.6), at, null, r * 0.6, 1, 1);
+      showWave(s, r * 7.5, nova ? new THREE.Color(3.4, 2.2, 1) : new THREE.Color(2.2, 3.4, 1.6));
+      ember(centre, r, 220, vel, 3.2);
       return s;
     },
     swallow({ starAt, starR, n, r, shard = false }) {
@@ -331,7 +376,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       return s;
     },
     update(dt, camera, sunAt = null) {
-      let busy = false;
+      let busy = embers.update(dt);
       for (const s of slots) {
         if (!s.kind) continue;
         s.age += dt;
@@ -353,6 +398,11 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
           if (k < 0.01) s.flash.visible = false;
         }
         if (s.shock.visible) s.shock.material.uniforms.uAge.value = a;
+        if (s.wave.visible) {
+          s.wave.scale.setScalar(s.r + (s.waveTo - s.r) * (1 - Math.exp(-a * 2.2)));
+          s.wave.material.uniforms.uK.value = Math.exp(-a * 1.5);
+          if (a > 4) s.wave.visible = false;
+        }
         if (s.ring.visible) {
           const t = a / s.life;
           s.ring.scale.setScalar(s.ringSize * (0.15 + 0.85 * (1 - Math.exp(-a * 1.4))));
@@ -380,7 +430,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
             b.p.addScaledVector(b.v, dt);
             if (s.fall > 0 && b.p.length() < s.r * 0.995 && a > 0.3) b.live = false;
             b.ang += b.spin * dt;
-            b.heat = Math.max(0, b.heat - dt * 0.35);
+            b.heat = Math.max(0, b.heat - dt * b.cool);
             const fade = Math.min(1, (s.life - a) / 1.5);
             s.rocks.setMatrixAt(i, m4.compose(b.p, q.setFromAxisAngle(b.axis, b.ang), s3.setScalar(b.live ? b.s * fade : 0)));
             s.heat.array[i] = b.heat;
@@ -398,16 +448,18 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
     },
     clear() {
       for (const s of slots) if (s.kind) reset(s);
+      embers.clear();
     },
     dispose() {
       for (const s of slots) {
         reset(s);
-        for (const o of [s.flash, s.shock, s.shell, s.ring]) o.material.dispose();
+        for (const o of [s.flash, s.shock, s.shell, s.wave, s.ring]) o.material.dispose();
         s.rocks.material.dispose();
         s.rocks.geometry.dispose();
         s.group.traverse((o) => o.isInstancedMesh && o !== s.rocks && o.material.dispose());
       }
       slots.length = 0;
+      embers.dispose();
       shared.sphere.dispose();
       shared.ring.dispose();
       shared.quad.dispose();

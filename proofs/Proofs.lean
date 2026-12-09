@@ -4,3 +4,4 @@ public import Proofs.Sky
 public import Proofs.Boost
 public import Proofs.Rocks
 public import Proofs.Home
+public import Proofs.Nova
