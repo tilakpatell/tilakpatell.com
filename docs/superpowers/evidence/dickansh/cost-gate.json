@@ -1,0 +1,1072 @@
+{
+ "when": "2026-12-09",
+ "tablet": false,
+ "view": "1280x800",
+ "runs": [
+  {
+   "tier": "low",
+   "places": [
+    {
+     "id": "gate",
+     "what": "the temple gate, as the world opens",
+     "calls": 64,
+     "callsMax": 64,
+     "triangles": 227059,
+     "points": 140,
+     "textures": 62,
+     "geometries": 76,
+     "programs": 82,
+     "heapMB": 116,
+     "lights": {
+      "point": 3,
+      "spot": 0,
+      "directional": 2,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0,
+      5.8,
+      22
+     ],
+     "newKB": 6591,
+     "assetKB": 6591,
+     "codeKB": 34796,
+     "otherKB": 0,
+     "mode": "gate",
+     "parts": [
+      {
+       "part": "Sketchfab_Scene",
+       "calls": 17,
+       "triangles": 32242
+      },
+      {
+       "part": "9:Group[11]",
+       "calls": 11,
+       "triangles": 82620
+      },
+      {
+       "part": "13:Group[7]",
+       "calls": 7,
+       "triangles": 22288
+      },
+      {
+       "part": "24:Group[5]",
+       "calls": 5,
+       "triangles": 28760
+      },
+      {
+       "part": "22:Group[4]",
+       "calls": 4,
+       "triangles": 8288
+      },
+      {
+       "part": "14:Group[3]",
+       "calls": 3,
+       "triangles": 29020
+      },
+      {
+       "part": "12:Group[3]",
+       "calls": 3,
+       "triangles": 14392
+      },
+      {
+       "part": "15:Group[3]",
+       "calls": 3,
+       "triangles": 3774
+      },
+      {
+       "part": "4:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 3080
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "18:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 224
+      },
+      {
+       "part": "5:Mesh(CircleGeometry)",
+       "calls": 1,
+       "triangles": 64
+      },
+      {
+       "part": "17:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "16:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "20:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 30
+      },
+      {
+       "part": "6:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "7:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": [
+      "/models/dickansh/lo/palm.glb 1286 KB",
+      "/models/dickansh/kit.glb 856 KB",
+      "/models/dickansh/lo/ganesha.glb 491 KB",
+      "/models/dickansh/lo/nandi.glb 326 KB",
+      "/cc0/galaxy/stone/color.webp 276 KB",
+      "/cc0/galaxy/stone/normal.webp 242 KB"
+     ]
+    },
+    {
+     "id": "island",
+     "what": "the island from its circle",
+     "calls": 229,
+     "callsMax": 231,
+     "triangles": 372351,
+     "points": 4200,
+     "textures": 161,
+     "geometries": 312,
+     "programs": 144,
+     "heapMB": 125,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      34.6,
+      18.9,
+      32.1
+     ],
+     "newKB": 939,
+     "assetKB": 7530,
+     "codeKB": 35693,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 103,
+       "triangles": 108422
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 21,
+       "triangles": 37228
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 15,
+       "triangles": 77368
+      },
+      {
+       "part": "22:crowd",
+       "calls": 15,
+       "triangles": 26440
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 14,
+       "triangles": 6468
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "20:Group[17]",
+       "calls": 12,
+       "triangles": 20898
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 8,
+       "triangles": 972
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 7,
+       "triangles": 45072
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 7,
+       "triangles": 842
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "7:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2520
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 13
+      }
+     ],
+     "fetched": [
+      "/models/people/woman.glb 154 KB",
+      "/models/people/man.glb 146 KB",
+      "/games/meshy/act-sway.glb 118 KB",
+      "/games/meshy/act-dance.funny.glb 101 KB",
+      "/games/meshy/act-dance.joy.glb 95 KB",
+      "/games/meshy/clips-dance.glb 89 KB"
+     ]
+    }
+   ],
+   "errors": [],
+   "files": {
+    "/models/dickansh/lo/palm.glb": 1316695,
+    "/models/dickansh/kit.glb": 876349,
+    "/models/dickansh/lo/ganesha.glb": 503001,
+    "/models/dickansh/lo/nandi.glb": 333685,
+    "/cc0/galaxy/stone/color.webp": 283134,
+    "/cc0/galaxy/stone/normal.webp": 247524,
+    "/cc0/galaxy/metal/color.webp": 236714,
+    "/cc0/galaxy/wood/color.webp": 197102,
+    "/dickansh/stills/pushpa-01.webp": 161412,
+    "/models/people/woman.glb": 157589,
+    "/cc0/galaxy/concrete/color.webp": 154624,
+    "/models/people/man.glb": 149861,
+    "/cc0/galaxy/adobe/color.webp": 134466,
+    "/cc0/galaxy/redsoil/normal-sm.webp": 131338,
+    "/games/meshy/act-sway.glb": 120457,
+    "/cc0/galaxy/bark/normal-sm.webp": 113018,
+    "/cc0/galaxy/bark/color-sm.webp": 109102,
+    "/dickansh/stills/dhurandhar-11.webp": 106974,
+    "/games/meshy/act-dance.funny.glb": 103117,
+    "/games/meshy/act-dance.joy.glb": 97419,
+    "/games/meshy/clips-dance.glb": 90647,
+    "/dickansh/stills/pushpa-06.webp": 88528,
+    "/dickansh/stills/dhurandhar-05.webp": 87818,
+    "/cc0/galaxy/redsoil/color-sm.webp": 87278,
+    "/cc0/galaxy/adobe/normal.webp": 86422,
+    "/dickansh/stills/pushpa-14.webp": 70010,
+    "/dickansh/stills/pushpa-03.webp": 66606,
+    "/dickansh/posters/pushpa-03.webp": 66566,
+    "/models/people/woman.lo.glb": 64295,
+    "/dickansh/posters/pushpa-01.webp": 63936,
+    "/models/people/man.lo.glb": 59819,
+    "/dickansh/stills/pushpa-12.webp": 59240,
+    "/cc0/galaxy/metal/arm.webp": 58668,
+    "/dickansh/stills/pushpa-05.webp": 56462,
+    "/dickansh/stills/pushpa-08.webp": 54184,
+    "/cc0/galaxy/wood/normal.webp": 53910,
+    "/cc0/galaxy/redsoil/arm.webp": 49284,
+    "/games/meshy/act-dance.hiphop.glb": 47583,
+    "/dickansh/stills/pushpa-10.webp": 47274,
+    "/dickansh/stills/pushpa-04.webp": 46808,
+    "/cc0/galaxy/bark/arm.webp": 44350,
+    "/dickansh/posters/pushpa-06.webp": 43946,
+    "/dickansh/stills/dhurandhar-08.webp": 42614,
+    "/dickansh/stills/dhurandhar-12.webp": 41606,
+    "/games/meshy/act-cheer.up.glb": 41587,
+    "/dickansh/stills/dhurandhar-04.webp": 38270,
+    "/dickansh/posters/pushpa-04.webp": 37094,
+    "/dickansh/stills/dhurandhar-02.webp": 36920,
+    "/dickansh/stills/dhurandhar-01.webp": 35356,
+    "/dickansh/stills/pushpa-11.webp": 33890,
+    "/dickansh/stills/pushpa-07.webp": 33012,
+    "/dickansh/stills/pushpa-15.webp": 32968,
+    "/dickansh/stills/dhurandhar-07.webp": 32244,
+    "/cc0/galaxy/stone/arm.webp": 30830,
+    "/dickansh/stills/dhurandhar-09.webp": 30004,
+    "/games/meshy/rick-walk.glb": 29591,
+    "/public/cc0/galaxy/index.json": 27290,
+    "/dickansh/stills/pushpa-02.webp": 26124,
+    "/dickansh/stills/dhurandhar-10.webp": 25196,
+    "/dickansh/stills/pushpa-13.webp": 24960,
+    "/dickansh/stills/dhurandhar-06.webp": 22532,
+    "/dickansh/stills/pushpa-09.webp": 21160,
+    "/cc0/galaxy/concrete/normal.webp": 19164,
+    "/dickansh/stills/dhurandhar-13.webp": 16830,
+    "/fonts/basic-script/BasicScript.woff": 15575,
+    "/dickansh/stills/dhurandhar-03.webp": 14808,
+    "/cc0/galaxy/metal/normal.webp": 11668,
+    "/models/dickansh/lo/diya.glb": 10855,
+    "/dickansh/tex/slab/color-sm.webp": 10134,
+    "/dickansh/tex/velvet/arm-sm.webp": 9390,
+    "/cc0/galaxy/wood/arm.webp": 8680,
+    "/cc0/galaxy/concrete/arm.webp": 8360,
+    "/cc0/galaxy/adobe/arm.webp": 6488,
+    "/dickansh/tex/slab/arm-sm.webp": 4710,
+    "/dickansh/tex/velvet/normal-sm.webp": 1734,
+    "/dickansh/tex/slab/normal-sm.webp": 1452,
+    "/icon.svg": 627
+   }
+  },
+  {
+   "tier": "mid",
+   "places": [
+    {
+     "id": "gate",
+     "what": "the temple gate, as the world opens",
+     "calls": 77,
+     "callsMax": 77,
+     "triangles": 326888,
+     "points": 260,
+     "textures": 83,
+     "geometries": 76,
+     "programs": 99,
+     "heapMB": 105,
+     "lights": {
+      "point": 3,
+      "spot": 0,
+      "directional": 2,
+      "other": 0,
+      "shadows": 1
+     },
+     "eye": [
+      0,
+      5.8,
+      22
+     ],
+     "newKB": 8304,
+     "assetKB": 8304,
+     "codeKB": 34796,
+     "otherKB": 0,
+     "mode": "gate",
+     "parts": [
+      {
+       "part": "Sketchfab_Scene",
+       "calls": 17,
+       "triangles": 32242
+      },
+      {
+       "part": "9:Group[11]",
+       "calls": 11,
+       "triangles": 108508
+      },
+      {
+       "part": "13:Group[7]",
+       "calls": 7,
+       "triangles": 22288
+      },
+      {
+       "part": "24:Group[5]",
+       "calls": 5,
+       "triangles": 43140
+      },
+      {
+       "part": "22:Group[4]",
+       "calls": 4,
+       "triangles": 13468
+      },
+      {
+       "part": "14:Group[3]",
+       "calls": 3,
+       "triangles": 83380
+      },
+      {
+       "part": "12:Group[3]",
+       "calls": 3,
+       "triangles": 14392
+      },
+      {
+       "part": "15:Group[3]",
+       "calls": 3,
+       "triangles": 3774
+      },
+      {
+       "part": "4:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 3080
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "18:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 224
+      },
+      {
+       "part": "5:Mesh(CircleGeometry)",
+       "calls": 1,
+       "triangles": 64
+      },
+      {
+       "part": "20:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 38
+      },
+      {
+       "part": "17:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "16:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "6:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "7:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 14,
+       "triangles": 14
+      }
+     ],
+     "fetched": [
+      "/models/dickansh/lo/palm.glb 1286 KB",
+      "/models/dickansh/kit.glb 856 KB",
+      "/models/dickansh/lo/ganesha.glb 491 KB",
+      "/cc0/galaxy/redsoil/normal.webp 475 KB",
+      "/cc0/galaxy/bark/color.webp 380 KB",
+      "/cc0/galaxy/redsoil/color.webp 353 KB"
+     ]
+    },
+    {
+     "id": "island",
+     "what": "the island from its circle",
+     "calls": 331,
+     "callsMax": 332,
+     "triangles": 561382,
+     "points": 7272,
+     "textures": 191,
+     "geometries": 312,
+     "programs": 165,
+     "heapMB": 105,
+     "lights": {
+      "point": 5,
+      "spot": 1,
+      "directional": 3,
+      "other": 0,
+      "shadows": 1
+     },
+     "eye": [
+      35.3,
+      18.9,
+      31.2
+     ],
+     "newKB": 939,
+     "assetKB": 9244,
+     "codeKB": 35693,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 103,
+       "triangles": 108422
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 21,
+       "triangles": 37228
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 16,
+       "triangles": 77370
+      },
+      {
+       "part": "22:crowd",
+       "calls": 15,
+       "triangles": 50528
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 14,
+       "triangles": 6468
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "20:Group[17]",
+       "calls": 11,
+       "triangles": 20602
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 8,
+       "triangles": 18402
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 7,
+       "triangles": 45072
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 7,
+       "triangles": 15948
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "7:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5664
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 102,
+       "triangles": 129276
+      }
+     ],
+     "fetched": [
+      "/models/people/woman.glb 154 KB",
+      "/models/people/man.glb 146 KB",
+      "/games/meshy/act-sway.glb 118 KB",
+      "/games/meshy/act-dance.funny.glb 101 KB",
+      "/games/meshy/act-dance.joy.glb 95 KB",
+      "/games/meshy/clips-dance.glb 89 KB"
+     ]
+    }
+   ],
+   "errors": [],
+   "files": {
+    "/models/dickansh/lo/palm.glb": 1316695,
+    "/models/dickansh/kit.glb": 876349,
+    "/models/dickansh/lo/ganesha.glb": 503001,
+    "/cc0/galaxy/redsoil/normal.webp": 486400,
+    "/cc0/galaxy/bark/color.webp": 388978,
+    "/cc0/galaxy/redsoil/color.webp": 361484,
+    "/models/dickansh/lo/nandi.glb": 333685,
+    "/cc0/galaxy/bark/normal.webp": 284458,
+    "/cc0/galaxy/rock/normal.webp": 284016,
+    "/cc0/galaxy/stone/color.webp": 283134,
+    "/cc0/galaxy/rock/color.webp": 278186,
+    "/cc0/galaxy/stone/normal.webp": 247524,
+    "/cc0/galaxy/metal/color.webp": 236714,
+    "/cc0/galaxy/wood/color.webp": 197102,
+    "/dickansh/stills/pushpa-01.webp": 161412,
+    "/models/people/woman.glb": 157589,
+    "/cc0/galaxy/concrete/color.webp": 154624,
+    "/models/people/man.glb": 149861,
+    "/cc0/galaxy/adobe/color.webp": 134466,
+    "/games/meshy/act-sway.glb": 120457,
+    "/dickansh/stills/dhurandhar-11.webp": 106974,
+    "/games/meshy/act-dance.funny.glb": 103117,
+    "/games/meshy/act-dance.joy.glb": 97419,
+    "/games/meshy/clips-dance.glb": 90647,
+    "/dickansh/stills/pushpa-06.webp": 88528,
+    "/dickansh/stills/dhurandhar-05.webp": 87818,
+    "/cc0/galaxy/adobe/normal.webp": 86422,
+    "/dickansh/stills/pushpa-14.webp": 70010,
+    "/dickansh/stills/pushpa-03.webp": 66606,
+    "/dickansh/posters/pushpa-03.webp": 66566,
+    "/models/people/woman.lo.glb": 64295,
+    "/dickansh/posters/pushpa-01.webp": 63936,
+    "/models/people/man.lo.glb": 59819,
+    "/dickansh/stills/pushpa-12.webp": 59240,
+    "/cc0/galaxy/metal/arm.webp": 58668,
+    "/dickansh/tex/velvet/arm.webp": 58014,
+    "/dickansh/stills/pushpa-05.webp": 56462,
+    "/dickansh/stills/pushpa-08.webp": 54184,
+    "/cc0/galaxy/wood/normal.webp": 53910,
+    "/cc0/galaxy/redsoil/arm.webp": 49284,
+    "/games/meshy/act-dance.hiphop.glb": 47583,
+    "/dickansh/stills/pushpa-10.webp": 47274,
+    "/dickansh/stills/pushpa-04.webp": 46808,
+    "/dickansh/tex/slab/color.webp": 46096,
+    "/cc0/galaxy/bark/arm.webp": 44350,
+    "/dickansh/posters/pushpa-06.webp": 43946,
+    "/dickansh/stills/dhurandhar-08.webp": 42614,
+    "/dickansh/stills/dhurandhar-12.webp": 41606,
+    "/games/meshy/act-cheer.up.glb": 41587,
+    "/dickansh/stills/dhurandhar-04.webp": 38270,
+    "/dickansh/posters/pushpa-04.webp": 37094,
+    "/dickansh/stills/dhurandhar-02.webp": 36920,
+    "/dickansh/stills/dhurandhar-01.webp": 35356,
+    "/dickansh/stills/pushpa-11.webp": 33890,
+    "/dickansh/stills/pushpa-07.webp": 33012,
+    "/dickansh/stills/pushpa-15.webp": 32968,
+    "/dickansh/stills/dhurandhar-07.webp": 32244,
+    "/cc0/galaxy/stone/arm.webp": 30830,
+    "/dickansh/stills/dhurandhar-09.webp": 30004,
+    "/games/meshy/rick-walk.glb": 29591,
+    "/public/cc0/galaxy/index.json": 27290,
+    "/dickansh/stills/pushpa-02.webp": 26124,
+    "/dickansh/stills/dhurandhar-10.webp": 25196,
+    "/dickansh/stills/pushpa-13.webp": 24960,
+    "/dickansh/stills/dhurandhar-06.webp": 22532,
+    "/dickansh/stills/pushpa-09.webp": 21160,
+    "/cc0/galaxy/concrete/normal.webp": 19164,
+    "/dickansh/stills/dhurandhar-13.webp": 16830,
+    "/fonts/basic-script/BasicScript.woff": 15575,
+    "/dickansh/stills/dhurandhar-03.webp": 14808,
+    "/dickansh/tex/slab/arm.webp": 13262,
+    "/cc0/galaxy/metal/normal.webp": 11668,
+    "/models/dickansh/lo/diya.glb": 10855,
+    "/dickansh/tex/velvet/normal.webp": 9046,
+    "/cc0/galaxy/wood/arm.webp": 8680,
+    "/cc0/galaxy/concrete/arm.webp": 8360,
+    "/cc0/galaxy/rock/arm.webp": 8036,
+    "/cc0/galaxy/adobe/arm.webp": 6488,
+    "/dickansh/tex/slab/normal.webp": 4814,
+    "/icon.svg": 627
+   }
+  },
+  {
+   "tier": "high",
+   "places": [
+    {
+     "id": "gate",
+     "what": "the temple gate, as the world opens",
+     "calls": 83,
+     "callsMax": 83,
+     "triangles": 414377,
+     "points": 260,
+     "textures": 83,
+     "geometries": 82,
+     "programs": 99,
+     "heapMB": 112,
+     "lights": {
+      "point": 3,
+      "spot": 0,
+      "directional": 2,
+      "other": 0,
+      "shadows": 1
+     },
+     "eye": [
+      0,
+      5.8,
+      22
+     ],
+     "newKB": 9314,
+     "assetKB": 9314,
+     "codeKB": 34796,
+     "otherKB": 0,
+     "mode": "gate",
+     "parts": [
+      {
+       "part": "Sketchfab_Scene",
+       "calls": 23,
+       "triangles": 83311
+      },
+      {
+       "part": "9:Group[11]",
+       "calls": 11,
+       "triangles": 108508
+      },
+      {
+       "part": "13:Group[7]",
+       "calls": 7,
+       "triangles": 22288
+      },
+      {
+       "part": "26:Group[5]",
+       "calls": 5,
+       "triangles": 79560
+      },
+      {
+       "part": "22:Group[4]",
+       "calls": 4,
+       "triangles": 13468
+      },
+      {
+       "part": "14:Group[3]",
+       "calls": 3,
+       "triangles": 83380
+      },
+      {
+       "part": "12:Group[3]",
+       "calls": 3,
+       "triangles": 14392
+      },
+      {
+       "part": "15:Group[3]",
+       "calls": 3,
+       "triangles": 3774
+      },
+      {
+       "part": "4:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 3080
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "18:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 224
+      },
+      {
+       "part": "5:Mesh(CircleGeometry)",
+       "calls": 1,
+       "triangles": 64
+      },
+      {
+       "part": "20:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 38
+      },
+      {
+       "part": "17:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "16:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "6:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "7:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 14,
+       "triangles": 14
+      }
+     ],
+     "fetched": [
+      "/models/dickansh/palm.glb 1346 KB",
+      "/models/dickansh/ganesha.glb 1245 KB",
+      "/models/dickansh/kit.glb 856 KB",
+      "/models/dickansh/nandi.glb 521 KB",
+      "/cc0/galaxy/redsoil/normal.webp 475 KB",
+      "/cc0/galaxy/bark/color.webp 380 KB"
+     ]
+    },
+    {
+     "id": "island",
+     "what": "the island from its circle",
+     "calls": 331,
+     "callsMax": 332,
+     "triangles": 561382,
+     "points": 9960,
+     "textures": 191,
+     "geometries": 318,
+     "programs": 165,
+     "heapMB": 107,
+     "lights": {
+      "point": 9,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 1
+     },
+     "eye": [
+      35.4,
+      18.9,
+      31.1
+     ],
+     "newKB": 939,
+     "assetKB": 10253,
+     "codeKB": 35693,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 103,
+       "triangles": 108422
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 21,
+       "triangles": 37228
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 16,
+       "triangles": 77370
+      },
+      {
+       "part": "22:crowd",
+       "calls": 15,
+       "triangles": 50528
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 14,
+       "triangles": 6468
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "20:Group[17]",
+       "calls": 11,
+       "triangles": 20602
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 8,
+       "triangles": 18402
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 7,
+       "triangles": 45072
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 7,
+       "triangles": 15948
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "7:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5664
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 102,
+       "triangles": 129276
+      }
+     ],
+     "fetched": [
+      "/models/people/woman.glb 154 KB",
+      "/models/people/man.glb 146 KB",
+      "/games/meshy/act-sway.glb 118 KB",
+      "/games/meshy/act-dance.funny.glb 101 KB",
+      "/games/meshy/act-dance.joy.glb 95 KB",
+      "/games/meshy/clips-dance.glb 89 KB"
+     ]
+    }
+   ],
+   "errors": [],
+   "files": {
+    "/models/dickansh/palm.glb": 1378659,
+    "/models/dickansh/ganesha.glb": 1275163,
+    "/models/dickansh/kit.glb": 876349,
+    "/models/dickansh/nandi.glb": 533021,
+    "/cc0/galaxy/redsoil/normal.webp": 486400,
+    "/cc0/galaxy/bark/color.webp": 388978,
+    "/cc0/galaxy/redsoil/color.webp": 361484,
+    "/cc0/galaxy/bark/normal.webp": 284458,
+    "/cc0/galaxy/rock/normal.webp": 284016,
+    "/cc0/galaxy/stone/color.webp": 283134,
+    "/cc0/galaxy/rock/color.webp": 278186,
+    "/cc0/galaxy/stone/normal.webp": 247524,
+    "/cc0/galaxy/metal/color.webp": 236714,
+    "/cc0/galaxy/wood/color.webp": 197102,
+    "/dickansh/stills/pushpa-01.webp": 161412,
+    "/models/people/woman.glb": 157589,
+    "/cc0/galaxy/concrete/color.webp": 154624,
+    "/models/people/man.glb": 149861,
+    "/cc0/galaxy/adobe/color.webp": 134466,
+    "/games/meshy/act-sway.glb": 120457,
+    "/dickansh/stills/dhurandhar-11.webp": 106974,
+    "/games/meshy/act-dance.funny.glb": 103117,
+    "/games/meshy/act-dance.joy.glb": 97419,
+    "/games/meshy/clips-dance.glb": 90647,
+    "/dickansh/stills/pushpa-06.webp": 88528,
+    "/dickansh/stills/dhurandhar-05.webp": 87818,
+    "/cc0/galaxy/adobe/normal.webp": 86422,
+    "/dickansh/stills/pushpa-14.webp": 70010,
+    "/dickansh/stills/pushpa-03.webp": 66606,
+    "/dickansh/posters/pushpa-03.webp": 66566,
+    "/models/people/woman.lo.glb": 64295,
+    "/dickansh/posters/pushpa-01.webp": 63936,
+    "/models/people/man.lo.glb": 59819,
+    "/dickansh/stills/pushpa-12.webp": 59240,
+    "/cc0/galaxy/metal/arm.webp": 58668,
+    "/dickansh/tex/velvet/arm.webp": 58014,
+    "/dickansh/stills/pushpa-05.webp": 56462,
+    "/dickansh/stills/pushpa-08.webp": 54184,
+    "/cc0/galaxy/wood/normal.webp": 53910,
+    "/cc0/galaxy/redsoil/arm.webp": 49284,
+    "/games/meshy/act-dance.hiphop.glb": 47583,
+    "/dickansh/stills/pushpa-10.webp": 47274,
+    "/dickansh/stills/pushpa-04.webp": 46808,
+    "/dickansh/tex/slab/color.webp": 46096,
+    "/cc0/galaxy/bark/arm.webp": 44350,
+    "/dickansh/posters/pushpa-06.webp": 43946,
+    "/dickansh/stills/dhurandhar-08.webp": 42614,
+    "/dickansh/stills/dhurandhar-12.webp": 41606,
+    "/games/meshy/act-cheer.up.glb": 41587,
+    "/dickansh/stills/dhurandhar-04.webp": 38270,
+    "/dickansh/posters/pushpa-04.webp": 37094,
+    "/dickansh/stills/dhurandhar-02.webp": 36920,
+    "/dickansh/stills/dhurandhar-01.webp": 35356,
+    "/dickansh/stills/pushpa-11.webp": 33890,
+    "/dickansh/stills/pushpa-07.webp": 33012,
+    "/dickansh/stills/pushpa-15.webp": 32968,
+    "/dickansh/stills/dhurandhar-07.webp": 32244,
+    "/cc0/galaxy/stone/arm.webp": 30830,
+    "/dickansh/stills/dhurandhar-09.webp": 30004,
+    "/games/meshy/rick-walk.glb": 29591,
+    "/public/cc0/galaxy/index.json": 27290,
+    "/dickansh/stills/pushpa-02.webp": 26124,
+    "/dickansh/stills/dhurandhar-10.webp": 25196,
+    "/dickansh/stills/pushpa-13.webp": 24960,
+    "/dickansh/stills/dhurandhar-06.webp": 22532,
+    "/dickansh/stills/pushpa-09.webp": 21160,
+    "/cc0/galaxy/concrete/normal.webp": 19164,
+    "/dickansh/stills/dhurandhar-13.webp": 16830,
+    "/fonts/basic-script/BasicScript.woff": 15575,
+    "/dickansh/stills/dhurandhar-03.webp": 14808,
+    "/dickansh/tex/slab/arm.webp": 13262,
+    "/cc0/galaxy/metal/normal.webp": 11668,
+    "/models/dickansh/lo/diya.glb": 10855,
+    "/dickansh/tex/velvet/normal.webp": 9046,
+    "/cc0/galaxy/wood/arm.webp": 8680,
+    "/cc0/galaxy/concrete/arm.webp": 8360,
+    "/cc0/galaxy/rock/arm.webp": 8036,
+    "/cc0/galaxy/adobe/arm.webp": 6488,
+    "/dickansh/tex/slab/normal.webp": 4814,
+    "/icon.svg": 627
+   }
+  }
+ ]
+}
