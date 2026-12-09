@@ -19,6 +19,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-rerun-low.json`: `main` at `c2762c92`, later the same day, low only (“The re-run”).
 - `loading.md`, `cost-loading-before.json`, `cost-loading-after.json`: the loading screen (2026-12-09), its stages as seen on a desktop and a tablet both ways up, and the cost before and after at the gate and the island.
 - `tiffin.md`, `cost-tiffin-before.json`, `cost-tiffin-after.json`: the Tiffin House (2026-12-09), its hall and the tawa before and after, and the first station visit.
+- A `party` or `party-foot` row measured between pull request #1844 (the loading screen, whose party is the frame’s only once its shaders are compiled) and #1862 is the hero’s entry’s numbers, not the party’s: the script read the frame before the party was drawn. From #1862 it waits for the party’s own scene and its overlay gone.
 
 ## Before and after
 

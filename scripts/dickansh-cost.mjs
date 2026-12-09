@@ -349,6 +349,7 @@ async function measureTier(browser, tier) {
   await d(() => window.__dickansh.leave());
   await waitMode('gate');
   await frames(3);
+  await d(() => (window.__dkGate = window.__dickansh.scene));
   if (want('hero')) {
     await page.keyboard.press('h');
     await waitMode('hero', 30000).catch(() => {});
@@ -357,7 +358,9 @@ async function measureTier(browser, tier) {
     await page.keyboard.press('Escape');
   } else await d(() => window.__dickansh.hero(true));
   await waitMode('party');
-  await page.waitForFunction(() => window.__dickansh.scene?.children.length > 20, null, { timeout: 120000 }).catch(() => {});
+  // (the party is the frame's only once it's built and its shaders compiled, behind its loading
+  // overlay: until then 'party' is said but the gate is still what's drawn, and was what was counted)
+  await page.waitForFunction(() => window.__dickansh.scene !== window.__dkGate && window.__dickansh.scene?.children.length > 20 && !document.querySelector('.dkl-party'), null, { timeout: 240000 }).catch(() => {});
   await frames(6);
   await record('party', 'the party at Granby Ct, overview');
   if (want('party-foot')) {
