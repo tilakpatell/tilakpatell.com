@@ -393,6 +393,31 @@ export const CARGO = {
   spent: 'That rock’s given all it will for now.',
 };
 
+// the attack sight (cataclysm/sight.js): B, or the planet power's tile, opens it; B again or Fire uses the power
+export const ATTACK = {
+  label: 'Attack',
+  fire: 'Fire',
+  cancel: 'Cancel',
+  target: 'Target',
+  kind: 'Kind',
+  range: 'Range',
+  none: 'No target',
+  on: 'On',
+  // what the power will do to what it's on
+  breaks: 'Breaks apart',
+  knocked: 'Cratered and knocked off its orbit',
+  boils: (s) => `Boils away in ${s} s`,
+  lifted: 'Held in the Force, then thrown',
+  towed: 'Towed behind the RV',
+  nova: (s, n) => `Goes nova in ${s} s: ${n === 1 ? 'its world' : `its ${n} worlds`} thrown`,
+  supernova: (s) => `Supernova in ${s} s: the whole system`,
+  aimWorld: 'Aim at a world in range',
+  aimAny: 'Aim at a world or a sun in range',
+  back: (clock) => `Next use in ${clock}`,
+  // B while a power is on, by power (a payload in flight goes on: it has none)
+  verbs: { lift: 'Throw', magnet: 'Let go', vaporiser: 'Stop' },
+};
+
 export const PLACE = {
   star: { O: 'Blue giant', B: 'Blue giant', A: 'White star', F: 'Yellow-white star', G: 'Yellow star', K: 'Orange star', M: 'Red dwarf', 'white dwarf': 'White dwarf', neutron: 'Neutron star' },
   system: (star) => `${star} system`,
@@ -486,6 +511,8 @@ export const CHART_WORDS = {
   scale: ({ lengths, sectors }) => (sectors ? (sectors === 1 ? '1 sector' : sectors > 1 ? `${sectors.toLocaleString('en-US')} sectors` : `1/${Math.round(1 / sectors)} sector`) : lengths === 1 ? '1 ship-length' : `${(lengths ?? 0).toLocaleString('en-US')} ship-lengths`),
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
+  between: (nearest) => `Between the galaxies · the nearest is ${nearest}`, // (out of a galaxy's band: regionOf.js's galaxyNote)
+  into: (galaxy) => `Into ${galaxy}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',
