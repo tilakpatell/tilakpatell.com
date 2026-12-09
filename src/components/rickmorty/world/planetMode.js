@@ -63,15 +63,16 @@ export function listOf(planet, done = [], { touch = false } = {}) {
 }
 
 // what a press at a game's own spot does now (`done` the tasks done; `deal`
-// and `find` the stage's snapshots, from playOf): once its game's task is
-// done, it only says its line (a look, or a talk where someone stands); a
+// and `find` the stage's snapshots, from playOf): once a collect's task is
+// done, its crew only says its line (a look, or a talk where someone stands;
+// a game's own spots don't: it plays again, `replays`, dimensions/records.js); a
 // thing seen clean or chanced, or a Jerry heard and not ruled out, is taken
 // by it (the game's own `take`); a thing taken or seen cursed, or a Jerry
 // ruled out, only says its line too; else the spot's own verb
 function verbOf(p, { done, deal, find }) {
   const g = GAME_SPOTS[p.id];
   if (!g) return p.verb;
-  if (done.includes(g.task)) return g.rest;
+  if (!g.replays && done.includes(g.task)) return g.rest;
   if (g.game === 'deal' && deal?.phase === 'run' && deal.seen[p.id]) return deal.taken.includes(p.id) || deal.seen[p.id] === 'bad' ? g.rest : g.take;
   if (g.game === 'find' && find?.phase === 'run' && find.heard.includes(p.id)) return find.wrong.includes(p.id) ? g.rest : g.take;
   return p.verb;

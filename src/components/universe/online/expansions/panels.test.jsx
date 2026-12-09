@@ -18,6 +18,8 @@ import { HuntView } from './hunt/Panel';
 import TagPanel from './tag/Panel';
 import { ReadyView, Vote } from './ready/Panel';
 import PingPanel from './ping/Panel';
+import * as crewRules from './crew/rules';
+import CrewPanel from './crew/Panel';
 
 const html = (el) => renderToStaticMarkup(<MemoryRouter>{el}</MemoryRouter>);
 const words = (el) =>
@@ -206,6 +208,44 @@ describe('the pings’ panel', () => {
     const ann = seat(pingRules, { id: 'ann', peers: ['bob'] });
     const out = html(<PingPanel view={ann.view()} act={() => true} />);
     for (const p of pingRules.PINGS) expect(out).toContain(`>${p}</button>`);
+  });
+});
+
+describe('the crew’s panel', () => {
+  const flyer = (id, peers) => {
+    const s = seat(crewRules, { id, where: '/universe', peers: peers.map((p) => ({ id: p, name: p.toUpperCase(), where: '/universe', mate: true, ally: false })) });
+    return s;
+  };
+  it('says what’s needed until you fly, then offers each mate flying both ways', () => {
+    const ann = flyer('ann', ['bob']);
+    expect(words(<CrewPanel view={ann.view()} act={() => true} />)).toBe('Only while you fly a ship on the universe map');
+    ann.act('kit', { flying: true, kind: 'falcon' });
+    const act = vi.fn();
+    const tree = CrewPanel({ view: ann.view(), act });
+    expect(textOf(tree)).toContain('BOB');
+    button(tree, 'Offer my guns').props.onClick();
+    button(tree, 'Ride with them').props.onClick();
+    expect(act.mock.calls).toEqual([
+      ['offer', 'bob'],
+      ['ask', 'bob'],
+    ]);
+  });
+  it('seated, says who is where, as the crew’s pair, and lets you off', () => {
+    const ann = flyer('ann', ['bob']);
+    const bob = flyer('bob', ['ann']);
+    ann.act('kit', { flying: true, kind: 'falcon' });
+    bob.act('kit', { flying: true, kind: 'rv' });
+    const t = table([ann, bob]);
+    ann.act('offer', 'bob');
+    t.deliver();
+    bob.act('answer', true);
+    t.deliver();
+    expect(words(<CrewPanel view={ann.view()} act={() => true} />)).toContain('You fly the Millennium Falcon as Han; BOB is on the guns as Chewie.');
+    const act = vi.fn();
+    const tree = CrewPanel({ view: bob.view(), act });
+    expect(textOf(tree)).toContain('You’re Chewie in the quad-laser well; ANN flies as Han.');
+    button(tree, 'Leave the guns').props.onClick();
+    expect(act).toHaveBeenCalledWith('leave');
   });
 });
 
