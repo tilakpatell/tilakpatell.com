@@ -247,12 +247,13 @@ theorem glowCap_bounds {cap glow b : ℝ} (hc : 0 ≤ cap) (hg : 0 ≤ glow) :
   · nlinarith [mul_nonneg hc (mul_nonneg hg h0)]
   · nlinarith [mul_nonneg hc (mul_nonneg hg (sub_nonneg.mpr h1))]
 
-/-- At the full of the boost the flame is about one and a half of its ship (`FLAME_CAP` 0.85,
-`BURN.reach` 0.8): past its ship and short of two. The first burn's reach of 2 made it 2.55,
-the owner's “a bit to long”. -/
+/-- At the full of the boost the flame is three quarters of its ship (`FLAME_CAP` 0.75,
+`BURN.reach` 0): shorter than the ship. The first burn's reach of 2 made it 2.55, the owner's
+“a bit to long”; the second's, 0.8 on a cap of 0.85, 1.53, and “when it's super long it
+looks weird”. -/
 theorem burn_full_length :
-    (1.4 : ℝ) < 0.85 * burnReach 0.8 1 ∧ 0.85 * burnReach 0.8 1 < 1.7 ∧
-      (2.5 : ℝ) < 0.85 * burnReach 2 1 := by
+    (0.6 : ℝ) < 0.75 * burnReach 0 1 ∧ 0.75 * burnReach 0 1 < 1 ∧
+      (1.5 : ℝ) < 0.85 * burnReach 0.8 1 ∧ (2.5 : ℝ) < 0.85 * burnReach 2 1 := by
   norm_num [burnReach, unit]
 
 /-! ## The surge and the moments (`speedFeel.js`) -/

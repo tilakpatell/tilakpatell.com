@@ -39,3 +39,30 @@ describe('the nav map’s side panel', () => {
     expect(html).not.toContain('navmap-home');
   });
 });
+
+describe('the nav map as an instrument', () => {
+  const ship = { x: 360000, y: 0, z: 0, heading: 0, speed: 0 };
+  it('writes the trip to the place picked on its course: the time by the drive (none yet, before the first timing) and how far', () => {
+    // (a place picked has its card, whose link reads the page's address)
+    globalThis.window = { location: { origin: 'https://example.test', pathname: '/' } };
+    let html;
+    try {
+      html = renderToStaticMarkup(<NavMap where={() => ({ ship })} drive="super" selected="projects" onDrive={() => {}} onTravel={() => {}} onClose={() => {}} />);
+    } finally {
+      delete globalThis.window;
+    }
+    const tag = part(html, 'navmap-eta');
+    expect(tag).toMatch(/>— · [\d,]+ ship-lengths<\/span>$/);
+  });
+  it('says the ship’s state in two chips under where it is: how it’s going, and the jump', () => {
+    const status = part(draw({ ship }), 'navmap-status');
+    expect(status).toMatch(/<p class="navmap-meta navmap-state">Holding still<\/p>/);
+    expect(status).toMatch(/<p class="navmap-meta navmap-state navmap-jump">[^<]+<\/p>/);
+    expect(part(draw({ ship: { ...ship, speed: 40 } }), 'navmap-status')).toMatch(/<p class="navmap-meta navmap-state" data-moving="true">/);
+  });
+  it('marks each row of the list with its kind, which its light is drawn in the shape of', () => {
+    const list = part(draw({ ship }), 'navmap-list-box');
+    expect(list).toMatch(/<button[^>]*data-kind="station"[^>]*>/);
+    expect(list).toMatch(/<button[^>]*data-kind="world"[^>]*>/);
+  });
+});

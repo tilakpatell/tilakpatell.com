@@ -13,7 +13,7 @@
 // draws nothing where there's no canvas to draw on (a server, a browser
 // with no 2D context).
 //
-// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, rings, captions, placed, dim, clear, horizon, north, lightOf, sectorName })
+// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, rings, captions, placed, dim, clear, horizon, north, lightOf, sectorName, ink })
 //   (rings: stage.js's shipRings, each with the `text` of its distance; captions: the ids of the parts of space
 //   whose names are captions over their places, which get no tick)
 //   (dust: stage.js's stageDust; level: the chart's, which says how small a far place's light is; minor: the ids
@@ -22,10 +22,40 @@
 //   (clear: the boxes of the places' names, [{ x0, y0, x1, y1 }]: no sector's
 //   name is written on one; horizon: the page's y the plane ends at, or null;
 //   north: the way north points on the page; lightOf(placed) → 0…1, how
-//   bright a place is for how far off it is)
+//   bright a place is for how far off it is; ink: inkOf's, the chart's own
+//   colours, the HUD's skin's where it wears one)
 
 const TAU = Math.PI * 2;
-const INK = { top: '#040817', foot: '#01030a', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', warm: '255, 214, 150' };
+// The chart's ink: the dark it lies on (top, foot), its grid (line, major), the writing on the plane (text), the
+// glow it runs out to (glow) and how much of the sky's haze shows through (haze). With no skin it's navigation's
+// blue, as it always was; in a skin (navmap.css's --nm-chart-*), the HUD's own colours, so the chart reads as the
+// same instrument as the cluster and the radar round it. The sun's warm rings are the sun's in every skin.
+export const INK_DEFAULT = Object.freeze({ top: '4, 8, 23', foot: '1, 3, 10', line: '126, 196, 255', major: '168, 222, 255', text: '176, 220, 255', glow: '110, 160, 255', haze: 1 });
+const WARM = '255, 214, 150';
+let INK = INK_DEFAULT;
+// a CSS colour as the canvas's "r, g, b": #rgb, #rrggbb, rgb(r g b) or rgb(r, g, b) (any alpha dropped); null for
+// anything else, so a token not set (or set to something the canvas can't take) falls back to the default
+export function tripletOf(value) {
+  const v = String(value ?? '').trim();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+  if (hex) {
+    const h = hex[1].length === 3 ? [...hex[1]].map((ch) => ch + ch).join('') : hex[1];
+    return `${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}`;
+  }
+  const rgb = /^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*(?:[,/][^)]*)?\)$/i.exec(v);
+  if (rgb && rgb.slice(1, 4).every((n) => Number(n) <= 255)) return rgb.slice(1, 4).join(', ');
+  return null;
+}
+// inkOf(read) → the chart's ink, read(name) giving each of navmap.css's custom properties (getComputedStyle's
+// getPropertyValue); what's unset or unreadable keeps the default's
+export function inkOf(read) {
+  const get = (name) => (typeof read === 'function' ? read(name) : '');
+  const out = { ...INK_DEFAULT };
+  for (const key of ['top', 'foot', 'line', 'major', 'text', 'glow']) out[key] = tripletOf(get(`--nm-chart-${key}`)) ?? INK_DEFAULT[key];
+  const haze = Number.parseFloat(get('--nm-chart-haze'));
+  if (Number.isFinite(haze)) out.haze = Math.max(0, Math.min(1, haze));
+  return Object.freeze(out);
+}
 
 // a small seeded generator (the same sky every time it's opened)
 const seeded = (seed) => {
@@ -175,15 +205,18 @@ function paintSky(g, frame, view) {
   const { w, h } = frame;
   const { tile, haze, layers } = skyOf();
   const back = g.createLinearGradient(0, 0, 0, h);
-  back.addColorStop(0, INK.top);
-  back.addColorStop(1, INK.foot);
+  back.addColorStop(0, `rgb(${INK.top})`);
+  back.addColorStop(1, `rgb(${INK.foot})`);
   g.fillStyle = back;
   g.fillRect(0, 0, w, h);
-  // (the haze, far bigger than the stage, sliding a little as the chart turns and tips)
+  // (the haze, far bigger than the stage, sliding a little as the chart turns and tips; in a skin, only a little
+  // of it, so its clouds' blues and violets don't fight the skin's own colour)
   const big = Math.max(w, h) * 1.7;
   g.globalCompositeOperation = 'lighter';
   g.imageSmoothingEnabled = true;
+  g.globalAlpha = INK.haze;
   g.drawImage(haze, (w - big) / 2 - Math.sin(view.yaw) * w * 0.08, (h - big) / 2 + (view.pitch - 0.74) * h * 0.12, big, big);
+  g.globalAlpha = 1;
   for (const { c, slide } of layers) {
     const ox = (((-view.yaw * slide * tile * 4) % tile) + tile) % tile;
     const oy = (((view.pitch * slide * tile * 2) % tile) + tile) % tile;
@@ -199,10 +232,12 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
   // the plane's own light: brightest under the focus, and a glow along the horizon it runs out to
   // (the horizon is above the stage unless the chart is tipped right over: its glow comes down from the top)
   const line = horizon === null ? -h : Math.max(-h * 0.22, horizon);
+  // (a glow, not a wash: at the old strength it turned the whole chart one blue, and the places' own colours,
+  // which are what the chart is for, read faint on it)
   const glow = g.createLinearGradient(0, line, 0, line + h * 0.8);
-  glow.addColorStop(0, 'rgba(110, 160, 255, 0.42)');
-  glow.addColorStop(0.2, 'rgba(70, 120, 240, 0.2)');
-  glow.addColorStop(1, 'rgba(40, 90, 200, 0)');
+  glow.addColorStop(0, `rgba(${INK.glow}, 0.24)`);
+  glow.addColorStop(0.2, `rgba(${INK.glow}, 0.09)`);
+  glow.addColorStop(1, `rgba(${INK.glow}, 0)`);
   g.globalCompositeOperation = 'lighter';
   g.fillStyle = glow;
   g.fillRect(0, Math.max(0, line), w, h);
@@ -210,8 +245,8 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
   g.translate(frame.cx, frame.cy);
   g.scale(1.5, Math.max(0.3, Math.cos(view.pitch)));
   const pool = g.createRadialGradient(0, 0, 0, 0, 0, frame.r * 1.3);
-  pool.addColorStop(0, 'rgba(70, 140, 255, 0.15)');
-  pool.addColorStop(1, 'rgba(40, 90, 200, 0)');
+  pool.addColorStop(0, `rgba(${INK.glow}, 0.1)`);
+  pool.addColorStop(1, `rgba(${INK.glow}, 0)`);
   g.fillStyle = pool;
   g.beginPath();
   g.arc(0, 0, frame.r * 1.3, 0, TAU);
@@ -231,13 +266,14 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
   // the focus's sector, lit
   const here = grid.cells.find((c) => c.here);
   if (here && poly(g, here.corners, true)) {
-    g.fillStyle = 'rgba(96, 170, 255, 0.07)';
+    g.fillStyle = `rgba(${INK.glow}, 0.06)`;
     g.fill();
   }
 
   // the grid: a few strokes, each for the lines about as bright as one another
   g.lineCap = 'round';
-  const INKS = [[INK.line, 0.06, 1], [INK.line, 0.14, 1], [INK.major, 0.26, 1]];
+  // (a little brighter than they were, now the plane's glow no longer lights them from under)
+  const INKS = [[INK.line, 0.08, 1], [INK.line, 0.18, 1], [INK.major, 0.34, 1]];
   for (let weight = 0; weight < 3; weight++) {
     const [ink, most, width] = INKS[weight];
     for (let b = 1; b <= 5; b++) {
@@ -280,14 +316,14 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
     if (r.id === 'home') {
       g.fillStyle = 'rgba(255, 200, 120, 0.055)';
       g.fill();
-      g.strokeStyle = `rgba(${INK.warm}, 0.5)`;
+      g.strokeStyle = `rgba(${WARM}, 0.5)`;
       g.lineWidth = 1;
       g.setLineDash([]);
     } else if (r.id === 'group') {
       // (a part of space that's one name: a faint ring as far as it reaches, what the name stands for)
       g.fillStyle = 'rgba(255, 200, 120, 0.035)';
       g.fill();
-      g.strokeStyle = `rgba(${INK.warm}, 0.34)`;
+      g.strokeStyle = `rgba(${WARM}, 0.34)`;
       g.lineWidth = 1;
       g.setLineDash([2, 4]);
     } else if (r.id === 'belt') {
@@ -307,7 +343,7 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
   g.font = `500 10.5px ${monoOf()}`;
   for (const r of rings) {
     if (!(r.alpha > 0.05) || !poly(g, r.points, true)) continue;
-    g.strokeStyle = `rgba(${INK.text}, ${(0.2 * r.alpha).toFixed(3)})`;
+    g.strokeStyle = `rgba(${INK.text}, ${(0.26 * r.alpha).toFixed(3)})`;
     g.lineWidth = 1;
     g.setLineDash([2, 6]);
     g.stroke();
@@ -319,7 +355,7 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
     if (box.x0 < frame.box.x0 || box.x1 > frame.box.x1 || box.y0 < frame.box.y0 || box.y1 > frame.box.y1 || clear.some((b) => meets(b, box)) || written.some((b) => meets(b, box))) continue;
     written.push(box);
     // (a gap in the ring for its words, then the words)
-    g.fillStyle = 'rgba(4, 8, 22, 0.78)';
+    g.fillStyle = `rgba(${INK.top}, 0.82)`;
     g.fillRect(box.x0, box.y0 + 1, box.x1 - box.x0, 14);
     g.fillStyle = `rgba(${INK.text}, ${(0.72 * r.alpha).toFixed(3)})`;
     g.textAlign = 'center';
@@ -327,24 +363,42 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
     g.textAlign = 'left';
   }
 
-  // which way is north, in the clear part's corner: a ring and a needle that turns with the chart
+  // which way is north, in the clear part's corner: a dial, its four ticks and a needle that turn with the chart,
+  // the north half lit (the HUD radar's own way of saying it)
   const cx = frame.box.x0 + 30;
   const cy = frame.box.y0 + 34;
-  g.strokeStyle = `rgba(${INK.major}, 0.35)`;
-  g.lineWidth = 1;
+  const R = 13;
+  const [nx, ny] = north;
+  const [px, py] = [-ny, nx];
+  g.fillStyle = `rgba(${INK.top}, 0.72)`;
   g.beginPath();
-  g.arc(cx, cy, 12, 0, TAU);
-  g.stroke();
-  g.strokeStyle = `rgba(${INK.major}, 0.95)`;
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(cx - north[0] * 4, cy - north[1] * 4);
-  g.lineTo(cx + north[0] * 12, cy + north[1] * 12);
-  g.stroke();
+  g.arc(cx, cy, R, 0, TAU);
+  g.fill();
+  g.strokeStyle = `rgba(${INK.major}, 0.45)`;
   g.lineWidth = 1;
+  g.stroke();
+  g.beginPath();
+  for (const [dx, dy] of [[nx, ny], [-nx, -ny], [px, py], [-px, -py]]) {
+    g.moveTo(cx + dx * (R - 3.5), cy + dy * (R - 3.5));
+    g.lineTo(cx + dx * R, cy + dy * R);
+  }
+  g.strokeStyle = `rgba(${INK.major}, 0.7)`;
+  g.stroke();
+  const needle = (sign, fill) => {
+    g.beginPath();
+    g.moveTo(cx + nx * sign * (R - 4), cy + ny * sign * (R - 4));
+    g.lineTo(cx + px * 3.2, cy + py * 3.2);
+    g.lineTo(cx - px * 3.2, cy - py * 3.2);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+  };
+  needle(-1, `rgba(${INK.text}, 0.32)`);
+  needle(1, `rgba(${INK.major}, 0.95)`);
   g.fillStyle = `rgba(${INK.text}, 0.9)`;
+  g.font = `600 10px ${monoOf()}`;
   g.textAlign = 'center';
-  g.fillText('N', cx + north[0] * 21, cy + north[1] * 21 + 4);
+  g.fillText('N', cx + nx * (R + 9), cy + ny * (R + 9) + 3.5);
   g.textAlign = 'left';
 }
 
@@ -595,7 +649,7 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor, captions = null
       // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
       // (nor under a caption: an open part of space is its places, its name over them)
       if (p.side === null || captions?.has(p.id)) continue;
-      g.strokeStyle = `rgba(${INK.warm}, 0.75)`;
+      g.strokeStyle = `rgba(${WARM}, 0.75)`;
       g.beginPath();
       g.moveTo(x - 4, y);
       g.lineTo(x + 4, y);
@@ -670,15 +724,16 @@ function paintLens(g, frame) {
   const { w, h } = frame;
   // the corners fall off, and the top and the foot darken a little for what's over them
   const edge = g.createRadialGradient(frame.cx, frame.cy, Math.min(w, h) * 0.35, frame.cx, frame.cy, Math.hypot(w, h) * 0.72);
-  edge.addColorStop(0, 'rgba(1, 3, 10, 0)');
-  edge.addColorStop(1, 'rgba(1, 3, 10, 0.78)');
+  edge.addColorStop(0, `rgba(${INK.foot}, 0)`);
+  edge.addColorStop(1, `rgba(${INK.foot}, 0.78)`);
   g.fillStyle = edge;
   g.fillRect(0, 0, w, h);
 }
 
-export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], rings = [], captions = null, placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String }) {
+export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], rings = [], captions = null, placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String, ink = INK_DEFAULT }) {
   if (!canvas?.ownerDocument || !frame) return;
   doc = canvas.ownerDocument;
+  INK = ink ?? INK_DEFAULT;
   const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
   const W = Math.round(frame.w * dpr);
   const H = Math.round(frame.h * dpr);
