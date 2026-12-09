@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { FOV, chaseDist } from '../universe/flight';
 import { SHIP, noseOf, spawn, step } from '../universe/ship';
-import { DEFAULTS, easeKeys, keyAxes, keyFlies } from '../universe/controls';
+import { DEFAULTS, easeKeys, keyAxes } from '../universe/controls';
 import { buildPlanet } from '../universe/planets';
 import { citadelModel } from '../universe/citadelModel';
 import { buildShip } from '../universe/shipModels';
@@ -38,6 +38,7 @@ import { createSky } from './sky';
 import { createWall } from './wall';
 import { createSun } from './sun';
 import { createPortalDraw } from './portalDraw';
+import { createKeys } from './keys';
 
 // the universe map's keys (universe/scene.js's KEYS), and the Curve's own
 const KEYS = { w: 'up', s: 'down', a: 'a', d: 'd', arrowleft: 'left', arrowright: 'right', arrowup: 'pitchUp', arrowdown: 'pitchDown', ' ': 'boost', shift: 'boost' };
@@ -103,7 +104,6 @@ export function create(canvas, ctx) {
   const state = {
     ship: spawn(null, arrival(start)),
     t: 0,
-    keys: {},
     eased: {},
     stick: null,
     portal: null,
@@ -119,22 +119,8 @@ export function create(canvas, ctx) {
     if (l) emit({ type: 'line', who: l[0], text: l[1] });
   };
 
-  // the keys (as the map's, never while typing in a field)
-  const keyOf = (e) => KEYS[e.key.toLowerCase()];
-  const down = (e) => {
-    if (!keyFlies(e.target, e.key)) return;
-    const k = keyOf(e);
-    if (k) {
-      state.keys[k] = true;
-      e.preventDefault();
-    }
-  };
-  const up = (e) => {
-    const k = keyOf(e);
-    if (k) state.keys[k] = false;
-  };
-  window.addEventListener('keydown', down);
-  window.addEventListener('keyup', up);
+  // the keys (as the map's, let go when the window loses focus: keys.js)
+  const held = createKeys(KEYS);
 
   const size = { w: 1, h: 1 };
   const shipQ = new THREE.Quaternion();
@@ -159,13 +145,13 @@ export function create(canvas, ctx) {
   };
 
   const fly = (dt) => {
-    const input = keyAxes(state.keys, DEFAULTS);
+    const input = keyAxes(held.keys, DEFAULTS);
     easeKeys(state.eased, input, dt, DEFAULTS);
     if (state.stick) {
       input.turn = Math.max(-1, Math.min(1, (input.turn || 0) + state.stick.x));
       input.climb = Math.max(-1, Math.min(1, (input.climb || 0) - state.stick.y));
     }
-    if (state.keys.boost) input.boost = true;
+    if (held.keys.boost) input.boost = true;
     if (input.boost && input.throttle > 0) {
       const n = noseOf(state.ship);
       input.overdrive = space.overdriveAt(state.ship.x, state.ship.y, state.ship.z, n);
@@ -272,7 +258,7 @@ export function create(canvas, ctx) {
       state.stick = x || y ? { x, y } : null;
     },
     press(key, on) {
-      if (Object.values(KEYS).includes(key)) state.keys[key] = on;
+      held.set(key, on);
     },
     where: () => ({ ...state.ship, near: state.near?.id ?? null, portal: state.portal ? { ...state.portal } : null }),
   };
@@ -280,6 +266,7 @@ export function create(canvas, ctx) {
     window.__CURVE__ = {
       ...api,
       state,
+      keys: held.keys,
       teleport: (x, y, z, heading = 0, pitch = 0) => (state.ship = { ...spawn(null, { x, y, z, heading }), pitch }),
       scene,
       renderer,
@@ -297,8 +284,7 @@ export function create(canvas, ctx) {
     render,
     dispose() {
       disposed = true;
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
+      held.dispose();
       sky.dispose();
       wall.dispose();
       sun.dispose();
