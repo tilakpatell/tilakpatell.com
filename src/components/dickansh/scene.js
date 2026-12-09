@@ -18,8 +18,9 @@
 // list's line under the pointer, `stop` the terrace), 'walk' { on, where } (on
 // foot, in the picture hall or on the island among the exhibits:
 // ./hallwalk.js), 'near' { index } (the exhibit you've walked up to, -1 for
-// none) and 'look' { taken } (the mouse taken for looking round, or given
-// back). The page calls enter(), leave(), focus(i), readList(), stop(name),
+// none), 'look' { taken } (the mouse taken for looking round, or given
+// back) and, as it loads, 'load' { step, value } (./loadplan.js's stages,
+// for the loading screen; the party's and the Tiffin House's say `of` too). The page calls enter(), leave(), focus(i), readList(), stop(name),
 // walk(where: 'talkies' | 'island' | false); and while walking, stick(x, y)
 // for a thumb, walker() for where you are and others(list, place) for who else is
 // (on the floor named, the hall's if none).
@@ -57,7 +58,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
-import { createRenderer } from '../../lib/three/renderer';
+import { createRenderer, precompile, precompilePasses } from '../../lib/three/renderer';
+import { nextFrame, prepareScene } from '../../lib/three/gpuWork';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
@@ -125,9 +127,34 @@ export async function create(canvas, ctx) {
   still.colorSpace = THREE.SRGBColorSpace;
 
   // (the signs are painted in Telugu: its face first, or at most a moment's wait for it)
+  // Each stage is told to the page's loading screen as it starts (./loadplan.js), with a frame
+  // between so the screen says so before the build that holds the page.
+  const loadStep = (step, value = 0) => tell({ type: 'load', step, value });
+  // (a frame, then a task: the screen is painted by then, not just about to be)
+  const painted = () => nextFrame().then(() => new Promise((done) => setTimeout(done, 0)));
+  loadStep('face');
   await teluguReady();
+  loadStep('gate');
+  await painted();
   const gate = buildGateway({ renderer, still });
+  loadStep('universe');
+  await painted();
   const uni = buildUniverse({ renderer, exhibits: ctx.exhibits ?? [], doc: ctx.doc, tribute: ctx.tribute });
+  // the models and pictures the gate waits for, counted as three's loaders fetch them (the island's
+  // too, so the share only rises once the gate is in: the screen's bar never goes back)
+  const manager = THREE.DefaultLoadingManager;
+  const before = manager.onProgress;
+  const counting = (url, loaded, total) => {
+    before?.(url, loaded, total);
+    if (total) loadStep('assets', loaded / total);
+  };
+  manager.onProgress = counting;
+  const counted = () => manager.onProgress === counting && (manager.onProgress = before);
+  loadStep('assets');
+  gate.ready.finally(() => {
+    counted();
+    loadStep('assets', 1);
+  });
   if (ctx.photos) uni.setPhotos(ctx.photos);
   // (the crossing's veil and streaks, over both: ./crossing.js)
   const over = veilOver([gate.scene, uni.scene]);
@@ -153,6 +180,7 @@ export async function create(canvas, ctx) {
     detail: device().detail,
     reduced: Boolean(ctx.reduced),
     tell,
+    target: () => composer.readBuffer, // (the composer's, made below: asked for only once the party is)
     onMode: (m) => {
       mode = m;
       tell({ type: 'mode', mode });
@@ -553,10 +581,20 @@ export async function create(canvas, ctx) {
   let lastNow = 0; // (the last frame's `now`, for the party's walk)
   // the universe's shaders and textures go up to the chip while you're still at the gate
   let disposed = false;
-  uni.ready.then(() => !disposed && renderer.compileAsync?.(uni.scene, camera)).catch(() => {});
+  // (against the composer's buffer, as it will be drawn: the canvas's shaders are tone mapped, and others)
+  uni.ready.then(() => !disposed && precompile(renderer, uni.scene, camera, uni.scene, composer.readBuffer)).catch(() => {});
 
   const api = {
     ready: gate.ready,
+    // everything the gate draws sent to the chip behind the loading screen, its first frame drawn
+    // once out of sight, so the screen lifts on a frame that doesn't stop (lib/three/gpuWork)
+    async prepare(onProgress, { alive = () => true, frame } = {}) {
+      const on = () => alive() && !disposed;
+      place();
+      await precompilePasses(renderer, composer, camera);
+      if (!on()) return;
+      await prepareScene({ renderer, roots: [gate.scene], scene: gate.scene, camera, target: composer.readBuffer, render: () => composer.render(0), onProgress, alive: on, ...(frame ? { frame } : {}) });
+    },
     enter,
     leave,
     focus,
@@ -793,6 +831,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      counted();
       el.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onSkipKey);
       el.removeEventListener('pointermove', onMove);
