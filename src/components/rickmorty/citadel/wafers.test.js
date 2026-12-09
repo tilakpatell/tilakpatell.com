@@ -113,20 +113,44 @@ describe('Simple Rick’s line', () => {
     expect(dropLayer(line)).toEqual([]);
     expect(line.layer).toBe(1);
   });
+  it('starts the dispenser where the seed says, and the same seed the same place', () => {
+    expect(newLine().phase).toBe(0);
+    expect(newLine(7)).toEqual(newLine(7));
+    const at = new Set([1, 2, 3, 4, 5].map((seed) => newLine(seed).phase));
+    expect(at.size).toBe(5);
+    for (const p of at) expect(p >= 0 && p < Math.PI * 2).toBe(true);
+    const line = newLine(3);
+    expect(line.x).toBeCloseTo(Math.sin(line.phase) * LINE.travel);
+  });
+  it('is as fair from any seed: a careful player wins, a masher doesn’t', () => {
+    for (const seed of [0, 5, 23]) {
+      expect(shiftsWon(0.035, 60, seed)).toBeGreaterThan(0.85);
+      expect(shiftsWon(null, 60, seed)).toBeLessThan(0.05);
+    }
+  });
+  it('times the shift while the line runs, and not once it’s won', () => {
+    const line = newLine();
+    stepLine(line, 0.5);
+    stepLine(line, 0.25);
+    expect(line.t).toBeCloseTo(0.75);
+    line.state = 'won';
+    stepLine(line, 1);
+    expect(line.t).toBeCloseTo(0.75);
+  });
 });
 
 // A player on the line: each press aimed at the moment the dispenser's next
 // over the stack (a third of a second on, at least), give or take a Gaussian
 // `spread` of seconds (or, with no spread, at a random moment); the game
 // steps at `fps` and takes each press before its next step. The share of
-// 200 shifts won.
-function shiftsWon(spread, fps) {
+// 200 shifts won (from seed `start` on, one a shift; 0, the middle every time).
+function shiftsWon(spread, fps, start = 0) {
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
   let won = 0;
   for (let n = 0; n < 200; n++) {
-    const line = newLine();
+    const line = newLine(start && start + n);
     const dt = 1 / fps;
     let t = 0;
     let press = null;
