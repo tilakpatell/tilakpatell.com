@@ -310,6 +310,17 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     expect(v.area.actions.record().hurt).toBe(true);
   });
 
+  it('hands over the place’s achievement once its game’s won, not only for the talk (the Microverse’s, Zeep’s)', async () => {
+    withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    carry(v);
+    v.state.done = ['microverse'];
+    v.step(3);
+    expect(v.heard('done').filter((e) => e.unlock)).toEqual([{ area: 'microverse', task: 'microverse', unlock: 'microverse' }]);
+  });
+
   it('plays the replay as the first: no task done again, a slower run not kept, and a loss still a catch', async () => {
     const m = withStore();
     const v = visit('microverse');
@@ -318,7 +329,8 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     v.step();
     carry(v, 20);
     carry(v, 20); // (the second carried at once after the first: it's dealt again)
-    expect(v.heard('done')).toEqual([]);
+    // (no task done again: only the place's achievement, handed over once on the visit, ./records.js and `achieve`)
+    expect(v.heard('done')).toEqual([{ area: 'microverse', task: 'microverse', unlock: 'microverse' }]);
     expect(v.heard('note').every((e) => e.after)).toBe(true);
     const notes = v.heard('note').map((e) => e.text);
     expect(notes).toHaveLength(2);
