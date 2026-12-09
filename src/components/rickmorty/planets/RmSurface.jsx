@@ -293,7 +293,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
         <Toast toast={toast} className="rm-toast" />
         {talk && <Bubble key={talk.n} className="rm-talk" name={talk.who} line={talk.text} voice={talk.voice ?? voiceFor(talk.who)} />}
         {list && (
-          <QuestList className="rm-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done}>
+          <QuestList className="rm-planet-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done}>
             <JobRows jobs={jobs} busy={quest?.name ?? null} onTake={(jid) => (view.current?.input?.('track', jid), setList(false))} />
           </QuestList>
         )}

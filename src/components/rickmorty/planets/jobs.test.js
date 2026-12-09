@@ -65,7 +65,8 @@ describe('the planets’ odd jobs', () => {
     expect(d.steps[0].spots).toEqual([[1, 2]]);
     expect(d.pay).toBe(1); // (nobody guards it, so it pays as unguarded)
     expect(d.id).toBe(job.id);
-    expect(d.name).toBe('Scrap at open ground');
+    expect(d.name).toBe('Scrap in the open');
+    expect(d.about).toContain('lying out in the open.');
     expect(wordsOf(d)).toContain(SCRAP[4 % SCRAP.length]);
     expect(wordsOf(d)).not.toMatch(GALAXY);
   });

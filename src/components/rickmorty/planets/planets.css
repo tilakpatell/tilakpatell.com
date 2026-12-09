@@ -80,3 +80,13 @@
   letter-spacing: 0.04em;
   color: #8dff5a;
 }
+
+/* the things to do and the odd jobs (M, J): a column on the right under the
+   top row's chip, its own class (C-137's .rm-list is a story panel on the left) */
+.rm-hud .rm-planet-list {
+  left: auto;
+  right: var(--hud-pad-r, 16px);
+  top: calc(var(--hud-pad, 16px) + 3.5rem);
+  width: min(25rem, calc(100% - 2 * var(--hud-pad, 16px)));
+  max-height: calc(100% - var(--hud-pad, 16px) - 5rem);
+}

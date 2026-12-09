@@ -56,16 +56,16 @@ const courier = (job, { where }) => {
 
 const salvage = (job, { where }) => {
   const what = pick(SCRAP, job.id);
-  const at = where ?? 'open ground';
+  const at = where ? `at ${where}` : 'out in the open';
   const [grab, back] = job.steps;
   const rest = { ...grab };
   delete rest.spawn; // (nobody guards it)
   return {
-    name: `Scrap at ${at}`,
-    about: `What’s left of ${what}, lying at ${at}. Pick up all ${grab.n} bits and bring them back to the cruiser.`,
-    intro: [[null, `The cruiser’s board has scrap going: ${what}, at ${at}. ${grab.n} bits worth the carry.`]],
+    name: where ? `Scrap at ${where}` : 'Scrap in the open',
+    about: `What’s left of ${what}, lying ${at}. Pick up all ${grab.n} bits and bring them back to the cruiser.`,
+    intro: [[null, `The cruiser’s board has scrap going: ${what}, ${at}. ${grab.n} bits worth the carry.`]],
     steps: [
-      { ...rest, text: `Pick up the scrap at ${at}` },
+      { ...rest, text: `Pick up the scrap ${at}` },
       { ...back, text: 'Bring it back to the cruiser' },
     ],
     pay: 1,
