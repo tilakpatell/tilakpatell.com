@@ -224,7 +224,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     leaf.position.set(0, 1.15, -s * 0.575);
     const rim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.32, 0.06), frame);
     rim.position.set(0, 1.16, -s * 1.13);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 8), steel);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 16), steel);
     handle.position.set(-0.06, 1.05, -s * 1.02);
     g.add(leaf, rim, handle);
     group.add(g);
@@ -377,7 +377,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   group.add(chairs);
   const chairGeo = keep(new THREE.BoxGeometry(0.44, 0.04, 0.42));
   const chairBack = keep(new THREE.BoxGeometry(0.44, 0.42, 0.04));
-  const chairLeg = keep(new THREE.CylinderGeometry(0.018, 0.022, 0.45, 6));
+  const chairLeg = keep(new THREE.CylinderGeometry(0.018, 0.022, 0.45, 12));
   const fallback = [];
   for (const g of chairs.children) {
     const seat = new THREE.Mesh(chairGeo, plastic);
