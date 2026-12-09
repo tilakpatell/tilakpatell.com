@@ -1,5 +1,6 @@
-// The walkway cabinets at Blips and Chitz, and the one that plays: Plumbus
-// Smash. Plumbuses come down three chutes; a press smashes the lowest one in
+// The walkway cabinets at Blips and Chitz, and what each plays: Space
+// Mortyball (./mortyball.js) and Cronenberg Crush (./cronenberg.js) on a
+// canvas (./Arcade.jsx), and Plumbus Smash, whose rules are these. Plumbuses come down three chutes; a press smashes the lowest one in
 // a chute that's in the hammer's reach, one that gets to the end costs a
 // life, and a swing at a chute with nothing in reach sticks the stick for a
 // moment. Beat the all-nines high score (somebody's 9,999) before the lives
@@ -12,11 +13,21 @@
 // `perks` (the shop's, P13) are taken and, until the shop decides what they
 // do here, none is read.
 
+import { TUNING as MORTYBALL } from './mortyball';
+import { TUNING as CRONENBERG } from './cronenberg';
+
+// each cabinet's game, the score to beat, and the thing to do beating it ticks off
 export const CABINETS = {
-  cabinet1: { name: 'Space Mortyball' },
+  cabinet1: { name: 'Space Mortyball', target: MORTYBALL.target, task: 'mortyball' },
   cabinet2: { name: 'Plumbus Smash', target: 10000 },
-  cabinet3: { name: 'Cronenberg Crush' },
+  cabinet3: { name: 'Cronenberg Crush', target: CRONENBERG.target, task: 'crush' },
 };
+// the things to do the two canvas cabinets add (../rules.js's TASKS, at the end of the list)
+export const CABINET_TASKS = [
+  // (the first's hint keeps its name out: “Space” would read as the key on a touch screen)
+  { id: 'mortyball', name: 'Beat Space Mortyball', hint: 'Play the first cabinet on the walkway at Blips and Chitz, where Morty’s head knocks out Gromflomites, and beat its high score.' },
+  { id: 'crush', name: 'Beat Cronenberg Crush', hint: 'Play the Cronenberg Crush cabinet on the walkway at Blips and Chitz, and beat its high score. Spare the Smiths.' },
+];
 // the names as the marquees and the posters draw them (world/arcade.js)
 export const MARQUEES = Object.fromEntries(Object.entries(CABINETS).map(([id, c]) => [id, c.name.toUpperCase()]));
 export const playable = (id) => Boolean(CABINETS[id]?.target);

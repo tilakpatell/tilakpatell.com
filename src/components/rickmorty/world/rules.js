@@ -20,6 +20,7 @@ import { springStep } from '../../../lib/spring';
 import { makeWalker, pushOut } from '../../middleearth/towns/walker';
 import { pastPeople } from './solid';
 import { DESTINATIONS, DIAL, GARAGE_BACK, isBigPlanet, isPlanet } from './dimensions/destinations';
+import { CABINET_TASKS } from './games/cabinet';
 import { CROSS, LANE, TOWN, TOWN_PEOPLE, TOWN_ROOFS, TOWN_SOLIDS, TOWN_SPOTS, TOWN_STANDING, TOWN_STEPS, TOWN_TASKS, TOWN_TREES, onRoad } from './town/plan';
 
 export { behindYaw, cameraMove } from '../../middleearth/towns/walker';
@@ -814,9 +815,9 @@ export const HOTSPOTS = [
   spot('ethan', 'school', -303.1, 201.25, 'Ethan', 'Talk'),
   spot('tinyrick', 'school', -303.1, 203.25, 'Tiny Rick', 'Talk'),
   spot('roy', 'arcade', -300, 293.6, 'Roy: A Life Well Lived', 'Put the headset on'),
-  spot('cabinet1', 'arcade', -308.4, 297, 'Arcade cabinet', 'Play'),
+  spot('cabinet1', 'arcade', -308.4, 297, 'Space Mortyball', 'Play'),
   spot('cabinet2', 'arcade', -291.6, 300, 'Plumbus Smash', 'Play'),
-  spot('cabinet3', 'arcade', -308.4, 303, 'Arcade cabinet', 'Play'),
+  spot('cabinet3', 'arcade', -308.4, 303, 'Cronenberg Crush', 'Play'),
   // Rick's clone lab: the tube, the west desk's screens, Pickle Rick in his jar on the east desk
   spot('clone', 'basement', -300, 500.9, 'The clone tube', 'Look'),
   spot('console', 'basement', -306.6, 499.2, 'Rick’s console', 'Look'),
@@ -1133,6 +1134,8 @@ export const TASKS = [
   // (a big planet's box tasks are retired: it's a world of its own now, its
   // quests kept apart from these, so C-137 neither counts nor points to them)
   ...DESTINATIONS.filter((d) => !isBigPlanet(d.id)).flatMap((d) => d.tasks),
+  // (the walkway's two canvas cabinets)
+  ...CABINET_TASKS,
   // (the town's, new on the end of the list)
   ...TOWN_TASKS,
 ];

@@ -30,9 +30,9 @@ export const SAY = {
   tammy: { who: 'Tammy', text: 'Morty! Is Summer here? Tell her I’ve got news. Huge news. Nothing to do with birds.' },
   ethan: { who: 'Ethan', text: 'Is this the maths class? Every class feels like the maths class.' },
   tinyrick: { who: 'Tiny Rick', text: 'Tiny Rick! Totally a normal teenager, Morty. Let’s go to the prom and rock out. Help me.' },
-  cabinet1: { who: 'Space Mortyball', text: 'Out of order. Everyone’s queueing for Roy anyway.' },
+  cabinet1: { who: 'Space Mortyball', text: 'Fixed at last. Someone’s taped a note to the stick: “the Gromflomites cheat”.' },
   cabinet2: { who: 'Plumbus Smash', text: 'Somebody’s high score is all nines, and the stick is sticky.' },
-  cabinet3: { who: 'Cronenberg Crush', text: 'You lose a life before you’ve found the button.' },
+  cabinet3: { who: 'Cronenberg Crush', text: 'Spare the Smiths. The attract screen says it twice, and the second time it sounds tired.' },
   // Phase 2 of the multiverse: the rest of the family, and family therapy
   poopybutthole: { who: 'Mr. Poopybutthole', text: 'Ooh wee! Morty, sit down, sit down. Jerry’s telling me about his apples again.' },
   snuffles: { who: null, text: 'Snuffles, asleep on his bed. Don’t give him the helmet.' },
