@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import RmEarnNote from '../RmEarnNote';
 import { PowerBar } from '../../universe/shared/powerBar';
 import { Link as RouterLink } from 'react-router-dom';
-import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiMenuLine, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSafe2Line, RiSearchEyeLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
+import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiMenuLine, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSafe2Line, RiSearchEyeLine, RiSeedlingLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
 import { EMOTES, wheelAngle } from '../../../lib/emote';
 import { local } from '../../../lib/hooks';
 import { SEAT_WORDS, VIEW_WORDS, isFirst } from '../../../lib/viewMode';
@@ -46,7 +46,7 @@ const EMOTE_NAME = { wave: 'Wave', cheer: 'Cheer', dance: 'Dance', taunt: 'Taunt
 const HAND_GUN = { name: 'Rick’s gun', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 };
 
 // a place's game's meter, its icon by the kind, or the place's own (./games/meter.js)
-const METER_ICON = { power: <RiFlashlightLine aria-hidden="true" />, deal: <RiSearchEyeLine aria-hidden="true" />, freeze: <RiEyeLine aria-hidden="true" />, find: <RiTimerLine aria-hidden="true" />, sequence: <RiLiveLine aria-hidden="true" />, climb: <RiPlantLine aria-hidden="true" />, gem: <RiVipDiamondLine aria-hidden="true" />, cog: <RiSettings3Line aria-hidden="true" />, crown: <RiVipCrownLine aria-hidden="true" />, safe: <RiSafe2Line aria-hidden="true" /> };
+const METER_ICON = { power: <RiFlashlightLine aria-hidden="true" />, deal: <RiSearchEyeLine aria-hidden="true" />, freeze: <RiEyeLine aria-hidden="true" />, find: <RiTimerLine aria-hidden="true" />, sequence: <RiLiveLine aria-hidden="true" />, climb: <RiPlantLine aria-hidden="true" />, gem: <RiVipDiamondLine aria-hidden="true" />, cog: <RiSettings3Line aria-hidden="true" />, crown: <RiVipCrownLine aria-hidden="true" />, safe: <RiSafe2Line aria-hidden="true" />, seeds: <RiSeedlingLine aria-hidden="true" /> };
 
 export default function RmHud({
   touch,
@@ -88,6 +88,7 @@ export default function RmHud({
   onStickStart,
   stopRickall,
   onToggleList,
+  onMap = null,
   view,
   onView,
   onWardrobe,
@@ -136,8 +137,9 @@ export default function RmHud({
   // column alone ends (--rm-under-l), for the toast on a wider screen.
   const top = useRef(null);
   // (the game the place Morty's in runs, if any: its meter's name)
-  // (in the street, its one meter is the stone's at the park's pond)
-  const meter = hud.area === 'street' ? { kind: 'skip', ...METER.skip } : (meterOf(destinationById(hud.area)) ?? { kind: 'power', ...METER.power });
+  // (in the street, the stone's at the park's pond, or the Mega Seed rush's while one runs: `hud.meter`)
+  const street = METER[hud.meter] ? hud.meter : 'skip';
+  const meter = hud.area === 'street' ? { kind: street, ...METER[street] } : (meterOf(destinationById(hud.area)) ?? { kind: 'power', ...METER.power });
   // a duel: Morty's health and his gun on the HUD kit's cluster (his hearts
   // on the one scale: ./vitalsOf.js), written when the duel changes
   const footRef = useRef(null);
@@ -265,8 +267,18 @@ export default function RmHud({
         </div>
         <div className="rm-side">
           <figure className="rm-map">
-            <canvas ref={map} width={mapSize[0]} height={mapSize[1]} aria-hidden="true" />
-            <figcaption>{placeName}</figcaption>
+            {/* (a tap or a click on it opens the town map, as N does: ./TownMap.jsx) */}
+            {onMap ? (
+              <button type="button" className="rm-map-open" onClick={onMap} aria-label="Open the town map">
+                <canvas ref={map} width={mapSize[0]} height={mapSize[1]} aria-hidden="true" />
+              </button>
+            ) : (
+              <canvas ref={map} width={mapSize[0]} height={mapSize[1]} aria-hidden="true" />
+            )}
+            <figcaption>
+              {placeName}
+              {onMap && !touch && <kbd>N</kbd>}
+            </figcaption>
           </figure>
           {game && (
             <button type="button" className="rm-chip rm-chip-stop" onClick={stopRickall} aria-label="Stop the game">
