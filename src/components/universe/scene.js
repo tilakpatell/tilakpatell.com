@@ -129,6 +129,7 @@ import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
+import { createStarShift } from '../../lib/three/starShift';
 import { createShots } from './shotForms';
 import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { houseOn } from '../../lib/three/house';
@@ -433,6 +434,7 @@ export async function create(canvas, ctx) {
   const travelVelocity = [0, 0, 0];
   const speedFx = createSpeedFx({ small: device().tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600 });
   camera.add(speedFx.group);
+  const starShift = createStarShift(); // (the boost's sky: the far stars' light bent ahead, lib/three/starShift.js)
 
   // shots, flown by lib/combat/flight/guns.js and drawn as what each crew's
   // guns fire (shotForms.js, shotLooks.js: a laser, the Falcon's quad pair,
@@ -5943,6 +5945,10 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
+    // boosting, the far sky's light bent toward where the ship is going (the Starlight shift: speedFeel's beta)
+    starShift.set(flying() && !onFoot() && state.view !== 'map' ? speedFeel.look.beta : 0, speedFx.heading);
+    starShift.share(sky.group);
+    starShift.share(farStars.points);
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
