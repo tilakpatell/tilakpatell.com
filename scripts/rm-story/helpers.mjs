@@ -137,6 +137,8 @@ export async function cardFor(page, i) {
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', repeat: true })));
   await page.waitForTimeout(300);
   check((await card.count()) === 1, `episode ${i + 1}’s card went at a held key’s repeat`);
+  // (and let go: held keys are kept through doors now, so one never let go walks him on)
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', code: 'KeyW' })));
   await page.keyboard.press('Shift');
   await card.waitFor({ state: 'detached', timeout: 5000 });
 }
