@@ -35,6 +35,12 @@ describe('the sky’s shaders', () => {
     expect(src.replace(NOISE, '')).not.toMatch(/fbm[47]\(/);
   });
 
+  it('scatters the galaxy’s faint stars over the dark as the Star Wars galaxy does, none out between the galaxies', () => {
+    const src = lookFrag(NOISE);
+    // (galaxy/sky.js's LOOK_FRAG's scatter, its strength ./index.js's LOOK.scatter, held to where there is a band)
+    expect(src).toMatch(/tint \* \(s1\.x \* q1 \* q1 \* q1 \+ s2\.x \* q2 \* q2\) \* SCATTER \* dim \* uLit \* uBand/);
+  });
+
   it('declares no word GLSL keeps back', () => {
     for (const s of [lookFrag(NOISE), fieldsFrag(NOISE), FACE_VERT, SKY_VERT]) expect(reservedIn(s)).toEqual([]);
   });

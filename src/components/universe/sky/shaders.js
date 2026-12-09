@@ -280,10 +280,13 @@ void main() {
   vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.15, 0.85, fract(s2.y * 7.0 + s1.y * 3.0)));
   float glow = smoothstep(0.003, 0.12, lum) * (1.0 + 2.5 * lum);
   float dim = mix(1.0, 0.6, clamp(uDeep - 1.0, 0.0, 1.0));
-  // (only where the galaxy's own light is: the grain of its far stars, too many and too far to tell apart. The
-  // thin scatter this laid over the dark as well is gone: a star out there is a system, ./starField.js)
+  // (where the galaxy's own light is: the grain of its far stars, too many and too far to tell apart)
   float q3 = s3.y * s3.y;
   c += mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5 + s3.x * q3 * fine3 * 1.4 * (0.4 + mass)) * glow * 0.55 * dim * uLit;
+  // and the thin scatter of them over the dark too, LOOK_FRAG's at its own strength, so the dark has depth as the
+  // Star Wars galaxy's does: the galaxy's own stars, too faint to be places (a star you can fly to is a system,
+  // ./starField.js); none out between the galaxies, where there is no band
+  c += tint * (s1.x * q1 * q1 * q1 + s2.x * q2 * q2) * SCATTER * dim * uLit * uBand;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);

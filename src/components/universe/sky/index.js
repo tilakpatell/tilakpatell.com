@@ -29,8 +29,10 @@ const back = new THREE.Quaternion();
 // how much finer grain a stretched field takes before its threshold (the
 // dust's and the lanes'; the rest by their own, in the shader), how sharply
 // the gas's thin edge is cut and how far the grain wears it, and how much
-// of its blaze the heart keeps from close to (at home's distance, all of it)
-export const LOOK = Object.freeze({ fineDust: 0.18, gasEdge: 6, gasWear: 1.4, coreDeep: 0.55 });
+// of its blaze the heart keeps from close to (at home's distance, all of it),
+// and how bright the thin scatter of stars over the dark is (galaxy/sky.js's
+// LOOK_FRAG's own: the Star Wars galaxy's dark, with depth to it)
+export const LOOK = Object.freeze({ fineDust: 0.18, gasEdge: 6, gasWear: 1.4, coreDeep: 0.55, scatter: 0.16 });
 
 const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
@@ -38,7 +40,7 @@ export function createBand({ renderer = null, small = false, level = null, seed 
   const size = fieldSize({ small, level });
   const fields = createFields({ size, seed, noise });
   const geometry = new THREE.SphereGeometry(SKY_R, 64, 32);
-  const defines = { FINE_DUST: glsl(LOOK.fineDust), GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear), CORE_DEEP: glsl(LOOK.coreDeep) };
+  const defines = { FINE_DUST: glsl(LOOK.fineDust), GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear), CORE_DEEP: glsl(LOOK.coreDeep), SCATTER: glsl(LOOK.scatter) };
   // (not on the weakest tier, whose pixels are few enough that its cube is hardly stretched)
   if (!small && level !== 'low') defines.SKY_FINE = 1;
   const material = skyMaterial({

@@ -99,6 +99,9 @@ describe('the map’s sky', () => {
     expect(high.mesh.material.defines.SKY_FINE).toBe(1);
     expect(high.mesh.material.defines.FINE_DUST).toBe(`${LOOK.fineDust}`);
     expect(high.mesh.material.defines.GAS_EDGE).toBe('6.0');
+    // (the thin scatter of stars over the dark, at the Star Wars galaxy's strength, on every tier)
+    expect(LOOK.scatter).toBe(0.16);
+    for (const b of [small, high]) expect(b.mesh.material.defines.SCATTER).toBe(`${LOOK.scatter}`);
     small.dispose();
     high.dispose();
   });
