@@ -17,7 +17,11 @@ twins in `deep.js`'s `DEEP_GLSL`), stated over the reals and proved:
 * `fade_bounds`, `fade_anti`: the deep field's fade lies in [0, 1] and never rises with distance;
 * `avoid_bounds`: the band's dimming lies between `1 − avoid` and 1;
 * `inside_bounds`: the dimming from inside a galaxy lies between `1 − inside` and 1;
-* `show_bounds`: so a deep galaxy's light (all of them multiplied) lies in [0, 1].
+* `show_bounds`: so a deep galaxy's light (all of them multiplied) lies in [0, 1];
+* `toe_keeps`, `toe_black`, `toe_bounds`: the map's lens's toe (`src/components/universe/post.js`'s
+  `toe` and `MAP_LENS`) leaves what is at or over its top as drawn, takes what is at or under its
+  foot to black, and never lights or flips what it is given; `dark_kept`: so the sky's blue-black
+  between the stars (`sky/shaders.js`'s, a luminance of about 0.005) comes through as drawn.
 -/
 
 open Real
@@ -206,6 +210,40 @@ theorem show_bounds {L least near s soft reach d A band lat w I hidden : ℝ}
   obtain ⟨q0, q1⟩ := unit _ _ p0 p1 a0' a1
   obtain ⟨r0, r1⟩ := unit _ _ q0 q1 i0' i1
   exact unit _ _ r0 r1 k0 k1
+
+/-! ## The map's lens's toe (`post.js`'s `toe`, `MAP_LENS.toe`) -/
+
+/-- `toe(l, lo, hi)`: the luminance times `smoothstep(lo, hi, l)`. -/
+noncomputable def toe (lo hi l : ℝ) : ℝ := l * smooth lo hi l
+
+/-- At or over its top, a luminance comes through as drawn. -/
+theorem toe_keeps {lo hi l : ℝ} (h : lo < hi) (hl : hi ≤ l) : toe lo hi l = l := by
+  unfold toe smooth clamp01 ease
+  have hk : 0 < hi - lo := sub_pos.mpr h
+  have h1 : 1 ≤ (l - lo) / (hi - lo) := (one_le_div hk).mpr (by linarith)
+  rw [min_eq_left h1, max_eq_right zero_le_one]
+  ring
+
+/-- At or under its foot, it is black. -/
+theorem toe_black {lo hi l : ℝ} (h : lo < hi) (hl : l ≤ lo) : toe lo hi l = 0 := by
+  unfold toe smooth clamp01 ease
+  have hk : 0 < hi - lo := sub_pos.mpr h
+  have h0 : (l - lo) / (hi - lo) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hk.le
+  rw [min_eq_right (h0.trans zero_le_one), max_eq_left h0]
+  ring
+
+/-- It never lights what it is given, nor takes it under black. -/
+theorem toe_bounds {lo hi l : ℝ} (hl : 0 ≤ l) : 0 ≤ toe lo hi l ∧ toe lo hi l ≤ l := by
+  unfold toe
+  obtain ⟨s0, s1⟩ := smooth_bounds lo hi l
+  exact ⟨mul_nonneg hl s0, mul_le_of_le_one_right hl s1⟩
+
+/-- `MAP_LENS.toe` (`[0.0005, 0.004]`) leaves the sky's dark between the stars,
+`vec3(0.0035, 0.005, 0.011)` as a luminance, as drawn. -/
+theorem dark_kept :
+    toe 0.0005 0.004 (0.2126 * 0.0035 + 0.7152 * 0.005 + 0.0722 * 0.011) =
+      0.2126 * 0.0035 + 0.7152 * 0.005 + 0.0722 * 0.011 :=
+  toe_keeps (by norm_num) (by norm_num)
 
 end
 

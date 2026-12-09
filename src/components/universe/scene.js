@@ -221,7 +221,7 @@ import { createWorldCarry } from './worldCarry';
 import { createCrash } from './crash';
 import { createExplosions } from '../../lib/three/explosions';
 import { createInfall } from './infall';
-import { DISK_N, MAW, captured, fallAt, plungeAt, startFall, wellOf } from './maw';
+import { DISK_N, MAW, captured, fallAt, fallWatch, plungeAt, startFall, wellOf } from './maw';
 import { pullFrom } from './wellFall';
 import { createEscape, strainFeel, strainFor } from './escape';
 import { TRACE, traceDisk, traceTake } from './holeTrace';
@@ -1070,7 +1070,7 @@ export async function create(canvas, ctx) {
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const engines = createEngines({ parent: map, steps: small ? 8 : 18 }); // (a flame's samples along each line of sight: fewer on a weak device)
-  const exhaust = createShipExhaust({ parent: map, engines });
+  const exhaust = createShipExhaust({ parent: map, engines, small });
   const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls });
   const pops = createCrash(map, { tier });
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
@@ -2543,7 +2543,7 @@ export async function create(canvas, ctx) {
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
     // flash (pages/Universe's tp:board)
-    for (const root of [state.model.group, ...exhaust.meshes]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
+    for (const root of [state.model.group, ...exhaust.meshes, exhaust.sparks.mesh]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
     if (state.build || !hasModel(kind)) {
       // a garage build is whole as it is: no model to load over it
       shipMounted(kind);
@@ -4390,12 +4390,9 @@ export async function create(canvas, ctx) {
       // hole in view while the ship goes down it; then in after it: its
       // shadow grows steadily over the screen (as one over the distance)
       // till it's all of it, and on in through it
-      const k = plungeAt(c.age);
       const w = c.well;
-      const near = w.shadow * 2.2;
-      const dist = k < 0.8 ? 1 / (1 / w.witness + (1 / near - 1 / w.witness) * (k / 0.8) ** 1.3) : near + (w.shadow * 0.5 - near) * ((k - 0.8) / 0.2);
       const [wx, wz] = rotate(w.at[0], w.at[2]);
-      return { target: [wx, w.at[1], wz], dist, pitch: Math.asin(clamp(c.fall.view[1], -0.95, 0.95)) };
+      return { target: [wx, w.at[1], wz], dist: fallWatch(w, c.age), pitch: Math.asin(clamp(c.fall.view[1], -0.95, 0.95)) };
     }
     const [wx, wz] = rotate(c.point.x, c.point.z);
     return { target: [wx, c.point.y, wz], dist: c.radius * 1.4 + 2.6, pitch: 0.42 };
@@ -5952,7 +5949,7 @@ export async function create(canvas, ctx) {
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     deep.update(t, camera, camLocal, { plasmaTime, orbitT: state.worldT, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
-    farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector });
+    farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector, live: !reduced });
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
     landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT });
     aimAt();

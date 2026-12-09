@@ -11,8 +11,8 @@
 //
 // buildMela(kit, scene, { detail, fx }) → { update(dt, t, cue, beat), fire(what, at), spot, dispose }
 //   (call it before kit.build(scene): its still pieces go in the party’s
-//   kit, a draw a material; what turns is a few draws of its own. `fx(o)` is
-//   ./heroset.js's; `spot` is the party camera's view of the fair)
+//   kit, a draw a material; what turns is a few draws of its own. `fx(spec)` is
+//   ./heroset.js's spark pool; `spot` is the party camera's view of the fair)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -56,7 +56,12 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
   const low = tier === 0;
   const own = [];
   const keep = (x) => (own.push(x), x);
-  const addFx = fx ?? ((o) => (own.push(o), scene.add(o.points), o));
+  const addFx = fx ?? ((spec) => {
+    const o = makeFx(spec);
+    own.push(o);
+    scene.add(o.points);
+    return o;
+  });
   const seg = low ? 10 : 18;
 
   const dust = kit.mat('melaDust', { color: 0x5b4632, roughness: 1, emissive: 0x0c0806 });
@@ -335,8 +340,8 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
   });
 
   // fireworks over the fair all night, and the rockets the rail sets off
-  addFx(makeFx({ count: low ? 700 : 1400, kind: 'fireworks', shape: 'sparkle', size: 0.7, from: () => MELA.sky, color: () => 0xffffff, additive: true, box: [34, 14, 22], life: 3, rate: 11, groups: 5, glow: 2.2, seed: 31 }));
-  const rockets = [0, 1, 2].map((k) => addFx(makeFx({ count: low ? 300 : 600, kind: 'burst', shape: 'sparkle', size: 0.6, from: () => [0, 0, 0], color: (i) => BULBS[(i + k) % BULBS.length], dir: [0, 0.15, 0], additive: true, rate: 12, life: 3, glow: 2.4, seed: 40 + k })));
+  addFx({ count: low ? 700 : 1400, kind: 'fireworks', shape: 'sparkle', size: 0.7, from: () => MELA.sky, color: () => 0xffffff, additive: true, box: [34, 14, 22], life: 3, rate: 11, groups: 5, glow: 2.2, seed: 31 });
+  const rockets = [0, 1, 2].map((k) => addFx({ count: low ? 300 : 600, kind: 'burst', shape: 'sparkle', size: 0.6, from: () => [0, 0, 0], color: (i) => BULBS[(i + k) % BULBS.length], dir: [0, 0.15, 0], additive: true, rate: 12, life: 3, glow: 2.4, seed: 40 + k }));
 
   // a warm light over the fair, where it's worth one
   if (tier >= 2) {
