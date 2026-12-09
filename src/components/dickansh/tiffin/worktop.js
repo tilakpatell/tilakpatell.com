@@ -21,7 +21,7 @@
 //   asOf: what the work is most like (a dish id), for the take's food.
 
 import * as THREE from 'three';
-import { ladleMesh, latheOf } from './closefx';
+import { LADLE, ladleMesh, latheOf } from './closefx';
 import { woodTray } from './trays';
 import { paintTag, tagCanvas } from './hud/foodtag';
 import { metal } from './foodkit';
@@ -251,13 +251,12 @@ export function createWorktop(food, kind) {
       carried.position.set(0, 0.04, 0);
       carried.rotation.z = 0.3;
     } else if (look === 'spreader' || look === 'ladle') {
-      const plate = new THREE.Mesh(mine(new THREE.CylinderGeometry(0.06, 0.055, 0.006, 32)), steel());
-      plate.position.y = 0.003;
-      home.add(plate);
-      // (the tawa's ladle a little smaller: its handle out past the grid's edge, not off the screen's)
-      carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, look === 'spreader' ? 0.68 : 1.1);
-      carried.position.set(0, 0.02, 0);
-      carried.rotation.x = -1.2;
+      // (the tawa's ladle a little smaller than the stove's)
+      const k = look === 'spreader' ? 0.82 : 1;
+      carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, k);
+      // (lying as a ladle's put down: the grip's end on the tray, the bowl tipped up on its back)
+      carried.position.set(0, LADLE.r * k + 0.002, 0);
+      carried.rotation.z = -0.58;
       // (the spreader's the tawa's one ladle: its scoop of batter seen only once it's dipped in a pot)
       if (look === 'spreader') {
         scoop = carried.children.at(-1);

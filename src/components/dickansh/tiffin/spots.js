@@ -119,7 +119,8 @@ const FROM = 0.27; // (each row's near end, from the work's middle, to the cook'
 // handle out to the left); rows: each row's u; from: their near end, out from
 // the work; room: each thing's; most: in a row, then another behind it
 // (pitch behind); order: the looks' order, from the work out (else the
-// station's); hand: the hand row's mat; bins: binsAt's (its front row);
+// station's); over: how far a row's tray reaches on past its last thing,
+// for that thing's handle; hand: the hand row's mat; bins: binsAt's (its front row);
 // meter: meterAt's; hands: handsAt's (the camera looks to keep it all in from
 // the screen's edges: ./plan.js)
 const COLUMN = (0.15 + 0.014) * 0.854; // (a bin and the gap beside it, at the tawa's bins' size: ./bins.js)
@@ -129,7 +130,8 @@ const LAYOUT = {
     rows: { hand: 0.33, pour: 0.15 },
     from: 0.4 - COLUMN / 2,
     room: COLUMN,
-    order: ['oil', 'turner', 'spreader'], // (the ladle outermost, its long handle out past the grid)
+    order: ['oil', 'turner', 'spreader'], // (the ladle outermost, its handle out past the grid)
+    over: { spreader: 0.13 }, // (its tray reaching on under that handle)
     hand: 'tray',
     bins: { u: -0.04, l: -0.4 - COLUMN, scale: 0.854 },
     meter: { u: -0.05, l: 0.42 },
@@ -171,13 +173,15 @@ export function toolRows(kind, looks) {
     const room = lay.room ?? roomOf(look, kind);
     const l = row.to + room / 2;
     row.to += room;
+    row.over = Math.max(row.over ?? 0, lay.over?.[look] ?? 0);
     // (a lid wider than the row is deep: its tray deeper, to hold it)
     if (look === 'lid') row.deep = Math.max(row.deep ?? 0, room);
     places[i] = at(kind, row.u, side * l);
   }
   const mats = Object.values(rows).map((r) => {
-    const [x, z] = at(kind, r.u, (side * (r.from + r.to)) / 2);
-    return { kind: r.kind, x, z, long: r.to - r.from + 0.03, deep: Math.max(r.kind === 'board' ? 0.16 : 0.17, r.deep ?? 0) };
+    const to = r.to + (r.over ?? 0);
+    const [x, z] = at(kind, r.u, (side * (r.from + to)) / 2);
+    return { kind: r.kind, x, z, long: to - r.from + 0.03, deep: Math.max(r.kind === 'board' ? 0.16 : 0.17, r.deep ?? 0) };
   });
   return { places, mats };
 }

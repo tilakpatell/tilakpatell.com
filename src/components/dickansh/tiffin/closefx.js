@@ -214,16 +214,35 @@ export function spoonMesh(kit) {
   return m;
 }
 
-// a ladle: a round bowl (its rim at y = 0) and a long handle rising away along +x from
-// its rim (the handle leans out from upright by its angle, its foot on the bowl's edge)
-const HANDLE = Math.PI / 2 - 0.55;
+// a ladle, as a kitchen's is: a deep round bowl (its rim at y = 0, rolled), and a
+// handle from its rim rising away along +x in a gentle curve to a flat grip
+export const LADLE = { r: 0.033, reach: 0.2, rise: 0.12 }; // (the bowl's radius; how far and how high the grip's end is from the rim)
 export function ladleMesh(kit) {
   const geo = kit.get('geo:ladle', () => {
-    const bowl = new THREE.SphereGeometry(0.032, 24, 8, 0, TAU, Math.PI / 2, Math.PI / 2);
-    const handle = new THREE.CylinderGeometry(0.004, 0.005, 0.3, 8)
-      .rotateZ(-HANDLE)
-      .translate(0.03 + 0.15 * Math.sin(HANDLE), 0.15 * Math.cos(HANDLE), 0);
-    return mergeGeometries([bowl.toNonIndexed(), handle.toNonIndexed()]);
+    const { r } = LADLE;
+    const bowl = latheOf(
+      Array.from({ length: 9 }, (_, i) => {
+        const a = (i / 8) * (Math.PI / 2);
+        return [Math.sin(a) * r, -Math.cos(a) * r];
+      }),
+    );
+    const rim = new THREE.TorusGeometry(r, 0.0025, 6, 28).rotateX(Math.PI / 2);
+    const path = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(r, 0.001, 0),
+      new THREE.Vector3(r + 0.02, 0.022, 0),
+      new THREE.Vector3(r + 0.07, 0.065, 0),
+      new THREE.Vector3(r + 0.13, 0.1, 0),
+      new THREE.Vector3(r + LADLE.reach - 0.035, 0.115, 0),
+    ]);
+    const handle = new THREE.TubeGeometry(path, 20, 0.0042, 8);
+    // (the grip: flat, wider, on along the handle's last line)
+    const grip = new THREE.CapsuleGeometry(0.0075, 0.03, 4, 10)
+      .scale(1, 1, 0.45)
+      .rotateZ(-Math.PI / 2 + 0.25)
+      .translate(r + LADLE.reach - 0.017, LADLE.rise, 0);
+    // (one draw: the same attributes in each, none indexed)
+    const parts = [bowl, rim, handle, grip].map((g) => (g.deleteAttribute('uv'), g.index ? g.toNonIndexed() : g));
+    return mergeGeometries(parts);
   });
   const m = new THREE.Mesh(geo, steel2(kit));
   m.castShadow = true;
