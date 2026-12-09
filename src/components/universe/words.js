@@ -511,6 +511,8 @@ export const CHART_WORDS = {
   scale: ({ lengths, sectors }) => (sectors ? (sectors === 1 ? '1 sector' : sectors > 1 ? `${sectors.toLocaleString('en-US')} sectors` : `1/${Math.round(1 / sectors)} sector`) : lengths === 1 ? '1 ship-length' : `${(lengths ?? 0).toLocaleString('en-US')} ship-lengths`),
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
+  between: (nearest) => `Between the galaxies · the nearest is ${nearest}`, // (out of a galaxy's band: regionOf.js's galaxyNote)
+  into: (galaxy) => `Into ${galaxy}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',

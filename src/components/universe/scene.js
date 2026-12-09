@@ -140,7 +140,7 @@ import { debugOn, debugPanel } from '../../lib/debugPanel';
 import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, cruiseOf, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, jumpSize } from './ships/looks';
-import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
+import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
@@ -196,6 +196,8 @@ import { gunCatch, gunPull, gunPullAt, pullHand } from './gunPull';
 import { createGunPortal } from './gunPortalFx';
 import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createJumpRun } from './jumpRun';
+import { createArrivalHold } from './arrivalHold';
+import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
 import { createCurve } from './curve';
@@ -548,6 +550,8 @@ export async function create(canvas, ctx) {
   const gunPortal = createGunPortal(map);
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
   const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship’s launch before the page’s flash, and its drop out (jumpRun.js)
+  const arrival = createArrivalHold();
+  const arrivalCover = {}; // (lib/screenCover's owner: the map's long jumps)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
@@ -673,7 +677,9 @@ export async function create(canvas, ctx) {
       // (the law's word on crossing the line, wantedNote's, and where a black hole threw you, stay up; the sector
       // before is kept with them, so an area crossed into under one is named at the next line)
       if (state.note?.keep && state.note.until > wall()) return;
-      if (out) state.note = { text: charted ?? regionNote(id, state.sectorWas) ?? id, until: wall() + 3.5 };
+      // (leaving a galaxy, or coming into one, is said first, a while longer: the sky's band going is what it is)
+      const galaxy = out ? galaxyNote(id, state.sectorWas) : null;
+      if (out) state.note = { text: galaxy ?? charted ?? regionNote(id, state.sectorWas) ?? id, until: wall() + (galaxy ? 5 : 3.5) };
       state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
@@ -5853,6 +5859,9 @@ export async function create(canvas, ctx) {
     const adventuring = adventure(dt, t);
 
     // (none in the map view, which isn't the ship's)
+    // (a long jump's landing, and the jump itself, let go by unjudged by the
+    // runtime's pace: arrivalHold.js)
+    setScreenCover(arrivalCover, arrival.frame(now, state.ship ? [state.ship.x, state.ship.y, state.ship.z] : null, { jumping: state.jump !== null || jumpRun.launching || jumpRun.dropping }));
     speedFx.update(dt, speedFeel.look, { shown: state.view !== 'map' && flying() && !onFoot() && (!jumpCoversFlight(state.jump) || jumpRun.launching), velocity: travelVelocity, space: map, camera });
     // a supernova going: its flash lights the whole sky a moment
     const novaBusy = novae.update(t, dt, camera);
@@ -7094,6 +7103,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      setScreenCover(arrivalCover, false);
       scanner.dispose();
       releaseWorlds();
       state.pending = null; // a destination lookup may finish after the scene is gone
