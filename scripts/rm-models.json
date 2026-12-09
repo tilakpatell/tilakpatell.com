@@ -658,5 +658,45 @@
   "megaseed": {
     "status": "done",
     "by": "local"
+  },
+  "curiobarometer": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiothunder": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curioowl": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiosnail": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curioteacup": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiocrane": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiolunchbox": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiognome": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curioegglamp": {
+    "status": "claimed",
+    "by": "local"
+  },
+  "curiomarble": {
+    "status": "claimed",
+    "by": "local"
   }
 }

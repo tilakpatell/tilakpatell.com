@@ -342,6 +342,25 @@ const PHASE13 = {
 const PHASE14 = {
   megaseed: { rig: false, poly: 6000, tex: 1024, prompt: `A single Mega Seed from Rick and Morty: one big alien seed about the size of a melon, shaped like a fat teardrop with a rounded bottom and a short blunt point at the top, standing upright on its rounded end, its husk rough, fibrous and shaggy in warm chestnut brown with darker brown streaks, cut by deep wavy grooves that run from the point down to the bottom, a faint warm golden glow in the bottoms of the grooves, no stalk, no leaves, no face, nothing else with it, no text. ${PROP}` },
 };
+// The curios (2026-12-09, lane R5 of docs/superpowers/plans/2026-12-09-rm-feel-and-depth.md):
+// oddities of the site's own invention, hidden round C-137 and kept on a shelf
+// in Rick's garage. Their prompts describe only the object, in a plain cartoon
+// style that names nothing (CURIO_STYLE), never anything of the show's. Small
+// props: few faces, a small map; scripts/gen3d/web.mjs makes their cuts.
+const CURIO_STYLE = 'Drawn as a flat-coloured cartoon prop: flat colours with one step of shadow, clean thick dark outlines, simple rounded shapes. Plain white background, no text, no shadow.';
+const curio = (prompt) => ({ rig: false, poly: 5000, tex: 1024, style: CURIO_STYLE, prompt: `${prompt} Nothing else with it, no people, no face, no text. ${PROP}` });
+const PHASE15 = {
+  curiobarometer: curio('A brass pocket barometer the size of a pocket watch, lying open on its back, a cream dial with seven short black tick marks and one long thin red needle, a domed glass face, a small round brass ring at the top and a hinged lid standing open behind it with a little engraved cloud on the inside.'),
+  curiothunder: curio('A small squat glass jar with a thick round cork stopper, holding a little dark blue-grey storm cloud that fills the top half of the jar, one zig-zag of pale yellow lightning frozen inside the cloud, a twist of brown string tied round the neck.'),
+  curioowl: curio('A small glossy white porcelain owl figurine sitting upright on a round porcelain base, with three round eyes in a row across its face, each eye a pale blue ring, small folded wings painted with thin cobalt-blue feather strokes, short pointed ear tufts.'),
+  curiosnail: curio('A clockwork snail toy of polished copper and brass, its spiral shell made of riveted copper bands, a small brass wind-up key sticking out of the top of the shell, a smooth teal enamel body with two short stalks ending in little brass balls.'),
+  curioteacup: curio('A white china teacup on a saucer with a thin gold rim and small pink rose sprigs, a curl of pale amber tea rising out of the cup in a smooth twisting column that stands up into the air and ends in a rounded drop at the top, as if poured upwards.'),
+  curiocrane: curio('A paper road map half-folded into an origami crane, the crane\'s back and one wing crisp and folded, the other wing still a flat sheet of map, the paper pale cream printed with thin blue rivers, green patches and red dotted roads.'),
+  curiolunchbox: curio('A small rounded metal lunchbox with a domed lid and a chunky plastic handle on top, painted mustard yellow with a teal stripe round the middle, a few little black musical notes painted on the side, the lid a finger-width open at the front.'),
+  curiognome: curio('A small ceramic garden gnome with a tall pointed red hat, a long white beard and a blue tunic, holding up a tiny grey satellite dish on a short pole in both hands, standing on a round mossy green base.'),
+  curioegglamp: curio('A small table lamp made from a tall glass jar of pickled eggs, the eggs pale yellow in cloudy green-gold brine, a brass lamp fitting screwed into the jar\'s lid, a short cream pleated lampshade on top, a coiled brown cord at the base.'),
+  curiomarble: curio('One large glass marble, perfectly round, clear glass with a tiny dark grey storm cloud swirling inside it, a few white streaks of rain and one bright yellow fleck of lightning, sitting on a small round wooden stand.'),
+};
 // the small props, whose textures the plan keeps to 1024 pixels
 const SMALL = new Set(['gearcog', 'purgewell', 'frundles', 'frundlesdog', 'snuffles', 'ghostinajar', 'tinkles', 'babywizard', 'stairgoblin', 'hepatitis', 'gonorrhoea', 'tuberculosis', 'plague', 'ecoli']);
 export const ASSETS = {};
@@ -360,6 +379,7 @@ for (const [phase, set] of [
   [12, PHASE12],
   [13, PHASE13],
   [14, PHASE14],
+  [15, PHASE15],
 ]) {
   for (const [n, a] of Object.entries(set)) ASSETS[n] = { phase, rig: !a.crowd, poly: a.crowd ? 9000 : a.hero ? 40000 : 30000, tex: a.crowd || SMALL.has(n) ? 1024 : 2048, ...a };
 }
@@ -668,7 +688,7 @@ const steps = {
       const a = ASSETS[n];
       tasks[n] ??= {};
       if (!tasks[n].image) {
-        const { result } = await api('POST', '/v1/text-to-image', { ai_model: a.crowd ? 'nano-banana' : 'nano-banana-pro', prompt: `${a.prompt} ${STYLE}`, ...(a.rig ? { pose_mode: 'a-pose' } : {}) });
+        const { result } = await api('POST', '/v1/text-to-image', { ai_model: a.crowd ? 'nano-banana' : 'nano-banana-pro', prompt: `${a.prompt} ${a.style ?? STYLE}`, ...(a.rig ? { pose_mode: 'a-pose' } : {}) });
         tasks[n].image = result;
         await save();
       }
