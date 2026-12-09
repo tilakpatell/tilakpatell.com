@@ -1,12 +1,13 @@
 // The tawa: the dosas, the pesarattus and the uttapam, made as you like.
 // Out on its worktop: a bucket of each batter open (rice, pesara, rava),
-// the ladle's back to spread it, the oil, the turner, the three folds and
-// every topping in its pan (../bins.js). Pour a batter (hold the ladle over
+// the ladle's back to spread it, the oil, the turner and every topping in
+// its pan (../bins.js). Pour a batter (hold the ladle over
 // the tawa), spread it round (circle it: too fast tears it, too slow leaves
 // it thick), and from the pour it browns on its own: its edge lifts after
 // about a quarter of a minute (oil it then), it's golden after about half a
-// minute and burnt after three quarters. Top it, fold it, take it off onto
-// your tray whenever you like. An uttapam is poured and only rounded off,
+// minute and burnt after three quarters. Top it, fold it (by hand: its
+// edge dragged over, foldGesture), take it off onto your tray whenever you
+// like. An uttapam is poured and only rounded off,
 // topped on the batter and turned as its bubbles set (the turner), not
 // folded. Nothing is asked: what it is is judged when it's served.
 //
@@ -17,7 +18,21 @@
 //   radius (m), brown (0–1, golden [0.5, 0.7]), flipped, oiled, bubbles
 //   (0–1: rising to setting, once it's poured thick), toppings ([ids] over
 //   the top), filling (an id or null), folded (null, 'roll', 'triangle' or
-//   'half') }.
+//   'half'), folding (a fold under way, as the hand has it: { fold, p, yaw },
+//   or null), foldYaw (the folded edge's turn) }.
+// acts, past the tools': 'fold' with 'fold-move' (value: a gesture, the
+//   fold so far) and 'fold-end' (the same: kept if it's gone over far
+//   enough, else let fall back).
+//
+// foldGesture({ start, now, centre, r, folded, u }) → { fold, p, yaw } or
+//   null: an edge of the dosa grabbed at `start` and dragged to `now` ([x,
+//   z] in the station's frame; `centre` the tawa's, `r` the dosa's radius,
+//   `u` toward the cook): the near edge (the cook's) rolls it up, another
+//   edge folds it in half, and a half folded again makes a triangle; p is
+//   how far over it's gone (a half's 1 at the far edge; a triangle's half
+//   to 1 on the second fold), yaw the sheet's turn, its folding edge the
+//   one grabbed (../dosasheet.js folds from its -z edge). grabbable(…) the
+//   same, whether a press there starts one.
 
 import { TOPPINGS } from '../menu';
 import { GOLDEN, bandScore, clamp01, tone, TONE_NOTE } from './kit';
@@ -37,6 +52,30 @@ export const LIFT = [0.3, 0.46];
 const PACE = [0.5, 1.6]; // turns a second the batter spreads evenly at
 export const TURNS = 3; // a dosa's spreading, thin
 export const ROUND = [0.8, 2]; // an uttapam's: rounded off, still thick
+const KEEP = 0.5; // (how far over a fold must go, of its own, to stay)
+const NEAR = Math.cos(Math.PI / 4); // (an edge this square to the cook is the near one)
+
+// a press at `start` on the dosa: where it can take a fold from (its outer part: a press in
+// its middle takes it off)
+export function grabbable({ start, centre, r, folded }) {
+  if (!(r > 0.02) || folded === 'roll' || folded === 'triangle') return false;
+  const d = Math.hypot(start[0] - centre[0], start[1] - centre[1]);
+  return d >= r * 0.45 && d <= r * (folded === 'half' ? 1.15 : 1.25);
+}
+
+export function foldGesture({ start, now, centre, r, folded = null, yaw = 0, u = [0, 1] }) {
+  if (!grabbable({ start, centre, r, folded })) return null;
+  let ex = start[0] - centre[0];
+  let ez = start[1] - centre[1];
+  const d = Math.hypot(ex, ez) || 1;
+  ex /= d;
+  ez /= d;
+  // (how far the edge has come in, toward the middle and over)
+  const over = -((now[0] - start[0]) * ex + (now[1] - start[1]) * ez);
+  if (folded === 'half') return { fold: 'triangle', p: 0.5 + 0.5 * clamp01(over / r), yaw };
+  const fold = ex * u[0] + ez * u[1] > NEAR ? 'roll' : 'half';
+  return { fold, p: clamp01(over / (2 * r)), yaw: Math.atan2(-ex, -ez) };
+}
 
 export function judge(f, dish) {
   const uttapam = !dish.fold;
@@ -71,7 +110,7 @@ export function create({ open } = {}) {
   let s;
   let pace;
   const reset = () => {
-    s = { mix: null, batter: 0, pouring: false, turns: 0, brown: 0, oiledAt: null, turnedAt: null, toppings: [], lateToppings: false, folded: null };
+    s = { mix: null, batter: 0, pouring: false, turns: 0, brown: 0, oiledAt: null, turnedAt: null, toppings: [], lateToppings: false, folded: null, folding: null, foldYaw: 0 };
     pace = pacer(PACE);
   };
   reset();
@@ -94,7 +133,6 @@ export function create({ open } = {}) {
       list.push({ id: 'spread', look: 'spreader', how: 'circle', to: 'work', name: 'Spread it' });
       list.push({ id: 'oil', look: 'oil', how: 'drop', to: 'work', name: 'Oil' });
       list.push({ id: 'turn', look: 'turner', how: 'drop', to: 'work', name: 'Turn it over' });
-      for (const f of FOLDS) list.push({ id: `fold:${f}`, look: `fold:${f}`, how: 'drop', to: 'work', name: { roll: 'Roll it', triangle: 'Fold to a triangle', half: 'Fold in half' }[f] });
       for (const t of Object.values(TOPPINGS)) list.push({ id: `top:${t.id}`, look: t.id, how: 'drop', to: 'work', bin: true, name: t.name });
       if (on()) list.push({ id: 'take', look: 'take:tawa', how: 'take', to: 'tray', name: 'Take it off' });
       return list;
@@ -118,6 +156,22 @@ export function create({ open } = {}) {
         pace.turn(d);
         return true;
       }
+      // (folded by hand: the edge dragged over, followed as it goes, kept if it's gone far enough)
+      if (id === 'fold' && (type === 'fold-move' || type === 'fold-end')) {
+        const g = value;
+        const ok = g && (g.fold === 'triangle' ? s.folded === 'half' : FOLDS.includes(g.fold) && !s.folded);
+        if (!ok) return (s.folding = null), false;
+        if (type === 'fold-move') {
+          s.folding = { fold: g.fold, p: clamp01(g.p), yaw: Number(g.yaw) || 0 };
+          return true;
+        }
+        s.folding = null;
+        const keep = g.fold === 'triangle' ? g.p >= 0.5 + KEEP / 2 : g.p >= KEEP;
+        if (!keep) return false;
+        s.folded = g.fold;
+        s.foldYaw = Number(g.yaw) || 0;
+        return true;
+      }
       if (type !== 'drop') return false;
       if (id === 'oil') {
         if (s.oiledAt == null) s.oiledAt = s.brown;
@@ -128,6 +182,7 @@ export function create({ open } = {}) {
         s.turnedAt = s.brown;
         return true;
       }
+      // (a fold said outright, as a test or a bot has it)
       if (id.startsWith('fold:')) {
         const f = id.slice(5);
         if (!FOLDS.includes(f) || s.folded) return false;
@@ -167,6 +222,8 @@ export function create({ open } = {}) {
         toppings: s.toppings.filter((t) => t !== fill),
         filling: fill,
         folded: s.folded,
+        folding: s.folding,
+        foldYaw: s.folding?.yaw ?? s.foldYaw,
       };
     },
     gauge() {

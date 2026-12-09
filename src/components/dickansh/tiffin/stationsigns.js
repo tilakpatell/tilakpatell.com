@@ -4,11 +4,12 @@
 // name, its ticket and how it's going (wanted, being made, cooking, ready,
 // burning). You walk to the one that's lit and step up to it with F.
 //
-// createStationSigns(anchors, { thumb }) → { update(stations, open, t),
+// createStationSigns(anchors, { thumb }) → { update(stations, open, t, { hide }),
 //   dispose }. anchors: ./house.js's station anchors (each at its top's
 //   middle); thumb(id) → a dish's picture (./thumbs.js url) or ''. stations:
 //   ./job.js peek().stations (kind → { phase, id, dish, ticket }); open: the
-//   kind you're at (its sign steps aside, out of the close-up's way).
+//   kind you're at (its sign steps aside, out of the close-up's way); hide:
+//   none shown (before the day's job).
 
 import * as THREE from 'three';
 import { STATIONS } from './plan';
@@ -129,10 +130,10 @@ export function createStationSigns(anchors, { thumb = () => '' } = {}) {
     tex.needsUpdate = true;
   }
   return {
-    update(stations = {}, open = null, t = 0) {
+    update(stations = {}, open = null, t = 0, { hide = false } = {}) {
       for (const [kind, sg] of Object.entries(signs)) {
         const s = stations[kind] ?? null;
-        sg.mesh.visible = kind !== open;
+        sg.mesh.visible = !hide && kind !== open;
         const lit = s && s.phase !== 'idle';
         if (lit && s.id !== sg.imgId) {
           sg.imgId = s.id;

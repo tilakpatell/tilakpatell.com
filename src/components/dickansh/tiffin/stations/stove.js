@@ -130,7 +130,7 @@ const WORK = {};
 for (const list of Object.values(PREP)) for (const p of list) (WORK[p.what] ??= {})[p.kind] = p;
 
 // how a dish goes in the pot, past the defaults (stirred, then simmered)
-const COOK = {
+export const COOK = {
   curd_rice: { rate: 0.18, low: 'Raw tempering', high: 'Burnt tempering' },
   pulihora: { rate: 0.18, low: 'Raw tempering', high: 'Burnt tempering' },
   biryani: { seal: true, rate: 0.12, low: 'Rice undercooked', high: 'Caught at the bottom' },
@@ -146,7 +146,7 @@ const DISTRACTORS = ['sugar', 'jaggery', 'coconut', 'chilli_powder', 'milk', 'ta
 const EXTRA_BINS = 4;
 const DONE = [0.6, 0.8];
 const COOK_RATE = 0.14; // the simmer’s pace: done after 4.5 / rate seconds (32 s), slower for meat
-const STIR_TURNS = 3; // a stirred dish’s stirring
+export const STIR_TURNS = 3; // a stirred dish’s stirring
 const STIR_PACE = [0.5, 1.8]; // turns a second it’s stirred evenly at
 const LOOSE = 1; // turns an unstirred dish takes before it breaks up
 const SEAL_TURNS = 1.5;
