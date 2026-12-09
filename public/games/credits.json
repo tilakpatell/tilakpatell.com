@@ -5854,5 +5854,41 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "where": "dickansh",
     "use": "the bell in the porch (src/components/dickansh/mandapam.js)"
+  },
+  "meshy/dickansh/tiffin/ricesack": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-05a9-7447-9c13-24335c10fc13",
+    "file": "public/models/dickansh/tiffin/ricesack.glb",
+    "name": "A full burlap rice sack tied at the top with twine, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the rice sack by the store shelves in the Tiffin House’s kitchen (src/components/dickansh/tiffin/house.js)"
+  },
+  "meshy/dickansh/tiffin/onions": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-0f1f-70ec-aa42-6109ed5ac5df",
+    "file": "public/models/dickansh/tiffin/onions.glb",
+    "name": "A heap of red onions, cut to sit in the Tiffin House’s crate, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the onions heaped in a crate in the Tiffin House’s kitchen (src/components/dickansh/tiffin/house.js)"
+  },
+  "meshy/dickansh/tiffin/tomatoes": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-162f-7541-8b13-0237af0200ef",
+    "file": "public/models/dickansh/tiffin/tomatoes.glb",
+    "name": "A heap of ripe red tomatoes, cut to sit in the Tiffin House’s crate, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the tomatoes heaped in a crate in the Tiffin House’s kitchen (src/components/dickansh/tiffin/house.js)"
   }
 }
