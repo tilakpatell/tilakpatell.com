@@ -76,9 +76,30 @@ describe('the belt’s boulders', () => {
 
 describe('debrisRocks', () => {
   it('places the two streams’ rocks, fewer on a small screen', () => {
-    expect(debrisRocks()).toHaveLength(840);
-    expect(debrisRocks({ small: true })).toHaveLength(320);
+    // (grown as the home belt’s are, the square of ROCK_SCALE fewer: 420 a stream, 160 on a small screen, till then)
+    expect(debrisRocks()).toHaveLength(2 * Math.round(420 / ROCK_SCALE ** 2));
+    expect(debrisRocks({ small: true })).toHaveLength(2 * Math.round(160 / ROCK_SCALE ** 2));
+    expect(debrisRocks({ grow: 1 })).toHaveLength(840);
     expect(debrisRocks()).toEqual(debrisRocks());
+  });
+
+  it('draws the streams’ rocks much bigger than the ship, and as much of the sky as before', () => {
+    const grown = debrisRocks();
+    const was = debrisRocks({ grow: 1 });
+    const middling = (rocks) => rocks.map((r) => r.sx).sort((a, b) => a - b)[rocks.length >> 1];
+    // (the middling rock about six ship lengths, 0.26 each; it was two)
+    expect(middling(was)).toBeLessThan(0.6);
+    expect(middling(grown)).toBeGreaterThan(1.4);
+    // (the sky they cover, and so how often a way through meets one, within a tenth of what it was; a
+    // small screen’s few, within a fifth)
+    const cover = (rocks) => rocks.reduce((n, r) => n + r.r * r.r, 0);
+    expect(cover(grown) / cover(was)).toBeGreaterThan(0.9);
+    expect(cover(grown) / cover(was)).toBeLessThan(1.1);
+    const few = cover(debrisRocks({ small: true })) / cover(debrisRocks({ small: true, grow: 1 }));
+    expect(few).toBeGreaterThan(0.8);
+    expect(few).toBeLessThan(1.2);
+    // and every rock is one the ship glances off, none it flies through or breaks at the boost
+    for (const r of grown) expect(r.r).toBeGreaterThanOrEqual(ROCK_HIT.breaks);
   });
 
   it('drifts the streams the way the scene does', () => {
