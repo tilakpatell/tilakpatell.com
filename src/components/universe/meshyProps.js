@@ -86,6 +86,9 @@ export const PROPS = {
   // (a bell up and its tentacles down: drawn by the bloom in its own added light, its bell as
   // wide as the dome it stands in for, so its tentacles hang below)
   jelly: { paint: 'jelly', size: 2.1 },
+  // the Infinity Stones' cut stone (infinityStones.js; scripts/meshy-creatures.mjs): made with its
+  // table facing +z, stood table up as the built one is; the shape alone, lit by the map's glow
+  gem: { turn: [-Math.PI / 2, 0, 0] },
 };
 // (each creature's swim, creatureLook.js's SWIM: the drift whale's is the whale's)
 const SWIMS = { purrgil: 'purrgil', creature: 'whale', grazer: 'grazer', ray: 'ray', skitter: 'skitter', jelly: 'jelly' };

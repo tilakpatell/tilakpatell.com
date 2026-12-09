@@ -20,8 +20,12 @@
 //
 // WORLD_SCALE: the same for the fandoms' planets, so the sizes stay in
 // order with the stations grown: a ship, a station (84 to 97 ship lengths),
-// a world (about four times a station across: 360 to 450 ship lengths), a
-// deep-space star bigger again. Only the planets' radius grows: where they
+// a world (about six times a station across: 540 to 680 ship lengths), a
+// deep-space star bigger again. It was 3 (360 to 450) till 2026-12-08, the
+// owner's “increase the size proportionally … we want it big”: half again,
+// as far as the deep-space wonders but two (Glacia and the Twins, grown with
+// it, deep.js) already stood a fifth past the biggest world; past it most of
+// the stars would have to grow too. Only the planets' radius grows: where they
 // sit (layout.js), the Star Wars gate (its own size), the people on foot
 // (foot.js's METRE) and the ship stay as they were; on foot the ground is
 // the planet itself, so it just curves away more gently. A world must stay
@@ -47,7 +51,7 @@
 export const LENGTH = 0.26;
 export const HOME_SCALE = 3;
 export const HOME_SPREAD = Math.cbrt(HOME_SCALE);
-export const WORLD_SCALE = 3;
+export const WORLD_SCALE = 4.5;
 export const SPREAD = 6;
 // STAR_SCALE and HOLE_SCALE: deep space's suns (with their planets and
 // orbits) and the Maw (its shadow and disk), so each is bigger than any world

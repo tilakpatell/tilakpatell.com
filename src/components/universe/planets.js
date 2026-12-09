@@ -19,7 +19,8 @@
 // loadTextures({ small }) → the textures (any that fail are just missing)
 // mapFile(name, level) → the file for a planet map at lib/detail's level
 // mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near (nearMaps.js)
-// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level) }
+// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null }
+// orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids
 
 import * as THREE from 'three';
 import { sphereGeometry } from '../../lib/three/sphere';
@@ -39,13 +40,14 @@ import { createAtmosphere, stepsFor } from '../../lib/three/atmosphere';
 import { grained, stone } from '../../lib/three/rock';
 import { createWar, warZones } from '../cybertron/war';
 import { ringGeometry } from '../middleearth/ringShape';
-import { bossMug, elementTile, glowingGems, shardCluster } from './props';
+import { bossMug, elementTile, shardCluster } from './props';
 import { keyHook } from '../../lib/three/keySun';
 import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { mapSwapper, mapsOf, nearSet } from './planetMaps';
 import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
 import { potter } from './planetSkins';
 import { upgrade } from './meshyProps';
+import { infinityStones } from './infinityStones';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
@@ -433,7 +435,7 @@ const BUILDERS = {
     p.slots = { rival: { holder: rival, size: r * 0.58, turn: [0, Math.atan2(-dx, -dz), 0], sway: 0.12 } };
   },
 
-  marvel(p, { u, T }) {
+  marvel(p, { u, T, tier }) {
     const r = u.size;
     // Earth-616 as the comics draw it (scripts/planets/marvel.mjs): the real
     // coasts inked, flat fills laid in Ben-Day dots, the Savage Land and
@@ -449,48 +451,8 @@ const BUILDERS = {
     });
     celShade(p.body.material);
     p.night = T['marvel-night'] ?? null;
-    // the six Stones in a ring round it, cut as they're set in the
-    // gauntlet and lit from within: Space, Mind, Reality, Power, Time, Soul
-    const STONES = ['#3d7bff', '#ffd23d', '#ff2e2e', '#a34dff', '#3dff8a', '#ff8a3d'];
-    const stones = glowingGems(STONES, r * 0.13);
-    const ring = new THREE.Group();
-    ring.rotation.set(0.3, 0, -0.18);
-    ring.add(stones);
-    p.group.add(ring);
-    // and each one's glow round it
-    const halo = paint(
-      (g, w, h) => {
-        const k = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-        k.addColorStop(0, 'rgba(255,255,255,0.9)');
-        k.addColorStop(0.25, 'rgba(255,255,255,0.35)');
-        k.addColorStop(1, 'rgba(255,255,255,0)');
-        g.fillStyle = k;
-        g.fillRect(0, 0, w, h);
-      },
-      64,
-      64,
-    );
-    const glows = STONES.map((hex) => {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      sp.scale.setScalar(r * 0.3);
-      ring.add(sp);
-      return sp;
-    });
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    const s = new THREE.Vector3(1, 1, 1);
-    const at = new THREE.Vector3();
-    p.tick.push((t) => {
-      for (let i = 0; i < 6; i++) {
-        const a = t * 0.3 + (i / 6) * Math.PI * 2;
-        at.set(Math.cos(a) * r * 1.3, 0, Math.sin(a) * r * 1.3);
-        q.setFromEuler(e.set(t * 0.8 + i, t * 0.5, 0));
-        stones.setMatrixAt(i, m.compose(at, q, s));
-        glows[i].position.copy(at);
-      }
-      stones.instanceMatrix.needsUpdate = true;
-    });
+    // the six Stones in a ring round it, solid (infinityStones.js)
+    infinityStones(p, { r, tier });
     const o = orbit(p.group, { radius: r * 1.55, tilt: -0.4, speed: 0.16, phase: 3 });
     p.orbits.push(o);
     p.slot = { holder: o.holder, size: r * 0.62, turn: [0, Math.PI / 2, 0] };
@@ -1221,6 +1183,19 @@ const GROW = 0.7;
 // as it did
 export const growsIn = ({ shown, reduced }) => Boolean(shown && !reduced);
 
+// what goes round the worlds near a ship that it meets (each built planet's
+// `solids`: the Stones' ring), for the scene's step and its autopilot to
+// steer round: within three of a world's radii, out past where it parks
+export function orbitSolids(planets, ship, out = []) {
+  out.length = 0;
+  for (const p of planets) {
+    if (!p.solids) continue;
+    const at = p.group.position;
+    if (Math.hypot(ship.x - at.x, ship.y - at.y, ship.z - at.z) < p.radius * 3) p.solids(out);
+  }
+  return out;
+}
+
 // `spin` (systems.js's, lib/space/spin.js): its day and how its axis leans, the same for every
 // pilot; with one it turns by the shared clock (update's `clock`) and its axis leans, without
 // one as it always did. `share` ({ value }): how much of the key light it takes, written by the
@@ -1258,7 +1233,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     group.add(shell.mesh);
     haloMesh.visible = false;
   }
-  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW };
+  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null };
   const sphere = body.geometry;
   BUILDERS[u.id]?.(p, { u, T, tier });
 
@@ -1322,6 +1297,17 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     sign,
     // what a crash lays its shockwave on (a station's is hidden: none)
     surface: core ? null : body,
+    // what goes round it that a ship meets (the Stones' ring), as balls in
+    // the map's axes where they were last drawn, pushed onto `out`; null for
+    // a world with none (orbitSolids, below, for the scene's step)
+    solids: p.solids
+      ? (out) => {
+          const n = out.length;
+          p.solids(t0, out);
+          for (let i = n; i < out.length; i++) for (let k = 0; k < 3; k++) out[i].at[k] += group.position.getComponent(k);
+          return out;
+        }
+      : null,
     body,
     swapMaps,
     nearSet: (level) => (core ? [] : nearSet(u.id, level)),
