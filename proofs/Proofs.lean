@@ -14,9 +14,11 @@ public import Proofs.Arcade
 public import Proofs.Pay
 public import Proofs.Perks
 public import Proofs.Load
+public import Proofs.Crew
 public import Proofs.Curve
 public import Proofs.Doors
 public import Proofs.PortalShot
 public import Proofs.NavMap
 public import Proofs.Fall
 public import Proofs.Records
+public import Proofs.Shift

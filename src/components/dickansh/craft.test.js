@@ -75,6 +75,22 @@ describe('the stations’ joinery', () => {
     expect(b.surfaces()).toEqual(['paint']);
   });
 
+  it('shares the corners its parts have in common when asked, keeping hard edges hard', () => {
+    const make = () => {
+      const b = bench();
+      b.add('paint', 0xff0000, box(1, 1, 1), cyl(0.5, 0.5, 1, 3, 0, 0, 12));
+      return b;
+    };
+    const loose = make().mesh('paint', new THREE.MeshBasicMaterial()).geometry;
+    const shared = make().mesh('paint', new THREE.MeshBasicMaterial(), undefined, { indexed: true }).geometry;
+    expect(loose.index).toBeNull();
+    // the same triangles, drawn from far fewer corners
+    expect(shared.index.count).toBe(loose.attributes.position.count);
+    expect(shared.attributes.position.count).toBeLessThan(loose.attributes.position.count / 2);
+    // (a box's corner is three corners still, one a face: its faces stay flat)
+    expect(shared.attributes.position.count).toBeGreaterThanOrEqual(24);
+  });
+
   it('stands a thing built about the origin where it goes, turned', () => {
     const b = bench();
     b.add('paint', 0xffffff, box(1, 1, 1, 9, 0, 9));

@@ -7,7 +7,8 @@
 // carving is ./carving.js's relief. The bell swings, and the lamps' flames
 // are ./flames.js's, with them the diyas' (given here as `wicks`).
 //
-// temple({ keep, wicks }) → { group, lights: [[x, y, z]], update(t), ready }
+// temple({ keep, wicks }) → { group, lights: [[x, y, z]], hang(model), update(t), ready }
+//   (`hang`: a model of the bell, Meshy's, on the swing in place of the turned one)
 //   `wicks`: more flames to draw with the lamps' ([[x, y, z, size]])
 
 import * as THREE from 'three';
@@ -94,7 +95,7 @@ export function temple({ keep, wicks = [] }) {
   mats.carved.normalScale.set(1.4, 1.4);
   mats.frieze.normalScale.set(1.2, 1.2);
   for (const surface of b.surfaces()) {
-    const mesh = b.mesh(surface, mats[surface], keep);
+    const mesh = b.mesh(surface, mats[surface], keep, { indexed: true });
     mesh.castShadow = surface !== 'stucco'; // (the tower and wall stand beyond the sun's shadow box)
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -127,6 +128,15 @@ export function temple({ keep, wicks = [] }) {
     group,
     // where the lamps' light comes from: the big pair's dishes
     lights: LAMPS.slice(0, 2).map(([x, y, z, s]) => [x, y + 2.2 * s, z]),
+    // a model hung in the bell's place: its top at the pivot, the turned bell put away
+    hang(model) {
+      const box = new THREE.Box3().setFromObject(model);
+      const k = 1.14 / Math.max(0.01, box.max.y - box.min.y);
+      model.scale.multiplyScalar(k);
+      model.position.y = -box.max.y * k;
+      bellMesh.visible = false;
+      swing.add(model);
+    },
     update(t) {
       fire.update(t);
       // (rung a while ago, still swinging a little)
