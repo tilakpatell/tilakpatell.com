@@ -58,6 +58,8 @@ const SKY = ['heartward', 'heart', 'region-edge', 'region-in', 'region-other', '
 // (and the light's, poses.js's LIGHT_POSES: a fandom's star's nearest world and its farthest, a generated system's inner
 // and outer world, a rogue in the Core's sector and one past the rim, and the Wanderer; named only, likewise)
 const LIGHT = ['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer', 'vesper', 'chorus', 'schism'];
+// (and the night side's, poses.js's NIGHT_POSES: a fandom's world and a generated one from their dark sides; named only, likewise)
+const NIGHT = ['middleearth-night', 'inner-night'];
 const TIERS = ['high', 'mid', 'low'];
 
 const args = {};
@@ -79,7 +81,7 @@ const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(ar
 const AT = args.at === undefined || args.at === 'none' ? null : Number(args.at);
 if (AT !== null && !Number.isFinite(AT)) throw new Error(`--at ${args.at}: seconds on the shared clock, or none`);
 for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
-for (const p of poses) if (!POSES.includes(p) && !ENDLESS.includes(p) && !NEBULA_POSES.includes(p) && !FIRST.includes(p) && !SKY.includes(p) && !LIGHT.includes(p)) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT].join(', ')})`);
+for (const p of poses) if (![POSES, ENDLESS, NEBULA_POSES, FIRST, SKY, LIGHT, NIGHT].some((l) => l.includes(p))) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT, ...NIGHT].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));
 
 // ── the server: the dev server, as autopilot-check.mjs starts its preview ──
