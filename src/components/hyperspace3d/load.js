@@ -16,6 +16,12 @@ export const jumpFailed = () => {
   broken = true;
 };
 
+// Whether a jump can take the ship through with it now (jumps/styles.js’s
+// `ride`): only the 3D version draws the ship and the portal’s own tunnel,
+// so its scene must be here, 3D on and motion too. Where it can’t, a page
+// sends the crossing it had before (the Rift’s 2D portal, jumps/PortalJump.jsx).
+export const canRide = () => Boolean(jumpScene()) && resolve3D(mode3D(), gpu()) && !prefersReducedMotion();
+
 export function preloadJump() {
   if (mod || pending) return pending;
   if (typeof window === 'undefined' || prefersReducedMotion() || !resolve3D(mode3D(), gpu())) return null;

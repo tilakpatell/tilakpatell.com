@@ -601,37 +601,6 @@
   .holomap-filmpick[open] .holomap-films { grid-template-columns: repeat(2, minmax(0, auto)); }
 }
 
-/* "A long time ago…" */
-.galaxy-intro {
-  position: fixed;
-  z-index: 70;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: #000;
-  animation: galaxy-intro-out 0.5s ease-in 3.7s forwards;
-}
-.galaxy-intro p {
-  margin: 0;
-  padding: 0 1.5rem;
-  color: #4bd5ee;
-  font-size: clamp(1.2rem, 0.8rem + 1.8vw, 2.1rem);
-  line-height: 1.45;
-  letter-spacing: 0.01em;
-  opacity: 0;
-  animation: galaxy-intro-text 3.6s ease-in-out forwards;
-}
-@keyframes galaxy-intro-text {
-  15% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes galaxy-intro-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .galaxy-intro,
-  .galaxy-intro p { animation: none; opacity: 1; }
-}
-
 /* at a planet you can land on: the way down (E, or this) */
 .galaxy-land {
   position: absolute;
