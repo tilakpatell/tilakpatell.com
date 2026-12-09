@@ -5,8 +5,8 @@
 // in the driveway or flown with Morty at the wheel. Toon-shaded like the
 // show (portal/toon.js: flat colour, one step of shadow), a clean line round
 // the cast only and no film grade (./look.js), on lib/stage3d's renderer with
-// lib/device's budget, drawn less sharp while frames come late
-// (lib/three/pace).
+// lib/device's budget, drawn less sharp while frames come late (the
+// runtime's pace, through ../stage's lowerQuality: ./module.js).
 //
 // It draws what the component hands it each frame and decides nothing;
 // ./rules.js has the rules.
@@ -39,7 +39,6 @@ import * as THREE from 'three';
 import { createStage, disposeTree } from '../stage';
 import { createHouse, shadowFor } from '../../../lib/three/house';
 import { budget, device } from '../../../lib/device';
-import { createPace } from '../../../lib/three/pace';
 import { toon, toonify } from '../portal/toon';
 import { createMeshyCast } from '../portal/meshyCast';
 import { createGhosts } from '../../middleearth/towns/ghosts';
@@ -61,6 +60,7 @@ import { buildMindBlowers } from './interiors/mindblowers';
 import { buildOval } from './interiors/oval';
 import { buildDiner } from './interiors/diner';
 import { gltfLoader } from '../../../lib/three/gltf';
+import { inkReach } from '../../../lib/three/ink';
 import { applyEmote } from '../../../lib/emote';
 import { EYES as EYE_H, createGlance, stepMotion } from './living';
 import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
@@ -523,12 +523,38 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
           }),
         ));
 
+  // ── the ink past a pixel ──
+  // Each figure's line (lib/three/ink's hull) is a second draw of it: where
+  // the line would be under a pixel wide (inkReach, at the picture's height
+  // in pixels and the lens as it is), it isn't drawn. The lines are found
+  // again every two seconds (figures come and go); each is judged by its own
+  // width, from where it stood in the last frame.
+  let inks = [];
+  let inksAt = -Infinity;
+  let inkShown = 0;
+  const hideFarInk = () => {
+    const at = performance.now();
+    if (at - inksAt > 2000) {
+      inks = [];
+      scene.traverse((o) => o.userData.ink && o.userData.inkWidth > 0 && inks.push(o));
+      inksAt = at;
+    }
+    const px = stage.size.h * stage.ratio;
+    const cx = camera.position.x;
+    const cy = camera.position.y;
+    const cz = camera.position.z;
+    inkShown = 0;
+    for (const h of inks) {
+      const e = h.matrixWorld.elements;
+      const reach = inkReach(h.userData.inkWidth, camera.fov, px);
+      h.visible = (e[12] - cx) ** 2 + (e[13] - cy) ** 2 + (e[14] - cz) ** 2 <= reach * reach;
+      if (h.visible) inkShown++;
+    }
+  };
+
   // ── each frame ──
-  // (up as well as down, as the universe's: a step is the composer's
-  // buffers made again, not the canvas, ../stage)
-  const pace = createPace();
+  // (its pace is the runtime's: ./module.js)
   const pending = []; // effects asked for, for the next frame
-  let sharp = 1;
   let t = 0;
   let mortyY = 0;
   let groundY = 0; // the ground under him (the road's a little lower)
@@ -538,12 +564,6 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   let aimBack = null; // how far behind his shoulder the aiming camera is, eased out (null: not aiming)
   const render = (state, ms = 16) => {
     if (stage.lost || stage.disposed) return;
-    const now = performance.now();
-    const s = pace.frame(now);
-    if (s !== null) {
-      sharp = s;
-      stage.scale(s); // (made with the next frame the stage draws: ../stage)
-    }
     // (held: something's open over the world that it waits for, the list of
     // things to do say; it's drawn, but nothing in it moves on)
     const dt = state.held ? 0 : Math.min(0.1, ms / 1000);
@@ -744,6 +764,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     for (const at of state.boltHits ?? []) bolts.flash(at);
     bolts.update(dt);
     floorLight?.update();
+    hideFarInk();
     renderer.info.reset();
     stage.render(ms);
   };
@@ -837,7 +858,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     },
     info() {
       const i = renderer.info;
-      return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, sharp, tier, models: MODELS.filter((n) => models.get(n)), cast: !!saucer };
+      return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, ink: inkShown, tier, models: MODELS.filter((n) => models.get(n)), cast: !!saucer };
     },
     get lost() {
       return stage.lost;

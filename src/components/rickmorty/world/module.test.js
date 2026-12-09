@@ -18,6 +18,10 @@ describe('C-137’s module', () => {
     expect(m.sharpness).toBe('own');
   });
 
+  it('holds 60 frames a second through the runtime’s one pace, climbing back when there’s room', () => {
+    expect(street.pace).toEqual({ target: 1000 / 60, strikes: 2, climb: true });
+  });
+
   it('is one module a landing, the same one each time it’s asked for', () => {
     const planet = { id: 'gazorpazorp', name: 'Gazorpazorp', area: 'gazorpazorp', back: { x: 1, z: 2 } };
     expect(rmWorldModule(planet)).toBe(rmWorldModule(planet));

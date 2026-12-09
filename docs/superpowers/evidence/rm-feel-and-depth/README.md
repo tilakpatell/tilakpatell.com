@@ -59,3 +59,23 @@ C-137’s load had 13 shaders compiled mid-frame at low (the arcade’s toon mat
 - **The phone:** both stop at the Classic site’s message, light and dark. Nothing found.
 - **The tablets, both ways up:** `no canvas: the 3D never started` on both routes. This is the software browser, not the tablet: with no graphics chip the site asks before the 3D downloads (“Install · 176 MB”, “Open without installing”, “Keep it light”), and the check presses none of them, so C-137 stays on its cards. On a tablet’s graphics chip the ask isn’t made. Left: the check could answer the ask the way the shot scripts do (`tp-worlds` and `tp-software` set before the page opens).
 - **C-137’s cards on the tablets:** Portal panic’s steps (`.rm-pf-step`, “Start with a dinglebop”) are 339 × 37 to the touch, under the 44 px floor (`docs/health/RULES.md`, rule 2). Not lane R2’s files (`rickmorty.css`); left in the hand-off.
+
+## Passes that pay (task 4)
+
+Three changes, measured with `INFO=1 c137-shots.mjs garage living street` (20 frames each) on one dev server, started fresh with the change stashed for the before (Vite kept serving its cached modules across a stash otherwise), 2026-12-09.
+
+- **No grade pass while the grade is `PLAIN`** (`rickmorty/stage.js`’s `isPlain`): the output pass draws to the screen, and both ways round are compiled before the first frame, so the Citadel’s red alert, which turns the grade on, compiles nothing mid-frame. The pixel gate drew the same frame twice in one task, the grade pass on and then off, and read the screen back (street, garage and living room at mid, 1280 × 718): every pixel opaque both ways, and no channel apart by more than 1 of 255, in 3 to 10 % of the pixels, the rounding of one quantisation fewer (the output pass now writes the screen directly, where it wrote a half-float buffer the grade then rounded).
+- **The ink hull left out past a pixel** (`lib/three/ink.js`’s `inkReach`, proved in `proofs/Proofs/Ink.lean`; `world/scene.js`’s `hideFarInk`): C-137’s 1 cm line through its 55° lens is a pixel wide 6.9 m off on a 720-pixel picture, 10.4 m on 1080. The walker by the Smiths’ mailbox, about 10 m off, loses its line at 720; the near cast keeps theirs.
+- **One pace**: the scene’s own `createPace`, which scaled the stage’s buffers on the same late frames the runtime’s governor walks its ladder on, is gone; the module asks the runtime’s pace to hold 60 frames a second (`pace: { target: 1000 / 60, strikes: 2, climb: true }`, the universe’s).
+
+| view | quality | calls before | calls after | triangles before | triangles after |
+| --- | --- | --- | --- | --- | --- |
+| garage | low | 27 | 25 | 282,162 | 241,086 |
+| living room | low | 44 | 41 | 297,553 | 284,784 |
+| street | low | 86 | 79 | 507,023 | 444,854 |
+| garage | mid | 40 | 38 | 282,175 | 241,099 |
+| living room | mid | 57 | 55 | 297,566 | 285,149 |
+| street | mid | 99 | 91 | 570,411 | 499,886 |
+
+At low the stage draws straight to the canvas with no grade, so the calls saved there are the ink’s; at mid one of each view’s is the grade’s full-screen pass. The pace’s effect is frames that don’t step down twice; it wants reading on a tablet.
+
