@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CABINETS, MARQUEES, TUNING, newCabinet, playable, stepCabinet } from './cabinet';
+import { CABINETS, CABINET_TASKS, MARQUEES, TUNING, newCabinet, playable, stepCabinet } from './cabinet';
+import { TUNING as MORTYBALL } from './mortyball';
+import { TUNING as CRONENBERG } from './cronenberg';
 
 const DT = 1 / 60;
 const run = (seed, brain, max = 60 * 120) => {
@@ -22,12 +24,16 @@ const sleeper = () => ({});
 const masher = (g, i) => ({ smash: i % 3 });
 
 describe('Plumbus Smash', () => {
-  it('names the walkway’s three games, and only Plumbus Smash plays', () => {
+  it('names the walkway’s three games, and all three play', () => {
     expect(Object.values(CABINETS).map((c) => c.name)).toEqual(['Space Mortyball', 'Plumbus Smash', 'Cronenberg Crush']);
     expect(MARQUEES).toEqual({ cabinet1: 'SPACE MORTYBALL', cabinet2: 'PLUMBUS SMASH', cabinet3: 'CRONENBERG CRUSH' });
     expect(Object.keys(MARQUEES)).toEqual(['cabinet1', 'cabinet2', 'cabinet3']);
-    expect(playable('cabinet2')).toBe(true);
-    for (const id of ['cabinet1', 'cabinet3', 'nope', undefined]) expect(playable(id), String(id)).toBe(false);
+    for (const id of ['cabinet1', 'cabinet2', 'cabinet3']) expect(playable(id), id).toBe(true);
+    for (const id of ['nope', undefined]) expect(playable(id), String(id)).toBe(false);
+    // (the two on a canvas each tick off a thing to do of their own)
+    expect(CABINET_TASKS.map((t) => t.id)).toEqual([CABINETS.cabinet1.task, CABINETS.cabinet3.task]);
+    expect(CABINETS.cabinet1.target).toBe(MORTYBALL.target);
+    expect(CABINETS.cabinet3.target).toBe(CRONENBERG.target);
     expect(newCabinet()).toMatchObject({ game: 'cabinet2', score: 0, target: 10000, lives: TUNING.lives, phase: 'play', drops: [] });
   });
 
