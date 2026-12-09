@@ -98,27 +98,45 @@ function gromflomite(ctx, x, y, w, h, kind, hp, line) {
   }
 }
 
-// a Mega Seed: gold, glowing, pointed at both ends
+// a Mega Seed, as the pilot has them: a brown teardrop, round at the foot and
+// pointed at the top, its husk furrowed, with a warm glow round it so it
+// reads as the prize it is
 function megaSeed(ctx, cx, cy, size, t, line) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(Math.sin(t * 3) * 0.25);
-  ctx.shadowColor = '#ffcf4a';
-  ctx.shadowBlur = size * 0.8;
-  ctx.fillStyle = '#ffb43a';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = line;
-  ctx.beginPath();
-  ctx.moveTo(0, -size * 0.6);
-  ctx.bezierCurveTo(size * 0.55, -size * 0.35, size * 0.55, size * 0.35, 0, size * 0.6);
-  ctx.bezierCurveTo(-size * 0.55, size * 0.35, -size * 0.55, -size * 0.35, 0, -size * 0.6);
+  const h = size * 0.62;
+  const w = size * 0.42;
+  const drop = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -h);
+    ctx.bezierCurveTo(w * 0.55, -h * 0.55, w * 1.05, h * 0.05, w * 0.9, h * 0.5);
+    ctx.bezierCurveTo(w * 0.7, h * 1.02, -w * 0.7, h * 1.02, -w * 0.9, h * 0.5);
+    ctx.bezierCurveTo(-w * 1.05, h * 0.05, -w * 0.55, -h * 0.55, 0, -h);
+  };
+  ctx.shadowColor = '#ffb85a';
+  ctx.shadowBlur = size * 0.7;
+  ctx.fillStyle = '#8a5432';
+  drop();
   ctx.fill();
   ctx.shadowBlur = 0;
+  // (the husk's furrows, from the point down)
+  ctx.save();
+  drop();
+  ctx.clip();
+  ctx.strokeStyle = '#5a3018';
+  ctx.lineWidth = Math.max(1, line * 0.6);
+  for (const k of [-0.55, -0.2, 0.15, 0.5]) {
+    ctx.beginPath();
+    ctx.moveTo(k * w * 0.3, -h * 0.85);
+    ctx.quadraticCurveTo(k * w * 1.3, 0, k * w * 0.9, h * 0.95);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = line;
+  drop();
   ctx.stroke();
-  ctx.fillStyle = '#fff2b0';
-  ctx.beginPath();
-  ctx.ellipse(-size * 0.1, -size * 0.12, size * 0.08, size * 0.22, -0.3, 0, TAU);
-  ctx.fill();
   ctx.restore();
 }
 
