@@ -494,9 +494,9 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), light: wants.want, time: beamTime });
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
   await slice();
-  const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
+  const elephants = move(buildElephants(scene, { detail, fx: fxOf, models: true })); // (Meshy's, once in: ./herogen.js)
   await slice();
-  const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
+  const desi = move(buildDesi(kit, scene, { detail, fx: fxOf, models: true }));
   await slice();
   const mela = move(buildMela(kit, scene, { detail, fx: fxOf })); // (the fair at the end of the street: ./granbymela.js)
   await slice();
