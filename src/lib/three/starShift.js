@@ -23,7 +23,9 @@
 //   (a heading, a Vector3 in the camera's space, not ahead of the camera, or
 //   none, bends nothing); share points every material under `root` that
 //   takes the shift (has a uStarBeta) at this one pair: cheap, and safe to
-//   call each frame, so a material made since is taken too
+//   call each frame, so a material made since is taken too; seen(v) moves
+//   a far point in the camera's space (a Vector3) to where it's drawn, for
+//   what's put over it on the page (the twinkle on the light the nose is on)
 // STAR_SHIFT_GLSL → vec3 starlit(vec3 v), vec3 starTint(vec3 v): v a point
 //   in the camera's space (modelViewMatrix's), the one at its own distance
 
@@ -63,6 +65,14 @@ export function createStarShift() {
       const ahead = heading && heading.z < -1e-3;
       uniforms.uStarBeta.value = ahead ? Math.max(0, Math.min(0.95, beta)) : 0;
       if (ahead) uniforms.uStarFwd.value.copy(heading).normalize();
+    },
+    seen(v) {
+      const b = uniforms.uStarBeta.value;
+      const r = v.length();
+      if (!b || !r) return v;
+      const f = uniforms.uStarFwd.value;
+      const [x, y, z] = bendLight([v.x / r, v.y / r, v.z / r], [f.x, f.y, f.z], b);
+      return v.set(x * r, y * r, z * r);
     },
     share(root) {
       root?.traverse((o) => {

@@ -918,7 +918,7 @@ export async function create(canvas, ctx) {
   // “not blurry and not massive it should be a twinkle and look very hd”, 2026-12-07. A world or a wonder nearer
   // than the light, over its point, hides it, as a name is hidden (coveredAt)
   let lit = { id: null, light: null, at: 0 };
-  const twinkle = createTwinkle({ box: () => props.tags?.current ?? null, toScreen: (...a) => toScreen(...a), frame: () => size, behind: (...a) => coveredAt(...a) });
+  const twinkle = createTwinkle({ box: () => props.tags?.current ?? null, toScreen: (...a) => skyScreen(...a), frame: () => size, behind: (...a) => coveredAt(...a) });
   const twinkleCam = [0, 0, 0];
   const twinkleNow = { t: null, live: true, lock: null, go: false };
   const twinkleLight = (dt) => {
@@ -1820,6 +1820,16 @@ export async function create(canvas, ctx) {
     map.localToWorld(hudPoint.set(x, y, z));
     out.z = -hudDepth.copy(hudPoint).applyMatrix4(camera.matrixWorldInverse).z;
     hudPoint.project(camera);
+    out.x = ((hudPoint.x + 1) / 2) * size.w;
+    out.y = ((1 - hudPoint.y) / 2) * size.h;
+    return out;
+  };
+  // a light of the sky's on screen, where the boost's Starlight shift draws it (starShift.seen)
+  const skyScreen = (x, y, z, out) => {
+    map.localToWorld(hudPoint.set(x, y, z)).applyMatrix4(camera.matrixWorldInverse);
+    starShift.seen(hudPoint);
+    out.z = -hudPoint.z;
+    hudPoint.applyMatrix4(camera.projectionMatrix);
     out.x = ((hudPoint.x + 1) / 2) * size.w;
     out.y = ((1 - hudPoint.y) / 2) * size.h;
     return out;

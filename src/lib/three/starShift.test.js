@@ -74,4 +74,15 @@ describe('the Starlight shift, shared', () => {
     expect(other.material.uniforms).toEqual({ uOther: { value: 2 } });
     shift.share(null);
   });
+  it('says where a far point is seen, as the shaders draw it, for what’s put over it on the page', () => {
+    const shift = createStarShift();
+    const v = new THREE.Vector3(10, 0, 0);
+    expect(shift.seen(v)).toBe(v);
+    expect(v.toArray()).toEqual([10, 0, 0]);
+    shift.set(0.5, new THREE.Vector3(0, 0, -1));
+    shift.seen(v);
+    expect(v.length()).toBeCloseTo(10, 9);
+    expect(v.z).toBeCloseTo(-5, 9);
+    expect(shift.seen(new THREE.Vector3()).length()).toBe(0);
+  });
 });
