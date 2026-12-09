@@ -61,7 +61,7 @@ Paths are under `src/components/rickmorty/` unless they start `src/`, `lib/`, `g
 3. **The cabinets’ bests.** #1833 made the two out-of-order cabinets play and keeps no best: their scores join the board.
 4. **The chase’s ghost.** The best run replayed as a ghost saucer.
 5. **Errands** (after R1’s split). Original couriers (Meshy models of original designs), timed deliveries to the town’s houses, the escape clock and the goal ring.
-6. **One shop inside**, original, on Shoney’s pattern.
+6. ~~**One shop inside**, original, on Shoney’s pattern.~~ Dropped (2026-12-09): the session behind #1833 builds Szechuan Palace’s inside and its game (`town/szechuan.js`, `town/sauce.js`, `interiors/szechuan.js`), which is the shop; R4 keeps clear of those files.
 
 ## R5 After the story
 
