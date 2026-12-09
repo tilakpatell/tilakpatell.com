@@ -24,9 +24,11 @@ export const METER = Object.freeze({
   sequence: { title: 'Going live', label: 'Time' },
   climb: { title: 'Up the beanstalk', label: 'Height' },
   // (not a place's: the street's stone at the park's pond, ../town/skip.js,
-  // and its Mega Seed rush, ../town/seeds.js, whose readout names it by `kind`)
+  // its Mega Seed rush, ../town/seeds.js, and Szechuan Palace's sauce rush,
+  // ../town/sauce.js, whose readouts name them by `kind`)
   skip: { title: 'The throw', label: 'Power' },
   seeds: { title: 'Mega Seed rush', label: 'Time' },
+  sauce: { title: 'The Szechuan sauce rush', label: 'Time' },
 });
 
 export function meterOf(d) {
