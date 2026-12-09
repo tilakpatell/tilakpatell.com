@@ -17,6 +17,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-phone.json`, `cost-phone.md`: the phone.
 - `cost-merged-low.json`: the branch with `main` merged in after the gate was rebuilt in code, low only (below).
 - `cost-rerun-low.json`: `main` at `c2762c92`, later the same day, low only (“The re-run”).
+- `loading.md`, `cost-loading-before.json`, `cost-loading-after.json`: the loading screen (2026-12-09), its stages as seen on a desktop and a tablet both ways up, and the cost before and after at the gate and the island.
 
 ## Before and after
 
