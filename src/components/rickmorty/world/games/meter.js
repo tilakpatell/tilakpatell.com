@@ -7,7 +7,7 @@
 //   KINDS          the kinds a place may run, by their place() key
 //   kindOf(d)      the kind a destination runs, or null
 //   METER          each kind's cluster: its title (the cluster's label) and its word for the bar
-//                  (and the street's stone, `skip`)
+//                  (and the street's stone, `skip`, and its Mega Seed rush, `seeds`)
 //   meterOf(d)     a destination's meter: its kind's, with the place's own `meter`
 //                  ({ title, label, icon }) over it, as { kind, title, label, icon? }; or null
 //   METER_OFF      the readout when no game runs
@@ -23,8 +23,10 @@ export const METER = Object.freeze({
   find: { title: 'Pick-up time', label: 'Time' },
   sequence: { title: 'Going live', label: 'Time' },
   climb: { title: 'Up the beanstalk', label: 'Height' },
-  // (not a place's: the street's stone at the park's pond, ../town/skip.js)
+  // (not a place's: the street's stone at the park's pond, ../town/skip.js,
+  // and its Mega Seed rush, ../town/seeds.js, whose readout names it by `kind`)
   skip: { title: 'The throw', label: 'Power' },
+  seeds: { title: 'Mega Seed rush', label: 'Time' },
 });
 
 export function meterOf(d) {

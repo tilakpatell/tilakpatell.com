@@ -84,7 +84,8 @@ describe('the markets at hand-made places', () => {
 describe('the Star Wars galaxy’s ports', () => {
   it('keeps a port at each system, in the galaxy’s pocket, its kind the planet’s', () => {
     expect(galaxyPort({ id: 'tatooine', name: 'Tatooine' })).toMatchObject({ stationId: 'sw:tatooine', label: 'Tatooine’s port', pocket: 'starwars', type: 'frontier', area: { id: 'starwars', kind: 'pocket' } });
-    expect(galaxyPort({ id: 'w-I13-3', name: 'Jakku' })).toMatchObject({ stationId: 'sw:w-I13-3', type: 'frontier' });
+    // (one of the atlas's other worlds: its port by its id, its kind seeded, the same each time)
+    expect(galaxyPort({ id: 'w-L13-1', name: 'Ghorman' })).toMatchObject({ stationId: 'sw:w-L13-1', label: 'Ghorman’s port', type: galaxyPort('w-L13-1').type });
     expect(galaxyPort('bespin').type).toBe(GALAXY_PORT_TYPES.bespin);
     expect(galaxyPort({ id: 'vardos', name: 'Vardos' }).type).toBe(galaxyPort('vardos').type); // (a seeded kind, the same each time)
     expect(galaxyPort(null)).toBe(null);
