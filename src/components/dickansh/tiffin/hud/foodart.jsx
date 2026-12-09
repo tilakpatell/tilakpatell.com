@@ -110,6 +110,7 @@ export const ICONS = {
   pepper: heap('#262020', specks('#4a4040', 1.3)),
   cumin: heap('#8a6034', specks('#5a3c22', 1)),
   rava: heap('#f0dfa8', specks('#d8c080', 0.9)),
+  pesara: heap('#9cc95a', specks('#5f8f2a', 1)), // (green gram, the pesarattu's batter)
   sugar: heap('#ffffff', specks('#bfe6ff', 1)),
   turmeric: heap('#f2b51b'),
   chilli_powder: heap('#d8301e', specks('#8a1a10', 0.9)),

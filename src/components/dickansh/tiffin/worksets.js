@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { createBins } from './bins';
 import { createSaid } from './said';
 import { createWorktop } from './worktop';
+import { woodTray } from './trays';
 import { boardAt, frameOf, handsAt, handsTarget, targets } from './spots';
 import { foldGesture, grabbable } from './stations/tawa';
 import { STATION_KINDS } from './stations';
@@ -243,27 +244,21 @@ function pickedOf(kind, view, list) {
   return new Set(list.filter((x) => ids.has(x.id)).map((x) => x.id));
 }
 
-// your tray: a steel tray with what you've taken off on it, set down beside
+// your tray: a wooden tray (a green check in it) with what you've taken off on it, set down beside
 // the work at a station, carried in front of you as you walk
 function createHands(food) {
   const group = new THREE.Group();
   group.name = 'tiffin-hands';
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.85, roughness: 0.32 });
-  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.01, 0.24), steel);
-  tray.position.y = 0.005;
-  tray.receiveShadow = true;
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.02, 0.25), steel);
-  rim.scale.set(1, 1, 1);
-  rim.position.y = 0.01;
-  rim.visible = false;
+  // (a wooden tray, as the tools' rows stand on: ./trays.js)
+  const wood = woodTray({ w: 0.34, d: 0.24, lift: 0.01, wood: 0xb98250 });
   // (a big green check laid in its middle: where what's finished goes)
   const check = new THREE.Shape();
   // (drawn as seen from above, up the shape away from the cook: the tray's −z)
   [[-0.065, 0], [-0.04, 0.025], [-0.018, 0.003], [0.04, 0.06], [0.065, 0.035], [-0.018, -0.047]].forEach(([x, y], i) => (i ? check.lineTo(x, y) : check.moveTo(x, y)));
   const tick = new THREE.Mesh(new THREE.ShapeGeometry(check).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.6 }));
-  tick.position.y = 0.0105;
+  tick.position.y = 0.0102;
   tick.receiveShadow = true;
-  group.add(tray, rim, tick);
+  group.add(wood.group, tick);
   let key = '';
   let minis = [];
   const v = new THREE.Vector3();
@@ -319,11 +314,9 @@ function createHands(food) {
     dispose() {
       for (const m of minis) food.release(m);
       group.removeFromParent();
-      tray.geometry.dispose();
+      wood.dispose();
       tick.geometry.dispose();
       tick.material.dispose();
-      rim.geometry.dispose();
-      steel.dispose();
     },
   };
 }

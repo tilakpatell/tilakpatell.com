@@ -87,7 +87,7 @@ export const TIFFIN = {
 
 const H = 0.92; // a worktop's height
 const SIDE = 0.17; // how far to the cook's right the station's camera looks
-const SIDES = { tawa: -0.04 }; // (less, where a station's things reach further left: ./spots.js LAYOUT)
+const SIDES = { tawa: -0.04, steamer: -0.04, fryer: -0.04, coffee: -0.04, stove: -0.04 }; // (where a station's laid out both sides of the work, ./spots.js LAYOUT: looking at the middle)
 const back = X1 - WALL; // the kitchen's back wall's face
 // the stations: where each is, the top it's worked on, where the cook stands
 // and faces, and where the camera comes down to
