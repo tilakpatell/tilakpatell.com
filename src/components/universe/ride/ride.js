@@ -13,12 +13,13 @@
 // client turns a turret on its own ship where the gunner aims.
 //
 // createRide({ renderer, tier, reduced, coarse, canvas, fire, note, act })
-//   fire(at, dir, weaponId, speed): a turret's bolt from `at` along `dir` (the
-//     map's space), as the scene's own guns fire one (and say it to the room)
+//   fire(at, dir, weaponId, speed, kind): a turret's bolt from `at` along `dir`
+//     (the map's space) from ship `kind`'s turret, as the scene's own guns
+//     fire one (and say it to the room)
 //   note(text): a line over the flight
 //   act(name, ...args): the crew pack's action (the client's x.act('crew', …))
 // → {
-//   tick(now, client, kit): each frame first: the pack told the kit (flying,
+//   tick(now, client, kit, ship): each frame first: the pack told the kit (flying,
 //     kind, jump) as it changes and once a second, its seat read five times a
 //     second; the station built or let go as the seat comes and goes
 //   gunner() → whether this client rides as a gunner now (and has the pilot's poses)
@@ -26,7 +27,7 @@
 //   drive(ship, dt, now, client) → the ship set to the pilot's, ridden (true)
 //   view(ship) → the camera's view in the map's space, as scene.js's views are: { target, quat, dist }
 //   fov(base) → the lens, closer while the sight's held
-//   step(dt, now, ship, targets): the guns: aimed, cooled, fired
+//   step(dt, now, ship, targets) → true: the guns aimed, cooled and fired
 //   frame(dt, t, camera, light) → the station drawn over the flight: { scene, cam } or null
 //     light: { key, keyColour, keyIntensity, fill, fillColour, fillIntensity (the
 //     map's lights, toward each in the world's axes), yaw (the map's turn), shield, hit, jump }
@@ -44,6 +45,7 @@ import { CABIN, cabinEnvironment } from '../../cockpit/cabin';
 import { buildStation } from '../../cockpit/stations';
 import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
+import { pairOf } from './pairs';
 import { BACK, KITS_MS, STEER, TURRET_WEAPON, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, toWorld, zoomed } from './rideRules';
 
 const POLL_MS = 200;
@@ -77,6 +79,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let building = null;
   let stationScene = null;
   let shot = 0;
+  let preview = null;
+  const previewSnaps = [];
   const stationCam = new THREE.PerspectiveCamera(60, 1, 0.02, 60);
   stationCam.rotation.order = 'YXZ';
   const shipQ = new THREE.Quaternion();
@@ -127,7 +131,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     zoom.held = false;
     drag = null;
   };
-  const sit = (next) => {
+  const sit = (next, ship = null) => {
     const was = role;
     const r = roleOf(next);
     seat = next;
@@ -148,6 +152,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     if (was === 'gunner' && r !== 'gunner') {
       letGoPointer();
       dropStation();
+      // (out of the pilot's hold, beside their ship, at its speed)
+      if (ridden && ship) api.stepOut(ship);
       ridden = null;
       note(BACK);
     }
@@ -155,26 +161,25 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   };
 
   const api = {
-    tick(now, client, kit) {
-      if (!client?.x) {
-        if (seat) sit(null);
-        return;
-      }
+    tick(now, client, kit, ship = null) {
       const k = { flying: Boolean(kit.flying), kind: kit.kind ?? null, jump: Boolean(kit.jump) };
-      if (kitChanged(told, k) || now - toldAt >= KITS_MS) {
+      if (client?.x && (kitChanged(told, k) || now - toldAt >= KITS_MS)) {
         told = k;
         toldAt = now;
         act('kit', k);
       }
       if (now - polled < POLL_MS) return;
       polled = now;
-      sit(seatOf(client.x.snapshot()));
+      sit(preview ?? (client?.x ? seatOf(client.x.snapshot()) : null), ship);
     },
     gunner: () => role === 'gunner' && ridden !== null,
     seated: () => role,
     pilotId: () => (role === 'gunner' ? (seat?.pilot?.id ?? null) : null),
     drive(ship, dt, now, client) {
-      const p = client?.peers?.get(seat?.pilot?.id);
+      // (a preview rides your own ship as it is, a pose a tenth of a second)
+      if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...ship, shield: 100, hidden: false, at: now });
+      if (previewSnaps.length > 12) previewSnaps.shift();
+      const p = preview ? { snaps: previewSnaps } : client?.peers?.get(seat?.pilot?.id);
       for (const snap of p?.snaps ?? []) {
         if (!(snap.at > lastAt)) continue;
         lastAt = snap.at;
@@ -204,7 +209,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     fov: (base) => zoomed(base, zoom.k),
     step(dt, now, ship, targets = []) {
       const m = mount();
-      if (!m || role !== 'gunner') return;
+      if (!m || role !== 'gunner') return false;
       if (api.wantPick) {
         api.wantPick = false;
         api.pick(targets, ship);
@@ -246,11 +251,12 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
           const cos = d[0] * want2[0] + d[1] * want2[1] + d[2] * want2[2];
           if (Math.acos(Math.max(-1, Math.min(1, cos))) < AIM.assist) d = want2;
         }
-        fire(from, d, TURRET_WEAPON[seat.kind] ?? 'blaster', boltSpeed + Math.max(0, ship.speed));
+        fire(from, d, TURRET_WEAPON[seat.kind] ?? 'blaster', boltSpeed + Math.max(0, ship.speed), seat.kind);
       }
       heat = stepHeat(heat, shots, dt, m.gun);
       firing += ((wantFire ? 1 : 0) - firing) * (1 - Math.exp(-dt * 18));
       act('aim', { y: aim.y, p: aim.p, f: firingNow() });
+      return true;
     },
     pick(targets, ship) {
       const m = mount();
@@ -437,6 +443,14 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       const r = 0.8;
       ship.x += Math.cos(ship.heading) * r;
       ship.z -= Math.sin(ship.heading) * r;
+    },
+    // (DEV: a gun station from your own ship, its pair as the kind's, without a second player:
+    // __universeDebug.gunner(kind, aim); null leaves it)
+    preview(kind, at = null) {
+      preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__preview', name: 'Preview' }, gunner: { id: '__me', name: 'You' }, kind, jump: false, aim: null, pair: pairOf(kind) } : null;
+      previewSnaps.length = 0;
+      polled = -Infinity;
+      if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
     },
     debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot }),
     dispose() {

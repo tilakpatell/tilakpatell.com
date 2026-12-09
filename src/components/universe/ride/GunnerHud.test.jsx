@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOUNTS } from '../../../lib/flight/turret';
-import GunnerHud, { blockedWedge, say } from './GunnerHud.jsx';
+import GunnerHud from './GunnerHud.jsx';
+import { blockedWedge, say } from './hudBits';
 
 const html = () => renderToStaticMarkup(<GunnerHud hudRef={{ current: null }} />);
 

@@ -47,7 +47,16 @@ export function build({ tier = 'mid' } = {}) {
   canopy.position.set(0, -0.28, -1.35);
   inside.add(canopy);
   const frameMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.5, metalness: 0.6 }));
-  canopy.add(shell(own, [[0, 0.32], [0.18, 0.31], [0.38, 0.22], [0.48, 0.02], [0.5, -0.1]], own.mat(glassMat({ opacity: 0.16, rim: 0.4, tint: '#a9c4d6' })), { segments: 6 }));
+  canopy.add(shell(own, [[0, 0.32], [0.18, 0.31], [0.38, 0.22], [0.48, 0.02], [0.5, -0.1]], own.mat(glassMat({ opacity: 0.1, rim: 0.22, tint: '#58697a' })), { segments: 6 }));
+  // Luke in it: his orange flight suit's shoulders and his white helmet, the blast shield up
+  const suit = new THREE.Mesh(own.geo(new THREE.SphereGeometry(0.16, 20, 12)), own.mat(new THREE.MeshStandardMaterial({ color: 0xd2691e, roughness: 0.8 })));
+  suit.scale.set(1.4, 0.7, 0.5);
+  suit.position.set(0, 0.02, 0.05);
+  canopy.add(suit);
+  const helmet = new THREE.Mesh(own.geo(new THREE.SphereGeometry(0.1, 20, 14)), own.mat(new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.45 })));
+  helmet.position.set(0, 0.16, 0.04);
+  helmet.scale.z = 0.45;
+  canopy.add(helmet);
   for (const z of [-0.2, 0.15]) {
     const rib = new THREE.Mesh(own.geo(new THREE.TorusGeometry(0.46, 0.022, 6, 24, Math.PI)), frameMat);
     rib.position.z = z;
@@ -102,31 +111,27 @@ export function build({ tier = 'mid' } = {}) {
   const domeMat = own.mat(new THREE.MeshStandardMaterial({ color: 0xd9dbe0, roughness: 0.3, metalness: 0.75 }));
   const blueMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x2a55b8, roughness: 0.45, metalness: 0.3 }));
   // (the dome's band, seen from just inside its top: silver, with Artoo's blue panels)
-  turn.add(shell(own, [[0.34, -0.3], [0.33, -0.18], [0.3, -0.1], [0.26, -0.06]], domeMat, { segments: 48 }));
+  turn.add(shell(own, [[0.36, -0.52], [0.35, -0.42], [0.32, -0.34], [0.27, -0.3]], domeMat, { segments: 48 }));
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.3;
     const p = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.11, 0.07, 0.015)), blueMat);
-    p.position.set(Math.sin(a) * 0.325, -0.2, Math.cos(a) * 0.325);
+    p.position.set(Math.sin(a) * 0.345, -0.44, Math.cos(a) * 0.345);
     p.rotation.y = a;
     turn.add(p);
   }
-  // the scope's eye ring, close round the view
-  const ring = new THREE.Mesh(own.geo(new THREE.TorusGeometry(0.11, 0.012, 8, 40)), darkMat);
-  ring.position.set(0, -0.06, -0.12);
-  turn.add(ring);
   // the scope's read-out, Artoo's own colours
   const scope = sight(own, { w: 0.13, h: 0.08, colour: '#7fd4ff', title: 'R2 TURRET' });
-  scope.mesh.position.set(0.15, -0.12, -0.2);
-  scope.mesh.rotation.set(-0.5, -0.4, 0);
+  scope.mesh.position.set(0.2, -0.27, -0.3);
+  scope.mesh.rotation.set(-0.7, -0.5, 0);
   turn.add(scope.mesh);
   // the guns, a pair on the dome's top, pitching on their pin
   const yoke = new THREE.Group();
-  yoke.position.set(0, 0.16, 0.08);
+  yoke.position.set(0, 0.3, 0.22);
   turn.add(yoke);
   const tip = own.mat(new THREE.MeshStandardMaterial({ color: 0x223344, emissive: 0x7fd4ff, emissiveIntensity: 0, roughness: 0.3 }));
-  const pair = barrels(own, { count: 2, length: 1.1, radius: 0.03, apart: 0.3, mat: gunMat, tip });
+  const pair = barrels(own, { count: 2, length: 1.2, radius: 0.022, apart: 0.42, mat: gunMat, tip });
   yoke.add(pair.group);
-  const block = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.46, 0.1, 0.26)), domeMat);
+  const block = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.5, 0.08, 0.24)), domeMat);
   yoke.add(block);
   // ── the light: Artoo's own lamps, red and blue, the cold of space ──
   const rig = createRigLights({
@@ -134,14 +139,14 @@ export function build({ tier = 'mid' } = {}) {
     tier,
     over: { glass: [{ dir: [0, 1, 0], spread: -0.2 }], floor: 0.6 },
     lamps: [
-      { at: [0.2, -0.1, -0.15], range: 0.8, share: 0.4, accent: true },
-      { at: [-0.2, -0.12, -0.1], range: 0.7, share: 0.3 },
+      { at: [0.2, -0.24, -0.26], range: 0.8, share: 0.4, accent: true },
+      { at: [-0.2, -0.3, -0.1], range: 0.7, share: 0.3 },
     ],
     shadows: tier === 'high' || tier === 'ultra',
   });
   inside.add(rig.group);
-  const eyeLamp = lampAt(turn, [-0.18, -0.12, -0.16], '#ff3b30', 0.05);
-  lampAt(turn, [0.2, -0.12, -0.14], '#5cc8ff', 0.05);
+  const eyeLamp = lampAt(turn, [-0.2, -0.36, -0.24], '#ff3b30', 0.05);
+  lampAt(turn, [0.22, -0.36, -0.22], '#5cc8ff', 0.05);
   return {
     kind: 'xwing',
     inside,

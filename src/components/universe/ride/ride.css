@@ -9,6 +9,8 @@
 .gunner-hud[data-kind='rv'] { --gun-ink: #ffcf6a; }
 
 .gunner-view { display: none; }
+/* (seated, the flight's own cluster and crosshair are the pilot's: the gunner's HUD stands in for them) */
+body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-hud[data-on='true'] .gunner-view { display: block; }
 
 /* the pilot's line: who's on their guns */

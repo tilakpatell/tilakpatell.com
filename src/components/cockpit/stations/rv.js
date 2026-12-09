@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { createRigLights } from '../rigLights';
 import { barrels, grips, lampAt, owner, plating, scatterBoxes, sight } from './parts';
 
-export const EYE = [0, 0.02, 0.32];
+export const EYE = [0, 0.04, 0.42];
 
 export function build({ tier = 'mid' } = {}) {
   const own = owner();
@@ -87,25 +87,25 @@ export function build({ tier = 'mid' } = {}) {
   turn.add(ring);
   const metal = own.mat(new THREE.MeshStandardMaterial({ color: 0x5c5c5a, roughness: 0.4, metalness: 0.8 }));
   const rubber = own.mat(new THREE.MeshStandardMaterial({ color: 0x181818, roughness: 0.9 }));
-  const hands = grips(own, { metal, rubber, at: [0, -0.3, -0.12], apart: 0.4 });
+  const hands = grips(own, { metal, rubber, at: [0, -0.36, 0.1], apart: 0.4 });
   turn.add(hands.group);
   const yoke = new THREE.Group();
-  yoke.position.set(0, -0.12, 0.02);
+  yoke.position.set(0, -0.24, 0.08);
   turn.add(yoke);
-  const breech = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.2, 0.18, 0.5)), metal);
+  const breech = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.14, 0.12, 0.42)), metal);
   breech.position.set(0, 0, -0.2);
   yoke.add(breech);
   const tip = own.mat(new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffcf6a, emissiveIntensity: 0, roughness: 0.3, metalness: 0.9 }));
   const gun = barrels(own, { count: 1, length: 1.5, radius: 0.045, mat: metal, tip });
-  gun.group.position.set(0, 0.02, -0.45);
+  gun.group.position.set(0, 0.015, -0.41);
   yoke.add(gun.group);
   // the ammunition box on the side, and the sight screen zip-tied to the breech
-  const box = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.14, 0.16, 0.26)), own.mat(new THREE.MeshStandardMaterial({ color: 0x4b5a32, roughness: 0.8 })));
-  box.position.set(-0.19, -0.02, -0.22);
+  const box = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.1, 0.12, 0.2)), own.mat(new THREE.MeshStandardMaterial({ color: 0x4b5a32, roughness: 0.8 })));
+  box.position.set(-0.14, -0.02, -0.18);
   yoke.add(box);
-  const scope = sight(own, { w: 0.15, h: 0.09, colour: '#ffcf6a', title: 'ROOF GUN' });
-  scope.mesh.position.set(0.13, 0.12, -0.14);
-  scope.mesh.rotation.set(-0.3, -0.3, 0);
+  const scope = sight(own, { w: 0.1, h: 0.06, colour: '#ffcf6a', title: 'ROOF GUN' });
+  scope.mesh.position.set(0.2, 0.18, -0.12);
+  scope.mesh.rotation.set(-0.5, -0.4, 0);
   yoke.add(scope.mesh);
   // ── the light: the open sky, and the dash's warm glow up the hatch ──
   const rig = createRigLights({
@@ -114,7 +114,7 @@ export function build({ tier = 'mid' } = {}) {
     over: { glass: [{ dir: [0, 1, 0], spread: -1 }], floor: 1 },
     lamps: [
       { at: [0, -0.62, 0.32], range: 1.2, share: 0.5 },
-      { at: [0.13, 0.06, -0.12], range: 0.5, share: 0.25, accent: true },
+      { at: [0.2, -0.08, -0.02], range: 0.5, share: 0.25, accent: true },
     ],
     shadows: tier === 'high' || tier === 'ultra',
   });

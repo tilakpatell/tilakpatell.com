@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import TouchButton from '../../../runtime/hud/TouchButton.jsx';
 import { MOUNTS } from '../../../lib/flight/turret';
+import { blockedWedge, say } from './hudBits';
 import './ride.css';
 
 // The gunner's first-person HUD (the design's B6,
@@ -17,21 +18,6 @@ import './ride.css';
 // The sight is each station's own: the Falcon's square crosshair, Artoo's
 // round scope, the cruiser's green ring, the RV's iron sight.
 
-export const say = (what, on = true) => window.dispatchEvent(new CustomEvent('tp:gunner', { detail: { what, on } }));
-
-// the part of the circle round the ship a turret can't reach (the RV's,
-// behind it), as an SVG path on a dial of radius `r`, 0 at the top and
-// growing to the left as a yaw does
-export function blockedWedge(arc, r = 26) {
-  if (!arc?.yaw) return null;
-  const [lo, hi] = arc.yaw;
-  const pt = (a) => [(-Math.sin(a) * r).toFixed(2), (-Math.cos(a) * r).toFixed(2)];
-  const [x0, y0] = pt(hi);
-  const [x1, y1] = pt(lo + Math.PI * 2);
-  const large = Math.PI * 2 - (hi - lo) > Math.PI ? 1 : 0;
-  // (a growing yaw turns the dial anticlockwise on screen: the sweep flag 0)
-  return `M0 0 L${x0} ${y0} A${r} ${r} 0 ${large} 0 ${x1} ${y1} Z`;
-}
 
 export default function GunnerHud({ hudRef }) {
   const [touch, setTouch] = useState(false);

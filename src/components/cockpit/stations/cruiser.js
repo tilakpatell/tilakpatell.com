@@ -67,17 +67,17 @@ export function build({ tier = 'mid' } = {}) {
   const rubber = own.mat(new THREE.MeshStandardMaterial({ color: 0x1d1f1c, roughness: 0.9 }));
   const hands = grips(own, { metal, rubber, at: [0, -0.33, -0.32], apart: 0.36 });
   turn.add(hands.group);
-  const scope = sight(own, { w: 0.16, h: 0.1, colour: '#9df06b', title: 'BELLY GUN' });
-  scope.mesh.position.set(0, -0.15, -0.3);
-  scope.mesh.rotation.x = -0.45;
+  const scope = sight(own, { w: 0.11, h: 0.07, colour: '#9df06b', title: 'BELLY GUN' });
+  scope.mesh.position.set(0.2, -0.24, -0.34);
+  scope.mesh.rotation.set(-0.6, -0.45, 0);
   turn.add(scope.mesh);
-  const arm = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 10)), metal);
-  arm.position.set(0, 0.02, -0.32);
+  const arm = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 10)), rubber);
+  arm.position.set(0.22, -0.12, -0.36);
   turn.add(arm);
   // (a note taped to the sight's edge, in Rick's hand)
-  const note = new THREE.Mesh(own.geo(new THREE.PlaneGeometry(0.05, 0.04)), own.mat(new THREE.MeshStandardMaterial({ color: 0xf0e8a0, roughness: 0.9 })));
-  note.position.set(0.1, -0.11, -0.275);
-  note.rotation.set(-0.45, 0, 0.12);
+  const note = new THREE.Mesh(own.geo(new THREE.PlaneGeometry(0.03, 0.025)), own.mat(new THREE.MeshStandardMaterial({ color: 0x9c9466, roughness: 0.9 })));
+  note.position.set(0.272, -0.215, -0.33);
+  note.rotation.set(-0.6, -0.45, 0.12);
   turn.add(note);
   // the guns, under the bubble, pitching on their pin
   const yoke = new THREE.Group();

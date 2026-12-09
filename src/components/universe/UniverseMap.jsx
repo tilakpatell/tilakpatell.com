@@ -28,6 +28,7 @@ import '../../runtime/hud/hud.css';
 import '../../runtime/hud/cluster.css';
 import Abilities from '../../runtime/hud/Abilities.jsx';
 import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
+import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
@@ -81,6 +82,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     return () => economy.setCargo(null);
   }, [economy, market, ship, tiers]);
   const hud = useRef(null);
+  const gunner = useRef(null); // the gunner's HUD, on a crewmate's guns (ride/GunnerHud.jsx: the scene writes it)
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
   const cargoEl = useRef(null); // the hold's gauge, flying (cargo/gauge.js: the scene writes it)
@@ -143,6 +145,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       market,
       record,
       hud,
+      gunner,
       siege: siegeEl,
       net,
       tags,
@@ -472,6 +475,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </>
                 }
               />
+              {/* on a crewmate's guns: the gunner's own first-person HUD, and the pilot's line about theirs (the scene writes it: ride/) */}
+              {!onFoot && <GunnerHud hudRef={gunner} />}
               {/* the hold: how full, the last thing taken aboard, a word near full (the scene writes it: cargo/) */}
               {!onFoot && (
                 <div ref={cargoEl} className="universe-cargo hud-glass" data-quiet={quiet || undefined} hidden>

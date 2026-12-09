@@ -66,16 +66,17 @@ export function build({ tier = 'mid' } = {}) {
   turn.name = 'turn';
   inside.add(turn);
   const frame = own.mat(new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.6, metalness: 0.7 }));
-  turn.add(ribbedGlass(own, { radius: 1, yaw: [-1.35, 1.35], tilt: [0.12, 1.72], ribs: 8, rings: 3, frame }));
+  // (down to 27° under the horizon, so the hull shows through it out to the rim)
+  turn.add(ribbedGlass(own, { radius: 1, yaw: [-1.35, 1.35], tilt: [0.12, 2.05], ribs: 8, rings: 3, frame }));
   // the wall behind and below the glass: the well's drum, plated, open at the window
   const wallMat = plating(own, { base: '#55524c', cols: 4, rows: 2, seed: 8, rx: 6, ry: 1, metalness: 0.4, grime: 0.6 });
-  const drum = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(1.03, 1.03, 1.8, 48, 1, true, Math.PI + 1.35, Math.PI * 2 - 2.7)), wallMat);
+  const drum = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(1.03, 1.03, 1.9, 48, 1, true, Math.PI + 1.35, Math.PI * 2 - 2.7)), wallMat);
   drum.material.side = THREE.DoubleSide;
-  drum.position.y = 0.12;
+  drum.position.y = 0.07;
   turn.add(drum);
   // (a cylinder's θ = 0 is behind, +z: the window's gap is the π ± 1.35 ahead)
-  const sill = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(1.03, 0.98, 0.84, 48, 1, true)), wallMat);
-  sill.position.y = -0.55;
+  const sill = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(1.03, 0.98, 0.56, 48, 1, true)), wallMat);
+  sill.position.y = -0.7;
   turn.add(sill);
   const roof = new THREE.Mesh(own.geo(new THREE.SphereGeometry(1.03, 32, 12, 0, Math.PI * 2, 0, 0.14)), wallMat);
   turn.add(roof);
@@ -83,12 +84,12 @@ export function build({ tier = 'mid' } = {}) {
   const panel = own.mat(new THREE.MeshStandardMaterial({ color: 0x2d2e30, roughness: 0.55, metalness: 0.3, emissive: 0xffb050, emissiveIntensity: 0.05 }));
   for (const side of [-1, 1]) {
     const c = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.34, 0.12, 0.42)), panel);
-    c.position.set(side * 0.66, -0.42, -0.42);
+    c.position.set(side * 0.62, -0.5, -0.5);
     c.rotation.set(-0.35, side * 0.5, 0);
     turn.add(c);
     for (let i = 0; i < 6; i++) {
       const led = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.018, 0.008, 0.018)), own.mat(new THREE.MeshBasicMaterial({ color: [0xff4a3d, 0xffb02e, 0x58e07a][i % 3], toneMapped: false })));
-      led.position.set(side * 0.66 + ((i % 3) - 1) * 0.06, -0.355, -0.38 - Math.floor(i / 3) * 0.08);
+      led.position.set(side * 0.62 + ((i % 3) - 1) * 0.06, -0.435, -0.46 - Math.floor(i / 3) * 0.08);
       turn.add(led);
     }
   }
@@ -97,12 +98,12 @@ export function build({ tier = 'mid' } = {}) {
   const rubber = own.mat(new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.9, metalness: 0 }));
   const hands = grips(own, { metal, rubber, at: [0, -0.32, -0.5], apart: 0.42 });
   turn.add(hands.group);
-  const scope = sight(own, { w: 0.2, h: 0.13, colour: '#ffb347', title: 'QUAD LASERS' });
-  scope.mesh.position.set(0.24, -0.16, -0.46);
-  scope.mesh.rotation.set(-0.2, -0.35, 0);
+  const scope = sight(own, { w: 0.15, h: 0.1, colour: '#ffb347', title: 'QUAD LASERS' });
+  scope.mesh.position.set(0.32, -0.34, -0.6);
+  scope.mesh.rotation.set(-0.45, -0.45, 0);
   turn.add(scope.mesh);
   const arm = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 10)), metal);
-  arm.position.set(0.3, -0.29, -0.42);
+  arm.position.set(0.38, -0.47, -0.56);
   arm.rotation.z = 0.5;
   turn.add(arm);
   // the guns: two pairs over your head, on a yoke that pitches
