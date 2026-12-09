@@ -84,6 +84,9 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 .rm-side > * { pointer-events: auto; }
 .rm-map { margin: 0; overflow: hidden; border: 2px solid var(--rm-ink); border-radius: 14px; background: var(--rm-ink); box-shadow: 0 3px 0 rgba(27, 20, 36, 0.55); }
 .rm-map canvas { display: block; width: 184px; height: 124px; }
+.rm-map-open { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.rm-map-open:focus-visible { outline: 3px solid var(--rm-gold); outline-offset: -3px; }
+.rm-map figcaption kbd { margin-left: 0.4rem; }
 .rm-map figcaption { max-width: 184px; padding: 0.3rem 0.6rem 0.35rem; overflow: hidden; color: #fff; font: 700 0.74rem/1.2 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
 .rm-chip { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.75rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: var(--rm-glass); color: #fff; font: 700 0.82rem/1 var(--font-sans); box-shadow: 0 3px 0 var(--rm-ink); cursor: pointer; transition: transform 0.12s ease, background-color 0.12s ease; }
 .rm-chip svg { width: 1.05rem; height: 1.05rem; color: var(--rm-lime); }

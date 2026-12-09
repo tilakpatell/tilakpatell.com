@@ -228,6 +228,28 @@ export const POSTERS = [
   { id: 'poster5', x: BANDSTAND.x - (BANDSTAND.r + 0.9) * Math.SQRT1_2, z: BANDSTAND.z + (BANDSTAND.r + 0.9) * Math.SQRT1_2, on: 'bandstand' },
 ];
 
+// ── the Mega Seed rush ──
+// Rick's dropped ten Mega Seeds round town, and a Mr. Meeseeks at the
+// park's gate wants them back against the clock (./seeds.js has the rules,
+// ./seedsScene.js draws them): two on the park's far lawns, one by the
+// bandstand, one in front of the juice bar, one among the lot's cars, one
+// under the water tower, one up each cross road and one at each far end of
+// the back roads. Each where Morty can walk to it (plan.test.js holds it);
+// the Meeseeks stands just in from the gate.
+export const SEEDS = [
+  { id: 'seed-park-w', x: -46, z: -100 },
+  { id: 'seed-park-n', x: 22, z: -140 },
+  { id: 'seed-bandstand', x: 52, z: -96 },
+  { id: 'seed-fleeb', x: 27, z: 70 },
+  { id: 'seed-lot', x: -21, z: 108 },
+  { id: 'seed-tower', x: 43, z: 134 },
+  { id: 'seed-cross-w', x: -86, z: -118 },
+  { id: 'seed-cross-e', x: 86, z: 120 },
+  { id: 'seed-back-w', x: -134, z: BACK[0] },
+  { id: 'seed-back-e', x: 134, z: BACK[1] },
+];
+export const SEED_MEESEEKS = { x: -4, z: -73, face: -Math.PI / 2 };
+
 // ── what's in the way ──
 // Plain shapes for rules.js: { kind: 'box', id, x, z, w, d, turn? } or
 // { kind: 'circle', id, x, z, r }.
@@ -345,6 +367,8 @@ export const TOWN_SPOTS = [
   ['watertower', WATER_TOWER.x, WATER_TOWER.z - WATER_TOWER.r - 2.2, 'The water tower', 'Look up'],
   ...POSTERS.map((p) => [p.id, p.x, p.z, 'A poster', 'Read']),
   ['cinemaagent', cinema.x + 6.2, cinema.front - 5.4, 'Federation agent', 'Talk'],
+  // (the Mega Seed rush's Meeseeks, talked to from in front of him)
+  ['seedrush', SEED_MEESEEKS.x, SEED_MEESEEKS.z + 1.4, 'Mr. Meeseeks', 'Talk'],
 ];
 export const TOWN_PEOPLE = [
   // Principal Vagina, jogging the ring round the pond
@@ -358,10 +382,15 @@ export const TOWN_PEOPLE = [
   { id: 'cop-beat', who: 'cop', x: CROSS[1] + SIDE.w / 2 + 0.3, z: 12, face: -Math.PI / 2, ai: { wander: [[CROSS[1] + SIDE.w / 2 + 0.3, 12], [CROSS[1] + SIDE.w / 2 + 0.3, 48]], speed: 0.9, pause: 4, bark: { r: 4.5, every: 18, lines: ['Seen a cat, son? Talks? If he talks to you, walk away.', 'Keep it moving. The Federation says loitering’s for adults now.'] } } },
 ];
 // (the agent at the cinema stands still: a person in the way, talked to)
-export const TOWN_STANDING = [{ id: 'cinemaagent', who: 'fedagent', x: cinema.x + 6.2, z: cinema.front - 4, face: Math.PI / 2 }];
+export const TOWN_STANDING = [
+  { id: 'cinemaagent', who: 'fedagent', x: cinema.x + 6.2, z: cinema.front - 4, face: Math.PI / 2 },
+  // (and the Mega Seed rush's Meeseeks, at the park's gate)
+  { id: 'seedrush', who: 'meeseeks', ...SEED_MEESEEKS },
+];
 // the things to do the town adds (rules.js's TASKS, at the end of the list;
 // the pond's `touch`, its hint on a touch screen: rules.js's hintOf)
 export const TOWN_TASKS = [
   { id: 'pond', name: 'Skip a stone five times', hint: 'The park’s north of the Smiths’ back yard, past the back road. At the pond, E picks a stone up; E again throws it, with the bar in the green.', touch: 'The park’s north of the Smiths’ back yard, past the back road. At the pond, tap Skip a stone to pick one up, then tap again to throw it, with the bar in the green.' },
   { id: 'posters', name: 'Read every missing-cat poster', hint: 'Someone’s put posters up round town: on four street lights, one near each corner, and on the bandstand. Read all five.' },
+  { id: 'seedrush', name: 'Win the Mega Seed rush', hint: 'A Mr. Meeseeks at the park’s gate, past the back road north of the Smiths’, wants Rick’s ten Mega Seeds back. Talk to him, then pick up every seed round town before the clock runs out.' },
 ];

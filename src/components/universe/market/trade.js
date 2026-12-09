@@ -198,7 +198,7 @@ export const jettison = ({ market, crew, room, good, n = 1 }) => market?.hold(cr
 
 // (the galaxy's systems, systems.js's ids: what kind of port each famous one keeps)
 export const GALAXY_PORT_TYPES = Object.freeze({
-  tatooine: 'frontier', nevarro: 'frontier', kafrene: 'frontier', ordmantell: 'frontier', jakku: 'frontier',
+  tatooine: 'frontier', nevarro: 'frontier', kafrene: 'frontier', ordmantell: 'frontier',
   hoth: 'military', endor: 'military', yavin: 'military', scarif: 'military',
   coruscant: 'industry', geonosis: 'industry', corellia: 'industry', fondor: 'industry', sullust: 'industry', mandalore: 'industry',
   bespin: 'mining', kessel: 'mining', mustafar: 'mining', utapau: 'mining', mygeeto: 'mining',
