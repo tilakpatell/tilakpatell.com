@@ -441,7 +441,17 @@ describe('a black hole traced round', () => {
     post.view(new THREE.Scene(), camera);
     expect(post.hole(aim(camera))).toBe(false);
   });
-  it('has no hole outside the universe map', () => {
+  it('is the galaxy’s too, with the house’s bloom, when it asks for it', () => {
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 5000);
+    camera.updateMatrixWorld();
+    const post = createPost(renderer(), new THREE.Scene(), camera, { hole: true });
+    const passes = post.composer.passes;
+    expect(passes.findIndex((p) => p instanceof HoleTracePass)).toBe(1);
+    expect(passes.some((p) => p instanceof ChainBloomPass)).toBe(false);
+    expect(post.hole(aim(camera))).toBe(true);
+    expect(post.hole(null)).toBe(false);
+  });
+  it('has no hole where none is asked for', () => {
     const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
     expect(post.composer.passes.some((p) => p instanceof HoleTracePass)).toBe(false);
     expect(post.hole(aim(new THREE.PerspectiveCamera()))).toBe(false);
