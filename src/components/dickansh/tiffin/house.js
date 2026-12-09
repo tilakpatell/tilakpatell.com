@@ -547,14 +547,20 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     for (let i = 0; i < 6; i++) k.add('cyl', steel, { p: [x0 + 0.2, F + 1.05, z0 + 0.25 + i * 0.12], r: [Math.PI / 2, 0, 0], s: [0.26, 0.01, 0.26] });
   }
   // sacks of rice and dal against the back wall, crates of onions and tomatoes, a row of steel drums
-  const sack = k.mat('tf-sack', { color: 0xd8c39a, roughness: 1 });
-  for (let i = 0; i < 3; i++) k.add('sphere', sack, { p: [back - 0.4, F + 0.35, 83.4 + i * 0.6], s: [0.55, 0.75, 0.5] });
-  const onion = k.mat('tf-onion', { color: 0x9a3a4a, roughness: 0.6 });
-  const tomato = k.mat('tf-tomato', { color: 0xd8301e, roughness: 0.4 });
-  for (let i = 0; i < 2; i++) {
-    const z = 71.2 + i * 0.8;
-    boxAt(wood, [back - 0.55, back - 0.05, z - 0.3, z + 0.3], F, F + 0.3, 1);
-    for (let j = 0; j < 9; j++) k.add('sphere', i ? tomato : onion, { p: [back - 0.45 + (j % 3) * 0.15, F + 0.33, z - 0.2 + Math.floor(j / 3) * 0.17], s: 0.09 });
+  // the dry store's sacks and crates, on `low` only: elsewhere they're models (./props.js)
+  if (low) {
+    const sack = k.mat('tf-sack', { color: 0xd8c39a, roughness: 1 });
+    // (in the dry store, TIFFIN.store, where ./props.js stands the models on the other tiers)
+    const [sx0, sx1, sz0] = TIFFIN.store;
+    const sx = (sx0 + sx1) / 2;
+    for (let i = 0; i < 3; i++) k.add('sphere', sack, { p: [sx, F + 0.35, sz0 + 1.35 + i * 0.6], s: [0.4, 0.75, 0.5] });
+    const onion = k.mat('tf-onion', { color: 0x9a3a4a, roughness: 0.6 });
+    const tomato = k.mat('tf-tomato', { color: 0xd8301e, roughness: 0.4 });
+    for (let i = 0; i < 2; i++) {
+      const z = sz0 + 0.25 + i * 0.48;
+      boxAt(wood, [sx - 0.2, sx + 0.2, z - 0.15, z + 0.15], F, F + 0.26, 1);
+      for (let j = 0; j < 6; j++) k.add('sphere', i ? tomato : onion, { p: [sx - 0.12 + (j % 3) * 0.12, F + 0.28, z - 0.06 + Math.floor(j / 3) * 0.12], s: 0.09 });
+    }
   }
   // the rest of a working kitchen: the cupboards, the hood, the utensil rail, the spice shelf, the masala dabba, the mats… (./kitchen.js)
   dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE });
