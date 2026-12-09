@@ -48,7 +48,7 @@ The shared world over a planet is `src/components/expanse/flight/shared.js`, com
 
 ## Tests
 
-`npm test` runs the games’ rules and every pure module beside them (Vitest, each file under a second); CI runs it on every pull request and again before deploy.
+`npm test` runs the games’ rules and every pure module beside them (Vitest, each file under a second); CI runs it on every pull request and again before deploy. `scripts/ci-scope.mjs` (tested) is the one exception: a pull request whose files are all pages runs only the pages’ half, the docs’ shapes, the tests that read the pages (its `PAGE_TESTS`) and the measure, and CI’s `Scope` job skips the `AI`, `Worlds` and `Multiplayer` jobs ([the decision](../decisions/2026-12-09-ci-for-pages-alone.md)).
 
 The docs are checked as the code is ([the rules](../DOCUMENTING.md), [the gates](../SESSION.md#what-holds-this)): `scripts/docs-check.mjs` asks of a change whether its page changed with it, `scripts/docs-tree.mjs` asks of the tree whether every page is in its shape and its order, and with the measure’s `doc-size` whether every living page fits one read (both pure Node, tested in `scripts/docs-check.test.mjs` and `docs/docs.test.js`; `doc-size` in `scripts/health.test.mjs`). They run before a push (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`; and Claude Code’s hooks, `scripts/hooks/claude.mjs`, from `.claude/settings.json`), in the `Docs` check and the `CI` job on every pull request, and first in the deploy.
 
