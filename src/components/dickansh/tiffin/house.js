@@ -519,12 +519,20 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     boxAt(counter, [x0 - 0.02, x1 + 0.02, z0 - 0.02, z1 + 0.02], F + 0.88, F + 0.92, 0.6);
   }
   // the burners: a ring of blue flame under each station on the back worktop and the steamer
+  // (each burner's cast-iron base turned round, its top edge eased: it fills the station's close-up,
+  // where the kit's eighteen-sided cylinder showed every side)
+  const burnerGeo = keep(
+    new THREE.LatheGeometry(
+      [[0, 0], [0.17, 0], [0.18, 0.006], [0.181, 0.03], [0.176, 0.038], [0.165, 0.04], [0, 0.04]].map(([r, y]) => new THREE.Vector2(r, y)),
+      low ? 32 : 64,
+    ),
+  );
   for (const kind of ['tawa', 'stove', 'fryer', 'steamer']) {
     const [x0, x1, z0, z1] = STATIONS[kind].box;
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
     // (the ring, its short flames, and the iron stand over them that the pan sits on: all under BURNER, ./closeups.js)
-    k.add('cyl', iron, { p: [cx, F + 0.94, cz], s: [0.36, 0.04, 0.36] });
+    k.addGeo(burnerGeo, iron, { p: [cx, F + 0.92, cz] });
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
       k.add('cone', flame, { p: [cx + Math.cos(a) * 0.09, F + 0.9725, cz + Math.sin(a) * 0.09], s: [0.02, 0.025, 0.02] });

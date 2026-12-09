@@ -21,7 +21,7 @@
 //   asOf: what the work is most like (a dish id), for the take's food.
 
 import * as THREE from 'three';
-import { ladleMesh, latheOf } from './closefx';
+import { ladleMesh, latheOf, soft } from './closefx';
 import { metal } from './foodkit';
 import { DISHES, SIDES } from './menu';
 import { piece } from './pieces';
@@ -57,6 +57,10 @@ export function createWorktop(food, kind) {
   const liquid = (c) => mine(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.25, clearcoat: 0.7 }));
   const flat = (c, rough = 0.7) => mine(new THREE.MeshStandardMaterial({ color: c, roughness: rough }));
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  // the soft dark under each thing where it meets what it stands on: without it every jug and
+  // lid looked set down a hair above the steel (one plane and one material, shared by them all)
+  const contact = kit.get('geo:worktop:contact', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+  const contactMat = kit.get('mat:worktop:contact', () => new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: soft(kit), transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   const streamMat = new THREE.MeshPhysicalMaterial({ color: COLOUR.batter, roughness: 0.25, clearcoat: 0.7 });
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 1, 10, 1, true), streamMat);
   stream.visible = false;
@@ -124,9 +128,9 @@ export function createWorktop(food, kind) {
   const lid = (r) => {
     const g = new THREE.Group();
     // (its rim a little off the worktop, not on it: two faces at one height fight)
-    g.add(new THREE.Mesh(mine(latheOf([[0, 0.033], [r * 0.5, 0.029], [r, 0.007], [r * 1.02, 0.003], [0, 0.003]])), steel()));
-    const knob = new THREE.Mesh(mine(new THREE.SphereGeometry(0.012, 12, 8)), flat(0x2a2018, 0.5));
-    knob.position.y = 0.039;
+    // (domed as a pot's lid is, its edge rolled over, so the light runs round it rather than lying flat on it)
+    g.add(new THREE.Mesh(mine(latheOf([[0, 0.044], [r * 0.3, 0.042], [r * 0.6, 0.033], [r * 0.85, 0.018], [r * 0.98, 0.008], [r * 1.02, 0.006], [r * 1.03, 0.003], [r * 1.0, 0.002], [0, 0.002]])), steel()));
+    const knob = new THREE.Mesh(mine(latheOf([[0, 0.044], [0.006, 0.044], [0.006, 0.05], [0.013, 0.054], [0.013, 0.06], [0.009, 0.064], [0, 0.064]], 32)), flat(0x2a2018, 0.5));
     g.add(knob);
     return g;
   };
@@ -231,6 +235,11 @@ export function createWorktop(food, kind) {
       hit = [0.3, 0.16, 0.3];
     }
     carried.traverse((m) => m.isMesh && (m.castShadow = true));
+    const under = new THREE.Mesh(contact, contactMat);
+    under.scale.set(hit[0] * 1.15, 1, hit[2] * 1.15);
+    under.position.y = 0.0005;
+    under.renderOrder = -1;
+    carried.add(under);
     const box = new THREE.Mesh(mine(new THREE.BoxGeometry(...hit).translate(0, hit[1] / 2, 0)), hitMat);
     box.userData.tool = tool.id;
     const group = new THREE.Group();
