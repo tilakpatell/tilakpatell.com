@@ -3,7 +3,9 @@
 // only: ./run.js runs the day, the HUD shows it, the tests play it.
 //
 // The save, kept as SAVE_KEY: { v: 1, day (the next day to work), points,
-//   tips (₹, all told), best (the best day's average stars), served }.
+//   tips (₹, all told), best (the best day's average stars), served,
+//   learnt (the stations whose steps you've been walked through once: there
+//   after, only the step's marker) }.
 //   load(raw) reads one (a string or an object; anything else, a fresh one).
 // planDay(save, seed) → { day, rank, guests, close }: the same for a seed.
 //   A guest is { id, name, look (a seed for their face and clothes), vip,
@@ -25,11 +27,12 @@
 
 import { DISHES, LAST_RANK, RANKS, SIDES, billOf, dishesFor, rankOf } from './menu';
 import { rng, shuffle } from './stations/kit';
+import { STATION_KINDS } from './stations';
 import { nameOf } from '../names';
 
 export const SAVE_KEY = 'tp-dickansh-tiffin';
 
-const fresh = () => ({ v: 1, day: 1, points: 0, tips: 0, best: 0, served: 0 });
+const fresh = () => ({ v: 1, day: 1, points: 0, tips: 0, best: 0, served: 0, learnt: [] });
 const whole = (x, lo, hi) => (Number.isFinite(Number(x)) ? Math.max(lo, Math.min(hi, Math.floor(Number(x)))) : lo);
 
 export function load(raw) {
@@ -50,6 +53,7 @@ export function load(raw) {
     tips: whole(s.tips, 0, 1e9),
     best: Number.isFinite(best) ? Math.max(0, Math.min(5, Math.round(best * 10) / 10)) : 0,
     served: whole(s.served, 0, 1e9),
+    learnt: Array.isArray(s.learnt) ? STATION_KINDS.filter((k) => s.learnt.includes(k)) : [],
   };
 }
 
@@ -234,6 +238,7 @@ export function endDay(save, rated = []) {
     tips: s.tips + tips,
     best: Math.max(s.best, Math.round(stars * 10) / 10),
     served: s.served + served.length,
+    learnt: s.learnt,
   };
   const rank = rankOf(next.points);
   const opened = RANKS.slice(was + 1, rank + 1);

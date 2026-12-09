@@ -231,6 +231,8 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     };
     const baked = handful ? null : SETTLED.bins[id];
     look.parts.forEach(([maker, cols, n], pi) => {
+      // (a liquid's spoon isn't left in its pool: it's seen only in what's taken out, the spoon with it)
+      if (maker === 'spoon' && !handful) return;
       const e = extent(maker);
       const many = parts(maker).length > 1;
       // (a piece in several parts wears one of each colour; one all of a colour, any one of them)

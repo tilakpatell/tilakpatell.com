@@ -22,7 +22,8 @@
 //   bool, station (the open one: { kind, st }, or null), work(kind) (a
 //   station's: { kind, st }), hands (the foods you carry), signs() (each
 //   station as its sign shows it), peek() → the HUD's view of the day (at a
-//   station, its steps: ./stations/guide.js),
+//   station, its steps: ./stations/guide.js, and whether it's learnt: then
+//   only marked, its words said only till a dish is first taken off it),
 //   dismiss(), dispose }
 // acts: 'window' (take the order of the guest stood at the counter, not of
 //   one still walking up to it), 'main' (value: a ticket's number, or
@@ -180,6 +181,7 @@ export function createJob(ctx) {
     const food = st.take();
     if (!food) return false;
     hands.push(food);
+    learn(open);
     ctx.sfx.play('ladle', { gain: 0.5 });
     return true;
   };
@@ -205,7 +207,19 @@ export function createJob(ctx) {
     const t = slot;
     slot = null;
     serve(t, plates);
+    learn('plating');
     return true;
+  };
+
+  // a station walked through once (a dish off it, or an order rung out): from then on its steps
+  // are only marked, not said (saved: ./day.js learnt)
+  let learnt = null; // (read from the save once)
+  const learntOf = () => (learnt ??= new Set(ctx.save.get().learnt));
+  const learn = (kind) => {
+    if (learntOf().has(kind)) return;
+    learnt.add(kind);
+    const s = ctx.save.get();
+    ctx.save.set({ ...s, learnt: [...learnt] });
   };
 
   const scoreOf = (i) => Math.round(i.drink ? (i.cook?.total ?? 0) : ((i.cook?.total ?? 0) + (i.plate?.total ?? 0)) / 2);
@@ -481,7 +495,7 @@ export function createJob(ctx) {
         })),
         // (what went out last, for a few seconds)
         slip: slip && day.t - slip.at < SLIP ? slip : null,
-        station: open ? { kind: open, name: STATION_NAMES[open], guide: guideOf(open, stations[open].view(), guideDish(open), { slot: slot?.n ?? null }), plating: open === 'plating' ? { slot: slot?.n ?? null, plates: plating.plates.length, counter: plating.counter.length } : null } : null,
+        station: open ? { kind: open, name: STATION_NAMES[open], guide: { ...guideOf(open, stations[open].view(), guideDish(open), { slot: slot?.n ?? null }), learnt: learntOf().has(open) }, plating: open === 'plating' ? { slot: slot?.n ?? null, plates: plating.plates.length, counter: plating.counter.length } : null } : null,
       };
     },
     dispose() {

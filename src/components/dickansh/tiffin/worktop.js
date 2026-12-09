@@ -42,6 +42,9 @@ const colourOf = (look) => {
   return COLOUR[look] ?? COLOUR.batter;
 };
 const POURS = (look) => look.startsWith('batter') || look.startsWith('ladle:') || ['decoction', 'tea', 'milk'].includes(look);
+const FULL = new THREE.Euler(0, 0, 0.2); // (a ladle held with batter in it: cup up, as one stood in its pot)
+const POT = 0.09; // (how near a pot's middle the ladle dips into it)
+const TIPS = (look) => POURS(look) || look === 'oil'; // (what tips over the work as it's held there: the oil's bottle too)
 // a dish the food module draws, for what's taken off (or set down)
 const drawable = (id) => (id && DISHES[id] ? id : null);
 const FALLBACK = { tawa: 'plain_dosa', steamer: 'idli', fryer: 'medu_vada', stove: 'upma', coffee: 'filter_coffee' };
@@ -63,6 +66,7 @@ export function createWorktop(food, kind) {
   root.add(stream);
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const v = new THREE.Vector3();
+  const w = new THREE.Vector3();
   let key = null;
   let items = [];
   let mats = []; // (the shelf and the board under the rows)
@@ -121,6 +125,38 @@ export function createWorktop(food, kind) {
     }
     return g;
   };
+  // a squeeze bottle of oil: clear plastic with the oil gold through it, a red cap and its nozzle
+  // (the nozzle's tip marked, so the stream falls from there when it's tipped over the work)
+  const oilBottle = () => {
+    const g = new THREE.Group();
+    const r = 0.032;
+    const h = 0.15;
+    const shell = latheOf([
+      [0, 0],
+      [r * 0.92, 0],
+      [r, 0.01],
+      [r, h * 0.82],
+      [r * 0.55, h * 0.96],
+      [r * 0.5, h],
+      [0, h],
+    ]);
+    const body = new THREE.Mesh(mine(shell), mine(new THREE.MeshPhysicalMaterial({ color: 0xfff4d8, roughness: 0.15, transmission: 0.6, transparent: true, opacity: 0.45, clearcoat: 0.8 })));
+    body.renderOrder = 1;
+    g.add(body);
+    const oil = new THREE.Mesh(mine(new THREE.CylinderGeometry(r * 0.94, r * 0.9, h * 0.62, 24).translate(0, 0.004 + h * 0.31, 0)), liquid(COLOUR.oil));
+    g.add(oil);
+    const label = new THREE.Mesh(mine(new THREE.CylinderGeometry(r * 1.01, r * 1.01, h * 0.3, 24, 1, true).translate(0, h * 0.38, 0)), flat(0xc8202a, 0.6));
+    g.add(label);
+    const cap = new THREE.Mesh(mine(new THREE.CylinderGeometry(r * 0.56, r * 0.56, 0.018, 20).translate(0, h + 0.009, 0)), flat(0xc8202a, 0.5));
+    g.add(cap);
+    const nozzle = new THREE.Mesh(mine(new THREE.ConeGeometry(0.008, 0.04, 12).translate(0, h + 0.018 + 0.02, 0)), flat(0xc8202a, 0.5));
+    g.add(nozzle);
+    const spout = new THREE.Object3D();
+    spout.position.y = h + 0.058;
+    g.add(spout);
+    g.userData.spout = spout;
+    return g;
+  };
   const lid = (r) => {
     const g = new THREE.Group();
     // (its rim a little off the worktop, not on it: two faces at one height fight)
@@ -168,7 +204,11 @@ export function createWorktop(food, kind) {
     let carried = new THREE.Group();
     let tip = 0;
     let hit = [0.13, 0.12, 0.13];
-    if (look.startsWith('batter') || look.startsWith('ladle:')) {
+    let scoop = null;
+    if (kind === 'tawa' && look.startsWith('batter:')) {
+      // (the tawa's batters: their pots alone, dipped into with the one ladle, the spreader's)
+      home.add(pot(0.07, 0.09, colourOf(look)));
+    } else if (look.startsWith('batter') || look.startsWith('ladle:')) {
       home.add(pot(0.07, 0.09, colourOf(look)));
       carried = ladleWith(colourOf(look));
       carried.position.set(0, 0.08, 0);
@@ -177,7 +217,11 @@ export function createWorktop(food, kind) {
     } else if (look === 'decoction' || look === 'tea' || look === 'milk') {
       carried = jug(colourOf(look), look === 'milk');
       tip = 1.2;
-    } else if (look === 'sugar' || look === 'oil') {
+    } else if (look === 'oil') {
+      carried = oilBottle();
+      tip = 2;
+      hit = [0.1, 0.24, 0.1];
+    } else if (look === 'sugar') {
       home.add(pot(0.045, 0.04, colourOf(look)));
       carried = ladleWith(colourOf(look), 0.55);
       carried.position.set(0, 0.04, 0);
@@ -189,6 +233,11 @@ export function createWorktop(food, kind) {
       carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, look === 'spreader' ? 0.9 : 1.1);
       carried.position.set(0, 0.02, 0);
       carried.rotation.x = -1.2;
+      // (the spreader's the tawa's one ladle: its scoop of batter seen only once it's dipped in a pot)
+      if (look === 'spreader') {
+        scoop = carried.children.at(-1);
+        scoop.visible = false;
+      }
     } else if (look === 'turner') {
       carried = turner();
     } else if (look === 'lid') {
@@ -235,7 +284,7 @@ export function createWorktop(food, kind) {
     box.userData.tool = tool.id;
     const group = new THREE.Group();
     group.add(home, carried, box);
-    return { tool, group, home, carried, hit: box, tip, rest: carried.position.clone(), restRot: carried.rotation.clone(), restScale: carried.scale.x, tipped: 0, up: 0, dish: null };
+    return { tool, group, home, carried, hit: box, tip, rest: carried.position.clone(), restRot: carried.rotation.clone(), restScale: carried.scale.x, tipped: 0, up: 0, dish: null, scoop, fill: null };
   }
 
   // where a thing stands
@@ -296,6 +345,8 @@ export function createWorktop(food, kind) {
       const list = (tools ?? []).filter((t) => !t.bin);
       const k = list.map((t) => `${t.id}=${t.look}`).join(',');
       if (k !== key) {
+        // (what's in hand stays there as the worktop's laid out again: a dosa poured adds its take, say)
+        const was = held && { id: held.item.tool.id, targets: held.targets, over: held.over, at: held.at, fill: held.item.fill, pos: held.item.carried.position.clone(), rot: held.item.carried.rotation.clone(), tipped: held.item.tipped };
         clear();
         key = k;
         const placed = list.filter((t) => placeOf(t, 0, 0, list) !== null || t.look.startsWith('board'));
@@ -310,6 +361,18 @@ export function createWorktop(food, kind) {
         }
         if (kind !== 'plating') for (const mat of rowsOf(list).mats) root.add(mats[mats.push(matOf(mat)) - 1]);
         for (const m of items) m.restAt = m.group.position.clone();
+        const again = was && items.find((m) => m.tool.id === was.id);
+        if (again) {
+          held = { item: again, targets: was.targets, over: was.over, at: was.at };
+          again.carried.position.copy(was.pos);
+          again.carried.rotation.copy(was.rot);
+          again.tipped = was.tipped;
+          if (was.fill != null && again.scoop) {
+            again.fill = was.fill;
+            again.scoop.visible = true;
+            again.scoop.material.color.setHex(was.fill);
+          }
+        }
       }
       if (anchor && root.parent !== anchor) anchor.add(root);
       // (what's taken off: the food that's on the work, picked up from it)
@@ -353,12 +416,26 @@ export function createWorktop(food, kind) {
       const { x, z } = v;
       held.over = held.targets.findIndex((t) => Math.hypot(x - t.x, z - t.z) < t.r);
       const t = held.targets[held.over];
-      const pours = POURS(held.item.tool.look);
+      const pours = POURS(held.item.tool.look) || held.item.fill != null;
       held.at = t && pours ? new THREE.Vector3(t.x, t.y + OVER, t.z) : t && held.item.tool.how === 'circle' ? new THREE.Vector3(x, t.y + 0.03, z) : new THREE.Vector3(x, CARRY, z);
       // (in the thing's own frame: its group stands at home)
       const g = held.item.group;
       held.at.sub(g.position).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -g.rotation.y);
       return { x, z, over: held.over };
+    },
+    // the ladle dipped: batter of a look in it (a batter's), or none
+    fill(id, look) {
+      const item = items.find((i) => i.tool.id === id);
+      if (!item?.scoop) return false;
+      item.fill = look ? colourOf(look) : null;
+      item.scoop.visible = item.fill != null;
+      if (item.fill != null) item.scoop.material.color.setHex(item.fill);
+      return true;
+    },
+    // the tawa's batter pot at (x, z) in the station's frame: its tool's id, or null
+    potAt(x, z) {
+      const pot = items.find((i) => i.tool.look.startsWith('batter:') && Math.hypot(i.group.position.x - x, i.group.position.z - z) < POT);
+      return pot?.tool.id ?? null;
     },
     drop() {
       if (!held) return null;
@@ -383,8 +460,17 @@ export function createWorktop(food, kind) {
         if (look.startsWith('board:')) c.visible = Boolean(inHand);
         i.up += ((i.tool.id === lifted && !held ? 1 : 0) - i.up) * k(12);
         if (inHand) {
-          c.position.lerp(held.at, k(18));
-          const s = i.restScale * (held.over >= 0 && !POURS(look) ? 1.2 : 1.08);
+          // (a bottle tipped: held so its nozzle, not its foot, is over where you point, just above it)
+          v.copy(held.at);
+          if (c.userData.spout) {
+            w.copy(c.userData.spout.position).multiplyScalar(c.scale.x).applyEuler(c.rotation);
+            v.x -= w.x;
+            v.z -= w.z;
+            // (and high enough that the nozzle, tipped down, stays a little over the work)
+            v.y = Math.max(v.y, held.at.y + 0.05 - w.y);
+          }
+          c.position.lerp(v, k(18));
+          const s = i.restScale * (held.over >= 0 && !TIPS(look) ? 1.2 : 1.08);
           c.scale.setScalar(c.scale.x + (s - c.scale.x) * k(12));
         } else {
           v.copy(i.rest);
@@ -393,17 +479,19 @@ export function createWorktop(food, kind) {
           c.scale.setScalar(c.scale.x + (i.restScale - c.scale.x) * k(10));
         }
         // a pourer tips over where it pours, and a stream falls from it
-        const pouring = inHand && POURS(look) && held.over >= 0;
+        const pouring = inHand && (TIPS(look) || i.fill != null) && held.over >= 0;
         i.tipped += ((pouring ? 1 : 0) - i.tipped) * k(10);
-        const side = look === 'decoction' || look === 'tea' || look === 'milk';
-        c.rotation.set(i.restRot.x - i.tip * i.tipped * (side ? 0 : 1), i.restRot.y, i.restRot.z + (side ? i.tip * i.tipped : 0));
+        const side = look === 'decoction' || look === 'tea' || look === 'milk' || look === 'oil'; // (tipped sideways: seen side on as it pours)
+        // (a ladle with batter in it is held cup up, and tipped over the work to pour)
+        const [rest, tip] = i.fill != null && inHand ? [FULL, 1.6] : [i.restRot, i.tip];
+        c.rotation.set(rest.x - tip * i.tipped * (side ? 0 : 1), rest.y, rest.z + (side ? tip * i.tipped : 0));
         if (pouring && i.tipped > 0.6) {
           const tg = held.targets[held.over];
-          c.getWorldPosition(v);
+          (c.userData.spout ?? c).getWorldPosition(v);
           root.worldToLocal(v);
           const top = v.y - 0.01;
           stream.visible = top > tg.y;
-          streamMat.color.setHex(colourOf(look));
+          streamMat.color.setHex(i.fill ?? colourOf(look));
           stream.position.set(v.x, (top + tg.y) / 2, v.z);
           stream.scale.set(1 + Math.sin(t * 30) * 0.08, Math.max(0.01, top - tg.y), 1);
         }

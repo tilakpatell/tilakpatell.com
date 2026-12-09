@@ -13,7 +13,9 @@ import { StationIcon } from './icons';
 //
 // Over the card, the step to do now, in broad words (“Pour the batter”, not
 // which), what to look for under it (“once it starts to colour”), and a dot
-// for each step, the done ones filled (../stations/guide.js).
+// for each step, the done ones filled (../stations/guide.js). The words only
+// till the station's learnt (a dish first taken off it): from then on, the
+// number and the dots alone.
 //
 // <Station j hover act /> — `j`: the job's peek; `hover`: the name under the
 // pointer, or null; `act(id, value)`: the kitchen's act.
@@ -52,17 +54,20 @@ export default function Station({ j, hover, act }) {
 }
 
 function Guide({ guide }) {
-  const { steps, cues, done, at } = guide;
+  const { steps, cues, done, at, learnt } = guide;
   const cue = cues?.[at] ?? '';
+  // (once a station's learnt, only its marker: where you are in its steps, not what they say)
   return (
-    <div className="tf-guide" aria-live="polite" aria-label={`Step ${at + 1} of ${steps.length}: ${steps[at]}${cue ? `, ${cue}` : ''}`}>
+    <div className="tf-guide" data-learnt={learnt ? true : undefined} aria-live="polite" aria-label={`Step ${at + 1} of ${steps.length}: ${steps[at]}${cue ? `, ${cue}` : ''}`}>
       <span className="tf-guide-n" aria-hidden="true">
         {at + 1}/{steps.length}
       </span>
-      <span className="tf-guide-say">
-        <span className="tf-guide-word">{steps[at]}</span>
-        {cue && <span className="tf-guide-cue">{cue}</span>}
-      </span>
+      {!learnt && (
+        <span className="tf-guide-say">
+          <span className="tf-guide-word">{steps[at]}</span>
+          {cue && <span className="tf-guide-cue">{cue}</span>}
+        </span>
+      )}
       <span className="tf-guide-dots" aria-hidden="true">
         {steps.map((w, i) => (
           <i key={w} title={w} data-done={done?.[i] ? true : undefined} data-now={i === at ? true : undefined} />

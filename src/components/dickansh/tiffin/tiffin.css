@@ -430,6 +430,7 @@
 .tf-guide-dots i { width: 0.6rem; height: 0.6rem; border: 2px solid var(--tf-outline); border-radius: 50%; background: #fff; }
 .tf-guide-dots i[data-done] { background: var(--tf-outline); }
 .tf-guide-dots i[data-now] { background: var(--tf-sun); transform: scale(1.3); }
+.tf-guide[data-learnt] { padding-right: 0.7rem; }
 .tf-now .tf-ic { vertical-align: -0.15em; }
 .tf-hover { min-width: 8.5em; margin: 0; color: var(--tf-ink); font-weight: 800; text-align: center; }
 .tf-carry { margin: 0; padding: 0.15rem 0.7rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #fff; color: var(--tf-ink); font-weight: 800; white-space: nowrap; }

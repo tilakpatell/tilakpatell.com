@@ -178,6 +178,28 @@ describe('a day in the Tiffin House’s free kitchen', () => {
     job.quit();
   });
 
+  it('says a station’s steps till a dish is first taken off it, then only marks them, and remembers', () => {
+    const h = house();
+    const job = createJob(h.ctx);
+    job.start();
+    job.act('station:steamer');
+    expect(job.peek().station.guide).toMatchObject({ learnt: false });
+    expect(job.peek().station.guide.steps.length).toBeGreaterThan(0);
+    make(job.station.st, 'idli');
+    expect(job.act('take')).toBe(true);
+    expect(job.peek().station.guide.learnt).toBe(true);
+    expect(h.save.learnt).toEqual(['steamer']);
+    job.act('station:tawa');
+    expect(job.peek().station.guide.learnt).toBe(false);
+    job.quit();
+    // (a new day, the steamer still learnt)
+    const again = createJob(h.ctx);
+    again.start();
+    again.act('station:steamer');
+    expect(again.peek().station.guide.learnt).toBe(true);
+    again.quit();
+  });
+
   it('carries four at most, and sets them down at the plating table', () => {
     const h = house();
     const job = createJob(h.ctx);

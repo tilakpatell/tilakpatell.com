@@ -2,7 +2,10 @@
 // the tools, ./bins.js the pans of what's cooked with), your tray, and your
 // hands at the station you're at: what the pointer picks up and what it
 // does with it. A pourer held over where it pours pours ('pour-start' till
-// it's off it or let go, 'pour-end'); a ladle or the dough moved round over
+// it's off it or let go, 'pour-end'); the tawa's batter is poured with its one
+// ladle, the spreader: dipped in a batter's pot (or the pot pressed) it's full,
+// over the work it pours that batter, and once it's lifted off it, it's empty
+// again and spreads; a ladle or the dough moved round over
 // the work stirs or seals ('circle', by the angle turned round it);
 // anything else let go over where it acts is taken ('drop', with which of
 // them: a mould, a plate, the board); what's on the work dragged onto your
@@ -38,7 +41,7 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
   const hands = createHands(food);
   const said = createSaid();
   let now = null; // the last update's `at`
-  let held = null; // { kind, tool, bin?, targets, over, angle, from, moved }
+  let held = null; // { kind, tool, bin?, targets, over, angle, from, moved, scoop? (the tawa's ladle: the batter in it), pouring? }
   let tools = {}; // kind → its tools, as last shown
 
   const spotsFor = (kind, tool) => {
@@ -61,6 +64,35 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
     if (!p) return null;
     const g = { start: [p.x, p.z], centre: [t.x, t.z], r: v.radius, folded: v.folded, yaw: v.foldYaw ?? 0, u: frameOf('tawa').u };
     return grabbable(g) ? { ...g, y: t.y ?? 0, last: null } : null;
+  };
+
+  // the tawa's one ladle carried over `p`: dipped into a batter pot it fills with that batter;
+  // full, over the work it pours it (each time it comes over), and lifted off it it's empty;
+  // empty, moved round over the work it spreads
+  const ladleOver = (p, over) => {
+    const h = held;
+    const set = sets.tawa;
+    const pot = set.worktop.potAt(p.x, p.z);
+    if (pot && !h.pouring && pot !== h.scoop) {
+      h.scoop = pot;
+      set.worktop.fill(h.tool.id, tools.tawa?.find((x) => x.id === pot)?.look ?? null);
+    }
+    if (h.scoop) {
+      if (over >= 0 && !h.pouring) h.pouring = act(h.scoop, h.targets[over].value, 'pour-start');
+      if (over < 0 && h.pouring) {
+        act(h.scoop, null, 'pour-end');
+        h.pouring = false;
+        h.scoop = null;
+        set.worktop.fill(h.tool.id, null);
+      }
+      h.angle = null;
+    } else {
+      const t = h.targets[over];
+      const a = t ? Math.atan2(p.z - t.z, p.x - t.x) : null;
+      if (a != null && h.angle != null) act(h.tool.id, wrap(a - h.angle), 'circle');
+      h.angle = a;
+    }
+    h.over = over;
   };
 
   const api = {
@@ -116,6 +148,15 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
       const tool = id && tools[kind]?.find((x) => x.id === id);
       if (!tool) return false;
       if (tool.how === 'click') return act(tool.id, null, 'click');
+      // (a batter pot at the tawa pressed: the one ladle, dipped in it)
+      const ladle = kind === 'tawa' && tool.id.startsWith('batter:') ? tools.tawa?.find((x) => x.id === 'spread') : null;
+      if (ladle) {
+        const spots = spotsFor(kind, ladle);
+        set.worktop.hold(ladle.id, spots);
+        set.worktop.fill(ladle.id, tool.look);
+        held = { kind, tool: ladle, bin: false, targets: spots, over: -1, angle: null, from: null, moved: 0, scoop: tool.id };
+        return true;
+      }
       // (the lid on the pot: a click lifts it off)
       if (tool.look === 'lid' && now.stations[kind]?.view().lid) return act(tool.id, null, 'click');
       const spots = spotsFor(kind, tool);
@@ -141,6 +182,10 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
       held.from = p;
       const over = held.targets.findIndex((t) => Math.hypot(p.x - t.x, p.z - t.z) < t.r);
       const { tool } = held;
+      if (tool.id === 'spread' && held.kind === 'tawa') {
+        ladleOver(p, over);
+        return over >= 0;
+      }
       if (tool.how === 'pour' && over !== held.over) {
         if (held.over >= 0) act(tool.id, null, 'pour-end');
         if (over >= 0) act(tool.id, held.targets[over].value, 'pour-start');
@@ -164,6 +209,10 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
       if (h.bin) set.bins.drop();
       else set.worktop.drop();
       const { tool } = h;
+      if (h.scoop) {
+        set.worktop.fill(tool.id, null);
+        return h.over >= 0 && h.pouring ? act(h.scoop, null, 'pour-end') : false;
+      }
       if (tool.how === 'pour') return h.over >= 0 ? act(tool.id, null, 'pour-end') : false;
       if (tool.how === 'circle') return false;
       // (the board pressed and let go where it was: a cut)

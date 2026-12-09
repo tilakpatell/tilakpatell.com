@@ -3,21 +3,24 @@ import { KING, KING_FROM, SAVE_KEY, asOwner, endDay, load, planDay, rate } from 
 import { DISHES, LAST_RANK, RANKS, SIDES, dishesFor, rankOf } from './menu';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7919 + 11);
-const saveAt = (day, points = 0) => ({ v: 1, day, points, tips: 0, best: 0, served: 0 });
+const saveAt = (day, points = 0) => ({ v: 1, day, points, tips: 0, best: 0, served: 0, learnt: [] });
 
 describe('the save', () => {
   it('starts fresh from nothing or rubbish', () => {
-    const fresh = { v: 1, day: 1, points: 0, tips: 0, best: 0, served: 0 };
+    const fresh = { v: 1, day: 1, points: 0, tips: 0, best: 0, served: 0, learnt: [] };
     for (const raw of [null, undefined, '', 'not json', '[1,2]', 42, [], 'null', '{"day":"x"}']) expect(load(raw)).toEqual(fresh);
     expect(SAVE_KEY).toBe('tp-dickansh-tiffin');
   });
 
   it('keeps what it knows, clamped, from a string or an object', () => {
-    const kept = { v: 1, day: 4, points: 512, tips: 230, best: 4.5, served: 17 };
+    const kept = { v: 1, day: 4, points: 512, tips: 230, best: 4.5, served: 17, learnt: ['tawa', 'coffee'] };
     expect(load(JSON.stringify(kept))).toEqual(kept);
     expect(load({ ...kept, extra: 'x' })).toEqual(kept);
-    expect(load({ day: -3, points: -10, tips: 'lots', best: 9, served: 2.7 })).toEqual({ v: 1, day: 1, points: 0, tips: 0, best: 5, served: 2 });
+    expect(load({ day: -3, points: -10, tips: 'lots', best: 9, served: 2.7 })).toEqual({ v: 1, day: 1, points: 0, tips: 0, best: 5, served: 2, learnt: [] });
     expect(load({ day: 2.9 }).day).toBe(2);
+    // (the stations learnt: only real ones, each once, in the stations' order)
+    expect(load({ learnt: ['coffee', 'oven', 'tawa', 'coffee', 7] }).learnt).toEqual(['tawa', 'coffee']);
+    expect(load({ learnt: 'tawa' }).learnt).toEqual([]);
   });
 });
 
@@ -180,7 +183,7 @@ describe('the day’s end', () => {
 
   it('moves the save on a day and adds up the points, tips and guests', () => {
     const r = endDay(saveAt(2, 10), [great, great, walked]);
-    expect(r.save).toEqual({ v: 1, day: 3, points: 130, tips: 60, best: 3.3, served: 2 });
+    expect(r.save).toEqual({ v: 1, day: 3, points: 130, tips: 60, best: 3.3, served: 2, learnt: [] });
     expect(r.summary).toEqual({ guests: 3, served: 2, walked: 1, stars: 3.3, tips: 60, points: 120 });
   });
 

@@ -2,8 +2,8 @@
 // counter-service cooking game draws its toppings: big, bright pieces in a
 // thick chocolate outline (the HUD's, ./tiffin.css), each thing
 // its own shape so it's known at a glance: onion in rings, green chillies
-// whole, karam a red heap with dried chillies on it, ghee a golden pool with
-// its spoon, the chicken in drumsticks, prawns curled, the fish whole, the
+// whole, karam a red heap with dried chillies on it, ghee a golden pool (its
+// spoon seen as it's taken out), the chicken in drumsticks, prawns curled, the fish whole, the
 // tomatoes with their stalks, the leaves in sprigs.
 //
 // LOOKS: id → { pile? (a maker: that part stacked over the pan and dropped in till it's full,
@@ -376,7 +376,7 @@ const C = {
 };
 
 export const LOOKS = {
-  // ── oils, liquids and pastes: a pool, its spoon or a bit of what it is ──
+  // ── oils, liquids and pastes: a pool, its spoon (drawn only in what's taken out: ./bins.js) or a bit of what it is ──
   oil: { fill: { c: 0xf0b822, dome: 0, wet: true }, parts: [['spoon', [0xd9dee5, 0xf0b822], 1]] },
   ghee: { fill: { c: 0xf6c844, dome: 0.006, wet: true }, parts: [['spoon', [0xd9dee5, 0xf6c844], 1]] },
   water: { fill: { c: 0x5ab8f6, dome: 0, wet: true }, parts: [] },
