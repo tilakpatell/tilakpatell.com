@@ -20,7 +20,7 @@
 // mapFile(name, level) → the file for a planet map at lib/detail's level
 // mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near (nearMaps.js)
 // buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null }
-// orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids
+// orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids (heldSolids.js)
 
 import * as THREE from 'three';
 import { sphereGeometry } from '../../lib/three/sphere';
@@ -48,6 +48,7 @@ import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor
 import { potter } from './planetSkins';
 import { upgrade } from './meshyProps';
 import { infinityStones } from './infinityStones';
+import { heldBalls } from './heldSolids';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
@@ -375,6 +376,7 @@ const BUILDERS = {
     const o = orbit(p.group, { radius: r * 1.55, tilt: 0.42, speed: 0.22, phase: 4 });
     o.holder.add(ring);
     p.orbits.push(o);
+    p.held = [{ obj: ring, r: r * 0.29 }]; // (met, not flown through: heldSolids.js; out to its rim)
     p.tick.push((t) => {
       ring.rotation.set(0.9 + Math.sin(t * 0.5) * 0.3, t * 0.6, 0.3);
       ringMat.emissiveIntensity = 0.75 + 0.35 * Math.sin(t * 1.7) ** 2;
@@ -564,6 +566,7 @@ const BUILDERS = {
     const o = orbit(p.group, { radius: r * 1.5, tilt: 0.32, speed: 0.28, phase: 5 });
     o.holder.add(mug);
     p.orbits.push(o);
+    p.held = [{ obj: mug, r: r * 0.14 }]; // (met, not flown through: heldSolids.js; its mean half-width)
     p.tick.push((t) => mug.rotation.set(0.25 + Math.sin(t * 0.6) * 0.2, t * 0.5, 0.15));
   },
 
@@ -848,6 +851,7 @@ const BUILDERS = {
   },
 
   invincible(p, { u, T, tier }) {
+    const RING_TURN = 0.07; // radians a second the debris ring goes round, as one: once in 90 s
     const r = u.size;
     const P = u.palette;
     const rand = rng('invincible');
@@ -952,7 +956,7 @@ const BUILDERS = {
       const bits = Array.from({ length: N }, () => {
         const a = rand() * Math.PI * 2;
         const rad = r * (1.48 + rand() * 0.34 + (rand() < 0.15 ? rand() * 0.2 : 0));
-        return { a, rad, y: (rand() - 0.5) * r * 0.05, s: r * (0.006 + rand() ** 3 * 0.03), spin: (rand() - 0.5) * 2, ax: rand() * 6, w: 0.05 + rand() * 0.04 };
+        return { a, rad, y: (rand() - 0.5) * r * 0.05, s: r * (0.006 + rand() ** 3 * 0.03), spin: (rand() - 0.5) * 2, ax: rand() * 6 };
       });
       const c = new THREE.Color();
       bits.forEach((b, i) => rocks.setColorAt(i, c.set(rand() < 0.2 ? '#5a3a30' : rand() < 0.5 ? '#9a6a50' : '#7a4a38')));
@@ -966,17 +970,30 @@ const BUILDERS = {
       const e = new THREE.Euler();
       const at = new THREE.Vector3();
       const sc = new THREE.Vector3();
+      // (the ring goes round as one, RING_TURN, each rock tumbling as it
+      // goes: so each stands still in the ring's own frame, and the scene's
+      // rock fields sweep the ship against them as against the belt's)
+      const gone = new Set(); // (smashed by the ship, gone a while: the scene's rock fields)
       const place = (t) => {
         bits.forEach((b, i) => {
-          const a = b.a + t * b.w;
+          const a = b.a + t * RING_TURN;
           at.set(Math.cos(a) * b.rad, b.y, Math.sin(a) * b.rad);
           q.setFromEuler(e.set(b.ax + t * b.spin, b.ax * 2 + t * b.spin * 0.7, 0));
-          rocks.setMatrixAt(i, m.compose(at, q, sc.setScalar(b.s)));
+          rocks.setMatrixAt(i, m.compose(at, q, sc.setScalar(gone.has(i) ? 0 : b.s)));
         });
         rocks.instanceMatrix.needsUpdate = true;
       };
       place(0);
       p.tick.push(place);
+      p.rockRing = {
+        id: `${u.id}-ring`,
+        tilt: new THREE.Quaternion().setFromEuler(belt.rotation),
+        spin: RING_TURN,
+        rocks: bits.map((b) => ({ x: Math.cos(b.a) * b.rad, y: b.y, z: Math.sin(b.a) * b.rad, r: b.s * 1.1 })),
+        out: r * 1.92,
+        hide: (i) => gone.add(i),
+        show: (i) => gone.delete(i),
+      };
       // and the dust it's grinding into, a faint band
       const IN = r * 1.42;
       const OUT = r * 1.9;
@@ -1057,6 +1074,8 @@ const BUILDERS = {
         o.holder.add(c);
         chunks.push({ c, dir: new THREE.Vector3(1, (rand() - 0.5) * 1.2, (rand() - 0.5) * 1.2).normalize(), d: mr * (1.15 + rand() * 0.9), ph: rand() * 6, spin: (rand() - 0.5) * 0.8 });
       }
+      // (the moon and its pieces met, not flown through: heldSolids.js; a piece as wide as the stone's bulk)
+      p.held = [{ obj: moon, r: mr }, ...chunks.map(({ c }) => ({ obj: c, r: Math.max(c.scale.x, c.scale.y, c.scale.z) * 1.1 }))];
       p.tick.push((t) => {
         moon.rotation.y = t * 0.05;
         for (const k of chunks) {
@@ -1183,18 +1202,8 @@ const GROW = 0.7;
 // as it did
 export const growsIn = ({ shown, reduced }) => Boolean(shown && !reduced);
 
-// what goes round the worlds near a ship that it meets (each built planet's
-// `solids`: the Stones' ring), for the scene's step and its autopilot to
-// steer round: within three of a world's radii, out past where it parks
-export function orbitSolids(planets, ship, out = []) {
-  out.length = 0;
-  for (const p of planets) {
-    if (!p.solids) continue;
-    const at = p.group.position;
-    if (Math.hypot(ship.x - at.x, ship.y - at.y, ship.z - at.z) < p.radius * 3) p.solids(out);
-  }
-  return out;
-}
+// (what goes round the worlds near a ship that it meets: heldSolids.js)
+export { orbitSolids } from './heldSolids';
 
 // `spin` (systems.js's, lib/space/spin.js): its day and how its axis leans, the same for every
 // pilot; with one it turns by the shared clock (update's `clock`) and its axis leans, without
@@ -1289,6 +1298,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   let level = 0; // the pace's step
   let selected = false;
   let t0 = 0;
+  const holds = heldBalls(p, group, u.id);
 
   return {
     id: u.id,
@@ -1297,17 +1307,20 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     sign,
     // what a crash lays its shockwave on (a station's is hidden: none)
     surface: core ? null : body,
-    // what goes round it that a ship meets (the Stones' ring), as balls in
-    // the map's axes where they were last drawn, pushed onto `out`; null for
-    // a world with none (orbitSolids, below, for the scene's step)
-    solids: p.solids
+    // what goes round it that a ship meets (the Stones' ring, its moons, the
+    // models on its orbits: heldSolids.js), as balls in the map's axes where
+    // they were last drawn, pushed onto `out`; null for a world with none
+    // (orbitSolids, for the scene's step)
+    solids: p.solids || holds
       ? (out) => {
           const n = out.length;
-          p.solids(t0, out);
+          p.solids?.(t0, out);
+          holds?.(out);
           for (let i = n; i < out.length; i++) for (let k = 0; k < 3; k++) out[i].at[k] += group.position.getComponent(k);
           return out;
         }
       : null,
+    rockRing: p.rockRing ?? null, // (a debris ring's rocks, for the scene's rock fields: rockHits.js's worldRing)
     body,
     swapMaps,
     nearSet: (level) => (core ? [] : nearSet(u.id, level)),

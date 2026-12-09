@@ -22,7 +22,7 @@
 
 import { MOONS, UNIVERSES, byId } from './universes';
 import { memberAt } from './neighbourhoods';
-import { HOME_SPREAD, ROCK_SCALE, SPREAD } from './scale';
+import { HOME_SPREAD, ROCK_SCALE, SPREAD, SUN_SCALE } from './scale';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
@@ -32,10 +32,11 @@ const SECTOR_STEP = 450;
 const SECTOR_HEIGHT = 300;
 // the home system's sizes grow together by scale.js's HOME_SPREAD (the
 // stations themselves by HOME_SCALE, universes.js); the sun and the ring
-// round it more: the sun bigger than any world (r 47 to 59), and the ring
-// out of the brightest of its glow (1.87 of its radius), but no further
-// than keeps the stations big across the gaps between them
-export const RING = 140; // the stations' ring
+// round it more: the ring out of the brightest of the sun's glow (1.87 of its
+// radius), but no further than keeps the stations big across the gaps
+// between them. All of it grown again about the sun by SUN_SCALE, so the sun
+// is bigger than any world (2026-12-09)
+export const RING = 140 * SUN_SCALE; // the stations' ring
 
 export const ORDER = UNIVERSES.map((u) => u.id);
 
@@ -90,14 +91,14 @@ export function sectorOut(x, z) {
 }
 
 // the sun in the middle: something to fly round, not somewhere to go
-export const SUN = { at: [0, 0, 0], r: 75 };
+export const SUN = { at: [0, 0, 0], r: 75 * SUN_SCALE }; // (110: a fifth past the biggest world)
 
 // the asteroid belt, round the outside of the stations; `grow`, how much
 // bigger its rocks are drawn than a band's are (scale.js's ROCK_SCALE: belt.js
 // sows the square of it fewer)
-export const BELT = { inner: 130 * HOME_SPREAD, outer: 185 * HOME_SPREAD, height: 16 * HOME_SPREAD, grow: ROCK_SCALE };
+export const BELT = { inner: 130 * HOME_SPREAD * SUN_SCALE, outer: 185 * HOME_SPREAD * SUN_SCALE, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
 // the home system: the sun, the stations and the belt (what the overview shows)
-export const HOME_RADIUS = 230 * HOME_SPREAD;
+export const HOME_RADIUS = 230 * HOME_SPREAD * SUN_SCALE;
 // the rim: a wide, thin ring of ice rocks right round the outside of the
 // map, out past every world and wonder and short of the edge (belt.js draws
 // it as a second belt; nothing's solid out there)
@@ -111,7 +112,7 @@ const fandoms = UNIVERSES.filter((u) => u.kind !== 'core');
 export const POSITIONS = Object.fromEntries([
   ...core.map((u, i) => {
     const a = (i / core.length) * Math.PI * 2 + Math.PI / 2; // Home nearest the camera
-    return [u.id, [RING * Math.cos(a), 3 * Math.sin(i * 2.1), RING * Math.sin(a)]];
+    return [u.id, [RING * Math.cos(a), 3 * SUN_SCALE * Math.sin(i * 2.1), RING * Math.sin(a)]];
   }),
   // (each in its neighbourhood: neighbourhoods.js, which has every one)
   ...fandoms.map((u) => [u.id, memberAt(u.id)]),

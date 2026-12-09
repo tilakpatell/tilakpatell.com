@@ -115,7 +115,7 @@ import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
-import { HOME_SPREAD } from './scale';
+import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { createLazy, standIn, wanted as nearEnough } from './nearby';
 import { loadSteps } from './loadSteps';
@@ -203,7 +203,7 @@ import { createCurve } from './curve';
 import { createSectorFleet } from './sectorFleetView';
 import { PORTALS, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
-import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt } from './rockHits';
+import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt, worldRing } from './rockHits';
 import { createFarFights, fightLabel } from './farFights';
 import { createWhere } from './whereNow';
 import { createModels as createBattleModels } from '../galaxy/models';
@@ -419,7 +419,7 @@ export async function create(canvas, ctx) {
   // the asteroid belt, and dust round the camera to feel the speed by (belt.js)
   // (more rocks for the wider band the home system grew to, scale.js: not
   // the band's whole growth in area, so the triangles grow less than it)
-  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD), tier: device().tier });
+  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD * SUN_SCALE ** 2), tier: device().tier }); // (as thick with rocks, the belt grown about the sun: scale.js's SUN_SCALE)
   map.add(belt.group);
   // and the rim: a ring of ice right round the edge of the map (layout.js's RIM)
   const rim = createBelt({ small: Math.min(window.innerWidth, window.innerHeight) < 600, band: RIM, seed: 2049, tones: ['#c9d8e8', '#9fb4c8', '#dfe8f2', '#8ea0b4'], scale: 14, spin: 0.0012, count: 700, tier: device().tier });
@@ -530,8 +530,9 @@ export async function create(canvas, ctx) {
   // round the Death Star's middle
   const deep = buildDeepSpace({ small, tier, renderer }); // (and the map's nebulae: deep.nebulae)
   await breathe();
-  // what the ship can hit among the rocks (rockHits.js): the belt, the rim
-  // and the debris streams, each from the same rocks its mesh draws. A rock
+  // what the ship can hit among the rocks (rockHits.js): the belt, the rim,
+  // the debris streams and a world's debris ring (joined once the worlds are
+  // built, below), each from the same rocks its mesh draws. A rock
   // the ship's smashed is gone a while (`smashed`: field → index → when it's back)
   const BELT_SPIN = 0.006;
   const RIM_SPIN = 0.0012;
@@ -570,7 +571,7 @@ export async function create(canvas, ctx) {
   // (its strength grown with the ring, so a light falling off as
   // distance^1.4 is as bright on the stations as it was at the first ring,
   // 85 out; its reach with the home system, scale.js, past the belt)
-  const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD, 1.4);
+  const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE, 1.4);
   map.add(sunLight);
 
   // each planet lit from its own star (lighting.js's sunFor, in the map's
@@ -592,6 +593,13 @@ export async function create(canvas, ctx) {
     await breathe();
   }
   const planetOf = Object.fromEntries(planets.map((p) => [p.id, p]));
+  // a world's own debris ring (Invincible's: planets.js's rockRing) is a rock field too, in the world's tilted, turning frame
+  // (about where the world is now: it goes round its star, so the frame reads its place, not a copy)
+  for (const p of planets) {
+    if (!p.rockRing) continue;
+    rockFields.push({ id: p.rockRing.id, grid: rockGrid(p.rockRing.rocks, 20), frame: worldRing(p.rockRing, p.group.position), field: p.rockRing });
+    smashed.set(p.rockRing.id, new Map());
+  }
   const goingRound = []; // (what goes round a world near the ship and is met, not flown through: orbitSolids, each frame)
   const GATE_ID = BODIES.find((id) => byId(id)?.portal) ?? null; // (the gate to the galaxy: a place, not a planet)
   // every place past where it's real drawn as a star instead, the galaxy's
@@ -1766,7 +1774,7 @@ export async function create(canvas, ctx) {
     const r = s ? Math.hypot(s.x, s.z) : 0;
     if (!state.overview || r < DEEP.system) return state.overview;
     const [wx, wz] = rotate(s.x * 0.55, s.z * 0.55);
-    return { target: [wx, s.y * 0.5, wz], dist: clamp(r * 1.25, 700 * HOME_SPREAD, 10500), pitch: 0.62 }; // (10,500: 7,000 before the spread to six, scale.js's SPREAD)
+    return { target: [wx, s.y * 0.5, wz], dist: clamp(r * 1.25, 700 * HOME_SPREAD * SUN_SCALE, 10500), pitch: 0.62 }; // (10,500: 7,000 before the spread to six, scale.js's SPREAD)
   };
   // the turn of the map that brings a place round to the front, nearest the
   // camera, with nothing between (the rest of the ring to its sides); a
@@ -3614,7 +3622,11 @@ export async function create(canvas, ctx) {
     for (const f of rockFields) {
       let a;
       let b;
-      if (f.ring) {
+      if (f.frame) {
+        if (!f.frame.near(from, to)) continue;
+        a = f.frame.local(from, t);
+        b = f.frame.local(to, t);
+      } else if (f.ring) {
         if (!nearRing(from, to, f.ring)) continue;
         a = toBelt(from, t * f.spin);
         b = toBelt(to, t * f.spin);
@@ -3644,7 +3656,10 @@ export async function create(canvas, ctx) {
     smashed.get(f.id).set(hit.i, state.clock + ROCK_HIT.gone);
     rockCool = state.clock + ROCK_HIT.cool;
     // where the rock is on the map, and the ship as it met it
-    if (f.ring) {
+    if (f.frame) {
+      const m = f.frame.back(o, t);
+      rockMap.set(m.x, m.y, m.z);
+    } else if (f.ring) {
       const m = toBelt(o, -t * f.spin);
       rockMap.set(m.x, m.y, m.z);
     } else {
@@ -3675,13 +3690,13 @@ export async function create(canvas, ctx) {
 
   // A rock met at the boost or under: the ship put against its face, out
   // along the line from its middle (in the field's own frame, the belt's
-  // turning or the debris's drift, and back to the map's), and glanced off it
+  // turning, the debris's drift or a world's ring's, and back to the map's), and glanced off it
   const rockAt = new THREE.Vector3();
   const rockOut = new THREE.Vector3();
   const rockMeet = (f, o, key, from, t, dt) => {
     const s = state.ship;
-    const local = (p) => (f.ring ? toBelt(p, t * f.spin) : ((d) => ({ x: p.x - d.x, y: p.y - d.y, z: p.z - d.z }))(DEBRIS_DRIFT(t)));
-    const back = (p) => (f.ring ? toBelt(p, -t * f.spin) : ((d) => ({ x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }))(DEBRIS_DRIFT(t)));
+    const local = (p) => (f.frame ? f.frame.local(p, t) : f.ring ? toBelt(p, t * f.spin) : ((d) => ({ x: p.x - d.x, y: p.y - d.y, z: p.z - d.z }))(DEBRIS_DRIFT(t)));
+    const back = (p) => (f.frame ? f.frame.back(p, t) : f.ring ? toBelt(p, -t * f.spin) : ((d) => ({ x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }))(DEBRIS_DRIFT(t)));
     const me = local(s);
     const dx = me.x - o.x;
     const dy = me.y - o.y;

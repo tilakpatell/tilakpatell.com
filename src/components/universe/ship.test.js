@@ -508,10 +508,11 @@ describe('deep space', () => {
   });
 
   // (the next station along, and the one across the sun: round it, without
-  // stalling by it)
+  // stalling by it. 9.1 and 16.5 s at most till the home system grew about its
+  // bigger sun, 2026-12-09; 9.3 and 17.2 since, the ring half again as wide)
   it.each([
     [1, 10],
-    [3, 17],
+    [3, 18],
   ])('hops %i stations along in a few seconds, and comes up on it at the boost', (along, most) => {
     const order = ORDER.filter((id) => byId(id).kind === 'core');
     for (let i = 0; i < order.length; i++) {

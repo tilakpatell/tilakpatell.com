@@ -26,13 +26,13 @@
 
 // how much bigger than its size number each kind is drawn, in map units:
 // the planets huge against the ship (0.26 long: 540 to 680 of it across)
-// and about six times a station across, the stations dwarfing it too (80
-// to 97 ship lengths). The 3 and the 4.5 are scale.js's HOME_SCALE and
-// WORLD_SCALE, written out: this file has no imports, so the prerender
+// and four to six times a station across, the stations dwarfing it too (117
+// to 142 ship lengths). The 3, the 110 / 75 and the 4.5 are scale.js's
+// HOME_SCALE, SUN_SCALE and WORLD_SCALE, written out: this file has no imports, so the prerender
 // (scripts/prerender.mjs) can load it in Node as it is; scale.test.js fails
 // if they differ. The Star Wars gate keeps its own size (GATE): it's a
 // gate, not a world, and the galaxy behind it is sized to it.
-const STATION = 7 * 3;
+const STATION = 7 * 3 * (110 / 75);
 // and scale.js's SPREAD, the same way: how much further apart the places are
 // than they were (layout.js and deep.js space them by it)
 export const SPREAD = 6;

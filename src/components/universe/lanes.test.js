@@ -289,6 +289,10 @@ const levelShips = () =>
 // local, departing and docking lanes (Marvel's, Travel's, Music's, Rick and Morty's, the Caribbean's,
 // Glacia's, Middle-earth's), and those alone, were taken again that day, stored as before their place
 // moved; every lane laid about the ship came out as it was.
+// And the home system grew about its bigger sun on 2026-12-09 (scale.js's SUN_SCALE): the lanes laid
+// about a station (Home's, Terminal's, Resume's) and about the three ships parked inside the home system
+// (the fifth, sixth and seventh, 150 to 220 from the sun, now by the ring), and those alone, were taken
+// again that day; every other lane came out as it was.
 const ADDED = new Set(['lodestar']);
 const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));
