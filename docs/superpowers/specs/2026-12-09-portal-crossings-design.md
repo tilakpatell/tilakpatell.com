@@ -22,19 +22,20 @@ Filmed in the dev site on 2026-12-09 (a cloud browser with a software GPU, so it
 `src/components/universe/portalShot.js` (pure, tested, proved): a camera that keeps the whole portal in view with the ship in front of it.
 
 - `fitDistance(radius, fov, aspect, margin)` is how far from a round mouth the camera stands for it to fit the narrower of the view’s two angles with a margin: `radius × margin / (tan(fov / 2) × min(1, aspect))`.
-- `shotEye({ portal, ship, back, side, lift, fit })` stands the camera behind the ship along the line from the portal through it, at `max(fit, d + back)` from the portal (`d` the ship’s distance), shifted to one side and up by shares of `back`. The look is the portal’s middle, so the portal is centred and the ship sits low and to one side. While the ship is further than `fit − back`, the camera rides behind it. Nearer, it stops at `fit` and the ship flies on into the mouth alone.
+- `shotEye({ at, out, d, fit, aspect })` stands the camera behind the ship along the line from the portal through it, at `standOff = max(fit, d + back)` from the portal (`d` the ship’s distance, `back` 2.6), shifted to the right (`side`, less on a tall screen) and up (`lift`), each a share of how far ahead of it the ship is, up to `SHOT.slide` of the fit. The look is the portal’s middle, so the portal is centred and the ship sits low and to the left. While the ship is further than `fit − back`, the camera rides behind it. Nearer, it stops at `fit`, stepped aside the more the further ahead the ship is, and the ship flies on into the mouth alone, running in from low on the left toward the middle rather than lost against it.
 - The shot takes over from the chase view over `SHOT.blend` seconds as it starts, and hands back the same way if it ends early. It starts at the beam’s lock (inside 1,400 units, where today’s rule already allows no breaking free) and at the Rift’s grab (which never let go). Before the lock, a caught ship is flown and seen as today, and a 1.6 s boost still breaks free.
-- At the Rift the line from the portal turns with the ship as it spirals. It stops turning as the camera stops, so the camera does not keep circling.
+- At the beam the line from the gate through the ship is kept from the lock (the ship is hauled straight in along it). At the Rift it turns after the ship as it spirals, at most `SHOT.turn` (1.2 rad/s), so the camera never whips round.
 - From that far off the ship is under a pixel, so its engines are drawn as a spark of a fixed size on screen (one sprite, one draw) while the shot is on.
 
 ### 2. The run into the mouth (pull.js)
 
-Each pull gains a last phase, `into`, a timed run from where it starts to the mouth’s middle.
+Each haul keeps a speed, `st.v`, come round toward the one it wants each step by a share `1 − e^(−dt / settle)` of the gap (`portalShot.js`’s `toward`), so the ship never lurches. (A timed run, `1 − τ²` of the way left, was drawn first; measured, the beam hauls at about 1,000 units a second as it locks, and a run starting from rest would have stopped the ship dead.)
 
-- The beam’s starts at `BEAM.into` from the gate, the Rift’s at `RIFT.into`.
-- The distance still to go is `left(τ) = 1 − τ²` of its start, `τ` the share of `BEAM.intoTime` (1.5 s) or `RIFT.intoTime` (1.3 s) gone. It is slow off the start, then quicker into the eye, and reaches the middle exactly at `τ = 1`.
-- The Rift’s angle keeps turning as the radius closes, slowing to a stop at the middle.
-- `through` fires at its end, at the mouth’s middle, not 228 units out.
+- The speed it wants is `haulTarget(d, { park, glide, dip, dive })`: the glide out past the pull’s `park` (where the shot’s camera stops on a wide screen, `fit − back`), then from the dip at the park up to the dive at the middle.
+- The beam: caught, it hauls from `least` at its reach to `most` (900) at the lock; locked, it glides at 220, then dives to 1,400 at the middle. About 1.3 s from the lock to the park (the shot’s 1.2 s blend done by then), then about 1.9 s into the eye.
+- The Rift: it draws the ship in at 420, then dips to 80 at the park and dives to 460; round it at `swirl / d` radians a second (at most 6), faster the nearer, like goo down a plughole, and level with it over a few tenths of a second. About 3 s from its reach to the park, then about a second round the portal’s face.
+- A step is `min(v dt, d)`, so the ship lands at the middle exactly, and `through` fires there, not 228 units out.
+- The haul owns the ship while the shot is on: no flight step, so nothing bumps it off the gate on its way in.
 
 ### 3. The portal picks the crossing
 
@@ -83,9 +84,10 @@ During the shot, the HUD shows no new place panel. A place reached by the beam i
 ## Proved in Lean
 
 `proofs/Proofs/PortalShot.lean`:
-- **`fitDistance`:** at that distance the mouth’s angular radius is within the narrower half-angle, for any margin of 1 or more.
-- **The shot’s distance:** `max(fit, d + back)` is never nearer the portal than `fit`, never in front of the ship, and is continuous where it stops.
-- **`left`:** from 1 to 0 over `[0, 1]`, falling all the way and never outside `[0, 1]`.
+- **`fitDistance`:** at that distance the mouth’s angular radius is within the narrower half-angle, across and up, for any margin of 1 or more; a tall screen stands further off.
+- **The shot’s distance:** `max(fit, d + back)` is never nearer the portal than `fit`, never in front of the ship, and never moves further than the ship did (so no jump where it stops).
+- **The haul:** the share `1 − e^(−dt / settle)` lies in `[0, 1)`; a step lands between the speed it had and the one it wants, and only closes the gap; `haulTarget` lies between the dip and the dive inside the park and only rises the nearer the middle; a step of `min(v dt, d)` never passes the middle and lands there when it would reach it.
+- **Round the Rift:** the camera’s bearing turns at most `rate · dt` a step.
 
 `cd proofs && lake build` ends “Build completed successfully”.
 
