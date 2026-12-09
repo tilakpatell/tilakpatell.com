@@ -42,7 +42,7 @@ Read from the code on 2026-12-09 (`main` at `f3e31c35`), by four read-only audit
 
 Every lane keeps it, and the reviewer of every pull request checks it.
 
-1. **New is original.** Every new figure, speaking role, creature, gadget, shop, sign, game, name and line is the site’s own invention. A new figure comes from the site’s CC0 kit (`public/kit/space`’s four astronauts are the first choice for couriers and traders) or is generated on the owner’s desktop from an original design (`desktop-jobs`), never from the show’s characters.
+1. **New is original.** Every new figure, speaking role, creature, gadget, shop, sign, game, name and line is the site’s own invention. A new figure or prop seen up close is a detailed Meshy model made from an original design (`scripts/meshy.mjs`, made web-ready by `scripts/gen3d/web.mjs`, credited, the key never printed), as the owner asked on 2026-12-09 (“they have meshy for models and making detailed models and stuff instead of polygon stuff”); never a model of the show’s characters, and never three.js primitives where a model can stand. What is about to be made is first sent to the coordinating session, so no two sessions pay for the same model.
 2. **What stands, stays.** The figures, places and lines already in the worlds keep their look (the owner’s “characters and marks as they are”). No lane makes a new model, picture or code drawing of the show’s characters, gives one of them a new role or new lines, or recreates an episode, a scene or a song.
 3. **No copying.** No dialogue, plot or lyric from the show, and no research into the show to reproduce it. Where a new piece needs a voice, it is the site’s, in plain British English.
 4. **The look is the worlds’.** Flat colour, one step of shadow and the cast’s ink (2026-10-20 decision) for whatever is new.
@@ -78,9 +78,9 @@ Seven lanes, each its own session and its own pull requests, named R1 to R7. The
 
 ### R4 The arcade and the street
 
-- **Cabinets.** The two dead cabinets become original games on the cabinet’s engine, with original names and art. Plumbus Smash gains an endless mode with combos, its best is kept, and its win counts.
+- **Cabinets.** Another session’s #1833 makes the two out-of-order cabinets play. R4 keeps all three cabinets’ bests; Plumbus Smash gains an endless mode with combos, and its win counts.
 - **Bests on the board.** The chase’s time (with a ghost saucer of the best run), the sewer’s, the pond’s best and the quiz’s score kept in `tp-c137-arcade` and shown on the arcade’s board with medals.
-- **Errands.** Original couriers (the kit’s astronauts) land at the town and hand out timed deliveries to its houses, on the escape clock and the map’s goal ring. Shoney’s pattern gives one shop an inside of its own, original.
+- **Errands.** Original couriers (Meshy models of original designs) land at the town and hand out timed deliveries to its houses, on the escape clock and the map’s goal ring. Shoney’s pattern gives one shop an inside of its own, original.
 
 ### R5 After the story
 
@@ -104,10 +104,13 @@ Seven lanes, each its own session and its own pull requests, named R1 to R7. The
 
 ## The order
 
+Two other sessions are at work in these worlds, under a coordinating session of the owner’s: #1833 (cabinet games, a seed rush in town and a new town map) changes `RmWorld.jsx`, `RmHud.jsx`, `rules.js`, `street.js`, `town/` and `games/`; a map session works in `universe/`, `planets/` and `citadel/`, which the coordinator is dividing. So:
+
 1. This design and its plan, one pull request of pages.
-2. R1’s split, merged first; R2, R3, R6 and R7 start at once, as their files don’t meet.
-3. R4 and R5 start at once on their pure rules and tests, and touch `RmWorld.jsx` only after R1’s split is on `main`.
-4. Each lane lands in pull requests of one piece each, merged green with a merge commit.
+2. R2 (C-137’s load path only), R3 and R5 (its pure modules) start at once: their files meet neither.
+3. R1 starts once #1833 is on `main`, from the file as #1833 leaves it (the minimap already moved out, 2,255 lines); its split merges before R4 and R5 touch `RmWorld.jsx`. R4 starts with R1.
+4. R6, R7 and R2’s Citadel step start once the coordinator has divided `citadel/` and `planets/` with the map session.
+5. Each lane lands in pull requests of one piece each, merged green with a merge commit.
 
 Who owns which file is the plan’s table; a lane that needs another’s file asks the orchestrator rather than edits it.
 

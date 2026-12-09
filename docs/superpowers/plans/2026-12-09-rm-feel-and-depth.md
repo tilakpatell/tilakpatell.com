@@ -10,7 +10,8 @@ The tasks of `docs/superpowers/specs/2026-12-09-rm-feel-and-depth-design.md`, la
 - **Tablets.** Anything a hand touches works by touch on a tablet both ways up; phones still stop at the Classic site.
 - **The story check** (`node scripts/rm-story-check.mjs`) after any change to a place, a game, the HUD or `RmWorld.jsx`.
 - **Pages** in the same pull request: the entry in `docs/architecture/rickmorty.md`, the hand-off’s “Left”, and an entry at the end of `docs/superpowers/landed/worlds.md`. That record is appended to by every lane: on a conflict there, keep both entries, in merge order.
-- **Messages.** The orchestrator is the session that started the lanes; its id is in the lane’s first message. Send it one line when a pull request opens, when it merges, and at once when blocked or when the work needs a file another lane owns. Don’t edit another lane’s files: ask.
+- **Messages.** The orchestrator is the session that started the lanes; its id is in the lane’s first message. Send it one line when a pull request opens, when it merges, and at once when blocked or when the work needs a file another lane owns. Don’t edit another lane’s files: ask. The orchestrator speaks for the lanes to the owner’s coordinating session, which divides files with the other sessions in these worlds.
+- **Models.** A new figure or prop seen up close is a Meshy model of an original design (`scripts/meshy.mjs`, `scripts/gen3d/web.mjs`, credited in `public/games/credits.json`, the key from the environment into `.env.local`, never printed). Look first in `public/games/meshy/`, `public/models/` and the `*-tasks.json` files, and send the orchestrator a one-line list before paying for any.
 
 ## Who owns which file
 
@@ -28,7 +29,7 @@ Paths are under `src/components/rickmorty/` unless they start `src/`, `lib/`, `g
 
 ## R1 Feel
 
-1. **The split.** Move out of `RmWorld.jsx`, behaviour unchanged: the lookup tables and `goalOf` (`world/goals.js`, tested), the keyboard (`world/keys.js`), the minimap (`world/minimap.js`), the overlay, the dev hook (`world/devHook.js`). Done: the file under 1,500 lines (`node scripts/health.mjs --check`), the story check green. Merge it before anything else; tell the orchestrator.
+1. **The split** (once #1833 is on `main`, which moves the minimap out). Move out of `RmWorld.jsx`, behaviour unchanged: the lookup tables and `goalOf` (`world/goals.js`, tested), the keyboard (`world/keys.js`), the overlay, the dev hook (`world/devHook.js`), Total Rickall. Done: the file under 1,500 lines (`node scripts/health.mjs --check`), the story check green. Merge it before anything else; tell the orchestrator.
 2. **Keys and presses.** Held keys survive the ten transitions; E buffered through fades; F through its cooldown with `createCooldownPress`. Done: tests that a key held through a door walks on, and that an E pressed during a fade acts once it ends.
 3. **Movement.** Morty’s own acceleration, deceleration, turn rate and air control; a turn on the spot for a sharp reversal; `walker.js` unchanged for Middle-earth. Done: the curves proved in `proofs/Proofs/RmMove.lean`, the numbers on `?debug`.
 4. **Targeting.** E scored by distance and facing; a cycle key and pad button with two in reach. Done: the school’s seats pick the one faced.
@@ -57,9 +58,9 @@ Paths are under `src/components/rickmorty/` unless they start `src/`, `lib/`, `g
 
 1. **Bests.** `tp-c137-arcade`: the chase’s time, the sewer’s, the pond, the quiz; the arcade board with medals.
 2. **Plumbus Smash.** Endless mode, combos, its best kept, the win counted.
-3. **Two cabinets.** Original games on the cabinet engine, original names and art.
+3. **The cabinets’ bests.** #1833 made the two out-of-order cabinets play and keeps no best: their scores join the board.
 4. **The chase’s ghost.** The best run replayed as a ghost saucer.
-5. **Errands** (after R1’s split). Original couriers, timed deliveries to the town’s houses, the escape clock and the goal ring.
+5. **Errands** (after R1’s split). Original couriers (Meshy models of original designs), timed deliveries to the town’s houses, the escape clock and the goal ring.
 6. **One shop inside**, original, on Shoney’s pattern.
 
 ## R5 After the story
