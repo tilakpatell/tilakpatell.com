@@ -44,11 +44,34 @@ describe('how fast feels: speeding up', () => {
       expect(pulse[k]).toBeGreaterThan(boost[k] + 0.05);
       expect(top[k]).toBeGreaterThan(pulse[k]);
     }
-    expect(pulse.streaks.speed).toBeGreaterThan(boost.streaks.speed);
+    expect(pulse.beta).toBeGreaterThan(boost.beta);
     expect(boost.lines.stretch).toBe(0);
     expect(top.lines.stretch).toBeGreaterThan(pulse.lines.stretch);
     expect(top.blur).toBeLessThanOrEqual(1);
-    expect(top.streaks.speed).toBeLessThanOrEqual(FEEL.streaks.most);
+    expect(top.beta).toBeLessThanOrEqual(FEEL.beta.most);
+  });
+  it('bends the sky’s light ahead at the boost, and draws no streaks', () => {
+    const boost = fly(hold(12, 240)).at(-1);
+    expect(boost.beta).toBeCloseTo(FEEL.beta.rush, 2);
+    expect(boost).not.toHaveProperty('streaks');
+    expect(fly(hold(3.3, 60)).at(-1).beta).toBe(0);
+  });
+  it('surges the ship away as the boost lights, dying back while it holds, and rumbles while it burns', () => {
+    const f = fly(hold(12, 120));
+    // (from nothing, so the camera never steps: all of it a fifth of a second in, then dying back)
+    expect(f[0].surge).toBe(0);
+    const most = f.reduce((m, x, i) => (x.surge > f[m].surge ? i : m), 0);
+    expect(f[most].surge).toBeGreaterThan(0.99);
+    expect(most * DT).toBeCloseTo(Math.LN2 / FEEL.surge, 1);
+    for (let i = 1; i < f.length; i++) expect(Math.abs(f[i].surge - f[i - 1].surge)).toBeLessThan(0.25);
+    expect(f[119].surge).toBeLessThan(0.01);
+    // (a rumble the boost's own, more as it lights: under any crash's knock)
+    expect(f[119].rumble).toBeCloseTo(FEEL.rumble.rush, 2);
+    expect(Math.max(...f.map((x) => x.rumble))).toBeGreaterThan(FEEL.rumble.rush);
+    expect(Math.max(...f.map((x) => x.rumble))).toBeLessThan(0.3);
+    // let go, the rumble goes with the boost
+    const gone = fly([...hold(12, 60), ...hold(3.3, 240)], { held: (i) => i < 60 }).at(-1);
+    expect(gone.rumble).toBeLessThan(0.002);
   });
   it('lights the boost once as it’s pressed, with a kick and a flash, and again only after a let-go', () => {
     const speeds = hold(12, 40);
@@ -113,7 +136,7 @@ describe('how fast feels: held still', () => {
     const f = fly(hold(900, 120), { reduced: true });
     expect(f[0].lit).toBe(true);
     for (const x of f) {
-      expect(x.blur + x.fov + x.kick + x.flash + x.jolt + x.streaks.amount + x.lines.stretch).toBe(0);
+      expect(x.blur + x.fov + x.kick + x.flash + x.jolt + x.surge + x.rumble + x.beta + x.lines.stretch).toBe(0);
     }
   });
   it('starts again from nothing on reset (a landing, a crash, a pose)', () => {
@@ -136,10 +159,15 @@ describe('how fast feels: held still', () => {
 describe('how fast feels, in a scene', () => {
   it('asks the scene’s flare, kick and shake for the moment, never less than they are', () => {
     const st = { flare: 1, kick: 0, shake: 0.9 };
-    feltBy({ flash: 1.5, kick: 1, jolt: 0.3, rush: 0.4, boosting: true }, st);
-    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9, streak: 0.4, boosting: true });
-    feltBy({ flash: 0, kick: 0, jolt: 0, rush: 0, boosting: false }, st);
-    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9, streak: 0, boosting: false });
+    feltBy({ flash: 1.5, kick: 1, jolt: 0.3, rumble: 0.1, rush: 0.4, surge: 0.5, boosting: true }, st);
+    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9, streak: 0.4, surge: 0.5, boosting: true });
+    feltBy({ flash: 0, kick: 0, jolt: 0, rumble: 0, rush: 0, surge: 0, boosting: false }, st);
+    expect(st).toEqual({ flare: 1.5, kick: 1, shake: 0.9, streak: 0, surge: 0, boosting: false });
+  });
+  it('shakes with the boost’s rumble where nothing knocks harder', () => {
+    const st = { flare: 1, kick: 0, shake: 0, streak: 0, boosting: false };
+    feltBy({ flash: 0, kick: 0, jolt: 0, rumble: 0.15, rush: 1, surge: 0, boosting: true }, st);
+    expect(st.shake).toBe(0.15);
   });
   it('says the boost is held as the scenes always did: pressed with the throttle on, and moving', () => {
     expect(fly([12]).at(0).boosting).toBe(true);
