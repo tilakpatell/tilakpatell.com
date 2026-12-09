@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { areaOf, regionNote, regionOf } from './regionOf';
+import { areaOf, galaxyNote, regionNote, regionOf } from './regionOf';
 import { NEIGHBOURHOODS, memberAt } from './neighbourhoods';
-import { sectorAt } from '../../lib/space/address';
+import { SECTOR, sectorAt, sectorKey } from '../../lib/space/address';
+import { galaxyAt } from './sky/place';
 import { REGION_SIZE, generatedRegion, isMajor, regionBlock } from '../../lib/space/regions';
 import { CHART_WORDS } from './words';
 import { AREAS } from './market/areas';
@@ -69,5 +70,36 @@ describe('regionOf', () => {
       expect(a.id).toBe(Object.hasOwn(AREAS, r.id) ? r.id : r.kind);
       if (a.id !== 'core') expect(a.danger).toBeCloseTo(r.danger, 9);
     }
+  });
+});
+
+// (the sky's band is gone out between the galaxies, sky/place.js's: the line it goes at is said, both ways)
+describe('galaxyNote', () => {
+  it('says the ship has left the galaxy, and the nearest one, on the line its band goes at', () => {
+    let last = null;
+    let out = null;
+    for (let x = 1; x < 200 && out === null; x++) {
+      const n = galaxyNote(`E:${x},0`, `E:${x - 1},0`);
+      if (n) out = { x, n };
+      else last = x;
+    }
+    expect(out?.n).toBe(CHART_WORDS.between('The Home Galaxy'));
+    expect(last).toBeGreaterThan(20); // (home's band goes well out past the neighbourhoods)
+    expect(galaxyNote(`E:${out.x - 1},0`, `E:${out.x},0`)).toBe(CHART_WORDS.into('The Home Galaxy'));
+  });
+
+  it('says nothing on any other line, nor for no sector', () => {
+    expect(galaxyNote('E:2,0', 'E:1,0')).toBeNull();
+    expect(galaxyNote('E:150,0', 'E:151,0')).toBeNull();
+    expect(galaxyNote('E:2,0')).toBeNull();
+    expect(galaxyNote('nowhere', 'E:1,0')).toBeNull();
+  });
+
+  it('names the galaxy a jump lands in, and the nearest from out between them', () => {
+    const far = galaxyAt([3000 * SECTOR, 0, 0]);
+    const [sx, sy, sz] = far.at.map((v) => Math.round(v / SECTOR));
+    expect(galaxyNote(sectorKey(sx, sy, sz), 'E:0,0')).toBe(CHART_WORDS.into(far.name));
+    expect(far.name).not.toBe('The Home Galaxy');
+    expect(galaxyNote('E:3000,0', 'E:0,0')).toBe(CHART_WORDS.between(far.name));
   });
 });
