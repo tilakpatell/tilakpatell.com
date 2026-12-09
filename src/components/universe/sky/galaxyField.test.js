@@ -176,8 +176,7 @@ describe('the far galaxies, drawn', () => {
 
   it('works its look out a pixel: nothing is stored, and one with nothing to show is not drawn', () => {
     expect(GALAXY_FRAG).not.toMatch(/texture2D|texture\(|sampler/);
-    // (and the boost's Starlight shift, lib/three/starShift.js)
-    expect(Object.keys(field(null).mesh.material.uniforms).sort()).toEqual(['uAxis', 'uBand', 'uGain', 'uLive', 'uStarBeta', 'uStarFwd', 'uTime', 'uWidth']);
+    expect(Object.keys(field(null).mesh.material.uniforms).sort()).toEqual(['uAxis', 'uBand', 'uGain', 'uLive', 'uTime', 'uWidth']);
     // (round, never a lit square; put off the screen when there is none of it)
     expect(GALAXY_FRAG).toMatch(/if \(r >= 1\.0\) discard;/);
     expect(GALAXY_VERT).toMatch(/gl_Position = aShow\.x > 0\.0 \? .+ : vec4\(2\.0, 2\.0, 2\.0, 1\.0\);/);
