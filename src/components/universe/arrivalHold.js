@@ -11,8 +11,9 @@
 // really laggy and background got weird”; evidence/far-space-holds/). The
 // galaxy's jump already says so through lib/screenCover.js; this is the
 // universe map's: covered while a jump is under way, and for `hold` ms
-// after one ends or after the ship is moved further than `leap` in one
-// frame (a jump's drop, the nav map's, a link's, a teleport), the runtime
+// from the first frame after one ends or after the ship is moved further
+// than `leap` in one frame (a jump's drop, the nav map's, a link's, a
+// teleport), the runtime
 // letting those frames go by as it does a new world's first. Pure, tested.
 //
 // ARRIVAL_HOLD: ms after a landing let go by
@@ -20,7 +21,7 @@
 //   drive flies one in a frame)
 // createArrivalHold({ hold, leap }) → {
 //   frame(now, at, { jumping }) → whether the frame is a landing's (at: [x, y, z], the ship's place on the map),
-//   until (the time the hold runs to), reset() }
+//   until (the time the hold runs to, once the frame after a landing has set it), reset() }
 
 import { SECTOR } from '../../lib/space/address';
 
@@ -30,27 +31,37 @@ export const LEAP = SECTOR;
 export function createArrivalHold({ hold = ARRIVAL_HOLD, leap = LEAP } = {}) {
   let last = null;
   let was = false;
+  let armed = false; // (a landing seen: its hold counts from the next frame)
   let until = -Infinity;
   const reset = () => {
     last = null;
     was = false;
+    armed = false;
     until = -Infinity;
   };
   return {
     frame(now, at, { jumping = false } = {}) {
+      // (counted from the frame after the landing, not the landing's own: that next
+      // frame draws both skies and can take a second and more by itself, probe 7's)
+      if (armed) {
+        until = Math.max(until, now + hold);
+        armed = false;
+      }
+      let landed = false;
       if (at && last) {
         const dx = at[0] - last[0];
         const dy = at[1] - last[1];
         const dz = at[2] - last[2];
-        if (dx * dx + dy * dy + dz * dz > leap * leap) until = Math.max(until, now + hold);
+        landed = dx * dx + dy * dy + dz * dz > leap * leap;
       }
       if (at) last = [at[0], at[1], at[2]];
       // (a jump's end is a landing too, whether or not the ship moved far:
       // its tunnel was held while the place was made, and the frames after
       // it carry the rest)
-      if (was && !jumping) until = Math.max(until, now + hold);
+      if (was && !jumping) landed = true;
       was = Boolean(jumping);
-      return was || now < until;
+      if (landed) armed = true;
+      return was || armed || now < until;
     },
     get until() {
       return until;

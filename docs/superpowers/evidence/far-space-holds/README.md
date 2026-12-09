@@ -22,7 +22,7 @@ So far from home’s “2.6 MB a frame”, at home and far out, is 0.1 MB, and i
 
 ## The pace through a landing: probe 7
 
-The runtime’s pace (`lib/three/pace.js`, through `runtime/quality.js`) steps the picture down when a run of frames comes late, to half size at its last steps, and the universe’s quality steps shed the sky’s effects there (`qualityStep.js`). It climbs back only on a later run with room in it (`universe/module.js`’s `pace`). The galaxy’s jump to hyperspace already lets its frames go by unjudged under its dark (`lib/screenCover.js`); the universe map’s own jump and its landing did not. `src/components/universe/arrivalHold.js` covers the page through the jump and for 2.5 s after it lands, and for 2.5 s after any frame the ship moves more than a sector.
+The runtime’s pace (`lib/three/pace.js`, through `runtime/quality.js`) steps the picture down when a run of frames comes late, to half size at its last steps, and the universe’s quality steps shed the sky’s effects there (`qualityStep.js`). It climbs back only on a later run with room in it (`universe/module.js`’s `pace`). The galaxy’s jump to hyperspace already lets its frames go by unjudged under its dark (`lib/screenCover.js`); the universe map’s own jump and its landing did not. `src/components/universe/arrivalHold.js` covers the page through the jump and for 2.5 s after it lands, and the same after any frame the ship moves more than a sector, counted from the frame after the landing.
 
 Probe 7, the same set-up, wraps `window.__RUNTIME__.quality.hold` (the runtime calls it each frame a cover is up, `runtime.js`) and teleports 1.5 s in, watching 9 s:
 
