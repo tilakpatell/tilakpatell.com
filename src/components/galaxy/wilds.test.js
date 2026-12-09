@@ -10,9 +10,10 @@ const byRegion = (name) => all.filter((s) => s.region === name);
 describe('the galaxy’s other systems', () => {
   it('fill every region, the Inner Rim, Wild Space and the Unknown Regions too', () => {
     for (const r of [...REGIONS.map((g) => g.name), 'Wild Space', 'Unknown Regions']) expect(byRegion(r).length, r).toBeGreaterThan(3);
-    // (the atlas's 6,706, and a few uncharted where it lists none)
-    expect(all.filter((s) => s.listed).length).toBe(6706);
-    expect(all.length).toBeGreaterThan(6706);
+    // (the atlas's 6,749 less the films' and charted worlds and the sequel trilogy's 13 empty slots, and a few
+    // uncharted where it lists none)
+    expect(all.filter((s) => s.listed).length).toBe(6693);
+    expect(all.length).toBeGreaterThan(6693);
     expect(all.length).toBeLessThan(7200);
   });
 
@@ -117,9 +118,9 @@ describe('the atlas’s systems', () => {
     const atlas = all.filter((s) => s.listed);
     const ghorman = atlas.find((s) => s.name === 'Ghorman');
     expect(ghorman).toMatchObject({ grid: 'L-13', region: 'Colonies', sector: 'Sern' });
-    const jakku = atlas.find((s) => s.name === 'Jakku');
-    expect(jakku?.grid).toBe('I-13');
-    expect(atlas.find((s) => s.name === 'Exegol')?.region).toBe('Unknown Regions');
+    const ilum = atlas.find((s) => s.name === 'Ilum');
+    expect(ilum?.grid).toBe('G-7');
+    expect(ilum?.region).toBe('Unknown Regions');
     // (none of the films' or the charted worlds twice)
     for (const s of SYSTEMS) expect(atlas.some((a) => a.name === s.name), s.name).toBe(false);
   });
@@ -131,7 +132,7 @@ describe('the atlas’s systems', () => {
 });
 
 describe('the atlas’s worlds whose stars canon names', () => {
-  it('have their own: Ahch-To’s two, Exegol’s blue-white, Jakku’s yellow-white', () => {
+  it('have their own: Ilum’s blue dwarf, Umbara’s hidden yellow, Byss’s glow', () => {
     for (const [name, kinds] of Object.entries(KNOWN_STARS)) {
       const s = all.find((w) => w.name === name);
       expect(s, name).toBeTruthy();
@@ -142,7 +143,7 @@ describe('the atlas’s worlds whose stars canon names', () => {
 });
 
 describe('the atlas’s worlds canon shows', () => {
-  it('are their own kind: Jakku a desert, Ilum ice, Ahch-To an ocean of islands, Hosnian Prime a city', () => {
+  it('are their own kind: Ilum ice, Umbara a swamp, Kuat and Daiyu cities', () => {
     for (const [name, [family, base]] of Object.entries(KNOWN_WORLDS)) {
       const s = all.find((w) => w.name === name);
       expect(s, name).toBeTruthy();
