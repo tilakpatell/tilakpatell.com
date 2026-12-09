@@ -3,9 +3,9 @@ import { useEffect, useRef } from 'react';
 // The 3D jump's canvas, over everything. `scene` is the scene module, already
 // loaded (see load.js). A fresh canvas each time it starts: a WebGL context
 // that has been let go can't be had again from the same element.
-export default function Hyperspace3D({ scene, entry, from = 0, onPeak, onDone, onFail }) {
-  const cbs = useRef({ onPeak, onDone, onFail });
-  cbs.current = { onPeak, onDone, onFail };
+export default function Hyperspace3D({ scene, entry, from = 0, onPeak, onExit, onDone, onFail }) {
+  const cbs = useRef({ onPeak, onExit, onDone, onFail });
+  cbs.current = { onPeak, onExit, onDone, onFail };
 
   useEffect(() => {
     const canvas = document.createElement('canvas');
@@ -20,6 +20,7 @@ export default function Hyperspace3D({ scene, entry, from = 0, onPeak, onDone, o
         from,
         uncover,
         onPeak: () => cbs.current.onPeak?.(),
+        onExit: () => cbs.current.onExit?.(),
         onDone: () => cbs.current.onDone?.(),
         onFail: () => cbs.current.onFail?.(),
       });
