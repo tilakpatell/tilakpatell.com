@@ -94,7 +94,7 @@ export function temple({ keep, wicks = [] }) {
   mats.carved.normalScale.set(1.4, 1.4);
   mats.frieze.normalScale.set(1.2, 1.2);
   for (const surface of b.surfaces()) {
-    const mesh = b.mesh(surface, mats[surface], keep);
+    const mesh = b.mesh(surface, mats[surface], keep, { indexed: true });
     mesh.castShadow = surface !== 'stucco'; // (the tower and wall stand beyond the sun's shadow box)
     mesh.receiveShadow = true;
     group.add(mesh);
