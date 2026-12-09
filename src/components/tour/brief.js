@@ -29,6 +29,7 @@ export const BRIEFED = new Set([
   '/cybertron',
   '/albuquerque',
   '/c-137',
+  '/curve',
   '/c-137/citadel',
   '/dot-matrix',
   '/dot-matrix/64',

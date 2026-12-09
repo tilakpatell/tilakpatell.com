@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window */
 // A browser check of the Central Finite Curve (/curve: src/components/curve).
 // With the dev server up (npx vite --port 5173):
 //   OUT=/tmp/shots node scripts/curve-check.mjs

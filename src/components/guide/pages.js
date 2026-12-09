@@ -3,6 +3,7 @@ import { GUIDES, guideKeyFor } from './routes';
 import { CYBERTRON_KEYS, CYBERTRON_PAD, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 import { C137 } from './c137';
+import { CURVE } from './curve';
 import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
 import { SEAT_ROW, VIEW_ROW } from '../../lib/viewMode';
 import { PAD_CAPS } from '../../lib/padInUse';
@@ -594,6 +595,7 @@ export const PAGES = {
     ],
   },
   '/c-137': { about: ABOUT['/c-137'], ...C137 },
+  '/curve': { about: ABOUT['/curve'], ...CURVE },
   // a Rick and Morty planet, landed on from the universe map (/c-137/<id>)
   '/c-137/planet': {
     about: 'A planet from the show, landed on from the universe map. Gazorpazorp is a whole world: the cruiser sets down and you climb out as Rick, Morty beside you. The others you walk into as Morty, through a portal, with something to do.',
