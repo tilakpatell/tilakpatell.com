@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createExhaustSparks } from './exhaustSparks';
 
 // a ship at `at` in the map, its pivot turned nowhere, its nozzles aft (+z), seen from behind
@@ -28,6 +28,8 @@ const pair = [
 ];
 
 describe('the sparks out of an exhaust', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('sheds a theme’s own kinds: portal fluid’s sparks, and portal swirls only boosting', () => {
     const { sparks, run } = fixture();
     const bank = sparks.bank(pair, ['portal', 'portal']);
@@ -116,24 +118,28 @@ describe('the sparks out of an exhaust', () => {
   });
 
   it('keeps the ship’s motion it was shed with, so it isn’t left standing as the ship flies on', () => {
-    const still = fixture();
-    const flying = fixture();
-    const v = new THREE.Vector3(0, 0, -3);
-    still.run(still.sparks.bank(pair, ['embers', 'embers']), 1);
-    flying.run(flying.sparks.bank(pair, ['embers', 'embers']), 1, { velocity: v });
+    // both ships shed the same sparks (one seeded sequence each), for long enough that some are out,
+    // then fly for less than the shortest life, so the same sparks are measured before and after
     const middle = (s) => {
       const p = s.mesh.geometry.attributes.iPos;
       let z = 0;
       for (let i = 0; i < s.mesh.geometry.instanceCount; i++) z += p.getZ(i);
       return z / s.mesh.geometry.instanceCount + s.mesh.position.z;
     };
-    const before = [middle(still.sparks), middle(flying.sparks)];
-    for (let i = 0; i < 20; i++) {
-      still.sparks.update(1 / 60, i / 60, still.camera);
-      flying.sparks.update(1 / 60, i / 60, flying.camera);
-    }
-    const drift = middle(flying.sparks) - before[1] - (middle(still.sparks) - before[0]);
-    expect(drift).toBeCloseTo(-3 * (20 / 60), 1);
+    const drift = (velocity) => {
+      let seed = 7;
+      vi.spyOn(Math, 'random').mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      const f = fixture();
+      f.run(f.sparks.bank(pair, ['embers', 'embers']), 4, { velocity });
+      expect(f.sparks.mesh.geometry.instanceCount).toBeGreaterThan(0);
+      const before = middle(f.sparks);
+      for (let i = 0; i < 15; i++) f.sparks.update(1 / 60, (4 + i) / 60, f.camera);
+      vi.restoreAllMocks();
+      return middle(f.sparks) - before;
+    };
+    const still = drift(new THREE.Vector3());
+    const flying = drift(new THREE.Vector3(0, 0, -3));
+    expect(flying - still).toBeCloseTo(-3 * (15 / 60), 2);
   });
 
   it('writes its quads round the camera, small numbers even far out on the map', () => {
