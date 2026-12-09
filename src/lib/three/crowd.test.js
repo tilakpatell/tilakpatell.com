@@ -2,10 +2,21 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FPS, crowdShader, frameAt, packRows, recolourWeight } from './crowd';
+import { FPS, HALF_MAX, bonesTexture, crowdShader, frameAt, packRows, recolourWeight } from './crowd';
 import { FOLK } from './folk';
 
 describe('crowd', () => {
+  it('keeps the bones in half floats when they fit, to a few millimetres', () => {
+    const data = new Float32Array([0.5, -1.25, 1.7342, 0.0011, 0.9999, -0.3, 2.5, 1]);
+    const tex = bonesTexture(data, 2, 1);
+    expect(tex.type).toBe(THREE.HalfFloatType);
+    const back = [...tex.image.data].map((h) => THREE.DataUtils.fromHalfFloat(h));
+    back.forEach((v, i) => expect(Math.abs(v - data[i])).toBeLessThan(0.004));
+    // (a number too big for that: floats, as it was)
+    const big = bonesTexture(new Float32Array([0, HALF_MAX * 2, 0, 0]), 1, 1);
+    expect(big.type).toBe(THREE.FloatType);
+  });
+
   it('has every body’s far model beside its whole one', () => {
     for (const s of Object.values(FOLK)) expect(existsSync(join('public', s.url.replace(/\.glb$/, '.lo.glb'))), s.url).toBe(true);
   });

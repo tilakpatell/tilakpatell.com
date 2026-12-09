@@ -9,11 +9,10 @@
 //   top and reach, the step's, the tower's place and size
 // buildThrone(kit, scene, { dais: [rimMat, topMat], fx, detail }) → { flames, update(dt, t) }
 //   (on low detail the lamps' flames light nothing: no point light)
-//   (`fx(o)` is heroset's: it keeps a spark draw and adds it to the scene)
+//   (`fx(spec)` is heroset's: it adds a spark system to its pool, ./herofx.js)
 
 import * as THREE from 'three';
 import { neonSign } from './herokit';
-import { makeFx } from './herofx';
 import { THRONE } from './partywalk';
 import { nameOf, upper } from './names';
 
@@ -72,9 +71,7 @@ export function buildThrone(kit, scene, { dais, fx, detail = 'high' }) {
     kit.add('sphere', brass, { p: [lx, 1.3, lz], s: [0.7, 0.3, 0.7] });
     kit.add('cyl', brass, { p: [lx, 1.48, lz], s: [0.9, 0.12, 0.9] });
   }
-  const flames = fx(
-    makeFx({ count: 2 * 180, kind: 'fountain', shape: 'glow', size: 0.32, from: (i) => [lamps[i % 2][0], 1.55, lamps[i % 2][1]], color: (i) => (i % 3 ? 0xff8a1e : 0xffd060), additive: true, life: 0.55, rate: 3.2, glow: 2.4, seed: 31 }),
-  );
+  const flames = fx({ count: 2 * 180, kind: 'fountain', shape: 'glow', size: 0.32, from: (i) => [lamps[i % 2][0], 1.55, lamps[i % 2][1]], color: (i) => (i % 3 ? 0xff8a1e : 0xffd060), additive: true, life: 0.55, rate: 3.2, glow: 2.4, seed: 31 });
   const glow = new THREE.PointLight(0xffa040, 18, 9, 1.6);
   glow.position.set(x, 2.2, z + 1.4);
   if (detail !== 'low') scene.add(glow);

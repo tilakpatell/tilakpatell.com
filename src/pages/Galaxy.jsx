@@ -572,7 +572,8 @@ export default function Galaxy() {
           // (a crew door's, or a hyperspace ship's launch, covered at its flash: jumpCover, above)
           if (e.shot || e.launch) warmCrewJump(crewById(e.kind)?.jump);
           else window.dispatchEvent(new Event('tp:hyperspace'));
-          comms.current?.handle({ type: 'event', id: 'jump' });
+          // (through a black hole, the crew's had their word as it took them: galaxy/holes.js)
+          if (e.why !== 'hole') comms.current?.handle({ type: 'event', id: 'jump' });
         } else if (e.phase === 'out' || e.phase === 'cancel') letGo();
         return;
       }
