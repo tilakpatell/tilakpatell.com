@@ -336,6 +336,12 @@ const PHASE13 = {
   gearbig: { rig: false, hero: true, prompt: `A giant gear monument of Gear World from Rick and Morty's Mortynight Run episode: one huge, very chunky brass cog wheel standing upright on its edge, as thick as a quarter of its width so its broad side edge and the deep sides of its teeth show clearly, with twelve big blocky square teeth all round its rim, six broad thick straight spokes and a round riveted hub at the centre with a smaller purple cog bolted flat on the hub's face, the brass warm gold with a few dark oil streaks, its bottom edge sunk into a slot in the top of one low, wide, solid stepped plinth of riveted teal-green painted metal with brass trim, the plinth about as long as the cog is wide and half as deep, nothing else on the plinth, nothing hanging off it, no pipes, no other cogs, a blank brass plaque on the front of the plinth, the whole monument turned so both the cog's face and its thick side edge are in view with the plinth turned the same way, a wide margin of white all round it, no text, no people. The whole object, three-quarter front view, centred.` },
   gearcog: { rig: false, prompt: `A single loose red gear from Gear World in Rick and Morty: one chunky cartoon gear wheel lying flat on the ground, a thick heavy round disc like a hockey puck with a tall side edge, about a quarter as thick as it is wide, not a thin coin, with about twelve short, wide, blocky square teeth, slightly tapered with rounded corners, evenly spaced all round its rim and as tall as the disc is thick, and a smaller round inner disc stacked on top of it, raised up above the toothed rim like a low drum, standing proud of the top face with its own short side wall showing at the front, covering most of the top face, not sunken, not a dish, not a recess, with four small round dark holes set in a square on it and no hole in the middle, the rim and teeth in clean bright tomato red and the raised inner disc a darker rust red, seen from above at an angle so the whole top face and the ring of teeth round its edge show, lying on its own with nothing else around it, no text. The whole object, three-quarter front view, centred.` },
 };
+// C-137's town (2026-12-09): the Mega Seed, for the rush round the town
+// (src/components/rickmorty/world/town/seedsScene.js) in place of its code
+// stand-in, a brown teardrop on a lathe. A small prop: few faces, a small map.
+const PHASE14 = {
+  megaseed: { rig: false, poly: 6000, tex: 1024, prompt: `A single Mega Seed from Rick and Morty: one big alien seed about the size of a melon, shaped like a fat teardrop with a rounded bottom and a short blunt point at the top, standing upright on its rounded end, its husk rough, fibrous and shaggy in warm chestnut brown with darker brown streaks, cut by deep wavy grooves that run from the point down to the bottom, a faint warm golden glow in the bottoms of the grooves, no stalk, no leaves, no face, nothing else with it, no text. ${PROP}` },
+};
 // the small props, whose textures the plan keeps to 1024 pixels
 const SMALL = new Set(['gearcog', 'purgewell', 'frundles', 'frundlesdog', 'snuffles', 'ghostinajar', 'tinkles', 'babywizard', 'stairgoblin', 'hepatitis', 'gonorrhoea', 'tuberculosis', 'plague', 'ecoli']);
 export const ASSETS = {};
@@ -353,6 +359,7 @@ for (const [phase, set] of [
   [11, PHASE11],
   [12, PHASE12],
   [13, PHASE13],
+  [14, PHASE14],
 ]) {
   for (const [n, a] of Object.entries(set)) ASSETS[n] = { phase, rig: !a.crowd, poly: a.crowd ? 9000 : a.hero ? 40000 : 30000, tex: a.crowd || SMALL.has(n) ? 1024 : 2048, ...a };
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOLD_AT, STALL, T, atPeak, clampStart, coveredAt, darkAt, handJump, holdJump, holdStart, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
+import { HOLD_AT, STALL, T, atPeak, clampStart, coveredAt, darkAt, handJump, holdJump, holdStart, handJumpTill, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -63,6 +63,46 @@ describe('a jump held from one page to the next', () => {
     expect(jumpHeld()).toBe(true); // (the galaxy's own hold, still on)
     own();
     expect(jumpHeld()).toBe(false);
+  });
+
+  it('holds till the page it was handed to says it is ready, and no longer', () => {
+    let tell = null;
+    let listening = 0;
+    const onReady = (fn) => {
+      tell = fn;
+      listening++;
+      return () => listening--;
+    };
+    handJumpTill(onReady, 8000);
+    expect(jumpHeld()).toBe(true);
+    expect(listening).toBe(1);
+    tell();
+    expect(jumpHeld()).toBe(false);
+    expect(listening).toBe(0);
+  });
+
+  it('lets go at once for a page ready already', () => {
+    handJumpTill((fn) => (fn(), () => {}), 8000);
+    expect(jumpHeld()).toBe(false);
+  });
+
+  it('gives up on a page that never says, and stops listening', () => {
+    vi.useFakeTimers();
+    let listening = 0;
+    handJumpTill(() => (listening++, () => listening--), 8000);
+    vi.advanceTimersByTime(7999);
+    expect(jumpHeld()).toBe(true);
+    vi.advanceTimersByTime(2);
+    expect(jumpHeld()).toBe(false);
+    expect(listening).toBe(0);
+  });
+
+  it('a page ready late lets go nothing of a jump handed on since', () => {
+    let tell = null;
+    handJumpTill((fn) => ((tell = fn), () => {}), 8000);
+    handJump(8000); // (another page's, in its place)
+    tell();
+    expect(jumpHeld()).toBe(true);
   });
 
   it('lets go on its own if no page ever does', () => {

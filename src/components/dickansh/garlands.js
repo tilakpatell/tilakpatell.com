@@ -15,11 +15,20 @@ import * as THREE from 'three';
 import { rng } from './textures';
 
 // (on the lowest tier a head is the plain twenty-sided ball: the commonest
-// shape at the gate, 800 of them, four times fewer triangles)
+// shape at the gate, 800 of them, four times fewer triangles. Its normals
+// are a ball's, not its faces', so it shades round and soft, as a flower
+// head does, and never as a cut gem)
+const round = (geo) => {
+  const p = geo.attributes.position;
+  const n = geo.attributes.normal;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) n.setXYZ(i, ...v.fromBufferAttribute(p, i).normalize().toArray());
+  return geo;
+};
 const HEADS = {
-  marigold: (low) => new THREE.IcosahedronGeometry(0.075, low ? 0 : 1),
+  marigold: (low) => round(new THREE.IcosahedronGeometry(0.075, low ? 0 : 1)),
   jasmine: () => new THREE.SphereGeometry(0.03, 5, 3).scale(1, 1.9, 1),
-  rose: (low) => new THREE.IcosahedronGeometry(0.06, low ? 0 : 1),
+  rose: (low) => round(new THREE.IcosahedronGeometry(0.06, low ? 0 : 1)),
 };
 const COLOURS = { marigold: [0xff8a10, 0xffc21a, 0xff7a0a], jasmine: [0xfbf7ec, 0xf4f0e2], rose: [0xc8102e, 0xa50d26] };
 

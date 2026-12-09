@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dialKey } from './dialKey';
+import { medalOf, readBests } from './records';
+import './dial.css';
+
+const MEDAL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 
 // The portal gun's dial, opened at its stand in Rick's garage (or from
 // anywhere in C-137 with P, or the HUD's chip): every place the garage portal
@@ -8,7 +12,10 @@ import { dialKey } from './dialKey';
 // episode that opens it) is dimmed, its note saying so; picking it still
 // calls onPick, which says why it won't dial. (The Vindicators' ship asks
 // Rick's rooms in it too: `title`, `lead` (the room's question), `foot`.)
-export default function DimensionDial({ open, items, value, onPick, onClose, title = 'Pick a dimension', lead = null, foot = '↑ ↓ to turn the dial, Enter to set it, Esc to put the gun down', label = 'The portal gun’s dial' }) {
+// A place with a game won shows its medal and best run (./records.js's
+// `tp-rm-bests`, read as it opens; `bests` given instead in the tests).
+export default function DimensionDial({ open, items, value, onPick, onClose, title = 'Pick a dimension', lead = null, foot = '↑ ↓ to turn the dial, Enter to set it, Esc to put the gun down', label = 'The portal gun’s dial', bests = null }) {
+  const kept = useMemo(() => (open ? (bests ?? readBests()) : {}), [open, bests]);
   const [i, setI] = useState(0);
   const list = useRef(null);
   useEffect(() => {
@@ -49,6 +56,11 @@ export default function DimensionDial({ open, items, value, onPick, onClose, tit
             <button type="button" className="rm-dial-row" data-on={n === i || undefined} data-set={d.id === value || undefined} data-locked={d.locked ? true : undefined} onMouseEnter={() => setI(n)} onClick={() => onPick(d.id)}>
               <b>{d.name}</b>
               {(d.locked ?? d.note) && <span>{d.locked ?? d.note}</span>}
+              {kept[d.id] && medalOf(kept[d.id].stars) && (
+                <small className="rm-dial-medal" data-medal={medalOf(kept[d.id].stars)}>
+                  {'★'.repeat(kept[d.id].stars) + '☆'.repeat(3 - kept[d.id].stars)} {MEDAL[medalOf(kept[d.id].stars)]}, best {Number(kept[d.id].t).toFixed(1)} s
+                </small>
+              )}
             </button>
           </li>
         ))}

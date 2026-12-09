@@ -20,7 +20,7 @@
 
 import * as THREE from 'three';
 import { dress, wear } from '../../lib/three/core';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { paint } from './herokit';
 import { cellOf } from './housekit';
 import { CHIMNEYS, DOWNPIPES, GUTTERS, SHUTTER, UPLIGHTS, facadeWindows, shutters } from './mansionfacadeplan';
@@ -50,7 +50,7 @@ function plasterScan(kit, detail) {
         kit.keep(t);
         t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        t.anisotropy = anisotropyFor(16);
+        t.anisotropy = anisoFor('ground');
         return t;
       });
     scans.set(

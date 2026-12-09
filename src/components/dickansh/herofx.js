@@ -16,6 +16,17 @@
 // within a metre and a half of the eye fades out, and none is drawn more
 // than NEAR_MAX of `px` across (about 6% of the screen's height), so petals
 // and paper drifting past a walker never blot the view.
+//
+// createFxPool() → { add(spec) → handle, build(parent), update(t, px), dispose }
+// The same for a place with many systems: every one add()ed is drawn in one
+// draw for those that blend and one for those that add light, however many
+// there are (the party has some forty, a draw each before). A handle is what
+// makeFx gives (`points`, `uniforms`, `fire`), but its `points` is a stand-in
+// Object3D, never drawn: its position, its turn about y and whether it's
+// visible are read at each update(), as are its `uniforms.glow` and the time
+// fire(at) gave it; the clock and the scale are the pool's. Each system's
+// numbers are a row of a small float picture the shader reads (packStatic,
+// packLive: tested).
 
 import * as THREE from 'three';
 
@@ -25,6 +36,9 @@ const SHAPES = { glow: 0, confetti: 1, petal: 2, streak: 3, heart: 4, sparkle: 5
 // the most of the screen's height a point is ever drawn across, as a part of `px`
 const NEAR_MAX = 0.06;
 
+// a system's row in the pool's picture: four texels that stay, two that move
+export const ROW = 6;
+
 const VS = /* glsl */ `
 #define NEAR_MAX ${NEAR_MAX.toFixed(3)}
 attribute float aSeed;
@@ -32,6 +46,12 @@ attribute vec3 aFrom;
 attribute vec3 aColor;
 uniform float time;
 uniform float px;
+#ifdef POOL
+attribute float aSys;
+uniform sampler2D params;
+varying float vShape;
+varying float vGlow;
+#else
 uniform float size;
 uniform float fired;
 uniform float life;
@@ -41,11 +61,33 @@ uniform vec3 dir;
 uniform vec3 wind;
 uniform float rate;
 uniform float groups;
+#endif
 varying vec3 vColor;
 varying float vFade;
 varying float vSeed;
 float h(float n) { return fract(sin(n * 127.1 + 0.37) * 43758.5453); }
 void main() {
+#ifdef POOL
+  int row = int(aSys + 0.5);
+  vec4 t0 = texelFetch(params, ivec2(0, row), 0); // box, rate
+  vec4 t1 = texelFetch(params, ivec2(1, row), 0); // dir, life
+  vec4 t2 = texelFetch(params, ivec2(2, row), 0); // wind, groups
+  vec4 t3 = texelFetch(params, ivec2(3, row), 0); // kind, shape, size
+  vec4 t4 = texelFetch(params, ivec2(4, row), 0); // where: x, y, z, turn about y
+  vec4 t5 = texelFetch(params, ivec2(5, row), 0); // fired, glow, shown
+  vec3 box = t0.xyz;
+  float rate = t0.w;
+  vec3 dir = t1.xyz;
+  float life = t1.w;
+  vec3 wind = t2.xyz;
+  float groups = t2.w;
+  int kind = int(t3.x + 0.5);
+  float size = t3.z;
+  float fired = t5.x;
+  vShape = t3.y;
+  vGlow = t5.y;
+  if (t5.z < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+#endif
   vec3 p = aFrom;
   float fade = 1.0;
   float s = size * (0.7 + 0.6 * h(aSeed + 9.0));
@@ -102,6 +144,11 @@ void main() {
     float hue = h(g * 13.1 + cyc);
     vColor = aColor * (0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67))));
   }
+#ifdef POOL
+  // (placed and turned as the system's stand-in is)
+  float c = cos(t4.w), sn = sin(t4.w);
+  p = vec3(c * p.x + sn * p.z, p.y, -sn * p.x + c * p.z) + t4.xyz;
+#endif
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   // (one drifting into the eye fades out by a metre and a half off, and none is ever more than a
   // few hundredths of the screen across: a walker sees the party through them, not a petal)
@@ -111,13 +158,22 @@ void main() {
 }`;
 
 const FS = /* glsl */ `
-uniform int shape;
 uniform float time;
+#ifdef POOL
+varying float vShape;
+varying float vGlow;
+#else
+uniform int shape;
 uniform float glow;
+#endif
 varying vec3 vColor;
 varying float vFade;
 varying float vSeed;
 void main() {
+#ifdef POOL
+  int shape = int(vShape + 0.5);
+  float glow = vGlow;
+#endif
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float a = 0.0;
   if (shape == 0) {
@@ -148,7 +204,8 @@ void main() {
   gl_FragColor = vec4(vColor * glow, a);
 }`;
 
-export function makeFx({ count, kind, shape = 'glow', size = 0.1, from, color, additive = false, life = 1.4, rate = 5, box = [1, 1, 1], dir = [0, 1, 0], wind = [0, 0, 0], groups = 4, glow = 1, seed = 1 }) {
+// a system's points: where each starts, its seed and its colour
+function pointsOf({ count, from, color, seed = 1 }) {
   const n = Math.max(0, Math.floor(count));
   const seeds = new Float32Array(n);
   const froms = new Float32Array(n * 3);
@@ -158,12 +215,15 @@ export function makeFx({ count, kind, shape = 'glow', size = 0.1, from, color, a
   const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
   for (let i = 0; i < n; i++) {
     seeds[i] = i * 0.7381 + rand() * 13.0;
-    const f = from(i, rand);
-    froms.set(f, i * 3);
-    const col = color(i, rand);
-    c.set(col);
+    froms.set(from(i, rand), i * 3);
+    c.set(color(i, rand));
     colors.set([c.r, c.g, c.b], i * 3);
   }
+  return { n, seeds, froms, colors };
+}
+
+export function makeFx({ count, kind, shape = 'glow', size = 0.1, from, color, additive = false, life = 1.4, rate = 5, box = [1, 1, 1], dir = [0, 1, 0], wind = [0, 0, 0], groups = 4, glow = 1, seed = 1 }) {
+  const { n, seeds, froms, colors } = pointsOf({ count, from, color, seed });
   const geo = new THREE.BufferGeometry();
   // (the points are placed by the shader: the box only has to cover them for the culling)
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -199,4 +259,113 @@ export function makeFx({ count, kind, shape = 'glow', size = 0.1, from, color, a
       material.dispose();
     },
   };
+}
+
+// a system's four texels that stay (pure: tested)
+export function packStatic(out, o, { kind, shape = 'glow', size = 0.1, life = 1.4, rate = 5, box = [1, 1, 1], dir = [0, 1, 0], wind = [0, 0, 0], groups = 4 }) {
+  const d = Math.hypot(...dir) || 1;
+  out.set([box[0], box[1], box[2], rate, dir[0] / d, dir[1] / d, dir[2] / d, life, wind[0], wind[1], wind[2], groups, KINDS[kind] ?? 0, SHAPES[shape] ?? 0, size, 0], o);
+}
+
+// and its two that move: where its stand-in is (and its turn about y), when it was fired, its glow, whether it shows
+// (→ whether anything changed)
+export function packLive(out, o, { points, uniforms }) {
+  const p = points.position;
+  const v = [p.x, p.y, p.z, points.rotation.y, uniforms.fired.value, uniforms.glow.value, points.visible ? 1 : 0, 0];
+  let changed = false;
+  for (let i = 0; i < 8; i++) {
+    const x = Math.fround(v[i]);
+    if (out[o + i] !== x) {
+      out[o + i] = x;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+export function createFxPool() {
+  const specs = [];
+  const handles = [];
+  const uniforms = { time: { value: 0 }, px: { value: 600 }, params: { value: null } };
+  let data = null;
+  let tex = null;
+  const own = [];
+  const pool = {
+    objects: [],
+    add(spec) {
+      const handle = {
+        points: new THREE.Object3D(),
+        uniforms: { time: { value: 0 }, px: { value: 600 }, glow: { value: spec.glow ?? 1 }, fired: { value: -1e4 } },
+        fire(at) {
+          handle.uniforms.fired.value = at;
+        },
+        dispose() {},
+      };
+      specs.push(spec);
+      handles.push(handle);
+      return handle;
+    },
+    // (once every system is in: one draw a blending)
+    build(parent) {
+      const rows = Math.max(1, specs.length);
+      data = new Float32Array(ROW * 4 * rows);
+      specs.forEach((s, i) => {
+        packStatic(data, i * ROW * 4, s);
+        packLive(data, i * ROW * 4 + 16, handles[i]);
+      });
+      tex = new THREE.DataTexture(data, ROW, rows, THREE.RGBAFormat, THREE.FloatType);
+      tex.needsUpdate = true;
+      own.push(tex);
+      uniforms.params.value = tex;
+      for (const additive of [false, true]) {
+        const mine = specs.map((s, i) => [s, i]).filter(([s]) => Boolean(s.additive) === additive);
+        if (!mine.length) continue;
+        const parts = mine.map(([s, i]) => ({ i, ...pointsOf(s) }));
+        const n = parts.reduce((a, p) => a + p.n, 0);
+        const seeds = new Float32Array(n);
+        const froms = new Float32Array(n * 3);
+        const colors = new Float32Array(n * 3);
+        const sys = new Float32Array(n);
+        let k = 0;
+        for (const p of parts) {
+          seeds.set(p.seeds, k);
+          froms.set(p.froms, k * 3);
+          colors.set(p.colors, k * 3);
+          sys.fill(p.i, k, k + p.n);
+          k += p.n;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+        geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+        geo.setAttribute('aFrom', new THREE.BufferAttribute(froms, 3));
+        geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+        geo.setAttribute('aSys', new THREE.BufferAttribute(sys, 1));
+        const material = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, defines: { POOL: '' }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+        const points = new THREE.Points(geo, material);
+        points.frustumCulled = false;
+        points.name = additive ? 'fx (light)' : 'fx';
+        own.push(geo, material);
+        pool.objects.push(points);
+        parent.add(points);
+      }
+    },
+    update(t, px) {
+      uniforms.time.value = t;
+      if (px !== undefined) uniforms.px.value = px;
+      if (!data) return;
+      let changed = false;
+      for (let i = 0; i < handles.length; i++) changed = packLive(data, i * ROW * 4 + 16, handles[i]) || changed;
+      if (changed) tex.needsUpdate = true;
+    },
+    setView(px) {
+      uniforms.px.value = px;
+    },
+    dispose() {
+      for (const x of own) x.dispose();
+      for (const o of pool.objects) o.removeFromParent();
+      own.length = 0;
+      pool.objects.length = 0;
+    },
+  };
+  return pool;
 }

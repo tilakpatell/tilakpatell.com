@@ -257,10 +257,12 @@ function mark(v, m, t, size = 1) {
   g.arc(0, 0, r, 0, TAU);
   g.fill();
   g.stroke();
-  g.fillStyle = m.done ? '#b8c8bc' : { seed: SCAN.seed, stone: '#8a929a', poster: '#ff8fd0', egg: '#f4f0e6', cabinet: '#b47cff', quiz: '#52d6ff', ship: '#c4cad2' }[m.icon] ?? SCAN.gold;
+  g.fillStyle = m.done ? '#b8c8bc' : { seed: SCAN.seed, stone: '#8a929a', poster: '#ff8fd0', egg: '#f4f0e6', cabinet: '#b47cff', quiz: '#52d6ff', ship: '#c4cad2', sauce: '#e8402e' }[m.icon] ?? SCAN.gold;
   g.beginPath();
   if (m.icon === 'seed') g.ellipse(0, 0, r * 0.38, r * 0.62, 0.4, 0, TAU);
   else if (m.icon === 'poster') g.rect(-r * 0.45, -r * 0.55, r * 0.9, r * 1.1);
+  // (a sauce packet: a short, wide one)
+  else if (m.icon === 'sauce') g.rect(-r * 0.5, -r * 0.36, r, r * 0.72);
   else if (m.icon === 'egg') g.ellipse(0, r * 0.05, r * 0.42, r * 0.58, 0, 0, TAU);
   else if (m.icon === 'cabinet') {
     // a joystick: its base and its ball
