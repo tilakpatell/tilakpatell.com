@@ -12,7 +12,7 @@ npm ci                                     # also puts the git hook in place (th
 
 - **The branch.** If the harness names a branch (Claude Code on the web does), work on it. Otherwise `claude/<slug>`, `codex/<slug>` or `<tool>/<slug>`, cut from `origin/main` today, not from a checkout of last week. Nothing is committed on `main` itself.
 - **Your own checkout.** A worktree or a clone of your own, never the folder another session is working in.
-- **Continuing a branch or a pull request?** Check it out and `git merge origin/main`. Merge, never rebase: the repository keeps merge commits and nobody force-pushes.
+- **Continuing a branch or a pull request?** Check it out and `git merge origin/main`. Merge, never rebase: the repository keeps merge commits and nobody force-pushes. The pages that only grow (the records, the evidence READMEs, the decisions’ index, `proofs/Proofs.lean`) merge themselves by `.gitattributes` ([the decision](decisions/2026-12-09-append-only-pages-merge-themselves.md)); a branch that has no `.gitattributes` yet borrows it for that first merge with `git show origin/main:.gitattributes > .git/info/attributes`. GitHub’s merge button does not use it, so a pull request GitHub calls conflicting still gets this merge.
 
 ## 2. Orient, before any code
 
