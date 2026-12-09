@@ -97,6 +97,8 @@ export const AREA_BUILDERS = { street: buildStreet, house: buildHouse, upstairs:
 export const LAZY = {
   annex: () => import('./annex').then((m) => m.buildAnnex),
   wong: () => import('./interiors/wong').then((m) => m.buildWong),
+  // Szechuan Palace, through its door on the town's shop row (./interiors/szechuan.js), with the sauce rush
+  szechuan: () => import('./interiors/szechuan').then((m) => m.buildSzechuan),
   // the multiverse's destinations, through the garage portal as it's dialled (./dimensions/)
   customs: () => import('./dimensions/customs').then((m) => m.buildCustoms),
   squanch: () => import('./dimensions/squanch').then((m) => m.buildSquanch),

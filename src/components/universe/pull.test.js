@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BEAM, PULLS, RIFT, freshPull, pullStep, squashOf } from './pull';
-import { POSITIONS, REACH } from './layout';
+import { POSITIONS } from './layout';
 import { exitSpot, portalById, portalHit } from './portals';
 
 const dist = (s, at) => Math.hypot(s.x - at[0], s.y - at[1], s.z - at[2]);
@@ -73,10 +73,41 @@ describe('the portals’ pulls', () => {
     const { st, s, seen } = run(toward(gate, BEAM.reach - 200), { seconds: 60 });
     expect(seen.map((e) => e.type)).toEqual(['caught', 'locked', 'through']);
     expect(st.phase).toBe('through');
-    expect(dist(s, gate)).toBeLessThanOrEqual(REACH.starwars * 1.05);
+    // (through at the gate's middle, not at its edge: the ship's seen to fly into the eye)
+    expect(dist(s, gate)).toBeLessThan(1e-6);
     // (and not in a blink: a few seconds of being dragged)
     expect(seen.at(-1).t).toBeGreaterThan(3);
     expect(seen.at(-1).t).toBeLessThan(40);
+  });
+
+  it('slows to a glide once locked, the whole gate in view, then dives into the eye, never lurching', () => {
+    const p = PULLS.find((q) => q.id === 'starwars');
+    let s = toward(p.at, BEAM.reach - 200);
+    let st = flying(s);
+    const dt = 1 / 60;
+    let lockedAt = null;
+    let parkedAt = null;
+    let throughAt = null;
+    let was = null;
+    let lurch = 0;
+    for (let t = 0; t < 60 && st.phase !== 'through'; t += dt) {
+      const d0 = dist(s, p.at);
+      const r = pullStep(st, s, { dt, now: t });
+      const v = (d0 - dist(r.ship, p.at)) / dt;
+      if (was !== null && r.st.phase === 'locked' && st.phase === 'locked') lurch = Math.max(lurch, Math.abs(v - was) / dt);
+      was = v;
+      st = r.st;
+      s = r.ship;
+      if (r.events.some((e) => e.type === 'locked')) lockedAt = t;
+      if (parkedAt === null && st.phase === 'locked' && dist(s, p.at) < p.park) parkedAt = t;
+      if (r.events.some((e) => e.type === 'through')) throughAt = t;
+    }
+    // (a glide of a second or so into the park, and more than a second from there into the eye)
+    expect(parkedAt - lockedAt).toBeGreaterThan(0.7);
+    expect(throughAt - parkedAt).toBeGreaterThan(1.2);
+    expect(throughAt - lockedAt).toBeLessThan(5);
+    // (its speed changes smoothly: no more than the dive's own pull, a second, a second)
+    expect(lurch).toBeLessThan(BEAM.dive / BEAM.settle);
   });
 
   it('lets a ship boost free before the lock, and then leaves it be a while', () => {
@@ -119,9 +150,27 @@ describe('the portals’ pulls', () => {
       last = a;
     }
     expect(types).toEqual(['caught', 'through']);
-    expect(turned).toBeGreaterThan(Math.PI * 2); // (round it at least once)
+    expect(turned).toBeGreaterThan(2.5); // (round it a good way, not straight in)
     expect(maxSquash).toBeGreaterThan(1.5);
-    expect(Math.hypot(s.x - p.at[0], s.z - p.at[2])).toBeLessThanOrEqual(p.r * RIFT.through + 1e-6);
+    expect(dist(s, p.at)).toBeLessThanOrEqual(p.r * RIFT.through + 1e-6); // (through at its middle)
+  });
+
+  it('draws a ship the Rift grabs in for a few seconds, the last second or so round its face', () => {
+    const p = PULLS.find((q) => q.id === 'rmportal');
+    let s = toward(p.at, RIFT.reach - 100);
+    let st = flying(s);
+    const dt = 1 / 60;
+    let parkedAt = null;
+    let t = 0;
+    for (; t < 30 && st.phase !== 'through'; t += dt) {
+      const r = pullStep(st, s, { dt, now: t });
+      st = r.st;
+      s = r.ship;
+      if (parkedAt === null && dist(s, p.at) < p.park) parkedAt = t;
+    }
+    expect(t).toBeGreaterThan(2.5);
+    expect(t).toBeLessThan(7);
+    expect(t - parkedAt).toBeGreaterThan(0.7);
   });
 
   it('keeps the ship’s scale as it is outside the Rift’s grab', () => {

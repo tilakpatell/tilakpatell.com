@@ -101,7 +101,7 @@ describe('the nearest systems, built whole', () => {
       const m = made.find((b) => b.opts.small);
       expect(m.group.position.toArray()).toEqual(moonAt(moons[0], A.planets[0], t));
     }
-    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: '#fff4ea', strength: STAR_STRENGTH.G, reach: A.reach * 3, full: fullOf(A.star) }]);
+    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: '#fff4ea', strength: STAR_STRENGTH.G, reach: A.reach * 3, full: fullOf(A.star), system: A }]);
     const solids = near.solids();
     expect(solids.map((s) => s.id)).toEqual(['A', 'A:0', ...moons.map((m) => m.id), 'A:1']);
     const row = solids[1];
@@ -382,5 +382,41 @@ describe('the nearest systems, built whole', () => {
     expect(body.group.visible).toBe(true);
     expect(ring.visible).toBe(true);
     expect(near.solids().some((s) => s.id === ringed.id)).toBe(true);
+  });
+
+  it('swells a star something heats, and hides a gone one: no light, no solid, its worlds in the dark', async () => {
+    const group = new THREE.Group();
+    const { build, made } = fakeBuild();
+    // (universe/cataclysm/cosmos.js's star: { heat, gone }, or null for a star nobody touched)
+    const look = { heat: 0, gone: false };
+    const disturb = { place: () => 0, star: vi.fn((sys) => (sys.id === A.id ? look : null)) };
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, prepare: () => Promise.resolve(), perFrame: Infinity, disturb });
+    const cam = [A.at[0] - 200, 0, 0];
+    near.update(SECTOR.systems, cam, 0, null);
+    await Promise.resolve();
+    near.update(SECTOR.systems, cam, 0, null);
+    const star = named(group, 'star:')[0];
+    const body = made.find((b) => b.opts.of.id === A.planets[1].id);
+    expect(disturb.star).toHaveBeenCalledWith(A);
+    expect(star.scale.x).toBe(150);
+    const glow = star.material.uniforms.uGlow.value;
+    const lit = body.suns[0].color.r;
+    // (the star in the list carries its system, so the powers can aim at it)
+    expect(near.stars().find((s) => s.id === A.id).system).toBe(A);
+    look.heat = 0.8;
+    near.update(SECTOR.systems, cam, 1, null);
+    expect(star.scale.x).toBeGreaterThan(150);
+    expect(star.material.uniforms.uGlow.value).toBeGreaterThan(glow);
+    expect(body.suns[0].color.r).toBeGreaterThan(lit);
+    look.heat = 0;
+    near.update(SECTOR.systems, cam, 2, null);
+    expect(star.scale.x).toBe(150);
+    expect(star.material.uniforms.uGlow.value).toBe(glow);
+    look.gone = true;
+    near.update(SECTOR.systems, cam, 3, null);
+    expect(star.visible).toBe(false);
+    expect(near.stars().some((s) => s.id === A.id)).toBe(false);
+    expect(near.solids().some((s) => s.id === A.id)).toBe(false);
+    expect(body.suns[0].color.r).toBeLessThan(lit * 0.2);
   });
 });
