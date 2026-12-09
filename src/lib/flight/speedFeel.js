@@ -84,9 +84,11 @@ export const FEEL = {
   // never past `most` (past it, the whole sky is a point ahead)
   beta: { rush: 0.5, warp: 0.25, most: 0.75 },
   // the surge's dying away (a share a second), and the rumble: the boost's
-  // own, and more as it lights (with the surge)
+  // own, and more as it lights (with the surge). A trauma, and the shake goes
+  // with its square: the boost's own a hum at the chase's distance (at 0.12 it
+  // didn't show), its lighting a kick under a crash's 0.9
   surge: 3.5,
-  rumble: { rush: 0.12, surge: 0.35 },
+  rumble: { rush: 0.25, surge: 0.3 },
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);

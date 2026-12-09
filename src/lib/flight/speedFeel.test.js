@@ -65,10 +65,10 @@ describe('how fast feels: speeding up', () => {
     expect(most * DT).toBeCloseTo(Math.LN2 / FEEL.surge, 1);
     for (let i = 1; i < f.length; i++) expect(Math.abs(f[i].surge - f[i - 1].surge)).toBeLessThan(0.25);
     expect(f[119].surge).toBeLessThan(0.01);
-    // (a rumble the boost's own, more as it lights: under any crash's knock)
+    // (a rumble the boost's own, more as it lights: under a crash's knock, 0.9)
     expect(f[119].rumble).toBeCloseTo(FEEL.rumble.rush, 2);
     expect(Math.max(...f.map((x) => x.rumble))).toBeGreaterThan(FEEL.rumble.rush);
-    expect(Math.max(...f.map((x) => x.rumble))).toBeLessThan(0.3);
+    expect(Math.max(...f.map((x) => x.rumble))).toBeLessThan(0.6);
     // let go, the rumble goes with the boost
     const gone = fly([...hold(12, 60), ...hold(3.3, 240)], { held: (i) => i < 60 }).at(-1);
     expect(gone.rumble).toBeLessThan(0.002);
