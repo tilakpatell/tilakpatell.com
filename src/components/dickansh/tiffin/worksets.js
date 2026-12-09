@@ -25,6 +25,7 @@ import { createWorktop } from './worktop';
 import { boardAt, frameOf, handsAt, handsTarget, targets } from './spots';
 import { STATION_KINDS } from './stations';
 import { DISHES } from './menu';
+import { STATIONS } from './plan';
 
 const CLICK = 0.008; // metres moved before a press on the board is a drag, not a cut
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -64,7 +65,7 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
         for (const x of list) if (x.look?.startsWith('board')) set.worktop.placeAt(x.id, b.x, b.z);
         const binned = list.filter((x) => x.bin).map((x) => ({ id: x.id, look: x.look }));
         if (binned.length && !set.bins) set.bins = createBins(food, { shadows, renderer });
-        set.bins?.show(binned.length ? { kind, anchor, items: binned, picked: pickedOf(kind, view, list), lit: at.open === kind } : null);
+        set.bins?.show(binned.length ? { kind, anchor, items: binned, picked: pickedOf(kind, view, list), lit: at.open === kind, eye: STATIONS[kind]?.eye } : null);
         set.bins?.update(dt);
         set.worktop.update(dt, t);
       }
