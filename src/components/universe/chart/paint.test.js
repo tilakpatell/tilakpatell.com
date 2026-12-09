@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HOUSE_INK } from './ink';
 import { HAND_MARKS } from './marks';
 import { bodyReach, closeness, paintStage } from './paint';
 import { placeMarks } from './place';
@@ -62,6 +63,27 @@ describe('the nav map’s painter', () => {
     expect(stage.drawImage).toBeGreaterThan(0); // (the stars, and each place's light)
     expect(stage.fillText).toBeGreaterThan(0); // (a sector's name, north's N)
     expect(made[0].g.font).toContain('JetBrains Mono'); // (the page's own mono)
+  });
+  it('keeps the sky: painted again for a turn, a tilt or the HUD’s colours, only copied in for anything else', () => {
+    const { doc, made } = fakeDocument();
+    const canvas = doc.createElement('canvas');
+    const frame = stageFrame({ w: 900, h: 600 });
+    const paint = (view, ink) => paintStage(canvas, { frame, view, grid: stageGrid(view, frame), placed: [], ink });
+    const still = stageView({ range: 120000 });
+    paint(still);
+    // (the sky's own sheet: the stage's size, not the stage)
+    const sky = made.find((m) => m.canvas !== canvas && m.canvas.width === 1800 && m.canvas.height === 1200);
+    expect(sky).toBeTruthy();
+    const skies = () => sky.calls.fillRect ?? 0;
+    expect(skies()).toBe(1);
+    paint(still);
+    paint(still);
+    expect(skies()).toBe(1); // (a pick, a hover, a name: the same sky)
+    paint(stageView({ range: 120000, yaw: 0.4 }));
+    expect(skies()).toBe(2); // (turned)
+    paint(stageView({ range: 120000, yaw: 0.4 }), { ...HOUSE_INK, top: '20, 12, 4' });
+    expect(skies()).toBe(3); // (another dress's dark)
+    expect(made[0].calls.drawImage).toBeGreaterThanOrEqual(5); // (copied in, every painting)
   });
   // (bigger than life, as the ship is: a station more than a world, since a station is the ship's own kind of size)
   it('draws a hand-made world, moon or station its own size, bigger than life, and nothing else', () => {

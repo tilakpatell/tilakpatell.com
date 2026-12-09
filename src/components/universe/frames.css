@@ -456,8 +456,9 @@
 
 /* (the loading page, “Charting the universe”, wears its skin's frame and colours in its own sheet: loadingChart.css) */
 
-/* ── the nav map (NavMap.jsx). The chart keeps space's own dark and its
-   places' colours: it's the map. What floats over it is the HUD's: in the
+/* ── the nav map (NavMap.jsx). The chart keeps its places' colours: it's
+   the map; its own dark, its grid and its glow are the skin's (--chart-*,
+   navmap.css and chart/ink.js). What floats over it is the HUD's: in the
    Esc menu's Map tab (which wears the menu's --pause-* already, navmap.css)
    the side panel and the bar take the skin's frame, as the panels over the
    3D do; the dialog of its own, with no ship, takes the skin's glass, line
@@ -480,6 +481,8 @@
 }
 /* (the dialog of its own) */
 :root[data-hud-skin] .navmap:not([data-embedded]) {
+  --chart-accent: var(--skin-accent);
+  --chart-ground: var(--skin-bg, var(--skin-glass-hi));
   --nm-line: color-mix(in srgb, var(--skin-line) 80%, transparent);
   --nm-lit: color-mix(in srgb, var(--skin-accent) 22%, var(--skin-glass-hi));
 }

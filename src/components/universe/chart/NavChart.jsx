@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { destinationById } from '../nav';
 import { levelOf, project, toFrame } from './projection';
 import { placeMarks, placeShip, ringOn } from './place';
@@ -10,6 +10,7 @@ import { planeAngle, shipShape } from './shipShapes';
 import { SHIP_RING, clearOf, glyphsOf, nameText, shipReach } from './clear';
 import { shipLength } from './helm';
 import ShipModel from './ShipModel';
+import { useChartInk } from './useChartInk';
 import { spotAt } from './spot';
 import { areaMarks } from './areaMarks';
 import { GROUPS, groupStates } from './groups';
@@ -168,7 +169,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   const ruler = useRef(null);
   const sides = useRef(new Map()); // (the side each name had at the last painting: tried first, so a name doesn't hop as the chart moves)
   const [flatShip, setFlatShip] = useState(false); // (no WebGL for the ship's own canvas: its outline instead)
-  const [, setFonts] = useState(0); // (bumped once the page's fonts are in: the names' widths change)
+  const [fonts, setFonts] = useState(0); // (bumped once the page's fonts are in: the names' widths change)
 
   useLayoutEffect(() => {
     let on = true;
@@ -178,138 +179,156 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     };
   }, []);
 
-  const level = levelOf(view.range);
-  const pitched = view.pitch > 0 || view.yaw !== 0;
-  const flat = Math.max(0.3, Math.cos(view.pitch));
-  const shipAt = ship ? placeShip(view, ship, frame) : null;
-  const edgeShip = shipAt?.edge === true;
-  const shipMesh = Boolean(shipLook) && !flatShip && !edgeShip;
-  const hull = shipShape(shipKind);
-  const shipLong = edgeShip ? 16 : shipLength(view.range, frame.r);
-  const shipScale = shipLong / HULL;
-  const ring = edgeShip ? 12 : Math.max(18, SHIP_RING * shipScale);
-  const turn = ship ? planeAngle(ship.heading, view.yaw) : 0;
-  // (the box round the ship that names keep off and the plane's writing goes round: its ring, or its hull where that's longer)
-  const shipBox = shipAt ? { x: shipAt.x, y: shipAt.y, r: edgeShip ? ring : Math.max(ring, shipReach(shipScale) * (shipMesh ? 0.8 : 1)) } : null;
-  const [fx, , fz] = view.focus;
-  // (how bright a place is for how far across it is from the focus: the plane's own light there)
-  const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0] - fx, p.mark.at[2] - fz) / view.range);
-  // the parts of space, each open or closed by its size on the page (groups.js)
-  const states = groupStates(view, frame);
-  const openOf = (id) => states.get(id)?.open === true;
-  // (the way home, from anywhere: the Home system's name where the Core is open round it, the Core's where it's
-  // one name; close in on the Home system itself, the sun and the stations say it)
-  const wayHome = openOf('chart:home') && Math.hypot(fx, fz) <= view.range ? null : openOf('chart:core') ? 'chart:home' : 'chart:core';
-  // what the chart never lets go of: the place picked or lit from the list, Home, and lane 6b's pinned
-  const kept = new Set([pick, hover, wayHome, ...marks.filter((m) => m.kind === 'came' || m.pinned === true).map((m) => m.id)].filter(Boolean));
-  // (a part of space's name is on the chart while its group says so; one that's open is a caption over its members)
-  const grouped = (m) => m.kind !== 'region' || !states.has(m.id) || states.get(m.id).shown || kept.has(m.id);
-  // (over them, so only where its middle is on the stage: held at the edge, far off, it's a name and the way to it)
-  const inSight = (m) => {
-    const p = project(view, m.at);
-    return p.inside && !toFrame(frame, [p.u, p.v]).edge;
-  };
-  const captions = new Set(marks.filter((m) => m.kind === 'region' && openOf(m.id) && inSight(m)).map((m) => m.id));
-  // (and the members of one that's closed are its lights: no names, till one is picked or lit from the list)
-  const mute = new Set(marks.filter((m) => m.kind !== 'region' && m.group && !openOf(m.group) && !kept.has(m.id)).map((m) => m.id));
-  // There's no rim to hold a place at: space goes on, and a place is on the
-  // chart where it's drawn on the stage, in the part the panels leave clear,
-  // or it isn't on it (but for the kept, held at the edge).
-  const onStage = (m) => kept.has(m.id) || inSight(m);
-  // (the Expanse's major areas in sight, a few at any zoom: areaMarks.js; a hundred hashes, the blocks' picks kept)
-  const shown = [...marks, ...areaMarks(view)].filter((m) => grouped(m) && onStage(m));
-  // (a part of space held at the stage's edge, far off: an arrow beside its name says which way it lies)
-  const towards = (mark, p) => mark.kind === 'region' && p?.edge === true;
-  // how wide each name is, set in its class's type (names.js): the browser's own measure, a guess with no canvas
-  const width = (() => {
-    const el = box.current;
-    const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
-    const root = g ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16;
-    const family = g ? getComputedStyle(el).fontFamily : '';
-    const text = g
-      ? (t, type) => {
-          g.font = `${type.weight} ${type.rem * root}px ${family}`;
-          return g.measureText(t).width;
-        }
-      : null;
-    return (mark, p) => widthOf(mark, { caption: captions.has(mark.id), toward: towards(mark, p), root, text });
-  })();
-  const options = {
-    level,
-    // (home is always on the chart: at the edge, the way back, when it's far; close in on it, the sun says it)
-    keep: [pick, hover, kept.has('chart:home') ? 'chart:home' : null],
-    // (the way back after a wormhole's throw, and the nearest places you know, at the edge however far off)
-    pin: [...kept].filter((id) => id !== pick && id !== hover && id !== 'chart:home'),
-    yields,
-    over,
-    cover,
-    text: nameText,
-    width,
-    height: NAME_H,
-    // (a hand-made place with no side free is set off on a leader; a part of space's name too, which the ship may be on)
-    lead: (mark) => free(mark) || (mark.kind === 'region' && !captions.has(mark.id)),
-    prefer: sides.current,
-    quiet: mute,
-    // (a station or a world drawn at its own size, close in: its name stands off its edge, not on it)
-    // (and the caption of a part of space that's open stands over all of it, or under it)
-    // (a part of space that's one name stands clear of its lights, as far as its ring where that's small)
-    radius: (p) => (p.mark.kind === 'area' || captions.has(p.id) ? 0 : p.mark.kind === 'region' && states.has(p.id) ? Math.max(DOT, Math.min(states.get(p.id).px, KNOT) + 2) : Math.max(DOT, bodyReach(p.mark, p.size))),
-    reach: (p) => (captions.has(p.id) ? Math.max(DOT, states.get(p.id).px * flat + 10) : null),
-    sidesFor: (mark) => (captions.has(mark.id) ? CAPTION_SIDES : null),
-    avoid: shipBox ? [shipBox] : [],
-    obstacles: [...covers, ...(out ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
-  };
-  // Placed twice: once for where everything is, which says whose names thin
-  // out; then with those names left off, so a part of space's name has its
-  // sides free of the worlds it stands for (their lights are the canvas's,
-  // drawn under it), and a generated place is under only a name that shows
-  // or a light (place.js's `quiet`). One the first found under a name that's
-  // thinned or has moved to its other side is back on the chart, so it's
-  // weighed again with the rest, and placed again: once at most, since whose
-  // names show is the core's and what moves' alone, which no generated place
-  // thins.
-  const first = new Set([pick, hover].filter(Boolean));
-  const all = placeMarks(view, shown, frame, options);
-  let { quiet, heap } = quietOf(all, kept, lightOf, first, { mute, captions });
-  const again = () => new Map(placeMarks(view, shown, frame, { ...options, quiet }).map((p) => [p.id, p]));
-  let named = again();
-  if (all.some((p) => named.get(p.id).under !== p.under)) {
-    ({ quiet, heap } = quietOf(all.map((p) => ({ ...p, under: named.get(p.id).under })), kept, lightOf, first, { mute, captions }));
-    named = again();
-  }
-  // A generated place in a crowd isn't drawn at all till the chart is close
-  // enough for it to stand apart: a system's planets are a few thousand
-  // units from one another, and on a true scale a sector across they'd be a
-  // heap of lights on one spot. So from far out the chart shows the few with
-  // room, far apart, and the rest come in one by one as it closes on them.
-  // (A hand-made place in a crowd keeps a small light: it's one of the portfolio's. And a generated one
-  // thinned only by a part of space's name is no crowd: it keeps its light, as the core's worlds do.)
-  const crowded = (p) => heap.has(p.id) && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
-  // (one unnamed keeps the side the first placing gave it, where a hover shows its name)
-  const placed = all.filter((p) => !crowded(p)).map((p) => (quiet.has(p.id) ? { ...p, side: null, under: named.get(p.id).under } : named.get(p.id)));
-  const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
-  // the rings round the home system, the belt and the Curve, where the plane's light reaches them
-  // (and round each part of space that's one name, as far as it reaches: what the name stands for)
-  const lit = (centre, radius) => Math.hypot(centre[0] - fx, centre[2] - fz) + radius < STAGE.far * 0.6 * view.range;
-  const ringAt = (id, centre, radius) => ({ id, points: ringOn(view, centre, radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) });
-  const regions = [
-    ...REGIONS.filter((r) => r.id === 'belt' && r.levels.includes(level) && lit(r.centre, r.radius)).map((r) => ringAt(r.id, r.centre, r.radius)),
-    ...GROUPS.filter((g) => states.get(g.id).shown && !openOf(g.id) && states.get(g.id).px >= RING_PX && lit(g.at, g.radius)).map((g) => ringAt(g.id === 'chart:home' ? 'home' : 'group', g.at, g.radius)),
-  ];
-  // the ship's reach on the plane: a ring or two round it at round distances, each saying how far
-  const rings = shipAt && !edgeShip && ship ? shipRings(view, frame, ship).map((r) => ({ ...r, text: CHART_WORDS.scale(r) })) : [];
-  const rule = scaleBar(view.range, frame.r);
+  // What's drawn where, worked out only when something it's worked from has changed: the map draws itself again
+  // for a pick's times, a copied link, a drive chosen, and none of those moves the chart (a layout is two or
+  // three placings of every name, measured in the browser's own type, and the stage painted again after it)
+  // (the ship by where it is and the way it points, all the layout reads of it: where() hands over a new one each
+  // time it's read; and the way out by whether there is one)
+  const hasOut = Boolean(out);
+  const hasShip = Boolean(ship);
+  const [sx, sy, sz, sh] = ship ? [ship.x, ship.y, ship.z, ship.heading] : [];
+  const pose = useMemo(() => (hasShip ? { x: sx, y: sy, z: sz, heading: sh } : null), [hasShip, sx, sy, sz, sh]);
+  const ink = useChartInk(box);
+  const laid = useMemo(() => {
+    const ship = pose;
+    const level = levelOf(view.range);
+    const pitched = view.pitch > 0 || view.yaw !== 0;
+    const flat = Math.max(0.3, Math.cos(view.pitch));
+    const shipAt = ship ? placeShip(view, ship, frame) : null;
+    const edgeShip = shipAt?.edge === true;
+    const shipMesh = Boolean(shipLook) && !flatShip && !edgeShip;
+    const hull = shipShape(shipKind);
+    const shipLong = edgeShip ? 16 : shipLength(view.range, frame.r);
+    const shipScale = shipLong / HULL;
+    const ring = edgeShip ? 12 : Math.max(18, SHIP_RING * shipScale);
+    const turn = ship ? planeAngle(ship.heading, view.yaw) : 0;
+    // (the box round the ship that names keep off and the plane's writing goes round: its ring, or its hull where that's longer)
+    const shipBox = shipAt ? { x: shipAt.x, y: shipAt.y, r: edgeShip ? ring : Math.max(ring, shipReach(shipScale) * (shipMesh ? 0.8 : 1)) } : null;
+    const [fx, , fz] = view.focus;
+    // (how bright a place is for how far across it is from the focus: the plane's own light there)
+    const lightOf = (p) => lightAt(Math.hypot(p.mark.at[0] - fx, p.mark.at[2] - fz) / view.range);
+    // the parts of space, each open or closed by its size on the page (groups.js)
+    const states = groupStates(view, frame);
+    const openOf = (id) => states.get(id)?.open === true;
+    // (the way home, from anywhere: the Home system's name where the Core is open round it, the Core's where it's
+    // one name; close in on the Home system itself, the sun and the stations say it)
+    const wayHome = openOf('chart:home') && Math.hypot(fx, fz) <= view.range ? null : openOf('chart:core') ? 'chart:home' : 'chart:core';
+    // what the chart never lets go of: the place picked or lit from the list, Home, and lane 6b's pinned
+    const kept = new Set([pick, hover, wayHome, ...marks.filter((m) => m.kind === 'came' || m.pinned === true).map((m) => m.id)].filter(Boolean));
+    // (a part of space's name is on the chart while its group says so; one that's open is a caption over its members)
+    const grouped = (m) => m.kind !== 'region' || !states.has(m.id) || states.get(m.id).shown || kept.has(m.id);
+    // (over them, so only where its middle is on the stage: held at the edge, far off, it's a name and the way to it)
+    const inSight = (m) => {
+      const p = project(view, m.at);
+      return p.inside && !toFrame(frame, [p.u, p.v]).edge;
+    };
+    const captions = new Set(marks.filter((m) => m.kind === 'region' && openOf(m.id) && inSight(m)).map((m) => m.id));
+    // (and the members of one that's closed are its lights: no names, till one is picked or lit from the list)
+    const mute = new Set(marks.filter((m) => m.kind !== 'region' && m.group && !openOf(m.group) && !kept.has(m.id)).map((m) => m.id));
+    // There's no rim to hold a place at: space goes on, and a place is on the
+    // chart where it's drawn on the stage, in the part the panels leave clear,
+    // or it isn't on it (but for the kept, held at the edge).
+    const onStage = (m) => kept.has(m.id) || inSight(m);
+    // (the Expanse's major areas in sight, a few at any zoom: areaMarks.js; a hundred hashes, the blocks' picks kept)
+    const shown = [...marks, ...areaMarks(view)].filter((m) => grouped(m) && onStage(m));
+    // (a part of space held at the stage's edge, far off: an arrow beside its name says which way it lies)
+    const towards = (mark, p) => mark.kind === 'region' && p?.edge === true;
+    // how wide each name is, set in its class's type (names.js): the browser's own measure, a guess with no canvas
+    const width = (() => {
+      const el = box.current;
+      const g = el ? (ruler.current ??= document.createElement('canvas').getContext('2d')) : null;
+      const root = g ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16;
+      const family = g ? getComputedStyle(el).fontFamily : '';
+      const text = g
+        ? (t, type) => {
+            g.font = `${type.weight} ${type.rem * root}px ${family}`;
+            return g.measureText(t).width;
+          }
+        : null;
+      return (mark, p) => widthOf(mark, { caption: captions.has(mark.id), toward: towards(mark, p), root, text });
+    })();
+    const options = {
+      level,
+      // (home is always on the chart: at the edge, the way back, when it's far; close in on it, the sun says it)
+      keep: [pick, hover, kept.has('chart:home') ? 'chart:home' : null],
+      // (the way back after a wormhole's throw, and the nearest places you know, at the edge however far off)
+      pin: [...kept].filter((id) => id !== pick && id !== hover && id !== 'chart:home'),
+      yields,
+      over,
+      cover,
+      text: nameText,
+      width,
+      height: NAME_H,
+      // (a hand-made place with no side free is set off on a leader; a part of space's name too, which the ship may be on)
+      lead: (mark) => free(mark) || (mark.kind === 'region' && !captions.has(mark.id)),
+      prefer: sides.current,
+      quiet: mute,
+      // (a station or a world drawn at its own size, close in: its name stands off its edge, not on it)
+      // (and the caption of a part of space that's open stands over all of it, or under it)
+      // (a part of space that's one name stands clear of its lights, as far as its ring where that's small)
+      radius: (p) => (p.mark.kind === 'area' || captions.has(p.id) ? 0 : p.mark.kind === 'region' && states.has(p.id) ? Math.max(DOT, Math.min(states.get(p.id).px, KNOT) + 2) : Math.max(DOT, bodyReach(p.mark, p.size))),
+      reach: (p) => (captions.has(p.id) ? Math.max(DOT, states.get(p.id).px * flat + 10) : null),
+      sidesFor: (mark) => (captions.has(mark.id) ? CAPTION_SIDES : null),
+      avoid: shipBox ? [shipBox] : [],
+      obstacles: [...covers, ...(hasOut ? [{ x0: frame.cx - 95, y0: frame.h - OUT_UP - 34, x1: frame.cx + 95, y1: frame.h - OUT_UP }] : [])],
+    };
+    // Placed twice: once for where everything is, which says whose names thin
+    // out; then with those names left off, so a part of space's name has its
+    // sides free of the worlds it stands for (their lights are the canvas's,
+    // drawn under it), and a generated place is under only a name that shows
+    // or a light (place.js's `quiet`). One the first found under a name that's
+    // thinned or has moved to its other side is back on the chart, so it's
+    // weighed again with the rest, and placed again: once at most, since whose
+    // names show is the core's and what moves' alone, which no generated place
+    // thins.
+    const first = new Set([pick, hover].filter(Boolean));
+    const all = placeMarks(view, shown, frame, options);
+    let { quiet, heap } = quietOf(all, kept, lightOf, first, { mute, captions });
+    const again = () => new Map(placeMarks(view, shown, frame, { ...options, quiet }).map((p) => [p.id, p]));
+    let named = again();
+    if (all.some((p) => named.get(p.id).under !== p.under)) {
+      ({ quiet, heap } = quietOf(all.map((p) => ({ ...p, under: named.get(p.id).under })), kept, lightOf, first, { mute, captions }));
+      named = again();
+    }
+    // A generated place in a crowd isn't drawn at all till the chart is close
+    // enough for it to stand apart: a system's planets are a few thousand
+    // units from one another, and on a true scale a sector across they'd be a
+    // heap of lights on one spot. So from far out the chart shows the few with
+    // room, far apart, and the rest come in one by one as it closes on them.
+    // (A hand-made place in a crowd keeps a small light: it's one of the portfolio's. And a generated one
+    // thinned only by a part of space's name is no crowd: it keeps its light, as the core's worlds do.)
+    const crowded = (p) => heap.has(p.id) && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
+    // (one unnamed keeps the side the first placing gave it, where a hover shows its name)
+    const placed = all.filter((p) => !crowded(p)).map((p) => (quiet.has(p.id) ? { ...p, side: null, under: named.get(p.id).under } : named.get(p.id)));
+    const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
+    // the rings round the home system, the belt and the Curve, where the plane's light reaches them
+    // (and round each part of space that's one name, as far as it reaches: what the name stands for)
+    const lit = (centre, radius) => Math.hypot(centre[0] - fx, centre[2] - fz) + radius < STAGE.far * 0.6 * view.range;
+    const ringAt = (id, centre, radius) => ({ id, points: ringOn(view, centre, radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) });
+    const regions = [
+      ...REGIONS.filter((r) => r.id === 'belt' && r.levels.includes(level) && lit(r.centre, r.radius)).map((r) => ringAt(r.id, r.centre, r.radius)),
+      ...GROUPS.filter((g) => states.get(g.id).shown && !openOf(g.id) && states.get(g.id).px >= RING_PX && lit(g.at, g.radius)).map((g) => ringAt(g.id === 'chart:home' ? 'home' : 'group', g.at, g.radius)),
+    ];
+    // the ship's reach on the plane: a ring or two round it at round distances, each saying how far
+    const rings = shipAt && !edgeShip && ship ? shipRings(view, frame, ship).map((r) => ({ ...r, text: CHART_WORDS.scale(r) })) : [];
+    const rule = scaleBar(view.range, frame.r);
+    // (and which of the page's fonts the names were measured in: none yet, or all of them)
+    return { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, shipBox, lightOf, captions, towards, width, quiet, placed, listed, regions, rings, rule, fonts };
+  }, [box, view, marks, frame, covers, pose, shipKind, shipLook, flatShip, pick, hover, hasOut, fonts]);
+  const { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, captions, towards, placed, listed, rule } = laid;
   const courseAt = course && shipAt ? toFrame(frame, (({ u, v }) => [u, v])(project(view, course.to)), { pin: true }) : null;
   const picked = pick ? placed.find((p) => p.id === pick) : null;
 
-  // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is the SVG's)
+  // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is
+  // the SVG's), and only then: a layout the same as the last is the same picture
   useLayoutEffect(() => {
+    const { level, quiet, regions, rings, captions, placed, shipBox, width, lightOf } = laid;
     // (the names' boxes, as wide as they show, the ship's, and what floats over the stage: what's written on the plane keeps clear of them)
     const clear = [...clearOf(placed, shipBox, { width, height: NAME_H }), ...covers];
     sides.current = new Map(placed.filter((p) => p.side).map((p) => [p.id, p.side]));
     // (a major area lies on the plane as a wash of its colour, as wide as it is: areaMarks.js's reach, through placed.size)
-    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, rings, captions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, sectorName });
-  });
+    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, rings, captions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, sectorName, ink });
+  }, [laid, frame, view, covers, dim, ink]);
 
   // a click on the open plane, on no place, tool or way out (a drag's click never gets here: useChartView.js
   // swallows it; nor a keyboard's, which has no point under it): the spot under the hand, for NavMap.jsx to send
