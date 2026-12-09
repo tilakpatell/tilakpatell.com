@@ -143,6 +143,32 @@ describe('the heat', () => {
 });
 
 describe('the mounts', () => {
+  it('locks each gun held down in a few seconds, and vents it in a few more', () => {
+    for (const [kind, m] of Object.entries(MOUNTS)) {
+      let h = COLD;
+      let t = 0;
+      let since = 0;
+      const dt = 1 / 120;
+      // (held down: a shot each time the cadence comes round)
+      while (!h.locked && t < 20) {
+        since += dt;
+        const shots = since >= m.cadence ? 1 : 0;
+        if (shots) since -= m.cadence;
+        h = stepHeat(h, shots, dt, m.gun);
+        t += dt;
+      }
+      expect(h.locked, kind).toBe(true);
+      expect(t, kind).toBeGreaterThan(2);
+      expect(t, kind).toBeLessThan(5);
+      let vent = 0;
+      while (h.locked && vent < 20) {
+        h = stepHeat(h, 0, dt, m.gun);
+        vent += dt;
+      }
+      expect(vent, kind).toBeGreaterThan(1);
+      expect(vent, kind).toBeLessThan(3);
+    }
+  });
   it('has one for each ship you fly, each sound', () => {
     for (const kind of ['falcon', 'xwing', 'cruiser', 'rv']) {
       const m = mountOf(kind);

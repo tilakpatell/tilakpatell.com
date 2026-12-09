@@ -98,12 +98,14 @@ export function stepHeat(heat, shots, dt, gun) {
 // the X-wing's dorsal turret (the site's own: Artoo slews it) see all the way
 // round above; the cruiser's belly turret all the way round below; the RV's
 // ring mount on the roof turns 300°, not back through the exhaust stacks
-// behind the hatch. Heavier guns swing slower and run hotter.
+// behind the hatch. Heavier guns swing slower and run hotter. Held down, each
+// gun heats a third of the way faster than it cools (perShot / cadence − cool
+// about 0.3 a second), so it locks in three seconds or so and vents in two.
 export const MOUNTS = Object.freeze({
-  falcon: Object.freeze({ at: [0, 0.075, 0.03], arc: { yaw: null, pitch: [-0.12, 1.45] }, slew: 3.2, cadence: 0.16, gun: { perShot: 0.045, cool: 0.32, vent: 0.4 } }),
-  xwing: Object.freeze({ at: [0, 0.06, 0.07], arc: { yaw: null, pitch: [-0.08, 1.4] }, slew: 3.8, cadence: 0.2, gun: { perShot: 0.05, cool: 0.36, vent: 0.4 } }),
-  cruiser: Object.freeze({ at: [0, -0.06, -0.01], arc: { yaw: null, pitch: [-1.45, 0.22] }, slew: 3.4, cadence: 0.18, gun: { perShot: 0.05, cool: 0.34, vent: 0.4 } }),
-  rv: Object.freeze({ at: [0, 0.085, 0.02], arc: { yaw: [-2.62, 2.62], pitch: [-0.25, 1.2] }, slew: 2.6, cadence: 0.24, gun: { perShot: 0.06, cool: 0.3, vent: 0.38 } }),
+  falcon: Object.freeze({ at: [0, 0.075, 0.03], arc: { yaw: null, pitch: [-0.12, 1.45] }, slew: 3.2, cadence: 0.16, gun: { perShot: 0.1, cool: 0.32, vent: 0.4 } }),
+  xwing: Object.freeze({ at: [0, 0.06, 0.07], arc: { yaw: null, pitch: [-0.08, 1.4] }, slew: 3.8, cadence: 0.2, gun: { perShot: 0.13, cool: 0.36, vent: 0.4 } }),
+  cruiser: Object.freeze({ at: [0, -0.06, -0.01], arc: { yaw: null, pitch: [-1.45, 0.22] }, slew: 3.4, cadence: 0.18, gun: { perShot: 0.115, cool: 0.34, vent: 0.4 } }),
+  rv: Object.freeze({ at: [0, 0.085, 0.02], arc: { yaw: [-2.62, 2.62], pitch: [-0.25, 1.2] }, slew: 2.6, cadence: 0.24, gun: { perShot: 0.145, cool: 0.3, vent: 0.38 } }),
 });
 
 export const mountOf = (kind) => MOUNTS[kind] ?? null;

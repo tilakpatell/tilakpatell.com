@@ -1,0 +1,89 @@
+/* The gunner's HUD (GunnerHud.jsx): over the flight, through to the canvas
+   but for its buttons. The HUD kit's colours (--hud-ink, --hud-accent,
+   --hud-bad, --hud-glass), each station's sight in its own colour. */
+
+.gunner-hud { --gun-ink: #7dffb0; --heat: 0; --shield: 1; --yaw: 0deg; position: absolute; inset: 0; pointer-events: none; color: var(--hud-ink, #f6f3ea); font: 600 0.8rem/1.3 var(--hud-face, system-ui); }
+.gunner-hud[data-kind='falcon'] { --gun-ink: #ffb347; }
+.gunner-hud[data-kind='xwing'] { --gun-ink: #7fd4ff; }
+.gunner-hud[data-kind='cruiser'] { --gun-ink: #9df06b; }
+.gunner-hud[data-kind='rv'] { --gun-ink: #ffcf6a; }
+
+.gunner-view { display: none; }
+.gunner-hud[data-on='true'] .gunner-view { display: block; }
+
+/* the pilot's line: who's on their guns */
+.gunner-crew { display: none; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.2rem); left: 50%; margin: 0; padding: 0.3rem 0.75rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); white-space: nowrap; }
+.gunner-hud[data-pilot='true'] .gunner-crew { display: block; }
+
+/* who you are, whose guns */
+.gunner-who { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); left: 50%; display: grid; justify-items: center; gap: 0.1rem; margin: 0; padding: 0.4rem 0.9rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 0.6rem; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); text-align: center; }
+.gunner-who b { color: var(--gun-ink); font-size: 0.95rem; }
+.gunner-who span { color: var(--hud-muted, #cfc8b4); font-weight: 500; }
+
+/* the sight: the station's reticle, the heat round it */
+.gunner-sight { position: absolute; top: 50%; left: 50%; width: 8.5rem; height: 8.5rem; transform: translate(-50%, -50%); color: var(--gun-ink); }
+.gunner-sight svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.7)); }
+.gunner-reticle { display: none; }
+.gunner-hud[data-kind='falcon'] .gunner-reticle[data-for='falcon'],
+.gunner-hud[data-kind='xwing'] .gunner-reticle[data-for='xwing'],
+.gunner-hud[data-kind='cruiser'] .gunner-reticle[data-for='cruiser'],
+.gunner-hud[data-kind='rv'] .gunner-reticle[data-for='rv'] { display: inline; }
+.gunner-heat-track { stroke: rgb(255 255 255 / 0.14); stroke-width: 3; }
+.gunner-heat { stroke: var(--gun-ink); stroke-width: 3; stroke-dasharray: calc(var(--heat) * 289px) 289px; }
+.gunner-hud[data-state='target'] .gunner-sight { color: var(--hud-bad, #ff7a5a); }
+.gunner-hud[data-state='blocked'] .gunner-sight { color: rgb(200 200 200 / 0.55); }
+.gunner-hud[data-state='locked'] .gunner-heat { stroke: var(--hud-bad, #ff7a5a); }
+.gunner-hud[data-state='locked'] .gunner-sight { animation: gunner-vent 0.5s steps(2) infinite; }
+.gunner-flag { display: none; position: absolute; top: 100%; left: 50%; margin-top: 0.3rem; padding: 0.1rem 0.5rem; transform: translateX(-50%); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.gunner-hud[data-state='blocked'] .gunner-flag[data-for='blocked'],
+.gunner-hud[data-state='locked'] .gunner-flag[data-for='locked'] { display: block; }
+.gunner-hitmark { position: absolute; inset: 38%; border: 2px solid var(--hud-ink, #fff); transform: rotate(45deg) scale(0.6); opacity: 0; }
+.gunner-hud[data-hit='true'] .gunner-hitmark { opacity: 1; }
+
+/* the lead pip and the lock's bracket, written at the target's place */
+.gunner-lead,
+.gunner-lock { position: absolute; top: 0; left: 0; will-change: transform; }
+.gunner-lead::before { content: ''; position: absolute; width: 0.7rem; height: 0.7rem; margin: -0.35rem 0 0 -0.35rem; border: 2px solid var(--gun-ink); border-radius: 50%; }
+.gunner-lock::before { content: ''; position: absolute; width: 2.8rem; height: 2.8rem; margin: -1.4rem 0 0 -1.4rem; border: 2px solid var(--hud-bad, #ff7a5a); border-radius: 0.25rem; clip-path: polygon(0 0, 30% 0, 30% 8%, 8% 8%, 8% 30%, 0 30%, 0 70%, 8% 70%, 8% 92%, 30% 92%, 30% 100%, 0 100%, 0 0, 100% 0, 100% 30%, 92% 30%, 92% 8%, 70% 8%, 70% 0, 100% 0, 100% 100%, 70% 100%, 70% 92%, 92% 92%, 92% 70%, 100% 70%, 100% 100%); }
+.gunner-lock b { position: absolute; top: 1.6rem; left: 0; transform: translateX(-50%); color: var(--hud-bad, #ff7a5a); font-size: 0.72rem; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.gunner-lead[hidden],
+.gunner-lock[hidden] { display: none; }
+
+/* the arc: where the guns point round the ship, what they can't reach */
+.gunner-arc { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 1.2rem); left: 50%; width: 5.5rem; height: 5.5rem; transform: translateX(-50%); border-radius: 50%; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); }
+.gunner-arc svg { width: 100%; height: 100%; fill: none; stroke: rgb(255 255 255 / 0.4); stroke-width: 1.4; }
+.gunner-arc-blocked { display: none; fill: rgb(255 122 90 / 0.28); stroke: none; }
+.gunner-hud[data-kind='rv'] .gunner-arc-blocked[data-for='rv'],
+.gunner-hud[data-kind='falcon'] .gunner-arc-blocked[data-for='falcon'],
+.gunner-hud[data-kind='xwing'] .gunner-arc-blocked[data-for='xwing'],
+.gunner-hud[data-kind='cruiser'] .gunner-arc-blocked[data-for='cruiser'] { display: inline; }
+.gunner-arc-ship { fill: rgb(255 255 255 / 0.75); stroke: none; }
+.gunner-arc-needle { stroke: var(--gun-ink); stroke-width: 2.4; stroke-linecap: round; transform: rotate(var(--yaw)); }
+
+/* the ship's shields, the pilot's */
+.gunner-shield { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 2.6rem); left: calc(50% + 3.6rem); display: grid; gap: 0.25rem; width: 7rem; }
+.gunner-shield span { color: var(--hud-muted, #cfc8b4); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.gunner-shield i { display: block; height: 0.35rem; border-radius: 999px; background: linear-gradient(90deg, var(--gun-ink) calc(var(--shield) * 100%), rgb(255 255 255 / 0.15) 0); }
+
+.gunner-kill,
+.gunner-jumping { position: absolute; top: calc(50% + 5.6rem); left: 50%; margin: 0; transform: translateX(-50%); color: var(--hud-bad, #ff7a5a); font-size: 0.9rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; transition: opacity 0.2s; }
+.gunner-hud[data-kill='true'] .gunner-kill { opacity: 1; }
+.gunner-jumping { color: #9fd8ff; }
+.gunner-hud[data-jump='true'] .gunner-jumping { opacity: 1; }
+
+/* the way in and the way out */
+.gunner-hint { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 7.6rem); left: 50%; margin: 0; padding: 0.3rem 0.8rem; transform: translateX(-50%); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); color: var(--hud-muted, #cfc8b4); white-space: nowrap; }
+.gunner-hud[data-locked='true'] .gunner-hint { display: none; }
+.gunner-leave { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); right: calc(env(safe-area-inset-right, 0px) + 1rem); display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); color: var(--hud-ink, #f6f3ea); font: inherit; cursor: pointer; pointer-events: auto; }
+.gunner-leave:focus-visible { outline: 2px solid var(--gun-ink); outline-offset: 2px; }
+.gunner-leave kbd { padding: 0.05rem 0.35rem; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 0.25rem; font: inherit; font-size: 0.72rem; }
+.gunner-touch { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 1.2rem); bottom: calc(env(safe-area-inset-bottom, 0px) + 1.2rem); display: flex; align-items: end; gap: 0.7rem; pointer-events: auto; }
+
+@keyframes gunner-vent {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gunner-hud[data-state='locked'] .gunner-sight { animation: none; }
+  .gunner-kill,
+  .gunner-jumping { transition: none; }
+}
