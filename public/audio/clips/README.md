@@ -58,10 +58,24 @@ remove it.
 | killed-gus-fring.mp3, cant-keep-getting-away.mp3 | Breaking Bad, from [Soundboard Guy](https://www.soundboardguy.com) |
 | i-am-the-danger.mp3 | Breaking Bad, from [Meme Sound Effects](https://www.memesoundeffects.com) |
 | youre-goddamn-right.mp3 (raised to the others' loudness), we-need-to-cook.mp3 | Breaking Bad, from [Myinstants](https://www.myinstants.com), fetched with `npm run clips:fetch` (scripts/clips/wanted.json) |
+| xwing-cannon.mp3, falcon-cannon.mp3, tie-cannon.mp3, blaster-hit.mp3, ship-explosion.mp3, explosion-big.mp3, r2-phrases.mp3 | Star Wars (Lucasfilm), the fight in space and Artoo, from the [Star Wars SFX Archive](https://www.youtube.com/@starwarssfx)’s free WAV files ([on the Internet Archive](https://archive.org/details/swsfx-free-.wav-files-from-star-wars-sfx-archive)) |
 
 The lines in the five rows that start with one-does-not-simply.mp3 were
 trimmed of the silence around them and levelled to the others’ loudness (about
 −17 LUFS, 128 kbps). Each was checked by transcribing it against its line.
+
+The Star Wars SFX Archive’s files are each a ship’s or a thing’s sounds one
+after another, so each clip here is cut from one: the X-wing’s cannon from
+`Rebel/X-Wing` at 41.07 s, the Falcon’s quad laser from `Rebel/Millenium Falcon`
+at 36.80 s, a TIE’s cannon from `Imperial/TIE Fighter` at 15.52 s (the shot a
+Myinstants “TIE fighter cannons” clip matches, at a correlation of 0.98), and a
+bolt’s hit, a ship blowing up and a big blast from `Explosions` at 14.55 s,
+166.67 s and 204.50 s. Each is faded out, its rumble under 35 Hz taken off, and
+levelled to about −16 LUFS, the others’ loudness. `r2-phrases.mp3` is eighteen
+of Artoo’s phrases from `Rebel/R2-D2` (72 to 230 s) in one file, 0.4 s of
+silence after each, every phrase at one loudness; which is where, sorted into
+whistles, beeps, warbles, a low one and babble by how their pitch moves, is
+`ARTOO` in `src/components/universe/recordings.js`.
 
 The rest of the site's sounds are original (`src/lib/sfx.js`), or freely
 licensed recordings credited on the music page.
