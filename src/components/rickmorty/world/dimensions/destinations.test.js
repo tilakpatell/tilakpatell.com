@@ -38,6 +38,9 @@ describe('the destinations', () => {
     expect(destinationById('frundles').achieve).toBe('frundles');
     expect(ACHIEVEMENTS.frundles).toBeTruthy();
     expect(KEYS.rickmorty).toContain('frundles');
+    // (and the sewer run its own, from its win: ../Place.jsx)
+    expect(ACHIEVEMENTS.sewerrun).toBeTruthy();
+    expect(KEYS.rickmorty).toContain('sewerrun');
   });
   it('promise only what a place does: a guard seen is a hunt, not a catch, and its crates aren’t cover', () => {
     for (const id of ['gromflomites', 'prison', 'agency']) for (const t of destinationById(id).tasks) expect(t.hint, t.id).not.toMatch(/seeing you/);

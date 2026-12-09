@@ -133,6 +133,7 @@ export const ACHIEVEMENTS = {
   vat: { name: 'Bones (fake)', desc: 'Faked your death in Rick’s vat of acid' },
   dim35c: { name: 'Mega Seeds', desc: 'Picked three Mega Seeds in Dimension 35-C' },
   frundles: { name: 'Moving day', desc: 'Got Summer, Beth and Jerry off Mr. Frundles’ Earth and home through the portal in time' },
+  sewerrun: { name: 'Storm drain', desc: 'Rolled the whole sewer run to the agency’s drain' },
   collector: { name: 'Collector', desc: 'Found every hidden easter egg' },
   mellon: { name: 'Speak, friend', desc: 'Said the word that opens the Doors of Durin' },
   balrog: { name: 'You shall not pass', desc: 'Held the Bridge of Khazad-dûm' },
