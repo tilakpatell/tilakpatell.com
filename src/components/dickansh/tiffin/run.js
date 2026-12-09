@@ -13,7 +13,7 @@
 //   free: at each station in a close-up (./closeups.js draws its food, the
 //   station's view(); ./stations its rules), everything it cooks with out
 //   on the worktop at once, the ingredients in their bins (./bins.js) and
-//   every jug, ladle, spoon, fold and the take-off beside them
+//   every jug, ladle, spoon and the take-off beside them
 //   (./worktop.js), done by hand in 3D (./worksets.js); what's taken off
 //   goes on your tray, carried to the plating table; or start straight in
 //   as the Owner, every dish and decor open

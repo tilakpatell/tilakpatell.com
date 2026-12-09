@@ -7,7 +7,9 @@
 // anything else let go over where it acts is taken ('drop', with which of
 // them: a mould, a plate, the board); what's on the work dragged onto your
 // tray is taken off ('take'); a bell, the davara or a piece in the oil is
-// clicked. Each act goes to the job (./job.js act(id, value, how)).
+// clicked; a dosa's edge pressed and dragged over folds it, following the
+// hand ('fold-move', then 'fold-end': ./stations/tawa.js foldGesture), a
+// press in its middle still taking it off. Each act goes to the job (./job.js act(id, value, how)).
 //
 // createWorksets(food, { shadows }) → { update(dt, t, at), hover(ray) →
 //   the name of what's under the pointer, or null, grab(ray) → bool,
@@ -23,6 +25,7 @@ import { createBins } from './bins';
 import { createSaid } from './said';
 import { createWorktop } from './worktop';
 import { boardAt, frameOf, handsAt, handsTarget, targets } from './spots';
+import { foldGesture, grabbable } from './stations/tawa';
 import { STATION_KINDS } from './stations';
 import { DISHES } from './menu';
 import { STATIONS } from './plan';
@@ -48,6 +51,17 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
     return list;
   };
   const act = (id, value, how) => now?.act(id, value, how) ?? false;
+  // a press on the tawa's dosa where a fold can start (its outer part): the fold to follow, or null
+  const foldAt = (kind, ray) => {
+    if (kind !== 'tawa') return null;
+    const v = now.stations.tawa?.view();
+    if (!v || !(v.batter > 0.04)) return null;
+    const t = targets('tawa', 'work', v, { top: food.top })[0];
+    const p = t && sets.tawa.worktop.point(ray, t.y ?? 0);
+    if (!p) return null;
+    const g = { start: [p.x, p.z], centre: [t.x, t.z], r: v.radius, folded: v.folded, yaw: v.foldYaw ?? 0, u: frameOf('tawa').u };
+    return grabbable(g) ? { ...g, y: t.y ?? 0, last: null } : null;
+  };
 
   const api = {
     update(dt, t, at) {
@@ -80,6 +94,7 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
       const id = bin ?? set.worktop.pick(ray);
       set.bins?.lift(bin);
       set.worktop.lift(bin ? null : id);
+      if (foldAt(kind, ray)) return now.stations.tawa.view().folded ? 'Drag over to fold again' : 'Drag the edge over to fold';
       if (!id) return now.pick?.(ray) ? 'Turn it' : null;
       const tool = tools[kind]?.find((x) => x.id === id);
       return tool?.name ?? null;
@@ -91,6 +106,11 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
       // (a piece in the oil, clicked: turned)
       const piece = now.pick?.(ray);
       if (piece) return act('piece', Number(String(piece).replace(/^p/, '')), 'click');
+      const fold = foldAt(kind, ray);
+      if (fold) {
+        held = { kind, fold };
+        return true;
+      }
       const binId = set.bins?.pick(ray) ?? null;
       const id = binId ?? set.worktop.pick(ray);
       const tool = id && tools[kind]?.find((x) => x.id === id);
@@ -106,6 +126,14 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
     },
     carry(ray) {
       if (!held) return false;
+      if (held.fold) {
+        const f = held.fold;
+        const p = sets.tawa.worktop.point(ray, f.y);
+        if (!p) return true;
+        f.last = foldGesture({ ...f, now: [p.x, p.z] });
+        if (f.last) act('fold', f.last, 'fold-move');
+        return true;
+      }
       const set = sets[held.kind];
       const p = held.bin ? set.bins.carry(ray, (x, z) => held.targets.some((t) => Math.hypot(x - t.x, z - t.z) < t.r)) : set.worktop.carry(ray);
       if (!p) return held.over >= 0;
@@ -131,6 +159,7 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
       if (ray) api.carry(ray);
       const h = held;
       held = null;
+      if (h.fold) return h.fold.last ? act('fold', h.fold.last, 'fold-end') : false;
       const set = sets[h.kind];
       if (h.bin) set.bins.drop();
       else set.worktop.drop();

@@ -1,7 +1,7 @@
 // A station's things, out on its worktop in 3D all the time (seen from
 // across the kitchen, worked with your hands when you're at it): each
 // batter's bucket with its ladle, the ladle's back to spread with, the oil,
-// the turner, the folds, the stove's ladle and dough, the lids, the raw
+// the turner, the stove's ladle and dough, the lids, the raw
 // pieces for the fryer, the coffee's jugs, the sugar and the davara, and at
 // the plating table the plates, leaves and tumblers, each side's pot with
 // its ladle, what you carried over, and the bell. ./stations say which
@@ -15,13 +15,13 @@
 // createWorktop(food, kind) → { group, show({ anchor, tools, view, asOf }),
 //   update(dt, t), pick(ray) → tool id | null, lift(id | null), hold(id,
 //   targets) → the tool or null, carry(ray) → { x, z, over } (the point
-//   over the worktop, and the target it's over, or -1), drop() → { tool,
+//   over the worktop, and the target it's over, or -1), point(ray, y) →
+//   { x, z } (where the pointer is on a level y over it, nothing held), drop() → { tool,
 //   over } | null, holding (the tool in hand, or null), dispose() }
 //   asOf: what the work is most like (a dish id), for the take's food.
 
 import * as THREE from 'three';
 import { ladleMesh, latheOf } from './closefx';
-import { makeDosa } from './dosasheet';
 import { metal } from './foodkit';
 import { DISHES, SIDES } from './menu';
 import { piece } from './pieces';
@@ -227,10 +227,6 @@ export function createWorktop(food, kind) {
       carried = onTray(drawable(look.slice(5)) ?? 'plain_dosa');
     } else if (look.startsWith('take:')) {
       hit = [0.3, 0.16, 0.3];
-    } else if (look.startsWith('fold:')) {
-      const d = makeDosa(kit, { R: 0.075, fold: look.slice(5), p: 1, brown: 0.55 });
-      releases.push(() => d.dispose?.());
-      carried.add(d.group);
     }
     carried.traverse((m) => m.isMesh && (m.castShadow = true));
     const box = new THREE.Mesh(mine(new THREE.BoxGeometry(...hit).translate(0, hit[1] / 2, 0)), hitMat);
@@ -331,6 +327,15 @@ export function createWorktop(food, kind) {
       if (!item) return null;
       held = { item, targets, over: -1, at: null };
       return item.tool;
+    },
+    // where the pointer is on a level `y` over the worktop, in the station's frame (nothing held)
+    point(ray, y = 0) {
+      if (!root.parent) return null;
+      root.parent.getWorldPosition(v);
+      plane.constant = -(v.y + y);
+      if (!ray.ray.intersectPlane(plane, v)) return null;
+      root.parent.worldToLocal(v);
+      return { x: v.x, z: v.z };
     },
     carry(ray) {
       if (!held || !root.parent) return null;

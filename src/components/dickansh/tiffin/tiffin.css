@@ -421,6 +421,13 @@
 /* (the free kitchen's station card: its name, what's under the pointer, your tray, and at the plating table the slot and the bell) */
 .tf-free { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.5rem 0.45rem 0.7rem; }
 .tf-free .tf-close { position: static; }
+.tf-guide { position: absolute; bottom: calc(100% + 0.55rem); left: 50%; display: flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0.8rem 0.35rem 0.4rem; transform: translateX(-50%); border: 3px solid var(--tf-outline); border-radius: 999px; background: var(--tf-cream, #fff8e7); box-shadow: 0 4px 0 var(--tf-outline); color: var(--tf-ink); white-space: nowrap; pointer-events: none; }
+.tf-guide-n { display: grid; min-width: 2.4rem; height: 2rem; place-items: center; border: 2px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); font: 400 0.95rem / 1 var(--tf-display); }
+.tf-guide-word { font: 400 1.3rem / 1 var(--tf-display); }
+.tf-guide-dots { display: flex; gap: 0.3rem; }
+.tf-guide-dots i { width: 0.6rem; height: 0.6rem; border: 2px solid var(--tf-outline); border-radius: 50%; background: #fff; }
+.tf-guide-dots i[data-done] { background: var(--tf-outline); }
+.tf-guide-dots i[data-now] { background: var(--tf-sun); transform: scale(1.3); }
 .tf-now .tf-ic { vertical-align: -0.15em; }
 .tf-hover { min-width: 8.5em; margin: 0; color: var(--tf-ink); font-weight: 800; text-align: center; }
 .tf-carry { margin: 0; padding: 0.15rem 0.7rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #fff; color: var(--tf-ink); font-weight: 800; white-space: nowrap; }
