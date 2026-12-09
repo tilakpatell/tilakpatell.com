@@ -19,7 +19,6 @@
 //   `field` is the nebula renderer's own (../nebula/shaders.js's FIELD)
 
 import * as THREE from 'three';
-import { STAR_SHIFT_GLSL } from '../../../lib/three/starShift';
 
 export const skyMaterial = (options) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, ...options });
 
@@ -44,21 +43,12 @@ export const FACES = Object.freeze([
   face([-1, 0, 0], [0, -1, 0], [0, 0, -1]),
 ]);
 
-// the sphere you see (galaxy/sky.js's SKY_VERT: on the far plane, whatever
-// its distance). Boosting, its light is seen bent toward the heading (the
-// Starlight shift, lib/three/starShift.js): the sphere's points are moved
-// to where their light is seen, the look read where it was, and coloured
-// there (vShift)
+// the sphere you see (galaxy/sky.js's SKY_VERT: on the far plane, whatever its distance)
 export const SKY_VERT = /* glsl */ `
-${STAR_SHIFT_GLSL}
 varying vec3 vDir;
-varying vec3 vShift;
 void main() {
   vDir = position;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  mv.xyz = starlit(mv.xyz);
-  vShift = starTint(mv.xyz);
-  vec4 p = projectionMatrix * mv;
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   gl_Position = vec4(p.xy, p.w * 0.99999, p.w);
 }`;
 
@@ -120,7 +110,6 @@ uniform vec3 uOld;   // the galaxy's heart's light, and its arms' (./place.js: h
 uniform vec3 uYoung;
 uniform float uBand; // how much of a galaxy's band there is here: all of it inside one, none out between them
 varying vec3 vDir;
-varying vec3 vShift; // the Starlight shift's colour (SKY_VERT)
 ${noise}
 // the grain (./grain.js): two scales of it in one map, on three sides of the sphere
 vec2 grain(vec3 d) {
@@ -295,7 +284,6 @@ void main() {
   // thin scatter this laid over the dark as well is gone: a star out there is a system, ./starField.js)
   float q3 = s3.y * s3.y;
   c += mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5 + s3.x * q3 * fine3 * 1.4 * (0.4 + mass)) * glow * 0.55 * dim * uLit;
-  c *= vShift;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);

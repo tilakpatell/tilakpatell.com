@@ -18,14 +18,15 @@
 //
 // The boost's look is the owner's pick of the six tried (2026-12-09): no
 // streaks; the Edge rush (the post pours the picture's edges back toward
-// where the ship is going), the Engine burn (the engines roar: the ship
+// where the ship is going) and the Engine burn (the engines roar: the ship
 // surges away from the camera as the boost lights, and the camera rumbles
-// while it burns) and the Starlight shift (the sky's light bunched ahead,
-// bluer there and redder round the rim, as at a share of light's speed).
+// while it burns). The sky stays as it is: the Starlight shift, picked with
+// them, bent and tinted it, and the owner took it out the same day (“it
+// changes the background color and the objects move in the sky”).
 //
 // Pure: no three.js. The scenes draw it: lib/three/speedFx.js (super
-// speed's lines), the post's rush, aberration and grain, the lens, the chase
-// camera and the sky (lib/three/starlight.js).
+// speed's lines), the post's rush, aberration and grain, the lens and the
+// chase camera.
 //
 // levelsAt({ speed, cruise, boost, top }) → { rush, warp }, unease
 // createSpeedFeel() → { step(input) → look, look, reset(), atLeast(rush) }
@@ -36,8 +37,6 @@
 //     blur         the post's rush, 0…1 (and its aberration's and grain's)
 //     fov          degrees the lens widens by (the scene adds its kick)
 //     lines        { stretch, speed }: super speed's streaks
-//     beta         the Starlight shift: the share of light's speed the
-//                  sky's light is bent ahead for (0 at cruise)
 //     surge        how far the ship pulls from the chase camera (the
 //                  scene's CHASE.surge): nothing as the boost lights, all of
 //                  it a fifth of a second on, then dying away
@@ -69,7 +68,8 @@ export const FEEL = {
   brake: 1.2,
   // the lens, at the full of each level: wide enough that the boost is felt in
   // the picture's edges and the ship needn't shrink away from the camera to say
-  // it (less than the 11.5 it was with the streaks: the bent sky widens it too)
+  // it (less than the 11.5 it was with the streaks: the edges rush now, and the
+  // sky is not to swim)
   fov: { rush: 8, warp: 6, dip: 4 },
   // the post's rush at the full of each: the boost alone 0.6, all of it at the top
   blur: { rush: 0.6, warp: 0.4 },
@@ -80,9 +80,6 @@ export const FEEL = {
   jolt: { out: 0.3 },
   // the lines' at the full of super speed
   lines: { stretch: 0.28, speed: 90 },
-  // the Starlight shift's share of light's speed at the full of each level,
-  // never past `most` (past it, the whole sky is a point ahead)
-  beta: { rush: 0.5, warp: 0.25, most: 0.75 },
   // the surge's dying away (a share a second), and the rumble: the boost's
   // own, and more as it lights (with the surge). A trauma, and the shake goes
   // with its square: the boost's own a hum at the chase's distance (at 0.12 it
@@ -115,7 +112,7 @@ export function feltBy(look, st) {
 const ease = (from, to, up, down, dt) => from + (to - from) * (1 - Math.exp(-(to > from ? up : down) * dt));
 
 export function createSpeedFeel() {
-  const look = { rush: 0, warp: 0, blur: 0, fov: 0, lines: { stretch: 0, speed: 0 }, beta: 0, surge: 0, rumble: 0, boosting: false, lit: false, into: false, out: false, flash: 0, kick: 0, jolt: 0 };
+  const look = { rush: 0, warp: 0, blur: 0, fov: 0, lines: { stretch: 0, speed: 0 }, surge: 0, rumble: 0, boosting: false, lit: false, into: false, out: false, flash: 0, kick: 0, jolt: 0 };
   let pressed = false; // (the boost lit and held)
   let inside = false; // (gone into super speed, not yet dropped out)
   let armed = true; // (and able to go in again: only once the look's let go of the last time)
@@ -129,7 +126,6 @@ export function createSpeedFeel() {
     const dip = brake > 0 ? FEEL.fov.dip * Math.sin(Math.PI * (1 - brake)) : 0;
     look.fov = still * (FEEL.fov.rush * rush ** 1.4 + FEEL.fov.warp * warp ** 1.5 - dip);
     look.blur = still * clamp01(FEEL.blur.rush * rush + FEEL.blur.warp * warp);
-    look.beta = still * Math.min(FEEL.beta.most, FEEL.beta.rush * rush + FEEL.beta.warp * warp);
     look.surge = still * 4 * surge * (1 - surge);
     look.rumble = still * rush * (FEEL.rumble.rush + FEEL.rumble.surge * surge);
     look.lines.stretch = still * FEEL.lines.stretch * warp ** 1.5;

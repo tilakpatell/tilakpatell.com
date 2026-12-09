@@ -21,7 +21,6 @@
 import * as THREE from 'three';
 import { SECTOR } from '../../../lib/space/address';
 import { GALAXY_CELL, galaxyCell } from '../../../lib/space/galaxies';
-import { STAR_SHIFT_GLSL } from '../../../lib/three/starShift';
 import { DEEP_GLSL, bandWidth, deepBuild, deepMost, deepRings } from './deep';
 import { HOME_GALAXY } from './place';
 import { skyMaterial } from './shaders';
@@ -50,7 +49,6 @@ varying vec3 vOld;
 varying vec3 vYoung;
 varying float vShow;
 ${DEEP_GLSL}
-${STAR_SHIFT_GLSL}
 void main() {
   vUv = position.xy;
   vShape = aShape;
@@ -74,11 +72,6 @@ void main() {
   mv.xy += (along * position.x + vec2(-along.y, along.x) * position.y * ratio) * size;
   // (as much light in less sky, edge on: lifted, as the near field's are)
   vShow = show / max(ratio, 0.45);
-  // (boosting, seen where its light now comes from, coloured there: lib/three/starShift.js)
-  mv.xyz = starlit(mv.xyz);
-  vec3 shift = starTint(mv.xyz);
-  vOld *= shift;
-  vYoung *= shift;
   vec4 p = projectionMatrix * mv;
   gl_Position = show > 0.002 ? vec4(p.xy, p.w * 0.99999, p.w) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -140,7 +133,6 @@ export function createDeepField({ small = false, level = null } = {}) {
       uBand: { value: 0 },
       uWidth: { value: bandWidth(0) },
       uGain: { value: 0.55 },
-      uStarBeta: { value: 0 }, uStarFwd: { value: new THREE.Vector3(0, 0, -1) },
     },
     blending: THREE.AdditiveBlending,
     transparent: true,
