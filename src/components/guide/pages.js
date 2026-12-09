@@ -3,6 +3,7 @@ import { GUIDES, guideKeyFor } from './routes';
 import { CYBERTRON_KEYS, CYBERTRON_PAD, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 import { C137 } from './c137';
+import { CURVE } from './curve';
 import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
 import { SEAT_ROW, VIEW_ROW } from '../../lib/viewMode';
 import { PAD_CAPS } from '../../lib/padInUse';
@@ -25,7 +26,7 @@ const ARMS = [
   ['X', 'The big one, once your kills have charged it: a torpedo salvo, Chewie on the guns, the death ray or Say my name'],
 ];
 const fly = () => [
-  ['W S', 'Throttle'],
+  ['W S', 'Throttle (or tap to set a speed it holds: flight settings)'],
   ['A D', 'Roll (or turn, or strafe: flight settings)'],
   ['← →', 'Swing the nose (a tap nudges it)'],
   ['↑ ↓', 'Nose up and down (all the way over, if you hold it)'],
@@ -108,7 +109,7 @@ export const PAGES = {
   '/universe': {
     about: ABOUT['/universe'],
     keys: [
-      { label: 'Flying', rows: [...fly(), ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked, or stop the remaining hops'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['U', 'Home, from the Central Finite Curve: to its portal and through, back to the universe'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
+      { label: 'Flying', rows: [...fly(), ['B', 'The attack sight for your crew’s planet power, out among the generated stars: it locks on to the world your nose is on and says what the power will do; B again (or Fire) uses it, Esc shuts it. Luke’s Force lift (B again throws it), Han’s baradium payload, Rick’s planet vaporiser (keep the nose on it; on a sun, the sun goes nova and throws its worlds, a blue giant supernova), Walt’s planet magnet. A use or two, each back after minutes'], ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked, or stop the remaining hops'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['U', 'Home, from the Central Finite Curve: to its portal and through, back to the universe'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
       { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire (held, the gun keeps firing at its own pace: bursts and pellets as it has them, the gun picked in the Hangar’s Arms)'], ['R', 'Vent the gun’s heat (overheated, hit the sweet spot)'], ['G', 'Through a door, or back into the ship; anywhere else, your crew member’s ability: Rick’s portal hop, Morty’s and Jesse’s sprint, Walt’s fulminate, Han’s detonite charge, Chewie’s leap, Luke’s Force push, Artoo’s booster rockets (held)'], ['V', 'Their second: an overcharge (no heat and a harder shot), a medpack, Luke’s repulse or Artoo’s patch-up'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['P', 'Out of their eyes, and back'], ['Enter', 'Into the planet’s page']] },
       { label: 'On the nav map', rows: [['W A S D / ← ↑ ↓ →', 'Drive the ship across the chart; it’s put where it stops, parked at a place it stops beside'], ['Click the chart', 'The ship flies itself there'], ['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
     ],
@@ -116,7 +117,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
@@ -169,7 +170,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
@@ -594,6 +595,7 @@ export const PAGES = {
     ],
   },
   '/c-137': { about: ABOUT['/c-137'], ...C137 },
+  '/curve': { about: ABOUT['/curve'], ...CURVE },
   // a Rick and Morty planet, landed on from the universe map (/c-137/<id>)
   '/c-137/planet': {
     about: 'A planet from the show, landed on from the universe map. Gazorpazorp is a whole world: the cruiser sets down and you climb out as Rick, Morty beside you. The others you walk into as Morty, through a portal, with something to do.',

@@ -27,12 +27,15 @@
 // jumpLock(jump, aligned) → 0 … 1: how far a jump coming round onto its star has come, for the ring that fills
 //   as it does (sky/twinkle.js): the angle closed from where it started (`jump.from`, radians, kept on it the first
 //   time it's asked) to JUMP.aligned's, or its time toward JUMP.align, whichever is further on; 1 once it spools
-// nameShows({ id, k, station, picked, viewAll, onFoot, noseDot }) → whether a
+// nameShows({ id, k, station, picked, viewAll, onFoot, noseDot, aimed }) → whether a
 //   place's name shows: all of them with the whole map in view (or no
 //   ship); else one that's itself (k < 1: farStars.js's kOf), picked, aimed
 //   at or gone to; else, flying, a star within NAME_CONE of the nose
 //   (noseDot: the cosine to it), but never a far station (out there it's
-//   not drawn at all: home is the sun)
+//   not drawn at all: home is the sun), and none while the nose is on
+//   another (`aimed`, its id: the aim or a jump's star): then the sky names
+//   the one J goes to, not every star beside it (the owner, 2026-12-08: the
+//   names where the ship points were “too large and sometimes weird”)
 
 import { FAR_STARS, realAt } from './farStars';
 import { LANDMARKS } from './landmarks';
@@ -179,10 +182,11 @@ export function jumpLock(jump, aligned) {
 const SPEAKS = new Set(NEIGHBOURHOODS.map((n) => Object.keys(n.members)[0]));
 export const crowded = (id, k) => k >= 1 && Boolean(NEIGHBOURHOOD_OF[id]) && !SPEAKS.has(id);
 
-export function nameShows({ id = null, k, station, picked, viewAll, onFoot, noseDot }) {
+export function nameShows({ id = null, k, station, picked, viewAll, onFoot, noseDot, aimed = null }) {
   if (picked) return true;
   if (crowded(id, k)) return false;
   if (viewAll || k < 1) return true;
   if (station || onFoot) return false;
+  if (aimed !== null && aimed !== id) return false;
   return noseDot > Math.cos(NAME_CONE);
 }

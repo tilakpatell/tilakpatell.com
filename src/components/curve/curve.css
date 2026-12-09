@@ -1,0 +1,65 @@
+/* The Central Finite Curve's page (pages/Curve.jsx): its stage, the portal's
+   green flash, and its HUD in the kit's tokens (runtime/hud/hud.css), worn in
+   Rick and Morty's skin (the map's universe/skins.css, set on <html>). */
+.curve-stage {
+  position: relative;
+  /* (the page's own height under the nav, as the other worlds' stages) */
+  height: calc(100svh - var(--nav-h, 64px));
+  overflow: hidden;
+  background: #120c33; /* (the sky's own indigo, sky.js, while the world comes) */
+  user-select: none;
+}
+.curve-stage .world-canvas { position: absolute; inset: 0; touch-action: none; }
+.curve-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #d8ffe4; font-size: var(--fs-sm); }
+
+/* the goo filling the view as the ship goes through a portal, gone as it comes out */
+.curve-flash {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cover);
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #e8ffd8 0%, #7dff9a 38%, #1fae4e 100%);
+  transition: opacity var(--t-base) ease;
+}
+.curve-flash[data-on] { opacity: 1; transition: opacity var(--t-fast) ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  .curve-flash, .curve-flash[data-on] { transition: none; }
+}
+
+.curve-brand { padding: 0.5rem 0.75rem; border-radius: var(--hud-radius); background: var(--hud-glass); color: var(--hud-ink); font-weight: 700; }
+.curve-tools { display: flex; gap: 0.5rem; }
+.curve-gun { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* the places a portal can open on: a dialog in the room the HUD leaves */
+.curve-picker {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hud-under, 4rem) + 0.5rem);
+  z-index: 1; /* (over the toast, which hangs at the same place) */
+  transform: translateX(-50%);
+  width: min(22rem, calc(100% - 2rem));
+  max-height: calc(100% - var(--hud-under, 4rem) - var(--guide-clear, 4rem));
+  overflow-y: auto;
+  padding: 0.75rem;
+  border-radius: var(--hud-radius);
+  background: var(--hud-glass-hi, var(--hud-glass));
+  color: var(--hud-ink);
+  pointer-events: auto;
+}
+.curve-picker-title { margin: 0 0 0.5rem; font-size: var(--fs-sm); color: var(--hud-muted); }
+.curve-picker ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+.curve-place {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--hud-pill);
+  text-align: left;
+  color: inherit;
+  background: transparent;
+}
+.curve-place:hover, .curve-place:focus-visible { background: var(--hud-line); }
+@media (pointer: coarse) { .curve-place { min-height: 44px; } }
+
+.curve-thumbs { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; pointer-events: auto; }
+.curve-thumb-buttons { display: flex; gap: 0.75rem; align-items: flex-end; }

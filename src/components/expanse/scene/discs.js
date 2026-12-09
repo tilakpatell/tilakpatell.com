@@ -7,7 +7,9 @@
 // pickDiscs(xyzr: Float64Array, n, cam: [x, y, z], { far, max }) → Int32Array:
 //   the indices of the n bodies (x, y, z, r each) within far + r of the camera,
 //   the nearest `max` kept, ordered far to near (ties by index)
-// createDiscs(writer, { budget, far = FAR, keyed = false }) → { feed(sectors, cam, t, built, sectorAt, shownOf), count }
+// createDiscs(writer, { budget, far = FAR, keyed = false, disturb = null }) → { feed(sectors, cam, t, built, sectorAt, shownOf), count }
+//   disturb: near.js's, so a disturbed world's disc is where its body would be, and a gone one has none;
+//   a gone star (its star(system)) has none either
 //   shownOf(sector) → 0 … 1: how much of a sector shows (its far-layer slot's), each of its discs times that;
 //   dt: the frame's seconds, for the ease after a jump
 //   sectors: [Sector] (fullSector's, absolute places), cam: the camera in the map's
@@ -96,7 +98,7 @@ const keyOf = (id) => {
   return h >>> 0;
 };
 
-export function createDiscs(writer, { budget, far = FAR, keyed = false } = {}) {
+export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb = null } = {}) {
   const max = budget?.discs ?? 1200;
   // the candidates this frame: x y z r, then which body
   let room = 256;
@@ -159,7 +161,8 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false } = {}) {
         for (const s of sector.systems) {
           if (built?.has(s.id)) continue;
           if (!near(s.at, cam, far + (s.reach ?? s.star.size))) continue;
-          add(s.at[0], s.at[1], s.at[2], s.star.size, 'star', s, null);
+          // (a star something has blown has no disc: cosmos.js's star; its worlds answer gone to place)
+          if (!disturb?.star?.(s)?.gone) add(s.at[0], s.at[1], s.at[2], s.star.size, 'star', s, null);
           for (const c of companionsOf(s)) {
             const a = companionAt(c, s, t);
             add(a[0], a[1], a[2], c.size, 'companion', c, s);
@@ -168,7 +171,8 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false } = {}) {
           const seen = planetShown(Math.hypot(s.at[0] - cam[0], s.at[1] - cam[1], s.at[2] - cam[2]), s.reach ?? s.star.size * 3);
           if (seen > 0)
             for (const p of s.planets) {
-              const o = p.centre ? orbitAt(p, t) : p.at;
+              const o = p.centre ? orbitAt(p, t) : disturb ? [p.at[0], p.at[1], p.at[2]] : p.at;
+              if (disturb && disturb.place(p, null, s, o, t) === 2) continue;
               add(o[0], o[1], o[2], p.radius, 'planet', p, s);
               what[n - 1].shown *= seen;
             }

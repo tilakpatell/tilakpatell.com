@@ -19,8 +19,16 @@ afterEach(() => worldsLaid());
 // Glacia, the Veil, Chorus and the Rift's beacon, the ramps that face a
 // moved beacon turned with it, and a ramp added for Lodestar, the gate's
 // sun; and with the Maw made supermassive on 2026-12-08, its beacon and
-// its ramp moved out past its wider disk, maw.js), ids and all, since
-// online the far fights are shared by these ids
+// its ramp moved out past its wider disk, maw.js; and with the worlds grown
+// half again later that day, scale.js's WORLD_SCALE, Glacia and the Twins
+// with them, every world's ramp out with its reach, and the beacons of the
+// regions they pull, a hub being its members' middle weighted by their
+// reach: the Twins', Ember's, the Maw's, Halcyon's, the Cradle's and the
+// Veil's, the Veil's 920); and with the home system grown about its
+// bigger sun on 2026-12-09, scale.js's SUN_SCALE, the four home beacons out
+// past its wider edge, 572 to 727, and the express ramps that face them
+// (the gate's, the Curve's portal's, the Maw's) turned with them, ids and
+// all, since online the far fights are shared by these ids
 describe('the waypoints', () => {
   it('are the lane nodes as they were', () => {
     expect(NODES.map((n) => n.id)).toEqual(FIXTURE.map((n) => n.id));

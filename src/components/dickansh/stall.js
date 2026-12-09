@@ -9,7 +9,7 @@
 //   tagAt() pegs a price to a line (before `finish()` is called)
 
 import * as THREE from 'three';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { bamboo, box, cyl, lathe, rbox, rod, sheet, stood, tube, turned, weld } from './craft';
 import { HAND, SANS, cards, write } from './cards';
 import { WORDS } from './signs';
@@ -109,7 +109,7 @@ function stripes() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = anisotropyFor(8);
+  t.anisotropy = anisoFor('any');
   return t;
 }
 

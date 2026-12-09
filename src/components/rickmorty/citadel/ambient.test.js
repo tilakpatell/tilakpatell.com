@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pushOut } from '../../middleearth/towns/walker';
 import { COLLIDERS, WALLS, WORLD, crowdColliders, inPen } from './layout';
-import { PLACES, SCHEDULES, citadelHour, createConcourse } from './ambient';
+import { DAY_EVENTS, PLACES, SCHEDULES, citadelHour, createConcourse, dayEvent } from './ambient';
 
 const DT = 1 / 30;
 const KINDS = ['rick', 'constructionrick', 'daycare', 'suitrick', 'detectiverick', 'daycare', 'sweaterrick'];
@@ -13,6 +13,9 @@ const run = (c, secs, { from = 0, rick = null, mood = 'day', each } = {}) => {
   }
 };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// (a kiosk takes more at lunch: its rush)
+const roomOf = (q) => Math.max(q.slots, q.rush ?? 0);
+const atT = (hour) => (hour - 8) * 30; // (the visit's seconds at an hour of the Citadel's first day)
 
 describe('the concourse’s people', () => {
   it('start round the old loops, the same for the same seed', () => {
@@ -46,7 +49,7 @@ describe('the concourse’s people', () => {
       each: (ps) => {
         const at = new Map();
         for (const p of ps) if (p.mode === 'use') at.set(p.place, (at.get(p.place) ?? 0) + 1);
-        for (const [id, n] of at) expect(n).toBeLessThanOrEqual(PLACES.find((q) => q.id === id).slots);
+        for (const [id, n] of at) expect(n).toBeLessThanOrEqual(roomOf(PLACES.find((q) => q.id === id)));
       },
     });
   });
@@ -145,5 +148,89 @@ describe('the concourse’s people', () => {
     });
     expect(talked).toBe(true);
     expect(listened).toBe(true);
+  });
+});
+
+describe('the Citadel’s day', () => {
+  // a crowd of every part, three times over
+  const CROWD = ['rick', 'constructionrick', 'suitrick', 'factoryrick', 'sweaterrick', 'rick', 'detectiverick', 'constructionrick', 'rick', 'factoryrick', 'rick', 'suitrick'];
+  const WORKERS = ['constructionrick', 'factoryrick'];
+
+  it('has a lunch rush at noon and a shift change at six', () => {
+    expect(DAY_EVENTS.map((e) => e.id)).toEqual(['lunch', 'shift']);
+    expect(dayEvent(11.99)).toBe(null);
+    expect(dayEvent(12)).toBe('lunch');
+    expect(dayEvent(13.49)).toBe('lunch');
+    expect(dayEvent(13.5)).toBe(null);
+    expect(dayEvent(17.99)).toBe(null);
+    expect(dayEvent(18)).toBe('shift');
+    expect(dayEvent(18.74)).toBe('shift');
+    expect(dayEvent(18.75)).toBe(null);
+    // (two and five minutes into a visit)
+    expect(dayEvent(citadelHour(atT(12) + 1))).toBe('lunch');
+    expect(atT(12)).toBe(120);
+    expect(atT(18)).toBe(300);
+  });
+
+  it('send the crowd that’s about to the kiosks at lunch, three to a counter, and let them go after', () => {
+    const c = createConcourse({ kinds: CROWD, seed: 3 });
+    const atKiosks = () => c.people.filter((p) => p.place?.startsWith('kiosk')).length;
+    let before = 0;
+    run(c, atT(12) - 20, { each: () => (before = Math.max(before, atKiosks())) });
+    let lunch = 0;
+    let crowded = 0;
+    run(c, 45, {
+      from: atT(12),
+      each: (ps) => {
+        lunch = Math.max(lunch, atKiosks());
+        const at = new Map();
+        for (const p of ps) if (p.mode === 'use' && p.place.startsWith('kiosk')) at.set(p.place, (at.get(p.place) ?? 0) + 1);
+        for (const n of at.values()) crowded = Math.max(crowded, n);
+      },
+    });
+    expect(lunch).toBeGreaterThanOrEqual(Math.max(6, before + 3));
+    expect(crowded).toBeGreaterThan(1);
+    expect(crowded).toBeLessThanOrEqual(3);
+    // (an hour after, the kiosks take one again: nobody new crowds in)
+    run(c, 60, { from: atT(14.5) });
+    const at = new Map();
+    for (const p of c.people) if (p.place?.startsWith('kiosk')) at.set(p.place, (at.get(p.place) ?? 0) + 1);
+    for (const n of at.values()) expect(n).toBe(1);
+  });
+
+  it('hurry to lunch, a little quicker than an ordinary walk', () => {
+    const c = createConcourse({ kinds: CROWD, seed: 6 });
+    let fast = 0;
+    run(c, 20, { from: atT(12), each: (ps) => ps.forEach((p) => (fast = Math.max(fast, p.speed))) });
+    expect(fast).toBeGreaterThan(1.5);
+  });
+
+  it('end the line’s shift at six: its Ricks leave the factory for the lift down', () => {
+    const c = createConcourse({ kinds: CROWD, seed: 4 });
+    const workers = c.people.filter((p) => WORKERS.includes(p.kind));
+    run(c, 25, { from: atT(17) });
+    expect(workers.some((p) => p.place === 'factory')).toBe(true);
+    let home = 0;
+    run(c, 25, { from: atT(18), each: () => (home = Math.max(home, workers.filter((p) => p.place === 'home').length)) });
+    expect(home).toBe(workers.length);
+    expect(workers.some((p) => p.place === 'factory')).toBe(false);
+    // at the lift: by its doors, in the north-west's corner of the south (layout.js's DOORS.mortytown)
+    for (const p of workers) if (p.mode === 'use') expect(Math.hypot(p.x + 27.6, p.z - 27.6)).toBeLessThan(8);
+  });
+
+  it('leave everyone else to their day at six', () => {
+    const c = createConcourse({ kinds: CROWD, seed: 4 });
+    run(c, 25, { from: atT(18) });
+    expect(c.people.filter((p) => !WORKERS.includes(p.kind) && !['suitrick', 'sweaterrick', 'detectiverick'].includes(p.kind)).some((p) => p.place === 'home')).toBe(false);
+  });
+
+  it('follow the hour it’s given, when there is one (the visit’s clock, held under a card)', () => {
+    const c = createConcourse({ kinds: CROWD, seed: 3 });
+    let lunch = 0;
+    run(c, 20, { each: () => (lunch = Math.max(lunch, c.people.filter((p) => p.place?.startsWith('kiosk')).length)) });
+    const quiet = lunch;
+    for (let t = 20; t < 45; t += DT) c.step(t, DT, { hour: 12.2 });
+    lunch = c.people.filter((p) => p.place?.startsWith('kiosk')).length;
+    expect(lunch).toBeGreaterThan(quiet);
   });
 });

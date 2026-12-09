@@ -15,8 +15,8 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `architecture.md` | the map’s index: its eight parts, what each maps and where its open work is | you need to know how a part of the site fits together, and which part it is in |
-| `architecture/` | the map itself, in eight parts (`shell`, `universe`, `universe-flight`, `galaxy`, `worlds`, `rickmorty`, `runtime`, `shared`): the site’s pieces, a short entry each, grouped by area and in path order, shared by every session (edit only your part) | the index has named the part |
+| `architecture.md` | the map’s index: its nine parts, what each maps and where its open work is | you need to know how a part of the site fits together, and which part it is in |
+| `architecture/` | the map itself, in nine parts (`shell`, `universe`, `universe-flight`, `universe-space`, `galaxy`, `worlds`, `rickmorty`, `runtime`, `shared`): the site’s pieces, a short entry each, grouped by area and in path order, shared by every session (edit only your part) | the index has named the part |
 | `stack/` | one page per library, engine or framework, and an index of every package with the files that import it | you are about to use, upgrade or question a dependency |
 | `asset-manifest.md` | the format of the manifest a world streams its assets from | you add an asset a world streams, or change the loader |
 | `assets/` | where third-party asset kits come from, and their licence | you add a model or texture someone else made |
@@ -35,7 +35,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and five for lanes (`black-holes`, `endless-universe`, `engine-floor`, `invincible-world`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and nine for lanes (`black-holes`, `crewed-ships`, `docks`, `endless-universe`, `engine-floor`, `invincible-world`, `planet-powers`, `sounds`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
 
 ## Pictures, nothing to read
@@ -48,7 +48,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 ## How the docs are sorted
 
 - **Three kinds of page.** A *living* page (the rules, the map, a stack page, a hand-off, an index) has a fixed path, is kept true, and is read whole: the pull request that makes it untrue fixes it, and it stays within one read. A *dated* page (a decision, a design, a plan, a research note, an evidence folder) is named `YYYY-MM-DD-<slug>.md` for the day it was written and is never rewritten; a change of mind is a new one that links the old. A *record* (`superpowers/landed/<area>.md`) is added to at its end and never rewritten, and is searched, not read whole.
-- **The map in parts, each in path order.** `architecture.md` is the index of eight parts under `architecture/`, each a file read in one go. A part groups its entries by area (`###` headings); in each group the entries stand in the order of their paths, so a new entry goes where its folder sorts. Battlefront’s group keeps the order it was written in.
+- **The map in parts, each in path order.** `architecture.md` is the index of nine parts under `architecture/`, each a file read in one go. A part groups its entries by area (`###` headings); in each group the entries stand in the order of their paths, so a new entry goes where its folder sorts. Battlefront’s group keeps the order it was written in.
 - **Open work apart from what landed.** A hand-off holds what is open in its area, its checks and the owner’s rules, and is read whole at the start of work there; what landed goes to the area’s record.
 - **Indexes oldest first.** The decisions’ index is by date, oldest at the top; a new entry is the last row.
 - **New things get their row.** A new file or folder straight under `docs/` gets its row on this page, in the section it belongs to.

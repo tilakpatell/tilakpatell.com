@@ -152,6 +152,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   const spd = (el, k) => (el.textContent = `SPD ${k}`);
   const bounty = (el, k) => (el.textContent = k ? `${k} ¢` : '');
   const fiftieths = (el, k) => el.style.setProperty('--v', String(k / 50));
+  const setMark = (el, k) => el.style.setProperty('--set', String(k / 50));
   const px = (k) => `${k}px`;
   const rad = (k) => `${(k / 1000).toFixed(3)}rad`;
   const share = (k) => (k / 1000).toFixed(3);
@@ -276,6 +277,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         const k = sp.top > 0 ? Math.min(1, Math.abs(sp.v) / sp.top) : 0;
         put(e.speed, 'sp', Math.round(k * 50), fiftieths);
         flag(e.speed, 'data-boost', Boolean(sp.boosting));
+        // (the throttle set, its mark: only when it's set by the flight settings' Set it)
+        const set = Number.isFinite(sp.set) && sp.top > 0 ? Math.round(Math.min(1, Math.max(0, sp.set) / sp.top) * 50) : -1;
+        flag(e.speed, 'data-set', set >= 0);
+        if (set >= 0) put(e.speed, 'set', set, setMark);
         put(e.speedN, 'spn', Math.round(Math.abs(sp.v) * 10), spd);
       }
       if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);

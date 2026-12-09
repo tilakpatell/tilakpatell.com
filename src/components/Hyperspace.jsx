@@ -26,6 +26,11 @@ import Hyperspace3D from './hyperspace3d/Hyperspace3D';
 // timeline's JOIN, a breath before the flash, and its dark, streaks and
 // glow come up from clear (timeline.js's joinFade) rather than in a frame.
 //
+// `ride` ({ look }: jumps/styles.js’s rideOf) takes the ship through with
+// it, seen ahead of the camera in the tunnel’s look for the portal it went
+// through (hyperspace3d/scene.js). Only in 3D: the 2D version plays the jump
+// without it.
+//
 // `sound` plays the jump (only call it from something the visitor clicked or
 // pressed: browsers block audio before that). `entry` is the version used as
 // the site's intro: it starts already dark (the page is covered from the first
@@ -35,18 +40,25 @@ import Hyperspace3D from './hyperspace3d/Hyperspace3D';
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp = (t) => Math.max(0, Math.min(1, t));
 
-export default function Hyperspace({ onPeak, onDone, sound = false, entry = false, from = 0 }) {
+export default function Hyperspace({ onPeak, onDone, onExit, sound = false, entry = false, from = 0, ride = null }) {
   const three = use3D();
   // chosen once, as the jump starts: 3D only if its scene is already here
   const [scene, setScene] = useState(() => (three.on && !prefersReducedMotion() ? jumpScene() : null));
   const peaked = useRef(false);
   const finished = useRef(false);
-  const cbs = useRef({ onPeak, onDone });
-  cbs.current = { onPeak, onDone };
+  const exited = useRef(false);
+  const cbs = useRef({ onPeak, onDone, onExit });
+  cbs.current = { onPeak, onDone, onExit };
   const peak = useCallback(() => {
     if (peaked.current) return;
     peaked.current = true;
     cbs.current.onPeak?.();
+  }, []);
+  // its way out begun (the tunnel opening, after any hold): the page's ship comes out then (jumps/styles.js's onExit)
+  const exit = useCallback(() => {
+    if (exited.current) return;
+    exited.current = true;
+    cbs.current.onExit?.();
   }, []);
   const done = useCallback(() => {
     if (finished.current) return;
@@ -89,16 +101,16 @@ export default function Hyperspace({ onPeak, onDone, sound = false, entry = fals
     };
   }, [sound, entry, from]);
 
-  if (scene) return <Hyperspace3D scene={scene} entry={entry} from={from} onPeak={peak} onDone={done} onFail={fail} />;
-  return <Hyperspace2D entry={entry} from={from} onPeak={peak} onDone={done} />;
+  if (scene) return <Hyperspace3D scene={scene} entry={entry} from={from} ride={entry ? null : ride} onPeak={peak} onExit={exit} onDone={done} onFail={fail} />;
+  return <Hyperspace2D entry={entry} from={from} onPeak={peak} onExit={exit} onDone={done} />;
 }
 
 // The 2D canvas version: the fallback, and the reduced-motion crossfade.
-function Hyperspace2D({ onPeak, onDone, entry, from = 0 }) {
+function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
   const canvas = useRef(null);
   const peaked = useRef(false);
-  const cbs = useRef({ onPeak, onDone });
-  cbs.current = { onPeak, onDone };
+  const cbs = useRef({ onPeak, onDone, onExit });
+  cbs.current = { onPeak, onDone, onExit };
 
   useEffect(() => {
     const cv = canvas.current;
@@ -267,6 +279,7 @@ function Hyperspace2D({ onPeak, onDone, entry, from = 0 }) {
         ctx.fillRect(0, 0, W, H);
       }
       if (atPeak(t)) peak();
+      if (t >= T.tunnel) cbs.current.onExit?.(); // (once: Hyperspace's exit)
 
       if (t < T.end) raf = requestAnimationFrame(frame);
       else {

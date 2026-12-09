@@ -624,18 +624,17 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 
 /* ─── Hyperspace ─────────────────────────────────────────────────────────── */
 .hyperspace-canvas { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 5); width: 100vw; height: 100vh; pointer-events: none; }
-/* where a flight map's jump is going and how long it is (components/jumps/JumpCaption.jsx): low over the tunnel, on
-   glass, in with the flash and out as the tunnel opens, its bar the jump's length (the times are the script's, from
-   hyperspace3d/timeline.js's captionTimes). Over the jump's canvas; never drawn under less motion */
-.jump-caption { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 9dvh); z-index: calc(var(--z-cover) + 6); display: grid; gap: 0.35rem; width: min(20rem, calc(100vw - 2rem)); padding: 0.7rem 1rem 0.85rem; border-radius: var(--r-panel); background: rgb(3 7 18 / 0.82); color: #eaf2ff; pointer-events: none; opacity: 0; transform: translateX(-50%); animation: jump-caption-in 220ms ease-out var(--cap-at) forwards, jump-caption-out 260ms ease-in calc(var(--cap-at) + var(--cap-run)) forwards; }
-.jump-caption-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: var(--fs-xs); letter-spacing: 0.02em; color: #a9c4ee; }
-.jump-caption-time { font-variant-numeric: tabular-nums; }
-.jump-caption-to { font-size: var(--fs-lg); font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jump-caption-bar { display: block; height: 3px; border-radius: 2px; background: rgb(169 196 238 / 0.25); overflow: hidden; }
-.jump-caption-bar > span { display: block; height: 100%; background: #d7e8ff; transform: scaleX(0); transform-origin: left; animation: jump-caption-run var(--cap-run) linear var(--cap-at) forwards; }
-@keyframes jump-caption-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes jump-caption-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes jump-caption-run { to { transform: scaleX(1); } }
+/* the galaxy’s loading, a thin line inside a tunnel held long for it (components/hyperspace3d/scene.js), just over
+   the jump’s canvas: centred, below the far end’s light (62 % down) so it reads as the tunnel’s and not as a page’s
+   bar, 28vw across so it stays a line on any screen, 2 px so it never competes with the streaks; its track a
+   shade darker than the tunnel and its fill the look’s light, the films’ pale blue or the Rift’s lime, so it reads
+   on walls that bright. It fades in, and out again as the hold lets go */
+.hyperspace-progress { position: fixed; left: 50%; top: 62%; z-index: calc(var(--z-cover) + 6); width: 28vw; height: 2px; translate: -50% 0; background: rgb(0 0 0 / 0.3); pointer-events: none; --progress-ink: rgb(214 232 255); animation: hyperspace-progress-in var(--t-base) ease both; }
+.hyperspace-progress[data-look='rift'] { --progress-ink: rgb(232 255 190); }
+.hyperspace-progress::after { content: ''; position: absolute; inset: 0; background: var(--progress-ink); box-shadow: 0 0 6px var(--progress-ink); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform var(--t-base) linear; }
+.hyperspace-progress[data-gone] { animation: hyperspace-progress-out var(--t-base) ease forwards; }
+@keyframes hyperspace-progress-in { from { opacity: 0; } }
+@keyframes hyperspace-progress-out { to { opacity: 0; } }
 /* the colour a page left in, held over the next page till its world has drawn (components/jumps/WayCover.jsx):
    over the bar, the corner things and the next page's dialogs, under the jumps; it comes at once (the page
    leaving has faded to it) and goes as a fade */

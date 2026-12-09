@@ -1,7 +1,8 @@
 // What the town round the street says when Morty touches it, as ../say.js
 // has it ({ who, text }: who is null for what's seen, not said): the
 // park's things, the shops, the water tower, the posters (read in order,
-// they're a story, but they needn't be) and the agent at the cinema.
+// they're a story, but they needn't be), the agent at the cinema and the
+// Meeseeks who starts the Mega Seed rush.
 
 export const TOWN_SAY = {
   bandstand: { who: null, text: 'The bandstand. A sign says SUNDAY: THE FLESH CURTAINS (CANCELLED). Under it, in pen: “they know what they did.”' },
@@ -17,5 +18,6 @@ export const TOWN_SAY = {
   poster2: { who: null, text: 'The same poster. Someone’s added: “He told me something in the night. I’ve left my family. I live in this town now. It’s fine.”' },
   poster3: { who: null, text: 'The same poster, half torn off. On the back, in pencil: “He was right about my brother-in-law.”' },
   poster4: { who: null, text: 'The same poster. Jerry’s added a phone number, crossed it out, and written: “Actually, if you find him, keep him. Please.”' },
+  seedrush: { who: 'Mr. Meeseeks', text: 'I’m Mr. Meeseeks! Rick dropped ten Mega Seeds round town and he wants them back. Grab every one before the clock runs out. Look at me, the clock’s already going!' },
   poster5: { who: null, text: 'On the bandstand’s post, the last poster: “FOUND. Living in Florida. Doing well. Do not visit.” The cat has signed it.' },
 };

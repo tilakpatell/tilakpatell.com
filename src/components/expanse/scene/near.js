@@ -20,17 +20,25 @@
 // the inner worlds bright, the outer ones dim, a moon as its planet.
 // TYPE_LOOK: a planet type → the galaxy look it wore before (galaxy/bodies.js's LOOKS)
 // STAR_STRENGTH: how strongly a star of a class lights what's near it
-// createNear(group, { budget, tier, build = buildBody, prepare = null, dress = null, perFrame = 1 }) → {
+// createNear(group, { budget, tier, build = buildBody, prepare = null, dress = null, perFrame = 1, disturb = null }) → {
+//   disturb: where a world something has disturbed is (universe/cataclysm/cosmos.js's place: 0 on its
+//   orbit, 1 moved, its place written into the one given, 2 gone: not drawn, no solid); null, every one on its orbit.
+//   Its optional star(system) → { heat, gone } | null: a star heated swells and blazes (STAR_SWELL) and lights
+//   its worlds the brighter; a gone one is hidden, lights nothing, is no solid, and leaves its worlds REMNANT_LIGHT
 //   dress(look, opts, build) → body: each planet and moon built through it, if given, with its
 //   build and its context in opts.of ({ id, row, system }, a moon's `planet` too), so the scene
 //   can dress a body (its map from orbit) without importing the build itself
 //   update(systems, cam, t, camera, dt, surfaceTime): systems are addBodies'd rows in the map's space; t the
 //   orbit clock, which may stand still (reduced motion, a held pose), dt the frame's own step, surfaceTime the scene clock for the planet textures,
 //   built() → Set of system ids drawn whole (every body made and readied; till then its discs show),
-//   stars() → [{ id, at, r, colour, strength, reach }] (one array, reused),
+//   stars() → [{ id, at, r, colour, strength, reach, system }] (one array, reused; a gone star left out),
 //   solids() → [{ id, at, r, reach }] (one array, its rows' `at` moved in place),
 //   setStep(step): the pace's quality step, 0 to 3: fewer octaves on the ground,
 //   make(look, opts) → a body, built and dressed as a planet's is (rogues.js builds its worlds with it),
+//   bodies() → the built planets and moons, each { row, body, kind, planet?, system, family, swatch, solid, spin, normal, gone } (one array, reused;
+//     swatch: its look's colour, '#rrggbb', for what it throws when it's struck: cataclysm/bursts.js),
+//   rings() → the shown rings a ship can fly through, [{ id, at, normal, inner, outer, colours }] in the map's frame
+//     (one array, reused: universe/ringScene.js),
 //   dispose() }
 
 import * as THREE from 'three';
@@ -73,6 +81,9 @@ export const buildReach = (s) => {
   return s.reach + AHEAD * most;
 };
 const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it; its surface is lib/three/starSurface.js's)
+// a star heated by something (the vaporiser): its size, its glow and its light on its worlds, each 1 + k · heat²
+export const STAR_SWELL = Object.freeze({ size: 0.28, glow: 2.5, light: 1.2 });
+export const REMNANT_LIGHT = 0.05; // (what lights a gone star's worlds: the glow of what it left)
 
 // the way round a planet's orbit (orbits.js's turning axis), for its ring's plane
 export const axisOf = (p) => {
@@ -90,13 +101,14 @@ const UP = [0, 1, 0];
 // other look its swatch and its rock)
 const ringColours = (look) => (look.family === 'gas' ? [look.pal.band2, look.pal.band4] : [look.swatch, look.pal.rock ?? look.swatch]);
 
-export function createNear(group, { budget, tier = 'mid', build = buildBody, prepare = null, dress = null, perFrame = 1 } = {}) {
+export function createNear(group, { budget, tier = 'mid', build = buildBody, prepare = null, dress = null, perFrame = 1, disturb = null } = {}) {
   const make = dress ? (look, o) => dress(look, o, build) : build;
   const most = Math.max(1, budget?.systemsBuilt ?? 1);
   const built = new Map(); // system id → { system, star, bodies: [{ row, body, kind, planet? }], rings, solids, queue, pending }
   const ids = new Set(); // (the systems whole and shown: their discs give way)
   const starList = [];
   const solidList = [];
+  const bodyList = [];
   const ringList = [];
   let step = 0;
 
@@ -130,9 +142,12 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     star.scale.setScalar(s.star.size);
     g.add(star);
     const sys = { system: s, group: g, star, starMat, bodies: [], rings: [], entry: null, solids: [], queue: [], pending: 0, full: fullOf(s.star) };
-    show(star, sys);
-    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full };
-    sys.solids.push({ id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 });
+    show(star, sys, () => (sys.starReady = true));
+    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full, system: s };
+    sys.solid = { id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 };
+    sys.solids.push(sys.solid);
+    sys.heat = 0;
+    sys.gone = false;
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
     // the disc gives way to one like it; made with the star, in its group, so readied with it)
     sys.companions = companionsOf(s).map((c) => {
@@ -152,11 +167,12 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         body.group.name = `planet:${p.id}`;
         body.setDetail?.(1 - step * 0.25);
         g.add(body.group);
-        show(body.group, sys);
         const solid = { id: p.id, at: [0, 0, 0], r: p.radius, reach: (body.reach ?? p.radius) * 1.02 };
         // (its turn about the way round its orbit, leaned; a ringed world upright in its ring)
         const spin = spinOf(p.id, { kind: look.family === 'gas' ? 'gas' : 'planet', ...(p.ringBand ? { tilt: 0 } : {}) });
-        sys.bodies.push({ row: p, body, kind: 'planet', solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full) });
+        const rec = { row: p, body, kind: 'planet', system: s, family: look.family, swatch: look.swatch, solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full), ready: false, gone: false };
+        show(body.group, sys, () => (rec.ready = true));
+        sys.bodies.push(rec);
         sys.solids.push(solid);
         if (p.ringBand) {
           const { inner, outer } = p.ringBand;
@@ -167,13 +183,16 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           ring.name = `ring:${p.id}`;
           ring.quaternion.setFromUnitVectors(Z, axisOf(p));
           g.add(ring);
-          show(ring, sys);
-          sys.rings.push({ planet: p, ring, geo, mat, normal: axisOf(p).toArray(), colours: ringColours(look), inner, outer });
+          // (its plane, radii and colours kept for a ship to fly through: rings(), below)
+          const on = { planet: p, ring, geo, mat, rec, ready: false, normal: axisOf(p).toArray(), colours: ringColours(look), inner, outer };
+          show(ring, sys, () => (on.ready = true));
+          sys.rings.push(on);
         }
       });
       for (const m of p.moonList ?? []) {
         sys.queue.push(() => {
-          const mb = make(planetLook(moonRowOf(m, p)), { r: m.radius, small: true, tier, of: { id: m.id, row: m, system: s, planet: p } });
+          const moonLook = planetLook(moonRowOf(m, p));
+          const mb = make(moonLook, { r: m.radius, small: true, tier, of: { id: m.id, row: m, system: s, planet: p } });
           mb.group.name = `moon:${m.id}`;
           mb.setDetail?.(1 - step * 0.25);
           // (a mined-out moon's rigs and tailings ride in its group, so they are readied and shown with it: workings.js)
@@ -181,7 +200,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           if (works) mb.group.add(works.mesh);
           g.add(mb.group);
           const ms = { id: m.id, at: [0, 0, 0], r: m.radius, reach: m.radius * 1.05 };
-          const rec = { row: m, body: mb, kind: 'moon', planet: p, solid: ms, works, ready: false, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
+          const rec = { row: m, body: mb, kind: 'moon', planet: p, system: s, family: 'moon', swatch: moonLook.swatch, solid: ms, works, ready: false, gone: false, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
           show(mb.group, sys, () => (rec.ready = true));
           sys.bodies.push(rec);
           sys.solids.push(ms);
@@ -228,6 +247,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const sunColour = new THREE.Color();
   const sun = [{ dir: sunDir, color: sunColour }];
   const turn = [0, 0, 0, 1];
+  const ringAt = [0, 0, 0];
   const d2 = (a, c) => (a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 + (a[2] - c[2]) ** 2;
   const want = [];
 
@@ -262,10 +282,41 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       group.updateWorldMatrix(true, false);
       starList.length = 0;
       solidList.length = 0;
+      bodyList.length = 0;
       for (const sys of built.values()) {
         const s = sys.system;
+        // (its star as something has left it: heated, or gone)
+        const look = disturb?.star?.(s) ?? null;
+        const gone = Boolean(look?.gone);
+        const heat = gone ? 0 : Math.max(0, Math.min(1, look?.heat ?? 0));
+        if (gone !== sys.gone) {
+          sys.gone = gone;
+          sys.solid.gone = gone;
+          if (!gone && sys.starReady) sys.star.visible = true;
+        }
+        if (gone) sys.star.visible = false; // (every frame: a star readied after it was gone stays hidden)
+        if (heat !== sys.heat) {
+          sys.heat = heat;
+          const h2 = heat * heat;
+          sys.star.scale.setScalar(s.star.size * (1 + STAR_SWELL.size * h2));
+          sys.starMat.uniforms.uGlow.value = STAR_GLOW * (1 + STAR_SWELL.glow * h2);
+        }
+        const light = gone ? REMNANT_LIGHT : 1 + STAR_SWELL.light * heat * heat;
         for (const b of sys.bodies) {
+          bodyList.push(b);
           const at = b.kind === 'planet' ? orbitAt(b.row, t) : moonAt(b.row, b.planet, t);
+          // (a world something has disturbed is where the physics has it: hit, held, knocked loose,
+          // or gone, and then it's neither drawn nor solid, and no landing finds it)
+          const gone = disturb ? disturb.place(b.row, b.kind === 'moon' ? b.planet : null, s, at, t) === 2 : false;
+          if (gone !== b.gone) {
+            b.gone = gone;
+            b.solid.gone = gone;
+            if (!gone && b.ready) b.body.group.visible = true;
+          }
+          if (gone) {
+            b.body.group.visible = false;
+            continue;
+          }
           b.body.group.position.set(at[0], at[1], at[2]);
           b.solid.at[0] = at[0];
           b.solid.at[1] = at[1];
@@ -276,7 +327,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           // this group is in turns with the ship, so left in the map's a world's day side swung
           // round with your heading and seldom faced its star)
           sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
-          sunColour.set(s.star.color).multiplyScalar(b.share);
+          sunColour.set(s.star.color).multiplyScalar(b.share * light);
           b.body.setSuns(sun);
           b.body.update(surfaceTime, camera, dt);
           // (drawn only from near enough to be more than a pixel. Till its moon is readied it is left
@@ -296,19 +347,27 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           k.solid.at[2] = at[2];
         }
         for (const r of sys.rings) {
-          const at = orbitAt(r.planet, t);
-          r.ring.position.set(at[0], at[1], at[2]);
-          r.mat.uniforms.uSun.value.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
+          // (round its planet, wherever that is now; gone with it)
+          if (r.rec.gone) {
+            r.ring.visible = false;
+            continue;
+          }
+          if (r.ready) r.ring.visible = true;
+          const at = r.rec.body.group.position;
+          r.ring.position.copy(at);
+          at.toArray(ringAt);
+          r.mat.uniforms.uSun.value.set(s.at[0] - ringAt[0], s.at[1] - ringAt[1], s.at[2] - ringAt[2]).normalize().transformDirection(group.matrixWorld);
         }
         sys.belt?.update(t, cam);
-        starList.push(sys.entry);
-        for (const so of sys.solids) solidList.push(so);
+        if (!gone) starList.push(sys.entry);
+        for (const so of sys.solids) if (!so.gone) solidList.push(so);
       }
     },
     built: () => ids,
     make,
     stars: () => starList,
     solids: () => solidList,
+    bodies: () => bodyList,
     // the built systems' rings a ship can fly through, in the group's frame, where update last put
     // them: [{ id, at, normal, inner, outer, colours }] (universe/ringScene.js)
     rings() {
@@ -330,6 +389,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       for (const id of [...built.keys()]) letGo(id);
       starList.length = 0;
       solidList.length = 0;
+      bodyList.length = 0;
     },
   };
 }

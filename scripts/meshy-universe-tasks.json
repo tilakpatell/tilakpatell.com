@@ -67,6 +67,18 @@
     "image": "01a2499e-4973-759c-b754-ebc062e1d84b",
     "model": "01a2499f-1eca-7301-9620-3737013f561e"
   },
+  "u-chunk": {
+    "image": "01a25b49-83d5-757c-be14-c5ef6f1c7127",
+    "model": "01a25b49-f226-7746-a266-d4099b049257"
+  },
+  "u-shard": {
+    "image": "01a25b49-852e-7272-b9ee-27c85c81e80b",
+    "model": "01a25b49-fb9b-7710-9326-284ab3e1f988"
+  },
+  "u-slab": {
+    "image": "01a25b49-86b7-7231-96d9-2c628b888351",
+    "model": "01a25b4a-0383-75e9-a1ba-3672d3efd0fe"
+  },
   "u-note": {
     "image": "01a256f1-a84e-73ca-ab41-5959187a68bb",
     "model": "01a256f2-a3c1-73d7-862e-72604cd69a55"
@@ -79,13 +91,9 @@
     "image": "01a256f1-ab8d-7696-bede-d5cc0d80b395",
     "model": "01a256f2-b6c7-77a8-b52c-cc9f5f7fa2b7"
   },
-  "u-shard": {
+  "u-blueshard": {
     "image": "01a256f1-ad41-7658-960e-11e29c6f3b5c",
     "model": "01a256f2-bef0-7384-b500-6108c091e315"
-  },
-  "u-gem": {
-    "image": "01a256f1-aeb6-7050-96d0-fa334d9f48ac",
-    "model": "01a256f2-c676-737d-acc6-84d44be9202c"
   },
   "u-concrete": {
     "image": "01a256f1-b027-7097-937e-a829ba34f122",

@@ -49,7 +49,7 @@ export const MOTION = Object.freeze({
   ember: m({ drag: 1.6, fall: 0, rise: 0.35, spin: [1, 3], flutter: 0.12, size: [0.02, 0.05], life: [1.4, 2.6], speed: [0.8, 2.4], glow: true }),
   energon: m({ drag: 1.1, fall: 0.25, spin: [2, 7], size: [0.03, 0.07], life: [1.6, 2.4], speed: [0.8, 2.2], glow: true }),
   gem: m({ drag: 1, fall: 0.15, spin: [1.5, 4], size: [0.04, 0.07], life: [1.8, 2.8], speed: [0.6, 1.8], glow: true }),
-  crystal: m({ prop: 'shard', drag: 0.9, fall: 0.4, spin: [3, 9], size: [0.03, 0.07], life: [1.6, 2.4], speed: [0.8, 2.2] }),
+  crystal: m({ prop: 'blueshard', drag: 0.9, fall: 0.4, spin: [3, 9], size: [0.03, 0.07], life: [1.6, 2.4], speed: [0.8, 2.2] }),
   goo: m({ drag: 1.8, fall: 0.35, spin: [0.5, 2], size: [0.05, 0.1], life: [1.6, 2.6], speed: [0.6, 1.8], glow: true }),
   pixel: m({ drag: 0.8, fall: 0.5, spin: [2, 5], size: [0.03, 0.06], life: [1.6, 2.4], speed: [0.8, 2.2] }),
   coin: m({ prop: 'doubloon', drag: 0.7, fall: 0.55, spin: [6, 14], size: [0.035, 0.055], life: [1.8, 2.6], speed: [0.8, 2.2] }),

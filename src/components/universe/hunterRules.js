@@ -795,6 +795,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           lit: false, // has pinned you with its spotlight, this run
           bombed: false, // has dropped its bomb, this run
           grow: f.portal ? 0 : 1,
+          // (one that comes in where you can see it, an ambush ahead or waiting at a lane's end, drops out of
+          // hyperspace there: hunters.js draws it, ./arrive.js's hyperIn; one behind you is out of sight)
+          jump: Boolean(ahead || at) && !from,
           alive: true,
           view: null,
           role: 'wait',

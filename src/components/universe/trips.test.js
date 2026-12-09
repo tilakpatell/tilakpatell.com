@@ -45,7 +45,7 @@ describe('trips (the scene’s travel, moved out)', () => {
       state.worldT = t0 + 60;
       trips.followPlace();
       const d = worldMoved(id, t0, t0 + 60);
-      expect(Math.hypot(...d), id).toBeGreaterThan(id === 'projects' ? 55 : 5);
+      expect(Math.hypot(...d), id).toBeGreaterThan(id === 'projects' ? 45 : 5); // (a station: 0.85 a second since the home system grew, 2026-12-09; it was a unit)
       expect([state.auto.park.x, state.auto.park.y, state.auto.park.z], id).toEqual([park.x + d[0], park.y + d[1], park.z + d[2]]);
       expect(state.auto.park.heading).toBe(park.heading);
       // the jump comes out where the world is at its flash, not where it was when the trip set off

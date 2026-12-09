@@ -10,12 +10,14 @@ const sectors = [[1, 0, 0], [2, 0, 0], [-3, 0, 1], [1, 1, 0], [5, 0, 5]].map(([x
 const systems = sectors.flatMap((s) => s.systems);
 
 describe('binary and trinary systems', () => {
-  it('gives about one system in five a companion, and one in twenty-odd two', () => {
+  it('gives about three systems in ten a companion, and one in twelve two', () => {
+    // (as COMPANIONS draws them, less the few with no room inside their first planet: since that planet
+    // went round four to five and a half star sizes out, 2026-12-08, nearly every one has room)
     const n = (k) => systems.filter((s) => companionsOf(s).length === k).length / systems.length;
     expect(n(1)).toBeGreaterThanOrEqual(0.15);
-    expect(n(1)).toBeLessThanOrEqual(0.28);
+    expect(n(1)).toBeLessThanOrEqual(COMPANIONS.one + 0.02);
     expect(n(2)).toBeGreaterThanOrEqual(0.02);
-    expect(n(2)).toBeLessThanOrEqual(0.08);
+    expect(n(2)).toBeLessThanOrEqual(COMPANIONS.two + 0.02);
   });
   it('never makes one a blue giant, or more than 0.3 of its star', () => {
     for (const s of systems)

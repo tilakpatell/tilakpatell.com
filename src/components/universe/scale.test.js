@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_SCALE, HOME_SPREAD, LENGTH, SPREAD, WORLD_SCALE } from './scale';
+import { HOME_SCALE, HOME_SPREAD, LENGTH, SPREAD, SUN_SCALE, WORLD_SCALE } from './scale';
 import { LENGTH as SHIP_MODEL_LENGTH } from './shipModels';
 import { POSITIONS, SUN } from './layout';
 import { PLANETS, SHIP } from './ship';
@@ -9,6 +9,7 @@ import { poseFor } from './poses';
 import { SPREAD as SPREAD_WRITTEN, UNIVERSES, byId } from './universes';
 import { WONDERS, reachOf } from './deep';
 import { PHONE } from './phone';
+import { litBy } from './lighting';
 
 const stations = PLANETS.filter((p) => byId(p.id).kind === 'core');
 const worlds = PLANETS.filter((p) => {
@@ -21,8 +22,8 @@ describe('the home system against the ships (scale.js)', () => {
   it('has one ship length, and one ratio for the home system', () => {
     expect(SHIP_MODEL_LENGTH).toBe(LENGTH);
     expect(HOME_SPREAD).toBeCloseTo(Math.cbrt(HOME_SCALE), 9);
-    // (universes.js writes HOME_SCALE out, having no imports: Home's base size is 0.6)
-    expect(UNIVERSES.find((u) => u.id === 'home').size).toBeCloseTo(0.6 * 7 * HOME_SCALE, 9);
+    // (universes.js writes HOME_SCALE and SUN_SCALE out, having no imports: Home's base size is 0.6)
+    expect(UNIVERSES.find((u) => u.id === 'home').size).toBeCloseTo(0.6 * 7 * HOME_SCALE * SUN_SCALE, 9);
     // (and WORLD_SCALE: Middle-earth's base size is 0.66; the gate keeps its own, 5.36 × 28)
     expect(UNIVERSES.find((u) => u.id === 'middleearth').size).toBeCloseTo(0.66 * 28 * WORLD_SCALE, 9);
     expect(UNIVERSES.find((u) => u.id === 'starwars').size).toBeCloseTo(5.36 * 28, 9);
@@ -32,7 +33,7 @@ describe('the home system against the ships (scale.js)', () => {
     const smallestWorld = Math.min(...worlds.map((w) => w.r));
     const biggestWorld = Math.max(...worlds.map((w) => w.r));
     const biggestStation = Math.max(...stations.map((s) => s.r));
-    // a world about four times a station across (it was 3.7 before the stations grew; 1.25 between)
+    // a world about six times a station across (3.7 before the stations grew; 1.25 between; four till the worlds grew half again, 2026-12-08)
     expect(smallestWorld / biggestStation).toBeGreaterThan(3.5);
     expect((2 * smallestWorld) / LENGTH).toBeGreaterThan(350);
     // and every deep-space star bigger than every world
@@ -100,9 +101,21 @@ describe('the home system against the ships (scale.js)', () => {
     expect(SUN.r).toBeLessThan(SHIP.ceiling - 20);
   });
 
-  it('keeps the stations out of the brightest of the sun’s glow, and the sun bigger than any world', () => {
+  // (a sun out-sizes every world it lights, by a fifth, and the home sun every
+  // world there is, by a fifth again. Held to 75 by its glow and the ceiling,
+  // it fell behind the worlds grown half again, 2026-12-08; the owner asked it
+  // bigger, 2026-12-09, and the whole home system grew about it by SUN_SCALE,
+  // so the glow, the ceiling and the parked view hold as they were:
+  // decisions/2026-12-09-the-home-sun-out-sizes-every-world-again.md)
+  it('keeps the stations out of the brightest of the sun’s glow, and a sun bigger than any world it lights', () => {
     const ring = flat(POSITIONS.home, SUN.at);
     expect(ring / SUN.r).toBeGreaterThan(1.8); // (sun.js's corona: 0.10 of its brightest out there)
+    for (const w of worlds) {
+      const s = litBy(w.at);
+      expect(Boolean(s && !s.glow), w.id).toBe(true); // (a star, not a neighbourhood's glow)
+      expect(s.r, `${w.id}, by ${s.id}`).toBeGreaterThan(1.2 * w.r);
+    }
+    // the home sun over the biggest world (88.2 since 2026-12-08), as the other stars are
     expect(SUN.r).toBeGreaterThan(1.2 * Math.max(...worlds.map((w) => w.r)));
   });
 

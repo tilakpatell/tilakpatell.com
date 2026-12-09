@@ -3,7 +3,9 @@
 // loose cargo (ore, ice, a canister, a crystal cluster), a crashed ship's
 // torn hull, the meteors and the asteroid fields, the mines, and lane 4a's
 // things in space (a beacon, a relay, an outpost, a mining rig, a comet, a
-// hauler, a derelict, a herd's creature). Each is drawn from words first, a
+// hauler, a derelict, a herd's creature), and the rock a broken world throws
+// (a chunk, a shard, a slab: cataclysm/glow.js draws them in its own shader,
+// so the map doesn't fit them as it does the rest). Each is drawn from words first, a
 // concept image, then a textured model from it, by
 // scripts/meshy-galaxy-buildings.mjs in its format (that script's header has
 // the fields), into public/models/universe/props/<kind>.glb, a metre across;
@@ -68,13 +70,35 @@ export const BUILDINGS = named({
   ],
   creature: ['A gentle space whale creature: a long streamlined body with smooth blue-grey skin and glowing pale cyan markings along its sides, broad wing-like fins, a tapering tail ending in a fan-shaped fluke, seen from the side.', 5000],
 });
+// what a broken world throws (cataclysm/glow.js's rocks: a burst's great chunks and stones, the
+// beam's and the payload's shards): three shapes of a planet's own rock, broken, not an
+// asteroid's; plain grey-brown, as the map greys them toward the world's own colour and glows
+// their cracks with their heat (none of it in the maps)
+Object.assign(
+  BUILDINGS,
+  named({
+    chunk: [
+      'A large jagged fragment of a shattered rocky planet: a thick irregular wedge of dark grey-brown stone, its top the planet’s own weathered surface, gently curved and pitted with small craters, its other sides sharp fresh fracture faces showing layered bands of rock strata, deep cracks running into it, angular and chunky.',
+      1600,
+    ],
+    shard: [
+      'A long splintered shard of a shattered planet’s rock: a tapering angular spike of dark grey basalt-like stone, sharp fractured faces and broken edges, faint layered strata along one side, cracks and chips, a rough broken end where it split off.',
+      1200,
+    ],
+    slab: [
+      'A thick broken slab of a planet’s crust torn away in one piece: an irregular plate of dark grey-brown rock, its upper face weathered, dusty and lightly cratered, its edges and underside jagged fresh fracture faces with layered strata and deep crevices.',
+      1600,
+    ],
+  }),
+);
 // the field's rocks and shards, a hundred a field, and the home belt's
 BUILDINGS['u-asteroidlo'] = light(BUILDINGS['u-asteroid'], 600);
 BUILDINGS['u-icelo'] = light(BUILDINGS['u-ice'], 500);
 
 // what a crash throws up that is its planet's own, and a ring's ice (universe/crashFlavour.js's
 // chunk kinds, flown out by the score in a crash: so few triangles, small maps). Each is made in
-// white or in its own colour so the map's tint (the Stones' six, the crystal's blue) colours it
+// white or in its own colour so the map's tint (the crystal's blue) colours it; the Stones' gem is
+// the Infinity Stones' own (`gem`, scripts/meshy-creatures.mjs), tinted to each
 const flake = (prompt, tris) => [prompt, tris, { tex: 512 }];
 Object.assign(
   BUILDINGS,
@@ -82,8 +106,7 @@ Object.assign(
     note: flake('A musical eighth note sculpted as a solid ornament in polished brass: a fat oval note head tilted on its side, a straight upright stem and one curved flag at its top, thick and chunky like a trophy figure, gleaming warm gold metal with fine scratches and darker tarnish in its corners.', 1200),
     doubloon: flake('An old Spanish gold doubloon coin: a thick, slightly uneven hand-struck round coin with a cross and a shield stamped into its face, a worn milled rim, gleaming gold with darker tarnish in the recesses, seen at an angle so its thickness shows.', 700),
     energon: flake('A broken shard of glowing energy crystal: one long six-sided crystal prism with a sharp pointed tip and a snapped jagged base, translucent pale cyan glass lit from inside, crisp faceted faces with bright edges, sci-fi.', 900),
-    shard: flake('A single jagged shard of pale sky-blue crystal: a translucent fragment with sharp fractured faces and clear glassy edges like broken rock candy, light passing through it, a few cloudy inclusions inside.', 800),
-    gem: flake('A large cut gemstone: a brilliant-cut faceted jewel with a flat octagonal top table and many sharp crown and pavilion facets, clear colourless crystal sparkling, polished, no setting.', 900),
+    blueshard: flake('A single jagged shard of pale sky-blue crystal: a translucent fragment with sharp fractured faces and clear glassy edges like broken rock candy, light passing through it, a few cloudy inclusions inside.', 800),
     concrete: flake('A broken chunk of city concrete rubble: a fist-sized slab of grey reinforced concrete with rough fractured edges, two bent rusty steel rebar rods sticking out of it, a strip of old painted surface on one face, dusty and chipped.', 1400),
   }),
 );

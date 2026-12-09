@@ -7,7 +7,7 @@
 // hash64(...parts) → bigint: FNV-1a 64 over the parts joined by '\0'; hash64Big the same, in BigInt
 // universeOf(word = UNIVERSE_SEED) → bigint
 // sectorSeed(universe, sx, sz), systemSeed(sectorSeed, i), planetSeed(systemSeed, j) → bigint
-// rngOf(seed) → () => number in [0, 1) (splitmix64)
+// rngOf(seed) → () => number in [0, 1) (splitmix64); rngOfBig the same, in BigInt
 // sectorSeedOf(universe, sx, sy, sz) → bigint: sectorSeed on the middle layer (sy 0), its own above and below
 // moonSeed(planetSeed, k) → bigint
 // range(rng, a, b) → [a, b); int(rng, a, b) → a..b inclusive; pick(rng, list)
@@ -67,7 +67,44 @@ export const moonSeed = (planet, k) => hash64(planet, "moon", k);
 export const sectorSeedOf = (universe, sx, sy, sz) =>
   sy === 0 ? sectorSeed(universe, sx, sz) : hash64(universe, "sector", sx, sz, sy);
 
+// splitmix64, worked in two 32-bit halves with plain numbers: the same draws as the BigInt loop (rngOfBig,
+// kept for the test that holds them equal), several times faster and with nothing for the collector, and the
+// generator draws hundreds of thousands a sector. A product mod 2^64 is the low halves' whole product, taken
+// in 16-bit pieces so each is exact, with the cross terms' low 32 bits (Math.imul) added to its high half; a
+// shift right moves the high half's low bits into the low half; a draw is z's top 53 bits over 2^53.
+const TWO32 = 4294967296;
+let MUL_HI = 0;
+let MUL_LO = 0;
+function mul64(ah, al, bh, bl) {
+  const a0 = al & 0xffff;
+  const a1 = al >>> 16;
+  const b0 = bl & 0xffff;
+  const b1 = bl >>> 16;
+  const mid = a1 * b0 + a0 * b1; // (< 2^33)
+  const low = a0 * b0 + (mid % 65536) * 65536; // (< 2^33)
+  MUL_LO = low >>> 0;
+  MUL_HI = (a1 * b1 + Math.floor(mid / 65536) + Math.floor(low / TWO32) + Math.imul(ah, bl) + Math.imul(al, bh)) >>> 0;
+}
 export function rngOf(seed) {
+  const s = BigInt(seed) & MASK;
+  let hi = Number(s >> 32n);
+  let lo = Number(s & 0xffffffffn);
+  return () => {
+    const l = lo + 0x7f4a7c15;
+    lo = l >>> 0;
+    hi = (hi + 0x9e3779b9 + (l >= TWO32 ? 1 : 0)) >>> 0;
+    mul64(hi ^ (hi >>> 30), (lo ^ ((lo >>> 30) | (hi << 2))) >>> 0, 0xbf58476d, 0x1ce4e5b9);
+    let zh = MUL_HI;
+    let zl = MUL_LO;
+    mul64(zh ^ (zh >>> 27), (zl ^ ((zl >>> 27) | (zh << 5))) >>> 0, 0x94d049bb, 0x133111eb);
+    zh = MUL_HI;
+    zl = (MUL_LO ^ ((MUL_LO >>> 31) | (zh << 1))) >>> 0;
+    zh = (zh ^ (zh >>> 31)) >>> 0;
+    return (zh * 2097152 + (zl >>> 11)) / 9007199254740992;
+  };
+}
+
+export function rngOfBig(seed) {
   let state = BigInt(seed) & MASK;
   return () => {
     state = (state + 0x9e3779b97f4a7c15n) & MASK;

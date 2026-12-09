@@ -17,12 +17,13 @@ import { glowMat, hull, paint, parts, rng, tileRing } from './kit';
 import { sharpen } from '../../lib/three/textures';
 import { tears } from '../../lib/glitch';
 import { prefersReducedMotion } from '../../lib/hooks';
-import { HOME_SCALE } from './scale';
+import { HOME_SCALE, SUN_SCALE } from './scale';
 
-// The stations are drawn HOME_SCALE bigger than their first models (scale.js),
-// but their plates, windows and solar cells keep the size they had: more of
-// them, not bigger ones, so a station reads as bigger rather than nearer.
-const DETAIL = HOME_SCALE;
+// The stations are drawn HOME_SCALE bigger than their first models, and
+// SUN_SCALE again with the home system round them (scale.js), but their
+// plates, windows and solar cells keep the size they had: more of them, not
+// bigger ones, so a station reads as bigger rather than nearer.
+const DETAIL = HOME_SCALE * SUN_SCALE;
 
 // ── The kit the stations are built with ──
 

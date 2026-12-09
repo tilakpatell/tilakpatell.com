@@ -1,44 +1,56 @@
 // How fast feels, drawn: what both maps a ship flies (the galaxy's systems
 // and the universe map) ride with the camera at speed, from one look
-// (lib/flight/speedFeel.js): the streaks of the boost (./speedStreaks.js)
-// and the long lines of super speed (its createWarpLines), one group the
-// caller adds to its camera. The post's rush, aberration and grain and the
-// lens take the same look in the scene, which knows where its ship is on
-// the canvas.
+// (lib/flight/speedFeel.js): the long lines of super speed
+// (./speedStreaks.js's createWarpLines), one group the caller adds to its
+// camera. The boost draws no streaks of its own (the owner, 2026-12-09:
+// lines on the glass read as lines, not speed): its speed is the post's
+// Edge rush, the picture's edges poured back toward where the ship is going
+// (rushFrom, below; universe/rush.js draws it), the engines' burn, the lens
+// and, on the universe map, the sky's light bent ahead (lib/three/starlight.js).
 //
-// createSpeedFx({ small, rand }) → { group (the camera's child), streaks,
-//   lines, setTint(colour), update(dt, look, { shown, velocity, space, camera }), busy, dispose() }
+// createSpeedFx({ small }) → { group (the camera's child), lines,
+//   heading (the way the ship is going, in the camera's space: a Vector3),
+//   update(dt, look, { shown, velocity, space, camera }), busy, dispose() }
 //   shown: false where the scene's own picture is over it (the map view,
 //   a jump's tunnel): everything eases off as the look does, at once
 //   velocity: optional direction of travel in the map’s space; straight ahead by default
-// rushFrom(post, k, { seat, ship, camera }): the post's rush (k, 0…1) out
-//   from where the ship is: from `seat` (the pilot's view's middle: [x, y],
-//   0…1 up the canvas, or true for the canvas's own) at 0.8 of it, else
-//   from `ship` (an Object3D) as `camera` draws it; none with neither, or at
-//   0; `least`: never under it (a scene's own rush, the change of seat's)
+// vanishAt([x, y, z], camera) → [u, v]: where a direction in the camera's
+//   space meets the canvas (0…1, y up), never further than a quarter past an
+//   edge (turned hard, the pour still comes from that side); the middle for
+//   one not ahead of the camera
+// rushFrom(post, k, { seat, ship, camera, heading, least }): the post's rush
+//   (k, 0…1): still round `seat` (the pilot's view's middle: [x, y], 0…1 up
+//   the canvas, or true for the canvas's own) at 0.8 of it, else round
+//   `ship` (an Object3D) as `camera` draws it, and poured back toward where
+//   `heading` (the camera's space) meets the canvas (vanishAt), or toward
+//   that middle without one; none with neither, or at 0; `least`: never
+//   under it (a scene's own rush, the change of seat's)
+// hazeFrom(post, plume, { camera, space, t, shown }): the post's heat haze
+//   behind boosting engines (universe/rush.js) from the exhaust's `plume`
+//   ({ from, to, radius, k } in `space`: universe/shipExhaust.js), laid on
+//   the canvas as `camera` draws it; a flame running past the camera is cut
+//   short of it; none unboosted, not `shown`, or with the stern behind the
+//   eye (the pilot's seat)
 
 import * as THREE from 'three';
-import { createSpeedStreaks, createWarpLines } from './speedStreaks';
+import { createWarpLines } from './speedStreaks';
 
 const NONE = { stretch: 0, speed: 0 };
+// (how far past an edge the vanishing point may go, as a share of the canvas)
+const REACH = 0.25;
 
-export function createSpeedFx({ small = false, rand = Math.random } = {}) {
+export function createSpeedFx({ small = false } = {}) {
   const group = new THREE.Group();
   group.name = 'speed';
-  const streaks = createSpeedStreaks({ rand });
   const lines = createWarpLines({ small });
   const flight = new THREE.Vector3(0, 0, -1);
-  group.add(streaks.lines, lines.group);
+  group.add(lines.group);
   return {
     group,
-    streaks,
     lines,
-    // the streaks white with a touch of the ship's own colour
-    setTint(colour) {
-      streaks.setTint(colour);
-    },
+    heading: flight,
     update(dt, look, { shown = true, velocity = null, space = null, camera = null } = {}) {
-      if (shown && (look.streaks.amount > 0.01 || look.lines.stretch > 0.001)) {
+      if (shown && (look.rush > 0.01 || look.lines.stretch > 0.001)) {
         if (!velocity || !space || !camera) flight.set(0, 0, -1);
         else if (velocity[0] || velocity[1] || velocity[2]) {
           // Both the map and the chase camera turn. Only directions pass
@@ -48,27 +60,59 @@ export function createSpeedFx({ small = false, rand = Math.random } = {}) {
           flight.fromArray(velocity).transformDirection(space.matrixWorld).transformDirection(camera.matrixWorldInverse);
         }
       }
-      streaks.update(dt, shown ? look.streaks.speed : 0, shown ? look.streaks.amount : 0, flight);
       lines.set(shown ? look.lines : NONE);
       lines.update(dt, flight);
     },
     get busy() {
-      return streaks.busy || lines.busy;
+      return lines.busy;
     },
     dispose() {
-      streaks.dispose();
       lines.dispose();
       group.removeFromParent();
     },
   };
 }
 
+const clampTo = (v) => Math.max(-REACH, Math.min(1 + REACH, v));
+
+export function vanishAt([x, y, z], camera) {
+  // (nearly side on, a point ahead is anywhere: the middle, as behind)
+  if (!(z < -1e-6)) return [0.5, 0.5];
+  const p = camera.projectionMatrix.elements;
+  return [clampTo(0.5 + (p[0] * x) / (-z * 2)), clampTo(0.5 + (p[5] * y) / (-z * 2))];
+}
+
+const sternAt = new THREE.Vector3();
+const flameEnd = new THREE.Vector3();
+// (how near in front of the camera the band may come, as a share of its near plane: past it, cut)
+const NEAR = 2;
+export function hazeFrom(post, plume, { camera, space, t = 0, shown = true } = {}) {
+  if (!shown || !plume || !(plume.k > 0.01) || !camera || !space) return post.haze(0);
+  const near = camera.near * NEAR;
+  sternAt.copy(plume.from).applyMatrix4(space.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+  if (sternAt.z > -near) return post.haze(0);
+  flameEnd.copy(plume.to).applyMatrix4(space.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+  if (flameEnd.z > -near) flameEnd.lerpVectors(sternAt, flameEnd, (sternAt.z + near) / (sternAt.z - flameEnd.z));
+  const width = (plume.radius * space.matrixWorld.getMaxScaleOnAxis()) / (-sternAt.z * 2 * Math.tan((camera.fov * Math.PI) / 360));
+  sternAt.applyMatrix4(camera.projectionMatrix);
+  flameEnd.applyMatrix4(camera.projectionMatrix);
+  post.haze(plume.k, [(sternAt.x + 1) / 2, (sternAt.y + 1) / 2], [(flameEnd.x + 1) / 2, (flameEnd.y + 1) / 2], width, t);
+}
+
 const shipAt = new THREE.Vector3();
-export function rushFrom(post, k, { seat = null, ship = null, camera = null, least = 0 } = {}) {
-  if (!(Math.max(k, least) > 0.001)) post.rush(0);
-  else if (seat) post.rush(Math.max(k * 0.8, least), seat === true ? 0.5 : seat[0], seat === true ? 0.5 : seat[1]);
-  else if (ship && camera) {
+export function rushFrom(post, k, { seat = null, ship = null, camera = null, heading = null, least = 0 } = {}) {
+  let level = Math.max(k, least);
+  let x;
+  let y;
+  if (!(level > 0.001)) level = 0;
+  else if (seat) {
+    level = Math.max(k * 0.8, least);
+    [x, y] = seat === true ? [0.5, 0.5] : seat;
+  } else if (ship && camera) {
     ship.getWorldPosition(shipAt).project(camera);
-    post.rush(Math.max(k, least), (shipAt.x + 1) / 2, (shipAt.y + 1) / 2);
-  } else post.rush(0);
+    [x, y] = [(shipAt.x + 1) / 2, (shipAt.y + 1) / 2];
+  } else level = 0;
+  if (!level) return post.rush(0);
+  const [vx, vy] = heading && camera ? vanishAt([heading.x, heading.y, heading.z], camera) : [x, y];
+  post.rush(level, x, y, vx, vy);
 }

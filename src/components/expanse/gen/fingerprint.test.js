@@ -17,7 +17,9 @@ describe('the middle layer, fingerprinted', () => {
     expect(PRINTED.slice(0, 5)).toEqual([[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]]);
   });
   it('makeSector makes today’s sectors, field for field', () => {
-    // (written once, from the generator as it was on main; never rewritten)
+    // (written once, from the generator as it was on main; never rewritten. The core sector's, E:0,0, taken again
+    // 2026-12-09: its four beacons are the home system's, which moved out past its wider edge, 572 to 727, with
+    // the home sun grown, scale.js's SUN_SCALE; its systems and wonders are as they were, field for field)
     if (!existsSync(FILE) && process.env.FINGERPRINT_WRITE) writeFileSync(FILE, `${JSON.stringify(today(), null, 2)}\n`);
     expect(today()).toEqual(JSON.parse(readFileSync(FILE, 'utf8')));
   });

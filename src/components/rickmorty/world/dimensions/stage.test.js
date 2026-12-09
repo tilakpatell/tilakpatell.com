@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { stage } from './stage';
 
@@ -155,7 +155,7 @@ describe('a catch in the update the job’s won in (../news.js hears the win thr
     v.said.length = 0;
     v.area.actions[`sequence-${order.at(-1)}`]();
     v.step();
-    expect(v.said.map(([n, e]) => [n, e.who ?? e.task])).toEqual([
+    expect(v.said.map(([n, e]) => [n, e.who ?? e.task ?? null])).toEqual([
       ['caught', 'heister-b1'],
       ['done', 'heistcon'],
     ]);
@@ -195,20 +195,25 @@ describe('the stage’s climb (Fantasy World’s Stair Goblins)', () => {
     expect(goblin.userData.rest).toEqual({ ry: 0, s: 1 }); // (the one that stood, posed from its rest)
   });
 
-  it('skips the climb once its task’s done: no bite on a tread, and the stairs sway at rest', () => {
+  it('once its task’s done, sways the stairs at rest till he climbs again; then they bite as before, and nothing’s done again', () => {
     const goblin = new THREE.Group();
     const v = visit('fantasy', { build: (S) => S.climb({ stairs: { [S.d.climb.stairs[0].id]: goblin } }) });
     v.state.done = [v.S.d.climb.task];
-    onTread(v, tread(v.S.d, 0));
     const turns = new Set();
     for (let i = 0; i < 100; i++) {
       v.step(1, 0.05);
       turns.add(goblin.rotation.y.toFixed(3));
     }
-    expect(v.heard('caught')).toEqual([]);
-    expect(v.area.actions.climb()).toMatchObject({ phase: 'idle', t: 0 });
+    expect(v.area.actions.climb().phase).toBe('idle');
     expect(goblin.scale.y).toBe(1);
     expect(turns.size).toBeGreaterThan(10); // (a slow sway)
+    expect(v.area.actions.meter().on).toBe(false); // (no meter at rest)
+    onTread(v, tread(v.S.d, 0));
+    for (let i = 0; i < 100 && v.area.actions.climb().phase !== 'lost'; i++) v.step(1, 0.05);
+    expect(v.area.actions.climb().phase).toBe('lost');
+    expect(v.heard('caught').map((e) => e.text)).toEqual([v.S.d.climb.lost]);
+    // (only its achievement, handed over once on the visit as ever)
+    expect(v.heard('done')).toEqual([{ area: 'fantasy', task: 'fantasy', unlock: 'fantasy' }]);
   });
 });
 
@@ -231,5 +236,153 @@ describe('the crowd’s cheer (the stage’s world round)', () => {
     back.state.done = ['blooddome'];
     back.step(60, 0.1);
     expect(crowd.hops).toBe(0);
+  });
+});
+
+// a browser's localStorage, as a plain map, for the record's save
+function withStore() {
+  const m = new Map();
+  vi.stubGlobal('window', { localStorage: { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) } });
+  return m;
+}
+
+describe('a place’s game run again once won, every win a run kept (./records.js)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  // the Microverse's cells, carried in `steps` frames a trip
+  const carry = (v, steps = 3) => {
+    for (let i = 0; i < v.S.d.power.need; i++) {
+      v.area.actions['power-take']();
+      v.step(steps);
+      v.area.actions['power-give']();
+      v.step(steps);
+    }
+  };
+
+  it('keeps the first win as a run, says nothing over the story’s toast, and deals the game again once the task’s kept', async () => {
+    const m = withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    carry(v);
+    // (said every frame till the task's kept, as ever)
+    expect(new Set(v.heard('done').map((e) => JSON.stringify(e)))).toEqual(new Set([JSON.stringify({ area: 'microverse', task: 'microverse', unlock: null })]));
+    // (a first win's toast is the story's: no note to push it off)
+    expect(v.heard('note')).toEqual([]);
+    const best = JSON.parse(m.get('tp-rm-bests')).microverse;
+    expect(best.stars).toBe(3);
+    expect(best.t).toBeGreaterThan(0);
+    expect(v.area.actions.power().phase).toBe('won'); // (still won till the task's kept)
+    v.state.done = ['microverse'];
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ phase: 'idle', delivered: 0 });
+    expect(v.area.actions.record()).toMatchObject({ t: 0, recorded: false, par: 15 });
+  });
+
+  it('deals the game with the perks on the render state, and as ever with none', async () => {
+    withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ charge: 25, max: 25 });
+    v.state.perks = { hearts: 0, clock: 1.2, stun: 0, laser: 1, window: 1 };
+    v.step();
+    expect(v.area.actions.power().max).toBeCloseTo(30);
+    v.state.perks = null;
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ charge: 25, max: 25 });
+  });
+
+  it('hears a catch a spare heart forgave as a miss, and the run isn’t clean', async () => {
+    withStore();
+    const v = visit('needful');
+    await settle();
+    v.state.perks = { hearts: 1, clock: 1, stun: 0, laser: 1, window: 1 };
+    v.step();
+    const dl = v.S.d.deal;
+    v.area.actions.setDeal({ bad: [dl.items[0]], left: 0 });
+    for (let i = 0; i < 2; i++) {
+      v.area.actions[`deal-${dl.items[0]}`]();
+      v.step();
+    }
+    expect(v.area.actions.deal().phase).toBe('run');
+    expect(v.heard('miss')).toHaveLength(1);
+    expect(v.heard('caught')).toEqual([]);
+    expect(v.area.actions.record().hurt).toBe(true);
+  });
+
+  it('hands over the place’s achievement once its game’s won, not only for the talk (the Microverse’s, Zeep’s)', async () => {
+    withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    carry(v);
+    v.state.done = ['microverse'];
+    v.step(3);
+    expect(v.heard('done').filter((e) => e.unlock)).toEqual([{ area: 'microverse', task: 'microverse', unlock: 'microverse' }]);
+  });
+
+  it('plays the replay as the first: no task done again, a slower run not kept, and a loss still a catch', async () => {
+    const m = withStore();
+    const v = visit('microverse');
+    v.state.done = ['microverse'];
+    await settle();
+    v.step();
+    carry(v, 20);
+    carry(v, 20); // (the second carried at once after the first: it's dealt again)
+    // (no task done again: only the place's achievement, handed over once on the visit, ./records.js and `achieve`)
+    expect(v.heard('done')).toEqual([{ area: 'microverse', task: 'microverse', unlock: 'microverse' }]);
+    expect(v.heard('note').every((e) => e.after)).toBe(true);
+    const notes = v.heard('note').map((e) => e.text);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toMatch(/^Run: \d+\.\d s, ★★★ \(par 15 s\)\. A new best\.$/);
+    expect(notes[1]).toMatch(/Best: \d+\.\d s, ★★★\.$/);
+    expect(Object.keys(JSON.parse(m.get('tp-rm-bests')))).toEqual(['microverse']);
+    // (a third, left to run down: caught, as ever)
+    v.area.actions['power-take']();
+    v.step(30 * 30);
+    expect(v.heard('caught')).toHaveLength(1);
+  });
+
+  it('marks a run with a wrong pick as not clean: a Jerry taken who isn’t ours', async () => {
+    const m = withStore();
+    const v = visit('jerryboree');
+    await settle();
+    v.step();
+    const fd = v.S.d.find;
+    v.area.actions.setFind({ ours: fd.items[0] });
+    const wrong = fd.items[1];
+    for (const u of [wrong, wrong, fd.items[0], fd.items[0]]) {
+      v.area.actions[`find-${u}`]();
+      v.step();
+    }
+    expect(v.area.actions.find().phase).toBe('won');
+    expect(v.area.actions.record()).toMatchObject({ hurt: true, recorded: true });
+    expect(JSON.parse(m.get('tp-rm-bests')).jerryboree.stars).toBeLessThan(3);
+  });
+
+  it('readies Heist-Con’s job again without its crew once its task’s done', () => {
+    const v = visit('heistcon');
+    v.state.done = ['heistcon'];
+    v.step();
+    expect(v.area.actions.sequence()).toMatchObject({ phase: 'idle', ready: true });
+    v.area.actions['sequence-start']();
+    v.step();
+    expect(v.area.actions.sequence().phase).toBe('run');
+    expect(v.area.actions.meter().on).toBe(true);
+  });
+
+  it('leaves a won freeze till the next visit: his first step would start it again at the vat', async () => {
+    withStore();
+    const v = visit('vat');
+    await settle();
+    v.step();
+    v.area.actions.setFreeze({ phase: 'won' });
+    v.step();
+    v.state.done = ['vat'];
+    v.step(10);
+    expect(v.area.actions.freeze().phase).toBe('won');
+    v.area.actions.calm();
+    v.step();
+    expect(v.area.actions.freeze().phase).toBe('idle');
   });
 });

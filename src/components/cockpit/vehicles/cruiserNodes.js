@@ -527,6 +527,8 @@ export async function build({ rich, coarse }) {
   return {
     inside,
     outside,
+    // the cabin rig's handles, as ./cruiser.js's
+    rig: { key: sun, fill: front, hemi },
     eye: EYE,
     rest: [-0.06, -0.24],
     range: [1.5, 0.5],

@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { MOUNTS } from '../../../lib/flight/turret';
+import { createRide } from './ride';
+import { pairOf } from './pairs';
+
+// (no DOM: a canvas whose 2D context takes every call, enough for a station's textures)
+const fakeCanvas = () => {
+  const ctx = new Proxy(() => ctx, {
+    get: (_, key) => (key === 'getImageData' || key === 'createImageData' ? () => ({ data: new Uint8ClampedArray(4 * 512 * 512), width: 512, height: 512 }) : key === 'measureText' ? () => ({ width: 10 }) : ctx),
+    set: () => true,
+    apply: () => ctx,
+  });
+  return { width: 0, height: 0, style: {}, getContext: () => ctx, addEventListener() {} };
+};
+let had;
+beforeAll(() => {
+  had = globalThis.document;
+  globalThis.document = { createElement: () => fakeCanvas(), createElementNS: () => fakeCanvas(), addEventListener() {}, removeEventListener() {}, pointerLockElement: null };
+});
+afterAll(() => {
+  globalThis.document = had;
+});
+
+const seat = (role, kind = 'falcon', aim = null) => ({ role, n: 3, pilot: { id: 'pilot', name: 'Alpha' }, gunner: { id: 'me', name: 'Bravo' }, kind, jump: false, aim, pair: pairOf(kind) });
+// a client: the pack's seat in its snapshot, and the pilot flying a straight line
+const clientWith = (s, poses = []) => ({
+  x: { snapshot: () => [{ id: 'crew', view: { seat: s } }] },
+  peers: new Map([['pilot', { snaps: poses }]]),
+});
+const pose = (i, at) => ({ x: 0, y: 0, z: -i * 10, heading: 0, pitch: 0, bank: 0, speed: 100, vy: 0, shield: 80, hidden: false, at });
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe('the ride, in the scene', () => {
+  it('tells the pack its kit as it changes, and once a second', () => {
+    const act = vi.fn(() => true);
+    const ride = createRide({ act });
+    const client = clientWith(null);
+    ride.tick(0, client, { flying: true, kind: 'rv' });
+    ride.tick(100, client, { flying: true, kind: 'rv' });
+    ride.tick(200, client, { flying: true, kind: 'rv', jump: true });
+    ride.tick(1300, client, { flying: true, kind: 'rv', jump: true });
+    expect(act.mock.calls.filter(([n]) => n === 'kit').map(([, k]) => k.jump)).toEqual([false, true, true]);
+    ride.dispose();
+  });
+  it('rides the pilot’s ship once seated as the gunner, in its station', async () => {
+    const note = vi.fn();
+    const ride = createRide({ note, act: () => true });
+    const poses = [pose(0, 1000), pose(1, 1100), pose(2, 1200), pose(3, 1300)];
+    const client = clientWith(seat('gunner'), poses);
+    ride.tick(1300, client, { flying: true, kind: 'xwing' });
+    await flush();
+    expect(note).toHaveBeenCalledWith('You’re Chewie, on Han’s guns');
+    expect(ride.gunner()).toBe(false); // (no pose ridden yet)
+    const ship = { x: 99, y: 0, z: 0, heading: 1, pitch: 0, bank: 0, speed: 0, vy: 0 };
+    expect(ride.drive(ship, 1 / 60, 1450, client)).toBe(true);
+    expect(ride.gunner()).toBe(true);
+    expect(ship.x).toBeCloseTo(0, 6);
+    expect(ship.z).toBeLessThan(-10);
+    expect(ship.heading).toBe(0);
+    expect(ride.pilotId()).toBe('pilot');
+    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    ride.dispose();
+  });
+  it('fires at the turret’s cadence while the trigger’s held, and locks hot', async () => {
+    const fire = vi.fn();
+    const act = vi.fn(() => true);
+    const ride = createRide({ fire, act });
+    const client = clientWith(seat('gunner', 'cruiser'), [pose(0, 0), pose(1, 100), pose(2, 200)]);
+    ride.tick(200, client, { flying: true, kind: 'rv' });
+    const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0, vy: 0 };
+    ride.drive(ship, 1 / 60, 300, client);
+    await vi.waitFor(() => expect(ride.debug().built).toBe('cruiser'));
+    // (the cruiser's belly gun points down: aim it there first)
+    ride.pointer({ pointerType: 'touch', pointerId: 1, clientX: 0, clientY: 0 }, 'down');
+    ride.pointer({ pointerType: 'touch', pointerId: 1, clientX: 0, clientY: 120 }, 'move');
+    for (let i = 0; i < 60; i++) ride.step(1 / 60, 300 + i * 16, ship, []);
+    expect(ride.key({ key: 'f', preventDefault() {} }, true)).toBe(true);
+    const m = MOUNTS.cruiser;
+    let now = 2000;
+    for (let i = 0; i < 600; i++, now += 1000 / 60) ride.step(1 / 60, now, ship, []);
+    const shots = fire.mock.calls.length;
+    expect(shots).toBeGreaterThan(5);
+    // never faster than its cadence
+    expect(shots).toBeLessThanOrEqual(Math.ceil(10 / m.cadence) + 1);
+    // held long enough, the guns lock and vent: some of the time not firing
+    expect(shots).toBeLessThan(Math.floor(10 / m.cadence) - 5);
+    // each shot along the aim, from the mount, at the turret's weapon
+    const [at, dir, weapon, speed] = fire.mock.calls[0];
+    expect(at).toHaveLength(3);
+    expect(Math.hypot(...dir)).toBeCloseTo(1, 6);
+    expect(dir[1]).toBeLessThan(0);
+    expect(weapon).toBe('blaster');
+    expect(speed).toBeGreaterThan(0);
+    // and the gunner's aim said to the pack
+    expect(act.mock.calls.some(([n, a]) => n === 'aim' && a.f === true)).toBe(true);
+    ride.dispose();
+  });
+  it('keeps the flight’s keys while seated, and Esc leaves', async () => {
+    const act = vi.fn(() => true);
+    const ride = createRide({ act });
+    const e = (key) => ({ key, preventDefault() {} });
+    expect(ride.key(e('w'), true)).toBe(false); // (not seated: the flight's)
+    ride.tick(0, clientWith(seat('gunner')), { flying: true, kind: 'rv' });
+    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    expect(ride.key(e('w'), true)).toBe(true);
+    expect(ride.key(e('m'), true)).toBe(false); // (the map's still yours)
+    ride.key(e('Escape'), true);
+    expect(act).toHaveBeenCalledWith('leave');
+    ride.dispose();
+  });
+  it('turns a turret on the pilot’s ship where the gunner aims', () => {
+    const ride = createRide({ act: () => true });
+    ride.tick(0, clientWith(seat('pilot', 'falcon', { y: 1, p: 0.5, f: false })), { flying: true, kind: 'falcon' });
+    const pivot = new THREE.Group();
+    for (let i = 0; i < 120; i++) ride.pilotFrame({ pivot, kind: 'falcon' }, 1 / 60);
+    expect(pivot.children).toHaveLength(1);
+    expect(pivot.children[0].rotation.y).toBeCloseTo(1, 6);
+    ride.dispose();
+  });
+});

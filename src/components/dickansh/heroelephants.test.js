@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildElephants } from './heroelephants';
+import { makeFx } from './herofx';
+import { ELEPHANT_HEIGHT, buildElephants, feetOf } from './heroelephants';
 import { LEG, herd } from './elephantplan';
 
 // a canvas that takes every stroke and draws nothing (there's none under node)
@@ -17,7 +18,6 @@ function fakeDocument() {
 
 const beatAt = (t, drop = false) => ({ bpm: 120, beat: t * 2, phase: (t * 2) % 1, hit: 1 - ((t * 2) % 1), bar: Math.floor(t / 2), barPhase: (t / 2) % 1, section: drop ? 'drop' : 'groove', u: 0, drop, level: 0.8 });
 const elementCount = (g) => g.index?.count ?? g.attributes.position.count;
-const at = (im, i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(im.instanceMatrix.array, i * 16));
 
 describe('the temple elephants', () => {
   afterEach(() => {
@@ -47,15 +47,15 @@ describe('the temple elephants', () => {
   it('walks them in beside him, and stands them at their places at the party', () => {
     const scene = new THREE.Scene();
     const fx = [];
-    const h = buildElephants(scene, { detail: 'high', fx: (o) => (fx.push(o), scene.add(o.points), o) });
+    const h = buildElephants(scene, { detail: 'high', fx: (spec) => { const o = makeFx(spec); fx.push(o); scene.add(o.points); return o; } });
     expect(fx).toHaveLength(8); // (a burst and a spray each)
-    const body = h.group.children.find((o) => o.isInstancedMesh && o.count === 4 && elementCount(o.geometry) > 5000);
+    const body = (i) => new THREE.Vector3().setFromMatrixPosition(h.drawn(i, 'body'));
     h.update(0.016, 1, { phase: 'slowmo', u: 0.3 }, undefined);
-    const walking = at(body, 0);
+    const walking = body(0);
     expect(Math.abs(walking.x)).toBeGreaterThan(6);
     h.update(0.016, 2, { phase: 'party', u: 1 }, beatAt(2));
     herd('high').forEach((e, i) => {
-      const p = at(body, i);
+      const p = body(i);
       expect(p.x).toBeCloseTo(e.spot.x, 3);
       expect(p.z).toBeCloseTo(e.spot.z, 3);
     });
@@ -65,13 +65,12 @@ describe('the temple elephants', () => {
   it('stands on its feet, and walks on them: a planted foot on the ground', () => {
     const scene = new THREE.Scene();
     const h = buildElephants(scene, { detail: 'high' });
-    // (the legs' draws: four to an elephant, the thighs' first, then the shins')
-    const shins = h.group.children.filter((o) => o.isInstancedMesh && o.count === 16).at(-1);
-    const sole = (im, i) => new THREE.Vector3(0, -LEG.lower, 0).applyMatrix4(new THREE.Matrix4().fromArray(im.instanceMatrix.array, i * 16));
+    // (the shins as they're drawn: four to an elephant)
+    const sole = (i) => new THREE.Vector3(0, -LEG.lower, 0).applyMatrix4(h.drawn(Math.floor(i / 4), 'shin', i % 4));
     h.update(0.016, 5, { phase: 'party', u: 1 }, beatAt(5));
-    for (let i = 0; i < 16; i++) expect(Math.abs(sole(shins, i).y)).toBeLessThan(0.08);
+    for (let i = 0; i < 16; i++) expect(Math.abs(sole(i).y)).toBeLessThan(0.08);
     h.update(0.016, 5, { phase: 'slowmo', u: 0.3 }, undefined);
-    const heights = Array.from({ length: 16 }, (_, i) => sole(shins, i).y);
+    const heights = Array.from({ length: 16 }, (_, i) => sole(i).y);
     expect(heights.filter((y) => Math.abs(y) < 0.08).length).toBeGreaterThanOrEqual(8); // (most feet down at once)
     expect(Math.max(...heights)).toBeLessThan(0.45);
     h.dispose();
@@ -80,7 +79,7 @@ describe('the temple elephants', () => {
   it('lifts every trunk on a drop and sprays the petals from it', () => {
     const scene = new THREE.Scene();
     const fx = [];
-    const h = buildElephants(scene, { detail: 'low', fx: (o) => (fx.push(o), o) });
+    const h = buildElephants(scene, { detail: 'low', fx: (spec) => { const o = makeFx(spec); fx.push(o); return o; } });
     let t = 10;
     for (let i = 0; i < 90; i++, t += 1 / 60) h.update(1 / 60, t, { phase: 'party', u: 1 }, beatAt(t, true));
     const bursts = fx.filter((o) => o.uniforms.kind.value === 3);
@@ -105,5 +104,24 @@ describe('the temple elephants', () => {
     expect(maps.size).toBeGreaterThanOrEqual(4);
     h.update(0.016, 3, undefined, undefined);
     h.dispose();
+  });
+
+  it('finds a model’s four feet in its own vertices, clear of a trunk hanging down the middle', () => {
+    const pts = [];
+    const leg = (x, z) => {
+      for (let a = 0; a < 6; a++) pts.push(x + Math.cos(a) * 0.2, 0.05, z + Math.sin(a) * 0.2, x, 1.2, z);
+    };
+    leg(0.6, 1.1); // (left fore)
+    leg(-0.6, -1.0); // (right hind)
+    leg(-0.6, 1.1); // (right fore)
+    leg(0.6, -1.0); // (left hind)
+    pts.push(0, 0.1, 1.9, 0.02, 0.12, 1.95); // (the trunk's tip, near the ground in front)
+    pts.push(1.0, 2.5, 0, -1.0, 2.5, 0); // (the body, wide)
+    const feet = feetOf(new Float32Array(pts), { height: ELEPHANT_HEIGHT });
+    const want = [[0.6, 1.1], [-0.6, -1.0], [-0.6, 1.1], [0.6, -1.0]];
+    feet.forEach(([x, z], k) => {
+      expect(x).toBeCloseTo(want[k][0], 1);
+      expect(z).toBeCloseTo(want[k][1], 1);
+    });
   });
 });

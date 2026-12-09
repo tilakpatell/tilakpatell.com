@@ -54,7 +54,7 @@ describe('the sheet', () => {
       if (mo.prop) expect(CHUNK_PROPS).toContain(mo.prop);
     }
     // (the Meshy models made for these: scripts/meshy-universe.mjs)
-    for (const p of ['note', 'doubloon', 'energon', 'shard', 'gem', 'concrete']) expect(CHUNK_PROPS).toContain(p);
+    for (const p of ['note', 'doubloon', 'energon', 'blueshard', 'gem', 'concrete']) expect(CHUNK_PROPS).toContain(p);
     // (a flat thing stays a picture: paper, leaves and feathers have no model)
     for (const k of ['paper', 'leaf', 'feather']) expect(MOTION[k].prop).toBeNull();
   });

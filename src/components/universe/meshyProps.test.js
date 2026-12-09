@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../lib/three/gltfCache';
 import { CHUNK_PROPS } from './crashFlavour';
-import { PROPS, clearProps, fitted, fromScene, propUrl, upgrade, upgradePart } from './meshyProps';
+import { PROPS, WARM, clearProps, fitted, fromScene, propReady, propUrl, upgrade, upgradePart, warmProps } from './meshyProps';
 
 // a model as the loader gives one: its mesh under a node that scales it, its positions quantized
 // (16-bit, normalised, as a meshopt file's are), 4 long along x
@@ -121,6 +121,46 @@ describe('the universe’s props', () => {
     expect(swapped).toHaveBeenCalledWith(part);
     expect(freed).toHaveBeenCalled();
     expect(part.tint).toBe('#f2f2f2');
+  });
+
+  it('puts a model already in in place within the call that asks for it: no frame of the built shape', async () => {
+    const loader = loaderOf(model());
+    const first = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    await upgrade(first, 'ore', { loader });
+    expect(propReady('ore')).toBe(true);
+    const later = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const built = later.geometry;
+    const pending = upgrade(later, 'ore', { loader });
+    expect(later.geometry).not.toBe(built); // (before the promise has settled)
+    expect(later.userData.prop).toBe('ore');
+    expect(await pending).toBe(true);
+  });
+
+  it('warms what an event brings, from mid up, one after another, and nothing on the low tier', async () => {
+    const loader = loaderOf(model());
+    await warmProps({ tier: 'low', loader, now: true });
+    expect(loader.loadAsync).not.toHaveBeenCalled();
+    await warmProps({ tier: 'mid', loader, now: true });
+    expect(loader.loadAsync.mock.calls.map(([url]) => url)).toEqual(WARM.map(propUrl));
+    for (const name of WARM) expect(propReady(name), name).toBe(true);
+    expect(WARM.every((name) => PROPS[name])).toBe(true);
+  });
+
+  it('gives a painted creature its skin, and asked for, its swim', async () => {
+    const { scene } = model();
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 1), new THREE.MeshStandardMaterial(), 3);
+    expect(await upgrade(mesh, 'purrgil', { swim: true, loader: loaderOf({ scene }) })).toBe(true);
+    expect(mesh.geometry.getAttribute('uv')).toBeTruthy();
+    expect(mesh.material.map).toBeTruthy();
+    expect(mesh.geometry.morphAttributes.position).toHaveLength(2);
+    // (an instanced mesh's weights, a row for every instance it holds, made before it's drawn)
+    expect(mesh.morphTexture.image.height).toBe(3);
+    expect(mesh.morphTargetInfluences).toEqual([0, 0]);
+    // (not asked for: no swim, as lane 4a's drawers have it)
+    const part = { name: 'body', prop: 'ray', geometry: new THREE.BoxGeometry(), material: new THREE.MeshStandardMaterial() };
+    await upgradePart(part, { loader: loaderOf(model()) });
+    expect(part.geometry.getAttribute('uv')).toBeTruthy();
+    expect(part.geometry.morphAttributes.position).toBeUndefined();
   });
 
   it('has a model on disk for every prop it names, and every part of lane 4a’s that names one names a prop it has', async () => {

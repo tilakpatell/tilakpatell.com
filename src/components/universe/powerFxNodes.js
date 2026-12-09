@@ -7,28 +7,26 @@
 // What the original says of itself:
 //
 // What the crews' ship powers look like (shipPowers.js says what they do;
-// the scene's glue, powers.js, says where and when): Artoo's
-// torpedoes, hot orange streaks; Rick's death ray, a green beam with light
-// crawling down it; the RV's magnet, rings of blue spinning round the point
-// it drags the fighters to; Walt's crystal, a spinning blue gem; and its
-// bang's shockwave, a shell of blue light swelling out and fading.
+// the scene's glue, powers.js, says where and when): Rick's death ray, a
+// green beam with light crawling down it; the RV's magnet, rings of blue
+// spinning round the point it drags the fighters to; and the bang of Walt's
+// crystal, a shell of blue light swelling out and fading. (Artoo's torpedoes
+// and Walt's crystal are the crews' own rounds, ordnance.js's, which
+// powers.js flies.)
 // Each is made once and hidden while it isn't wanted, so a ship whose powers
 // aren't on draws nothing more than it did. The rest is the scene's already:
 // Chewie's bolts and the flashes are the galaxy's fx pools (fx.js), the
 // portals crash.js's swirl, Force Focus the post's (post.js).
 //
-// createPowerFx(parent) → { torpedoes(list), beam(from, to), magnet(at, k),
-//   crystal(at, k), shock(at, r), update(dt) → busy, busy, clear(), dispose() }
-// torpedoes takes [{ x, y, z, vx, vy, vz }] (at most TORPEDOES of them); the
-// others take null to put it away. Points are { x, y, z } in `parent`'s
+// createPowerFx(parent) → { beam(from, to), magnet(at, k), shock(at, r),
+//   update(dt) → busy, busy, clear(), dispose() }
+// beam and magnet take null to put it away. Points are { x, y, z } in `parent`'s
 // space (the map's, where the ship flies).
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, dot, float, length, max, modelViewMatrix, normalViewGeometry, normalize, positionView, pow, select, sin, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
 
-const TORPEDOES = 4;
-const ORANGE = new THREE.Color('#ff7a3a');
 const GREEN = new THREE.Color('#8dff5a');
 const BLUE = new THREE.Color(0.55, 1.5, 3.4);
 const Z = new THREE.Vector3(0, 0, 1);
@@ -95,34 +93,21 @@ export function createPowerFx(parent) {
     return o;
   };
 
-  // the torpedoes: a long glow behind a white-hot core, each along its way
-  const torpGeo = keep(new THREE.SphereGeometry(1, 10, 6));
-  const tail = hidden(new THREE.InstancedMesh(torpGeo, keep(glow(ORANGE.clone().multiplyScalar(3))), TORPEDOES), 'torpedo-tails');
-  const head = hidden(new THREE.InstancedMesh(torpGeo, keep(glow(new THREE.Color(6, 4.2, 2.4))), TORPEDOES), 'torpedo-heads');
-  for (const m of [tail, head]) {
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.count = 0;
-  }
-
   // the death ray: a beam from the nose to whatever it's into (both its
   // sides drawn: it's an open tube, and from behind the ship you look into
   // its end, which would otherwise be a hole)
   const beamMat = keep(facing(beamColour, { uColor: { value: GREEN.clone().multiplyScalar(2.2) }, uTime: { value: 0 }, uLen: { value: 1 }, uK: { value: 0 } }, { side: THREE.DoubleSide }));
-  const ray = hidden(new THREE.Mesh(keep(new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).rotateX(Math.PI / 2)), beamMat), 'ray');
+  const ray = hidden(new THREE.Mesh(keep(new THREE.CylinderGeometry(1, 1, 1, 32, 1, true).rotateX(Math.PI / 2)), beamMat), 'ray');
 
   // the magnet: three rings round its point, each spinning its own way
-  const rings = hidden(new THREE.InstancedMesh(keep(new THREE.TorusGeometry(1, 0.022, 6, 48)), keep(glow(BLUE.clone())), 3), 'magnet');
+  const rings = hidden(new THREE.InstancedMesh(keep(new THREE.TorusGeometry(1, 0.022, 10, 128)), keep(glow(BLUE.clone())), 3), 'magnet');
   rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const ringAxes = [new THREE.Vector3(1, 0.2, 0).normalize(), new THREE.Vector3(0, 1, 0.3).normalize(), new THREE.Vector3(0.3, 0, 1).normalize()];
-
-  // the crystal: a blue gem, turning over as it flies
-  // faceted: a cut gem, drawn in the glow
-  const gem = hidden(new THREE.Mesh(keep(new THREE.IcosahedronGeometry(1, 0)), keep(new MeshBasicNodeMaterial({ color: new THREE.Color(0.9, 2.6, 3.6), toneMapped: false }))), 'crystal');
 
   // the bang's shockwave
   const shellMat = keep(facing(shellColour, { uColor: { value: BLUE.clone().multiplyScalar(1.4) }, uK: { value: 0 } }));
   // (round enough not to show its facets when it's close and fills the view)
-  const shell = hidden(new THREE.Mesh(keep(new THREE.SphereGeometry(1, 48, 32)), shellMat), 'shock');
+  const shell = hidden(new THREE.Mesh(keep(new THREE.SphereGeometry(1, 64, 40)), shellMat), 'shock');
 
   let clock = 0;
   let magnetK = 0;
@@ -134,22 +119,6 @@ export function createPowerFx(parent) {
   const dir = new THREE.Vector3();
 
   return {
-    torpedoes(list) {
-      const n = Math.min(list.length, TORPEDOES);
-      for (let i = 0; i < n; i++) {
-        const t = list[i];
-        dir.set(t.vx, t.vy, t.vz);
-        if (dir.lengthSq() < 1e-9) dir.set(0, 0, -1);
-        q.setFromUnitVectors(Z, dir.normalize());
-        const flick = 1 + Math.sin(clock * 47 + i * 2.1) * 0.12;
-        tail.setMatrixAt(i, m4.compose(p.set(t.x, t.y, t.z).addScaledVector(dir, -0.22), q, s.set(0.06 * flick, 0.06 * flick, 0.42)));
-        head.setMatrixAt(i, m4.compose(p.set(t.x, t.y, t.z), q, s.set(0.032, 0.032, 0.07)));
-      }
-      tail.count = head.count = n;
-      tail.visible = head.visible = n > 0;
-      if (n) tail.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true;
-    },
-
     // (null: off)
     beam(from, to) {
       ray.visible = Boolean(from && to);
@@ -179,16 +148,6 @@ export function createPowerFx(parent) {
       rings.material.color.copy(BLUE).multiplyScalar(0.65 * magnetK);
     },
 
-    // (`k`, 0…1, how far it's grown: it comes out of the hatch small rather
-    // than a bright blue ball over the middle of the picture)
-    crystal(at, k = 1) {
-      gem.visible = Boolean(at) && k > 0;
-      if (!gem.visible) return;
-      gem.position.set(at.x, at.y, at.z);
-      gem.rotation.set(clock * 5.3, clock * 3.1, clock * 1.7);
-      gem.scale.setScalar(0.16 * Math.min(1, k));
-    },
-
     // a shockwave out to `r` from `at`, swelling and fading on its own
     shock(at, r) {
       shell.position.set(at.x, at.y, at.z);
@@ -211,18 +170,17 @@ export function createPowerFx(parent) {
     },
 
     get busy() {
-      return tail.visible || ray.visible || rings.visible || gem.visible || shell.visible;
+      return ray.visible || rings.visible || shell.visible;
     },
 
     clear() {
-      tail.count = head.count = 0;
-      for (const o of [tail, head, ray, rings, gem, shell]) o.visible = false;
+      for (const o of [ray, rings, shell]) o.visible = false;
       magnetK = 0;
     },
 
     dispose() {
-      for (const o of [tail, head, ray, rings, gem, shell]) o.removeFromParent();
-      for (const o of [tail, head, rings]) o.dispose();
+      for (const o of [ray, rings, shell]) o.removeFromParent();
+      rings.dispose();
       for (const thing of made) thing.dispose();
     },
   };

@@ -49,13 +49,13 @@ function fieldsOf(ctx, made) {
     const a = rng() * 2 * Math.PI;
     const k = range(rng, ...FIELD.out);
     const h = range(rng, -FIELD.height, FIELD.height);
-    // at its system's edge, which is its reach now its planets stand further out: a field goes out with
-    // them, or a planet would plough through it. Where there is no room that far out it stays where the
-    // old, nearer edge (the system's claim) put it, so no field a link names is lost
+    // at its system's edge, which is its reach now its planets stand where they do: a field goes out with
+    // them, or a planet would plough through it. Where there is no room there it stays where the old edge
+    // (the system's claim) put it, so no field a link names is lost
     const spot = (out1) => [sys.at[0] + Math.cos(a) * out1, sys.at[1] + h, sys.at[2] + Math.sin(a) * out1];
     let at = spot(k * sys.reach);
     if (!roomFor(at, { size, own: sys.id }, ctx, placed)) {
-      if (!(sys.claim < sys.reach)) continue;
+      if (sys.claim === undefined || sys.claim === sys.reach) continue;
       at = spot(k * sys.claim);
       if (!roomFor(at, { size, own: sys.id }, ctx, placed)) continue;
     }

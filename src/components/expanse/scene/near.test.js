@@ -101,7 +101,7 @@ describe('the nearest systems, built whole', () => {
       const m = made.find((b) => b.opts.small);
       expect(m.group.position.toArray()).toEqual(moonAt(moons[0], A.planets[0], t));
     }
-    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: '#fff4ea', strength: STAR_STRENGTH.G, reach: A.reach * 3, full: fullOf(A.star) }]);
+    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: '#fff4ea', strength: STAR_STRENGTH.G, reach: A.reach * 3, full: fullOf(A.star), system: A }]);
     const solids = near.solids();
     expect(solids.map((s) => s.id)).toEqual(['A', 'A:0', ...moons.map((m) => m.id), 'A:1']);
     const row = solids[1];
@@ -337,5 +337,86 @@ describe('the nearest systems, built whole', () => {
     expect(made[0].setDetail).toHaveBeenLastCalledWith(0.5);
     near.dispose();
     expect(near.built().size).toBe(0);
+  });
+
+  it('puts a disturbed world where the physics has it, carries its ring, and draws a gone one nowhere', async () => {
+    const group = new THREE.Group();
+    const { build, made } = fakeBuild();
+    // (universe/cataclysm/cosmos.js's place: 0 on its orbit, 1 moved (written in), 2 gone)
+    const ringed = A.planets[0];
+    const plan = { how: 0, at: [390000, 300, 0] };
+    const disturb = {
+      place: vi.fn((row, planet, sys, at) => {
+        if (row.id !== ringed.id) return 0;
+        if (plan.how === 1) [at[0], at[1], at[2]] = plan.at;
+        return plan.how;
+      }),
+    };
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, prepare: () => Promise.resolve(), perFrame: Infinity, disturb });
+    const cam = [A.at[0] - 200, 0, 0];
+    near.update(SECTOR.systems, cam, 0, null);
+    await Promise.resolve();
+    near.update(SECTOR.systems, cam, 0, null);
+    const body = made.find((b) => b.opts.of.id === ringed.id);
+    const ring = named(group, 'ring:')[0];
+    expect(body.group.position.toArray()).toEqual(orbitAt(ringed, 0));
+    expect(disturb.place).toHaveBeenCalledWith(ringed, null, A, expect.any(Array), 0);
+    // (a moon is asked with its planet)
+    const moon = ringed.moonList[0];
+    expect(disturb.place).toHaveBeenCalledWith(moon, ringed, A, expect.any(Array), 0);
+    plan.how = 1;
+    near.update(SECTOR.systems, cam, 5, null);
+    expect(body.group.position.toArray()).toEqual(plan.at);
+    expect(ring.position.toArray()).toEqual(plan.at);
+    expect(near.solids().find((s) => s.id === ringed.id).at).toEqual(plan.at);
+    expect(near.bodies().map((b) => b.row.id)).toContain(ringed.id);
+    expect(near.bodies().find((b) => b.row.id === ringed.id).system).toBe(A);
+    plan.how = 2;
+    near.update(SECTOR.systems, cam, 6, null);
+    expect(body.group.visible).toBe(false);
+    expect(ring.visible).toBe(false);
+    expect(near.solids().some((s) => s.id === ringed.id)).toBe(false);
+    // (and back, should the physics let it go: shown as it was, solid again)
+    plan.how = 0;
+    near.update(SECTOR.systems, cam, 7, null);
+    expect(body.group.visible).toBe(true);
+    expect(ring.visible).toBe(true);
+    expect(near.solids().some((s) => s.id === ringed.id)).toBe(true);
+  });
+
+  it('swells a star something heats, and hides a gone one: no light, no solid, its worlds in the dark', async () => {
+    const group = new THREE.Group();
+    const { build, made } = fakeBuild();
+    // (universe/cataclysm/cosmos.js's star: { heat, gone }, or null for a star nobody touched)
+    const look = { heat: 0, gone: false };
+    const disturb = { place: () => 0, star: vi.fn((sys) => (sys.id === A.id ? look : null)) };
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, prepare: () => Promise.resolve(), perFrame: Infinity, disturb });
+    const cam = [A.at[0] - 200, 0, 0];
+    near.update(SECTOR.systems, cam, 0, null);
+    await Promise.resolve();
+    near.update(SECTOR.systems, cam, 0, null);
+    const star = named(group, 'star:')[0];
+    const body = made.find((b) => b.opts.of.id === A.planets[1].id);
+    expect(disturb.star).toHaveBeenCalledWith(A);
+    expect(star.scale.x).toBe(150);
+    const glow = star.material.uniforms.uGlow.value;
+    const lit = body.suns[0].color.r;
+    // (the star in the list carries its system, so the powers can aim at it)
+    expect(near.stars().find((s) => s.id === A.id).system).toBe(A);
+    look.heat = 0.8;
+    near.update(SECTOR.systems, cam, 1, null);
+    expect(star.scale.x).toBeGreaterThan(150);
+    expect(star.material.uniforms.uGlow.value).toBeGreaterThan(glow);
+    expect(body.suns[0].color.r).toBeGreaterThan(lit);
+    look.heat = 0;
+    near.update(SECTOR.systems, cam, 2, null);
+    expect(star.scale.x).toBe(150);
+    expect(star.material.uniforms.uGlow.value).toBe(glow);
+    look.gone = true;
+    near.update(SECTOR.systems, cam, 3, null);
+    expect(star.visible).toBe(false);
+    expect(near.stars().some((s) => s.id === A.id)).toBe(false);
+    expect(near.solids().some((s) => s.id === A.id)).toBe(false);
+    expect(body.suns[0].color.r).toBeLessThan(lit * 0.2);
   });
 });
