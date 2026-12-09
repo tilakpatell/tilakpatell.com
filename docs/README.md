@@ -35,7 +35,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and seven for lanes (`black-holes`, `docks`, `endless-universe`, `engine-floor`, `invincible-world`, `planet-powers`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and eight for lanes (`black-holes`, `docks`, `endless-universe`, `engine-floor`, `invincible-world`, `planet-powers`, `sounds`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
 
 ## Pictures, nothing to read
