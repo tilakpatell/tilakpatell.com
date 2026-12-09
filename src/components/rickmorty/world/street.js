@@ -417,6 +417,15 @@ export async function buildStreet(kit) {
   let rushAt = null; // (where Morty last was on foot in the street, for the map's marker)
   const megaSeeds = buildSeeds({ gradientMap: gentleRamp(), tier });
   group.add(megaSeeds.group);
+  // (Meshy's seed in place of the code one, fetched with the street's
+  // vehicles, a moment after it's first drawn; if it won't load the code one stays)
+  const loadSeed = () => {
+    const load = gltfLoader()
+      .loadAsync('/models/c137/rm/megaseed.glb')
+      .then((g) => megaSeeds.useModel(toonify(g.scene, { gradientMap: gentleRamp(), aniso: kit.fit?.aniso, dispose: true })))
+      .catch(() => {});
+    kit.track?.(load);
+  };
   const rushing = (dt, state) => {
     const m = state.morty;
     rushAt = state.area === 'street' && !state.flying && m ? { x: m.x, z: m.z } : null;
@@ -446,6 +455,7 @@ export async function buildStreet(kit) {
       if (t >= ridesAt && ridesAt !== Infinity) {
         ridesAt = Infinity;
         loadRides();
+        loadSeed();
         town.load();
       }
       town.update(t);
@@ -476,7 +486,7 @@ export async function buildStreet(kit) {
       meter: () => (rush.phase === 'run' ? rushReadout(rush) : skipReadout(skip)),
       // (the seeds still out, for the map; the nearest, for its marker)
       seedsLeft: () => seedsLeft(rush),
-      seedGoal: () => nearestSeed(rush, rushAt),
+      rushGoal: () => nearestSeed(rush, rushAt),
       // (where the stone's got to, for the checks; and in development, a way for them to set it)
       stone: () => ({ phase: skip.phase, power: skip.power, n: skip.n, best: skip.best }),
       rush: () => ({ phase: rush.phase, t: rush.t, got: rush.got, left: [...rush.left] }),
