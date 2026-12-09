@@ -5,6 +5,7 @@
 
 import { DESTINATIONS } from './dimensions/destinations';
 import { TOWN_SAY } from './town/words';
+import { SZECHUAN_SAY } from './town/szechuan';
 
 export const SAY = {
   jerry: { who: 'Jerry', text: 'Hungry for apples?' },
@@ -45,6 +46,8 @@ export const SAY = {
   ...Object.fromEntries(DESTINATIONS.flatMap((d) => Object.entries(d.say))),
   // the town round the street (./town/words.js)
   ...TOWN_SAY,
+  // Szechuan Palace, inside (./town/szechuan.js)
+  ...SZECHUAN_SAY,
 };
 
 // how Rick's rooms on the Vindicators' ship end (./dimensions/vindicatorsRules.js)

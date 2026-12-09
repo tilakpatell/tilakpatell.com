@@ -49,7 +49,7 @@ describe('C-137’s map', () => {
       expect(['2D', '3D']).toContain(g.kind);
     }
     // the new ones among them
-    for (const id of ['seedrush', 'mortyball', 'crush']) expect(MAP_GAMES.some((g) => g.id === id)).toBe(true);
+    for (const id of ['seedrush', 'mortyball', 'crush', 'sauce']) expect(MAP_GAMES.some((g) => g.id === id)).toBe(true);
   });
 
   it('puts the walkway’s three cabinets and Roy in Blips and Chitz, ticked as they’re done', () => {
@@ -65,7 +65,7 @@ describe('C-137’s map', () => {
 
   it('lists every game on the town map by where it is, in the map’s order', () => {
     const rows = legendOf(['seedrush', 'fly']);
-    expect(rows.map((r) => r.area)).toEqual(['street', 'house', 'garage', 'school', 'arcade']);
+    expect(rows.map((r) => r.area)).toEqual(['street', 'szechuan', 'house', 'garage', 'school', 'arcade']);
     expect(rows.flatMap((r) => r.games).length).toBe(MAP_GAMES.length);
     expect(rows[0].games.find((g) => g.id === 'seedrush').done).toBe(true);
     expect(rows[0].games.find((g) => g.id === 'chase')).toMatchObject({ done: true, kind: '3D' });
