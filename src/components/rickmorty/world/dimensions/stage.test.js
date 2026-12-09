@@ -278,6 +278,38 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     expect(v.area.actions.record()).toMatchObject({ t: 0, recorded: false, par: 15 });
   });
 
+  it('deals the game with the perks on the render state, and as ever with none', async () => {
+    withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ charge: 25, max: 25 });
+    v.state.perks = { hearts: 0, clock: 1.2, stun: 0, laser: 1, window: 1 };
+    v.step();
+    expect(v.area.actions.power().max).toBeCloseTo(30);
+    v.state.perks = null;
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ charge: 25, max: 25 });
+  });
+
+  it('hears a catch a spare heart forgave as a miss, and the run isn’t clean', async () => {
+    withStore();
+    const v = visit('needful');
+    await settle();
+    v.state.perks = { hearts: 1, clock: 1, stun: 0, laser: 1, window: 1 };
+    v.step();
+    const dl = v.S.d.deal;
+    v.area.actions.setDeal({ bad: [dl.items[0]], left: 0 });
+    for (let i = 0; i < 2; i++) {
+      v.area.actions[`deal-${dl.items[0]}`]();
+      v.step();
+    }
+    expect(v.area.actions.deal().phase).toBe('run');
+    expect(v.heard('miss')).toHaveLength(1);
+    expect(v.heard('caught')).toEqual([]);
+    expect(v.area.actions.record().hurt).toBe(true);
+  });
+
   it('plays the replay as the first: no task done again, a slower run not kept, and a loss still a catch', async () => {
     const m = withStore();
     const v = visit('microverse');
