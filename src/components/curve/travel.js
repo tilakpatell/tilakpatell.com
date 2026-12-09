@@ -1,0 +1,65 @@
+// Getting about the Curve: Rick's portal gun, not hyperspace. A portal is
+// shot open ahead of the nose, opens, holds a while and shuts; a ship flown
+// through its middle while it's open enough comes out beside the place it
+// was opened on, on that place's day side, the Curve's sun behind it and a
+// little to one side, its nose on the place (as universe/gunPortal.js shows
+// a world on the map). Pure; the opening's curve is proved never to jump in
+// proofs/Proofs/Curve.lean.
+//
+// PORTAL: its timings (seconds), how far ahead it opens, its radius, and
+//   how far off a place it lets you out (in the place's radii)
+// openPortal(ship, to, now) → { to, at: [x, y, z], heading, born }
+// portalOpen(portal, now) → 0 … 1; portalGone(portal, now) → bool
+// throughPortal(a, b, portal, now) → bool (the step a → b went through it)
+// arrival(place, sun) → { x, y, z, heading }
+
+import { forward, headingTo } from '../universe/ship';
+import { smooth } from './rules';
+import { SUN } from './places';
+
+export const PORTAL = Object.freeze({ open: 0.6, held: 8, shut: 0.5, ahead: 160, r: 24, shown: 5 });
+const HALF = 0.5; // how open a portal has to be to take a ship
+const SIDE = 0.6; // how far round from the sun's side it lets you out (radians)
+const LEVEL = 0.35; // and how much of its height that keeps: nearer level with the place
+
+export function openPortal(ship, to, now) {
+  const [fx, fz] = forward(ship.heading);
+  return { to, at: [ship.x + fx * PORTAL.ahead, ship.y, ship.z + fz * PORTAL.ahead], heading: ship.heading, born: now };
+}
+
+export function portalOpen(portal, now) {
+  const age = now - portal.born;
+  if (age <= PORTAL.held) return smooth(age / PORTAL.open);
+  return 1 - smooth((age - PORTAL.held) / PORTAL.shut);
+}
+export const portalGone = (portal, now) => now - portal.born > PORTAL.held + PORTAL.shut;
+
+export function throughPortal(a, b, portal, now) {
+  if (!a || !b || portalOpen(portal, now) < HALF) return false;
+  const [cx, cy, cz] = portal.at;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+  const l2 = dx * dx + dy * dy + dz * dz;
+  const k = l2 > 1e-12 ? Math.max(0, Math.min(1, ((cx - a.x) * dx + (cy - a.y) * dy + (cz - a.z) * dz) / l2)) : 1;
+  return Math.hypot(a.x + dx * k - cx, a.y + dy * k - cy, a.z + dz * k - cz) < PORTAL.r;
+}
+
+const unit = (v) => {
+  const l = Math.hypot(...v) || 1;
+  return v.map((c) => c / l);
+};
+
+export function arrival(place, sun = SUN.at) {
+  const u = unit(sun.map((v, i) => v - place.at[i]));
+  // (a side at right angles to the sun's way, level: round the sun's way by SIDE)
+  const flat = Math.hypot(u[0], u[2]);
+  const s = flat > 1e-6 ? [-u[2] / flat, 0, u[0] / flat] : [1, 0, 0];
+  const turned = u.map((v, i) => v * Math.cos(SIDE) + s[i] * Math.sin(SIDE));
+  const d = unit([turned[0], turned[1] * LEVEL, turned[2]]);
+  const k = PORTAL.shown * place.r;
+  const x = place.at[0] + d[0] * k;
+  const y = place.at[1] + d[1] * k;
+  const z = place.at[2] + d[2] * k;
+  return { x, y, z, heading: headingTo(place.at[0] - x, place.at[2] - z) };
+}
