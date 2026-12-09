@@ -4,7 +4,7 @@
 
 ## What it is, and why it is here
 
-Lean 4 is a theorem prover, and Mathlib its library of mathematics. The site’s maths (the sky’s: how big and how bright a far galaxy is drawn, how the deep field fades and dims; the boost’s: the starlight’s bend and colour, the edge rush, the heat haze, the burn, the surge and the rumble; the rock fields’ frames; the home system grown about its sun) is stated over the reals in `proofs/` and proved, so a rule said to stay in [0, 1] or never to fall with distance does. The site builds, tests and runs without it: nothing under `src/` or `scripts/` reads `proofs/`, and no check runs it.
+Lean 4 is a theorem prover, and Mathlib its library of mathematics. The site’s maths (the sky’s: how big and how bright a far galaxy is drawn, how the deep field fades and dims; the boost’s: the starlight’s bend and colour, the edge rush, the heat haze, the burn, the surge and the rumble; the rock fields’ frames; the home system grown about its sun; the nav map’s trip, written on its course) is stated over the reals in `proofs/` and proved, so a rule said to stay in [0, 1] or never to fall with distance does. The site builds, tests and runs without it: nothing under `src/` or `scripts/` reads `proofs/`, and no check runs it.
 
 ## Where it is used
 
@@ -13,6 +13,7 @@ Lean 4 is a theorem prover, and Mathlib its library of mathematics. The site’s
 - `proofs/Proofs/Rocks.lean`: the rock fields’ frames (`src/components/universe/rockHits.js`). `toBelt` turned and turned back is no turn; `worldRing`’s `turn` by a unit quaternion and by its conjugate undo each other, either way round; so a point taken into a debris ring’s frame (`local`, `toLocal` there: `local` is Lean’s word) and brought back out (`back`) is where it was, and the other way round, for every centre, tilt, spin and time.
 - `proofs/Proofs/Home.lean`: the home system grown about its sun by `scale.js`’s `SUN_SCALE`. Every share and every past-so-many rule between home lengths is kept, a sun still out-sizes a world it out-sized, the ceiling’s room over the sun only widens, the arrival’s crossing (`arrival/parks.js`’s `lane.at`) keeps its way off the ship, the belt sown the square more is as thick, and by `lib/space/year.js`’s `yearAt` a ring `k` times wider turns in `k ^ 3/2` the time at `1 / √k` the speed.
 - `proofs/Proofs/Grown.lean`: the rocks grown against the ship by `scale.js`’s `ROCK_SCALE`. A field of rocks each `k` times as wide covers `k²` times the sky, so the belt and the deep-space debris streams (`deepspace.js`’s `debrisRocks`) sown the square fewer cover as much; a storm’s rocks (`meteors.js`’s `METEOR`) grown with their scatter across and up cover as much of its breadth; the furthest a storm’s rock’s edge goes from its lane grows `k` times, and with the storm’s numbers a lane held `6 k` clear (`lanes.js`’s `STORM_CLEAR`) is clear past every rock.
+- `proofs/Proofs/NavMap.lean`: the trip written on the nav map’s course (`src/components/universe/chart/NavChart.jsx`’s `tagAt`, at `TAG_AT` of the way from the ship, on a course at least `TAG_ROOM` long). The tag is `a · L` from the ship and `(1 − a) · L` from the place, so on the course; on a course at least `room` long it is at least `a · room` from the ship and `(1 − a) · room` from the place: at the chart’s numbers, 60 px and 90 px, past the ship’s ring and the sight.
 - `proofs/Proofs.lean` imports each file, so `lake build` checks them all.
 
 ## How the site uses it
@@ -30,7 +31,7 @@ Lean 4 is a theorem prover, and Mathlib its library of mathematics. The site’s
 
 ## Rules
 
-- A change to a rule a theorem states (`deep.js`’s `DEEP_SKY` and `DEEP_GLSL`, `galaxies.js`’s `galaxyDrawn` and `galaxyLight`; `starShift.js`, `rush.js`’s `RUSH_GLSL`, `engines.js`’s `BURN`, `speedFeel.js`’s `FEEL`; `rockHits.js`’s `toBelt` and `worldRing`; what `scale.js`’s `SUN_SCALE` grows, and `year.js`’s `yearAt`) re-runs `lake build` in `proofs/` and changes the theorem with it. Nothing enforces this.
+- A change to a rule a theorem states (`deep.js`’s `DEEP_SKY` and `DEEP_GLSL`, `galaxies.js`’s `galaxyDrawn` and `galaxyLight`; `starShift.js`, `rush.js`’s `RUSH_GLSL`, `engines.js`’s `BURN`, `speedFeel.js`’s `FEEL`; `rockHits.js`’s `toBelt` and `worldRing`; what `scale.js`’s `SUN_SCALE` grows, and `year.js`’s `yearAt`; `NavChart.jsx`’s `tagAt`, `TAG_AT` and `TAG_ROOM`) re-runs `lake build` in `proofs/` and changes the theorem with it. Nothing enforces this.
 - New maths, or logic intricate enough to get wrong, is proved here as it lands (`docs/health/RULES.md`, “Maths is proved in Lean”).
 - A `module`’s definitions don’t show their bodies to another file: a proof that unfolds one keeps its own copy, named for what it mirrors.
 - `proofs/.lake/` (Mathlib and the built files) is never committed (`proofs/.gitignore`) and never linted (`eslint.config.js`’s ignores: Mathlib’s packages carry JavaScript of their own).
