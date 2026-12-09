@@ -59,3 +59,15 @@ C-137’s load had 13 shaders compiled mid-frame at low (the arcade’s toon mat
 - **The phone:** both stop at the Classic site’s message, light and dark. Nothing found.
 - **The tablets, both ways up:** `no canvas: the 3D never started` on both routes. This is the software browser, not the tablet: with no graphics chip the site asks before the 3D downloads (“Install · 176 MB”, “Open without installing”, “Keep it light”), and the check presses none of them, so C-137 stays on its cards. On a tablet’s graphics chip the ask isn’t made. Left: the check could answer the ask the way the shot scripts do (`tp-worlds` and `tp-software` set before the page opens).
 - **C-137’s cards on the tablets:** Portal panic’s steps (`.rm-pf-step`, “Start with a dinglebop”) are 339 × 37 to the touch, under the 44 px floor (`docs/health/RULES.md`, rule 2). Not lane R2’s files (`rickmorty.css`); left in the hand-off.
+
+## The Citadel’s load and lamps (task 3)
+
+The rooms, the people (once the rooms are up), the crowd’s copies and the saucer are fetched beside the font wait (`citadel/boot.js`); only the concourse, whose Central Finite Curve is painted in Orbitron, waits for it, and the people and crowd are made into groups of their own, put on the concourse once it’s built. Mid lends two lamps round Rick, not four (`POOL`). Measured 2026-12-09 on `main` (5197) and the branch (5199), dev servers side by side, with a scratch script that times the address to the dev hook (`window.__CITADEL__.api`) and counts the bytes, the same as `c137-shots.mjs`’s boot line, then the renderer’s counts 8 s later.
+
+| quality | boot, s (before) | boot, s (after) | assets, MB | calls | triangles |
+| --- | --- | --- | --- | --- | --- |
+| low | 6.0, 7.3 | 6.2, 6.8 | 10.6 | 86 | 662,205 |
+| mid | 8.8, 7.7 | 6.9, 6.5 | 11.2 | 137 | 1,364,359 |
+
+Low’s boot is the same within the noise: there the font comes before the models anyway. Mid’s is one to two seconds shorter. The frame is the same scene (`citadel-shots.mjs lift club` at mid: 58 and 76 calls before and after, 3.3 % and 1.7 % of pixels moved, the crowd’s and Rick’s poses). Two lamps fewer is per-pixel work, which software GL doesn’t show: perf-probe’s idle at mid was 1,700 ms a frame before and 1,784 after, its triangles the cost there. It wants reading on a tablet’s chip.
+
