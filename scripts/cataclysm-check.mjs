@@ -4,16 +4,21 @@
 //   OUT=/tmp/shots node scripts/cataclysm-check.mjs [--ship falcon] [--quality mid|low] [--touch]
 // For each crew (or the one asked for), in generated space (E:1,0), inside
 // the nearest system with a rock world:
-// 1. the ship put off a world, its nose on it; B, and the power plays:
-//    the payload flown in and set off (a crater, the world knocked loose),
-//    the vaporiser's beam till the world boils away, Luke's lift and throw,
-//    Walt's magnet and its arcs;
-// 2. the use spent and the tile saying so, and B again refused when the uses
-//    are gone;
-// 3. once (the first ship): a world sent at its star, which takes it.
+// 1. the ship put off a world, its nose on it; B opens the attack sight
+//    (sight.js), locked on to it, its mark on the world and its card saying
+//    what the power will do; B again (Fire), and the power plays: the payload
+//    flown in and set off (a crater, the world knocked loose), the vaporiser's
+//    beam till the world boils away, Luke's lift and throw, Walt's magnet and
+//    its arcs;
+// 2. the use spent and the tile saying so, and when the uses are gone the
+//    sight says none are left and Fire is refused;
+// 3. once (the first ship): a world sent at its star, which takes it;
+// 4. Rick (the cruiser): the beam on the system's sun till it goes nova, its
+//    worlds thrown loose or blown apart by the blast.
 // With --touch, a tablet (1180 × 820, touch): the power's tile is in the
-// thumbs' grid, on the screen and clear of the other buttons, and every press
-// is a tap on it, not B.
+// thumbs' grid, on the screen and clear of the other buttons; a tap on it
+// opens the sight, whose card is on the screen and clear of the thumbs, and
+// its Fire is tapped, not B.
 // Pictures of each go to OUT. Headless Chromium draws in software, slowly,
 // and the physics steps on the frame's time: a picture is the frame nearest
 // the moment asked for.
@@ -60,6 +65,36 @@ async function run(ship, first) {
     if (!tile) return errors.push(`${ship}: no planet tile in the thumbs`);
     await tile.tap({ timeout: 20000 }).catch((e) => errors.push(`${ship}: the tile's tap: ${e.message}`));
   };
+  // (the sight's Fire: B again, or on a tablet a tap on its button; Cancel: Esc, or a tap)
+  const tapIn = async (sel, what) => {
+    const el = await page.$(sel);
+    if (!el) return errors.push(`${ship}: no ${what}`);
+    await el.tap({ timeout: 20000 }).catch((e) => errors.push(`${ship}: the ${what}'s tap: ${e.message}`));
+  };
+  const fire = () => (touch ? tapIn('.universe-sight-fire', 'sight’s Fire') : page.keyboard.press('b'));
+  const shut = () => (touch ? tapIn('.universe-sight-cancel', 'sight’s Cancel') : page.keyboard.press('Escape'));
+  // the sight as it's drawn: open, its state, what it says, its mark (its middle on the screen) and card (all of it), the card clear of the thumbs
+  const sightNow = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('.universe-sight');
+      if (!el || el.hidden) return { open: false };
+      const q = (s) => el.querySelector(s);
+      const box = (n) => {
+        if (!n || n.hidden || !n.getClientRects().length) return null;
+        const r = n.getBoundingClientRect();
+        const mid = [r.left + r.width / 2, r.top + r.height / 2];
+        return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), inside: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight, middle: mid[0] >= 0 && mid[1] >= 0 && mid[0] <= window.innerWidth && mid[1] <= window.innerHeight };
+      };
+      const card = q('.universe-sight-card');
+      const cr = card.getBoundingClientRect();
+      const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      // (the cluster's pieces, not the cluster: on a touch screen it is a layer over the whole screen, its pieces placed in it)
+      const whole = (r) => r.width >= window.innerWidth * 0.9 && r.height >= window.innerHeight * 0.9;
+      const hits = [...document.querySelectorAll('.universe-thumbs button, .universe-thumbs .hud-power, .universe-stick, .hud-cluster, .hud-cluster .hud-vitals-block, .hud-cluster .fc-radar-place, .hud-cluster .fc-ship, .hud-cluster .fc-jump, .universe-cargo, .hud-powers')]
+        .filter((o) => o.getClientRects().length && !whole(o.getBoundingClientRect()) && window.getComputedStyle(o).visibility !== 'hidden' && Number(window.getComputedStyle(o).opacity) > 0 && over(cr, o.getBoundingClientRect()))
+        .map((o) => o.dataset.slot ?? o.className);
+      return { open: true, state: el.dataset.state, tone: el.dataset.tone, target: q('.universe-sight-target').textContent, kind: q('.universe-sight-kind').textContent, verdict: q('.universe-sight-verdict').textContent, fire: q('.universe-sight-fire-word').textContent, mark: box(q('.universe-sight-mark')), card: box(card), hits };
+    });
   const until = (fn, arg, timeout = 300000) =>
     page
       .waitForFunction(fn, arg, { timeout, polling: 50 })
@@ -117,8 +152,16 @@ async function run(ship, first) {
     ok(fit && fit.shown && fit.inside && !fit.hits.length, `${ship}: the tile is in the thumbs, on the screen, clear of the rest (${JSON.stringify(fit)})`);
   }
   await shot('0-aimed');
+  // the sight: B (the tile) opens it, locked on to the world, its mark on it and its card on the screen, saying what the power will do
   await press();
-  ok(await until(() => Boolean(window.__universeDebug.planets.act()), null, 20000), `${ship}: B plays the power`);
+  ok(await until(() => window.__universeDebug.planets.sight() && document.querySelector('.universe-sight')?.dataset.state === 'locked', null, 20000), `${ship}: B opens the attack sight, locked on`);
+  await page.waitForTimeout(400);
+  const seen = await sightNow();
+  ok(seen.open && seen.target === target.name && seen.kind && seen.verdict && seen.mark?.middle && seen.card?.inside && !seen.hits.length, `${ship}: the sight on ${target.name}: its mark round it (a big world's past the screen's edge) and its card on the screen, the card clear of the rest (${JSON.stringify(seen)})`);
+  ok(!(await page.evaluate(() => window.__universeDebug.planets.act())), `${ship}: nothing used yet`);
+  await shot('0-sight');
+  await fire();
+  ok(await until(() => Boolean(window.__universeDebug.planets.act()), null, 20000), `${ship}: Fire plays the power`);
   // (the tile is written on the next frame drawn, which in software can be a while after the press)
   const tileOn = await until((sel) => document.querySelector(sel)?.dataset.phase === 'active', TILE, 20000);
   const tile = await page.evaluate((sel) => document.querySelector(sel)?.dataset.phase ?? null, TILE);
@@ -154,8 +197,10 @@ async function run(ship, first) {
     await shot('1-hold');
     const held = await rec(target.id);
     ok(held?.mode === 'held', `${ship}: held in the Force (${JSON.stringify(held)})`);
-    await press();
-    ok(await until(() => !window.__universeDebug.planets.act(), null, 20000), `${ship}: B again throws it`);
+    const on = await sightNow();
+    ok(on.open && on.state === 'active' && on.fire === 'Throw', `${ship}: the sight shows the hold, Fire says Throw (${JSON.stringify({ state: on.state, fire: on.fire })})`);
+    await fire();
+    ok(await until(() => !window.__universeDebug.planets.act(), null, 20000), `${ship}: Fire throws it`);
     const r = await rec(target.id);
     ok(r && (r.mode === 'loose' || r.mode === 'gone'), `${ship}: thrown loose (${JSON.stringify(r)})`);
     await page.waitForTimeout(2500);
@@ -165,9 +210,10 @@ async function run(ship, first) {
     await shot('1-magnet');
     const held = await rec(target.id);
     ok(held?.mode === 'held', `${ship}: on the magnet (${JSON.stringify(held)})`);
-    await press();
-    ok(await until(() => !window.__universeDebug.planets.act(), null, 20000), `${ship}: B again lets it go`);
+    await fire();
+    ok(await until(() => !window.__universeDebug.planets.act(), null, 20000), `${ship}: Fire lets it go`);
   }
+  ok(await until(() => !window.__universeDebug.planets.sight(), null, 20000), `${ship}: the sight shuts when the power's done`);
   // the use spent: the tile counts it, and when none are left B is refused
   const left = await page.evaluate(() => window.__universeDebug.planets.arms());
   ok(left && left.next > Date.now(), `${ship}: the use is spent, the next on its clock (${left?.uses} left)`);
@@ -176,10 +222,14 @@ async function run(ship, first) {
     a.uses = 0;
   });
   await press();
+  ok(await until(() => document.querySelector('.universe-sight')?.dataset.state === 'empty', null, 20000), `${ship}: none left, the sight says so`);
+  await fire();
   await page.waitForTimeout(500);
   const words = await page.evaluate((sel) => document.querySelector(`${sel} .hud-power-state`)?.textContent ?? null, TILE);
-  ok(!(await page.evaluate(() => window.__universeDebug.planets.act())) && words === 'Recharging', `${ship}: none left, B is refused (${words})`);
+  ok(!(await page.evaluate(() => window.__universeDebug.planets.act())) && words === 'Recharging', `${ship}: none left, Fire is refused (${words})`);
   await shot('4-tile');
+  await shut();
+  ok(await until(() => !window.__universeDebug.planets.sight() && document.querySelector('.universe-sight')?.hidden, null, 20000), `${ship}: Cancel shuts the sight`);
   // 3. once: a world sent at its star, which takes it
   if (first) {
     const sent = await page.evaluate(() => {
@@ -202,6 +252,68 @@ async function run(ship, first) {
       ok(await until((id) => window.__universeDebug.planets.cosmos.record(id)?.mode === 'gone', sent.id, 240000), `${sent.name}: taken (torn by the tides first, or swallowed)`);
       await page.waitForTimeout(500);
       await shot('5-star');
+    }
+  }
+  // 4. Rick: the beam on the sun till it goes nova, its worlds thrown (last: the system is gone after)
+  if (ship === 'cruiser') {
+    // (put off the sun on a heading whose line to it no world of its crosses: else the sight rightly takes the world)
+    const sun = await page.evaluate(async () => {
+      const d = window.__universeDebug;
+      d.planets.fill();
+      const s = d.state.ship;
+      const near = d.expanse.stars().filter((x) => x.system && !d.planets.cosmos.star(x.system)?.gone);
+      near.sort((a, b) => Math.hypot(a.at[0] - s.x, a.at[1] - s.y, a.at[2] - s.z) - Math.hypot(b.at[0] - s.x, b.at[1] - s.y, b.at[2] - s.z));
+      const st = near[0];
+      if (!st) return null;
+      const D = st.r + 1400;
+      const off = (p, a, b) => {
+        const ab = b.map((x, i) => x - a[i]);
+        const t = Math.max(0, Math.min(1, ab.reduce((m, x, i) => m + x * (p[i] - a[i]), 0) / ab.reduce((m, x) => m + x * x, 0)));
+        return Math.hypot(...p.map((x, i) => x - (a[i] + ab[i] * t)));
+      };
+      const x0 = s.x;
+      const y0 = s.y;
+      const z0 = s.z;
+      const h0 = s.heading;
+      let at = null;
+      let heading = h0;
+      for (let k = 0; k < 12 && !at; k++) {
+        heading = h0 + k * 0.52;
+        d.teleport(x0, y0, z0, heading, 0);
+        await new Promise((r) => setTimeout(r, 600));
+        const n = d.planets.nose();
+        const from = [st.at[0] - n[0] * D, st.at[1] - n[1] * D, st.at[2] - n[2] * D];
+        const worlds = d.expanse.bodies().filter((b) => b.system?.id === st.system.id && !b.gone && b.solid?.at);
+        if (worlds.every((b) => off(b.solid.at, from, st.at) > b.row.radius * 2.5 + 40) || k === 11) at = from;
+      }
+      d.teleport(at[0], at[1], at[2], heading, 0);
+      return { id: st.id, name: st.system.name, cls: st.system.star.class, worlds: st.system.planets.map((p) => p.id) };
+    });
+    ok(Boolean(sun), `${ship}: put off a sun (${JSON.stringify(sun)})`);
+    if (sun) {
+      ok(await until((id) => window.__universeDebug.planets.target() === id, sun.id, 60000), `${ship}: the nose is on the sun`);
+      await press();
+      ok(await until(() => document.querySelector('.universe-sight')?.dataset.state === 'locked', null, 20000), `${ship}: the sight locks on to the sun`);
+      await page.waitForTimeout(400);
+      const seen = await sightNow();
+      ok(/star|supergiant|dwarf/i.test(seen.kind) && seen.tone === 'big' && /nova/i.test(seen.verdict), `${ship}: the sight says what the sun is and that it'll blow (${JSON.stringify({ kind: seen.kind, verdict: seen.verdict, tone: seen.tone })})`);
+      await shot('5-sun-sight');
+      await fire();
+      ok(await until(() => window.__universeDebug.planets.act()?.star === true, null, 20000), `${ship}: the beam is on the sun`);
+      await page.waitForTimeout(3000);
+      const hot = await page.evaluate((id) => {
+        const r = window.__universeDebug.planets.cosmos.sun(id);
+        return r ? { heat: r.heat, mode: r.mode } : null;
+      }, sun.id);
+      ok(hot && hot.heat > 0, `${ship}: the sun heats under the beam (${JSON.stringify(hot)})`);
+      await shot('6-sun-beam');
+      ok(await until((id) => window.__universeDebug.planets.cosmos.sun(id)?.mode === 'gone', sun.id, 400000), `${ship}: the sun goes nova`);
+      await page.waitForTimeout(800);
+      await shot('7-nova');
+      ok(await until((id) => !window.__universeDebug.planets.cosmos.sun(id)?.blast || window.__universeDebug.planets.cosmos.sun(id).blast.age > 8, sun.id, 400000), `${ship}: the blast runs out`);
+      const after = await page.evaluate((ids) => ids.map((id) => window.__universeDebug.planets.cosmos.record(id)?.mode ?? null), sun.worlds);
+      ok(after.length > 0 && after.every((m) => m === 'loose' || m === 'gone'), `${ship}: every world of it thrown loose or blown apart (${after.join(', ')})`);
+      await shot('8-remnant');
     }
   }
   await ctx.close();

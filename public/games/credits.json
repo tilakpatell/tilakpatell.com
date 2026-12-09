@@ -5747,5 +5747,25 @@
     ],
     "license": "CC0 1.0",
     "size": "the model’s far copy: its geometry only, 548 of its 2765 triangles"
+  },
+  "tex/nova-remnant": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25965-1509-755c-8d92-91de487466fe",
+    "name": "A star’s remnant nebula (textures/universe/nova-remnant.webp), drawn for this site with Meshy AI’s text-to-image from a description written for it (scripts/meshy-nova-textures.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "size": "1K, and 512 (-sm)"
+  },
+  "tex/nova-plasma": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25965-1672-74b9-b4c1-62ebb89ebfea",
+    "name": "A shock front’s hot gas (textures/universe/nova-plasma.webp), drawn for this site with Meshy AI’s text-to-image from a description written for it and made to tile (scripts/meshy-nova-textures.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "size": "1K, and 512 (-sm)"
   }
 }

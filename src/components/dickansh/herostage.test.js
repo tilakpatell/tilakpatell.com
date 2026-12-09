@@ -14,7 +14,9 @@ vi.mock('./heroset', () => ({
 const { AWAY, createHeroStage } = await import('./herostage');
 
 const stageAt = (detail) => createHeroStage({ renderer: {}, camera: new THREE.PerspectiveCamera(), env: null, detail });
-const settle = () => vi.advanceTimersByTimeAsync(0);
+// (the venue is built after a painted frame, so the loading overlay says so first, and is the
+// party's once its shaders are compiled: a few frames' time, gpuWork's FRAME_WAIT each at most)
+const settle = () => vi.advanceTimersByTimeAsync(500);
 
 describe('the party, kept or let go', () => {
   beforeEach(() => {

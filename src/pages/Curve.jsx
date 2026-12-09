@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
+import { WorldHost, useWorld } from '../runtime';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
+import curveModule from '../components/curve/module';
+import CurveHud from '../components/curve/CurveHud';
+import { PLACES, startOf } from '../components/curve/places';
+import { markCurveReady } from '../components/curve/ready';
+import '../components/curve/curve.css';
+
+// The Central Finite Curve (/curve), a universe of its own (components/curve):
+// the world module on the runtime, and over it the HUD (CurveHud.jsx). The
+// address may name where it opens (?at=<a place's id>: the gun's world, from
+// the map); anything else opens beside the Citadel. What the scene says comes
+// in as events: a place near enough to land on, a line, a portal, the goo
+// flown into (the page's green flash), and the way out (`leave`: a place's
+// page, or the map), which the page takes. Its first frame tells the portal
+// ride in (curve/ready.js) that the far mouth can open onto it.
+const FLASH_MS = 700;
+
+export default function Curve() {
+  useDocumentTitle('The Central Finite Curve');
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const at = useMemo(() => startOf(new URLSearchParams(search).get('at')).id, [search]);
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
+  const reduced = useReducedMotion();
+  const [near, setNear] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [picking, setPicking] = useState(false);
+  const [flash, setFlash] = useState(0);
+  const [here, setHere] = useState(at);
+  const [props] = useState(() => ({ at, reduced }));
+
+  const onEvent = useCallback(
+    (e) => {
+      if (e.type === 'ready') markCurveReady(true);
+      else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
+      else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
+      else if (e.type === 'cross') setFlash(Date.now());
+      else if (e.type === 'arrived') setHere(e.id);
+      else if (e.type === 'leave') navigate(e.to);
+    },
+    [navigate],
+  );
+  const { host, status, rt } = useWorld(curveModule, { props, onEvent });
+  const scene = useCallback(() => (rt?.current?.module === curveModule ? rt.current.world.scene : null), [rt]);
+
+  // (the portal ride into the Curve holds until it's drawn: curve/ready.js; gone with the page)
+  useEffect(() => () => markCurveReady(false), []);
+
+  // the HUD wears Rick and Morty's skin (the map's, universe/skins.css), as the Curve's pocket did
+  useEffect(() => {
+    const root = document.documentElement;
+    const was = root.dataset.hudSkin;
+    root.dataset.hudSkin = 'rickmorty';
+    return () => {
+      if (was === undefined) delete root.dataset.hudSkin;
+      else root.dataset.hudSkin = was;
+    };
+  }, []);
+
+  // the flash goes as the ship comes out the other side
+  useEffect(() => {
+    if (!flash) return undefined;
+    const t = setTimeout(() => setFlash(0), reduced ? 120 : FLASH_MS);
+    return () => clearTimeout(t);
+  }, [flash, reduced]);
+
+  const menu = useWorldMenu({ enabled: status === 'on' });
+  const jump = useCallback(
+    (id) => {
+      setPicking(false);
+      scene()?.jump(id);
+    },
+    [scene],
+  );
+  const home = useCallback(() => {
+    setPicking(false);
+    scene()?.home();
+  }, [scene]);
+  const land = useCallback(() => scene()?.land(), [scene]);
+
+  // J the places, U home, E land; Esc shuts the list first, then the menu
+  const keys = useRef(null);
+  keys.current = (e) => {
+    if (e.repeat || e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+    const k = e.key?.toLowerCase();
+    if (k === 'escape') {
+      if (picking) setPicking(false);
+      else menu.escape(e);
+      return;
+    }
+    if (menu.open || status !== 'on') return;
+    if (k === 'j') setPicking((p) => !p);
+    else if (k === 'u') home();
+    else if (k === 'e' && near) land();
+  };
+  useEffect(() => {
+    const on = (e) => keys.current(e);
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+
+  return (
+    <div className="pt-[var(--nav-h)]">
+      <WorldHost world={{ host }} className="curve-stage">
+        {status !== 'on' && <p className="curve-loading">Through the portal, into the Curve…</p>}
+        <div className="curve-flash" aria-hidden="true" data-on={flash ? '' : undefined} />
+        <CurveHud
+          touch={touch}
+          near={near}
+          toast={toast}
+          picking={picking}
+          places={PLACES.filter((p) => p.id !== here)}
+          onPick={() => setPicking((p) => !p)}
+          onJump={jump}
+          onHome={home}
+          onLand={land}
+          onStick={(x, y) => scene()?.stick(x, y)}
+          onPress={(key, on) => scene()?.press(key, on)}
+        />
+      </WorldHost>
+      <WorldMenu menu={menu} title="The Central Finite Curve" sub="Rick’s dimension" ways={[{ label: 'Portal home', note: 'Out by Rick and Morty’s world on the map', run: home }]} />
+    </div>
+  );
+}

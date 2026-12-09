@@ -3,10 +3,11 @@ import { RiCloseLine } from 'react-icons/ri';
 import { Exit, Hud, PlayersChip, Prompt, Stick, Toast } from '../../runtime/hud';
 import { useScene } from '../../lib/three/useScene';
 import { use3D } from '../../lib/gpu';
-import { local, useInView, useMediaQuery } from '../../lib/hooks';
+import { local, useInView, useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { typing } from '../games/pad';
 import Tribute from './Tribute';
 import Computer from './Computer';
+import DickanshLoading, { PartyLoading } from './DickanshLoading';
 import HallHud from './HallHud';
 import HeroEntry from './HeroEntry';
 import { useWalkOnline } from './useWalkOnline';
@@ -84,6 +85,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
   // a video picked at the computer, for the hall's screen: put on once you're there
   const [queued, setQueued] = useState(null);
   const [earned, setEarned] = useState(() => local.get(EARNED, []) ?? []);
+  // the scene's word on how its load is going (./scene.js 'load'), for the front door
+  // (./DickanshLoading.jsx); the party's and the Tiffin House's first builds apart
+  const [boot, setBoot] = useState(null);
+  const [partyLoad, setPartyLoad] = useState(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const [world, seen] = useInView({ rootMargin: '0px', threshold: 0.5 });
   const exhibits = museum.exhibits;
@@ -125,6 +130,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
       } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
       else if (e.type === 'partywalk') setPartyWalk(e.on);
       else if (e.type === 'earn') mark(e.id);
+      else if (e.type === 'load') {
+        if (e.of) setPartyLoad((was) => (e.step === 'done' ? (was ? { ...was, done: true } : null) : { of: e.of, step: e.step, value: e.value, done: false }));
+        else setBoot({ step: e.step, value: e.value });
+      }
       else if (e.type === 'hover')
         setHover({
           index: e.index,
@@ -147,7 +156,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
   );
   // (a phone's 3D is off unless its visitor turns it on: lib/gpu. The flat card says so, and turns it on)
   const three = use3D();
-  const { wrap, view, meant, status } = useScene(load, {
+  const reduced = useReducedMotion();
+  const { wrap, view, meant, status, progress } = useScene(load, {
     id: 'dickansh',
     props,
     near: '0px',
@@ -169,6 +179,13 @@ export default function DickanshWorld({ museum, photos = [] }) {
   const [under, setUnder] = useState(null); // (under the canvas: the hall's player shows through its screen)
   const loading = meant && status !== 'on';
   const live = meant && !loading;
+  // the front door stays over the first frame while it fades; it's back if the scene is made again
+  const [door, setDoor] = useState(true);
+  useEffect(() => {
+    if (status !== 'loading') return;
+    setDoor(true);
+    setBoot(null);
+  }, [status]);
   const partying = mode === 'hero' || mode === 'party';
 
   // the site's nav away while the world is what's on screen (./dickansh.css): the menu has its ways out
@@ -354,12 +371,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
           </div>
         </div>
       )}
-      {loading && (
-        <div className="dk-loading" role="status">
-          <span className="dk-spinner" aria-hidden="true" />
-          Lighting the lamps…
-        </div>
-      )}
+      {meant && door && <DickanshLoading status={status} boot={boot} progress={progress} touch={touch} reduced={reduced} onGone={() => setDoor(false)} />}
+      {live && partyLoad && <PartyLoading of={partyLoad.of} pill={partyLoad.of === 'tiffin' || mode === 'hero'} step={partyLoad.step} value={partyLoad.value} done={partyLoad.done} reduced={reduced} onGone={() => setPartyLoad(null)} />}
       {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} exhibits={exhibits} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} under={under} />}
       {/* (at the party only its toast: what's earned there is said as it's earned) */}
       {live && partying && (
