@@ -132,10 +132,10 @@
       }
      ],
      "fetched": [
-      "/models/dickansh/lo/palm.glb 1286 KB",
+      "/models/dickansh/lod/palm.glb 1286 KB",
       "/models/dickansh/kit.glb 856 KB",
-      "/models/dickansh/lo/ganesha.glb 491 KB",
-      "/models/dickansh/lo/nandi.glb 326 KB",
+      "/models/dickansh/lod/ganesha.glb 491 KB",
+      "/models/dickansh/lod/nandi.glb 326 KB",
       "/cc0/galaxy/stone/color.webp 276 KB",
       "/cc0/galaxy/stone/normal.webp 242 KB"
      ]
@@ -277,10 +277,10 @@
    ],
    "errors": [],
    "files": {
-    "/models/dickansh/lo/palm.glb": 1316695,
+    "/models/dickansh/lod/palm.glb": 1316695,
     "/models/dickansh/kit.glb": 876349,
-    "/models/dickansh/lo/ganesha.glb": 503001,
-    "/models/dickansh/lo/nandi.glb": 333685,
+    "/models/dickansh/lod/ganesha.glb": 503001,
+    "/models/dickansh/lod/nandi.glb": 333685,
     "/cc0/galaxy/stone/color.webp": 283134,
     "/cc0/galaxy/stone/normal.webp": 247524,
     "/cc0/galaxy/metal/color.webp": 236714,
@@ -344,7 +344,7 @@
     "/fonts/basic-script/BasicScript.woff": 15575,
     "/dickansh/stills/dhurandhar-03.webp": 14808,
     "/cc0/galaxy/metal/normal.webp": 11668,
-    "/models/dickansh/lo/diya.glb": 10855,
+    "/models/dickansh/lod/diya.glb": 10855,
     "/dickansh/tex/slab/color-sm.webp": 10134,
     "/dickansh/tex/velvet/arm-sm.webp": 9390,
     "/cc0/galaxy/wood/arm.webp": 8680,
@@ -485,9 +485,9 @@
       }
      ],
      "fetched": [
-      "/models/dickansh/lo/palm.glb 1286 KB",
+      "/models/dickansh/lod/palm.glb 1286 KB",
       "/models/dickansh/kit.glb 856 KB",
-      "/models/dickansh/lo/ganesha.glb 491 KB",
+      "/models/dickansh/lod/ganesha.glb 491 KB",
       "/cc0/galaxy/redsoil/normal.webp 475 KB",
       "/cc0/galaxy/bark/color.webp 380 KB",
       "/cc0/galaxy/redsoil/color.webp 353 KB"
@@ -630,13 +630,13 @@
    ],
    "errors": [],
    "files": {
-    "/models/dickansh/lo/palm.glb": 1316695,
+    "/models/dickansh/lod/palm.glb": 1316695,
     "/models/dickansh/kit.glb": 876349,
-    "/models/dickansh/lo/ganesha.glb": 503001,
+    "/models/dickansh/lod/ganesha.glb": 503001,
     "/cc0/galaxy/redsoil/normal.webp": 486400,
     "/cc0/galaxy/bark/color.webp": 388978,
     "/cc0/galaxy/redsoil/color.webp": 361484,
-    "/models/dickansh/lo/nandi.glb": 333685,
+    "/models/dickansh/lod/nandi.glb": 333685,
     "/cc0/galaxy/bark/normal.webp": 284458,
     "/cc0/galaxy/rock/normal.webp": 284016,
     "/cc0/galaxy/stone/color.webp": 283134,
@@ -702,7 +702,7 @@
     "/dickansh/stills/dhurandhar-03.webp": 14808,
     "/dickansh/tex/slab/arm.webp": 13262,
     "/cc0/galaxy/metal/normal.webp": 11668,
-    "/models/dickansh/lo/diya.glb": 10855,
+    "/models/dickansh/lod/diya.glb": 10855,
     "/dickansh/tex/velvet/normal.webp": 9046,
     "/cc0/galaxy/wood/arm.webp": 8680,
     "/cc0/galaxy/concrete/arm.webp": 8360,
@@ -1058,7 +1058,7 @@
     "/dickansh/stills/dhurandhar-03.webp": 14808,
     "/dickansh/tex/slab/arm.webp": 13262,
     "/cc0/galaxy/metal/normal.webp": 11668,
-    "/models/dickansh/lo/diya.glb": 10855,
+    "/models/dickansh/lod/diya.glb": 10855,
     "/dickansh/tex/velvet/normal.webp": 9046,
     "/cc0/galaxy/wood/arm.webp": 8680,
     "/cc0/galaxy/concrete/arm.webp": 8360,

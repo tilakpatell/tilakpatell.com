@@ -102,10 +102,10 @@ The island’s draws and triangles are the same (229 and 372k at low, 331 and 56
 
 Where the gate’s 373k triangles at low went, and what was done:
 
-- Ganesha, seven parts of one material, 55k: joined into one draw and simplified to 16k (`public/models/dickansh/lo/ganesha.glb`, 1.2 MB → 0.5 MB).
-- The palms, 6,600 a tree, eight on low: 3,600 (`lo/palm.glb`).
-- Sixteen diyas, a clay lamp a hand across, 3,000 triangles each (48k): 520 each, on every tier (`lo/diya.glb`).
-- Nandi, 20k: 8k (`lo/nandi.glb`). The four copies are made by `scripts/dickansh-lods.mjs`; the originals stay for `high` and up.
+- Ganesha, seven parts of one material, 55k: joined into one draw and simplified to 16k (`public/models/dickansh/lod/ganesha.glb`, 1.2 MB → 0.5 MB).
+- The palms, 6,600 a tree, eight on low: 3,600 (`lod/palm.glb`).
+- Sixteen diyas, a clay lamp a hand across, 3,000 triangles each (48k): 520 each, on every tier (`lod/diya.glb`).
+- Nandi, 20k: 8k (`lod/nandi.glb`). The four copies are made by `scripts/dickansh-lods.mjs`; the originals stay for `high` and up.
 - The cutouts’ bamboo scaffolds, 43k: a node every 1.6 to 2.2 m in place of 0.7 to 0.9: 17k. They stand behind the pictures.
 - The gopuram’s figures, 43k: fewer segments with smooth normals (they stand 60 m off, a few pixels each): 38k at low, a quarter less at mid and high.
 - The temple’s, the bazaar’s and the cutouts’ merged surfaces were 3 corners a triangle; indexed, about 1 (the cutouts’ 129k corners → 11k).

@@ -3,7 +3,8 @@
 // share a material joined into one draw, welded, and simplified with
 // meshoptimizer to about the triangles it is worth from where it is seen,
 // its textures, UVs and materials kept as they are. Written beside the
-// originals as public/models/dickansh/lo/<name>.glb, quantized and
+// originals as public/models/dickansh/lod/<name>.glb (a copy in lod/ is
+// credited as its original, src/data/modelCredits.json), quantized and
 // meshopt-compressed as every GLB here is. The gate loads the copy on the
 // tiers its row names (gateway.js's `LO`); the original stays for the rest.
 //
@@ -30,7 +31,7 @@ const MODELS = {
   palm: { tris: 3600, error: 0.01 },
 };
 const SRC = 'public/models/dickansh';
-const OUT = `${SRC}/lo`;
+const OUT = `${SRC}/lod`;
 
 const io = new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 await MeshoptDecoder.ready;

@@ -39,11 +39,11 @@ const MODELS = {
   diya: '/models/dickansh/diya.glb',
 };
 // the tiers that load a model's lighter copy (scripts/dickansh-lods.mjs:
-// public/models/dickansh/lo/): the statues and the palms on low and mid, the
+// public/models/dickansh/lod/): the statues and the palms on low and mid, the
 // diyas on every tier (a clay lamp a hand across is worth 500 triangles,
 // not 3,000)
 const LO = { ganesha: ['low', 'mid'], nandi: ['low', 'mid'], palm: ['low', 'mid'], diya: ['low', 'mid', 'high', 'ultra'] };
-const modelUrl = (name, tier) => (LO[name]?.includes(tier) ? MODELS[name].replace('/dickansh/', '/dickansh/lo/') : MODELS[name]);
+const modelUrl = (name, tier) => (LO[name]?.includes(tier) ? MODELS[name].replace('/dickansh/', '/dickansh/lod/') : MODELS[name]);
 // the sun, just set behind the gopuram's shoulder
 const SUN = new THREE.Vector3(-0.1, 0.075, -1).normalize();
 
