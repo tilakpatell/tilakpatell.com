@@ -178,7 +178,6 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
       ring,
       rocks,
       stones,
-      heat: stones.heat,
       rockMat: stones.material,
       fire: createPuffs(fireMesh, { kind: 'fire' }),
       dust: createPuffs(dustMesh, { kind: 'dust' }),
@@ -445,7 +444,7 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
           for (let i = 0; i < s.bits.length; i++) {
             const b = s.bits[i];
             if (!b.live) {
-              s.rocks.setMatrixAt(i, m4.makeScale(0, 0, 0));
+              s.stones.set(i, m4.makeScale(0, 0, 0));
               continue;
             }
             if (s.fall > 0) {
@@ -457,12 +456,10 @@ export function createBursts(parent, { tier = 'mid' } = {}) {
             b.ang += b.spin * dt;
             b.heat = Math.max(0, b.heat - dt * b.cool);
             const fade = Math.min(1, (s.life - a) / 1.5);
-            s.rocks.setMatrixAt(i, m4.compose(b.p, q.setFromAxisAngle(b.axis, b.ang), s3.copy(b.sq).multiplyScalar(b.live ? b.s * fade : 0)));
-            s.heat.array[i] = b.heat;
+            s.stones.set(i, m4.compose(b.p, q.setFromAxisAngle(b.axis, b.ang), s3.copy(b.sq).multiplyScalar(b.live ? b.s * fade : 0)), b.heat);
             any ||= b.live;
           }
-          s.rocks.instanceMatrix.needsUpdate = true;
-          s.heat.needsUpdate = true;
+          s.stones.commit();
           // (lit from its star, in the world's axes)
           const sun = sunAt?.(s.centre);
           if (sun) s.rockMat.uniforms.uSun.value.set(sun[0] - s.centre.x, sun[1] - s.centre.y, sun[2] - s.centre.z).normalize().transformDirection(parent.matrixWorld);

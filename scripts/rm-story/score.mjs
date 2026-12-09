@@ -309,14 +309,14 @@ export const SCORE_CHECKS = {
       await later(page, 1);
       await noMeter(page, 'with the job done,');
       await nobodyHunting(page, 'with the job done,');
-      await crewUp(page);
+      // (a job done plays again, dimensions/records.js: the plan's prompt is its own, the job needs no crew
+      // this time, and the plan starts it; nothing done is undone)
+      const had = await done(page);
       await start(page);
-      // (its own line said, and no word of a crew after it)
-      await toast(page, H.say.heistplan.text);
-      // (a job done: the plan only says its line, and its prompt says so)
-      await promptIs(page, label('heistplan'), 'Look', 'with the job done,');
+      await promptIs(page, label('heistplan'), PLACES.spot('heistcon', 'heistplan').verb, 'with the job done,');
       await never(page, JOB.before, 1500, 'the plan asked for a crew for a job already done');
-      await jobIs(page, { phase: 'idle' }, 'the plan started a job already done');
+      await jobIs(page, { phase: 'run' }, 'the plan didn’t start the job again');
+      check((await done(page)).length === had.length, 'the job played again changed what was done');
       await page.evaluate(() => window.__C137__.complete('vindicators'));
       await over(page, 'after the Vindicators');
     },

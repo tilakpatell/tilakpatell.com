@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest';
+import * as rules from './rules';
+import { AIM_MS, ANSWER_MS, BEACON_MS, BOARD_REACH, LABEL_MS, QUIET_MS, read } from './rules';
+import { seat, table } from '../fixtures/world';
+
+const FLY = '/universe';
+const mate = (id, where = FLY) => ({ id, name: id.toUpperCase(), where, mate: true, ally: false });
+const ally = (id, where = FLY) => ({ id, name: id.toUpperCase(), where, mate: false, ally: true });
+const stranger = (id, where = FLY) => ({ id, name: id.toUpperCase(), where, mate: false, ally: false });
+
+// two mates flying: ann in the cruiser, bob in the Falcon; the table carries their words
+function pair({ annKind = 'cruiser', bobKind = 'falcon', rand = () => 0.5, near = null } = {}) {
+  const ann = seat(rules, { id: 'ann', where: FLY, peers: [mate('bob')], rand, near });
+  const bob = seat(rules, { id: 'bob', where: FLY, peers: [mate('ann')], rand, near });
+  ann.act('kit', { flying: true, kind: annKind });
+  bob.act('kit', { flying: true, kind: bobKind });
+  return { ann, bob, t: table([ann, bob]) };
+}
+
+describe('reading its words', () => {
+  it('takes each word in its shape, and nothing else', () => {
+    expect(read({ t: 'offer', n: 5, to: 'bob', k: 'falcon' })).toEqual({ t: 'offer', n: 5, to: 'bob', k: 'falcon' });
+    expect(read({ t: 'ask', n: 5, to: 'ann' })).toEqual({ t: 'ask', n: 5, to: 'ann' });
+    expect(read({ t: 'seat', n: 5, g: 'bob', k: 'rv', j: 1 })).toEqual({ t: 'seat', n: 5, g: 'bob', k: 'rv', j: true });
+    expect(read({ t: 'aim', n: 5, y: -157, p: 40, f: 1 })).toEqual({ t: 'aim', n: 5, y: -1.57, p: 0.4, f: true });
+    for (const t of ['yes', 'no', 'bye']) expect(read({ t, n: 9 })).toEqual({ t, n: 9 });
+  });
+  it('turns away junk: a ship there isn’t, a number that isn’t one, an aim past round', () => {
+    for (const junk of [null, [], 'seat', { t: 'seat', n: 5, g: 'bob', k: 'tie' }, { t: 'offer', n: 0, to: 'bob', k: 'rv' }, { t: 'offer', n: 1.5, to: 'bob', k: 'rv' }, { t: 'ask', n: 3, to: '<b>' }, { t: 'aim', n: 3, y: 400, p: 0 }, { t: 'aim', n: 3, y: 0.5, p: 0 }, { t: 'aim', n: 3, y: 0, p: 200 }, { t: 'boss', n: 3 }]) expect(read(junk)).toBeNull();
+  });
+});
+
+describe('the pilot offers the gunner’s seat', () => {
+  it('seats the mate who takes it, as the crew’s second', () => {
+    const { ann, bob, t } = pair();
+    expect(ann.act('offer', 'bob')).toBe(true);
+    t.deliver();
+    const call = bob.view().call;
+    expect(call.text).toBe('ANN offers you Morty’s seat in the space cruiser');
+    expect(call.acts.map((a) => a.label)).toEqual(['Take it', 'No']);
+    bob.act('answer', true);
+    t.deliver();
+    expect(ann.view().seat).toMatchObject({ role: 'pilot', pilot: { id: 'ann' }, gunner: { id: 'bob', name: 'BOB' }, kind: 'cruiser' });
+    expect(bob.view().seat).toMatchObject({ role: 'gunner', pilot: { id: 'ann', name: 'ANN' }, gunner: { id: 'bob' }, kind: 'cruiser', pair: { pilot: 'Rick', gunner: 'Morty' } });
+    expect(bob.feed).toContain('You’re Morty, on ANN’s guns');
+    expect(ann.feed).toContain('BOB is on your guns as Morty');
+    expect(ann.view().chip).toBe('Gunner: BOB');
+    expect(bob.view().chip).toBe('On ANN’s guns');
+    expect(ann.view().labels).toEqual({ ann: 'Pilot', bob: 'Gunner' });
+  });
+
+  it('seats no one who says no', () => {
+    const { ann, bob, t } = pair();
+    ann.act('offer', 'bob');
+    t.deliver();
+    bob.act('answer', false);
+    t.deliver();
+    expect(ann.view().seat).toBeNull();
+    expect(ann.view().pending).toBeNull();
+    expect(ann.feed).toContain('BOB said no');
+    expect(bob.view().call).toBeNull();
+  });
+
+  it('lets an offer lapse', () => {
+    const { ann, bob, t } = pair();
+    ann.act('offer', 'bob');
+    t.deliver();
+    t.pass(ANSWER_MS + 1000);
+    expect(bob.view().call).toBeNull();
+    expect(ann.view().pending).toBeNull();
+  });
+
+  it('offers to no one who isn’t a mate, isn’t flying, or is out of reach', () => {
+    const ann = seat(rules, { id: 'ann', where: FLY, peers: [stranger('cy'), mate('dee', '/about'), mate('eve')], near: (id) => (id === 'eve' ? BOARD_REACH + 1 : 10) });
+    ann.act('kit', { flying: true, kind: 'xwing' });
+    expect(ann.act('offer', 'cy')).toBe(false);
+    expect(ann.act('offer', 'dee')).toBe(false);
+    expect(ann.act('offer', 'eve')).toBe(false);
+    expect(ann.act('offer', 'nobody')).toBe(false);
+    expect(ann.view().candidates).toEqual([]);
+  });
+
+  it('offers nothing when you aren’t flying', () => {
+    const ann = seat(rules, { id: 'ann', where: FLY, peers: [mate('bob')] });
+    expect(ann.act('offer', 'bob')).toBe(false);
+    expect(ann.view().need).toBe('Only while you fly a ship on the universe map');
+    ann.act('kit', { flying: true, kind: 'rv' });
+    expect(ann.view().need).toBeNull();
+    expect(ann.view().candidates).toEqual([{ id: 'bob', name: 'BOB', d: null }]);
+  });
+});
+
+describe('a mate asks to come aboard', () => {
+  it('is seated once the pilot says yes, in the pilot’s ship', () => {
+    const { ann, bob, t } = pair();
+    bob.act('ask', 'ann');
+    t.deliver();
+    expect(ann.view().call.text).toBe('BOB asks to ride with you as Morty');
+    ann.act('answer', true);
+    t.deliver();
+    expect(ann.view().seat.role).toBe('pilot');
+    expect(bob.view().seat).toMatchObject({ role: 'gunner', kind: 'cruiser', pilot: { id: 'ann' } });
+  });
+
+  it('answers no to an ask while already crewed', () => {
+    const { ann, bob, t } = pair();
+    ann.act('offer', 'bob');
+    t.deliver();
+    bob.act('answer', true);
+    t.deliver();
+    // (a third mate asks the pilot, who has a gunner)
+    const cy = seat(rules, { id: 'cy', where: FLY, peers: [mate('ann'), mate('bob')] });
+    cy.act('kit', { flying: true, kind: 'rv' });
+    ann.peers.push(mate('cy'));
+    const t3 = table([ann, bob, cy]);
+    cy.act('ask', 'ann');
+    t3.deliver();
+    expect(cy.feed).toContain('ANN said no');
+    expect(ann.view().seat.gunner.id).toBe('bob');
+  });
+});
+
+describe('seated', () => {
+  const seated = (o) => {
+    const w = pair(o);
+    w.ann.act('offer', 'bob');
+    w.t.deliver();
+    w.bob.act('answer', true);
+    w.t.deliver();
+    w.ann.take();
+    w.bob.take();
+    return w;
+  };
+
+  it('says the gunner’s aim to the pilot, often while it moves and seldom while it doesn’t', () => {
+    const { ann, bob, t } = seated();
+    expect(bob.act('aim', { y: 0.5, p: 0.2, f: false })).toBe(true);
+    t.deliver();
+    expect(ann.view().seat.aim).toMatchObject({ y: 0.5, p: 0.2, f: false });
+    // (again at once: too soon, it waits)
+    expect(bob.act('aim', { y: 0.6, p: 0.2, f: false })).toBe(false);
+    bob.now += AIM_MS;
+    expect(bob.act('aim', { y: 0.6, p: 0.2, f: false })).toBe(true);
+    // (the trigger goes at once, whenever)
+    expect(bob.act('aim', { y: 0.6, p: 0.2, f: true })).toBe(true);
+    t.deliver();
+    expect(ann.view().seat.aim).toMatchObject({ y: 0.6, f: true });
+    // (still: nothing new to say for a while)
+    bob.now += AIM_MS;
+    expect(bob.act('aim', { y: 0.6, p: 0.2, f: true })).toBe(false);
+  });
+
+  it('keeps itself alive: the pilot’s beacon and the gunner’s aim, every few seconds', () => {
+    const { ann, bob, t } = seated();
+    for (let i = 0; i < 10; i++) t.pass(BEACON_MS);
+    expect(ann.view().seat).toBeTruthy();
+    expect(bob.view().seat).toBeTruthy();
+  });
+
+  it('carries the pilot’s ship and jump to the gunner at once', () => {
+    const { ann, bob, t } = seated();
+    ann.act('kit', { flying: true, kind: 'cruiser', jump: true });
+    t.deliver();
+    expect(bob.view().seat.jump).toBe(true);
+  });
+
+  it('ends when either leaves, with a line for each', () => {
+    const { ann, bob, t } = seated();
+    bob.act('leave');
+    t.deliver();
+    expect(ann.view().seat).toBeNull();
+    expect(bob.view().seat).toBeNull();
+    expect(ann.feed).toContain('BOB is off your guns');
+    expect(bob.feed).toContain('You left ANN’s guns');
+    expect(bob.view().result).toMatchObject({ role: 'gunner' });
+  });
+
+  it('ends for the gunner when the pilot lands or goes to a page', () => {
+    const { ann, bob, t } = seated();
+    ann.act('kit', { flying: false, kind: 'cruiser' });
+    t.deliver();
+    expect(bob.view().seat).toBeNull();
+    expect(bob.feed).toContain('ANN let you off their guns: you’re back in your ship');
+  });
+
+  it('ends when the other goes quiet, or is gone', () => {
+    const { ann, bob } = seated();
+    ann.now += QUIET_MS + 1;
+    ann.tick();
+    expect(ann.view().seat).toBeNull();
+    expect(ann.feed).toContain('BOB has gone quiet: your guns are your own');
+    bob.event({ type: 'gone', id: 'ann' });
+    expect(bob.view().seat).toBeNull();
+  });
+
+  it('ends when they’re no longer a mate', () => {
+    const { ann } = seated();
+    ann.peers[0] = stranger('bob');
+    ann.tick();
+    expect(ann.view().seat).toBeNull();
+  });
+});
+
+describe('the lies it turns away', () => {
+  it('a seat from someone who isn’t the pilot you said yes to', () => {
+    const { ann, bob, t } = pair();
+    ann.act('offer', 'bob');
+    t.deliver();
+    bob.act('answer', true);
+    const n = bob.view().pending.n;
+    bob.take();
+    // (cy, a mate of bob’s, says bob is on their guns under ann’s number)
+    bob.peers.push(mate('cy'));
+    bob.hear({ t: 'seat', n, g: 'bob', k: 'rv' }, 'cy');
+    expect(bob.view().seat).toBeNull();
+  });
+
+  it('a seat naming you that you never asked for or took', () => {
+    const { bob } = pair();
+    bob.hear({ t: 'seat', n: 77, g: 'bob', k: 'rv' }, 'ann');
+    expect(bob.view().seat).toBeNull();
+  });
+
+  it('a yes to an offer never made, or made to someone else', () => {
+    const { ann } = pair();
+    ann.hear({ t: 'yes', n: 12 }, 'bob');
+    expect(ann.view().seat).toBeNull();
+    ann.peers.push(mate('cy'));
+    ann.act('offer', 'bob');
+    const n = ann.view().pending.n;
+    ann.hear({ t: 'yes', n }, 'cy');
+    expect(ann.view().seat).toBeNull();
+  });
+
+  it('an aim from anyone but the gunner seated', () => {
+    const { ann, bob, t } = pair();
+    ann.act('offer', 'bob');
+    t.deliver();
+    bob.act('answer', true);
+    t.deliver();
+    const n = ann.view().seat.n;
+    ann.peers.push(mate('cy'));
+    ann.hear({ t: 'aim', n, y: 100, p: 0, f: 1 }, 'cy');
+    expect(ann.view().seat.aim).toBeNull();
+    ann.hear({ t: 'aim', n: n + 1, y: 100, p: 0, f: 1 }, 'bob');
+    expect(ann.view().seat.aim).toBeNull();
+  });
+
+  it('a bye for a seating that isn’t theirs', () => {
+    const { ann, bob, t } = pair();
+    ann.act('offer', 'bob');
+    t.deliver();
+    bob.act('answer', true);
+    t.deliver();
+    const n = ann.view().seat.n;
+    ann.peers.push(mate('cy'));
+    ann.hear({ t: 'bye', n }, 'cy');
+    expect(ann.view().seat).toBeTruthy();
+  });
+});
+
+describe('others’ seatings', () => {
+  it('are labels over the two of them, for a while', () => {
+    const cy = seat(rules, { id: 'cy', where: FLY, peers: [mate('ann'), mate('bob')] });
+    cy.hear({ t: 'seat', n: 3, g: 'bob', k: 'falcon' }, 'ann');
+    expect(cy.view().labels).toEqual({ ann: 'Pilot', bob: 'Gunner' });
+    expect(cy.view().seat).toBeNull();
+    cy.pass(LABEL_MS + 1000);
+    expect(cy.view().labels).toEqual({});
+  });
+  it('heard from an ally as from a party mate', () => {
+    const cy = seat(rules, { id: 'cy', where: FLY, peers: [ally('ann'), ally('bob')] });
+    cy.act('kit', { flying: true, kind: 'xwing' });
+    expect(cy.view().candidates.map((c) => c.id)).toEqual(['ann', 'bob']);
+  });
+});

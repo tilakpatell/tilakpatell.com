@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DISK_N, MAW, TILT, captured, fallAt, parkNear, plungeAt, pullAt, startFall, wellOf } from './maw';
+import { DISK_N, MAW, TILT, captured, fallAt, fallWatch, parkNear, plungeAt, pullAt, startFall, wellOf } from './maw';
 import { SHIP, forward } from './ship';
 import { driveOpen } from './deep';
 
@@ -119,6 +119,22 @@ describe('the Maw', () => {
     expect(plungeAt(MAW.through)).toBe(1);
     expect(MAW.plunge).toBeGreaterThan(MAW.spiral);
     expect(MAW.through).toBeGreaterThan(MAW.horizon);
+  });
+
+  it('is watched from its witness, then from nearer and nearer, and on in through its shadow', () => {
+    expect(fallWatch(MAW, 0)).toBeCloseTo(MAW.witness, 6);
+    expect(fallWatch(MAW, MAW.plunge)).toBeCloseTo(MAW.witness, 6);
+    let was = Infinity;
+    for (let t = MAW.plunge; t <= MAW.through; t += 0.05) {
+      const d = fallWatch(MAW, t);
+      expect(d).toBeLessThanOrEqual(was + 1e-9);
+      was = d;
+    }
+    expect(fallWatch(MAW, MAW.through)).toBeCloseTo(MAW.shadow * 0.5, 6);
+    // (any well's at its own size)
+    const w = wellOf({ id: 'x', at: [0, 0, 0], r: 30, axis: [0, 1, 0] });
+    expect(fallWatch(w, MAW.through) / w.shadow).toBeCloseTo(0.5, 9);
+    expect(fallWatch(w, 0) / w.shadow).toBeCloseTo(MAW.witness / MAW.shadow, 9);
   });
 
   it('falls the same way from straight above a pole', () => {

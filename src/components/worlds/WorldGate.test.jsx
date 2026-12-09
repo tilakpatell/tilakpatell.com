@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { InstallCard, InstallPill } from './InstallCard';
@@ -50,5 +51,15 @@ describe('the install card', () => {
   it('offers a desktop the install in a pill', () => {
     expect(renderToStaticMarkup(<InstallPill state="install" pack={big} onInstall={() => {}} onClose={() => {}} />)).toContain('Install · 184 MB');
     expect(renderToStaticMarkup(<InstallPill state="installing" pack={big} progress={{ done: 92 * MB }} />)).toContain('aria-valuenow="50"');
+  });
+
+  it('keeps the pill clear of the right thumb’s buttons on a world’s ground, by touch: at the bottom’s middle', () => {
+    const css = readFileSync(new URL('./worldgate.css', import.meta.url), 'utf8');
+    const rule = css.match(/body:has\(\.surface-thumbs\) \.world-gate-pill-row,\s*body:has\(\.surface-thumbs\) \.world-gate-pill-busy \{([^}]*)\}/);
+    expect(rule).toBeTruthy();
+    expect(rule[1]).toMatch(/right: auto/);
+    expect(rule[1]).toMatch(/left: 50%/);
+    // (moved, never hidden)
+    expect(rule[1]).not.toMatch(/display: none|visibility: hidden|opacity: 0/);
   });
 });

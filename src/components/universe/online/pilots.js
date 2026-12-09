@@ -39,7 +39,8 @@
 // factions (yours: client.js's, for whose side each of them is on),
 // from (where your ship is, { x, y, z }, or null: on the universe map,
 // given at all, it's what DRAW is measured from; left out, as the galaxy
-// does, everyone's a ship as before) }
+// does, everyone's a ship as before), inside (the pilot whose ship you ride
+// in as its gunner, or null: theirs isn't drawn, you're in it) }
 //
 // A tag (tagRules.js says what it shows at each distance) is the callsign
 // (set as text only: it's theirs), the distance, their level and their
@@ -367,7 +368,8 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         sh.safe = on && Boolean(s.safe);
         sh.threat = on && !sh.ally && now - p.hitAt < THREAT_MS ? 1 : 0;
         const g = sh.model.group;
-        g.visible = on || Boolean(down);
+        // (not the ship you ride in as its gunner: you're inside it, ride/ride.js)
+        g.visible = (on && p.id !== view?.inside) || Boolean(down);
         if (down && !sh.parked) sh.model.park?.(true);
         if (!down && sh.parked) sh.model.park?.(false);
         sh.parked = Boolean(down);

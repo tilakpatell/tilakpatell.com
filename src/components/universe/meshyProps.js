@@ -89,6 +89,11 @@ export const PROPS = {
   // the Infinity Stones' cut stone (infinityStones.js; scripts/meshy-creatures.mjs): made with its
   // table facing +z, stood table up as the built one is; the shape alone, lit by the map's glow
   gem: { turn: [-Math.PI / 2, 0, 0] },
+  // what a broken world throws (cataclysm/glow.js's rocks, its own shader on their maps; fetched
+  // as the attack sight opens, so not warmed here)
+  chunk: {},
+  shard: {},
+  slab: {},
 };
 // (each creature's swim, creatureLook.js's SWIM: the drift whale's is the whale's)
 const SWIMS = { purrgil: 'purrgil', creature: 'whale', grazer: 'grazer', ray: 'ray', skitter: 'skitter', jelly: 'jelly' };
