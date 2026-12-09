@@ -49,14 +49,14 @@ export function createUniqueFx(parent) {
     parent.add(m);
     return m;
   };
-  const charge = pool(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#1c1f24' }), CHARGES, 'charge');
-  const blink = pool(new THREE.SphereGeometry(1, 8, 6), glow(new THREE.Color(4, 0.6, 0.3)), CHARGES, 'blink');
-  const core = pool(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: '#020403' }), ORBS, 'orb');
+  const charge = pool(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#1c1f24' }), CHARGES, 'charge');
+  const blink = pool(new THREE.SphereGeometry(1, 12, 8), glow(new THREE.Color(4, 0.6, 0.3)), CHARGES, 'blink');
+  const core = pool(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshBasicMaterial({ color: '#020403' }), ORBS, 'orb');
   // (its glow drawn from the inside only, so the core in front hides it: a dark ball ringed in green, not a green disc)
-  const halo = pool(new THREE.SphereGeometry(1, 14, 10), Object.assign(glow(DARK), { side: THREE.BackSide }), ORBS, 'halo');
+  const halo = pool(new THREE.SphereGeometry(1, 32, 20), Object.assign(glow(DARK), { side: THREE.BackSide }), ORBS, 'halo');
   // faceted: a cut gem, drawn in the glow
   const gem = pool(new THREE.IcosahedronGeometry(1, 0), glow(GEM), GEMS, 'gem');
-  const strut = pool(new THREE.CylinderGeometry(1, 1, 1, 5, 1).translate(0, 0.5, 0), glow(ENERGON), STRUTS, 'arc');
+  const strut = pool(new THREE.CylinderGeometry(1, 1, 1, 8, 1).translate(0, 0.5, 0), glow(ENERGON), STRUTS, 'arc');
   // (the struts fade one by one: their colours, under an additive blend, are their brightness)
   strut.setColorAt(0, new THREE.Color(1, 1, 1));
   // the rings: one mesh each, so each fades on its own (a band lying flat,

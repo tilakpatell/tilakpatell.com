@@ -14,7 +14,7 @@ import '../universe/universe.css';
 import './flight.css';
 import '../../lib/bf2017/fonts.css';
 import GuideCue from '../guide/GuideCue';
-import { letHandedGo } from '../hyperspace3d/timeline';
+import { letHandedGo, setHeldProgress } from '../hyperspace3d/timeline';
 import { letsJumpGo } from './jumpIn';
 import WarHud from './WarHud';
 import StarfighterHud from './StarfighterHud';
@@ -136,6 +136,10 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
     const making = rt?.loading === galaxyModule || rt?.current?.module === galaxyModule;
     if (letsJumpGo({ drawn: on, meant, frozen, making })) letHandedGo();
   }, [on, meant, frozen, rt]);
+  // (and how far the galaxy has got, for the held tunnel's thin line: a long load reads as one that's moving)
+  useEffect(() => {
+    setHeldProgress(on ? 1 : progress.value);
+  }, [on, progress.value]);
   const up = useRef(false);
   useEffect(() => {
     up.current = true;
