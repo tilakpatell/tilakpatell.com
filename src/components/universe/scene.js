@@ -116,7 +116,7 @@ import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD } from './scale';
-import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures } from './planets';
+import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { createLazy, standIn, wanted as nearEnough } from './nearby';
 import { loadSteps } from './loadSteps';
 import { buildSun } from './sun';
@@ -201,7 +201,7 @@ import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
 import { createCurve } from './curve';
 import { createSectorFleet } from './sectorFleetView';
-import { portalHit, transit } from './portals';
+import { PORTALS, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
 import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt } from './rockHits';
 import { createFarFights, fightLabel } from './farFights';
@@ -592,6 +592,8 @@ export async function create(canvas, ctx) {
     await breathe();
   }
   const planetOf = Object.fromEntries(planets.map((p) => [p.id, p]));
+  const goingRound = []; // (what goes round a world near the ship and is met, not flown through: orbitSolids, each frame)
+  const GATE_ID = BODIES.find((id) => byId(id)?.portal) ?? null; // (the gate to the galaxy: a place, not a planet)
   // every place past where it's real drawn as a star instead, the galaxy's
   // way (farStars.js): from anywhere, the other worlds are stars; and the
   // endless space's stars and discs in the same draw (its slots and discs)
@@ -4810,9 +4812,9 @@ export async function create(canvas, ctx) {
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);
     if (!state.jump && pieces.riftAt && pieces.riftInside(state.ship, riftFrom)) riftThrough();
     if (!state.jump) (chasePilot(), followPlace());
-    // the big ships moving through (the capital, the sector fleet, the big traffic): solids for the step, and for the autopilot to steer round
+    // the big ships moving through (the capital, the sector fleet, the big traffic), and what goes round a world (the Stones): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
-    const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids());
+    const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids(), orbitSolids(planets, state.ship, goingRound));
     // a controller, read once a flying frame: the rest of its buttons on their press, as their keys (Start
     // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do
@@ -5625,6 +5627,10 @@ export async function create(canvas, ctx) {
     const t = reduced ? 0 : state.low ? state.tLow : elapsed;
     // The quality floor parks orbits. Stars can still flow on frames already being drawn.
     const plasmaTime = reduced || state.held ? 0 : elapsed;
+    // (and so do the portals and the gate to the galaxy, and what they do on
+    // their own, portalShow.js: parked with the orbits, a portal froze
+    // mid-swirl for the rest of the visit)
+    const portalTime = plasmaTime;
     // (the worlds, the deep stars' planets and the Twins' suns where the worlds' clock has them: their solids
     // where they're drawn, deep.js)
     moveWorlds(dt);
@@ -5866,14 +5872,23 @@ export async function create(canvas, ctx) {
     // each place's own motion (a station's lights, particles, its screen)
     // only while it's in view and more than a speck
     viewFrustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    // (a portal or the gate on screen, more than a speck: its show keeps the frames coming, at the quality floor too)
+    let portalOn = false;
     for (const p of planets) {
       p.group.getWorldPosition(placeBound.center);
       placeBound.radius = p.radius * 2.6; // (out past its moons and what orbits it)
       const d = camera.position.distanceTo(placeBound.center);
       const px = d > placeBound.radius ? (placeBound.radius / (d * tanHalf)) * (size.h / 2) : Infinity;
       const seen = viewFrustum.intersectsSphere(placeBound);
-      p.update(t, camera, px > 2 && seen, state.spaceT); // (its day by the shared clock: the same face for every pilot)
+      p.update(t, camera, px > 2 && seen, state.spaceT, portalTime); // (its day by the shared clock: the same face for every pilot)
+      if (px > 2 && seen && p.id === GATE_ID) portalOn = true;
       if (!nearAsked.has(p.id) && nearEnough({ dist: d, r: p.radius, inView: seen, focal: size.h / 2 / tanHalf })) comeNear(p.id);
+    }
+    for (const w of PORTALS) {
+      map.localToWorld(placeBound.center.set(w.at[0], w.at[1], w.at[2]));
+      placeBound.radius = (w.show ?? w.r) * 2; // (its face and the drops it flings)
+      const d = camera.position.distanceTo(placeBound.center);
+      if (viewFrustum.intersectsSphere(placeBound) && (d <= placeBound.radius || (placeBound.radius / (d * tanHalf)) * (size.h / 2) > 2)) portalOn = true;
     }
     near.update(camera.position, planets, state.jump?.id);
     locate();
@@ -5931,8 +5946,8 @@ export async function create(canvas, ctx) {
     twinkleLight(dt); // (the highlight where its light is on the screen, from the frame the tags are placed by)
     places.update({ ship: state.ship, camera, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel, also: alsoTags(going), ringed: lit.light ? lit.id : null });
     first.update(dt, state);
-    sectorPortals.update(t, camera);
-    oddities.update(t, camera, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
+    sectorPortals.update(portalTime, camera);
+    oddities.update(portalTime, camera, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
     curve.update(t, sectorOf(camLocal.x, camLocal.y, camLocal.z) === 'rickmorty');
     sectorFleet.update(t, Boolean(state.ship) && sectorOf(state.ship.x, state.ship.y, state.ship.z) === 'rickmorty');
     // the Citadel's siege: rebuilt or patched up when it's time, what's left
@@ -5993,7 +6008,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
+    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
   }
 
   // ── Keys, while flying ──

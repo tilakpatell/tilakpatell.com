@@ -723,7 +723,14 @@ describe('coming in to land', () => {
         s = step(s, { throttle: 1 }, 1 / 60).ship;
         if (Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < airTop(p)) break;
       }
-      expect(t, p.id).toBeLessThan(6);
+      // good time: the way in at the approach, the most full throttle gives by
+      // a world (kept under a landing's ENTRY.fast, which E's run in judges by
+      // as it's pressed: landing/approach.js), and a second to get up to it.
+      // It was under six seconds flat; the worlds grew half again (scale.js's
+      // WORLD_SCALE, 2026-12-08), and the biggest's way in, 66, is 7.9 s now
+      const way = Math.hypot(k.x - p.at[0], k.y - p.at[1], k.z - p.at[2]) - airTop(p);
+      expect(t, p.id).toBeLessThan(way / SHIP.approach + 1);
+      expect(t, p.id).toBeLessThan(8.5);
       expect(s.speed, p.id).toBeLessThan(ENTRY.fast);
       expect(s.speed, p.id).toBeGreaterThan(SHIP.cruise);
     }

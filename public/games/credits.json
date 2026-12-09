@@ -5617,6 +5617,16 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/gem": {
+    "source": "https://www.meshy.ai",
+    "id": "01a257b1-694f-76ca-8131-71043b037052",
+    "file": "public/models/universe/props/gem.glb",
+    "name": "A cut gem, the Infinity Stones round Marvel’s world on the universe map, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, lit in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/skitter": {
     "source": "https://www.meshy.ai",
     "id": "01a2521e-0f32-766c-99df-8c0ade5c4a51",

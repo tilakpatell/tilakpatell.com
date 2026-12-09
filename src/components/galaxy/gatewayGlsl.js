@@ -197,7 +197,8 @@ vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
 // plane is y = 0, its radius 1): how far off, and how far to one side
 // (gateway.js sets that by where the camera stands round the gate). The
 // sheet is cut a little wider than its radius (EDGE) and its edge flickers,
-// where the field gives out.
+// where the field gives out. uSpin: how far the whole tunnel has turned on
+// its own line (the gate to the galaxy spins; the gate home, at 0, does not).
 export const MOUTH_EDGE = 1.07;
 export const MOUTH_VERT = /* glsl */ `
 uniform vec3 uEye;
@@ -211,6 +212,7 @@ void main() {
 export const MOUTH_FRAG = /* glsl */ `
 uniform float uT;
 uniform float uPulse;
+uniform float uSpin;
 uniform vec3 uEye;
 varying vec3 vP;
 varying vec3 vD;
@@ -233,7 +235,9 @@ void main() {
   vec2 hit = p + q * min(s, 1e5);
   // (how deep reads as how far in toward the middle: seen square on from anywhere, the tunnel fills the sheet the same)
   float r = 1.0 / (1.0 + depth / (EDGE * max(length(uEye), 0.6)));
-  vec3 col = gw_tunnel(hit / max(length(hit), 1e-5) * r, r, uT, uPulse);
+  vec2 at = hit / max(length(hit), 1e-5) * r;
+  float cs = cos(uSpin), sn = sin(uSpin);
+  vec3 col = gw_tunnel(vec2(cs * at.x - sn * at.y, sn * at.x + cs * at.y), r, uT, uPulse);
   // its edge on fire
   col += HUE_FIRE * pow(smoothstep(torn - 0.11, torn, rr), 2.5) * (1.0 + uPulse * 0.4);
   gl_FragColor = vec4(col, 1.0);
@@ -244,11 +248,13 @@ void main() {
 // rim where the mouth's edge burns, arcs crawling round it, a corona torn
 // into rays, the stars near it drawn out into lines toward it, and a long
 // thin streak across it as a lens draws one. uReach: this quad's half-width
-// in mouth radii.
+// in mouth radii. uSurge: 0 … 1, the gate surging (its arcs come thick and
+// bright; the gate home never surges).
 export const CORONA_FRAG = /* glsl */ `
 uniform float uT;
 uniform float uPulse;
 uniform float uReach;
+uniform float uSurge;
 varying vec2 vUv;
 ${NOISE}
 void main() {
@@ -263,8 +269,8 @@ void main() {
   float rim = exp(-pow((r - 1.0) * 60.0, 2.0)) * (0.8 + 0.9 * tear);
   // arcs: thin bright threads that wander just off the edge, there and gone
   float wander = gw_fbm(ring * 11.0 + vec2(uT * 0.9, uT * 0.4)) - 0.5;
-  float arc = exp(-pow((r - 1.04 - wander * 0.13) * 120.0, 2.0)) * smoothstep(0.44, 0.6, gw_fbm(ring * 2.2 + vec2(-uT * 0.5, uT * 0.33)));
-  float corona = exp(-out_ * (6.5 - 3.0 * tear)) * (0.16 + 0.42 * rays) * step(1.0, r);
+  float arc = exp(-pow((r - 1.04 - wander * 0.13 * (1.0 + uSurge)) * 120.0, 2.0)) * smoothstep(0.44 - uSurge * 0.2, 0.6 - uSurge * 0.2, gw_fbm(ring * 2.2 + vec2(-uT * 0.5, uT * 0.33))) * (1.0 + uSurge * 1.5);
+  float corona = exp(-out_ * (6.5 - 3.0 * tear - uSurge * 1.5)) * (0.16 + 0.42 * rays) * step(1.0, r);
   float veil = exp(-out_ * 1.7) * 0.05;
   // starlight falling in: thin lines running toward the mouth, longer and quicker the nearer
   float u = (a / 6.2831853 + 0.5) * 300.0;

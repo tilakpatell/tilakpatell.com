@@ -9,6 +9,7 @@ import { poseFor } from './poses';
 import { SPREAD as SPREAD_WRITTEN, UNIVERSES, byId } from './universes';
 import { WONDERS, reachOf } from './deep';
 import { PHONE } from './phone';
+import { litBy } from './lighting';
 
 const stations = PLANETS.filter((p) => byId(p.id).kind === 'core');
 const worlds = PLANETS.filter((p) => {
@@ -32,7 +33,7 @@ describe('the home system against the ships (scale.js)', () => {
     const smallestWorld = Math.min(...worlds.map((w) => w.r));
     const biggestWorld = Math.max(...worlds.map((w) => w.r));
     const biggestStation = Math.max(...stations.map((s) => s.r));
-    // a world about four times a station across (it was 3.7 before the stations grew; 1.25 between)
+    // a world about six times a station across (3.7 before the stations grew; 1.25 between; four till the worlds grew half again, 2026-12-08)
     expect(smallestWorld / biggestStation).toBeGreaterThan(3.5);
     expect((2 * smallestWorld) / LENGTH).toBeGreaterThan(350);
     // and every deep-space star bigger than every world
@@ -100,10 +101,20 @@ describe('the home system against the ships (scale.js)', () => {
     expect(SUN.r).toBeLessThan(SHIP.ceiling - 20);
   });
 
-  it('keeps the stations out of the brightest of the sun’s glow, and the sun bigger than any world', () => {
+  // (a sun out-sizes every world it lights, by a fifth. It held the home sun
+  // over every world; but the home sun lights the stations, and every world
+  // goes round a star of its own out in deep space, 238,000 or more from it.
+  // Held to 75 by its glow above and the ceiling, it is smaller than the
+  // worlds grown half again, 2026-12-08, and never seen beside one:
+  // decisions/2026-12-08-a-sun-out-sizes-the-worlds-it-lights.md)
+  it('keeps the stations out of the brightest of the sun’s glow, and a sun bigger than any world it lights', () => {
     const ring = flat(POSITIONS.home, SUN.at);
     expect(ring / SUN.r).toBeGreaterThan(1.8); // (sun.js's corona: 0.10 of its brightest out there)
-    expect(SUN.r).toBeGreaterThan(1.2 * Math.max(...worlds.map((w) => w.r)));
+    for (const w of worlds) {
+      const s = litBy(w.at);
+      expect(Boolean(s && !s.glow), w.id).toBe(true); // (a star, not a neighbourhood's glow)
+      expect(s.r, `${w.id}, by ${s.id}`).toBeGreaterThan(1.2 * w.r);
+    }
   });
 
   // (parking backs off with a station's size, so the parked view gains least:
