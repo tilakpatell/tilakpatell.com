@@ -26,7 +26,14 @@ The runtime’s pace (`lib/three/pace.js`, through `runtime/quality.js`) steps t
 
 Probe 7, the same set-up, wraps `window.__RUNTIME__.quality.hold` (the runtime calls it each frame a cover is up, `runtime.js`) and teleports 1.5 s in, watching 9 s:
 
-PROBE7
+| | `main` (`99883512`) | the hold counted from the landing’s frame (this branch’s first cut) | the hold counted from the frame after (this branch) |
+| --- | --- | --- | --- |
+| to 1e7: frames in the 7.5 s after | 12 | 13 | 16 |
+| to 1e7: frames let go by, and when | 0 | 2, 2.5 to 3.2 s after | 6, 2.2 to 5.0 s after |
+| to 3e7: frames in the 7.5 s after | 21 | 17 | 23 |
+| to 3e7: frames let go by, and when | 0 | 4, 0.9 to 3.5 s after | 6, 0.8 to 3.4 s after |
+
+On `main` the pace judged every frame of both landings. On this branch it lets them go, from the frame after the landing (the runtime reads the cover a frame late: `scene.js` sets it as it draws) to 2.5 s and the runtime’s own 0.3 s past it. The first cut counted the 2.5 s from the landing’s own frame, and a far landing’s next frame, the one that draws both skies, took most of it (at 1e7 the first frame let go came 2.5 s in and only two were); counted from the frame after, the hold is the same length whatever that frame takes. Frames here are 300 to 500 ms, so the counts are small; on a real chip at 60 a second the same 2.8 s is about 170 frames.
 
 ## What this does not show
 
