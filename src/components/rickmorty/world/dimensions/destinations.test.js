@@ -27,6 +27,18 @@ describe('the destinations', () => {
     const none = DESTINATIONS.flatMap((d) => d.tasks.filter((t) => t.id in ACHIEVEMENTS && !ways(d).has(t.id)).map((t) => `${d.id}: ${t.id}`));
     expect(none).toEqual([]);
   });
+  it('give a talk’s achievement on the game’s win too, and to anyone who’s won it already (the place’s `achieve`)', () => {
+    for (const id of ['birdworld', 'microverse', 'needful', 'pluto', 'gearworld']) {
+      const d = destinationById(id);
+      expect(Object.values(d.unlock), `${id}: the talk still gives it`).toContain(id);
+      expect(d.achieve, id).toBe(id);
+      expect(d.tasks.map((t) => t.id), id).toContain(id);
+    }
+    // (and Mr. Frundles’ Earth has one now, for the family moved)
+    expect(destinationById('frundles').achieve).toBe('frundles');
+    expect(ACHIEVEMENTS.frundles).toBeTruthy();
+    expect(KEYS.rickmorty).toContain('frundles');
+  });
   it('promise only what a place does: a guard seen is a hunt, not a catch, and its crates aren’t cover', () => {
     for (const id of ['gromflomites', 'prison', 'agency']) for (const t of destinationById(id).tasks) expect(t.hint, t.id).not.toMatch(/seeing you/);
     expect(destinationById('gromflomites').tasks[0].hint).not.toMatch(/crates/);
