@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { bestText, payOf, starsOf } from './rows';
+import { bestText, clockOf, payOf, starsOf } from './rows';
+import { clockOf as chaseClock } from '../../galaxy/surface/missions/chase';
 import JobRows from './JobRows';
 import MissionRow from './MissionRow';
 import { planetWin } from './wins';
@@ -35,6 +36,10 @@ describe('the planet HUD’s rows', () => {
     expect(html.match(/data-on="true"/g)).toHaveLength(2);
     expect(html).toContain('Best 1:01.2');
     expect(renderToStaticMarkup(<MissionRow mission={null} onPlay={() => {}} />)).toBe('');
+  });
+
+  it('say a run’s time as the chase card does', () => {
+    for (const t of [0, 9.94, 59.96, 61.2, 125.05]) expect(clockOf(t), String(t)).toBe(chaseClock(t));
   });
 
   it('name a planet’s win for the adventure', () => {

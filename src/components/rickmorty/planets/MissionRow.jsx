@@ -1,5 +1,4 @@
-import { clockOf } from '../../galaxy/surface/missions/chase';
-import { bestText, starsOf } from './rows';
+import { bestText, clockOf, starsOf } from './rows';
 
 // The ground menu's Missions row, beside the World tab: the planet's mission
 // with the stars its best run earned (./saves.js's tp-rm-missions), and a
