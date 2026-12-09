@@ -37,14 +37,14 @@ import { createSfx } from './sfx';
 import { createFood } from './food';
 import { dressTiffin } from './props';
 import { createJob } from './job';
-import { STATION_KINDS } from './stations';
+import { STATION_KINDS, createStation } from './stations';
 import { createCloseups } from './closeups';
 import { createThumbs } from './thumbs';
 import { paintMenu } from './menuboard';
 import { createWorksets } from './worksets';
 import { createStationSigns } from './stationsigns';
 import { createStationMeters } from './stationmeter';
-import { DISHES, LAST_RANK, RANKS, billOf, rankOf, unlockedAt } from './menu';
+import { DISHES, LAST_RANK, RANKS, billOf, dishesFor, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, asOwner, load } from './day';
 import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, nearTo, route } from './plan';
 import { WALK, blocked } from '../granbyplan';
@@ -258,6 +258,17 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   };
   const decor = (rank) => house.setDecor(unlockedAt(rank).decor);
   decor(rankOf(save.get().points));
+  // the stations as they stand before a day: what the rank has open, out on each, nothing on
+  // it and nothing to be done with it (none is open to work at without the job)
+  let idle = null;
+  const idleAt = (kind) => {
+    const rank = rankOf(save.get().points);
+    if (idle?.rank !== rank) {
+      const open = dishesFor(rank);
+      idle = { rank, works: Object.fromEntries(STATION_KINDS.map((k) => [k, { kind: k, st: createStation(k, { open, seed: 1 }) }])) };
+    }
+    return idle.works[kind];
+  };
   paintMenu(house.anchors.menuMat).catch(() => {});
 
   // ── the camera, sat or at a station ──
@@ -446,7 +457,9 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       }
       staff.update(dt, time);
       props?.update(dt);
-      closeups.sync(Object.fromEntries(STATION_KINDS.map((k) => [k, job.on ? job.work(k) : null])));
+      // (before a day, every station laid out as it will be, bare and untouched: only the signs wait for the job)
+      const works = Object.fromEntries(STATION_KINDS.map((k) => [k, job.on ? job.work(k) : idleAt(k)]));
+      closeups.sync(works);
       closeups.update(dt, time);
       // (the signs read the day a few times a second; the meters every frame)
       if ((signsAt -= dt) <= 0) {
@@ -454,10 +467,10 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
         lit = job.on ? job.signs() : {};
         like = Object.fromEntries(Object.entries(lit).map(([k, x]) => [k, x.phase !== 'wanted' ? x.id : null]));
       }
-      signs?.update(lit, mode === 'station' ? atKind : null, t);
+      signs?.update(lit, mode === 'station' ? atKind : null, t, { hide: !job.on });
       meters.update(Object.fromEntries(STATION_KINDS.map((k) => [k, job.on ? (job.work(k)?.st.gauge() ?? null) : null])), t);
       worksets.update(dt, t, {
-        stations: job.on ? Object.fromEntries(STATION_KINDS.map((k) => [k, job.work(k).st])) : {},
+        stations: Object.fromEntries(STATION_KINDS.map((k) => [k, works[k].st])),
         open: mode === 'station' && job.on ? atKind : null,
         anchors: house.anchors.stations,
         hands: job.on ? job.hands : [],

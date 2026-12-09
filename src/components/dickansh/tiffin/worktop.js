@@ -25,13 +25,15 @@ import { ladleMesh, latheOf } from './closefx';
 import { metal } from './foodkit';
 import { DISHES, SIDES } from './menu';
 import { piece } from './pieces';
-import { BASES, BELL, at, counterAt, frameOf, sideAt, toolAt } from './spots';
+import { BASES, BELL, at, counterAt, frameOf, sideAt, toolRows } from './spots';
 import { INGREDIENTS } from './stations/stove';
 
 const CARRY = 0.12; // how high what's carried goes over the worktop
 const OVER = 0.08; // a pourer over where it pours: how high over it
 const BASE_SCALE = { plate: 0.45, leaf: 0.28, tumbler: 0.9 };
 const MINI = 0.5; // a dish on a tray: half its size
+const BACK = Math.PI / 2; // (a ladle's handle turned to point straight back, every one alike)
+const MAT = 0.008; // (the shelf's and the board's thickness: what stands on them stands this much up)
 const BATTERS = { rice: 0xf1e4c2, pesara: 0xb9c46a, rava: 0xeadcb0 };
 const COLOUR = { decoction: 0x2a1406, tea: 0x7a3a12, milk: 0xf7f2e6, sugar: 0xffffff, oil: 0xe6c35a, batter: 0xf1e4c2 };
 const BOARD = { tomato: 'tomato', chilli: 'green_chilli', okra: 'okra', brinjal: 'brinjal', chicken: 'kodi', fish: 'fish', mutton: 'mutton', prawn: 'prawns' };
@@ -64,6 +66,7 @@ export function createWorktop(food, kind) {
   const v = new THREE.Vector3();
   let key = null;
   let items = [];
+  let mats = []; // (the shelf and the board under the rows)
   let lifted = null;
   let held = null; // { item, targets, over, at }
   let view = {};
@@ -170,7 +173,7 @@ export function createWorktop(food, kind) {
       home.add(pot(0.07, 0.09, colourOf(look)));
       carried = ladleWith(colourOf(look));
       carried.position.set(0, 0.08, 0);
-      carried.rotation.z = 0.2;
+      carried.rotation.set(0, BACK, 0.2);
       tip = 1.6;
     } else if (look === 'decoction' || look === 'tea' || look === 'milk') {
       carried = jug(colourOf(look), look === 'milk');
@@ -179,14 +182,14 @@ export function createWorktop(food, kind) {
       home.add(pot(0.045, 0.04, colourOf(look)));
       carried = ladleWith(colourOf(look), 0.55);
       carried.position.set(0, 0.04, 0);
-      carried.rotation.z = 0.3;
+      carried.rotation.set(0, BACK, 0.3);
     } else if (look === 'spreader' || look === 'ladle') {
       const plate = new THREE.Mesh(mine(new THREE.CylinderGeometry(0.06, 0.055, 0.006, 32)), steel());
       plate.position.y = 0.003;
       home.add(plate);
       carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, look === 'spreader' ? 0.9 : 1.1);
       carried.position.set(0, 0.02, 0);
-      carried.rotation.x = -1.2;
+      carried.rotation.set(-1.2, BACK, 0);
     } else if (look === 'turner') {
       carried = turner();
     } else if (look === 'lid') {
@@ -239,9 +242,8 @@ export function createWorktop(food, kind) {
   // where a thing stands
   function placeOf(tool, i, n, all) {
     const { look } = tool;
-    if (look.startsWith('take:') || look === 'board' || look.startsWith('board:') || look === 'lid' || look === 'davara') {
+    if (look.startsWith('take:') || look === 'board' || look.startsWith('board:') || look === 'davara') {
       if (look.startsWith('take:')) return [0, 0];
-      if (look === 'lid') return toolAt(kind, n);
       if (look === 'davara') return at(kind, 0.12, 0.2);
       return null; // (the board's: placed by the board, ./spots.js boardAt)
     }
@@ -258,13 +260,26 @@ export function createWorktop(food, kind) {
       const sides = all.filter((t) => t.look.startsWith('ladle:') || t.look === 'appadam');
       return sideAt(sides.indexOf(tool));
     }
-    return toolAt(kind, i);
+    return rowsOf(all).places[all.filter(inRow).indexOf(tool)] ?? at(kind, -0.4, 0.3 + i * 0.16);
   }
+  // (what stands in the rows: all but the take, the board's, the davara; the plating table has its own)
+  const inRow = (t) => !t.bin && !t.look.startsWith('take:') && !t.look.startsWith('board') && t.look !== 'davara';
+  const rowsOf = (all) => toolRows(kind, all.filter(inRow).map((t) => t.look));
+  // the steel shelf under the pourers, the wooden board under the hand tools
+  const matOf = (m) => {
+    const g = new THREE.Mesh(mine(new THREE.BoxGeometry(m.long, MAT, m.deep).translate(0, MAT / 2, 0)), m.kind === 'shelf' ? steel() : flat(0x9a6a3c, 0.8));
+    g.receiveShadow = true;
+    g.position.set(m.x, 0, m.z);
+    g.rotation.y = frame.yaw;
+    return g;
+  };
 
   const clear = () => {
     held = null;
     stream.visible = false;
     for (const i of items) i.group.removeFromParent();
+    for (const m of mats) m.removeFromParent();
+    mats = [];
     for (const f of releases) f();
     releases = [];
     for (const x of own) x.dispose();
@@ -285,23 +300,16 @@ export function createWorktop(food, kind) {
         clear();
         key = k;
         const placed = list.filter((t) => placeOf(t, 0, 0, list) !== null || t.look.startsWith('board'));
-        let n = 0;
-        for (const t of placed) {
+        for (const [i, t] of placed.entries()) {
           const m = make(t);
-          const special = t.look.startsWith('take:') || t.look === 'lid' || t.look === 'davara' || t.look.startsWith('board');
-          const p = t.look.startsWith('board') ? null : placeOf(t, special ? 0 : n, list.filter((x) => !x.bin && !x.look.startsWith('take:') && !x.look.startsWith('board') && x.look !== 'lid' && x.look !== 'davara').length, list);
-          if (!special) n += 1;
-          if (p) m.group.position.set(p[0], 0, p[1]);
+          const p = t.look.startsWith('board') ? null : placeOf(t, i, 0, list);
+          // (in a row it stands on the shelf or the board)
+          if (p) m.group.position.set(p[0], kind !== 'plating' && inRow(t) ? MAT : 0, p[1]);
           m.group.rotation.y = frame.yaw;
           root.add(m.group);
           items.push(m);
         }
-        // (the lid stands after the last tool)
-        const lidItem = items.find((m) => m.tool.look === 'lid');
-        if (lidItem) {
-          const [x, z] = toolAt(kind, n);
-          lidItem.group.position.set(x, 0, z);
-        }
+        if (kind !== 'plating') for (const mat of rowsOf(list).mats) root.add(mats[mats.push(matOf(mat)) - 1]);
         for (const m of items) m.restAt = m.group.position.clone();
       }
       if (anchor && root.parent !== anchor) anchor.add(root);
