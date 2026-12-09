@@ -106,6 +106,9 @@ describe('the map’s sky', () => {
     expect(small.mesh.material.defines.HELD_A).toBeUndefined();
     expect(small.mesh.material.uniforms.uFine).toBeUndefined();
     expect(high.mesh.material.defines.GAS_EDGE).toBe('6.0');
+    // (the thin scatter of stars over the dark, at the Star Wars galaxy's strength, on every tier)
+    expect(LOOK.scatter).toBe(0.16);
+    for (const b of [small, high]) expect(b.mesh.material.defines.SCATTER).toBe(`${LOOK.scatter}`);
     small.dispose();
     high.dispose();
   });
