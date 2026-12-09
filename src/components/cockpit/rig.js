@@ -70,7 +70,8 @@ export const LOOKS = Object.freeze({
   // the X-wing: a cold bubble canopy all round, amber instruments
   xwing: { ...PLAIN, glass: [{ dir: [0, 0.55, -0.8], spread: 0.1 }], floor: 0.2, lamp: { kelvin: 6500, intensity: 0.75 }, accent: [1, 0.62, 0.2] },
   // Rick's cruiser: open above, green-white alien light
-  cruiser: { ...PLAIN, glass: [{ dir: [0, 0.6, -0.8], spread: 0.05 }], floor: 0.25, lamp: { kelvin: 5200, intensity: 0.85 }, accent: [0.55, 1, 0.6] },
+  // (its cockpit's hemisphere, 1.9 from every side, floods it flat: `cabHemi` takes it down to where a surface turns from the light)
+  cruiser: { ...PLAIN, glass: [{ dir: [0, 0.6, -0.8], spread: 0.05 }], floor: 0.25, lamp: { kelvin: 5200, intensity: 0.85 }, accent: [0.55, 1, 0.6], cabHemi: 0.45 },
   // the RV: a windscreen and side windows, a warm incandescent dash
   rv: { ...PLAIN, glass: [{ dir: [0, 0.1, -1], spread: 0.55 }, { dir: [1, 0.1, 0], spread: 0.72 }, { dir: [-1, 0.1, 0], spread: 0.72 }], lamp: { kelvin: 2900, intensity: 1 } },
 });

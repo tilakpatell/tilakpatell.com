@@ -96,6 +96,7 @@ import { capturePointer } from '../../lib/pointer';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
 import { freeKit } from '../cockpit/kit';
+import { bindRig, shipLight } from '../cockpit/rigLights';
 import { audioContext } from '../../lib/audio';
 import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, uploadTextures } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
@@ -2184,6 +2185,7 @@ export async function create(canvas, ctx) {
     post.overlay(null);
     if (!cab) return;
     cabScene.remove(cab.built.inside);
+    cab.rig?.dispose();
     cab.built.dispose?.();
     disposeTree(cab.built.inside);
     disposeTree(cab.built.outside);
@@ -2228,7 +2230,8 @@ export async function create(canvas, ctx) {
         disposeTree(built.outside);
         return;
       }
-      cab = { kind, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH } };
+      // (its lights driven by the map's, where it hands them over: cockpit/rigLights.js)
+      cab = { kind, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
@@ -2284,6 +2287,16 @@ export async function create(canvas, ctx) {
     // (the controls as the ship is flying, your hands with them; then your eyes where the pilot's are, where
     // the cockpit has one, and a little up and back of that as you sit down: seatSwap.js's settle)
     cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
+    // the cabin lit by the star you see through its glass, its lamps red with the shields low
+    cab.rig?.apply({
+      ...shipLight({ key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }, s),
+      shield: state.shield,
+      boost: state.boosting ? 1 : 0,
+      hit: state.clock - state.hitAt,
+      jump: state.jump ? 1 : 0,
+      t,
+      dt,
+    });
     if (cab.built.eyeAt) cab.built.eyeAt(camIn.position);
     else camIn.position.set(...cab.built.eye);
     camIn.position.y += SIT.up * seat.settle;

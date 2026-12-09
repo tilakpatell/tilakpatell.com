@@ -31,3 +31,15 @@ npx jiti docs/superpowers/evidence/crewed-ships/measure.mjs
 ```
 
 [measure.mjs](measure.mjs) prints the four rows above. Its jitter is seeded, so a run gives the same numbers.
+
+## The stations from the seat
+
+![The four gun stations from the gunner’s seat, three aims each](stations.jpg)
+
+Rows: the Falcon’s quad-laser well (Chewie), Artoo’s dome on the X-wing, Morty’s bubble under the cruiser, Jesse’s ring mount on the RV’s roof; each at three aims round the ship, the gunner’s HUD over it. Shot on high in software GL (SwiftShader) with `node scripts/crew-shots.mjs <out> high`, the station seated through the dev preview (`window.__universeDebug.gunner(kind, aim)`): no errors in 12 shots. A whole frame there, the map and the station together, came to 49 to 156 draws and 36,000 to 254,000 triangles (the most with a ringed planet in view); the station alone is held under 150 draws and 150,000 triangles by `stations.test.js`.
+
+## The cockpits’ light
+
+![The four cockpits in flight: as seated, the star behind, the shields low](cockpits.jpg)
+
+Rows: the cruiser, the Falcon, the RV, the X-wing, each in flight from the pilot’s seat. Left, the ship as it sat, the star ahead through the glass; middle, the ship turned about, the star behind the hull, the cabin darker and lit by its lamps; right, the shields knocked under 35, the lamps pulsing red. Each cockpit hands its own lights to the rig (`cockpit/rigLights.js`’s `bindRig`), which turns its key toward the map’s star, colours it the star’s colour and scales it by the glass that faces it and the cabin’s exposure; the cruiser’s flat hemisphere is taken to 0.45 of what it was, so its shapes turn from the light. A first run drew the Falcon and the cruiser black: their fill’s colour had gone NaN. `rigLights.test.js` now holds every light a real number.

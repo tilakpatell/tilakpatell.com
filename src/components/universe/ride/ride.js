@@ -43,6 +43,7 @@ import { emptyFollow, emptyRide, follow, pushPose, rideAt, stepRide } from '../.
 import { COLD, blocked, dirOf, mountOf, stepAim, stepHeat, turnWant } from '../../../lib/flight/turret';
 import { CABIN, cabinEnvironment } from '../../cockpit/cabin';
 import { buildStation } from '../../cockpit/stations';
+import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
 import { pairOf } from './pairs';
@@ -85,10 +86,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   stationCam.rotation.order = 'YXZ';
   const shipQ = new THREE.Quaternion();
   const aimQ = new THREE.Quaternion();
-  const yawQ = new THREE.Quaternion();
   const euler = new THREE.Euler();
   const v = new THREE.Vector3();
-  const lightTmp = new THREE.Vector3();
   // the pilot's side: a turret on the ship's model
   let mesh = null;
   let pilotAim = { y: 0, p: 0.1 };
@@ -275,13 +274,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       stationCam.updateMatrixWorld();
       // the light: the map's key and fill brought into the ship's frame
       if (light && ridden) {
-        shipQ.setFromEuler(euler.set(ridden.pitch || 0, ridden.heading, -(ridden.bank || 0), 'YXZ'));
-        yawQ.setFromAxisAngle(Y_AXIS, light.yaw ?? 0).multiply(shipQ).invert();
-        const key = lightTmp.copy(light.key).applyQuaternion(yawQ).toArray();
-        const fill = lightTmp.copy(light.fill).applyQuaternion(yawQ).toArray();
         station.rig.apply({
-          key: { dir: key, colour: [light.keyColour.r, light.keyColour.g, light.keyColour.b], intensity: light.keyIntensity },
-          fill: { dir: fill, colour: [light.fillColour.r, light.fillColour.g, light.fillColour.b], intensity: light.fillIntensity },
+          ...shipLight(light, ridden),
           shield: ridden.shield ?? 100,
           boost: ridden.boost ? 1 : 0,
           hit: light.hit ?? null,
