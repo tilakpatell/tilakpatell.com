@@ -1744,8 +1744,9 @@ export async function create(canvas, ctx) {
       .addScaledVector(camF, CHASE.ahead)
       .addScaledVector(camU, CHASE.up)
       .addScaledVector(camR, (s.lean || 0) * 0.45);
-    // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean)
-    return { target, quat: camQ.clone().multiply(TILT), dist: chaseDist({ speed: s.speed, boost: SHIP.boost, streak: state.streak, surge: state.surge ?? 0 }) * (1 - SEAT_LEAN * state.cabLean) };
+    // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean;
+    // and back at the speed eased, speedFeel's pace, so it never turns a corner as the ship's does)
+    return { target, quat: camQ.clone().multiply(TILT), dist: chaseDist({ speed: speedFeel.look.pace, boost: SHIP.boost, streak: state.streak, surge: state.surge ?? 0 }) * (1 - SEAT_LEAN * state.cabLean) };
   };
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
@@ -4957,7 +4958,7 @@ export async function create(canvas, ctx) {
 
     // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js:
     // its streak is the boost's, as it always was, for the engines and the crew)
-    const look = speedFeel.step({ speed: flightVelocity(ship, travelVelocity), cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
+    const look = speedFeel.step({ speed: flightVelocity(ship, travelVelocity), along: ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
     if (look.lit) emit({ type: 'boost', first: state.boosts++ === 0 });
     feltBy(look, state);
 
