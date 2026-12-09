@@ -5,9 +5,10 @@
 // the cook's left (./spots.js binsAt, binGrid: smaller when there are
 // many), rims flush, as a restaurant's make-line
 // has them, heaped with the thing itself drawn big, bright and outlined,
-// each its own shape (./binlooks.js): the heap drawn once into a flat
-// picture of itself (./binshot.js), so it's sharp however far it's seen
-// from and costs one quad, as a counter-service game's bins are pictures;
+// each its own shape (./binlooks.js): the heap drawn once, from where the
+// station's eye sees it, into a picture laid over its pan's mouth
+// (./binshot.js), so from the station it looks just as the heap in 3D, yet
+// it's sharp and costs one quad;
 // its picture on a tag on the bin's
 // front (./hud/foodtag.jsx). You take some with the pointer or a finger and
 // carry it; where it's let go is ./worksets.js's to say (the pan, the
@@ -36,6 +37,7 @@ const LINE = 0.0013; // the outline's width
 const TAG = [0.046, 0.05, 0.09]; // a bin's tag across, as it's seen (whatever the bins' scale), and the least and most in a bin's own size: big enough to know it by from the cook's place
 const CARRY = 0.1; // how high what you carry goes over the worktop
 const LAMP = { power: 4, high: 0.85, back: 0.3, reach: 2.2, cone: 0.85, every: 3 }; // the lamp over the bins: how bright, how high over them, how far behind, every how many frames its shadow is drawn again while nothing in the pans moves
+const PIC = { back: 0.035, side: 0.012, lift: 0.001 }; // a bin's picture's quad: how far past the back rim and the sides it reaches, how far over the rim
 const RIM = 0.002; // the rail's top over a pan's rim
 const CELL = 0.002; // a bin's floor in cells this wide, each with how high what's on it stands
 const GX = Math.ceil((W - 2 * WALL) / CELL);
@@ -85,6 +87,7 @@ function canvasTex(c) {
 export function createBins(food, { ink: inked = false, shadows = true, toon = true, renderer = null } = {}) {
   const shoot = Boolean(renderer); // (each heap a picture of itself, ./binshot.js; without a renderer, its pieces)
   let shot = null;
+  let pending = false; // (a set made, its heaps not drawn yet: they are once it's on its worktop, where it's seen from)
   const kit = food.kit;
   const root = new THREE.Group();
   root.name = 'tiffin-bins';
@@ -310,10 +313,19 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
       heap = new THREE.Group();
       // (its outline as wide on the screen however small the bins are drawn, so it stays a line)
       strew(heap, look, n, false, true, Math.round((LINE * 0.95 * 1e5) / scale) / 1e5);
-      pic = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * WALL, D - 2 * WALL).rotateX(-Math.PI / 2), null);
-      pic.position.y = H - 0.004;
+      // (laid over the pan's mouth, reaching on past its back rim and a little past its sides for
+      // what's heaped over the rim, as the eye sees it past there; ./binshot.js paints it)
+      const [hw, hd] = [W / 2 - WALL + PIC.side, D / 2 - WALL];
+      const corners = [[-hw, -hd - PIC.back], [hw, -hd - PIC.back], [-hw, hd], [hw, hd]].map(([x, z]) => new THREE.Vector3(x, H + PIC.lift, z));
+      const quad = new THREE.BufferGeometry().setFromPoints(corners);
+      quad.setIndex([0, 2, 1, 2, 3, 1]);
+      quad.setAttribute('uv', new THREE.Float32BufferAttribute(8, 2));
+      quad.computeVertexNormals();
+      pic = new THREE.Mesh(quad, null);
+      pic.userData.corners = corners;
+      pic.raycast = () => {}; // (picked by its pan, below: the quad reaches over its neighbours' rims)
       pic.visible = false;
-      own.push(pic.geometry);
+      own.push(quad);
       inner.add(pic);
     }
     // its picture on a tag on its front: the blank tag at once (so its
@@ -356,6 +368,44 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     pans.setMatrixAt(i, m4);
   };
 
+  // every heap of the set drawn into one picture from the cook's eye (in the world: [x, y, z]; straight
+  // down without one), each laid over its pan; then their pieces let go (their shapes kept, for a handful)
+  const paintHeaps = (eye) => {
+    pending = false;
+    const dir = new THREE.Vector3();
+    shot = shootBins(
+      renderer,
+      bins.map((b) => {
+        const { corners } = b.pic.userData;
+        if (eye) {
+          b.group.updateWorldMatrix(true, false);
+          b.group.worldToLocal(dir.set(...eye));
+          dir.multiplyScalar(-1).add(v.set(0, H, -PIC.back / 2)).normalize();
+        } else dir.set(0, -1, 0);
+        return { group: b.heap, corners, dir: dir.clone() };
+      }),
+      { tile: bins.length > 12 ? 320 : 448 },
+    );
+    // (cut out where there's no heap, its edge smoothed where the frame is multisampled)
+    const mat = new THREE.MeshBasicMaterial({ map: shot.texture, alphaTest: 0.5, alphaToCoverage: true });
+    own.push(mat);
+    bins.forEach((b, i) => {
+      const uv = b.pic.geometry.attributes.uv;
+      shot.uvs[i].forEach(([x, y], k) => uv.setXY(k, x, y));
+      uv.needsUpdate = true;
+      b.pic.material = mat;
+      b.pic.visible = true;
+      b.heap.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry.dispose(); // (off the graphics chip; sent again if a handful is ever drawn with it)
+        if (!o.isInstancedMesh) return;
+        own.splice(own.indexOf(o), 1);
+        kit.release(o);
+      });
+      b.heap = null;
+    });
+  };
+
   const clear = () => {
     api.drop(null);
     for (const b of bins) b.group.removeFromParent();
@@ -366,6 +416,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     own.length = 0;
     shot?.dispose();
     shot = null;
+    pending = false;
     bins = [];
   };
 
@@ -421,31 +472,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
           m.computeBoundingSphere();
           root.add(m);
         }
-        if (shoot) {
-          // every heap of the set in one picture, then their pieces let go (their shapes kept, for a handful)
-          shot = shootBins(
-            renderer,
-            bins.map((b) => ({ group: b.heap, clear: LOOKS[b.look]?.fill?.c ?? 0xd5d9de })),
-            { w: W - 2 * WALL, d: D - 2 * WALL, tile: n > 12 ? 320 : 448 },
-          );
-          const mat = new THREE.MeshBasicMaterial({ map: shot.texture });
-          own.push(mat);
-          bins.forEach((b, i) => {
-            const [u0, v0, u1, v1] = shot.uvs[i];
-            const uv = b.pic.geometry.attributes.uv;
-            for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * (u1 - u0), v0 + uv.getY(k) * (v1 - v0));
-            b.pic.material = mat;
-            b.pic.visible = true;
-            b.heap.traverse((o) => {
-              if (!o.isMesh) return;
-              o.geometry.dispose(); // (off the graphics chip; sent again if a handful is ever drawn with it)
-              if (!o.isInstancedMesh) return;
-              own.splice(own.indexOf(o), 1);
-              kit.release(o);
-            });
-            b.heap = null;
-          });
-        }
+        pending = shoot;
         // (the lamp over their middle, a little behind them: their shadows fall toward the cook)
         const mid = new THREE.Vector3();
         for (const b of bins) mid.add(b.group.position);
@@ -455,6 +482,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
         shade = LAMP.every;
       }
       if (root.parent !== at.anchor) at.anchor.add(root);
+      if (pending) paintHeaps(at.eye);
       if (at.lit && lamp.parent !== at.anchor) at.anchor.add(lamp, lamp.target);
       lamp.intensity = at.lit ? LAMP.power : 0;
       // (its shadow drawn when a pan moves and every few frames besides, not every frame: the
