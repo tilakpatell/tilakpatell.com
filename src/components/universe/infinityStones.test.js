@@ -1,7 +1,7 @@
 // The Infinity Stones round Marvel's Earth-616 (infinityStones.js): big
 // enough to see from where a ship parks, and solid where they're drawn, so a
 // ship meets one and doesn't fly through it (buildPlanet's solids,
-// planets.js's orbitSolids, the scene's step).
+// heldSolids.js's orbitSolids, the scene's step).
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
@@ -73,14 +73,15 @@ describe('the Infinity Stones', () => {
 
   it('are handed to the step only near the world, and a world without any gives none', () => {
     const p = marvel();
-    const other = buildPlanet(byId('office'), {}, { sun: [0, 0, 1], tier: 'low' });
-    other.group.position.set(...POSITIONS.office);
+    // (the travel world holds nothing round it: the Office has Michael's mug now, heldSolids.js)
+    const other = buildPlanet(byId('travel'), {}, { sun: [0, 0, 1], tier: 'low' });
+    other.group.position.set(...POSITIONS.travel);
     expect(other.solids).toBeNull();
     const [x, y, z] = POSITIONS.marvel;
     const out = [];
     expect(orbitSolids([p, other], { x: x + p.radius * 2, y, z }, out)).toHaveLength(6);
     expect(orbitSolids([p, other], { x: x + p.radius * 4, y, z }, out)).toHaveLength(0);
-    expect(orbitSolids([other], { x: POSITIONS.office[0], y: POSITIONS.office[1], z: POSITIONS.office[2] }, out)).toHaveLength(0);
+    expect(orbitSolids([other], { x: POSITIONS.travel[0], y: POSITIONS.travel[1], z: POSITIONS.travel[2] }, out)).toHaveLength(0);
   });
 
   it('stop a ship flown at one, flat out: it meets the stone, never goes through it', () => {

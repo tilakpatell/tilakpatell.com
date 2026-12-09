@@ -78,15 +78,19 @@ import { CHASE, FOV, cover, project } from '../flight';
 import { clearance } from '../lanes';
 import { ORDER, POSITIONS, REACH, SUN } from '../layout';
 import { headingTo } from '../ship';
+import { SUN_SCALE } from '../scale';
 import { byId } from '../universes';
 
 export const ARRIVAL_VIEW = Object.freeze({
-  fill: 0.3, // (the sun's disc across 0.3 of the open part's height: about 920 off on a desktop, 1,520 on a phone held upright)
+  fill: 0.3, // (the sun's disc across 0.3 of the open part's height: about 1,350 off on a desktop, 2,230 on a phone held upright; 920 and 1,520 under the old sun)
   low: 0.66,
   open: 0.5, // (a phone held upright with its sheet up leaves 0.54)
   turn: 0.3491, // (20°)
   near: Object.freeze([0.92, 1.08]),
-  lane: Object.freeze({ at: 0.12, span: 1.1, lift: 0.5, speed: 6 }), // (at 0.12 of the way to the sun it crosses in 15 to 40 s at 6 × PACE, a freighter 7 px long on a desktop; at 0.2 a desktop's took a minute)
+  // (at 0.12 of the way to the sun it crossed in 15 to 40 s at 6 × PACE, a freighter 7 px long on a desktop; at 0.2 a desktop's
+  // took a minute. The sun grew by SUN_SCALE, 2026-12-09, and the park went back with it: the lane keeps the same way off the
+  // ship, so the freighter is as big and as quick as it was, the home system further behind it)
+  lane: Object.freeze({ at: 0.12 / SUN_SCALE, span: 1.1, lift: 0.5, speed: 6 }),
 });
 
 export const ARRIVAL_FRAME = Object.freeze({ w: 1280, h: 720, rect: Object.freeze(cover({ w: 1280, h: 720, top: 76 })) });

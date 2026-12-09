@@ -15,7 +15,7 @@
 //
 // The range that works is about 1 to 3.5: a station must stay smaller than
 // the smallest world, and the sun under the ship's ceiling (scale.test.js
-// checks both). Rerun ship.test.js and nav.test.js on any change: the
+// checks both). SUN_SCALE, below, grows the whole system again about its sun. Rerun ship.test.js and nav.test.js on any change: the
 // autopilot's hops, and the super-speed trip home, fly through this system.
 //
 // WORLD_SCALE: the same for the fandoms' planets, so the sizes stay in
@@ -45,7 +45,7 @@
 // as they are (the sector itself moves out with the edge: layout.js).
 //
 // (No imports: everything sized by it imports this, never the other way.
-// universes.js writes HOME_SCALE, WORLD_SCALE and SPREAD out as numbers instead, so
+// universes.js writes HOME_SCALE, SUN_SCALE, WORLD_SCALE and SPREAD out as numbers instead, so
 // the prerender can load it in Node; scale.test.js keeps them the same.)
 
 export const LENGTH = 0.26;
@@ -53,6 +53,20 @@ export const HOME_SCALE = 3;
 export const HOME_SPREAD = Math.cbrt(HOME_SCALE);
 export const WORLD_SCALE = 4.5;
 export const SPREAD = 6;
+// SUN_SCALE: the home system grown about its sun, all of it alike: the sun
+// (75 to 110), the stations' ring and the stations on it, the belt, the
+// system's edge, its ceiling and the big ships' lanes over it, and the phone
+// out past the belt. The worlds grew half again (WORLD_SCALE, 2026-12-08)
+// and the home sun, held by its ring and the ceiling, stayed smaller than
+// them; the owner, 2026-12-09: “if the home sun needs to be bigger then make
+// it bigger and spread out the other worlds”. At 110 it is a fifth past the
+// biggest world, as every star is. Grown alike, every proportion inside the
+// system holds: the ring 1.87 of the sun out, past its brightest glow; a
+// station as big across the gap to the next one; the sun under the ceiling
+// by a fifth of it again; and the belt as thick with rocks (scene.js sows
+// the square of it more). Only distances and sizes in the home system grow:
+// the worlds, the deep-space stars and the ship stay as they were.
+export const SUN_SCALE = 110 / 75;
 // STAR_SCALE and HOLE_SCALE: deep space's suns (with their planets and
 // orbits) and the Maw (its shadow and disk), so each is bigger than any world
 // (deep.js). The nebulae, the gas and ice giants and the Star Wars gate
