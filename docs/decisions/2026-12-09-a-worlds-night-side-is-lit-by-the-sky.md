@@ -8,7 +8,7 @@ Three ways were open: raise the scene’s ambient and fill (`universe/scene.js`,
 
 ## Decision
 
-Each planet’s own shader lights its night side: its ground’s own colour, at a seventh of the full sun on that ground, in a cool starlight tint, eased in past the terminator (`src/lib/three/nightSide.js`’s `NIGHT`, `nightOf`; one rule for both shaders). With its star behind it, a world’s air and rim brighten round the limb (`backlitOf`), so its edge is a ring of light. The scene’s lights stay as they were.
+Each planet’s own shader lights its night side: its ground’s own colour, at a seventh of the full sun on that ground, in a cool starlight tint, eased in past the terminator (`src/lib/three/nightSide.js`’s `NIGHT`, `nightOf`; one rule for both shaders, and for the ball a world becomes far off and a generated world’s far disc, `universe/farStars.js`, a rock’s disc excepted). With its star behind it, a world’s air and rim brighten round the limb (`backlitOf`), so its edge is a ring of light. The scene’s lights stay as they were.
 
 ## Consequences
 
@@ -16,7 +16,8 @@ Each planet’s own shader lights its night side: its ground’s own colour, at 
 - The galaxy’s worlds share the shader, so their night sides change too.
 - Dot Matrix keeps its night the darkest green: the dither takes no starlight.
 - Nothing else in the scene changes: ships, stations and rocks keep their dark sides.
-- The far ball a world becomes past where it is real, and a generated world’s far disc (`universe/farStars.js`), still floor at 0.04: that file was another pull request’s when this landed (the universe’s hand-off, “Left”).
+- The Star Wars gate’s sphere is hidden, but it was handed to the far layer as a world’s body, so far off it was a dark ball, a black disc on the sky at `far-rim`; only a body that is drawn becomes a ball now (`universe/scene.js`’s `bodyOf`), and the gate fades to its yellow star.
+- `nightOf` and `backlitOf` are stated and tested in JS, not yet proved in Lean: the endless universe’s hand-off, “Left”.
 
 ## Revisit when
 

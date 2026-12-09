@@ -604,10 +604,11 @@ export async function create(canvas, ctx) {
   // way (farStars.js): from anywhere, the other worlds are stars; and the
   // endless space's stars and discs in the same draw (its slots and discs)
   const spaceBudget = universeBudget(device(), 0);
-  // (a world's body, r, its colours and the way to its star, for its ball past where it's real: farStars.js's WORLD_HOLD)
+  // (a world's body, r, its colours and the way to its star, for its ball past where it's real: farStars.js's WORLD_HOLD;
+  // only a body that's drawn: the Star Wars gate's sphere is hidden, and its ball far off was a black disc on the sky)
   const bodyOf = (id) => {
     const p = planetOf[id];
-    return p && sunInMap[id] && !p.sign ? { r: p.radius, tones: tonesOf(p.body?.material), light: sunInMap[id] } : null;
+    return p && sunInMap[id] && !p.sign && p.body?.material?.visible !== false ? { r: p.radius, tones: tonesOf(p.body?.material), light: sunInMap[id] } : null;
   };
   const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, ...bodyOf(p.id), group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
   // the endless space (expanse/scene/expanse.js) round the camera, the site's own places kept clear; lane 4a's things drawn near
