@@ -88,15 +88,58 @@ export const swirlOn = (swirl, t, dt) => (t >= T.flash && t < T.tunnel && holds 
 // goes; it lets go on its own after `most` ms if nothing does. handJump(most) holds it (a second takes the
 // place of the first); letHandedGo() lets it go, harmless with none held.
 let handed = null;
+let progress = null; // (how far the page it’s handed to has got: below)
 export function handJump(most = 8000) {
   handed?.();
   handed = holdJump(most);
+  progress = null; // (the page it’s handed to hasn’t said yet)
 }
 export function letHandedGo() {
   const go = handed;
   handed = null;
+  progress = null;
   go?.();
 }
+// handJumpTill(onReady, most) hands it on to a page that says it's ready
+// the way `onReady(fn) → off` does (curve/ready.js's onCurveReady, called
+// at once if it is already): held till then, `most` ms at most. It lets go
+// only its own hold, not one handed on since in its place, and stops
+// listening as it goes, so a page ready long after can't let go a later
+// jump's.
+export function handJumpTill(onReady, most = 8000) {
+  handJump(most);
+  const mine = handed;
+  let off = null;
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    off?.();
+    if (handed === mine) letHandedGo();
+  };
+  const timer = setTimeout(go, most);
+  off = onReady(go) ?? null;
+  if (done) off?.();
+}
+
+// How far the page holding the tunnel has got (0…1), null while nobody
+// says: the galaxy hands on its loading (galaxy/GalaxyView.jsx), and a
+// tunnel held past PROGRESS_AFTER ms shows it as a thin line (scene.js), so
+// a long wait reads as one that’s moving rather than a stuck screen. Any
+// shorter and a galaxy on time would flash a line it had no need of.
+export const PROGRESS_AFTER = 4000;
+export function setHeldProgress(p) {
+  progress = Number.isFinite(p) ? clamp(p) : null;
+}
+export const heldProgress = () => progress;
+export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
+
+// A ride (jumps/styles.js’s `ride`: the ship goes through the tunnel with
+// the jump) holds its tunnel RIDE seconds past its join, on a hold of its
+// own (holdFor), so a galaxy already loaded still gives the ship its time in
+// hyperspace; held by a page too, it lasts the longer of the two.
+export const RIDE = 2.2;
 
 // A jump's first frame, drawn: each version calls jumpStarted() as it
 // draws it, and onJumpStart(fn) → undo hears it. A page waiting on a

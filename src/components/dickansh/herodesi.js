@@ -16,12 +16,12 @@
 // material); the bulls' heads are an instanced draw a material.
 //
 // buildDesi(kit, scene, { detail, fx }) → { update(dt, t, cue, beat), dispose }
-//   (call it before kit.build(scene); `fx(o)` is ./heroset.js's, `beat` ./beatclock.js's)
+//   (call it before kit.build(scene); `fx(spec)` is ./heroset.js's (its spark pool), `beat` ./beatclock.js's)
 //   (on low detail its pieces in about half the segments: ./heroshapes.js pieces({ coarse }))
 // Its places are ./partywalk.js's DESI, so the walk goes round the same things.
 
 import * as THREE from 'three';
-import { cutout } from './herokit';
+import { cutout, flatten } from './herokit';
 import { makeFx } from './herofx';
 import { catenary } from './signs';
 import { GATE_AT } from './granbyplan';
@@ -200,7 +200,8 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   });
   const headParts = pieces({ coarse: low });
   bullHead(headParts, M);
-  const headMeshes = headParts.done().map(([mat, geo]) => {
+  // (their plain materials in a few draws, as the kit's are: ./herokit.js flatten())
+  const headMeshes = flatten(headParts.done(), { exact: !low, keep: kit.keep }).map(([mat, geo]) => {
     const im = new THREE.InstancedMesh(geo, mat, heads.length);
     scene.add(im);
     return im;
@@ -293,11 +294,16 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   // the milk, poured from the pot over his head and down him
   const n = (k) => Math.round(2 * k * fxScale); // (twice what it was: the owner wants it everywhere)
   const own = [];
-  const addFx = fx ?? ((o) => (own.push(o), scene.add(o.points), o));
+  const addFx = fx ?? ((spec) => {
+    const o = makeFx(spec);
+    own.push(o);
+    scene.add(o.points);
+    return o;
+  });
   const normal = V(Math.sin(c.face), 0, Math.cos(c.face));
   const spout = V(0.02, headY + 1.17, 0.6).applyMatrix4(CW); // (the pot's lip: the scaffold's boom holds it there)
-  const pour = addFx(makeFx({ count: n(480), kind: 'fountain', shape: 'glow', size: 0.13, from: () => spout.toArray(), color: (i) => (i % 3 ? 0xfffdf4 : 0xf1e6cc), life: 1.5, rate: 1.3, wind: normal.clone().multiplyScalar(-0.8).toArray(), glow: 1.05, seed: 120 }));
-  const drip = addFx(makeFx({ count: n(300), kind: 'fall', shape: 'glow', size: 0.1, from: () => [0, 0, 0], color: (i) => (i % 2 ? 0xfaf6ec : 0xffffff), box: [1.3, headY - c.base - 0.6, 0.04], rate: 2.6, glow: 1, seed: 121 }));
+  const pour = addFx({ count: n(480), kind: 'fountain', shape: 'glow', size: 0.13, from: () => spout.toArray(), color: (i) => (i % 3 ? 0xfffdf4 : 0xf1e6cc), life: 1.5, rate: 1.3, wind: normal.clone().multiplyScalar(-0.8).toArray(), glow: 1.05, seed: 120 });
+  const drip = addFx({ count: n(300), kind: 'fall', shape: 'glow', size: 0.1, from: () => [0, 0, 0], color: (i) => (i % 2 ? 0xfaf6ec : 0xffffff), box: [1.3, headY - c.base - 0.6, 0.04], rate: 2.6, glow: 1, seed: 121 });
   drip.points.position.copy(V(0, c.base + 0.1, 0.16).applyMatrix4(CW));
   drip.points.rotation.y = c.face;
   pour.points.visible = drip.points.visible = false;

@@ -1,0 +1,13 @@
+/* ── the portal gun's dial: a place's medal and best run (./DimensionDial.jsx) ── */
+.rm-dial-medal {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #c9a56b;
+}
+.rm-dial-medal[data-medal='silver'] {
+  color: #d6dde2;
+}
+.rm-dial-medal[data-medal='gold'] {
+  color: #ffd84a;
+}

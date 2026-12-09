@@ -206,7 +206,6 @@ export function createRays(parent, { tier = 'mid' } = {}) {
   const shardRocks = createRocks(SHARDS, { tier });
   const shardMesh = shardRocks.mesh;
   const shardMat = shardRocks.material;
-  const shardHeat = shardRocks.heat;
   const shardGlows = Array.from({ length: SHARDS }, () => sprite(new THREE.Color(3, 1.4, 0.5)));
 
   for (const o of [field, plug, payloadDot, payloadFlare, payloadHalo, trail.mesh, shardMesh, ...shardGlows, ...arcs.flatMap((a) => [a.ribbon.mesh, a.fork.mesh])]) {
@@ -396,8 +395,7 @@ export function createRays(parent, { tier = 'mid' } = {}) {
         const spin = (sh.seed % 1000) / 1000;
         q.setFromAxisAngle(u.set(Math.sin(spin * 9), Math.cos(spin * 7), Math.sin(spin * 5)).normalize(), age * (0.4 + spin));
         // (each its own shape: stretched by its seed)
-        shardMesh.setMatrixAt(n, m4.compose(v.set(sh.pos[0], sh.pos[1], sh.pos[2]), q, s3.set(sh.r * (1.7 + spin * 0.7), sh.r * (1.2 + ((spin * 7) % 1) * 0.6), sh.r * (1.6 + ((spin * 13) % 1) * 0.5))));
-        shardHeat.array[n] = heat;
+        shardRocks.set(n, m4.compose(v.set(sh.pos[0], sh.pos[1], sh.pos[2]), q, s3.set(sh.r * (1.7 + spin * 0.7), sh.r * (1.2 + ((spin * 7) % 1) * 0.6), sh.r * (1.6 + ((spin * 13) % 1) * 0.5))), heat);
         const g = shardGlows[n];
         g.position.copy(v);
         g.scale.setScalar(sh.r * (3 + 5 * heat));
@@ -406,13 +404,11 @@ export function createRays(parent, { tier = 'mid' } = {}) {
         n++;
       }
       for (let i = n; i < SHARDS; i++) {
-        shardMesh.setMatrixAt(i, m4.makeScale(0, 0, 0));
+        shardRocks.set(i, m4.makeScale(0, 0, 0));
         shardGlows[i].visible = false;
       }
-      shardMesh.count = SHARDS;
       shardMesh.visible = n > 0;
-      shardMesh.instanceMatrix.needsUpdate = true;
-      shardHeat.needsUpdate = true;
+      shardRocks.commit();
       if (n && sunAtFn) {
         const first = shardList[0];
         const sun = sunAtFn(first.pos);

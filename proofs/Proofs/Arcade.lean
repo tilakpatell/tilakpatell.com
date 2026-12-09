@@ -18,7 +18,11 @@ the town to a canvas. What their rules keep, stated over the reals and proved:
 * `fitInside`: `fitWindow`'s scale and origin put every point of an area inside the canvas, its
   padding `p` clear on every side;
 * `windowInside`: `streetWindow`'s window round Morty, slid in from the hedges, stays inside the
-  street.
+  street;
+* `sauceEases` and `sauceCrowds`: Szechuan Palace's sauce rush (`town/sauce.js`) eases its pace
+  by how far through the rush it is (`paceOf`, held to [0, 1]): a call's patience and the gap
+  between calls stay between their ends and never grow as the clock runs, and the tables calling
+  at once stay between theirs and never fall.
 -/
 
 open Real
@@ -141,6 +145,38 @@ theorem windowInside (s0 s1 wide at' : ℝ) :
     linarith
   · have : min (s1 - v / 2) (max (s0 + v / 2) at') ≤ s1 - v / 2 := min_le_left _ _
     linarith
+
+/-- `paceOf` in `town/sauce.js`: how far through a rush of `time` seconds `t` is, held to [0, 1]. -/
+noncomputable def paceOf (t time : ℝ) : ℝ := min 1 (max 0 (t / time))
+
+/-- `lerp` in `town/sauce.js`: from `a` to `b` by `k`. -/
+def lerp (a b k : ℝ) : ℝ := a + (b - a) * k
+
+theorem pace_mem (t time : ℝ) : 0 ≤ paceOf t time ∧ paceOf t time ≤ 1 :=
+  ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩
+
+theorem pace_mono {t t' time : ℝ} (ht : 0 < time) (h : t ≤ t') : paceOf t time ≤ paceOf t' time :=
+  min_le_min le_rfl (max_le_max le_rfl (div_le_div_of_nonneg_right h ht.le))
+
+/-- `sauceEases`: a call's patience (16 s down to 9) and the gap between calls (4.5 s down to
+2.2), each eased from `a` down to `b`, stay between their ends, and never grow as the rush runs. -/
+theorem sauceEases {a b time t t' : ℝ} (hab : b ≤ a) (ht : 0 < time) (htt : t ≤ t') :
+    (b ≤ lerp a b (paceOf t time) ∧ lerp a b (paceOf t time) ≤ a) ∧
+      lerp a b (paceOf t' time) ≤ lerp a b (paceOf t time) := by
+  unfold lerp
+  obtain ⟨h0, h1⟩ := pace_mem t time
+  have hm := pace_mono ht htt
+  refine ⟨⟨?_, ?_⟩, ?_⟩ <;> nlinarith
+
+/-- `sauceCrowds`: the tables calling at once (two up to four), eased from `a` up to `b`, stay
+between their ends, and never fall as the rush runs. -/
+theorem sauceCrowds {a b time t t' : ℝ} (hab : a ≤ b) (ht : 0 < time) (htt : t ≤ t') :
+    (a ≤ lerp a b (paceOf t time) ∧ lerp a b (paceOf t time) ≤ b) ∧
+      lerp a b (paceOf t time) ≤ lerp a b (paceOf t' time) := by
+  unfold lerp
+  obtain ⟨h0, h1⟩ := pace_mem t time
+  have hm := pace_mono ht htt
+  refine ⟨⟨?_, ?_⟩, ?_⟩ <;> nlinarith
 
 end
 

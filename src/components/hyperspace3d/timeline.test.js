@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOLD_AT, STALL, T, atPeak, clampStart, coveredAt, darkAt, handJump, holdJump, holdStart, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
+import { HOLD_AT, STALL, T, atPeak, clampStart, coveredAt, darkAt, handJump, holdJump, holdStart, handJumpTill, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -63,6 +63,46 @@ describe('a jump held from one page to the next', () => {
     expect(jumpHeld()).toBe(true); // (the galaxy's own hold, still on)
     own();
     expect(jumpHeld()).toBe(false);
+  });
+
+  it('holds till the page it was handed to says it is ready, and no longer', () => {
+    let tell = null;
+    let listening = 0;
+    const onReady = (fn) => {
+      tell = fn;
+      listening++;
+      return () => listening--;
+    };
+    handJumpTill(onReady, 8000);
+    expect(jumpHeld()).toBe(true);
+    expect(listening).toBe(1);
+    tell();
+    expect(jumpHeld()).toBe(false);
+    expect(listening).toBe(0);
+  });
+
+  it('lets go at once for a page ready already', () => {
+    handJumpTill((fn) => (fn(), () => {}), 8000);
+    expect(jumpHeld()).toBe(false);
+  });
+
+  it('gives up on a page that never says, and stops listening', () => {
+    vi.useFakeTimers();
+    let listening = 0;
+    handJumpTill(() => (listening++, () => listening--), 8000);
+    vi.advanceTimersByTime(7999);
+    expect(jumpHeld()).toBe(true);
+    vi.advanceTimersByTime(2);
+    expect(jumpHeld()).toBe(false);
+    expect(listening).toBe(0);
+  });
+
+  it('a page ready late lets go nothing of a jump handed on since', () => {
+    let tell = null;
+    handJumpTill((fn) => ((tell = fn), () => {}), 8000);
+    handJump(8000); // (another page's, in its place)
+    tell();
+    expect(jumpHeld()).toBe(true);
   });
 
   it('lets go on its own if no page ever does', () => {
@@ -217,5 +257,71 @@ describe('a jump’s tunnel clearing', () => {
     expect(clearAfter(Number.NaN, JOIN)).toBeCloseTo((T.tunnel - JOIN) / 1000, 9);
     expect(clearAfter(0, HOLD_AT)).toBeCloseTo((T.tunnel - HOLD_AT) / 1000, 9);
     expect(clearAfter(0, T.end)).toBe(0);
+  });
+});
+
+describe('how far the page holding the tunnel has got', () => {
+  afterEach(() => letHandedGo());
+
+  it('is none till the page says, then what it says, kept within 0…1', async () => {
+    const { heldProgress, setHeldProgress } = await import('./timeline');
+    expect(heldProgress()).toBeNull();
+    setHeldProgress(0.4);
+    expect(heldProgress()).toBe(0.4);
+    setHeldProgress(1.3);
+    expect(heldProgress()).toBe(1);
+    setHeldProgress(-2);
+    expect(heldProgress()).toBe(0);
+    setHeldProgress(Number.NaN);
+    expect(heldProgress()).toBeNull();
+    setHeldProgress('half');
+    expect(heldProgress()).toBeNull();
+  });
+
+  it('goes with the hold the page was handed, and a new hold starts from none', async () => {
+    const { heldProgress, setHeldProgress } = await import('./timeline');
+    handJump();
+    setHeldProgress(0.7);
+    letHandedGo();
+    expect(heldProgress()).toBeNull();
+    setHeldProgress(0.2); // (left by a page that went without letting go)
+    handJump();
+    expect(heldProgress()).toBeNull();
+  });
+
+  it('shows only once the tunnel has been held past four seconds', async () => {
+    const { PROGRESS_AFTER, progressShown } = await import('./timeline');
+    expect(PROGRESS_AFTER).toBe(4000);
+    expect(progressShown(0)).toBe(false);
+    expect(progressShown(4000)).toBe(false);
+    expect(progressShown(4001)).toBe(true);
+  });
+});
+
+describe('a ride through the tunnel', () => {
+  it('holds it its own 2.2 s past its join, from the start or joined at the flash', async () => {
+    const { JOIN, RIDE, holdFor } = await import('./timeline');
+    expect(RIDE).toBe(2.2);
+    expect(holdFor(RIDE, JOIN)).toBe(HOLD_AT - JOIN + 2200);
+    expect(holdFor(RIDE, 0)).toBe(HOLD_AT + 2200);
+  });
+
+  it('lasts the longer of its own hold and a page’s', () => {
+    vi.useFakeTimers();
+    const ride = holdJump(3000);
+    handJump(8000);
+    vi.advanceTimersByTime(3001);
+    expect(jumpHeld()).toBe(true); // (the page’s, still on)
+    letHandedGo();
+    expect(jumpHeld()).toBe(false);
+    const again = holdJump(3000);
+    handJump(1000);
+    vi.advanceTimersByTime(1001);
+    expect(jumpHeld()).toBe(true); // (the ride’s, still on)
+    vi.advanceTimersByTime(2000);
+    expect(jumpHeld()).toBe(false);
+    ride();
+    again();
+    vi.useRealTimers();
   });
 });
