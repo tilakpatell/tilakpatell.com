@@ -8,6 +8,7 @@ public import Proofs.Grown
 public import Proofs.Arrive
 public import Proofs.Fine
 public import Proofs.Nova
+public import Proofs.Exhaust
 public import Proofs.Arcade
 public import Proofs.Pay
 public import Proofs.Perks
@@ -16,3 +17,4 @@ public import Proofs.Curve
 public import Proofs.PortalShot
 public import Proofs.NavMap
 public import Proofs.Fall
+public import Proofs.Records
