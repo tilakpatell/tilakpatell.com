@@ -12,6 +12,9 @@
 // (turned `off` radians round from the line to the sun, so a limb shows
 // its terminator), facing the planet, the camera just behind it: the day
 // side toward the camera, which is how a visitor should arrive.
+// The night side's (NIGHT_POSES, named only) go the other way: a world from
+// behind, `off` round from the line to its own star (lighting.js's sunFor
+// for a fandom's world), its dark side toward the camera.
 // The arrival's pose (FIRST_POSES, named only) is where a new pilot is
 // parked on a desktop before the canvas is measured (arrival/parks.js's
 // arrivalPark at ARRIVAL_FRAME, under the site's 76 px bar, no turn, its
@@ -36,6 +39,7 @@ import { HEART } from './sky/place';
 import { REGION_SPAN, gasNear, regionGas, regionLook } from '../../lib/space/gas';
 import { SECTOR } from '../../lib/space/address';
 import { GALAXY_CELL, galaxiesNear } from '../../lib/space/galaxies';
+import { sunFor } from './lighting';
 
 export const POSES = {
   overview: { view: 'map', at: [0, SHIP.height, HOME_RADIUS + 1.5], heading: 0 },
@@ -123,6 +127,15 @@ export const LIGHT_POSES = {
   schism: { wonder: 'schism', dist: 7, off: 0.7 },
 };
 export const LIGHT_POSE_NAMES = Object.keys(LIGHT_POSES);
+// and the night side's: a world seen from its dark side, its star behind it
+// a little off the line, as a ship coming round it sees it; a fandom's world
+// (planetShading.js) and a generated one (galaxy/bodyShaders.js), each lit by
+// the sky there (lib/three/nightSide.js), never a black disc
+export const NIGHT_POSES = {
+  'middleearth-night': { planet: 'middleearth', dist: 2.4, off: 2.75, own: true },
+  'inner-night': { sector: [1, 0, 0], system: 0, world: 0, dist: 3.2, off: 2.75 },
+};
+export const NIGHT_POSE_NAMES = Object.keys(NIGHT_POSES);
 
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -247,13 +260,16 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   if (FIRST_POSES[name]) return firstPose(name);
   if (SKY_POSES[name]) return skyPose(name, SKY_POSES[name]);
   if (LIGHT_POSES[name] && !LIGHT_POSES[name].planet) return lightPose(name, LIGHT_POSES[name]);
-  const p = POSES[name] ?? LIGHT_POSES[name];
+  if (NIGHT_POSES[name] && !NIGHT_POSES[name].planet) return lightPose(name, NIGHT_POSES[name]);
+  const p = POSES[name] ?? LIGHT_POSES[name] ?? NIGHT_POSES[name];
   if (!p) return null;
   if (p.planet) {
     const c = positions[p.planet];
     // along the level line to the sun (a planet's sun is seldom far above
-    // or below it), turned `off` round
-    const toSun = turnY(unit([sun[0] - c[0], 0, sun[2] - c[2]]), p.off);
+    // or below it; `own`, the star that lights it, else the home sun),
+    // turned `off` round
+    const way = p.own ? sunFor(p.planet, { positions }) : sub(sun, c);
+    const toSun = turnY(unit([way[0], 0, way[2]]), p.off);
     const at = add(c, toSun, p.dist * reach[p.planet]);
     const heading = headingOf([-toSun[0], 0, -toSun[2]]);
     return { name, planet: p.planet, dist: p.dist, foot: p.foot ?? null, at, heading, ...chase(at, heading, { back: 2.4, rise: 0.25, look: c }) };
