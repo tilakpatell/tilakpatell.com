@@ -24,6 +24,8 @@
 // long) is held off: software GL would trip it part way, at a different
 // place each run, and the counts would wander with it.
 //
+// --places tiffin-hall,tiffin-station measures the Tiffin House: on foot in its
+// hall, and at the tawa's close-up on a day as the Owner.
 // --tablet measures a tablet instead: 744×1133, touch and
 // 3D turned on (lib/gpu's 'tp-3d'), at the low tier unless --tiers says.
 // --out (default docs/superpowers/evidence/dickansh) gets cost[-tablet].json and
@@ -339,7 +341,7 @@ async function measureTier(browser, tier) {
   for (const st of ['towels', 'talkies', 'net']) await afoot(`${st}-foot`, `on foot in the ${st} station`, st);
   await d(() => window.__dickansh.walk(false));
 
-  if (only && !['hero', 'party', 'party-foot', 'island-after'].some(want)) {
+  if (only && !['hero', 'party', 'party-foot', 'tiffin-hall', 'tiffin-station', 'island-after'].some(want)) {
     await ctx.close();
     return { tier, places, errors, files: Object.fromEntries([...files].sort((a, b) => b[1] - a[1])) };
   }
@@ -363,6 +365,26 @@ async function measureTier(browser, tier) {
     await page.waitForFunction(() => window.__dickansh.party.where(), null, { timeout: 120000 }).catch(() => {});
     await frames(4);
     await record('party-foot', 'on foot on the lawn, at the gate');
+    await d(() => window.__dickansh.party.walk(false));
+    await frames(3);
+  }
+  // the Tiffin House: on foot in its hall, its life fetched as you come near (./tiffin/run.js), then
+  // a day as the Owner and the tawa's close-up, the station a cook's first job is at
+  if (want('tiffin-hall') || want('tiffin-station')) {
+    await d(() => window.__dickansh.party.walk(true, { x: 28.5, z: 76.5, yaw: -Math.PI / 2 }));
+    await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'walk', null, { timeout: 180000 }).catch(() => {});
+    await frames(6);
+    await record('tiffin-hall', 'the Tiffin House, on foot in its hall');
+    if (want('tiffin-station')) {
+      await d(() => window.__dickansh.party.tiffin.act('owner'));
+      await d(() => window.__dickansh.party.tiffin.act('station:tawa'));
+      await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'station', null, { timeout: 60000 }).catch(() => {});
+      await page.waitForTimeout(2500); // (the camera's ease over the worktop)
+      await frames(6);
+      await record('tiffin-station', 'at the tawa, a day as the Owner');
+      await d(() => window.__dickansh.party.tiffin.back());
+      await d(() => window.__dickansh.party.tiffin.act('quit'));
+    }
     await d(() => window.__dickansh.party.walk(false));
     await frames(3);
   }
