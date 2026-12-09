@@ -12,7 +12,7 @@ The frequencies are split. Each cube holds only the octaves with two and a half 
 
 ## Consequences
 
-- The band is as sharp as the pixels at any cube size, and a bigger cube is still better: it holds more octaves along the domain warp.
+- The band is as sharp as the pixels at any cube size, and a bigger cube is still better: it holds more octaves along the domain warp. The grain the look laid over the band (its old `SKY_FINE` block) is gone with the blotches: at 2,560 × 1,440 the clouds are clean where they were a sandy speckle, and measure 10 to 15% less energy at 1.5 to 4 pixels, which was the speckle’s ([the evidence](../superpowers/evidence/sharp-sky/README.md)).
 - A lane’s, the dust’s and a thread’s edge take the added octaves at their own share (`sky/index.js`’s `LOOK.fineEdge`, 1): at 2.5, the old grain’s gain, they broke into spots a few pixels across.
 - No draw is added: the same mesh, five reads a cube where there was one, and up to three volume reads an octave added. The volume takes about 38 ms to make, once, on the first sky that wants it; the nebulae’s own volume takes 80 to 148 ms.
 - The added octaves follow the band’s tilt but not the bake’s domain warp, which isn’t known per pixel: close up, the finest detail is less stretched along the filaments than the bake’s.
