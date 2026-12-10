@@ -101,6 +101,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   const v = new THREE.Vector3();
   let hudRoot = null; // (place()'s: the HUD's parts by their data-g)
   const hudEls = new Map();
+  const hudProps = new Map(); // (and its style's variables, as last written)
   // the pilot's side: a turret on the ship's model
   let mesh = null;
   let pilotAim = { y: 0, p: 0.1 };
@@ -331,6 +332,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         if (root !== hudRoot) {
           hudRoot = root;
           hudEls.clear();
+          hudProps.clear();
         }
         if (!hudEls.has(g)) hudEls.set(g, root.querySelector(`[data-g="${g}"]`));
         return hudEls.get(g);
@@ -341,6 +343,15 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       };
       const flag = (name, v) => {
         if (root.dataset[name] !== v) root.dataset[name] = v;
+      };
+      // (each written only when it changes: an unchanged write still costs the page a restyle)
+      const prop = (name, v) => {
+        if (hudProps.get(name) === v) return;
+        hudProps.set(name, v);
+        root.style.setProperty(name, v);
+      };
+      const show = (el, shown) => {
+        if (el.hidden === shown) el.hidden = !shown;
       };
       flag('kind', seat.kind);
       flag('swap', seat.swap ?? 'none');
@@ -354,7 +365,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         const t = targetOf(seat.aim?.x ?? null, seat.pilot?.id ?? null, own, targets);
         if (t && project) project(t.at.x, t.at.y, t.at.z, spot);
         const shown = Boolean(t && spot.z > 0);
-        if (mark.hidden === shown) mark.hidden = !shown;
+        show(mark, shown);
         if (!shown) return;
         mark.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
         text('markName', `${seat.pair?.gunner ?? 'Gunner'}’s target`);
@@ -366,9 +377,9 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       flag('jump', String(Boolean(seat.jump)));
       text('who', gunnerLine(seat));
       text('pilot', `${seat.pair?.pilot ?? 'Pilot'} · ${seat.pilot?.name ?? ''}`);
-      root.style.setProperty('--heat', heat.v.toFixed(3));
-      root.style.setProperty('--yaw', `${(-aim.y * 180) / Math.PI}deg`);
-      root.style.setProperty('--shield', String(Math.max(0, Math.min(1, (ridden.shield ?? 100) / 100))));
+      prop('--heat', heat.v.toFixed(3));
+      prop('--yaw', `${((-aim.y * 180) / Math.PI).toFixed(2)}deg`);
+      prop('--shield', String(Math.max(0, Math.min(1, (ridden.shield ?? 100) / 100))));
       const state = heat.locked ? 'locked' : m && blocked(want, m.arc) ? 'blocked' : target ? 'target' : 'ready';
       flag('state', state);
       flag('hit', String(hit > 0));
@@ -377,7 +388,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       flag('behind', String(Boolean(behind)));
       if (behind) {
         text('behind', behindLine(behind));
-        root.style.setProperty('--behind', `${behind.clock * 30}deg`);
+        prop('--behind', `${behind.clock * 30}deg`);
       }
       const set = (g, fn) => {
         const el = q(g);
@@ -387,13 +398,13 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       set('lead', (el) => {
         if (lead && project) project(lead.x, lead.y, lead.z, spot);
         const shown = Boolean(lead && spot.z > 0);
-        el.hidden = !shown;
+        show(el, shown);
         if (shown) el.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
       });
       set('lock', (el) => {
         if (target && project) project(target.at.x, target.at.y, target.at.z, spot);
         const shown = Boolean(target && spot.z > 0);
-        el.hidden = !shown;
+        show(el, shown);
         if (!shown) return;
         el.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
         const d = ship ? Math.hypot(target.at.x - ship.x, target.at.y - ship.y, target.at.z - ship.z) : 0;
