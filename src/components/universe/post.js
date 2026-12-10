@@ -7,8 +7,9 @@
 // the picture's edges poured back toward where the ship is going (the ship
 // and the middle stay sharp), fringed, the vignette drawn in a little, and the heat
 // haze behind its engines. A laser hit flashes the edges red. Near a black hole
-// the universe map's picture is traced round it first, before the bloom
-// (hole(): holeLens.js's pass, its shadow, its disk and the sky bent round
+// the picture is traced round it first, before the bloom, the universe map's
+// and the galaxy's (createPost's `hole`, with the chain by itself; hole():
+// holeLens.js's pass, its shadow, its disk and the sky bent round
 // it, worked out from each pixel's ray, so its light blooms as the rest
 // does). The tone map is the shoulder of Khronos' neutral one without
 // its toe: everything under 0.8 stays exactly as drawn (the faint Milky Way,
@@ -148,12 +149,17 @@ const smooth = (a, b, x) => {
 // The universe map's lens (scene.js sets it). The toe is on linear light
 // after exposure, where 0.08 is already 30 % grey on screen: wide, it took
 // rocks and ships in shadow and planets' night sides down to black with the
-// sky. So it takes only what's under about 3 % grey on screen (the black
-// between the stars) and leaves anything lit, however dimly; the contrast
-// stays gentle, since it darkens what's under mid-grey too.
-export const MAP_LENS = { toe: [0.002, 0.012], contrast: 0.1 };
+// sky. It takes only what's darker than the dark between the stars, the sky
+// shader's blue-black (sky/shaders.js's, galaxy/sky.js's: a luminance of
+// about 0.005), so that dark and the faint stars scattered over it come
+// through as the Star Wars galaxy draws them (its lens has no toe), and the
+// bloom's veil over a black that is darker still goes to black; anything lit
+// is left as it is. The contrast stays gentle, since it darkens what's under
+// mid-grey too.
+export const MAP_LENS = { toe: [0.0005, 0.004], contrast: 0.1 };
 
-// The toe, as the last pass works it out on a luminance (`hi` 0: off)
+// The toe, as the last pass works it out on a luminance (`hi` 0: off; proved in
+// proofs/Proofs/Sky.lean: `toe_keeps`, `toe_black`, `toe_bounds`, `dark_kept`)
 export const toe = (l, lo, hi) => (hi > 0 ? l * smooth(lo, hi, l) : l);
 
 // How much of the soft edge a pixel at uv (0…1) gets on a frame `aspect`
@@ -491,7 +497,7 @@ const FINAL = {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain) } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -503,8 +509,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const composer = new EffectComposer(renderer, target);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
-  // the black hole traced round, the universe map's (holeLens.js): over the scene, under the cockpit and the bloom
-  const holePass = chain ? new HoleTracePass() : null;
+  // the black hole traced round (holeLens.js): over the scene, under the cockpit and the bloom. The universe
+  // map's, with its chain; and a scene with black holes of its own and the house's bloom asks for it (`hole`:
+  // the galaxy's, galaxy/holeDraw.js)
+  const holePass = hole ? new HoleTracePass() : null;
   if (holePass) composer.addPass(holePass);
   let viewing = false; // (another scene drawn in the first's place: no hole in it)
   // whatever's drawn over the scene (the cockpit), with a fresh depth
@@ -800,7 +808,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // a black hole traced round (holeLens.js's aimHole: { camera, at, n, u,
     // r, inner, outer, bound, mix, steps, time, disk, glint }), or null for
     // none. Its steps come down with the pace (TRACE_PACE). True if it's
-    // drawn: the post's on, the map's own scene in view, and the universe's chain
+    // drawn: the post's on, the map's own scene in view, and a trace asked for (`hole`)
     hole(o) {
       if (!holePass) return false;
       if (!o || !on || viewing) return aimHole(holePass, null);

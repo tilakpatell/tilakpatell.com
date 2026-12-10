@@ -69,6 +69,8 @@ import { BUILDINGS as ULTRA_LANE } from './meshy-galaxy-ultra.mjs';
 import { BUILDINGS as WORLDS_LANE } from './meshy-galaxy-worlds.mjs';
 import { BUILDINGS as CITIES_LANE } from './meshy-galaxy-cities.mjs';
 import { BUILDINGS as UNIVERSE_LANE } from './meshy-universe.mjs';
+import { BUILDINGS as STATIONS_LANE } from './meshy-stations.mjs';
+import { BUILDINGS as GATE_LANE } from './meshy-gate.mjs';
 import { BUILDINGS as WONDERS_LANE } from './meshy-wonders.mjs'; // planet flight (scripts/flight-island.mjs removes this row)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -146,6 +148,10 @@ Object.assign(BUILDINGS, AUDIT_LANE);
 Object.assign(BUILDINGS, WORLDS_LANE, CITIES_LANE);
 // and the universe map's props (scripts/meshy-universe.mjs)
 Object.assign(BUILDINGS, UNIVERSE_LANE);
+// the universe map's stations, a model a family and archetype (scripts/meshy-stations.mjs)
+Object.assign(BUILDINGS, STATIONS_LANE);
+// and Dickansh's temple gate's props (scripts/meshy-gate.mjs)
+Object.assign(BUILDINGS, GATE_LANE);
 Object.assign(BUILDINGS, WONDERS_LANE); // planet flight (scripts/flight-island.mjs removes this row)
 // and the ultra level's remakes (scripts/meshy-galaxy-ultra.mjs), last of all
 Object.assign(BUILDINGS, ULTRA_LANE);

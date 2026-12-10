@@ -114,4 +114,14 @@ describe('the Mortytown Locos', () => {
     const ev = wait(h, rick, 3);
     expect(ev.filter((e) => e.type === 'delivered')).toEqual([{ type: 'delivered', id: l.id }]);
   });
+  it('times the hunt while it’s on, and stops the clock once it’s won', () => {
+    const h = newHunt(4);
+    expect(h.t).toBe(0);
+    stepHunt(h, { x: 0, z: 0, face: 0 }, 0.5);
+    stepHunt(h, { x: 0, z: 0, face: 0 }, 0.5);
+    expect(h.t).toBeCloseTo(1);
+    h.state = 'won';
+    stepHunt(h, { x: 0, z: 0, face: 0 }, 0.5);
+    expect(h.t).toBeCloseTo(1);
+  });
 });

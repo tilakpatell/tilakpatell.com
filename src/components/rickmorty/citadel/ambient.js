@@ -35,7 +35,17 @@
 //     frame); seated: on a bench, or getting on or off one
 //     hold: seconds it stays where it is (a world's moment for it), making
 //     way for Rick all the same
+//     hour: the Citadel's hour, when the caller keeps its own clock (else citadelHour(t))
 //   PLACES, SCHEDULES, citadelHour(t)
+//   DAY_EVENTS, dayEvent(hour) → 'lunch' | 'shift' | null; DAY_LINES, the narrator's as each starts
+//
+// The day has two events (the R6 design's "the day has events"), each
+// moving the crowd that's there rather than bringing more: the lunch rush,
+// noon to half past one, when everyone about wants something to eat, hurries to the
+// kiosks and crowds three to a counter; and the shift change at six, when
+// the wafer line's Ricks down tools and the Council's officials leave
+// their doors, and all of them make for the lift down by its doors. As an
+// event starts, whoever's on their way somewhere stops and thinks again.
 
 import { createNeeds, pickPlace, release, reserve, spotOf } from '../../../lib/ai/needs';
 import { createSocial } from '../../../lib/ai/social';
@@ -51,6 +61,20 @@ import { easeTurn, yawOf } from './bodies';
 // portal, an hour every half minute (a day in twelve).
 export const citadelHour = (t) => (((8 + t / 30) % 24) + 24) % 24;
 
+// the day's events: when (the Citadel's hours), what each part wants
+// while it lasts, and how much quicker they walk to it
+export const DAY_EVENTS = [
+  { id: 'lunch', from: 12, to: 13.5, wants: { worker: 'food', official: 'food', citizen: 'food' }, hurry: 1.3 },
+  { id: 'shift', from: 18, to: 18.75, wants: { worker: 'home', official: 'home' }, hurry: 1.25 },
+];
+// what's said as each starts (the narrator's: nobody in the Citadel is given a line)
+export const DAY_LINES = {
+  lunch: 'Noon. A bell goes somewhere in the core, and the whole concourse remembers it’s hungry.',
+  shift: 'Six o’clock. The wafer line’s Ricks down tools and make for the lift, and the Council’s doors empty.',
+};
+export const dayEvent = (hour) => DAY_EVENTS.find((e) => hour >= e.from && hour < e.to)?.id ?? null;
+const eventOf = (id) => DAY_EVENTS.find((e) => e.id === id) ?? null;
+
 // ── where people go ──
 // face: the point a user faces; look: where its head goes (above its eyes:
 // the holo-ads), else the face point; skip: the collider it's right by,
@@ -61,11 +85,25 @@ const kioskFront = (k, d = 2.1) => {
   return [k.x - (k.x / l) * d, k.z - (k.z / l) * d];
 };
 const benchSpots = (b) => [-0.62, 0.62].map((s) => [b.x + Math.cos(b.turn) * s, b.z - Math.sin(b.turn) * s]);
+// a kiosk's counter: its middle, then either side of it (taken only in the lunch rush)
+const counterSpots = (k) => {
+  const [x, z] = kioskFront(k);
+  const l = Math.hypot(k.x, k.z);
+  const [sx, sz] = [-k.z / l, k.x / l];
+  return [0, -1.15, 1.15].map((d) => [Math.round((x + sx * d) * 100) / 100, Math.round((z + sz * d) * 100) / 100]);
+};
+// by the lift's doors, for the shift going home: a loose knot of spots facing them
+const LIFT_DOORS = [DOORS.mortytown.x, DOORS.mortytown.z];
+const liftSpots = Array.from({ length: 10 }, (_, i) => {
+  const a = Math.PI * 0.75 + ((i % 5) - 2) * 0.05;
+  const r = 33.6 - Math.floor(i / 5) * 1.1;
+  return [Math.round(Math.cos(a) * r * 100) / 100, Math.round(Math.sin(a) * r * 100) / 100];
+});
 export const PLACES = [
   // Simple Rick's: the shift at its doors
   { id: 'factory', at: [35.4, -2.8], spots: [[35.6, -2.2], [34.8, -3.5]], need: 'work', slots: 2, clip: 'interact', every: [4, 7], duration: 22, face: [DOORS.factory.x, DOORS.factory.z] },
   // the kiosks: something to eat, or what passes for it
-  ...KIOSKS.map((k, i) => ({ id: `kiosk${i}`, at: kioskFront(k), need: 'food', slots: 1, clip: 'interact', every: [2.5, 4.5], duration: 8, face: [k.x, k.z], skip: `kiosk${i}` })),
+  ...KIOSKS.map((k, i) => ({ id: `kiosk${i}`, at: kioskFront(k), spots: counterSpots(k), need: 'food', slots: 1, rush: 3, clip: 'interact', every: [2.5, 4.5], duration: 8, face: [k.x, k.z], skip: `kiosk${i}` })),
   // the Council's doors: a petition, argued
   { id: 'petition-w', at: [-4.5, -31.3], spots: [[-4.6, -31.2], [-3.3, -30.5]], need: 'council', slots: 2, loop: 'talk', duration: 12, face: [0, -40] },
   { id: 'petition-e', at: [4.5, -31.3], spots: [[4.6, -31.2], [3.3, -30.5]], need: 'council', slots: 2, loop: 'talk', duration: 12, face: [0, -40] },
@@ -74,6 +112,8 @@ export const PLACES = [
   // the rail, and the city past it (between the crowds that stand there and the doors)
   ...[-0.62, -0.95, -1.22, 1.1, 1.32, 2.92, -2.95].map((a, i) => ({ id: `rail${i}`, at: railAt(a), spots: [railAt(a - 0.018), railAt(a + 0.018)], need: 'view', slots: 2, duration: 14, face: railAt(a, 80) })),
   // the holo-ads on the core, its north-east side (the day's watchers have the south-west)
+  // the lift down, at the shift change: wait for it (nobody's ever sent here but then)
+  { id: 'home', at: liftSpots[0], spots: liftSpots, need: 'home', slots: liftSpots.length, duration: 24, face: LIFT_DOORS },
   ...[-0.55, 0.2].map((a, i) => ({ id: `ads${i}`, at: railAt(a, 7.4), spots: [railAt(a - 0.1, 7.4), railAt(a + 0.1, 7.4)], need: 'view', slots: 2, duration: 10, face: [0, 0], look: { x: 0, y: 9, z: 0 } })),
 ];
 
@@ -114,6 +154,7 @@ const SPACING = 0.9; // kept between people
 const ROOM = 0.75; // Rick's: anyone nearer is shoved out of it
 const SIT = 0.7; // seconds getting on or off a bench
 const STUCK = 3; // seconds getting nowhere before it gives up and goes elsewhere
+const NO_NEARER = 6; // seconds walking and no half metre nearer: getting nowhere too
 const PAUSE = [1, 4.5]; // seconds it stands at a stop on a stroll
 const KNOWS = 0.35; // the share who know Rick C-137 by sight
 const RIM = WORLD.radius - 0.7;
@@ -221,12 +262,15 @@ export function createConcourse({ kinds = [], seed = 1, start = null } = {}) {
   // its walk ended: what's next, by its needs and the clock
   function choose(p, hour) {
     if (!p.needs) return;
-    const role = SCHEDULES[p.role] ?? SCHEDULES.citizen;
+    // (an event's want, all its hours, over the part's own)
+    const wanted = eventOf(dayEvent(hour))?.wants[p.role];
+    const role = wanted ? [{ from: 0, to: 24, want: wanted }] : (SCHEDULES[p.role] ?? SCHEDULES.citizen);
     const want = role.find((s) => (s.from <= s.to ? hour >= s.from && hour < s.to : hour >= s.from || hour < s.to))?.want ?? null;
     // company most of all, and nothing the clock says: about, to be talked to
     const lv = p.needs.levels();
     const top = Object.entries(lv).sort((a, b) => b[1] - a[1])[0];
     if (!want && top?.[0] === 'company' && top[1] >= 0.5) return stroll(p);
+    if (!want && p.last === 'home') return stroll(p); // (the lift's come and gone: back about the concourse)
     const q = pickPlace({ id: p.id, x: p.x, z: p.z, needs: p.needs, last: p.last }, places, { t: hour, schedule: role, rand });
     if (q && reserve(q, p.id)) {
       p.place = q.id;
@@ -306,8 +350,18 @@ export function createConcourse({ kinds = [], seed = 1, start = null } = {}) {
     p.x = x;
     p.z = z;
     if (p.speed > 0.15) p.yaw = turn(p.yaw, Math.atan2(p.vx, p.vz), dt, TURN);
-    // getting nowhere: somewhere else
-    p.stuck = goal && apart(p, goal) > 1 && p.speed < 0.25 ? p.stuck + dt : 0;
+    // getting nowhere: somewhere else (stood still, or walking and no nearer for a while: circling)
+    if (goal !== p.closestFor) {
+      p.closestFor = goal;
+      p.closest = Infinity;
+      p.gain = 0;
+    }
+    const d = goal ? apart(p, goal) : 0;
+    if (d < p.closest - 0.5) {
+      p.closest = d;
+      p.gain = 0;
+    } else p.gain += dt;
+    p.stuck = goal && d > 1 && (p.speed < 0.25 || p.gain > NO_NEARER) ? p.stuck + dt : 0;
   }
 
   // at its place: sat (getting on and off its bench), its clip now and then
@@ -368,9 +422,35 @@ export function createConcourse({ kinds = [], seed = 1, start = null } = {}) {
     if (q.seat && p.seat) p.seat = { ...p.seat };
   }
 
-  function step(t, dt, { rick = null, mood = 'day' } = {}) {
+  let event = null;
+  // an event begun: who's on their way somewhere thinks again (and the
+  // line's shift ends where it stands); the kiosks take their rush while it's lunch
+  function begin(id) {
+    event = id;
+    const e = eventOf(id);
+    for (const q of places) if (q.rush) q.slots = id === 'lunch' ? q.rush : PLACES.find((o) => o.id === q.id).slots;
+    if (!e) return;
+    for (const p of people) {
+      if (!p.needs || p.talking || !e.wants[p.role] && id !== 'lunch') continue;
+      const q = placeOf(p.place);
+      if (p.mode === 'use' && !(id === 'shift' && q && (q.need === 'work' || q.need === 'council'))) continue;
+      if (p.mode === 'use') {
+        p.seated = false;
+        p.base = null;
+      }
+      leave(p);
+      p.mode = 'walk';
+      p.last = null;
+      p.pause = span(rand, [0, 1.6]);
+    }
+  }
+
+  function step(t, dt, { rick = null, mood = 'day', hour: given = null } = {}) {
     const world = obstaclesFor(mood === 'election' ? 'election' : 'day');
-    const hour = citadelHour(t);
+    const hour = given ?? citadelHour(t);
+    const now = dayEvent(hour);
+    if (now !== event) begin(now);
+    const hurry = eventOf(event);
     const you = rick ? { x: rick.x, z: rick.z, yaw: yawOf(rick.face ?? 0), speed: rick.speed ?? 0 } : null;
     const entries = new Map();
     const list = people.map((p) => ({
@@ -420,7 +500,9 @@ export function createConcourse({ kinds = [], seed = 1, start = null } = {}) {
         continue;
       }
       let goal = p.goal;
-      let pace = p.pace;
+      // (hurrying to what the event wants)
+      const q = hurry && p.place ? placeOf(p.place) : null;
+      let pace = q && q.need === hurry.wants[p.role] ? p.pace * hurry.hurry : p.pace;
       if (e && (e.mode === 'talk' || e.mode === 'listen')) {
         p.mode = e.mode;
         goal = e.to ?? { x: p.x, z: p.z };

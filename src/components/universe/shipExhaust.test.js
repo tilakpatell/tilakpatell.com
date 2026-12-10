@@ -153,6 +153,41 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(exhaust.meshes).toEqual([]);
   });
 
+  it('sheds by whose ship it is: an X-wing’s flare and no sparks, the cruiser’s strapped-on rockets portal fluid like its own', () => {
+    const { exhaust, model, frame, camera } = fixture();
+    camera.position.set(0.08, 0.05, 2); // (astern, looking into its engine)
+    camera.lookAt(0.08, 0.015, 0.13);
+    exhaust.set(1, 0);
+    for (let i = 0; i < 30; i++) frame();
+    const seen = exhaust.sparks.census();
+    expect(seen.flare).toBe(1);
+    expect(exhaust.sparks.count).toBe(0); // (a Star Wars drive sheds nothing)
+    exhaust.mount('cruiser', model);
+    exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], nozzleStyles: ['rocket'], boosterColor: '#ffb15c' });
+    expect(exhaust.sparks.count).toBe(0); // (a ship mounted afresh starts clean)
+    exhaust.set(1, 1);
+    for (let i = 0; i < 30; i++) frame();
+    const cruiser = exhaust.sparks.census();
+    expect(cruiser.spark).toBeGreaterThan(0);
+    expect(cruiser.mote + cruiser.flare).toBe(0); // (no embers from its rocket: portal fluid)
+  });
+
+  it('clears its sparks across a jump and as its engines go out, so none streak across the gap', () => {
+    const { group, exhaust, model, frame } = fixture();
+    exhaust.mount('rv', model);
+    exhaust.set(1, 1);
+    for (let i = 0; i < 20; i++) frame();
+    expect(exhaust.sparks.count).toBeGreaterThan(0);
+    group.position.x += 5000;
+    frame();
+    // (only what this frame shed, at the far end)
+    const after = exhaust.sparks.mesh.geometry;
+    for (let i = 0; i < after.instanceCount; i++) expect(Math.abs(after.attributes.iPos.getX(i) + exhaust.sparks.mesh.position.x - 5000)).toBeLessThan(2);
+    exhaust.set(1, 1, 0);
+    frame();
+    expect(exhaust.sparks.count).toBe(0);
+  });
+
   it('says where its flame lies, for the heat haze: from its nozzles, aft, reaching further boosting', () => {
     const { exhaust, frame, at } = fixture();
     exhaust.set(1, 0);

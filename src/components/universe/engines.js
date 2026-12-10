@@ -21,9 +21,10 @@
 // the ship. Two things are over it: the flame's heart (FLAME_HEART), a
 // third of a nozzle wide, and the boost. Boosting, the engines roar (the
 // Engine burn, the owner's pick of the boost looks, 2026-12-09, over the
-// rule that a boost adds length and never brightness): the flame reaches
-// past its cap to about one and a half of its ship (burnReach: two and a
-// half was a bit too long, the owner said), a jet a half again as wide,
+// rule that a boost adds length and never brightness): the flame grows to
+// its cap and no further, three quarters of its ship (FLAME_CAP; two and a
+// half ships, then one and a half, were too long, the owner said: “when it’s
+// super long it looks weird”; burnReach is 1), a jet a half again as wide,
 // hotter all the way down (burnHeat: its heart longer and whiter, its
 // diamonds harder), and the glow let over the bloom's threshold (glowCap).
 // The trail's wake stays under its cap.
@@ -47,7 +48,7 @@
 //   (MAX_STRETCH) is the cap, with { cap: { length, peak } } for the trail
 // enginePeak([r, g, b]) → an engine's luminance at its centre, glow and core
 // BURN: { reach, wide, heat, glow, heart, diamonds }: the burn at the full
-//   of the boost: how much further a flame reaches (times its cap), wider
+//   of the boost: how much further a flame reaches (times its cap: none), wider
 //   a jet goes, hotter it burns, brighter its glow is let be (times
 //   ENGINE_CAP's), and how much hotter its heart and harder its diamonds
 // burnReach(boost) → how many times its cap a flame reaches, 1 unboosted
@@ -90,7 +91,7 @@ export function capPlume(look, length = LENGTH) {
 }
 
 // The Engine burn, at the full of the boost (the shader's vBurn.y)
-export const BURN = Object.freeze({ reach: 0.8, wide: 0.45, heat: 0.6, glow: 1.2, heart: 0.6, diamonds: 2.6 });
+export const BURN = Object.freeze({ reach: 0, wide: 0.45, heat: 0.6, glow: 1.2, heart: 0.6, diamonds: 2.6 });
 const boostOf = (boost) => Math.max(0, Math.min(1, boost));
 export const burnReach = (boost) => 1 + BURN.reach * boostOf(boost);
 export const glowCap = (boost) => ENGINE_CAP.luminance * (1 + BURN.glow * boostOf(boost));
@@ -198,9 +199,10 @@ export function glowSize(throttle, boost, min = 0.004, r = 1) {
 // full throttle, an afterburner boosting
 export const flameLength = (throttle, boost) => 3 + 10 * Math.max(0, Math.min(1, throttle)) + 14 * Math.max(0, Math.min(1, boost));
 const MAX_FLAME = flameLength(1, 1);
-// the longest a flame is, as a share of its ship: most of a ship's length
-// boosting (the wake behind it, trail.js, runs on to ENGINE_CAP.length)
-export const FLAME_CAP = 0.85;
+// the longest a flame is, as a share of its ship: three quarters of it at the
+// full of the boost, a little over a third at full throttle (the wake behind
+// it, trail.js, runs on to ENGINE_CAP.length)
+export const FLAME_CAP = 0.75;
 
 // The flame's heart, alone, is hotter than the cap: a third of a nozzle wide,
 // over the bloom's threshold, so a jet has a white-hot middle and glows as one
@@ -263,20 +265,20 @@ const ROOM = 2.2; // half the room's width, in nozzle radii (a rocket's fire spr
 const ROOM_BACK = -0.03;
 function flameGeometry(max) {
   const geo = new THREE.BoxGeometry(ROOM * 2, ROOM * 2, 1 - ROOM_BACK).translate(0, 0, (1 + ROOM_BACK) / 2);
-  // each flame's kind of fire (FLAME_STYLES' shape) and how hard it burns: [heat, boost, surge]
+  // each flame's kind of fire (FLAME_STYLES' shape) and its burn: [heat, boost, surge, gas phase]
   geo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage));
-  geo.setAttribute('aBurn', new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aBurn', new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage));
   return geo;
 }
 
 const FLAME_VERT = /* glsl */ `
 attribute vec4 aStyle;
-attribute vec3 aBurn;
+attribute vec4 aBurn;
 varying vec3 vColour;
 varying vec3 vAt;
 varying vec3 vEye;
 varying vec4 vStyle;
-varying vec3 vBurn;
+varying vec4 vBurn;
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
@@ -314,7 +316,7 @@ varying vec3 vColour;
 varying vec3 vAt;
 varying vec3 vEye;
 varying vec4 vStyle; // how ragged, how tight, its diamonds, its corkscrew
-varying vec3 vBurn; // how hard it burns, how much of that is the boost, and how fast it's growing (-1 dying back to 1)
+varying vec4 vBurn; // how hard it burns, how much of that is the boost, and how fast it's growing (-1 dying back to 1), and the gas phase
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
@@ -355,7 +357,7 @@ vec3 sheet(vec3 p, float plain) {
   z = max(z, 0.0);
   float s = z * vLong;
   float heat = vBurn.x;
-  float flow = uTime * (5.0 + 9.0 * heat);
+  float flow = vBurn.w;
   float grow = max(vBurn.z, 0.0);
   float die = max(-vBurn.z, 0.0);
   float mixing = smoothstep(0.0, 0.4, z);
@@ -418,7 +420,7 @@ vec3 flame(vec3 p) {
   float heat = vBurn.x;
   if (vStyle.w < -0.5) return sheet(p, 0.0);
   // the gas, carried down the jet: big slow lumps, and a finer churn warped by them
-  float flow = uTime * (5.0 + 9.0 * heat);
+  float flow = vBurn.w;
   vec3 q = vec3(p.x * 0.9, p.y * 0.9 * vHeight, s * 0.32 - flow * 0.32) + vSeed;
   float coarse = lumps(q);
   ${steps > 8 ? 'float fine = lumps(vec3(p.x * 2.1, p.y * 2.1 * vHeight, s * 0.75 - flow * 0.75) + coarse * 1.6 + 11.0 + vSeed);' : 'float fine = coarse;'}
@@ -447,7 +449,7 @@ vec3 flame(vec3 p) {
   float d = r / edgeR;
   // its body: clear fire up to an edge that burns (its skin the brightest of
   // its sheath), mottled as it mixes
-  float inside = smoothstep(1.05, 0.62, d);
+  float inside = 1.0 - smoothstep(0.62, 1.05, d);
   float skin = smoothstep(0.35, 0.9, d) * inside;
   float mottle = mix(1.0, 0.45 + 1.1 * fine, mixing * (0.35 + 0.65 * ragged));
   // it cools and thins as it goes, and its end frays: the gas runs out at a
@@ -466,7 +468,7 @@ vec3 flame(vec3 p) {
   float coreLen = min(vLong * 0.26, 1.6 + 4.2 * heat + 2.5 * vBurn.y) * (tight > 1.4 ? 1.4 : 1.0) * (1.0 - 0.6 * die);
   // (an ion drive's a needle: its core a thread down the middle)
   float rc = (tight > 1.4 ? 0.22 : 0.6) * max(0.0, 1.0 - s / max(coreLen, 1e-3));
-  float heart = smoothstep(rc + 0.22, max(rc - 0.12, 0.0), r) * step(s, coreLen) * (0.8 + 0.3 * fine);
+  float heart = (1.0 - smoothstep(max(rc - 0.12, 0.0), rc + 0.22, r)) * step(s, coreLen) * (0.8 + 0.3 * fine);
   // and a faint hot line down the plume past it
   heart += exp(-d * d * 14.0) * cooling * end * 0.22 * smoothstep(coreLen * 0.6, coreLen, s);
   // the diamonds a hard-driven jet stands in itself: bright discs across its
@@ -478,7 +480,7 @@ vec3 flame(vec3 p) {
   float node = exp(-kn * kn) * step(0.0, k);
   float fade = exp(-s / (spacing * (1.1 + 0.8 * vBurn.y))) * (1.0 - smoothstep(coreLen * 1.4, coreLen * 2.2, s));
   float discR = 0.62 * max(0.0, 1.0 - s / (coreLen * 2.4 + 1e-3));
-  heart += node * fade * smoothstep(discR + 0.2, max(discR - 0.15, 0.0), r) * vStyle.z * smoothstep(0.35, 0.75, heat) * (1.6 + ${BURN.diamonds.toFixed(2)} * vBurn.y);
+  heart += node * fade * (1.0 - smoothstep(max(discR - 0.15, 0.0), discR + 0.2, r)) * vStyle.z * smoothstep(0.35, 0.75, heat) * (1.6 + ${BURN.diamonds.toFixed(2)} * vBurn.y);
   // (and how much of the sheath is fresh out of the nozzle, for its colour)
   return vec3(sheath, heart, sheath * (1.0 - z) * (1.0 - z));
 }
@@ -541,7 +543,7 @@ void main() {
   vec3 heart = mix(tint, vec3(1.0), 0.25 + 0.4 * hotAll * hotAll) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level) * (1.0 + ${BURN.heart.toFixed(2)} * vBurn.y);
   // a burning thing never holds quite still: a shimmer of its own, quicker the harder it burns
   float seed = vStyle.w < -0.5 ? 0.0 : vSeed; // (a band's sections flicker as one light)
-  float flick = 1.0 + (0.035 + 0.03 * vBurn.x) * sin(uTime * (27.0 + 9.0 * vBurn.x) + seed * 3.1) * sin(uTime * 13.7 + seed);
+  float flick = 1.0 + (0.035 + 0.03 * vBurn.x) * sin(uTime * 22.0 + vBurn.w + seed * 3.1) * sin(uTime * 13.7 + seed);
   gl_FragColor = vec4((flameColour * body + heart) * flick * vVisibility, 1.0);
 }`;
 
@@ -669,6 +671,9 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
     // each frame, after everything has moved: `viewport`, the drawing's
     // height in its own pixels (for the three-pixel floor)
     update(t, camera, viewport = 720) {
+      // The gas moves at its current heat for this frame. Multiplying the whole
+      // scene age by a new heat made a throttle change jump through the flame.
+      const flowDt = last === null ? 0 : THREE.MathUtils.clamp(t - mat.uniforms.uTime.value, 0, 0.25);
       mat.uniforms.uTime.value = t;
       mat.uniforms.uHalfH.value = viewport / 2;
       // The batch is drawn round the camera, not the map's middle. A jump leaves
@@ -700,7 +705,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
       let nf = 0;
       for (const h of live) {
         const o = h.object;
-        const now = (h.now ??= { throttle: h.throttle, boost: h.boost, rate: { throttle: 0, boost: 0 } });
+        const now = (h.now ??= { throttle: h.throttle, boost: h.boost, rate: { throttle: 0, boost: 0 }, flow: 0 });
         if (follows) {
           follow(now, 'throttle', h.throttle, dt);
           follow(now, 'boost', h.boost, dt);
@@ -724,11 +729,16 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         relative.multiplyMatrices(inv, o.matrixWorld);
         const s = sc.setFromMatrixColumn(relative, 0).length();
         turn.setFromRotationMatrix(rotation.extractRotation(relative)).multiply(h.aim);
-        // (boosting, the burn's reach on top: past the cap)
+        // (boosting, the burn's reach on top: none now, the flame ends at its cap)
         const stretch = (flameLength(now.throttle, now.boost) / MAX_FLAME) * (1 + KICK * h.kick) * burnReach(now.boost);
         const most = FLAME_CAP * h.long * s * h.reach; // (no flame longer than the cap's share of its ship, but for the burn)
-        const heat = burnHeat(now.throttle, now.boost);
+        const heat = burnHeat(now.throttle, now.boost) * h.power;
+        now.flow += flowDt * (5 + 9 * heat);
+        const lengths = (h.lengths ??= []);
+        lengths.length = h.list.length;
+        let j = -1;
         for (const e of h.list) {
+          j++;
           if (n >= max) break;
           p.fromArray(e.at).applyMatrix4(relative);
           const height = e.heightRatio ?? 1;
@@ -749,13 +759,14 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
             const r0 = e.r * s;
             const r = r0 * (style.shape[3] < -0.5 ? 1 : 1 + BURN.wide * now.boost);
             const length = Math.min(r0 * MAX_FLAME * h.reach, most) * stretch * style.long * (e.share ?? 1);
+            lengths[j] = length;
             m4.compose(p, turn, sc.set(r, r * height, length));
             // (a section of a band: its root along the stern, not square to the ship)
             if (e.slope) for (let k = 0; k < 3; k++) m4.elements[k] += ((e.slope * r) / Math.max(length, 1e-9)) * m4.elements[8 + k];
             flames.setMatrixAt(nf, m4);
             flames.setColorAt(nf, col);
             styles.setXYZW(nf, ...style.shape);
-            burns.setXYZ(nf, heat * h.power, now.boost, h.surge);
+            burns.setXYZW(nf, heat, now.boost, h.surge, now.flow);
             nf++;
           }
         }

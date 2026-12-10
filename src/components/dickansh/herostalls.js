@@ -148,6 +148,8 @@ export function foodStalls(kit, scene) {
   // a stall: its counter (front painted), its shelf behind, its posts, a striped
   // awning that tips toward you, the scalloped edge and the bulbs along it
   const booth = (at, { w, d, body, top, paint: face, awning }) => {
+    const foot = at(0, 0, 0.25);
+    kit.shade(foot[0], foot[2], w + 0.7, d + 1.3, RY); // (its shadow on the lawn, under the counter and the awning)
     kit.add('box', body, { p: at(0, 0.48, 0), r: [0, RY, 0], s: [w, 0.96, d] });
     kit.add('box', dark, { p: at(0, 0.06, 0.02), r: [0, RY, 0], s: [w + 0.04, 0.12, d + 0.04] });
     kit.add('box', top, { p: at(0, 0.99, 0), r: [0, RY, 0], s: [w + 0.12, 0.06, d + 0.12] });
