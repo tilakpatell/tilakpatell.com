@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANES, SONG, TUNING, chartOf, inView, newRhythm, stepRhythm } from './rhythm';
+import { CHARTS, LANES, SCORE, SONG, TUNING, chartById, chartOf, gradeOf, inView, multOf, newRhythm, stepRhythm } from './rhythm';
 
 const DT = 1 / 60;
 const run = (brain, max = 60 * 60) => {
@@ -153,5 +153,64 @@ describe('the rhythm kind: four lanes on the beat, the heads’ meter up to the 
     expect(inView(at(first.t - TUNING.fall - 0.1)).find((n) => n.id === first.id)).toBe(undefined);
     const hit = stepRhythm(at(first.t), { hit: first.lane }, 0);
     expect(inView(hit).find((n) => n.id === first.id)).toBe(undefined);
+  });
+});
+
+describe('the song’s score, multiplier and grade', () => {
+  // (every note hit dead on, or `good` of them a little off)
+  const play = (g, { off = () => 0 } = {}) => {
+    for (const n of g.notes) {
+      g = stepRhythm({ ...g, t: n.t + off(n) - 1e-3 }, { hit: n.lane }, 1e-3);
+    }
+    return g;
+  };
+
+  it('starts at nothing, a multiplier of one, and no grade till it’s won', () => {
+    const g = newRhythm();
+    expect(g).toMatchObject({ score: 0, mult: 1 });
+    expect(gradeOf(g)).toBe(null);
+  });
+
+  it('scores a great above a good, times the multiplier, which grows with the streak and is held to its cap', () => {
+    expect(multOf(0)).toBe(1);
+    expect(multOf(SCORE.every - 1)).toBe(1);
+    expect(multOf(SCORE.every)).toBe(2);
+    expect(multOf(1000)).toBe(SCORE.cap);
+    let g = newRhythm();
+    const n = g.notes[0];
+    g = stepRhythm({ ...g, t: n.t - 1e-3 }, { hit: n.lane }, 1e-3);
+    expect(g.score).toBe(SCORE.points.great);
+    expect(g.events.find((e) => e.type === 'hit')).toMatchObject({ grade: 'great' });
+    expect(g.events.find((e) => e.type === 'score')).toEqual({ type: 'score', points: SCORE.points.great, mult: 1 });
+  });
+
+  it('drops the multiplier to one on a miss or a wild swing', () => {
+    let g = { ...newRhythm(), streak: SCORE.every * 2, mult: multOf(SCORE.every * 2) };
+    g = stepRhythm(g, { hit: 0 }, 1e-3); // (nothing in reach)
+    expect(g).toMatchObject({ streak: 0, mult: 1 });
+  });
+
+  it('grades a whole song played dead on S, and every note a little off lower', () => {
+    const best = play(newRhythm());
+    expect(best.phase).toBe('won');
+    expect(gradeOf(best)).toBe('S');
+    const off = play(newRhythm(), { off: () => (TUNING.great + TUNING.good) / 2 });
+    expect(off.phase).toBe('won');
+    expect(['A', 'B', 'C']).toContain(gradeOf(off));
+    expect(off.score).toBeLessThan(best.score);
+  });
+
+  it('has charts of its own, the show’s first, each of the four lanes and of whole bars', () => {
+    expect(CHARTS[0]).toMatchObject({ id: 'show', song: SONG });
+    expect(new Set(CHARTS.map((c) => c.id)).size).toBe(CHARTS.length);
+    expect(CHARTS.length).toBeGreaterThanOrEqual(3);
+    for (const c of CHARTS) {
+      expect(c.name, c.id).toBeTruthy();
+      for (const bar of c.song) expect(bar, c.id).toMatch(/^[0-3.]{8}$/);
+      expect(new Set(chartOf(c.song).map((n) => n.lane)).size, c.id).toBe(LANES);
+      // (and it can be won: every one played dead on)
+      expect(play(newRhythm({ song: c.song })).phase, c.id).toBe('won');
+    }
+    expect(chartById('nope')).toBe(CHARTS[0]);
   });
 });

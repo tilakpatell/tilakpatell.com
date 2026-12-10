@@ -17,6 +17,14 @@
 //   sequenceNews(game, { done, fading }) → 'done' | 'caught' | null   what the place says
 //   sequenceReadout(snapshot, labels, words) → { on, vitals, line }   for the HUD's meter
 //   litSets(game, done) → the sets whose lights are on
+//   showing(game) → the set its order's showing now, or null;  hidden(game) → its order shown and hidden
+//   showLength(game) → seconds it shows its order for;  memoryLength({ need, items, wins }) → a replay's length
+//
+// With `show` (seconds a set: a replay's, ../dimensions/stage.js), it's a
+// memory game: from the start it shows its running order a set at a time,
+// lighting each, with the clock still and no press taken (`watch`); then the
+// order's hidden (the HUD names no set, the map points at none) and the clock
+// runs. With none, it's as it always was.
 //
 // `perks` (../../adventure/perks.js's perksOf): the clock that much longer
 // (withClock); none, or none owned, and it's as it always was.
@@ -27,6 +35,8 @@ export const TUNING = Object.freeze({
   s: 45, // seconds on the clock, from the countdown
   need: 5, // sets in a running order
   low: 0.25, // the meter's warning, as a share of the clock
+  show: 0.8, // seconds a set's lit while a memory game shows its order
+  gap: 0.6, // seconds after the last set's shown before the order's hidden and the clock runs
 });
 
 // what the HUD's line says: the next set, with how many are on; after a
@@ -35,11 +45,14 @@ export const WORDS = Object.freeze({
   next: (label, on, n) => `${on} of ${n} on air: next, ${label}`,
   dark: (label) => `Wrong set, and they’ve all gone dark: start again with ${label}`,
   again: (label) => `That one’s on already: next, ${label}`,
+  watch: (label, k, n) => `Watch the order: ${k} of ${n}, ${label}`,
+  hidden: (on, n) => `${on} of ${n} done: which is next? You saw the order`,
+  darkHidden: 'Wrong one, and it’s all undone: from the first again, as you saw it',
 });
 
-export function newSequence({ items, order, s = TUNING.s, start = false, ready = true, perks = null } = {}) {
+export function newSequence({ items, order, s = TUNING.s, start = false, ready = true, perks = null, show = 0 } = {}) {
   s = withClock(s, perks);
-  return { phase: 'idle', items, order, on: 0, start, ready, left: s, len: s, last: null, told: false, events: [] };
+  return { phase: 'idle', items, order, on: 0, start, ready, left: s, len: s, last: null, told: false, events: [], ...(show > 0 && { show, shown: 0 }) };
 }
 
 export function stepSequence(prev, { use = null, start = false, ready = false } = {}, dt = 1 / 60) {
@@ -52,6 +65,12 @@ export function stepSequence(prev, { use = null, start = false, ready = false } 
       g.phase = 'run';
       g.events.push({ type: 'start' });
     }
+  }
+  // (a memory game's order showing: no press taken, and no clock)
+  if (g.show && g.phase === 'run' && g.shown < showLength(g)) {
+    if (g.items.includes(use)) g.events.push({ type: 'watch', id: use });
+    g.shown = Math.min(showLength(g), g.shown + Math.min(dt, 0.1));
+    return g;
   }
   // (a set before the countdown's started does nothing but say so; with no start spot, the first set starts it)
   if (g.items.includes(use) && g.phase === 'idle' && g.start) g.events.push({ type: 'early', id: use });
@@ -107,8 +126,20 @@ export function sequenceReadout(g, labels = {}, words = WORDS) {
   if (!g || !(g.phase === 'run' || (g.phase === 'idle' && !g.start))) return { on: false, vitals: null, line: '' };
   const share = g.left / g.len;
   const name = (id) => labels[id] ?? id;
-  const line = g.last === 'dark' ? words.dark(name(g.order[0])) : g.last === 'again' ? words.again(name(g.order[g.on])) : words.next(name(g.order[g.on]), g.on, g.order.length);
+  const W = { ...WORDS, ...words };
+  const shown = showing(g);
+  const line = shown ? W.watch(name(shown), showStep(g) + 1, g.order.length) : hidden(g) ? (g.last === 'dark' ? W.darkHidden : W.hidden(g.on, g.order.length)) : g.last === 'dark' ? words.dark(name(g.order[0])) : g.last === 'again' ? words.again(name(g.order[g.on])) : words.next(name(g.order[g.on]), g.on, g.order.length);
   return { on: true, vitals: { value: Math.round(share * 100), max: 100, low: share < TUNING.low }, line };
 }
 
-export const litSets = (g, done) => (done ? [...g.items] : g.order.slice(0, g.on));
+export const showLength = (g) => (g?.show ? g.order.length * g.show + TUNING.gap : 0);
+// (a hair's tolerance: ten frames of a tenth sum to a shade under a second)
+const showStep = (g) => Math.min(g.order.length - 1, Math.floor(g.shown / g.show + 1e-9));
+export const showing = (g) => (g?.show && g.phase === 'run' && g.shown < g.order.length * g.show - 1e-9 ? g.order[showStep(g)] : null);
+export const hidden = (g) => Boolean(g?.show) && g.phase === 'run' && g.shown >= showLength(g);
+export const memoryLength = ({ need, items, wins = 0 }) => Math.min(items, need + Math.max(0, Math.floor(wins)));
+export const litSets = (g, done) => {
+  if (done) return [...g.items];
+  const s = showing(g);
+  return s ? [s] : g.order.slice(0, g.on);
+};

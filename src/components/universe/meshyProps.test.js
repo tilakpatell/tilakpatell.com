@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../lib/three/gltfCache';
+import { CHUNK_PROPS } from './crashFlavour';
 import { PROPS, WARM, clearProps, fitted, fromScene, propReady, propUrl, upgrade, upgradePart, warmProps } from './meshyProps';
 
 // a model as the loader gives one: its mesh under a node that scales it, its positions quantized
@@ -167,5 +168,7 @@ describe('the universe’s props', () => {
     for (const name of Object.keys(PROPS)) expect(existsSync(`public${propUrl(name)}`), name).toBe(true);
     const { DRAWN, partsOf } = await import('./things/shapes');
     for (const kind of DRAWN) for (const p of partsOf(kind)) if (p.prop) expect(PROPS[p.prop], `${kind}:${p.name}`).toBeTruthy();
+    // (and every model a crash's or a ring's flakes are drawn as: crashFlavour.js)
+    for (const p of CHUNK_PROPS) expect(PROPS[p], p).toBeTruthy();
   });
 });

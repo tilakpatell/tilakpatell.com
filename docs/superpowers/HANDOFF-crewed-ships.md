@@ -13,14 +13,9 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 
 ## Left
 
-- **Two browsers seated on the real relays.** The crew pack is tested on one bus with two links (`crew/rules.test.js`), and the seat is seen through the dev preview (`__universeDebug.gunner`); no two browsers have yet seated each other over Nostr. Do it as `scripts/online-check.mjs` does for the party, with the pilot flying a circle and the gunner firing at a hunter: the hit should land as the pilot’s (`hhit`).
-- **On a supported tablet**, by the owner: drag to aim, the Fire, Zoom and Target buttons.
-- **The pilot’s side, the rest of B7.** The turret turns on the pilot’s ship and the HUD names the gunner; the gunner’s target bracketed in the gunner’s colour, and the Falcon’s quad-gun power withheld with a gunner aboard, are not done.
-- **The gunner’s HUD, the rest of B6:** the pilot’s face beside the callsign (`pairs.js` has `pilotFace`), and the warning when something closes from behind.
+- **Two browsers seated on the real relays.** The crew pack is tested on one bus with two links (`crew/rules.test.js`), and the seat is seen through the dev preview (`__universeDebug.gunner`); no two browsers have yet seated each other over Nostr. Do it as `scripts/online-check.mjs` does for the party, with the pilot flying a circle and the gunner firing at a hunter: the hit should land as the pilot’s (`hhit`), the pilot should see the bracket on it, and a swap should leave the ship flying on.
+- **On a supported tablet**, by the owner: drag to aim, the Fire, Zoom and Target buttons, and the swap.
 - **The cabin probe (A1, the fill).** The flight still lights a cockpit that brings no environment with the RoomEnvironment probe; `cockpit/cabin.js`’s `cabinEnvironment`, made once per cockpit from its look and tinted by the region’s sky, should replace it.
-- **The Falcon’s intro key.** `vehicles/falcon.js` sets its key from the suns and overwrites it on the next line (603 to 604). In flight the rig now turns the key every frame, so only the intro still has the fixed one; fixing it changes the intro’s framed shot, so look at it first (`scripts/cockpit-shots.mjs falcon`).
-- **The cockpits’ detail pass (A2, A3),** a lane each: within an arm, the cabin, through the glass; the screens reading the flight. The X-wing’s Artoo is still not drawn behind the pilot’s head.
-- **The owner’s questions** (the design’s last part): a seat swap mid-flight; Artoo’s guns or the torpedoes’ guidance.
 
 ## Checks
 
@@ -31,4 +26,6 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 
 ## The owner’s rules
 
+- 2026-12-09, the design’s two questions, left by the owner to the second pass (“Fix all of these”) and decided there: a seat swap mid-flight, yes; Artoo keeps his dome guns, the torpedoes left to the pilot. The owner may overrule either.
+- 2026-12-09: “Fix all of these and make it amazing and performant also the hands on the wheels and animations make them perfect” (of the first pass’s left list).
 - 2026-12-09: “I want you to outline specs to make the interiors of all of the ships perfectly detailed and lighting is perfect. I also want you to allow a mechanic where people can share a ship and one can be rick and the other morty (same with other characters) where one can fly and the other can shoot and has a ui in first person adn stuff. Make it super amazing and speced.”
