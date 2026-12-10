@@ -11,7 +11,7 @@ import { filmFor } from '../../../lib/bf2017/films';
 import { loadingTips } from '../../../lib/bf2017/strings';
 import '../../../lib/bf2017/fonts.css';
 import { usePrepareWait } from '../../worlds/usePrepareWait';
-import { CORE, FIGHT, FIGHT_MS, labelsFor, thumbsOut } from './thumbs';
+import { FIGHT_MS, labelsFor, setsOf, thumbsOut } from './thumbs';
 import './thumbs.css';
 
 // (shorter names for the thumbs)
@@ -32,7 +32,11 @@ const touchWord = (id) => TOUCH[id] ?? TOUCH[kindOf(id)] ?? ABILITIES[id].name;
 // A world outside the galaxy (the Rick and Morty planets) hands in its own
 // `site` (made whole), `missionSpec`, and its books of `models`, `rides`,
 // `props`, `scatter` and `figures` (scene.js's header) in place of `system`.
-export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, fight = false }) {
+// A page may also set, both off unless given: `buttons` = { core, fight,
+// labels }, the right thumb's sets and words in place of ./thumbs.js's (ids
+// of the scene's presses), and `talkAt`, a ref the scene writes where who's
+// talking stands on the screen ({ x, y } in the canvas's pixels, or null).
+export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, fight = false, buttons = null, talkAt = null }) {
   const saber = Boolean(hero && heroById(hero.id)?.weapon === 'saber');
   // (the hero's own two abilities, on the buttons: abilityRules.js)
   const powers = abilitiesOf(hero ? heroSpec(hero) : null);
@@ -65,7 +69,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
   // mission is another world, made again)
   const { host, on, meant, rt, progress } = useWorld(surfaceModule, {
     // (`finds`: what's been found out in the free roam, finds.js; `far`: a ref the compass writes how far what you're on is into)
-    props: { system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen },
+    props: { system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen, talkAt },
     // (another of the world's maps, a district, is another world, made again)
     rebuild: `${missionSpec?.id ?? mission ?? 'explore'}${site?.district ? `@${site.district}` : ''}`,
     onEvent: (e) => {
@@ -170,7 +174,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
   const SCENE = { guard: saber ? 'block' : 'aim' };
   const HELD = new Set(['fire', 'power', ...(saber ? ['guard'] : [])]);
   const out = thumbsOut({ now: performance.now(), foughtAt, held, lockOn, fight });
-  const words = labelsFor({ saber, power: touchWord(powers.power), second: touchWord(powers.second) });
+  const { core, fight: fightSet, words } = setsOf(buttons, labelsFor({ saber, power: touchWord(powers.power), second: touchWord(powers.second) }));
   const thumb = (id, set) => {
     const name = SCENE[id] ?? id;
     const fights = id !== 'jump';
@@ -222,8 +226,8 @@ export default function SurfaceView({ system = null, site = null, mission = null
             <span ref={knob} />
           </div>
           <div className="surface-thumbs" data-fight={out || undefined}>
-            {CORE.map((id) => thumb(id, 'core'))}
-            {FIGHT.map((id) => thumb(id, 'fight'))}
+            {core.map((id) => thumb(id, 'core'))}
+            {fightSet.map((id) => thumb(id, 'fight'))}
             {/* what E does, as its own button, the prompt's words on it: there only while there is something to do */}
             {doing && phase !== 'landing' && phase !== 'leaving' && (
               <TouchButton className="surface-use" onPress={press('act')}>
