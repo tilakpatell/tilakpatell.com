@@ -29,7 +29,11 @@
 //
 // Each is drawn from words first, a concept image, then a textured model from
 // it, by scripts/meshy-galaxy-buildings.mjs in its format (that script's
-// header has the fields), into public/models/universe/inside/<family>-<piece>.glb.
+// header has the fields), into public/models/universe/inside/<family>-<piece>.glb
+// (with 1024 colour maps, drawn on the high and ultra levels), and a light cut
+// beside it, <family>-<piece>lo.glb (512 maps, three-fifths the triangles; the
+// mid and low levels'), its tasks the full one's, so nothing is paid for it
+// again.
 // The prompts never name a film or a show (Meshy turns the names down); the
 // looks are the research notes' (docs/research/2026-12-09-*.md) and the
 // stations' own (scripts/meshy-stations.mjs).
@@ -37,6 +41,8 @@
 //   MESHY_TASKS=scripts/meshy-interiors-tasks.json MESHY_REVIEW=lab/meshy/inside node --env-file=.env.local scripts/meshy-galaxy-buildings.mjs <step> <name …>
 //
 // INSIDE_PIECES → { [name]: { family, piece } }, the names as the scripts know them (in-<family>-<piece>)
+
+const LIGHT = 0.6; // a light cut's share of the full one's triangles
 
 const LOOK = {
   own: 'Highly detailed realistic 3D game asset for a space game interior: clean modular hard-surface sci-fi design, off-white and graphite panels with thin teal accent lights, brushed metal trim, believable physically based materials.',
@@ -76,6 +82,7 @@ const TOUCH = {
     bar: 'A dim smoky frontier cantina bar with a battered metal counter and a round domed drinks dispenser.',
     stall: 'A ramshackle frontier market stall patched together from scrap and cloth awnings.',
     doorway: 'A rounded-corner hatchway.',
+    terminal: 'A battered boxy console standing alone, nothing behind it, no walls, no room.',
   },
 };
 
@@ -97,5 +104,8 @@ for (const family of Object.keys(LOOK)) {
       out: `models/universe/inside/${family}-${piece}.glb`,
     };
     INSIDE_PIECES[name] = { family, piece };
+    // (its light cut for the mid and low levels, from the same tasks, so nothing is paid for it
+    // again: maps half the size, a quarter of the chip's memory, and fewer triangles)
+    BUILDINGS[`${name}lo`] = { ...BUILDINGS[name], tris: Math.round(tris * LIGHT), tex: 512, out: BUILDINGS[name].out.replace('.glb', 'lo.glb') };
   }
 }
