@@ -58,8 +58,9 @@
 
 /* the card: who you are there now, the crew's names giving way to theirs. Dark glass on the
    cloud's colour, whatever it is (the worlds' loading card's ink, worlds/loadingVeil.css). The
-   change is timed to be read inside the cover's least hold (wayCover.js's COVER.read, 1.5 s):
-   the crew's names struck from 0.65 s, theirs up from 0.9 s, the place's under it at 1 s */
+   change is timed to be read inside the cover's least hold (wayCover.js's COVER.read, 1.8 s):
+   the crew's names struck from 0.35 s, theirs up from 0.5 s and the place's from 0.6 s, the
+   card whole by 1.05 s and read till the cloud parts */
 .way-card {
   position: absolute;
   left: 50%;
@@ -74,7 +75,7 @@
   color: #e9edf2;
   text-align: center;
   transform: translate(-50%, -50%);
-  animation: way-card-in var(--t-slow) var(--ease-out) 150ms both;
+  animation: way-card-in var(--t-base) var(--ease-out) 100ms both;
 }
 .way-card[data-going] {
   opacity: 0;
@@ -86,19 +87,19 @@
   color: rgb(233 237 242 / 0.78);
   text-decoration-line: line-through;
   text-decoration-color: transparent;
-  animation: way-card-was 600ms var(--ease-smooth) 650ms both;
+  animation: way-card-was 450ms var(--ease-smooth) 350ms both;
 }
 .way-card-as {
   font-family: var(--font-display, inherit);
   font-size: var(--fs-display-3);
   line-height: 1.1;
-  animation: way-card-as 600ms var(--ease-out) 900ms both;
+  animation: way-card-as 450ms var(--ease-out) 500ms both;
 }
 .way-card-in {
   font-size: var(--fs-sm);
   letter-spacing: 0.08em;
   color: rgb(233 237 242 / 0.78);
-  animation: way-card-as 600ms var(--ease-out) 1000ms both;
+  animation: way-card-as 450ms var(--ease-out) 600ms both;
 }
 @keyframes way-card-in { from { opacity: 0; } }
 /* (the crew's names struck through as they go dim: who you were) */

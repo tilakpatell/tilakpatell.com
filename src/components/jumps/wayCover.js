@@ -21,7 +21,7 @@ export const COVER = Object.freeze({
   most: 8000, // ms at most a cover is held, from its taking (as long as a jump waits for its dark: jumpOut.js's JUMP_WAIT)
   settle: 150, // ms the next page is up before it's taken to have no world to draw (a world near the view says so only once the browser has said it's near: lib/three/useScene)
   wait: 2000, // ms the next page's world has to draw its first frame before its own loading line is shown instead
-  read: 1500, // ms at least a world's page is covered once up when the cover says who you are there (arrival.js's card)
+  read: 1800, // ms at least a world's page is covered once up when the cover says who you are there (its card, whole by 1.05 s: wayCover.css)
 });
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());

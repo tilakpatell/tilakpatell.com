@@ -6,6 +6,7 @@
 //    says who you are there now (the crew's names giving way to theirs), and once the world has
 //    drawn the cloud parts from the middle onto it.
 // 2. A station, gone straight into from the nav map: its page flies up to the screen as the colour goes.
+// 3. The card, still, over a light page (a picture of it for review; see the step).
 // Pictures of each go to OUT. Headless Chromium draws in software, slowly: a picture is the
 // frame nearest the moment asked for.
 import { chromium } from 'playwright-core';
@@ -88,14 +89,23 @@ const card = await page.evaluate(() => ({
   in: document.querySelector('.way-card-in')?.textContent ?? null,
 }));
 ok(card.as === (PLAY_AS[world] ?? null) && card.was === 'Han and Chewie', `${world}: the card (${JSON.stringify(card)})`);
-await until(() => getComputedStyle(document.querySelector('.way-card-as') ?? document.body).opacity === '1', null, 20000);
+// (the card whole, by the page's own clock: 1.05 s after the page came up under the cloud)
+await until(() => {
+  const on = window.__way.find((e) => e.what === 'world on');
+  return on && performance.now() - on.at >= 1100;
+}, null, 20000);
+const whole = await page.evaluate(() => Boolean(document.querySelector('.way-cover[data-on]:not([data-part]) .way-card-as')));
 await shot(`${world}-2-card`);
+ok(whole, `${world}: the card whole under the cloud before it parts`);
 const parted = await until(() => document.querySelector('.way-cover[data-part]') || !document.querySelector('.way-cover'), null, 60000);
 const held = Date.now() - t0;
 if (await page.evaluate(() => Boolean(document.querySelector('.way-cover[data-part]')))) await shot(`${world}-3-part`);
 ok(await until(() => !document.querySelector('.way-cover'), null, 20000), `${world}: and is gone (held ${held} ms)`);
 ok(parted && (await saw('world on part')), `${world}: the cloud parted onto it once it had drawn (${(await log()).join(', ')})`);
-await page.waitForTimeout(500);
+// (a world slower than the cover's wait shows its own loading line once the cloud has gone: in
+// software GL, most are; its picture waits for the world)
+await until(() => !document.querySelector('main .loading-veil:not(.is-done)'), null, 600000);
+await page.waitForTimeout(1500);
 await shot(`${world}-4-world`);
 ok(await at(u.to), `${world}: in ${u.to}`);
 
@@ -116,6 +126,30 @@ ok(await saw('page fly'), `${station}: its page flew up to the screen (${(await 
 await shot(`${station}-2-page`);
 const transform = await page.evaluate(() => getComputedStyle(document.querySelector('#main')).transform);
 ok(transform === 'none', `${station}: nothing left on it (${transform})`);
+
+// 3. The card, still: the same cover and card taken over a light page, as the map's dive takes it
+// (the cover module the page itself runs, by the address it was loaded from: the dev server stamps
+// a changed module's address, and another copy of it would hold a cover nobody shows), so software
+// GL can shoot it while it is up; over Scranton being made, a picture takes longer than the card is
+await page.evaluate(() => {
+  window.location.hash = '#/experience';
+});
+await until(() => window.location.hash.startsWith('#/experience') && document.querySelector('main h1'), null, 120000);
+await page.waitForTimeout(1500);
+await page.evaluate(async (a) => {
+  const url = performance
+    .getEntriesByType('resource')
+    .map((e) => e.name)
+    .find((n) => /\/jumps\/wayCover\.js(\?|$)/.test(n));
+  const m = await import(/* @vite-ignore */ url);
+  m.coverWay('#9cc2f0', a);
+  window.location.hash = '#/contact';
+}, { how: 'world', was: 'Han and Chewie', as: PLAY_AS[world] ?? 'Jim Halpert', world: u.world ?? u.label });
+ok(await until(() => document.querySelector('.way-cover[data-on] .way-card-as'), null, 30000), 'the card, still: up');
+await page.waitForTimeout(900);
+await shot(`${world}-5-card-still`);
+ok(await page.evaluate(() => Boolean(document.querySelector('.way-cover[data-on]'))), 'the card, still: up as it was shot');
+ok(await until(() => !document.querySelector('.way-cover'), null, 20000), 'the card, still: and gone once read');
 
 ok(errors.length === 0, `no errors${errors.length ? `: ${errors.slice(0, 4).join(' | ')}` : ''}`);
 await browser.close();
