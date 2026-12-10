@@ -225,6 +225,33 @@ function paintSky(g, frame, view) {
   g.globalCompositeOperation = 'source-over';
 }
 
+// The sky only moves when the chart turns or tips, and every name, pick, drag
+// and zoom painted it again: a gradient, the haze drawn 1.7 times the stage's
+// size and three layers of tiled stars, in a blend, forty-odd big images a
+// painting. So it's kept on a sheet the stage's size, painted again only for
+// a new turn, tilt, size or ink; a painting copies it in once. And only kept
+// once the same sky is asked for twice: while the chart turns or tips, each
+// painting a new sky, a sheet would be a sky painted and then copied, more
+// than the sky painted straight on.
+let kept = null; // { key, doc, c }
+let asked = null; // (the last sky asked for, kept or not)
+function skyLayer(W, H, dpr, frame, view) {
+  const key = `${W}x${H}@${dpr}|${view.yaw}|${view.pitch}|${INK.top}|${INK.foot}|${INK.haze}`;
+  if (kept?.key === key && kept.doc === doc) return kept.c;
+  const again = asked === key;
+  asked = key;
+  if (!again) return null;
+  const c = kept?.doc === doc && kept.c.width === W && kept.c.height === H ? kept.c : sheet(W, H);
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  paintSky(g, frame, view);
+  kept = { key, doc, c };
+  return c;
+}
+
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName, rings = [] }) {
@@ -745,7 +772,13 @@ export function paintStage(canvas, { frame, view, grid, dust = [], level = 'syst
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  paintSky(g, frame, view);
+  const back = skyLayer(W, H, dpr, frame, view);
+  if (back) {
+    // (the kept sky, copied in at the canvas's own pixels)
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(back, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  } else paintSky(g, frame, view);
   paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName, rings });
   paintAreas(g, view, placed, lightOf);
   paintDust(g, dust);

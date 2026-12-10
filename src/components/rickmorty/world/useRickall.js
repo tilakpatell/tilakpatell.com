@@ -44,7 +44,6 @@ export function useRickall({ sim, api, say, complete, unlock, earn, touchRef, lo
     s.rickall = null;
     s.m = { ...s.m, mode: null };
     s.pitch = PITCH;
-    s.keys.clear();
     gameKey.current = '';
     setGame(null);
   }, [sim]);
@@ -56,7 +55,6 @@ export function useRickall({ sim, api, say, complete, unlock, earn, touchRef, lo
       const run = { phase: 'hatching', seed, game: null, aim: null, hide: [], told: null, end: null, crowd: [], crowdN: -1 };
       s.rickall = run;
       s.m = { ...s.m, mode: 'rickall' };
-      s.keys.clear();
       sound('splat');
       try {
         rkRules.current ??= await import('./interiors/rickall');

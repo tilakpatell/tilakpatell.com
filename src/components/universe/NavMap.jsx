@@ -19,6 +19,7 @@ import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import { useStageFrame } from './chart/useStageFrame';
 import { useHelm } from './chart/useHelm';
+import { whereKey } from './chart/whereKey';
 import { regionOf } from './regionOf';
 import { SHIP_KEY, parseShip } from './crews';
 import { local } from '../../lib/hooks';
@@ -121,6 +122,18 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const lookRef = useRef(lookup);
   lookRef.current = lookup;
   const [now, setNow] = useState(() => where?.() ?? null);
+  // (where() read four times a second, and taken only when it says something the map shows: the same ship in the
+  // same place gave a new object every time, and the whole map was laid out and painted again for it)
+  const nowKey = useRef(null);
+  nowKey.current ??= whereKey(now);
+  const readWhere = useCallback(() => {
+    if (!where) return;
+    const w = where();
+    const k = whereKey(w);
+    if (k === nowKey.current) return;
+    nowKey.current = k;
+    setNow(w);
+  }, [where]);
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
   const [preview, setPreview] = useState(null); // the Expanse sector opened from an area label
@@ -160,7 +173,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     onMove: (pose, id) => {
       if (!onHelm?.(pose)) return false;
       if (id) setPick(id);
-      if (where) setNow(where());
+      readWhere();
       return true;
     },
   });
@@ -247,9 +260,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // the ship, a few times a second
   useEffect(() => {
     if (!where) return undefined;
-    const t = setInterval(() => setNow(where()), 250);
+    const t = setInterval(readWhere, 250);
     return () => clearInterval(t);
-  }, [where]);
+  }, [where, readWhere]);
 
   // how long each drive takes to the place picked, from where the ship is
   // now (run on its physics, or by the formula for a long trip or a
