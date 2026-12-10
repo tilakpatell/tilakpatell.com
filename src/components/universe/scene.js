@@ -4240,7 +4240,7 @@ export async function create(canvas, ctx) {
       if (live && !state.crash && side) hunters.pack(pickFaction(side, 'capital') ?? 'empire', live, { from: new THREE.Vector3(...e.from), size: e.wave > 1 ? 4 : 3, ace: Math.random() < 0.35, interdict: Boolean(capFight?.interdict) });
       if (e.wave > 1) capitalSay('wave');
     } else if (e.type === 'volley') {
-      emit({ type: 'shot' });
+      emit({ type: 'shot', volley: true, faction: side ? pickFaction(side, 'capital') : null }); // (its turbolasers, if it's a Star Wars side's: recordings.js's capitalFire)
       capitalSay('fired');
     } else if (e.type === 'hit') {
       if (!live) return;
