@@ -342,6 +342,47 @@ const PHASE13 = {
 const PHASE14 = {
   megaseed: { rig: false, poly: 6000, tex: 1024, prompt: `A single Mega Seed from Rick and Morty: one big alien seed about the size of a melon, shaped like a fat teardrop with a rounded bottom and a short blunt point at the top, standing upright on its rounded end, its husk rough, fibrous and shaggy in warm chestnut brown with darker brown streaks, cut by deep wavy grooves that run from the point down to the bottom, a faint warm golden glow in the bottoms of the grooves, no stalk, no leaves, no face, nothing else with it, no text. ${PROP}` },
 };
+// The curios (2026-12-09, lane R5 of docs/superpowers/plans/2026-12-09-rm-feel-and-depth.md):
+// oddities of the site's own invention, hidden round C-137 and kept on a shelf
+// in Rick's garage. Their prompts describe only the object, in a plain cartoon
+// style that names nothing (CURIO_STYLE), never anything of the show's. Small
+// props: few faces, a small map; scripts/gen3d/web.mjs makes their cuts.
+const CURIO_STYLE = 'Drawn as a flat-coloured cartoon prop: flat colours with one step of shadow, clean thick dark outlines, simple rounded shapes. Plain white background, no text, no shadow.';
+const curio = (prompt) => ({ rig: false, poly: 5000, tex: 1024, style: CURIO_STYLE, prompt: `${prompt} Nothing else with it, no people, no face, no text. ${PROP}` });
+const PHASE15 = {
+  curiobarometer: curio('A brass pocket barometer the size of a pocket watch, lying open on its back, a cream dial with seven short black tick marks and one long thin red needle, a domed glass face, a small round brass ring at the top and a hinged lid standing open behind it with a little engraved cloud on the inside.'),
+  curiothunder: curio('A small squat glass jar with a thick round cork stopper, holding a little dark blue-grey storm cloud that fills the top half of the jar, one zig-zag of pale yellow lightning frozen inside the cloud, a twist of brown string tied round the neck.'),
+  curioowl: curio('A small glossy white porcelain owl figurine sitting upright on a round porcelain base, facing straight forward, with exactly three big round eyes: two side by side and a third one centred above them on its forehead, all three the same size, each eye a pale blue ring, small folded wings painted with thin cobalt-blue feather strokes, short pointed ear tufts.'),
+  curiosnail: curio('A clockwork snail toy of polished copper and brass, its spiral shell made of riveted copper bands, a small brass wind-up key sticking out of the top of the shell, a smooth teal enamel body with two short stalks ending in little brass balls.'),
+  curioteacup: curio('A white china teacup on a saucer with a thin gold rim and small pink rose sprigs, a curl of pale amber tea rising out of the cup in a smooth twisting column that stands up into the air and ends in a rounded drop at the top, as if poured upwards.'),
+  curiocrane: curio('A paper road map half-folded into an origami crane, the crane\'s back and one wing crisp and folded, the other wing still a flat sheet of map, the paper pale cream printed with thin blue rivers, green patches and red dotted roads.'),
+  curiolunchbox: curio('A small rounded metal lunchbox with a domed lid and a chunky plastic handle on top, painted mustard yellow with a teal stripe round the middle, a few little black musical notes painted on the side, the lid a finger-width open at the front.'),
+  curiognome: curio('A small ceramic garden gnome with a tall pointed red hat, a long white beard and a blue tunic, holding up a tiny grey satellite dish on a short pole in both hands, standing on a round mossy green base.'),
+  curioegglamp: curio('A small table lamp made from a tall glass jar of pickled eggs, the eggs pale yellow in cloudy green-gold brine, a brass lamp fitting screwed into the jar\'s lid, a short cream pleated lampshade on top, a coiled brown cord at the base.'),
+  curiomarble: curio('One large glass marble, perfectly round, clear glass with a tiny dark grey storm cloud swirling inside it, a few white streaks of rain and one bright yellow fleck of lightning, sitting on a small round wooden stand.'),
+  // the portal places'
+  curioshell: curio('A spiral seashell standing on its end, pale peach with coral-pink stripes spiralling round it, a glossy pearly pink opening at the front, three tiny silver dots set in a row along its lip.'),
+  curiocandle: curio('A short thick white wax candle in a small round pewter holder with a curled handle, its flame a bright cold blue teardrop with a pale icy centre, a few frosty white crystals on the wax round the wick.'),
+  curiocube: curio('A soft knitted cube about the size of a hand, each face a different colour of chunky wool (mustard, teal, plum, cream, rust), one face bulging out into a seventh small square face like a lump, visible stitches.'),
+  curiohourglass: curio('An hourglass lying on its side in a turned dark wooden frame with three posts, bright green sand inside flowing sideways in a thin stream from one bulb to the other, both bulbs clear glass.'),
+  curiocompass: curio('A round brass pocket compass with a cream face, four thin needles of different colours (red, blue, green, black) each pointing a different way, a domed glass cover and a small ring at the top.'),
+  curiofish: curio('A carved wooden fish painted sky blue with orange fins and painted scales, standing on four short carved wooden legs with little round feet, its tail curled up, a carved open mouth.'),
+  curioglobe: curio('A snow globe on a round dark wooden base, inside it a tiny city of pale buildings hanging upside down from the top of the glass, white snow flakes resting in the bottom of the dome.'),
+  curioslipper: curio('A long thin clear glass slipper with many little toe pockets in a row along each side like the feet of a centipede, pale blue tint, a small glass bow on the top.'),
+  curiotrumpet: curio('A shiny brass trumpet whose long tube is tied in a single loose overhand knot in the middle, the bell at one end and the mouthpiece at the other, three pearl valve buttons.'),
+  curiopebble: curio('A smooth round grey river pebble the size of a fist with a tiny arched wooden door set into its front, painted red with a brass doorknob and two little hinges, a tiny doorstep of moss.'),
+  curiofeather: curio('A single large feather made entirely of twisted copper wire, its quill a thicker copper rod and its vane fine wires bent side by side, warm orange copper with a few green verdigris patches, lying on a small square of dark cloth.'),
+  curiorobot: curio('A small tin wind-up toy robot painted red and cream with riveted seams, a square head with round eyes and a little antenna, a wind-up key in its back, its feet turned round so they point backwards.'),
+  // the Citadel's
+  curiospoon: curio('A silver souvenir teaspoon with a long thin handle ending in a small enamel shield showing a blue ribbon and confetti, the bowl engraved with a tiny parade float, a faded tag of red ribbon tied to the handle.'),
+  curiostamp: curio('A wooden-handled rubber stamp standing on its base beside a small square ink pad in a tin, the stamp\'s rubber face red, a printed oblong of red ink on a slip of cream paper next to it with a blank smudged mark in it.'),
+  curiotag: curio('A cream cardboard luggage tag with a round reinforced hole and a loop of brown string tied in a bow, the string\'s other end tied in a loop round nothing, standing upright on its own as if tied to something unseen.'),
+  curiocapsule: curio('A clear round plastic vending-machine capsule with a purple lid, opened halfway on a hinge, inside it a tiny pale grey moon with craters glowing softly, resting on a little cushion of shredded paper.'),
+  curiobell: curio('A shiny chrome desk bell on a round black base, a small push button on top, two small identical bells joined side by side on the one base.'),
+  curiolanyard: curio('A plastic ID pass in a clear holder on a coiled teal lanyard, the pass white with a green stripe, a blank square photo space and a large printed minus sign followed by the number nine.'),
+  curioqueue: curio('A clear glass dome paperweight on a flat round base, inside it a tiny row of little grey people figures standing in a single line behind a small rope barrier on posts.'),
+  curiokey: curio('A large old-fashioned brass key with an ornate round bow and chunky teeth, a small round paper tag tied to its bow with string, the tag blank with one crossed-out doodle of a door.'),
+};
 // the small props, whose textures the plan keeps to 1024 pixels
 const SMALL = new Set(['gearcog', 'purgewell', 'frundles', 'frundlesdog', 'snuffles', 'ghostinajar', 'tinkles', 'babywizard', 'stairgoblin', 'hepatitis', 'gonorrhoea', 'tuberculosis', 'plague', 'ecoli']);
 export const ASSETS = {};
@@ -360,6 +401,7 @@ for (const [phase, set] of [
   [12, PHASE12],
   [13, PHASE13],
   [14, PHASE14],
+  [15, PHASE15],
 ]) {
   for (const [n, a] of Object.entries(set)) ASSETS[n] = { phase, rig: !a.crowd, poly: a.crowd ? 9000 : a.hero ? 40000 : 30000, tex: a.crowd || SMALL.has(n) ? 1024 : 2048, ...a };
 }
@@ -668,7 +710,7 @@ const steps = {
       const a = ASSETS[n];
       tasks[n] ??= {};
       if (!tasks[n].image) {
-        const { result } = await api('POST', '/v1/text-to-image', { ai_model: a.crowd ? 'nano-banana' : 'nano-banana-pro', prompt: `${a.prompt} ${STYLE}`, ...(a.rig ? { pose_mode: 'a-pose' } : {}) });
+        const { result } = await api('POST', '/v1/text-to-image', { ai_model: a.crowd ? 'nano-banana' : 'nano-banana-pro', prompt: `${a.prompt} ${a.style ?? STYLE}`, ...(a.rig ? { pose_mode: 'a-pose' } : {}) });
         tasks[n].image = result;
         await save();
       }

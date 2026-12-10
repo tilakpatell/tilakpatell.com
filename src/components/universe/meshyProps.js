@@ -67,6 +67,14 @@ export const PROPS = {
   // (the same rocks cut light, for a field of a hundred of them or the belt's thousands)
   asteroidlo: {},
   icelo: { look: { color: '#cfe4f2', roughness: 0.22, envMapIntensity: 0.6, emissive: 0.08 } },
+  // what a crash throws up that is its planet's own (crashFlavour.js's chunks: tinted by the
+  // flake's colour, so made pale or in their own colour); energon and the crystal glow their own map.
+  // The Stones' jewel is the Infinity Stones' `gem`, below
+  note: {},
+  doubloon: {},
+  energon: { look: { emissive: 0.9 } },
+  blueshard: { look: { emissive: 0.2 } },
+  concrete: {},
   comet: {},
   mine: {},
   beacon: {},

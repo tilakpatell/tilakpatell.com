@@ -1,7 +1,8 @@
 // Every place's world record (./worlds.js), held to the rules
 // (./worldRules.js) against the place it's for, and every crowd kind's
 // triangles to the model's own file.
-import { existsSync, readFileSync } from 'node:fs';
+import { Buffer } from 'node:buffer';
+import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TRIS, WORLDS } from './worlds';
 import { BLOCKS } from './blocks';
@@ -12,11 +13,22 @@ import { MESHY, assetUrl } from '../../portal/meshyCastCore';
 import { standAt } from './crowdPose';
 import { TASKS } from '../rules';
 
-// a GLB's triangles, from its header (its index counts)
+// a GLB's triangles, from its header (its index counts): only its JSON chunk
+// is read, not the whole file (90 models, 27 MB read whole, were what ran
+// this past its time under a full run's load)
 function trianglesIn(path) {
-  const b = readFileSync(path);
-  const len = b.readUInt32LE(12);
-  const j = JSON.parse(b.subarray(20, 20 + len).toString('utf8'));
+  const fd = openSync(path, 'r');
+  let j;
+  try {
+    const head = Buffer.alloc(20);
+    readSync(fd, head, 0, 20, 0);
+    const len = head.readUInt32LE(12);
+    const chunk = Buffer.alloc(len);
+    readSync(fd, chunk, 0, len, 20);
+    j = JSON.parse(chunk.toString('utf8'));
+  } finally {
+    closeSync(fd);
+  }
   let t = 0;
   for (const m of j.meshes ?? []) for (const p of m.primitives) t += Math.floor(j.accessors[p.indices ?? p.attributes.POSITION].count / 3);
   return t;

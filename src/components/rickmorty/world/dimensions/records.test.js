@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BESTS_KEY, PAR, PAR_SHARE, better, clockOf, endRun, medalOf, newRun, parOf, readBests, rearms, recordLine, starsOf, tallyRun, writeBest } from './records';
+import { BESTS_KEY, SONGS_KEY, readSongs, writeSong, PAR, PAR_SHARE, better, clockOf, endRun, medalOf, newRun, parOf, readBests, rearms, recordLine, starsOf, tallyRun, writeBest } from './records';
 import { DESTINATIONS } from './destinations';
 
 const KINDS = ['power', 'deal', 'freeze', 'find', 'sequence', 'climb'];
@@ -41,6 +41,16 @@ describe('the save', () => {
     expect(readBests()).toEqual({});
     m.set(BESTS_KEY, '[1,2]');
     expect(readBests()).toEqual({});
+  });
+
+  it('keeps a song’s best by chart: more points beat it, as many don’t', () => {
+    expect(readSongs()).toEqual({});
+    expect(writeSong('show', { score: 9000, grade: 'A' })).toEqual({ kept: true, best: { score: 9000, grade: 'A' } });
+    expect(writeSong('show', { score: 9000, grade: 'S' })).toEqual({ kept: false, best: { score: 9000, grade: 'A' } });
+    expect(writeSong('show', { score: 8000, grade: 'S' }).kept).toBe(false);
+    writeSong('stomp', { score: 4000, grade: 'B' });
+    expect(readSongs()).toEqual({ show: { score: 9000, grade: 'A' }, stomp: { score: 4000, grade: 'B' } });
+    expect(JSON.parse(m.get(SONGS_KEY)).stomp.score).toBe(4000);
   });
 
   it('keeps a run that beats the best and leaves the rest alone', () => {

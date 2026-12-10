@@ -38,3 +38,17 @@ One fault was found on the way and fixed: a shadow-casting light whose shadow ma
 ## The pictures
 
 The screenshots are remade by `--shots <dir>` and are not committed.
+
+## The look pass
+
+Round burners, domed lids, contact shadows at the open station, and the kitchen’s dry store with its Meshy rice sacks and crates of onions and tomatoes (pull request #1887). `main` at `7e595fa0` is `cost-tiffin-look-before.json`, the branch `cost-tiffin-look-after.json`, both `--tiers low,mid --places tiffin-hall,tiffin-station`:
+
+| place | draws | triangles |
+| --- | --- | --- |
+| hall, low | 225 → 225 | 465k → 467k |
+| hall, mid | 306 → 310 | 962k → 1,006k |
+| tawa, low | 70 → 76 | 92k → 92k |
+| tawa, mid | 108 → 113 | 151k → 154k |
+
+The burners merge into the house kit’s draw, so their turned shape costs no draw. The contact shadows are a draw each, shown only at the station you’re at; shown everywhere they were 16 more draws in the hall on `low`. On `mid` the hall’s extra draws and 44k triangles are the store’s props seen through the pass (three sacks of 5,000 triangles, two heaps of 6,000, two crates); `low` keeps the old shapes, merged. The sacks and crates used to stand inside the back worktop and the gas cylinders, where nothing showed; the store is on open floor against the wall between, from the pass to the swing door, and solid to the walk.
+

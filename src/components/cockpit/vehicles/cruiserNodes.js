@@ -17,11 +17,16 @@
 // Morty rides beside you. Drawn the way the show draws it: flat colours with
 // barely a shadow, and a bold dark ink line round everything (Morty's own
 // texture is snapped to his flat colours, so he looks drawn, not painted).
-// Your arms are Rick's, in the lab coat's sleeves: the left hand on the
-// wheel, the right holding the portal gun. The grey hood runs away in front
-// of you with its two orange stripes and the headlights up on their stalks,
-// under the bubble of the glass dome; on the dash, a few big knobs, a little
-// screen of squiggles, a can in the holder and a hank of wires. You're
+// Your arms, in a lab coat's sleeves (./cruiserHands.js, shared): the
+// left hand round the wheel's rim, the right round the portal gun's grip,
+// or in flight round the throttle (the gun in its cradle), each following
+// what it holds as you fly. The grey hood runs away in front of you with its
+// two orange stripes and the headlights up on their stalks, under the bubble
+// of the glass dome; on the dash, a few big knobs, a little screen of
+// squiggles, a can in the holder and a hank of wires, and the finer things
+// of ./cruiserDetail.js (shared, on this file's node materials and kit):
+// seams and bolts, toggles under guards, lamps, a scope and gauges that read
+// the flight, the throttle between the seats. You're
 // hovering over the street outside the Smiths' house at dusk. Going: you
 // raise the portal gun and fire, the portal opens in the air ahead, Morty
 // panics, you floor it, the houses stream past, the swirl fills the glass,
@@ -33,10 +38,12 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { createMeshyCast } from '../../rickmorty/portal/meshyCastNodes';
 import { toonify } from '../../rickmorty/portal/toonNodes';
-import { glowSprite, rng, roundedBox, screen, tubeAlong } from '../kitNodes';
+import { glowSprite, painted, rng, roundedBox, screen, tubeAlong } from '../kitNodes';
 import { clamp01, smooth } from '../timeline';
 import { gltfLoader } from '../../../lib/three/gltf';
-import { UP, cel, domeMaterial, drawnSkin, duskSky, elbow, flatRamp, hand, ink, portalDisc, portalGun, setBetween } from './cruiserNodesParts';
+import { cel, domeMaterial, drawnSkin, duskSky, flatRamp, ink, portalDisc, portalGun } from './cruiserNodesParts';
+import { cruiserDetail } from './cruiserDetail';
+import { riderArms } from './cruiserHands';
 
 const EYE = [-0.36, 1.42, 0.38];
 const HOVER = 3.4; // how high over the street the cruiser hangs
@@ -50,6 +57,10 @@ const MORTY = ['#f6c0a0', '#f4ec6c', '#f1f5f7', '#2a5b86', '#6a4416', '#e9a184']
 const COAT = 0xe6eaec;
 const SHIRT = 0x9fd0e6;
 const SKIN = 0xf0d6bf;
+// the left hand on the wheel at ten to (the rim's angle from three o'clock),
+// and where the gun's grip sits from the fist's (./cruiserHands.js's grip)
+const TEN = (Math.PI * 5) / 6;
+const GUN_GRIP = new THREE.Vector3(0.015, 0, -0.015);
 
 export function prefetch() {
   for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', `${KENNEY}/house-a.glb`, `${KENNEY}/house-c.glb`, `${KENNEY}/house-f.glb`, `${KENNEY}/house-k.glb`, `${KENNEY}/oak.glb`])
@@ -60,7 +71,7 @@ export function prefetch() {
 const loader = gltfLoader();
 const loadModel = (url) => loader.loadAsync(url).then((g) => g.scene).catch(() => null);
 
-export async function build({ rich, coarse }) {
+export async function build({ rich, coarse, reduced = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const r = rng(13);
@@ -264,7 +275,7 @@ export async function build({ rich, coarse }) {
 
   // the wheel, before you: click it to go
   const wheel = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 10, 40), M.black);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 16, 48), M.black);
   wheel.add(ring);
   for (let i = 0; i < 3; i++) {
     const sp = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.022, 0.016), M.hullDark);
@@ -278,11 +289,14 @@ export async function build({ rich, coarse }) {
   hub.rotation.x = Math.PI / 2;
   wheel.add(hub);
   wheel.scale.setScalar(0.8);
-  wheel.position.set(EYE[0], 0.94, -0.3);
+  // (pulled back along its column as the nose comes up: WHEEL_AT, COLUMN)
+  const WHEEL_AT = new THREE.Vector3(EYE[0], 0.95, -0.26);
+  const COLUMN = new THREE.Vector3(0, Math.sin(0.85), Math.cos(0.85));
+  wheel.position.copy(WHEEL_AT);
   wheel.rotation.x = -0.85;
   ship.add(wheel);
-  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.34, 10), M.hullDark);
-  column.position.set(EYE[0], 0.86, -0.44);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.34, 16), M.hullDark);
+  column.position.set(EYE[0], 0.87, -0.4);
   column.rotation.x = -0.85 - Math.PI / 2;
   ship.add(column);
 
@@ -304,6 +318,11 @@ export async function build({ rich, coarse }) {
     return g;
   };
   ship.add(seat(0.36), seat(EYE[0]));
+  // the finer things: the dash's seams, switches, lamps, scope and gauges, the throttle, the hood's lines
+  const basic = (o) => new MeshBasicNodeMaterial(o);
+  const kit = { painted, roundedBox, screen, tubeAlong };
+  const detail = cruiserDetail({ ship, M, cel, basic, kit, ink, dash: { DASH, onDash }, hood: { HOOD, onHood }, wheel, rich });
+  disposers.push(...detail.materials);
 
   // ── Morty, beside you ──
   const cast = createMeshyCast();
@@ -333,57 +352,41 @@ export async function build({ rich, coarse }) {
   }
   disposers.push({ dispose: () => cast.dispose() });
 
-  // ── your arms: Rick's, in the lab coat ──
-  const SHOULDER = { l: new THREE.Vector3(EYE[0] - 0.21, EYE[1] - 0.29, EYE[2] + 0.02), r: new THREE.Vector3(EYE[0] + 0.21, EYE[1] - 0.29, EYE[2] + 0.02) };
-  const UPPER = 0.3;
-  const FORE = 0.29;
-  const sleeveGeo = new THREE.CylinderGeometry(0.052, 0.058, 1, 14, 1, true);
-  const foreGeo = new THREE.CylinderGeometry(0.046, 0.052, 1, 14, 1, true);
-  const jointGeo = new THREE.SphereGeometry(0.056, 14, 10);
-  const arm = (side) => {
-    const g = new THREE.Group();
-    const upper = new THREE.Mesh(sleeveGeo, M.coat);
-    const fore = new THREE.Mesh(foreGeo, M.coat);
-    const joint = new THREE.Mesh(jointGeo, M.coat);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.044, 0.03, 14), M.shirt);
-    const h = hand(M.skin);
-    g.add(upper, fore, joint, cuff, h);
-    ship.add(g);
-    return { side, upper, fore, joint, cuff, hand: h, e: new THREE.Vector3() };
-  };
-  const arms = { l: arm('l'), r: arm('r') };
+  // ── your arms, in the lab coat (./cruiserHands.js) ──
+  const { arms, grip: closeOn, aim } = riderArms({ ship, M, kit, eye: EYE });
   const gun = portalGun(M);
-  arms.r.hand.add(gun);
-  gun.scale.setScalar(1.25);
-  gun.position.set(0, 0.022, 0.03); // the grip in the fist, the body over it
-  // pose an arm: the wrist at `w`, the hand pointing along `dir`
-  const look = new THREE.Vector3();
-  const lean = new THREE.Vector3();
-  const pose = (a, w, dir, pole) => {
-    const S = SHOULDER[a.side];
-    elbow(S, w, UPPER, FORE, pole, a.e);
-    setBetween(a.upper, S, a.e);
-    setBetween(a.fore, a.e, w);
-    a.joint.position.copy(a.e);
-    lean.subVectors(w, a.e).normalize();
-    a.cuff.position.copy(w).addScaledVector(lean, -0.01);
-    a.cuff.quaternion.setFromUnitVectors(UP, lean);
-    a.hand.position.copy(w);
-    a.hand.lookAt(look.copy(w).add(dir));
+  // the gun in the right hand, its grip in the fist (the barrel along the
+  // knuckles, its top to the thumb), or in its cradle on the dash
+  const holster = (docked) => {
+    (docked ? detail.dock : arms.r.hand).add(gun);
+    gun.scale.setScalar(1.25);
+    gun.rotation.set(0, 0, docked ? 0 : -Math.PI / 2);
+    if (docked) gun.position.set(0, -0.0375, -0.075);
+    else gun.position.copy(arms.r.hand.userData.grip).add(GUN_GRIP);
   };
-  // the left hand on the wheel, at ten to; the right resting with the gun
-  wheel.updateMatrixWorld(true);
-  const grip = new THREE.Vector3(-0.155, 0.07, 0.01).applyMatrix4(wheel.matrixWorld);
-  ship.worldToLocal(grip);
-  const leftWrist = grip.clone().add(new THREE.Vector3(-0.03, -0.02, 0.07));
-  const leftDir = new THREE.Vector3().subVectors(grip, leftWrist).normalize();
-  const POLE = { l: new THREE.Vector3(-1, -0.6, 0.3), r: new THREE.Vector3(1, -0.7, 0.3) };
-  pose(arms.l, leftWrist, leftDir, POLE.l);
-  const REST = { w: new THREE.Vector3(-0.06, 1.0, -0.14), dir: new THREE.Vector3(-0.15, 0.05, -1).normalize() };
+  holster(false);
+  // the left hand round the rim at ten to, wherever the wheel's turned (the
+  // rim's middle, along it, and the way the back of the hand faces)
+  const RIM = { at: new THREE.Vector3(Math.cos(TEN), Math.sin(TEN), 0).multiplyScalar(0.17), along: new THREE.Vector3(-Math.sin(TEN), Math.cos(TEN), 0), back: new THREE.Vector3(Math.cos(TEN) * 0.5, Math.sin(TEN) * 0.5, 0.85) };
+  const barAt = new THREE.Vector3();
+  const barAlong = new THREE.Vector3();
+  const barBack = new THREE.Vector3();
+  const holdWheel = (roll) => {
+    wheel.updateMatrix();
+    barAt.copy(RIM.at).applyMatrix4(wheel.matrix);
+    barAlong.copy(RIM.along).applyQuaternion(wheel.quaternion);
+    barBack.copy(RIM.back).applyQuaternion(wheel.quaternion);
+    closeOn(arms.l, barAt, barAlong, barBack, roll);
+  };
+  holdWheel(0);
+  const REST = { w: new THREE.Vector3(-0.1, 1.0, -0.14), dir: new THREE.Vector3(-0.15, 0.05, -1).normalize() };
   const AIM = { w: new THREE.Vector3(-0.08, 1.16, -0.1), dir: new THREE.Vector3(0.02, 0.05, -1).normalize() };
   const rw = new THREE.Vector3();
   const rd = new THREE.Vector3();
   const tipAt = new THREE.Vector3();
+  const sense = { throttle: 0, boost: 0, turn: 0, climb: 0, roll: 0, reduced };
+  let docked = false;
+  let squeeze = 0;
 
   // the dome: a bubble of glass, faintly cyan, white where it turns away
   const domeMat = domeMaterial();
@@ -405,7 +408,7 @@ export async function build({ rich, coarse }) {
   }
 
   // ink round everything but the glass and the screen
-  const inkMat = ink(ship, 0.0105, { skip: (o) => o.userData.noInk || o === dome || o.material === shine || o === scr.mesh || o.material === M.bulb });
+  const inkMat = ink(ship, 0.0105, { skip: (o) => o.userData.noInk || o.userData.fine || o === dome || o.material === shine || o === scr.mesh || o.material === M.bulb });
   disposers.push(inkMat);
 
   // ── light: dusk ──
@@ -531,6 +534,7 @@ export async function build({ rich, coarse }) {
     rig: { key: sun, fill: front, hemi },
     eye: EYE,
     rest: [-0.06, -0.24],
+    restShare: 1, // (cruiser.js's)
     range: [1.5, 0.5],
     hfov: 90,
     vmin: 56,
@@ -542,7 +546,7 @@ export async function build({ rich, coarse }) {
     triggers: [wheel],
     resize() {},
     launch() {},
-    update(dt, t, { launching, t: lt, plan, throttle }) {
+    update(dt, t, { launching, t: lt, plan, throttle, fly = null }) {
       scr.tick(t);
       // Morty: sat up, looking over at you now and then (nervously); when
       // you go, his arms up and his head back
@@ -567,17 +571,36 @@ export async function build({ rich, coarse }) {
           b.rotateZ(sx * 0.4 * panic);
         }
       }
-      // your right arm: the gun up and aimed from the start of the launch,
+      // flown from the seat (the map's `fly`): the wheel over with the turn
+      // and the roll and back along its column as the nose comes up, the
+      // throttle forward with the speed and past its stop with the boost
+      // (in the launch, the throttle alone, your hand on the gun)
+      if (fly) Object.assign(sense, fly);
+      else Object.assign(sense, { throttle: launching ? throttle : 0, boost: 0, turn: 0, climb: 0, roll: 0 });
+      detail.update(t, sense);
+      wheel.rotation.z = -Math.min(1, Math.max(-1, sense.turn * 0.7 + sense.roll * 0.6)) * 0.6;
+      wheel.position.copy(WHEEL_AT).addScaledVector(COLUMN, sense.climb * 0.03);
+      // your hands on them: a slow settle of each grip round its bar and a
+      // tighter one on the boost (both still with reduced motion)
+      const settle = reduced ? 0 : Math.sin(t * 0.9) * 0.025 + Math.sin(t * 2.3 + 1) * 0.01;
+      squeeze += ((reduced ? 0 : sense.boost) - squeeze) * Math.min(1, dt * 6);
+      holdWheel(settle - squeeze * 0.1);
+      if (docked !== Boolean(fly)) holster((docked = Boolean(fly)));
+      if (fly) {
+        detail.lever.handle(barAt, barAlong, barBack);
+        closeOn(arms.r, barAt, barAlong, barBack, squeeze * 0.14 - settle * 0.6);
+      }
+      // or the right on the gun: up and aimed from the start of the launch,
       // a kick when it fires
       const up = launching ? smooth(lt / 300) : 0;
       const kick = launching ? Math.max(0, 1 - Math.abs(lt - 330) / 160) * (lt > 300 ? 1 : 0) : 0;
       rw.lerpVectors(REST.w, AIM.w, up);
       rw.z += kick * 0.035;
-      rw.y += Math.sin(t * 1.7) * 0.004 * (1 - up);
+      rw.y += reduced ? 0 : Math.sin(t * 1.7) * 0.004 * (1 - up);
       rd.lerpVectors(REST.dir, AIM.dir, up);
       rd.y += kick * 0.25;
       rd.normalize();
-      pose(arms.r, rw, rd, POLE.r);
+      if (!fly) aim(arms.r, rw, rd);
       muzzle.material.opacity = launching ? Math.max(0, 1 - Math.abs(lt - 330) / 120) : 0;
       muzzle.scale.setScalar(0.12 + 0.25 * muzzle.material.opacity);
       if (!launching || lt < 300) {
