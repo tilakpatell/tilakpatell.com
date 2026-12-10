@@ -18,6 +18,7 @@
 import { seeded } from '../../../lib/seeded';
 import { springStep } from '../../../lib/spring';
 import { makeWalker, pushOut } from '../../middleearth/towns/walker';
+import { steerMorty } from './move';
 import { pastPeople } from './solid';
 import { DESTINATIONS, DIAL, GARAGE_BACK, isBigPlanet, isPlanet } from './dimensions/destinations';
 import { CABINET_TASKS } from './games/cabinet';
@@ -925,6 +926,7 @@ const walkerFor = (area, extra = [], reach = 0, pen = null) =>
     walls: wallsIn(area),
     blocked: (x, z) => !inArea(area, x, z, -MORTY.radius) || (pen != null && !inPen(pen, x, z)),
     body: MORTY,
+    steer: steerMorty, // (his own feet: ./move.js)
   });
 // kept by area, how many of its tops he's above, the motorcade, where the
 // cruiser's parked, his pen, and who's standing about (the crowd)
@@ -964,7 +966,7 @@ export function stepMorty(m, move, dt, area, { cruiser, motorcade = false, crowd
   if (pen && !inPen(pen, m.x, m.z)) m = { ...m, x: clamp(m.x, pen.x0, pen.x1), z: clamp(m.z, pen.z0, pen.z1) };
   const y0 = m.y ?? 0;
   const w = walkerAt(area, y0, cruiser, motorcade, pen, crowd);
-  let n = w.step(m, move, dt);
+  let n = w.step(m, { ...move, air: Boolean(m.air) }, dt);
   // (they move every frame, so they're not in the walker: he's let off them after it, ./solid.js)
   if (people?.length && y0 < PERSON_TALL) {
     const p = pastPeople(w.push, m, n, people, MORTY.radius);
