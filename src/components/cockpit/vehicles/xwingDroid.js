@@ -1,17 +1,25 @@
 // Behind the X-wing's canopy (./xwing.js): the fuselage running back from
 // the seat, the canopy's back glass and its hoop, and the droid's socket in
-// the deck with the ship's droid in it: our own, built here, a brushed dome
-// on a ribbed collar with one amber eye and two status lamps, up out of the
-// socket where you see it when you look round and back over your shoulder.
-// Its dome turns now and then to look somewhere new, and its lamps blink;
-// it's lit by the cabin's key, as everything inside is.
+// the deck with the ship's droid in it: Artoo (the site's own r2d2.glb, as
+// the Death Star has him), up out of the socket where you see him when you
+// look round and back over your shoulder, his dome split from his body as he
+// loads so it turns on its own now and then to look somewhere new. Until he
+// lands (or where he won't load) a droid built here stands in: a brushed
+// dome on a ribbed collar with one amber eye and two status lamps that
+// blink. Both are lit by the cabin's key, as everything inside is.
 //
 //   rearDeck(mats, { sill, top }) → { hull, frame, glass, socket }: geometries
 //     for xwing.js's merged draws (the deck and the fuselage's sides in the
 //     white, the hoop with the frame, the back panes with the glass, the
 //     socket's collar with the black); `sill`, `top`: the canopy's back corners
-//   droid(mats) → { group, update(dt, t, reduced), dispose }: four draws (its
-//     metal, its dark parts, its band, its lamps)
+//   droid(mats, { model }) → { group, update(dt, t, reduced), dispose, artoo() }:
+//     the stand-in's four draws (its metal, its dark parts, its band, its
+//     lamps), then Artoo's two (his body, his dome) once `model` (a promise
+//     of ARTOO's glTF) lands; artoo() → whether he has
+//   fitArtoo(gltf, { R, base, floor, face }) → { group, dome, dispose } or null:
+//     his one mesh copied, its dome (over SEAM of his height) a mesh of its
+//     own on a pivot, scaled so the dome is `R` across the middle, its foot
+//     `base` over the deck, nothing kept of him lower than `floor`
 
 import * as THREE from 'three';
 import { roundedBox } from '../kit';
@@ -22,6 +30,10 @@ export const SOCKET = new THREE.Vector3(0, 0, 1.26);
 const DECK = 0.86;
 const BACK = 3.0; // where the deck ends, behind the wings' roots
 const RIM = 0.235; // the socket's hole
+export const ARTOO = '/models/galaxy/surface/r2d2.glb';
+// where his dome meets his body, of his height (r2d2.glb's own: a gap in the
+// mesh from 0.79 to 0.815 of 1.09 m, measured)
+export const SEAM = 0.737;
 
 export function rearDeck(mats, { sill, top }) {
   // the deck: the fuselage's top running back from the canopy, its sides down
@@ -102,7 +114,7 @@ function lamps(points) {
   return { mesh, set };
 }
 
-export function droid(mats) {
+export function droid(mats, { model = null } = {}) {
   const group = new THREE.Group();
   group.position.set(SOCKET.x, DECK, SOCKET.z);
   const R = 0.2;
@@ -149,23 +161,121 @@ export function droid(mats) {
     [new THREE.Vector3(-0.1, R * 0.2, -R * 0.95), 0.008],
   ]);
   dome.add(lit.mesh);
+  // Artoo, once he lands: in the stand-in's place
+  let artoo = null;
+  let gone = false;
+  model
+    ?.then((gltf) => {
+      if (gone || !gltf) return;
+      artoo = fitArtoo(gltf, { R, base: 0.08 });
+      if (!artoo) return;
+      group.add(artoo.group);
+      collar.visible = false;
+      dome.visible = false;
+    })
+    .catch(() => {});
   // the dome's turn: still, then a look round to somewhere new, now and then
   let aim = 0;
   let next = 2.5;
   return {
     group,
+    artoo: () => Boolean(artoo),
     update(dt, t, reduced) {
       if (!reduced && t > next) {
         aim = (((t * 7.31) % 1) - 0.5) * 2.6 * (Math.sin(t * 1.3) > 0 ? 1 : 0.4);
         next = t + 2.2 + ((t * 3.7) % 3.5);
       }
       dome.rotation.y += (aim - dome.rotation.y) * Math.min(1, dt * 3);
-      lit.set(t, reduced);
+      if (artoo) artoo.dome.rotation.y = dome.rotation.y;
+      else lit.set(t, reduced);
     },
     dispose() {
+      gone = true;
       for (const o of [collar, ...dome.children]) o.geometry.dispose();
       metal.dispose();
       lit.mesh.material.dispose();
+      artoo?.dispose();
+    },
+  };
+}
+
+// a geometry's attributes as plain floats (the model's are quantized and
+// normalized: moved or scaled as they are, they'd clip at ±1)
+function floatCopy(src) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(src.attributes)) {
+    const out = new Float32Array(a.count * a.itemSize);
+    const get = [a.getX, a.getY, a.getZ, a.getW];
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = get[k].call(a, i);
+    g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  g.setIndex(src.index ? Array.from(src.index.array) : [...Array(src.attributes.position.count).keys()]);
+  return g;
+}
+
+export function fitArtoo(gltf, { R = 0.2, base = 0.08, floor = -0.05, face = 0 } = {}) {
+  const src = gltf?.scene?.getObjectByProperty('isMesh', true);
+  if (!src?.geometry?.attributes?.position) return null;
+  gltf.scene.updateMatrixWorld(true);
+  const g = floatCopy(src.geometry).applyMatrix4(src.matrixWorld);
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  const tall = max.y - min.y;
+  const seam = min.y + tall * SEAM;
+  // the dome's middle and its radius, from the ring just over its foot (front to
+  // back: his legs stand out to his sides)
+  const pos = g.attributes.position;
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y < seam || y > seam + tall * 0.06) continue;
+    x0 = Math.min(x0, pos.getX(i));
+    x1 = Math.max(x1, pos.getX(i));
+    z0 = Math.min(z0, pos.getZ(i));
+    z1 = Math.max(z1, pos.getZ(i));
+  }
+  if (!(z1 > z0)) return null;
+  const s = R / ((z1 - z0) / 2);
+  g.translate(-(x0 + x1) / 2, -seam, -(z0 + z1) / 2);
+  g.computeVertexNormals();
+  // his triangles: the dome's (all of it over the seam), the body's (some of it
+  // over `floor`, in the deck's frame), the rest left out of sight
+  const idx = g.index.array;
+  const low = (floor - base) / s;
+  const domeIdx = [];
+  const bodyIdx = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const ys = [pos.getY(idx[i]), pos.getY(idx[i + 1]), pos.getY(idx[i + 2])];
+    if (Math.min(...ys) >= -1e-4) domeIdx.push(idx[i], idx[i + 1], idx[i + 2]);
+    else if (Math.max(...ys) >= low) bodyIdx.push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  const part = (list) => {
+    const p = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes)) p.setAttribute(name, a);
+    p.setIndex(list);
+    return p;
+  };
+  // (lit by the cabin, as everything inside is: his own picture, not the model's unlit look)
+  const mat = new THREE.MeshStandardMaterial({ map: [].concat(src.material)[0]?.map ?? null, roughness: 0.5, metalness: 0.15 });
+  const group = new THREE.Group();
+  group.position.y = base;
+  group.scale.setScalar(s);
+  group.rotation.y = face;
+  const body = new THREE.Mesh(part(bodyIdx), mat);
+  const dome = new THREE.Mesh(part(domeIdx), mat);
+  group.add(body, dome);
+  return {
+    group,
+    dome,
+    dispose() {
+      body.geometry.dispose();
+      dome.geometry.dispose();
+      g.dispose();
+      // (his picture is the cache's: lib/three/gltfCache.js)
+      mat.dispose();
     },
   };
 }

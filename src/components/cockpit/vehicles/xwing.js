@@ -5,10 +5,10 @@
 // folded up overhead; ahead, the long white nose with its red markings, and
 // to each side, behind you, the upper wings with their engines and cannons.
 // Outside, Yavin and the Death Star beyond it, and two of Red Squadron
-// alongside. You're a Rebel pilot: the game's own (../pilot.js), your right
-// hand on the stick and your left on the throttle, your feet on the pedals;
-// behind you, through the canopy's back, the ship's droid in its socket, its
-// dome turning now and then (./xwingDroid.js). The finer things within an
+// alongside. You're Luke, in the orange flight suit he flies in at Yavin (the
+// game's own X-wing pilot: from the seat you see his arms and legs; ../pilot.js), your right hand on the stick and your left on the throttle,
+// your feet on the pedals; behind you, through the canopy's back, Artoo in
+// his socket, his dome turning now and then (./xwingDroid.js). The finer things within an
 // arm are ./xwingDetail.js's, the seat and its harness ./xwingSeat.js's.
 // Going: Artoo whistles, the S-foils close, the throttle goes home under
 // your hand, the wingmates jump first, then you: the stars stretch, the
@@ -30,16 +30,18 @@ import { prefetchGameCrew } from '../crew';
 import { loadPilot } from '../pilot';
 import { bezels, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts, switches, throttleParts, unify } from './xwingDetail';
 import { HIPS, harness, looseHarness, seatParts } from './xwingSeat';
-import { droid, rearDeck } from './xwingDroid';
+import { ARTOO, droid, rearDeck } from './xwingDroid';
+import { loadGLTF } from '../../../lib/three/gltfCache';
 
 const EYE = [0, 1.02, 0.18];
+const PILOT = 'rebelpilot'; // (lib/cast/bodies.js: the game's X-wing pilot, in the orange flight suit Luke flies in at Yavin)
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const SNAP = 1950; // ms into the launch: the stars stretched, the tunnel
 
 export function prefetch() {
   // (Yavin is painted, ../gasGiant.js: only the Death Star's maps to fetch)
   for (const f of ['starwars', 'starwars-glow']) fetch(`/textures/universe/${f}.webp`).catch(() => {});
-  prefetchGameCrew('rebelpilot');
+  prefetchGameCrew(PILOT);
 }
 
 // A quad from four corners (a, b, c, d round the edge), as a geometry.
@@ -146,9 +148,9 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const r = rng(5);
-  // you, as the game's Rebel pilot (../pilot.js), fetched beside everything
-  // else; not at the lowest level, which has the cockpit as it was
-  const pilotLoad = seated && level?.id !== 'low' ? loadPilot('rebelpilot', { eye: EYE, hips: HIPS }).catch(() => null) : null;
+  // you, as Luke in his orange flight suit (../pilot.js), fetched beside
+  // everything else; not at the lowest level, which has the cockpit as it was
+  const pilotLoad = seated && level?.id !== 'low' ? loadPilot(PILOT, { eye: EYE, hips: HIPS }).catch(() => null) : null;
 
   // ── materials ──
   const whiteMaps = platingMaps({ base: '#d9d8d1', cols: 4, rows: 6, seed: 21, grime: 0.28, scuffs: 50, seam: 0.4 });
@@ -208,10 +210,10 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     for (let i = 1; i < k; i++) bolts.push({ at: A.clone().lerp(B, i / k).add(lift), n });
   };
   for (const sx of [-1, 1]) {
-    along(sillF(sx), sillB(sx), 0.075, new THREE.Vector3(-sx * 0.012, 0.026, 0), new THREE.Vector3(-sx * 0.2, 1, 0));
-    along(sillF(sx), topF(sx), 0.07, new THREE.Vector3(-sx * 0.004, 0, 0.016), new THREE.Vector3(-sx * 0.3, 0, 1));
+    along(sillF(sx), sillB(sx), 0.1, new THREE.Vector3(-sx * 0.012, 0.026, 0), new THREE.Vector3(-sx * 0.2, 1, 0));
+    along(sillF(sx), topF(sx), 0.1, new THREE.Vector3(-sx * 0.004, 0, 0.016), new THREE.Vector3(-sx * 0.3, 0, 1));
   }
-  along(sillF(-1), sillF(1), 0.07, new THREE.Vector3(0, 0.022, 0.012), new THREE.Vector3(0, 0.6, 1));
+  along(sillF(-1), sillF(1), 0.09, new THREE.Vector3(0, 0.022, 0.012), new THREE.Vector3(0, 0.6, 1));
 
   // the tub: walls to the sills, a bulkhead behind the seat, inset plates on
   // both with bevelled seams; knobs along each side console, its switches in
@@ -429,7 +431,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const seatP = seatParts(mats);
   inside.add(seatP.group);
   // the ship's droid, in its socket behind you, seen when you look round
-  const astro = droid(mats);
+  const astro = droid(mats, { model: loadGLTF(ARTOO) });
   inside.add(astro.group);
   blacks.push(rear.socket);
   still.add(new THREE.Mesh(unify(blacks), black));
@@ -483,15 +485,15 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     const ex = sx * 0.45;
     // the engine: its cowl, the rings round it, the nozzle's cone at the back; the cannon and its flash rings
     const grey = [
-      new THREE.CylinderGeometry(0.3, 0.3, 2.3, 24).rotateX(Math.PI / 2).translate(ex, 0.25, 0.6),
-      ...[-0.25, 0.4, 1.2].map((z) => new THREE.TorusGeometry(0.305, 0.018, 6, 24).translate(ex, 0.25, z)),
+      new THREE.CylinderGeometry(0.3, 0.3, 2.3, 20).rotateX(Math.PI / 2).translate(ex, 0.25, 0.6),
+      ...[-0.25, 0.4, 1.2].map((z) => new THREE.TorusGeometry(0.305, 0.018, 4, 20).translate(ex, 0.25, z)),
       new THREE.CylinderGeometry(0.24, 0.29, 0.3, 24, 1, true).rotateX(Math.PI / 2).translate(ex, 0.25, 1.9),
       new THREE.CylinderGeometry(0.045, 0.06, 4.0, 12).rotateX(Math.PI / 2).translate(sx * 5.25, 0.02, -1.2),
       ...[-2.75, -2.9, -3.05].map((z) => new THREE.CylinderGeometry(0.075, 0.075, 0.06, 12).rotateX(Math.PI / 2).translate(sx * 5.25, 0.02, z)),
     ];
     pivot.add(new THREE.Mesh(unify(grey), hullGrey));
     const dark = [
-      new THREE.TorusGeometry(0.27, 0.04, 8, 24).translate(ex, 0.25, -0.55),
+      new THREE.TorusGeometry(0.27, 0.04, 6, 20).translate(ex, 0.25, -0.55),
       // the intake's fan, its hub and blades
       new THREE.CircleGeometry(0.25, 24).translate(ex, 0.25, -0.48),
       new THREE.CylinderGeometry(0.07, 0.09, 0.08, 16).rotateX(Math.PI / 2).translate(ex, 0.25, -0.5),

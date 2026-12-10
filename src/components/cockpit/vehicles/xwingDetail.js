@@ -153,7 +153,7 @@ export function throttleParts(mats) {
 }
 
 // ── switches in guards on the side consoles ──
-const toggleGeo = () => unify([new THREE.CylinderGeometry(0.0014, 0.0017, 0.016, 6).translate(0, 0.008, 0), new THREE.SphereGeometry(0.0026, 8, 5).translate(0, 0.016, 0)]);
+const toggleGeo = () => unify([new THREE.CylinderGeometry(0.0014, 0.0017, 0.016, 6).translate(0, 0.008, 0), new THREE.SphereGeometry(0.0026, 6, 3).translate(0, 0.016, 0)]);
 const guardGeo = () =>
   unify([
     new THREE.CylinderGeometry(0.0046, 0.0046, 0.003, 6).translate(0, 0.0015, 0),
