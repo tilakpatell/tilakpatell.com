@@ -21,6 +21,7 @@ import * as ship from './ship';
 import * as paints from './paints';
 import * as market from './market';
 import * as holes from './holes';
+import * as rig from './rig';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
@@ -33,11 +34,12 @@ const FACE = [
   [afoot, ['WorldMenuItem', 'useWorldMenu']],
   [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
-  [fit, ['statsOf', 'useShipyardPage']],
+  [fit, ['coreOf', 'statsOf', 'tiersOf', 'useShipyardPage']],
   [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'galaxyPort']],
+  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createShipFollow', 'driveShip', 'feelSpeed', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
   [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 
@@ -113,6 +115,13 @@ describe('universe/shared, for a landing', () => {
     expect(files).toContain('src/components/rickmorty/cruiser3dCore.js');
     expect(files.filter((f) => RAMP.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
     expect(files.filter((f) => TOON.test(f) || /universe\/(scene|footScene|shipLoad)\.js$/.test(f))).toEqual([]);
+  });
+
+  // (the galaxy and the Curve fly on it: it brings the rig, never the map that uses it too)
+  it('the rig’s face never reaches the map’s scene', async () => {
+    const files = await reach('src/components/universe/shared/rig.js');
+    expect(files).toContain('src/components/universe/flightRig.js');
+    expect(files.filter((f) => /universe\/(scene|footScene)\.js$/.test(f))).toEqual([]);
   });
 
   it('the walk’s face stays light', async () => {
