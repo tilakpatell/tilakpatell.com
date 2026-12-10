@@ -24,7 +24,9 @@ import { LINE, dropLayer, newLine, stepLine } from './wafers';
 import { DAY_LINES, citadelHour, dayEvent } from './ambient';
 import MortyShop from './MortyShops';
 import { TRADER_PROMPTS, isTrader, newTrade, runTrade, traderSolids, traderSpots, tradeChip } from './traders';
-import { BESTS, againLine, createShifts, freshSeed, keepBest, readBests, timeOf } from './shifts';
+import { BESTS, againLine, createShifts, freshSeed, keepBest, payShift, readBests, timeOf } from './shifts';
+import { usePurse } from '../adventure/purse';
+import { encoreStore } from '../adventure/useEncore';
 import { voiceFor } from './voicelines';
 import { sayVoiced } from '../../../lib/voiced';
 import { EMOTES, createEmoteWheel, emotePacket, keepEmote, wheelAngle } from '../../../lib/emote';
@@ -173,14 +175,15 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', fr
   );
   // a shift won: its best kept, and worked again, a little pay (./shifts.js)
   const [shifts] = useState(createShifts);
+  const { pay } = usePurse(); // (today's Encore contract, if a shift won is one: ./shifts.js's payShift)
   const worked = useCallback(
     (id, t, again) => {
       const k = keepBest(readBests(local.get(BESTS, null)), id, t);
       if (k.best) local.set(BESTS, k.bests);
-      if (again && shifts.again(id)) earn('shift', id);
+      payShift(id, again, { shifts, earn, contract: (x) => pay(encoreStore().won(x), 'contract') });
       return k;
     },
-    [earn, shifts],
+    [earn, shifts, pay],
   );
   const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
