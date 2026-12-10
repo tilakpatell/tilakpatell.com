@@ -27,7 +27,7 @@
 // g.talk: talk.js’s talk & { npc } | the keypad’s { id: 'keypad', tag, choices, … } | null
 
 import { furnish } from '../furnish';
-import { unlock } from '../doors';
+import { unlock } from '../../../../../lib/rooms/doors';
 import { raise } from '../alarm';
 import { assign } from '../brains';
 import { choose, openTalk, talkFor, WHO } from '../talk';

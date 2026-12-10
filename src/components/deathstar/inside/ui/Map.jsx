@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { buildLayout } from '../rules/layout';
+import { buildLayout } from '../../../../lib/rooms/layout';
 import { STATIONS } from '../rules/stations';
 import { blueprint } from './blueprint';
 import { sectionName } from './state';

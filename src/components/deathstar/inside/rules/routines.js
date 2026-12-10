@@ -66,8 +66,8 @@
 import { DONE, guard, repeat, reset, RUNNING, select, sequence, tick } from '../../../../lib/ai/tree';
 import { clear as clearSteer, createContext, interest, resolve, seek, separate } from '../../../../lib/ai/steer';
 import { CAST } from './cast';
-import { route } from './nav';
-import { BODY, lineClear, stepBody } from './walker';
+import { route } from '../../../../lib/rooms/nav';
+import { BODY, lineClear, stepBody } from '../../../../lib/rooms/walker';
 
 export const ROLES = Object.freeze(['patrol', 'post', 'work', 'chat', 'march', 'droid', 'follow', 'lead', 'scripted']);
 const LEAD_GAP = 5; // metres one led may fall behind before the one leading stops for them

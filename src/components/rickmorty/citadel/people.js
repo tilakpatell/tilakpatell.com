@@ -33,6 +33,7 @@ import { applyEmote } from '../../../lib/emote';
 import { turn } from '../../../lib/three/gait';
 import { seeded } from '../../../lib/seeded';
 import { citadelHour, createConcourse } from './ambient';
+import { buildTraders } from './tradersScene';
 import { COP_BODY, copStep, easeTurn, lookAhead, lookAt, moveFor, regard, sayFor, scanLook, stepBody, yawOf } from './bodies';
 import { CAST, RICK, castFor } from './layout';
 
@@ -134,6 +135,10 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
   };
 
   // Rick C-137, as the wardrobe has him
+  // the traders on the concourse (./traders.js): the couriers' own models, stood at their spots
+  const traders = buildTraders({ where: 'concourse', tier });
+  outdoors.add(traders.group);
+  traders.load();
   let rick = make(bodyKind(rickLook), outdoors) ?? make('rick', outdoors);
   let undress = dress(rick, rickLook);
   flask(rick, rickLook);
@@ -310,6 +315,7 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
   const update = (state, t, cam, opts = {}) => {
     const dt = lastT == null ? 0 : Math.min(0.1, Math.max(0, t - lastT));
     lastT = t;
+    traders.update(t, dt);
     camera = opts.camera ?? (cam ? { position: cam } : null);
     budget = opts.budget ?? null;
     view = opts.view ?? null;
@@ -484,6 +490,7 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
   };
 
   const dispose = () => {
+    traders.dispose();
     for (const f of all) {
       f.anim?.dispose();
       f.group.removeFromParent();
