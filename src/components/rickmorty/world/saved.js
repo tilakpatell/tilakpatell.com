@@ -53,6 +53,6 @@ export function saved(store) {
     const more = [...royDone(), ...(postersRead().length === POSTER_IDS.size ? ['posters'] : [])].filter((id) => !d.includes(id));
     return more.length ? addDone(d, ...more) : d;
   };
-  const keepBest = (id, value) => arcadeBests(store).keep(id, value);
+  const keepBest = (id, value, path) => arcadeBests(store).keep(id, value, path);
   return { readDone, addDone, startDone, royDone, readBest, postersRead, keepBest };
 }

@@ -10,7 +10,9 @@
 //
 //   arcadeBests(store) → {
 //     read() → { [game]: best }, the games it knows and the numbers that make sense
-//     keep(game, value) → { kept, best, was }   kept when it beats the best, or there's none
+//     keep(game, value, path) → { kept, best, was }   kept when it beats the best, or there's none
+//       (the chase's path, kept with its best as the ghost's: tp-c137-ghost)
+//     ghost() → { t, path } of the chase's best, or null
 //   }
 //   rankOf(game, value) → 0 to 3, the marks it meets;  medalOf(game, value) → 'bronze' | 'silver' | 'gold' | null
 //   sewerFloor() → the sewer's fastest run, unbitten, in seconds
@@ -22,6 +24,7 @@ import { local } from '../../../lib/hooks';
 import { TUNING as SEWER } from './sewer/rules';
 
 export const ARCADE = 'tp-c137-arcade';
+export const GHOST = 'tp-c137-ghost'; // the chase's best run's path, { t, path } (./games/chase.js's ghostAt)
 
 // low: the least wins (a time, kept to a tenth); otherwise the most (a count,
 // whole). marks: [bronze, silver, gold], in order. Plumbus Smash's bronze is
@@ -76,18 +79,24 @@ export function arcadeBests(store) {
     }
     return out;
   };
-  const keep = (id, value) => {
+  const keep = (id, value, path) => {
     const v = clean(id, value);
     const all = read();
     const was = all[id] ?? null;
     if (v == null || !beats(id, v, was)) return { kept: false, best: was, was };
     store.set(ARCADE, { ...all, [id]: v });
+    if (id === 'chase' && Array.isArray(path) && path.length) store.set(GHOST, { t: v, path });
     return { kept: true, best: v, was };
   };
-  return { read, keep };
+  const ghost = () => {
+    const g = store.get(GHOST, null);
+    const ok = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+    return g && Array.isArray(g.path) && g.path.length && g.path.every(ok) && g.t === read().chase ? g : null;
+  };
+  return { read, keep, ghost };
 }
 
-export const keepBest = (id, value) => arcadeBests(local).keep(id, value);
+export const keepBest = (id, value, path) => arcadeBests(local).keep(id, value, path);
 
 export function shownOf(id, v) {
   if (v == null) return '—';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCADE, BESTS, arcadeBests, bestLine, keptSaid, medalOf, rankOf, sewerFloor, shownOf } from './arcadeBests';
+import { ARCADE, BESTS, GHOST, arcadeBests, bestLine, keptSaid, medalOf, rankOf, sewerFloor, shownOf } from './arcadeBests';
 import { TUNING as SEWER } from './sewer/rules';
 import { TUNING as SKIP, skipsFor } from './town/skip';
 import { QUIZ } from './rules';
@@ -105,5 +105,26 @@ describe('the arcade’s bests (tp-c137-arcade)', () => {
     expect(keptSaid(s, 'mortyball', 1)).toEqual({ kept: false, line: '1 life left. Your best: 2 lives left, silver.' });
     expect(medalOf('crush', 3)).toBe('gold');
     expect(medalOf('crush', 0)).toBe(null);
+  });
+
+  it('keeps the chase’s path with its best as the ghost’s, and only the best’s', () => {
+    const s = store();
+    const b = arcadeBests(s);
+    const path = [
+      [0, 9, 0],
+      [1, 9, 0],
+    ];
+    b.keep('chase', 40, path);
+    expect(b.ghost()).toEqual({ t: 40, path });
+    b.keep('chase', 45, [[5, 5, 5]]);
+    expect(b.ghost().path).toEqual(path);
+    // (a best kept with no path, or junk: no ghost)
+    b.keep('chase', 30);
+    expect(b.ghost()).toBe(null);
+    s.set(GHOST, { t: 30, path: [[1, 'x', 2]] });
+    expect(b.ghost()).toBe(null);
+    // (another game's path is not kept)
+    b.keep('sewer', 40, path);
+    expect(s.get(GHOST).path).toEqual([[1, 'x', 2]]);
   });
 });
