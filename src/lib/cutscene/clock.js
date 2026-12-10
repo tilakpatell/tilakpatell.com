@@ -19,10 +19,12 @@
 //   pathOf(script, way, { firstVisit }) → { first, choice, hold, outro } | null (an unknown way)
 //     the script’s way is { first, choice: { at, window, options: [{ id, clip, … }], fallback },
 //     hold, outros: { first, later } }; `at` and `window` are seconds into the first clip
-//   sceneAt({ path, clips, ms, chosen, readyAt, failedAt, skipAt })
+//   sceneAt({ path, clips, ms, chosen, chosenAt, readyAt, failedAt, skipAt })
 //     → { clip, t, act, beat, holding, dissolve, done }
 //     clips: { [id]: { seconds } }; ms: since the first clip’s first frame; chosen: an option id
-//     or null; readyAt, failedAt, skipAt: ms on the same clock, or null
+//     or null, made at chosenAt ms (counted only inside the choice’s window and before the first
+//     clip ends: a late or early choice leaves the fallback’s clip); readyAt, failedAt, skipAt:
+//     ms on the same clock, or null
 //     t: seconds into clip; act: 2, or 3 from the dissolve on; beat: 'first' | 'choice' |
 //     'branch' | 'hold' | 'outro'; dissolve: 0 … 1; done: the outro is over (or the world failed)
 
@@ -69,7 +71,7 @@ const finished = (path, clips) => ({
   done: true,
 });
 
-export function sceneAt({ path, clips, ms, chosen, readyAt, failedAt, skipAt }) {
+export function sceneAt({ path, clips, ms, chosen, chosenAt = null, readyAt, failedAt, skipAt }) {
   if (failedAt != null && ms >= failedAt) return finished(path, clips);
 
   const firstMs = msOf(clips, path.first);
@@ -77,13 +79,9 @@ export function sceneAt({ path, clips, ms, chosen, readyAt, failedAt, skipAt }) 
   const choiceAt = Math.round(choice.at * 1000);
   const choiceEnd = Math.round((choice.at + choice.window) * 1000);
 
-  if (ms < firstMs) {
-    const open = ms >= choiceAt && ms < choiceEnd;
-    return { clip: path.first, t: ms / 1000, act: 2, beat: open ? 'choice' : 'first', holding: false, dissolve: 0, done: false };
-  }
-
-  // a choice made late changes nothing: whoever has not chosen by the lead-in’s end takes the fallback
-  const branch = branchOf(choice, chosen);
+  // the clock holds the choice to its window itself, so whoever has not chosen in time takes the fallback
+  const inTime = chosenAt != null && chosenAt >= choiceAt && chosenAt < Math.min(choiceEnd, firstMs);
+  const branch = branchOf(choice, inTime ? chosen : null);
   const branchEnd = firstMs + msOf(clips, branch);
   const holdMs = msOf(clips, path.hold);
   const outroMs = msOf(clips, path.outro);
@@ -96,10 +94,15 @@ export function sceneAt({ path, clips, ms, chosen, readyAt, failedAt, skipAt }) 
 
   if (elapsed >= outroMs) return finished(path, clips);
 
+  // the outro is checked before the beats, so a skip pressed in any of them lands in it
   if (elapsed >= 0) {
     const into = Math.max(0, elapsed - (outroMs - SCENE.dissolve));
     const dissolve = into / SCENE.dissolve;
     return { clip: path.outro, t: elapsed / 1000, act: dissolve > 0 ? 3 : 2, beat: 'outro', holding: false, dissolve, done: false };
+  }
+  if (ms < firstMs) {
+    const open = ms >= choiceAt && ms < choiceEnd;
+    return { clip: path.first, t: ms / 1000, act: 2, beat: open ? 'choice' : 'first', holding: false, dissolve: 0, done: false };
   }
   if (ms < branchEnd) {
     return { clip: branch, t: (ms - firstMs) / 1000, act: 2, beat: 'branch', holding: false, dissolve: 0, done: false };

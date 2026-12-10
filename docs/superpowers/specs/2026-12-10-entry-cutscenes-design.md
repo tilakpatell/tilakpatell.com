@@ -156,12 +156,12 @@ A choice made is posted to the thread, which starts the branch’s clip at the f
 The rules:
 - **The whole scene always plays.** Every clip of the path taken plays to its end, every visit.
 - **The loop plays only while the world isn’t ready.** It is entered at the end of the clip before it. It is left at the end of a pass through it, onto the outro, never mid-loop.
-- **Never past `SCENE.most`** (30 s from the first clip). Then the outro plays whatever the world is doing. If the world still isn’t ready as the outro ends, the dissolve goes onto the world’s own loader, which shows its progress.
+- **Never past `SCENE.most`** (30 s from the first clip). No pass of the loop starts after it. Then the outro plays whatever the world is doing. If the world still isn’t ready as the outro ends, the dissolve goes onto the world’s own loader, which shows its progress.
 - **Skip** is offered only once the world is ready. It jumps to the outro’s last 0.5 s.
 - **A world that fails** (`status === 'failed'`) ends the scene at once onto the world’s own message.
 
 The proof (`proofs/Proofs/Cutscene.lean`):
-- the scene’s length is at least the full path’s and at most `SCENE.most` plus the outro;
+- the scene’s length is at least the full path’s and, when the first clip and the branch end within `SCENE.most`, at most `SCENE.most` plus one pass of the loop plus the outro;
 - the outro always starts at a loop’s seam;
 - the dissolve never starts before the world is ready, unless `SCENE.most` has passed.
 

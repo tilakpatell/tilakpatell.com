@@ -31,7 +31,7 @@ const script = {
 };
 const path = pathOf(script, 'dive', { firstVisit: true });
 const at = (ms, over = {}) =>
-  sceneAt({ path, clips, ms, chosen: 'water', readyAt: 0, failedAt: null, skipAt: null, ...over });
+  sceneAt({ path, clips, ms, chosen: 'water', chosenAt: 1500, readyAt: 0, failedAt: null, skipAt: null, ...over });
 
 describe('pathOf', () => {
   it('picks the outro by visit and refuses an unknown way', () => {
@@ -81,6 +81,41 @@ describe('sceneAt', () => {
     expect(at(8000, r)).toMatchObject({ clip: 'lawn', t: 3, beat: 'outro' });
     expect(at(8400, r)).toMatchObject({ dissolve: 0.75, act: 3 });
     expect(at(8500, r)).toMatchObject({ done: true });
+  });
+
+  it('a skip pressed in the first clip plays the outro’s last half second from then', () => {
+    const r = { readyAt: 0, skipAt: 1500 };
+    expect(at(1499, r).clip).toBe('first');
+    expect(at(1500, r)).toMatchObject({ clip: 'lawn', t: 3, beat: 'outro', dissolve: 0 });
+    expect(at(1900, r)).toMatchObject({ dissolve: 0.75, act: 3, done: false });
+    expect(at(2000, r)).toMatchObject({ done: true, dissolve: 1 });
+  });
+
+  it('a skip pressed in the branch does the same', () => {
+    const r = { readyAt: 0, skipAt: 4000 };
+    expect(at(4000, r)).toMatchObject({ clip: 'lawn', t: 3, beat: 'outro' });
+    expect(at(4500, r).done).toBe(true);
+  });
+
+  it('a skip never moves the outro back', () => {
+    expect(at(9200, { readyAt: 0, skipAt: 9200 })).toMatchObject({ clip: 'lawn', t: 3.2 });
+  });
+
+  it('counts a choice made inside its window', () => {
+    expect(at(4000, { chosen: 'water', chosenAt: 1500 }).clip).toBe('water');
+    expect(at(4000, { chosen: 'water', chosenAt: 2400 }).clip).toBe('water');
+  });
+
+  it('ignores a choice made after the lead-in ended', () => {
+    expect(at(4000, { chosen: 'water', chosenAt: 3200 }).clip).toBe('towers');
+  });
+
+  it('ignores a choice made before the window opens', () => {
+    expect(at(4000, { chosen: 'water', chosenAt: 500 }).clip).toBe('towers');
+  });
+
+  it('ignores a choice with no time', () => {
+    expect(at(4000, { chosen: 'water', chosenAt: null }).clip).toBe('towers');
   });
 
   it('skip before ready does nothing', () => {
