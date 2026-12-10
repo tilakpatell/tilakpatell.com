@@ -34,16 +34,23 @@ public section
 
 /-! ## The pull (`mouthAt`) -/
 
-/-- Any portal's shot mouth, `s min(1, a)` half-heights with `s` at most one (`MOUTH`'s are 0.46 to
-0.66), is inside the cover, `1.12 √(a² + 1)`. -/
-theorem shot_le_cover {a s : ℝ} (ha : 0 < a) (hs : s ≤ 1) :
+/-- Any portal's shot mouth, `s min(1, a)` half-heights with `s` at most one and a half (`MOUTH`'s
+are 0.46 to 1.5: Rick's portal home takes up the Curve's, past the page's top and bottom), is
+inside the cover, `1.12 √(a² + 1)`: `min(1, a)²` is at most `(1 + a²) / 2`, so the mouth squared
+is at most `1.125 (a² + 1)`, under the cover's `1.2544 (a² + 1)`. -/
+theorem shot_le_cover {a s : ℝ} (ha : 0 < a) (hs : s ≤ 3 / 2) :
     s * min 1 a ≤ 1.12 * √(a ^ 2 + 1) := by
-  have h1 : min 1 a ≤ 1 := min_le_left _ _
-  have h2 : 1 ≤ √(a ^ 2 + 1) := by
-    have := Real.sqrt_le_sqrt (show (1 : ℝ) ≤ a ^ 2 + 1 by nlinarith)
-    rwa [Real.sqrt_one] at this
-  have h0 : 0 ≤ min 1 a := le_min zero_le_one ha.le
-  nlinarith [mul_le_mul hs h1 h0 zero_le_one]
+  set m := min 1 a with hm
+  have h0 : 0 ≤ m := le_min zero_le_one ha.le
+  have h1 : m ≤ 1 := min_le_left _ _
+  have h2 : m ≤ a := min_le_right _ _
+  have hr0 : 0 ≤ √(a ^ 2 + 1) := Real.sqrt_nonneg _
+  have hss : √(a ^ 2 + 1) ^ 2 = a ^ 2 + 1 := Real.sq_sqrt (by positivity)
+  have hmm : 3 / 2 * m ≤ 1.12 * √(a ^ 2 + 1) := by
+    nlinarith [mul_le_mul h1 h1 h0 zero_le_one, mul_le_mul h2 h2 h0 ha.le,
+      sq_nonneg (3 / 2 * m - 1.12 * √(a ^ 2 + 1)), mul_nonneg h0 hr0]
+  calc s * m ≤ 3 / 2 * m := mul_le_mul_of_nonneg_right hs h0
+    _ ≤ 1.12 * √(a ^ 2 + 1) := hmm
 
 /-- The mouth's eye, `e (1 − x)` off the middle as the pull's eased share `x` runs `0 … 1`, is
 where the shot has it at the start, in the middle at the end, and only ever nearer the middle on

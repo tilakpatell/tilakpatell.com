@@ -315,7 +315,7 @@ export function rideShip(ship, look, { crossing = null } = {}) {
       const fade = amount * (1 - ease(clamp(out / GONE_BY)));
       const roll = BANK * Math.sin(clock * 0.7);
       // caught up with through a crossing: its place on the screen, as far off as it is (crossing.js)
-      const { side, depth } = crossing ? chaseAt(t, crossing.from) : { side: 1, depth: SHIP_NEAR };
+      const { side, depth } = crossing ? chaseAt(t, crossing.from, crossing.name) : { side: 1, depth: SHIP_NEAR };
       const far = depth / SHIP_NEAR;
       // (a spark in the mouth’s eye, where the map’s shot has it: off the middle by `eye` half-heights)
       const [ex, ey] = crossing ? eyeAt(t, crossing.name, crossing.aspect?.(), crossing.from) : [0, 0];

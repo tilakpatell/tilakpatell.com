@@ -42,22 +42,26 @@ export const JOIN_IN = 160;
 // the way out, ms: from T.tunnel to END
 export const OUT = 1100;
 export const END = T.tunnel + OUT;
-// The mouth as the map’s shot leaves it at the join, per crossing: its
-// radius in half-heights of the view (of its width where that’s the
-// narrower: on a tablet held upright the shot fits the narrower), and where
-// its eye is off the screen’s middle (`eye`, half-heights, x right and y
-// up), measured in the map at 16:9 (2026-12-10). The shot fits the portal’s
-// whole frame (portalShot.js), the gate’s beam reach and the shimmer round
-// the Rift, so the mouth is less than the frame: the gate’s swirl a little
-// under half the height, a little below the middle, the Rift’s goo two
-// thirds (an upright oval, 0.86 as wide as it’s high: crossingRift.js
-// draws it so). The ways home have no shot (they’re played from their
-// start) and open to theirs in the middle.
+// The mouth as the page leaves it at the join, per crossing: its radius in
+// half-heights of the view (of its width where that’s the narrower: on a
+// tablet held upright the shot fits the narrower), where its eye is off the
+// screen’s middle (`eye`, half-heights, x right and y up), and whether the
+// ship is a spark in that eye by then (`spark`: the map’s shot watched it go
+// in) or still before the camera (a page’s chase view, right behind it).
+// Measured on the dev server at 16:9 (2026-12-10). The map’s shot fits the
+// portal’s whole frame (portalShot.js), the gate’s beam reach and the
+// shimmer round the Rift, so its mouth is less than the frame: the gate’s
+// swirl a little under half the height, a little below the middle, the
+// Rift’s goo two thirds (an upright oval, 0.86 as wide as it’s high:
+// crossingRift.js draws it so). Going home, the Curve’s chase view has
+// Rick’s portal past the top and bottom of the screen (curve/portalDraw.js,
+// which crossingRift.js draws it as), and the galaxy’s gate home is a glare
+// round the ship with no edge to meet, so its mouth opens from the middle.
 export const MOUTH = Object.freeze({
-  gate: Object.freeze({ shot: 0.46, eye: Object.freeze([0.03, -0.1]) }),
-  gatehome: Object.freeze({ shot: 0.6, eye: Object.freeze([0, 0]) }),
-  rift: Object.freeze({ shot: 0.66, eye: Object.freeze([0.02, 0]) }),
-  rifthome: Object.freeze({ shot: 0.66, eye: Object.freeze([0, 0]) }),
+  gate: Object.freeze({ shot: 0.46, eye: Object.freeze([0.03, -0.1]), spark: true }),
+  gatehome: Object.freeze({ shot: 0.6, eye: Object.freeze([0, 0]), spark: false }),
+  rift: Object.freeze({ shot: 0.66, eye: Object.freeze([0.02, 0]), spark: true }),
+  rifthome: Object.freeze({ shot: 1.5, eye: Object.freeze([0, -0.05]), spark: false }),
 });
 const mouthOf = (look) => MOUTH[look] ?? MOUTH.gate;
 const narrow = (aspect) => Math.min(1, Math.max(aspect, 1e-3));
@@ -118,11 +122,12 @@ export const joinIn = (ms, from = 0) => (from > 0 ? clamp((ms - from) / JOIN_IN)
 // `side` 1: low and to the left, rideShip.js) by the flash. Its depth comes
 // in by the logarithm, so it grows on the screen as steadily as the mouth;
 // `side` is the share of the way across the screen to its place. Only where
-// the map framed the ship going into the eye (`from` its join): a crossing
-// played from its start (a page’s way home) opens the portal ahead of the
-// ship and the camera both, and the ship is at its place all along.
-export function chaseAt(ms, from = 0) {
-  if (!(from > 0)) return { k: 1, side: 1, depth: SHIP_NEAR };
+// the map framed the ship going into the eye (`from` its join, and MOUTH’s
+// `spark`): a crossing played from its start, or joined from a page’s chase
+// view with the ship still before the camera, has the ship at its place all
+// along, the portal opening ahead of it and the camera both.
+export function chaseAt(ms, from = 0, look = 'gate') {
+  if (!(from > 0) || !mouthOf(look).spark) return { k: 1, side: 1, depth: SHIP_NEAR };
   const start = Math.max(from, T.drift);
   const k = clamp((ms - start) / Math.max(1, T.flash - start));
   const e = ease(k);

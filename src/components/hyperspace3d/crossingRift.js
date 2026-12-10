@@ -210,6 +210,25 @@ vec4 splat(vec2 p, vec2 at, float size, float i) {
   return vec4(c, 1.0) * step(d, 1.0);
 }
 
+// Rick’s portal as the Curve draws it (curve/portalDraw.js: the show’s two
+// flat greens swirling, a bright lip, a white eye, its edge wobbling), for
+// the way home, so the mouth that takes up the Curve’s own is the same
+// portal. q is in mouths (its mean edge at 1); premultiplied.
+vec4 curvePortal(vec2 q, float t) {
+  vec2 uv = q * 0.9;
+  float r = length(uv);
+  float th = atan(uv.y, uv.x);
+  float edge = 0.9 + 0.05 * sin(th * 7.0 + t * 4.0) + 0.03 * sin(th * 13.0 - t * 6.0);
+  float w = fwidth(r);
+  float disc = 1.0 - smoothstep(edge - w, edge + w, r);
+  float swirl = sin(th * 2.0 + r * 10.0 - t * 5.0);
+  float ws = fwidth(swirl);
+  vec3 col = mix(${vec3Of('#1fae4e')}, ${vec3Of('#7dff9a')}, smoothstep(-ws, ws, swirl));
+  col = mix(col, ${vec3Of('#e8ffd8')}, smoothstep(edge - 0.12 - w, edge - 0.12 + w, r));
+  col = mix(col, vec3(1.0), (1.0 - smoothstep(0.1 - w, 0.1 + w, r)) * 0.7);
+  return vec4(col * disc, disc);
+}
+
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y) - uEye;
   float r = length(p);
@@ -218,10 +237,11 @@ void main() {
   float s = max(uIn, 0.0);
 
   // the portal swelling over the screen: the show's goo, opaque
-  vec4 goo = portal(p / (uMouth * vec2(0.86, 1.0)), uTime * 1.2, 1.0, uSeed);
+  // (going home, the Curve’s own portal, round and uninked, as it draws it)
+  vec4 goo = uHome > 0.5 ? curvePortal(p / uMouth, uTime) : portal(p / (uMouth * vec2(0.86, 1.0)), uTime * 1.2, 1.0, uSeed);
   // ink round its lip
   float lipD = length(p / (uMouth * vec2(0.86, 1.0)));
-  goo.rgb = mix(goo.rgb, INK, smoothstep(0.03, 0.0, abs(lipD - 1.0)) * goo.a);
+  goo.rgb = mix(goo.rgb, INK, smoothstep(0.03, 0.0, abs(lipD - 1.0)) * goo.a * (1.0 - uHome));
 
   // inside it, once you're in: the goo gulps open from the eye
   float gulp = uIn < 0.0 ? 0.0 : corner * 1.4 * smoothstep(0.0, 0.45, uIn);

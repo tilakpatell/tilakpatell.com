@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { REALITIES, RIFT_FRAG } from './crossingRift';
 import { BUBBLE_PALETTES } from '../curve/bubbles';
+import PORTAL_DRAW from '../curve/portalDraw.js?raw';
 
-const UNIFORMS = ['uView', 'uTime', 'uMouth', 'uJoin', 'uIn', 'uOut', 'uHome', 'uSeed'];
+const UNIFORMS = ['uView', 'uTime', 'uMouth', 'uEye', 'uJoin', 'uIn', 'uOut', 'uHome', 'uSeed'];
+const vec3 = (hex) => [16, 8, 0].map((b) => ((parseInt(hex.slice(1), 16) >> b) & 255) / 255);
 
 describe('the Rick and Morty crossings’ picture', () => {
   it('paints the Curve’s realities as its wall does', () => {
@@ -16,5 +18,13 @@ describe('the Rick and Morty crossings’ picture', () => {
   it('has each reality’s colours written into it', () => {
     // (sRGB to the shader's linear, three places each)
     expect(RIFT_FRAG.match(/if \(i < \d\.5\) return vec3/g)).toHaveLength(REALITIES.length * 3);
+  });
+
+  it('draws Rick’s portal home as the Curve draws it, in its own greens, so the mouth that takes it up is the same', () => {
+    expect(RIFT_FRAG).toMatch(/vec4 curvePortal\(vec2 q, float t\)/);
+    const greens = [...PORTAL_DRAW.matchAll(/new THREE\.Color\('(#[0-9a-f]{6})'\)/g)].map((m) => m[1]);
+    expect(greens).toHaveLength(3);
+    for (const hex of greens) expect(RIFT_FRAG).toContain(`vec3(${vec3(hex).map((v) => v.toFixed(3)).join(', ')})`);
+    expect(RIFT_FRAG).toMatch(/uHome > 0\.5 \? curvePortal\(/);
   });
 });

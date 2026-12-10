@@ -20,8 +20,11 @@ describe('the pull: the mouth swells past the corners', () => {
     for (const look of CROSSINGS) {
       for (const a of ASPECTS) expect(mouthAt(CROSS_JOIN, a, look)).toBeCloseTo(MOUTH[look].shot * Math.min(1, a), 6);
     }
-    // (the shot fits the portal’s whole frame, so the mouth is inside it: portalShot.js)
-    for (const look of CROSSINGS) expect(MOUTH[look].shot).toBeLessThan(0.85);
+    // (going in, the map’s shot fits the portal’s whole frame, so the mouth is
+    // inside it: portalShot.js; Rick’s portal home takes up the Curve’s own,
+    // which fills the page past its top and bottom)
+    for (const look of ['gate', 'rift', 'gatehome']) expect(MOUTH[look].shot).toBeLessThan(0.85);
+    expect(MOUTH.rifthome.shot).toBeGreaterThan(1);
     expect(MOUTH.gate.shot).toBeLessThan(MOUTH.rift.shot);
   });
 
@@ -85,8 +88,13 @@ describe('the pull: the mouth swells past the corners', () => {
     }
   });
 
-  it('leaves the page uncovered while the ship is still going in', () => {
-    for (const look of CROSSINGS) for (const a of ASPECTS) expect(crossCovered(CROSS_JOIN + 100, a, look, CROSS_JOIN)).toBe(false);
+  it('leaves the page uncovered while the ship is still going in, but where the portal it takes up already filled it', () => {
+    for (const look of CROSSINGS) for (const a of ASPECTS) {
+      // (the Curve’s portal home fills a squarish page to its corners as it
+      // takes over; on a wide one its sides still show the Curve)
+      const filled = look === 'rifthome' && a > 0.9 && a < 1.2;
+      expect(crossCovered(CROSS_JOIN + 100, a, look, CROSS_JOIN)).toBe(filled);
+    }
   });
 
   it('comes up over the map’s own mouth in a moment, or is whole from a start of its own', () => {
@@ -117,6 +125,18 @@ describe('the ship, caught up with', () => {
       expect(c.depth).toBeCloseTo(SHIP_NEAR, 6);
       expect(c.side).toBe(1);
     }
+  });
+
+  it('is at its place all along on the ways home, where the ship you came in on is already near', () => {
+    for (const look of ['gatehome', 'rifthome']) {
+      expect(MOUTH[look].spark).toBe(false);
+      for (const ms of [CROSS_JOIN, T.jump, T.flash, END]) {
+        const c = chaseAt(ms, CROSS_JOIN, look);
+        expect(c.depth).toBeCloseTo(SHIP_NEAR, 6);
+        expect(c.side).toBe(1);
+      }
+    }
+    for (const look of ['gate', 'rift']) expect(chaseAt(CROSS_JOIN, CROSS_JOIN, look).side).toBe(0);
   });
 
   it('only ever comes nearer, and never passes its place', () => {
