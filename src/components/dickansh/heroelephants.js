@@ -601,6 +601,7 @@ vec3 swung(vec3 p) {
   return p;
 }
 `;
+export const NEAR_MODEL = 16; // metres from the eye to an elephant past which it's drawn as the .lo cut
 export const ELEPHANT_HEIGHT = 3.1; // metres to the top of its back: the stand-in's
 
 // its four feet from its own vertices, in LEGS's order: the middle of the lowest of
@@ -698,26 +699,37 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z, mod
 
   // Meshy's elephant once it's in (`models`), the one made in code put away: each an instance
   // on its rig's body, its legs swung from the hips as the rig's are (SWING_PARS)
-  let real = null;
+  // (the tier's cut within NEAR_MODEL metres of the eye, the .lo cut past it: one draw each)
+  const real = []; // [{ im, swing }]: near, then far
   let gone = false;
-  const swing = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+  const eye = new THREE.Vector3(0, 1e6, 0);
+  const make = (got, name) => {
+    const feet = feetOf(got.geometry.attributes.position.array);
+    const mat = got.material.clone();
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uFeet = { value: feet.map(([x, z]) => new THREE.Vector4(x, 0, z, 0.55)) };
+      shader.uniforms.uHip = { value: LEG.hip };
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${SWING_PARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = swung(transformed);');
+    };
+    mat.customProgramCacheKey = () => 'elephant-swing';
+    const swing = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    got.geometry.setAttribute('aSwing', swing);
+    const im = new THREE.InstancedMesh(got.geometry, mat, n);
+    im.name = name;
+    im.frustumCulled = false;
+    im.count = 0;
+    group.add(im);
+    return { im, swing };
+  };
   if (models)
-    loadModel('party-elephant', { detail, height: ELEPHANT_HEIGHT }).then((got) => {
-      if (!got || gone) return got?.geometry.dispose();
-      const hip = LEG.hip;
-      const feet = feetOf(got.geometry.attributes.position.array);
-      const mat = got.material.clone();
-      mat.onBeforeCompile = (shader) => {
-        shader.uniforms.uFeet = { value: feet.map(([x, z]) => new THREE.Vector4(x, 0, z, 0.55)) };
-        shader.uniforms.uHip = { value: hip };
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${SWING_PARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = swung(transformed);');
-      };
-      mat.customProgramCacheKey = () => 'elephant-swing';
-      got.geometry.setAttribute('aSwing', swing);
-      real = new THREE.InstancedMesh(got.geometry, mat, n);
-      real.name = 'elephants (Meshy)';
-      real.frustumCulled = false;
-      group.add(real);
+    Promise.all([loadModel('party-elephant', { detail, height: ELEPHANT_HEIGHT }), low ? null : loadModel('party-elephant', { detail: 'low', height: ELEPHANT_HEIGHT })]).then(([near, far]) => {
+      if (!near || gone) {
+        near?.geometry.dispose();
+        far?.geometry.dispose();
+        return;
+      }
+      real.push(make(near, 'elephants (Meshy)'));
+      if (far) real.push(make(far, 'elephants (Meshy, far)'));
       for (const im of meshes) im.visible = false;
     });
 
@@ -811,13 +823,20 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z, mod
     }
     rigs.forEach((r, e) => nodesOf(r).forEach((node, j) => packRows(node.matrixWorld, nodeData, (e * per + j) * 12)));
     shades.instanceMatrix.needsUpdate = true;
-    if (real) {
-      rigs.forEach((r, e) => {
-        real.setMatrixAt(e, r.body.matrixWorld);
-        r.hips.forEach((h, k) => (swing.array[e * 4 + k] = h.rotation.x));
+    if (real.length) {
+      const counts = real.map(() => 0);
+      rigs.forEach((r) => {
+        const w = real.length > 1 && r.root.position.distanceTo(eye) > NEAR_MODEL ? 1 : 0;
+        const { im, swing } = real[w];
+        const k = counts[w]++;
+        im.setMatrixAt(k, r.body.matrixWorld);
+        r.hips.forEach((h, j) => (swing.array[k * 4 + j] = h.rotation.x));
       });
-      real.instanceMatrix.needsUpdate = true;
-      swing.needsUpdate = true;
+      real.forEach(({ im, swing }, w) => {
+        im.count = counts[w];
+        im.instanceMatrix.needsUpdate = true;
+        swing.needsUpdate = true;
+      });
     }
     nodeTex.needsUpdate = true;
     // the mirrors catch the light on the beat
@@ -829,6 +848,10 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z, mod
   return {
     group,
     update,
+    // (where the eye is: which cut each draws as, ./heroset.js near())
+    near(at) {
+      eye.copy(at);
+    },
     // (what's drawn of elephant `e`'s node `name` (its k-th), as the shader has it: for the tests)
     drawn(e, name, k = 0) {
       const at = (e * per + slot[name] + k) * 12;
@@ -839,10 +862,10 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z, mod
       gone = true;
       scene.remove(group);
       nodeTex.dispose();
-      if (real) {
-        real.geometry.dispose();
-        real.material.dispose();
-        real.dispose();
+      for (const { im } of real) {
+        im.geometry.dispose();
+        im.material.dispose();
+        im.dispose();
       }
       shades.geometry.dispose();
       shades.material.alphaMap.dispose();
