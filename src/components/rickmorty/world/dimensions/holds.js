@@ -28,6 +28,7 @@ export function withHold(d) {
     ...d,
     hotspots: [...d.hotspots, { r: 1.4, id: spot, dx: h.dx, dz: h.dz, label: HOLD_LABEL, verb: HOLD_VERB, x, z, area: d.id }],
     acts: { ...d.acts, [spot]: 'hold-start' },
-    hold: { spot, x, z, r: TUNING.r, s: TUNING.s },
+    // (its meter titled for its place, as every place’s game is its own: ../games/meter.js)
+    hold: { spot, x, z, r: TUNING.r, s: TUNING.s, meter: { title: `The ring at ${d.name}` } },
   };
 }
