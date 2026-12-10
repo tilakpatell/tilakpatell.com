@@ -935,6 +935,10 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     // a knock of `force` at [x, y, z] (the hit law: a thud, and its shake); a shake of its own
     hit: (force, at) => knocks.onHit(force, at),
     shake: (k) => feel.trauma(k),
+    // (./feedback.js's: a hitstop the sim's dt takes through timeScale, an FOV punch; neither moves the camera under reduced motion)
+    hitstop: (ms) => feel.hitstop(ms),
+    punch: (deg) => feel.punch(deg),
+    timeScale: (dt) => feel.scale(dt),
     // behind ?debug: the stage's bloom, the feel, the hit law, and what the page adds (the jump's press)
     tune: (groups = []) => stage.tune([...feelGroups(feel), ...impactGroups(hits), ...springGroups(squash, 'landing squash'), ...groups]),
     setLooks,

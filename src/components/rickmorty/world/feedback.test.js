@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FEEDBACK, STRIDE, feedback, stepsOver } from './feedback';
 import * as gameAudio from '../../games/gameAudio';
+import { createFeel } from '../../../lib/three/feel';
 
 describe('what each thing feels like', () => {
   it('names only sounds gameAudio already has', () => {
@@ -47,5 +48,33 @@ describe('feedback(kind)', () => {
     expect(vibrate).not.toHaveBeenCalled();
     expect(() => feedback('nonsense', {})).not.toThrow();
     expect(() => feedback('hit', {})).not.toThrow();
+  });
+});
+
+describe('a patrol’s fall through the world’s feel', () => {
+  const camera = () => ({ fov: 60, position: { x: 0, y: 0, z: 0 }, rotation: { z: 0 }, updateProjectionMatrix() {} });
+  it('slows the sim for its hitstop and no longer: the slowed time is capped at the hitstop', () => {
+    const feel = createFeel({ calm: false });
+    feel.hitstop(FEEDBACK.down.hitstop);
+    let slowed = 0;
+    let frames = 0;
+    for (let i = 0; i < 60; i++) {
+      const k = feel.timeScale(1 / 60);
+      if (k < 1) slowed += 1 / 60;
+      frames++;
+    }
+    expect(slowed).toBeLessThanOrEqual(FEEDBACK.down.hitstop / 1000 + 1e-9);
+    expect(slowed).toBeGreaterThan(0);
+    expect(feel.timeScale(1 / 60)).toBe(1);
+    expect(frames).toBe(60);
+  });
+  it('under reduced motion, a hitstop and a punch change no pixels: the camera stays where it was', () => {
+    const feel = createFeel({ calm: true });
+    const cam = camera();
+    feel.hitstop(FEEDBACK.down.hitstop);
+    feel.punch(FEEDBACK.down.punch);
+    feel.trauma(FEEDBACK.down.shake);
+    for (let i = 0; i < 30; i++) feel.update(1 / 60, cam);
+    expect(cam).toMatchObject({ fov: 60, position: { x: 0, y: 0, z: 0 }, rotation: { z: 0 } });
   });
 });
