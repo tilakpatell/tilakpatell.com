@@ -6,7 +6,7 @@ The owner asked (2026-12-08) to “fly and land into all the worlds”, in a 3D 
 
 ## Decision
 
-The cover is the rest of the way down. Into a world, the cloud goes on falling by under it: wisps of one painted puff of cloud, falling at one speed in the browser’s own 3D, so each is drawn at the true perspective of where it is and the compositor runs them while the world is made. A card says who you are there now, the crew’s names struck through as the world’s player’s come up, and once the world has drawn the cloud parts from the middle onto it. Into a page (a station, or a world drawn flat), the page flies up to the screen as the colour goes. Who you play is a table by place (`universe/playAs.js`), not read from the worlds, which stay islands.
+The cover is the rest of the way down. Into a world, the cloud goes on falling by under it: wisps of one painted puff of cloud, falling at one speed in the browser’s own 3D, so each is drawn at the true perspective of where it is and the compositor runs them while the world is made. A card says who you are there now, the crew’s names struck through as the world’s player’s come up, and once the world has drawn the cloud parts from the middle onto it. Into a page (a station, or a world drawn flat), the page flies up to the screen as the colour goes. Who you play is a table by place (`universe/playAs.js`), not read from the worlds, which stay islands. The wisps’ size and fall, the stream and the parting are proved in Lean (`proofs/Proofs/Way.lean`).
 
 ## Consequences
 
