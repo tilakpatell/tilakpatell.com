@@ -63,7 +63,7 @@
 .citadel-crates li { padding: 0.25rem 0.5rem; border: 1px solid var(--shire-line); border-left: 4px solid var(--good); border-radius: 4px; font-size: 0.8rem; opacity: 0.6; }
 .citadel-crates li[data-next] { opacity: 1; font-weight: 700; font-size: 0.95rem; background: rgba(255, 255, 255, 0.08); }
 .citadel-shelves { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.45rem; }
-.citadel-shelf { min-height: 2.9rem; justify-content: flex-start; border-left: 6px solid var(--good); touch-action: manipulation; }
+.citadel-shelf { min-height: 2.9rem; justify-content: flex-start; border-radius: 8px; border-left: 6px solid var(--good); touch-action: manipulation; }
 .citadel-shelf small { margin-left: auto; opacity: 0.75; }
 .citadel-card { width: 4.2rem; height: 5.6rem; margin: 0 auto; display: grid; place-items: center; border-radius: 8px; border: 2px solid #1b1b24; background: #fbf6e8; color: #1b1b24; font: 800 2.2rem/1 'Orbitron', var(--font-sans); box-shadow: 3px 3px 0 #1b1b24; }
 .citadel-card[data-colour='red'] { color: #d8344a; }
