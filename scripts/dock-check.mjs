@@ -2,7 +2,8 @@
 // Docking at a generated station, played in a browser (lane 3c of the docks
 // plan; lane 3e the pad and touch): the ship put in front of the nearest
 // station's mouth, parked; E; the run in, the lift, out on foot in the bay,
-// walked through the lobby into the concourse, back to the ship, E to board;
+// walked through the lobby into the concourse, up to a stall and its dialog
+// opened and shut (lane 4b), back to the ship, E to board;
 // the lift up and the launch, flying again. A shot at each, with the frame's
 // draw calls and triangles (renderer.info, the whole frame) and the chip's
 // textures and geometries, held against half the quality level's row of
@@ -136,6 +137,34 @@ const shot = async (name, extra = {}) => {
   console.log(JSON.stringify({ ...row, draws: undefined }));
   return row;
 };
+// a stall on the concourse (lane 4b): walked up to and faced, its prompt read (its sign, the hands'
+// button), opened by the hands' press (E, X, the line tapped), its rows its family's alone, and shut
+// (Esc, B, its close button); the frame with it open counted as the rest are
+const stallLeg = async () => {
+  let me = (await dock()).me;
+  const near = (s) => Math.hypot(s.x - me.x, s.z - me.z);
+  const stall = (me.spots ?? []).filter((s) => s.room === 'concourse' && s.kind === 'stall').sort((a, b) => near(a) - near(b))[0];
+  if (!stall) throw new Error('the concourse has no stall');
+  await walkTo({ x: stall.x, z: stall.z }, 180, 0.6);
+  me = (await dock()).me;
+  const want = Math.atan2(-(stall.px - me.x), -(stall.pz - me.z));
+  await page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me.yaw - want), Math.cos(me.yaw - want)));
+  if (!(await until((id) => window.__universeDebug.dock.now().info?.spot?.id === id, stall.id, 30000))) throw new Error(`${input}: at the stall, and it isn't found`);
+  await page.waitForTimeout(600);
+  const said = await page.evaluate(() => ({ text: document.querySelector('.universe-prompt')?.textContent ?? '', cap: document.querySelector('.universe-prompt-key')?.textContent ?? null }));
+  await shot('7b-at-the-stall', { prompt: said.text, stall: { id: stall.id, family: stall.family, sign: stall.sign } });
+  if (!said.text.includes(stall.sign)) throw new Error(`${input}: at the stall the prompt says ${said.text}`);
+  if (input !== 'touch' && said.cap !== (input === 'pad' ? 'X' : 'E')) throw new Error(`${input}: at the stall the prompt's key is ${said.cap}`);
+  if (input === 'touch') await page.tap('.universe-prompt[data-key="E"]');
+  else await hands.press('board');
+  if (!(await until(() => Boolean(document.querySelector('.stall-dialog .universe-market-rows li')), null, 30000))) throw new Error(`${input}: the press at the stall opened nothing`);
+  await page.waitForTimeout(800);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.stall-dialog .universe-market-rows li')].map((li) => li.dataset.family));
+  await shot('7c-stall', { rows: rows.length });
+  if (rows.some((f) => f !== stall.family)) throw new Error(`${input}: the ${stall.family} stall shows ${rows.join(', ')}`);
+  await hands.press('back');
+  if (!(await until(() => !document.querySelector('.stall-dialog'), null, 10000))) throw new Error(`${input}: the stall's dialog would not shut`);
+};
 try {
   await page.goto(`http://127.0.0.1:${port}/${quality === 'auto' ? '' : `?quality=${quality}`}#/universe`, { waitUntil: 'domcontentloaded' });
   if (!(await until(() => window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, 600000))) throw new Error('the map never came');
@@ -185,6 +214,7 @@ try {
   if ((await eyes()) !== true) throw new Error(`${input}: the view press did not put you in your own eyes`);
   await shot('7-first-person');
   await hands.press('view');
+  await stallLeg();
   if (input === 'touch') {
     // the menu's Leave the station, from where you are
     await page.tap('.hud-pause-chip');

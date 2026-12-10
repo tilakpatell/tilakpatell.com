@@ -115,6 +115,8 @@ export const DOCK_WORDS = {
   up: 'Going up',
   failed: 'The berth closed: back out you go',
   leave: 'Leave the station',
+  // (walking it: a stall's or the exchange's, places/spots.js's sign)
+  trade: (sign) => `Trade · ${sign}`,
 };
 
 // A Rick and Morty sector planet's way in and out, as its card and the nav

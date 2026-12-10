@@ -11,7 +11,8 @@
 //                                           always there (navigator.getGamepads), held by window.__checkPad
 //   parkAtStation(page, sector, until) → station   { id, name, model, size, at, mouth }, parked by its mouth
 //   dockNow(page) → __universeDebug.dock.now()
-//   handsFor(page, input) → { walk(on), press(what) }   input 'keys' | 'pad' | 'touch'; what 'board' | 'view'
+//   handsFor(page, input) → { walk(on), press(what) }   input 'keys' | 'pad' | 'touch'; what 'board' | 'view' |
+//                                           'back' (a dialog shut: Esc, B, its close button)
 //   walkTo(page, hands, to, secs, near?, done?) → where you are when it stops (within `near` of `to`,
 //     `done(now)`, or `secs` of the wall's time gone: a frame drawn in software is slow)
 //   doorOf(me, a, b) → the door between rooms a and b
@@ -39,9 +40,9 @@ export const PAD_SCRIPT = () => {
   Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => [pad, null, null, null] });
 };
 
-const BUTTON = { board: 2, view: 3 }; // X what E does, Y the view (universe/footInput.js's FOOT_PRESSES)
-const KEY = { board: 'e', view: 'p' };
-const TAP = { board: '.universe-out', view: '.universe-view' };
+const BUTTON = { board: 2, view: 3, back: 1 }; // X what E does, Y the view (universe/footInput.js's FOOT_PRESSES), B shuts a dialog
+const KEY = { board: 'e', view: 'p', back: 'Escape' };
+const TAP = { board: '.universe-out', view: '.universe-view', back: '.stall-dialog .close-btn' };
 
 export const dockNow = (page) => page.evaluate(() => window.__universeDebug.dock.now());
 
