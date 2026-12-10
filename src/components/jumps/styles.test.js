@@ -52,8 +52,9 @@ describe('the jump styles', () => {
     expect(jumpEvent('portal').detail).not.toHaveProperty('onExit');
   });
 
-  it('carry a ride through a great portal, its look one of the two, and nothing else as one', () => {
-    expect(RIDE_LOOKS).toEqual(['hyper', 'rift']);
+  it('carry a ride through a great portal, its look the tunnel’s or a crossing’s, and nothing else as one', () => {
+    expect(RIDE_LOOKS).toEqual(['hyper', 'gate', 'gatehome', 'rift', 'rifthome']);
+    expect(jumpEvent('hyper', { ride: { look: 'gatehome' } }).detail.ride).toEqual({ look: 'gatehome' });
     expect(jumpEvent('hyper', { ride: { look: 'hyper' } }).detail.ride).toEqual({ look: 'hyper' });
     expect(jumpEvent('hyper', { from: 1030, ride: { look: 'rift' } }).detail).toMatchObject({ from: 1030, ride: { look: 'rift' } });
     expect(jumpEvent('hyper').detail).not.toHaveProperty('ride');
