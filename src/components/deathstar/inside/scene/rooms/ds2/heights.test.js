@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { furnish } from '../../../rules/furnish';
-import { buildLayout } from '../../../rules/layout';
+import { buildLayout } from '../../../../../../lib/rooms/layout';
 import { DS2 } from '../../../rules/stations/ds2';
 import { boundsOf } from '../deep/parts';
 import { HEIGHT_PROPS, roundWindowHole } from './heights';

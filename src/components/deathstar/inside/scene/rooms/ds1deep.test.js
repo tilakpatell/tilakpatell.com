@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout } from '../../rules/layout';
+import { buildLayout } from '../../../../../lib/rooms/layout';
 import { furnish } from '../../rules/furnish';
 import { DS1 } from '../../rules/stations/ds1';
 import { DS1_DEEP, drawProp } from './ds1deep';

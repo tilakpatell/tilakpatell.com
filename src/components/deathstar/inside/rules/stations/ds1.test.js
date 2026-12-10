@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout, validateStation } from '../layout';
+import { buildLayout, validateStation } from '../../../../../lib/rooms/layout';
 import { DS1 } from './ds1';
 import FIRST from './fixtures/ds1-first-phase.json';
 
