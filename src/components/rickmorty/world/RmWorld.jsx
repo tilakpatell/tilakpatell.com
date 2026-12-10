@@ -75,7 +75,7 @@ import { newsHeard } from './news';
 import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_DONE, TALK_TO, TALK_UNLOCK, CANT_LAND, FIGHT_SAYS, LATE, goalOf, roomAt } from './goals';
 import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
-import { usePadHands, useRmHands } from './hands';
+import { showFlight, usePadHands, useRmHands } from './hands';
 import { canAct, canFire, footInput, stepPresses } from './presses';
 import { DT_CAP, STICK, moveGroups } from './move';
 import { installDevHook } from './devHook';
@@ -340,7 +340,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   const dialList = useMemo(() => dialItems(DIAL, story.state), [story.state]);
   const doneRef = useRef(done);
   doneRef.current = done;
-  const [hud, setHud] = useState({ area: (planet ?? home ?? START).area, room: null, flying: false, landing: false, near: null, moved: false, alt: 0, kmh: 0 });
+  const [hud, setHud] = useState({ area: (planet ?? home ?? START).area, room: null, flying: false, landing: false, near: null, moved: false });
+  const altRef = useRef(null); // (the cruiser's height and speed, written straight in each frame: no render for them)
+  const kmhRef = useRef(null);
   // (on a sector planet, dialled or landed on, its part of the story's `all`)
   const objective = objectiveLine(story.objective, prog, { planet, here: hud.area, state: story.state, ended: card === EPISODES.length });
   const markRef = useRef(null);
@@ -517,7 +519,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
 
   // ── Total Rickall (./useRickall.js) ──
   const looker = useRef(null); // (the look: ./hands.js sets it up; the shot reads its mode)
-  const { rkRules, shots, lockOn, locked, setLocked, toggleLock, loadShots, game, setGame, gameKey, recall, stopRickall, startRickall, shootRickall, landRickall, tellRickall, endRickall } = useRickall({ sim, api, say, complete, unlock, earn, touchRef, looker });
+  const { showRickall, rkRules, shots, lockOn, locked, setLocked, toggleLock, loadShots, game, recall, stopRickall, startRickall, shootRickall, landRickall, tellRickall, endRickall } = useRickall({ sim, api, say, complete, unlock, earn, touchRef, looker });
 
   // ── what E does ──
   // through a door, up the stairs or through the portal: a fade to black (or
@@ -1285,48 +1287,20 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       for (const [name, e] of evs) fns.current.npc?.(name, e);
     }
 
-    // its HUD, when what it shows changes, and the memory card over whoever it's about
-    if (run || gameKey.current) {
-      const R = rkRules.current; // (there once there's a game)
-      const left = run?.game ? R.parasitesLeft(run.game) : 0;
-      const secs = run?.game ? Math.max(0, Math.ceil(R.RICKALL.time - run.game.t)) : 0;
-      const aim = run?.aim ? run.game.people.find((p) => p.id === run.aim) : null;
-      const gkey = run ? `${run.phase}|${left}|${secs}|${aim?.id}|${run.told?.n}|${run.end?.kind}` : '';
-      if (gkey !== gameKey.current) {
-        gameKey.current = gkey;
-        setGame(run ? { phase: run.phase, left, secs, aim: aim ? { id: aim.id, name: aim.name } : null, told: run.told, end: run.end } : null);
-      }
-      const el = recall.current;
-      const p = run?.told && run.game.people.find((o) => o.id === run.told.id);
-      const at = p ? a.project(p.x, p.h + 0.3, p.z) : null;
-      if (el) {
-        el.style.visibility = at ? 'visible' : 'hidden';
-        if (at) {
-          // (kept on screen, and below the title and the map if it'd be over them)
-          const c = canvas.current.getBoundingClientRect();
-          const half = el.offsetWidth / 2;
-          const x = Math.max(half + 12, Math.min(c.width - half - 12, at.x));
-          let top = Math.max(12, at.y - el.offsetHeight);
-          for (const box of [brand.current, map.current?.parentElement]) {
-            const r = box?.getBoundingClientRect();
-            if (r && x - half < r.right - c.left && x + half > r.left - c.left && top < r.bottom - c.top) top = r.bottom - c.top + 10;
-          }
-          el.style.transform = `translate(${x.toFixed(1)}px, ${(top + el.offsetHeight).toFixed(1)}px) translate(-50%, -100%)`;
-        }
-      }
-    }
+    // its HUD, when what it shows changes, and the memory card over whoever it's about (./useRickall.js)
+    showRickall(run, a, canvas.current, [brand.current, map.current?.parentElement]);
 
     // the HUD, when what it shows changes
     const room = s.flying ? null : roomAt(s.area, s.m.x, s.m.z);
-    const alt = s.flying ? Math.round(s.c.y) : 0;
-    const kmh = s.flying ? Math.round((Math.abs(s.c.speed) * 3.6) / 2) * 2 : 0;
     // (and, at a game's thing, its game as the prompt reads it: a look over, then a take, ./planetMode.js)
     const play = playOf(s.near, (area, name) => api.current?.act(area, name));
+    showFlight(s, altRef.current, kmhRef.current); // (./hands.js)
     const shown = !s.fading && Boolean(a.hasArea?.(s.area)) && (a.loading?.() ?? 0) === 0; // (the world behind an episode's card: its clock waits for it, ../adventure/hud.js)
-    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}|${(s.targets?.length ?? 0) > 1}|${shown}`;
+    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}|${(s.targets?.length ?? 0) > 1}|${shown}`;
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play, meter: s.meterKind, more: (s.targets?.length ?? 0) > 1, shown });
+      s.hudSets = (s.hudSets ?? 0) + 1; // (how often the HUD's rendered: __C137__.sim.hudSets)
+      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, play, meter: s.meterKind, more: (s.targets?.length ?? 0) > 1, shown });
     }
     if (++s.frame % 3 === 0) {
       // the place's people, for the map (stage.js's NPC layer says where they are)
@@ -1411,6 +1385,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         touch={touch}
         gl={gl}
         hud={hud}
+        altRef={altRef}
+        kmhRef={kmhRef}
         planet={planet}
         game={game}
         prog={prog}

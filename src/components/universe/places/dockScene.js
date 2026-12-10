@@ -1,0 +1,408 @@
+// Docking at a station, played: the ship run in through its mouth, the lift
+// down while the inside is made, walking its rooms, and back up and out.
+// The states and their ways out are dockStates.js's, the paths
+// dockRun.js's, the rooms interior.js's (walked by src/lib/rooms), drawn by
+// insideScene.js; this holds them together for scene.js, which asks it for
+// the ship while it flies it in or out, and for a frame and a view while
+// you're in. Its clock is the frames' own time (dt), so a held frame holds it.
+//
+// Where the inside runs (docs/decisions/2026-12-10-a-station-interior-runs-in-the-universe-page.md):
+// in the universe page's own scene, at the origin, in metres; the map hidden
+// while you're in (the lift, the inside and the rise), and the ship lent
+// from it, scaled to metres, to stand on the lift and the pad. Nothing new
+// is lit: the scene's own lights are set for indoors while you're in
+// (light()), so no material is made again for a light, and the inside's own
+// materials are readied behind the lift's frames (prepare, scene.js's
+// prepareLanding), the lift holding, lamps going round, until they are.
+//
+// Walking: the rooms library's body against the layout's walls, doors and
+// the ship on its pad, turned by the keys and the look, the camera behind
+// (foot.js's chaseView in metres, eased), pulled in where a wall would come
+// between it and you; out of your eyes with P or V. Who walks is your
+// ship's lead (shared/crew.js), a capsule standing in until they come.
+//
+// createDock({ scene, map, prepare, load?, tier?, reduced? }) → {
+//   start({ station, mouth, ship, model, kind }) → whether it took
+//     station: { id, name, size, seed, type, family }; mouth: stationKit.js's
+//     mouthOf; ship: the flight's; model: scene.js's ship model { group, update, park? }
+//   phase → dockStates.js's phase, or null; owns() → it flies the ship (runIn, launch);
+//   hides() → the map is hidden (lift, inside, rise)
+//   shipStep(dt) → the ship flown on (runIn, launch), or null once it isn't the dock's
+//   stick() → the pilot's stick: before the field, the ship is theirs again
+//   frame(dt, input) → steps the lift, the inside or the rise. input: { move, turn, strafe, run, jump }
+//   view(dt) → { pos, look, up } in the scene's space (lift, inside, rise; the launch's
+//     shot outside the mouth, in the map's) or null
+//   info() → { phase, station, lamps, near, room, roomName } or null
+//   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
+//   turn(dx, dy), first() → the look, and out of your eyes or back
+//   light(key, fill, ambient) → the scene's lights set for indoors (while it hides the map)
+//   debug() → { x, y, z, yaw, room, layout, pad } while you walk, else null
+//   abort() → over at once, the ship back on the map; dispose()
+// }
+
+import * as THREE from 'three';
+import { createPress } from '../../../lib/press';
+import { buildLayout } from '../../../lib/rooms/layout';
+import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker';
+import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
+import { CAM, METRE, chaseView, easeView } from '../foot';
+import { dockPath, dockShipAt, inField, launchAt, launchClear } from './dockRun';
+import { docking, dockStep, liftLamps } from './dockStates';
+import { interiorOf, sizeOfStation } from './interior';
+import { createInside, LOOKS } from './insideScene';
+
+const TURN = 2.6; // radians a second, the keys turning you
+const EASE = 12; // the camera's ease, a second
+const PITCH = 0.18; // the look's rest, a little down
+const BOARD = 13; // metres from the pad's middle: by the ship (where you step out, and a little more)
+const STEP_OUT = 11; // where you step out, metres from the pad's middle, beside the ship
+const SAY = 2.5; // seconds a room's name is said on the way in
+
+const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
+
+export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), tier = 'high', reduced = false }) {
+  let s = null; // dockStates.js's
+  let clock = 0;
+  let path = null;
+  let runT = 0;
+  let outT = 0;
+  let mouth = null;
+  let parked = null; // the ship as it was flown in, for the launch
+  let model = null;
+  let kind = null;
+  let built = null; // { layout, inside, doors, ship: { r, y } }
+  let wanted = 0; // (a build asked for, so one that comes after an abort is thrown away)
+  let body = null;
+  // (a jump on the key's edge, kept a moment for the landing and given a moment off a ledge: a press that
+  // lands, lib/press.js; held, the key jumps once)
+  const jumpPress = createPress();
+  let jumpHeld = false;
+  let yaw = 0;
+  let pitch = PITCH;
+  let eyes = false;
+  let eased = null;
+  let room = null;
+  let roomAt = -Infinity;
+  let figure = null;
+  let gone = false;
+  const holder = new THREE.Group(); // (who walks: the stand-in, then their figure)
+  holder.name = 'dock-walker';
+  const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.2, 4, 12), new THREE.MeshStandardMaterial({ color: '#d9c9a7', roughness: 0.85 }));
+  stand.position.y = 0.9;
+  holder.add(stand);
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+
+  const send = (type) => {
+    const was = s?.phase;
+    s = dockStep(s, { type, now: clock });
+    if (s?.phase !== was) changed(was);
+  };
+
+  // ── building the inside, behind the run in and the lift ──
+  const build = (station) => {
+    const mine = ++wanted;
+    try {
+      const layout = buildLayout(interiorOf({ seed: station.seed, type: station.type, family: station.family, size: sizeOfStation(station.size) }));
+      const inside = createInside(layout, { family: station.family, tier });
+      scene.add(inside.root, inside.lift);
+      built = { layout, inside, doors: createDoors(layout), look: LOOKS[station.family] ?? LOOKS.own, ship: null };
+      Promise.resolve(prepare([inside.root, inside.lift, holder], () => mine === wanted && !gone))
+        .then(() => mine === wanted && send('ready'))
+        .catch(() => mine === wanted && send('fail'));
+    } catch {
+      send('fail');
+    }
+  };
+  const unbuild = () => {
+    wanted++;
+    built?.inside.dispose();
+    built = null;
+  };
+
+  // the crew's lead, as the planet flight's walker has them; the stand-in walks till they come
+  const fetchFigure = async () => {
+    try {
+      const face = await load();
+      const crew = face.PARTY[kind] ?? face.PARTY.falcon;
+      let got = null;
+      for (const who of crew.filter((c) => !c.src?.built)) {
+        got = await face.loadCrewFigure(who).catch(() => null);
+        if (got?.model) break;
+      }
+      got ??= face.builtFigure({ ...crew[0], src: { built: crew[0].id } });
+      if (gone || !got?.model) return got?.dispose?.();
+      figure = got;
+      const b = new THREE.Group();
+      b.scale.setScalar(1 / METRE);
+      b.add(figure.model);
+      holder.add(b);
+      figure.body = b;
+      stand.visible = false;
+    } catch {
+      // (the stand-in walks on)
+    }
+  };
+
+  // ── the ship lent from the map: on the lift, then the pad, then back ──
+  const lend = (parent) => {
+    if (!model) return;
+    const g = model.group;
+    if (!built.ship) {
+      // (its size once, in metres, to stand it on its belly and walk round it)
+      g.updateMatrixWorld(true);
+      box.setFromObject(g);
+      box.getSize(v);
+      const k = 1 / (METRE * (g.parent?.getWorldScale(new THREE.Vector3()).x || 1));
+      built.ship = { r: (Math.max(v.x, v.z) * k) / 2, y: (g.getWorldPosition(new THREE.Vector3()).y - box.min.y) * k };
+    }
+    parent.add(g);
+    g.position.set(parent === built.inside.lift ? 0 : built.inside.pieces.pad?.x ?? 0, built.ship.y, parent === built.inside.lift ? 0 : built.inside.pieces.pad?.z ?? 0);
+    g.rotation.set(0, built.inside.pieces.pad?.yaw ?? 0, 0, 'YXZ');
+    g.scale.setScalar(1 / METRE);
+    g.visible = true;
+    model.park?.(true);
+  };
+  const giveBack = () => {
+    if (!model) return;
+    map.add(model.group);
+    model.group.scale.setScalar(1);
+    model.park?.(false);
+  };
+
+  // what a change of phase shows and hides
+  const changed = () => {
+    const p = s?.phase ?? null;
+    const hide = p === 'lift' || p === 'inside' || p === 'rise';
+    map.visible = !hide;
+    if (built) {
+      built.inside.lift.visible = p === 'lift' || p === 'rise';
+      built.inside.root.visible = p === 'inside';
+    }
+    eased = null;
+    if (p === 'inside') stepOut();
+    if (p === 'launch') {
+      giveBack();
+      outT = 0;
+      holder.removeFromParent();
+    }
+    if (!p) {
+      if (model && model.group.parent !== map) giveBack();
+      holder.removeFromParent();
+      unbuild();
+      path = null;
+    }
+  };
+
+  // out beside the ship, facing in
+  const stepOut = () => {
+    const pad = built.inside.pieces.pad ?? { x: 0, z: 0, yaw: 0 };
+    const x = pad.x + STEP_OUT;
+    body = createBody({ x, y: 0, z: pad.z, yaw: 0, room: built.layout.roomAt(x, 0, pad.z) ?? 'bay' });
+    jumpPress.reset();
+    jumpHeld = false;
+    yaw = 0; // (north: toward the lobby)
+    pitch = PITCH;
+    room = body.room;
+    roomAt = clock;
+    built.inside.root.add(holder);
+    holder.position.set(body.x, body.y, body.z);
+    if (!figure) fetchFigure();
+  };
+
+  const shipSolid = () => {
+    const pad = built.inside.pieces.pad ?? { x: 0, z: 0 };
+    return { circle: { x: pad.x, z: pad.z, r: Math.min(built.ship?.r ?? 5, STEP_OUT - 1.5), y0: 0, y1: 8 } };
+  };
+  const open = (id) => passable(built.doors, id);
+
+  const walkFrame = (dt, input) => {
+    const { layout, doors } = built;
+    yaw += -(input.turn ?? 0) * TURN * dt;
+    const f = [-Math.sin(yaw), -Math.cos(yaw)];
+    const r = [Math.cos(yaw), -Math.sin(yaw)];
+    let dx = f[0] * (input.move ?? 0) + r[0] * (input.strafe ?? 0);
+    let dz = f[1] * (input.move ?? 0) + r[1] * (input.strafe ?? 0);
+    const l = Math.hypot(dx, dz);
+    if (l > 1) (dx /= l), (dz /= l);
+    stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }] });
+    clearDoorway(doors, layout, [{ x: body.x, z: body.z, r: body.r, y: body.y, h: body.h }]);
+    const was = { x: body.x, z: body.z };
+    if (input.jump && !jumpHeld) jumpPress.press();
+    jumpHeld = Boolean(input.jump);
+    jumpPress.ground(Boolean(body.ground), dt);
+    const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: jumpPress.take() }, dt, { layout, open, solids: [shipSolid()] });
+    for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
+    built.inside.doors(doors);
+    holder.position.set(body.x, body.y, body.z);
+    holder.rotation.set(0, yaw + Math.PI, 0);
+    if (figure && dt > 0) {
+      const vx = (body.x - was.x) / dt;
+      const vz = (body.z - was.z) / dt;
+      const speed = vx * f[0] + vz * f[1];
+      const side = vx * r[0] + vz * r[1];
+      const move = Math.min(1, (Math.abs(speed) + Math.abs(side)) / BODY.run);
+      figure.update(dt, move, { speed: speed * METRE, side: side * METRE, turn: -(input.turn ?? 0) * TURN, air: Math.max(0, body.y - (body.ground ?? 0)), hurt: 0, knock: 0.5, down: 0 });
+      const drop = figure.loco?.drop ?? 0;
+      figure.body.position.y = drop > 1e-7 ? -drop / METRE : 0;
+    }
+  };
+
+  // the camera behind you, pulled in where a wall comes between
+  const walkView = (dt) => {
+    const tall = eyes ? BODY.eyes : BODY.h;
+    const head = [body.x, body.y + tall * 0.9, body.z];
+    const want = chaseView({ head, n: [0, 1, 0], f: [-Math.sin(yaw), 0, -Math.cos(yaw)], pitch, first: eyes, metre: 1 });
+    const a = { x: head[0], y: head[1], z: head[2] };
+    const b = { x: want.pos[0], y: want.pos[1], z: want.pos[2] };
+    if (!eyes && !lineClear(built.layout, open, a, b)) {
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 10; i++) {
+        const m = (lo + hi) / 2;
+        if (lineClear(built.layout, open, a, { x: a.x + (b.x - a.x) * m, y: a.y + (b.y - a.y) * m, z: a.z + (b.z - a.z) * m })) lo = m;
+        else hi = m;
+      }
+      const k = Math.max(0, lo - 0.08);
+      want.pos = [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k];
+    }
+    const top = built.layout.rooms.get(room);
+    if (top) want.pos[1] = Math.min(want.pos[1], top.y + top.h - 0.4);
+    eased = easeView(eased, want, dt, EASE, reduced);
+    holder.visible = !eyes;
+    return eased;
+  };
+
+  // the lift's shot: from a corner of the shaft, high, coming round the ship slowly
+  const liftView = (dt) => {
+    const pad = built.inside.pieces.pad ?? { x: 0, z: 0 };
+    const a = 0.7 + (reduced ? 0 : clock * 0.06);
+    const want = { pos: [pad.x + Math.sin(a) * 10.5, 7.5, pad.z + Math.cos(a) * 10.5], look: [pad.x, 2.2, pad.z], up: [0, 1, 0] };
+    eased = easeView(eased, want, dt, EASE, reduced);
+    return eased;
+  };
+
+  // the launch's shot: off to one side outside the mouth, looking at it, in the map's space
+  const launchView = () => {
+    const f = mouth.face;
+    const side = Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [-f[2], 0, f[0]];
+    const out = mouth.r * 5;
+    const pos = [0, 1, 2].map((i) => mouth.at[i] + f[i] * out + side[i] * mouth.r * 2.2 + (i === 1 ? mouth.r * 0.8 : 0));
+    const ship = launchAt(parked, mouth, outT);
+    return { pos, look: [ship.x, ship.y, ship.z], up: [0, 1, 0], map: true };
+  };
+
+  return {
+    get phase() {
+      return s?.phase ?? null;
+    },
+    owns: () => s?.phase === 'runIn' || s?.phase === 'launch',
+    hides: () => s?.phase === 'lift' || s?.phase === 'inside' || s?.phase === 'rise',
+    start({ station, mouth: m, ship, model: md, kind: k }) {
+      if (s || !station || !m || !ship) return false;
+      mouth = m;
+      model = md;
+      kind = k;
+      clock = 0;
+      runT = 0;
+      path = dockPath(ship, m);
+      s = docking(station, clock);
+      build(station);
+      return true;
+    },
+    shipStep(dt) {
+      if (s?.phase === 'runIn') {
+        clock += dt;
+        runT += dt;
+        const ship = dockShipAt(path, runT);
+        if (!s.field && inField(path, runT)) send('field');
+        if (runT >= path.arrive) {
+          parked = ship;
+          send('arrived');
+        }
+        return ship;
+      }
+      if (s?.phase === 'launch') {
+        clock += dt;
+        outT += dt;
+        const ship = launchAt(parked, mouth, outT);
+        if (launchClear(mouth, outT)) send('clear');
+        return ship;
+      }
+      return null;
+    },
+    stick() {
+      if (s?.phase === 'runIn') send('stick');
+      return !s;
+    },
+    frame(dt, input = {}) {
+      if (!this.hides()) return;
+      clock += dt;
+      send('tick');
+      if (!s || !built || !this.hides()) return; // (the tick may have ended it: out to the launch)
+      // (the ship lent to the lift or the pad here, in the dock's own frame: the run in arrives inside the
+      // scene's fly(), which poses the ship in the map's units after it, the frame it arrives)
+      const holds = s.phase === 'inside' ? built.inside.root : built.inside.lift;
+      if (model && model.group.parent !== holds) lend(holds);
+      if (s.phase === 'inside') walkFrame(dt, input);
+      else built.inside.liftAt(dt, liftLamps(s, clock), s.phase === 'lift' ? 1 : -1);
+      model?.update?.(clock);
+    },
+    view(dt) {
+      if (s?.phase === 'inside' && body) return walkView(dt);
+      if ((s?.phase === 'lift' || s?.phase === 'rise') && built) return liftView(dt);
+      if (s?.phase === 'launch' && mouth && parked) return launchView();
+      return null;
+    },
+    info() {
+      if (!s) return null;
+      const pad = built?.inside.pieces.pad;
+      const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
+      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null };
+    },
+    board() {
+      if (s?.phase !== 'inside' || !this.info().near) return false;
+      send('board');
+      return true;
+    },
+    leave() {
+      if (s?.phase !== 'inside') return false;
+      send('leave');
+      return true;
+    },
+    turn(dx, dy) {
+      yaw -= dx;
+      pitch = Math.max(CAM.pitch[0], Math.min(CAM.pitch[1], pitch + dy));
+    },
+    first() {
+      eyes = !eyes;
+      return eyes;
+    },
+    light(key, fill, ambient) {
+      if (!this.hides()) return;
+      const glow = built?.look.glow ?? '#cfe8ff';
+      key.position.set(0.3, 1, 0.25).multiplyScalar(50);
+      key.color.set('#fff4e6');
+      key.intensity = 1.5;
+      fill.position.set(-0.5, -0.3, -0.6).multiplyScalar(50);
+      fill.color.set(glow);
+      fill.intensity = 0.35;
+      ambient.color.set('#c6cede');
+      ambient.intensity = 0.7;
+    },
+    // where you are and which way you face, and the rooms (the checks' and the probe's)
+    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad } : null),
+    abort() {
+      if (!s) return;
+      s = null;
+      changed();
+    },
+    dispose() {
+      gone = true;
+      this.abort();
+      figure?.dispose?.();
+      stand.geometry.dispose();
+      stand.material.dispose();
+    },
+  };
+}

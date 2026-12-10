@@ -79,6 +79,8 @@ export default function RmHud({
   shipLine,
   memory,
   here,
+  altRef = null,
+  kmhRef = null,
   onCycle = null,
   back,
   wheelUi,
@@ -261,10 +263,10 @@ export default function RmHud({
           {hud.flying && (
             <p className="rm-flightstats" aria-live="off">
               <span>
-                Height <b>{hud.alt}</b> m
+                Height <b ref={altRef}>0</b> m
               </span>
               <span>
-                Speed <b>{hud.kmh}</b> km/h
+                Speed <b ref={kmhRef}>0</b> km/h
               </span>
             </p>
           )}

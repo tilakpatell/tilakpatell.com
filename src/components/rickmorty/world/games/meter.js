@@ -1,5 +1,5 @@
 // One meter for a place's game, whichever kind it runs (./power.js,
-// ./deal.js, ./freeze.js, ./find.js, ./sequence.js, ./climb.js): the stage (../dimensions/stage.js) answers its
+// ./deal.js, ./freeze.js, ./find.js, ./sequence.js, ./climb.js, ./hold.js): the stage (../dimensions/stage.js) answers its
 // `meter` action with the running kind's readout, RmWorld writes it into
 // one HUD cluster through refs, and RmHud names that cluster by the place's
 // kind. A place runs one kind at most. Pure and import-free.
@@ -12,7 +12,7 @@
 //                  ({ title, label, icon }) over it, as { kind, title, label, icon? }; or null
 //   METER_OFF      the readout when no game runs
 
-export const KINDS = ['power', 'deal', 'freeze', 'find', 'sequence', 'climb'];
+export const KINDS = ['power', 'deal', 'freeze', 'find', 'sequence', 'climb', 'hold'];
 
 export const kindOf = (d) => KINDS.find((k) => d?.[k]) ?? null;
 
@@ -23,6 +23,7 @@ export const METER = Object.freeze({
   find: { title: 'Pick-up time', label: 'Time' },
   sequence: { title: 'Going live', label: 'Time' },
   climb: { title: 'Up the beanstalk', label: 'Height' },
+  hold: { title: 'The ring', label: 'Held' },
   // (not a place's: the street's stone at the park's pond, ../town/skip.js,
   // its Mega Seed rush, ../town/seeds.js, and Szechuan Palace's sauce rush,
   // ../town/sauce.js, whose readouts name them by `kind`)
