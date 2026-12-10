@@ -63,6 +63,33 @@ describe('the nav map’s painter', () => {
     expect(stage.fillText).toBeGreaterThan(0); // (a sector's name, north's N)
     expect(made[0].g.font).toContain('JetBrains Mono'); // (the page's own mono)
   });
+  it('keeps the sky once it’s asked for twice, painted again for a turn, a tilt or the HUD’s colours, and only copied in for the rest', () => {
+    const { doc, made } = fakeDocument();
+    const canvas = doc.createElement('canvas');
+    const frame = stageFrame({ w: 900, h: 600 });
+    const paint = (view, ink) => paintStage(canvas, { frame, view, grid: stageGrid(view, frame), placed: [], ink });
+    const sheetOf = () => made.find((m) => m.canvas !== canvas && m.canvas.width === 1800 && m.canvas.height === 1200);
+    const still = stageView({ range: 120000 });
+    paint(still);
+    expect(sheetOf()).toBeUndefined(); // (asked for once: painted straight on, nothing kept)
+    paint(still);
+    // (the sky's own sheet: the stage's size, not the stage)
+    const sky = sheetOf();
+    expect(sky).toBeTruthy();
+    const skies = () => sky.calls.fillRect ?? 0;
+    expect(skies()).toBe(1);
+    paint(still);
+    paint(still);
+    expect(skies()).toBe(1); // (a pick, a hover, a name: the same sky)
+    for (const yaw of [0.1, 0.2, 0.3]) paint(stageView({ range: 120000, yaw }));
+    expect(skies()).toBe(1); // (turning: each painting a new sky, painted straight on)
+    paint(stageView({ range: 120000, yaw: 0.3 }));
+    expect(skies()).toBe(2); // (turned and still: kept again)
+    paint(stageView({ range: 120000, yaw: 0.3 }), { ...INK_DEFAULT, top: '20, 12, 4' });
+    paint(stageView({ range: 120000, yaw: 0.3 }), { ...INK_DEFAULT, top: '20, 12, 4' });
+    expect(skies()).toBe(3); // (another dress's dark)
+    expect(made[0].calls.drawImage).toBeGreaterThanOrEqual(5); // (copied in, every painting)
+  });
   // (bigger than life, as the ship is: a station more than a world, since a station is the ship's own kind of size)
   it('draws a hand-made world, moon or station its own size, bigger than life, and nothing else', () => {
     const world = bodyReach({ kind: 'world' }, 100);
