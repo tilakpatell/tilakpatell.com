@@ -137,6 +137,7 @@ describe('generated stations drawn', () => {
       await settle();
       look.update([row(50)]);
       expect(look.drawn).toEqual({ [stationUrl('st-own-mining')]: 1 });
+      expect(look.held).toEqual({ cuts: 1, mb: 0 }); // (the stand-in's map has no picture)
       const cut = group.children.find(isCut);
       expect(cut).toBeTruthy();
       // (drawn: kept however long; then away from it, kept LINGER seconds, then let go)
@@ -149,6 +150,7 @@ describe('generated stations drawn', () => {
       t += 1;
       look.update([]);
       expect(group.children).not.toContain(cut);
+      expect(look.held).toEqual({ cuts: 0, mb: 0 });
       expect(loader.loadAsync).toHaveBeenCalledTimes(1);
       look.update([row(50)]); // (back by it: fetched again, the file forgotten by the cache too)
       await settle();
