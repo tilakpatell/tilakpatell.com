@@ -23,21 +23,20 @@ function Restock({ touch, onLeave, onWin }) {
   const [said, setSaid] = useState('Crates through the stockroom door. Each on its own shelf, before the clock runs out.');
   const rRef = useRef(r);
   rRef.current = r;
-  // the clock, while it's on
+  // the clock, while it's on: a tenth of a second at a time (a countdown, not
+  // a frame: the frame loop's the runtime's alone, docs/health/RULES.md)
   useEffect(() => {
     if (r.state !== 'on') return undefined;
     let last = now();
-    let id = 0;
-    const step = () => {
+    const id = setInterval(() => {
       const t = now();
-      const ev = stepRestock(r, Math.min(0.1, t - last));
+      const ev = stepRestock(r, Math.min(0.5, t - last));
       last = t;
       if (ev.some((e) => e.type === 'out')) setSaid(`Out of time, with ${r.queue.length} ${r.queue.length === 1 ? 'crate' : 'crates'} still on the floor.`);
       redraw((n) => n + 1);
-      if (r.state === 'on') id = requestAnimationFrame(step);
-    };
-    id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
+      if (r.state !== 'on') clearInterval(id);
+    }, 100);
+    return () => clearInterval(id);
   }, [r]);
   const put = useCallback(
     (shelf) => {
