@@ -23,8 +23,11 @@
 //   declares after it makes the places), a model's cut as it comes in.
 //   loader: a test's stand-in for the site's GLTF loader
 // A model's hangar mouth (stationKit.js's MOUTHS) is lit: a soft quad in it, its family's colour
-// (MOUTH_GLOW), past the bloom's threshold, one instanced draw for every mouth in view, made only
-// where the models are drawn
+// (MOUTH_GLOW), past the bloom's threshold at its middle, one instanced draw for every mouth in view,
+// made only where the models are drawn. It is drawn before the rest of what is seen through (renderOrder
+// −1): a star's corona writes, beside the star, the depth of the line of sight's nearest pass by it
+// (lib/three/starSurface.js), and a station over the pole is often past that, so a light drawn after the
+// corona was lost there. It reads the hulls' depth all the same, which are drawn first, being solid
 
 import * as THREE from 'three';
 import { glowMat, parts } from '../kit';
@@ -62,7 +65,8 @@ function lightGeometry() {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const GLOW = 2.4; // (how far over white a mouth's light is: the bloom takes it)
-// (a mouth's light: a quad, soft at its edges, brightest a little under its middle, as a lit bay reads from outside)
+// (a mouth's light: a quad brightest a little under its middle and falling off to nothing at its edges, as
+// a lit bay reads from outside: the bay's own rim and floor show through round it)
 function mouthGlow() {
   const n = 32;
   const data = new Uint8Array(n * n * 4);
@@ -71,7 +75,8 @@ function mouthGlow() {
       const u = Math.abs((i + 0.5) / n - 0.5) * 2;
       const v = Math.abs((j + 0.5) / n - 0.45) * 2;
       const edge = Math.max(0, 1 - Math.max(u, v));
-      const a = Math.min(1, edge * 3.2) ** 1.5;
+      const t = Math.min(1, edge / 0.7);
+      const a = t * t * (3 - 2 * t);
       data.set([255, 255, 255, Math.round(255 * a)], (j * n + i) * 4);
     }
   const map = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
@@ -79,7 +84,7 @@ function mouthGlow() {
   const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, MAX);
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3);
-  mesh.renderOrder = 2; // (after the hulls, whose depth it reads)
+  mesh.renderOrder = -1; // (before the corona's depth: the header's)
   return mesh;
 }
 

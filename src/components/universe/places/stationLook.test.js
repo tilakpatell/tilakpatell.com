@@ -87,6 +87,9 @@ describe('generated stations drawn', () => {
       const mouth = mouthOf(kind, [10, 0, 0], 20);
       expect(p.distanceTo(new THREE.Vector3(...mouth.at))).toBeLessThan(0.2);
       expect(new THREE.Vector3(0, 0, 1).applyQuaternion(q).dot(new THREE.Vector3(...mouth.face))).toBeCloseTo(1, 6);
+      // (drawn before a star's corona, which writes a depth in front of a station over its pole)
+      expect(glow.renderOrder).toBeLessThan(0);
+      expect(glow.material.depthWrite).toBe(false);
       // (the model centred and a unit across: the box's two units brought to one)
       cut.geometry.computeBoundingBox();
       expect(cut.geometry.boundingBox.max.x).toBeCloseTo(0.5, 6);
