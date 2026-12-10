@@ -285,6 +285,18 @@ describe('riding', () => {
     expect(v.y).toBeGreaterThanOrEqual(0);
   });
 
+  it('flies over deep water held at the water where its spec says so, and sinks to the bed as before where it doesn’t', () => {
+    const GLIDER = { ...BIKE, hover: 0, fly: { alt: 14, climb: 7 } };
+    const lake = flat(-30, { water: -2 });
+    const s = rider(0, 0, 10);
+    run(s, { x: 0, y: 1 }, 20, lake, (st, i, dt, w) => ride(st, i, dt, w, { ...GLIDER, fly: { ...GLIDER.fly, water: true } }));
+    expect(s.y).toBeGreaterThanOrEqual(-2 - 1e-6);
+    // (no key: the galaxy's flyers as they were, down to the bed)
+    const g = rider(0, 0, 10);
+    run(g, { x: 0, y: 1 }, 20, lake, (st, i, dt, w) => ride(st, i, dt, w, GLIDER));
+    expect(g.y).toBeCloseTo(-30, 1);
+  });
+
   it('hits a tree: stopped short, slowed, thrown back', () => {
     const solids = createSolids();
     solids.circle(0, 30, 1.5);

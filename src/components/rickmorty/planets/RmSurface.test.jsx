@@ -50,6 +50,12 @@ describe('a big planet’s page', () => {
     expect(html).not.toMatch(/Loadout|allegiance|Back to orbit/i);
   });
 
+  it('hands the scene a ref for where who’s talking stands, and the planets’ touch buttons: the jump, no fight', () => {
+    at('/c-137/gazorpazorp');
+    expect(seen.props.talkAt).toEqual({ current: null });
+    expect(seen.props.buttons).toEqual({ core: ['jump'], fight: [] });
+  });
+
   it('is quiet as the galaxy’s ground: the flight menu’s chip in the cruiser’s dress, and the page told how far the 3D has got', () => {
     const html = at('/c-137/gazorpazorp');
     expect(html).toContain('data-quiet=""');
