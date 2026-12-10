@@ -269,14 +269,20 @@ export function createPlates(mesh) {
 
 // ── what a crash throws up that is its planet's own, and a ring's spray (crashFlavour.js) ──
 //
-// createFlakes({ flat, light, chunks, ready }) → { emit({ point, normal, scale, flavour, share }), step(dt, faceQ) → busy, shift(d), clear() }
+// createFlakes({ flat, light, chunks, ready }) → { emit({ point, normal, scale, flavour, share, velocity }), step(dt, faceQ) → busy, shift(d), clear() }
 //   flat: an InstancedMesh of a unit quad of its own (a lit material, flakeAtlas.js's sheet its
 //     map), the flat things and every kind's stand-in till its model comes; light: the same, drawn
 //     as light (added, over the bloom) and faced to the camera; chunks: { [prop]: InstancedMesh }, a
 //     lit material each, the prop's Meshy model once it's come (ready(prop)). Each pool is its
 //     mesh's count; a flat or a light pool draws one cell of the sheet at a time (its quad's uvs).
 // Each flake flies by its kind's MOTION, solved exactly (crashFlavour.js's drift): thrown out,
-// dragged, pulled back toward the body (fall) or lifted off it (rise), and swaying (flutter).
+// dragged, pulled back toward the body (fall) or lifted off it (rise), and swaying (flutter, its
+// sway's own integral). `velocity` (a Vector3, map units a second) is the hull's that knocked them
+// off (a ring's spray, ringScene.js): a grain struck by something far heavier than itself leaves
+// off the point it hit at (1 + e)(V·m) along that point's normal m, e its bounce, so ahead of the
+// ship and out to its sides at up to twice its speed. The points a blunt nose meets have their
+// normals cosine-weighted about the way it goes (more grains meet it square on), which is what a
+// unit vector plus a random point on the sphere draws (KNOCK).
 
 const GLOW = 2.6; // a light flake's brightness at its brightest, over the bloom
 const flakeV = new THREE.Vector3();
@@ -285,6 +291,10 @@ const flakeS = new THREE.Vector3();
 const flakeM = new THREE.Matrix4();
 const flakeC = new THREE.Color();
 const flakeN = new THREE.Vector3();
+const SWAY = 3.2; // a flutter's sway, radians a second
+const KNOCK = [0.3, 1]; // a grain's bounce off a hull, e: ice and grit are not quite elastic
+const knockV = new THREE.Vector3();
+const knockM = new THREE.Vector3();
 
 // the quad's uvs, onto one cell of the sheet
 function toCell(mesh, kind) {
@@ -342,7 +352,7 @@ export function createFlakes({ flat = null, light = null, chunks = {}, ready = (
     return pool;
   };
 
-  const throwOut = (pool, kind, tints, many, { point, normal, scale }) => {
+  const throwOut = (pool, kind, tints, many, { point, normal, scale, velocity }) => {
     const mo = MOTION[kind];
     for (let i = 0; i < many; i++) {
       const f = pool.take();
@@ -357,6 +367,14 @@ export function createFlakes({ flat = null, light = null, chunks = {}, ready = (
         .addScaledVector(normal, 1.25)
         .normalize()
         .multiplyScalar(scale * rand(mo.speed[0], mo.speed[1]));
+      if (velocity) {
+        const speed = velocity.length();
+        if (speed > 0) {
+          knockV.copy(velocity).divideScalar(speed);
+          knockM.copy(knockV).add(randomDir(flakeV)).normalize();
+          f.v.addScaledVector(knockM, (1 + rand(KNOCK[0], KNOCK[1])) * speed * Math.max(0, knockM.dot(knockV)));
+        }
+      }
       f.p.copy(point).addScaledVector(normal, scale * 0.15);
       randomDir(f.side).addScaledVector(normal, -f.side.dot(normal)).normalize();
       randomDir(f.axis);
@@ -373,7 +391,7 @@ export function createFlakes({ flat = null, light = null, chunks = {}, ready = (
     pool.mesh.visible = true;
   };
 
-  const emit = ({ point, normal, scale = 1, flavour, share = 1 }) => {
+  const emit = ({ point, normal, scale = 1, flavour, share = 1, velocity = null }) => {
     if (!flavour) return;
     flakeN.copy(normal).normalize();
     for (const [kind, tints, count] of [
@@ -384,7 +402,7 @@ export function createFlakes({ flat = null, light = null, chunks = {}, ready = (
       const pool = poolOf(kind);
       if (!pool) continue;
       const many = Math.max(1, Math.min(pool.all.length, Math.round(count * share)));
-      throwOut(pool, kind, tints.length ? tints : ['#ffffff'], many, { point, normal: flakeN, scale });
+      throwOut(pool, kind, tints.length ? tints : ['#ffffff'], many, { point, normal: flakeN, scale, velocity });
     }
   };
 
@@ -409,21 +427,24 @@ export function createFlakes({ flat = null, light = null, chunks = {}, ready = (
       }
       any = true;
       const mo = f.mo;
+      // (only as long as it's been out: one thrown out partway through the step flies the rest of it)
+      const h = Math.min(dt, f.age);
       // (each axis solved, so the frame rate doesn't change where it lands: drift)
       const g = (mo.rise - mo.fall) * f.scale;
       for (const ax of ['x', 'y', 'z']) {
-        const [x, v] = drift(f.p[ax], f.v[ax], f.up[ax] * g, mo.drag, dt);
+        const [x, v] = drift(f.p[ax], f.v[ax], f.up[ax] * g, mo.drag, h);
         f.p[ax] = x;
         f.v[ax] = v;
       }
-      if (mo.flutter) f.p.addScaledVector(f.side, Math.cos(f.age * 3.2 + f.phase) * mo.flutter * f.scale * 3.2 * dt);
+      // (its sway, cos(SWAY·age + phase) at a speed of flutter·scale·SWAY, integrated over the step)
+      if (mo.flutter) f.p.addScaledVector(f.side, (Math.sin(f.age * SWAY + f.phase) - Math.sin((f.age - h) * SWAY + f.phase)) * mo.flutter * f.scale);
       const grow = Math.min(1, f.age / 0.06) * Math.min(1, (1 - t) * 5);
       if (faced) {
         flakeQ.copy(faceQ).multiply(qz.setFromAxisAngle(zAxis, f.phase + f.spin * f.age));
         // (light: in fast, burning down; an ember's flickers)
         const k = (1 - t) ** 1.3 * (mo === MOTION.ember ? 0.75 + 0.25 * Math.sin(f.age * f.flicker) : 1);
         mesh.setColorAt(i, flakeC.copy(f.colour).multiplyScalar(GLOW * k));
-      } else flakeQ.copy(f.q.multiply(qz.setFromAxisAngle(f.axis, f.spin * dt)));
+      } else flakeQ.copy(f.q.multiply(qz.setFromAxisAngle(f.axis, f.spin * h)));
       mesh.setMatrixAt(i, flakeM.compose(f.p, flakeQ, flakeS.setScalar(f.size * grow)));
     }
     mesh.instanceMatrix.needsUpdate = true;

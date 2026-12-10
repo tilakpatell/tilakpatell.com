@@ -2,7 +2,7 @@
 // A browser check of a pass through a planet's rings and of what a crash
 // throws up that is the place's own, on the universe map (ringScene.js,
 // crashFlavour.js). With the dev server up (npx vite --port 5173):
-//   OUT=/tmp/shots node scripts/ring-crash-check.mjs [--quality mid|low] [--crash music]
+//   OUT=/tmp/shots node scripts/ring-crash-check.mjs [--quality mid|low] [--crash music] [--no-rings]
 // 1. Through the sitar planet's strings, a third of the way out: a pass met
 //    (ringScene.js's last()), its line on the HUD, and the spray off the hull
 //    (crash.js's cards and, from mid, the notes Meshy made).
@@ -60,13 +60,17 @@ const pools = () =>
 
 await page.goto(`${base}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
 ok(await until(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model), 'the map came up');
-await page.waitForTimeout(4000);
+await page.waitForTimeout(2000);
+await page.keyboard.press('w');
+await until(() => window.__universeDebug.state.clock > 0.5);
+await page.waitForTimeout(2000);
 const rest = await page.evaluate(() => ({ calls: window.__universe().calls, triangles: window.__universe().triangles }));
 console.log(`at rest: ${rest.calls} draw calls, ${rest.triangles} triangles`);
 await shot('0-rest');
 
-// the ship put `gap` off the sitar's ring at u (0 its inner edge … 1 its outer), its nose through it
-const through = (u, gap = 2) =>
+// the ship put `gap` off the sitar's ring at u (0 its inner edge … 1 its outer), at rest, its nose
+// through it; then the camera given time to come round behind it before W flies it through
+const through = (u, gap = 4) =>
   page.evaluate(
     ({ u, gap }) => {
       const d = window.__universeDebug;
@@ -79,20 +83,21 @@ const through = (u, gap = 2) =>
       const rho = r.inner + u * (r.outer - r.inner);
       const p = r.at.map((a, i) => a + (e[i] / el) * rho + n[i] * gap);
       d.teleport(p[0], p[1], p[2], Math.atan2(n[0], n[2]), Math.asin(-n[1]));
-      d.state.ship = { ...d.state.ship, speed: 3.3 };
       return { rho, was: d.rings.last()?.clock ?? null };
     },
     { u, gap },
   );
 
-const ringsHere = await page.evaluate(() => Boolean(window.__universeDebug.rings));
-if (!ringsHere) console.log('skip the rings: no ring passes on this checkout');
+const ringsHere = !args.includes('--no-rings') && (await page.evaluate(() => Boolean(window.__universeDebug.rings)));
+if (!ringsHere) console.log('skip the rings: asked to, or no ring passes on this checkout');
 else {
   // 1. through the thick of the strings
   const a = await through(0.375);
   ok(Boolean(a), 'the sitar’s ring read where it is drawn');
+  await page.waitForTimeout(4000);
   await page.keyboard.down('w');
   const met = await until((was) => (window.__universeDebug.rings.last()?.clock ?? null) !== was, a?.was ?? null, 120000);
+  await page.keyboard.up('w');
   const first = await page.evaluate(() => {
     const h = window.__universeDebug.rings.last();
     return h && { id: h.id, band: h.band, f: h.pass.f, u: h.u, note: window.__universeDebug.state.note?.text ?? null };
@@ -102,13 +107,12 @@ else {
   await shot('1-pass');
   const spray = await pools();
   ok(Boolean(spray['crash-flakes'] || spray['crash-chunk:note']), `the notes off the hull (${JSON.stringify(spray)})`);
-  await page.waitForTimeout(700);
   await shot('2-spray');
-  await page.keyboard.up('w');
 
   // 2. through the gap: met as faintly as it is drawn, or not at all
   await page.waitForTimeout(1500);
   const b = await through(0.64);
+  await page.waitForTimeout(4000);
   await page.keyboard.down('w');
   const again = await until((was) => (window.__universeDebug.rings.last()?.clock ?? null) !== was, b?.was ?? null, 15000);
   await page.keyboard.up('w');

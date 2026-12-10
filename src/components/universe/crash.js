@@ -20,6 +20,8 @@
 //   flakes: it throws up what the place it hit is made of (crashFlavour.js: hit's `flavour`), its
 //   Meshy models fetched on prime() (the scene's own crash has them; its pops none), each readied
 //   by warm(mesh) as it comes
+//   spray({ point, normal, scale, flavour, share, colour, velocity }): a ring's grains knocked off
+//   the hull (ringScene.js), its flakes taking the hull's velocity, and a breath of dust
 // Points are in `parent`'s space (the map's, where the ship flies).
 
 import * as THREE from 'three';
@@ -33,6 +35,9 @@ const SPARKS = 90;
 const SHARDS = 18;
 const FIRE = 16;
 const DUST = 22;
+// a crash's own debris (crashFlavour.js's MOTION is a plate's size): thrown out past the fireball, the
+// biggest a fifth of it, so what the place is made of reads from where the camera watches
+const FLAKE_SCALE = 2.5;
 
 // a soft round spot, white in the middle: the flash, the sparks
 function spot() {
@@ -225,7 +230,7 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
       fire.emit({ point, normal, scale: sun ? scale * 1.4 : scale, heat: sun ? 1.4 : 1 });
       if (!sun) dust.emit({ point, normal, scale: gas ? scale * 1.5 : scale, colour: colour ? dustTint.set(colour) : null });
       else dust.clear();
-      if (flakes && !sun && flavour) flakes.emit({ point, normal, scale, flavour });
+      if (flakes && !sun && flavour) flakes.emit({ point, normal, scale: scale * FLAKE_SCALE, flavour });
       fx.body = body && !sun ? body : null;
       if (fx.body) {
         fx.body.worldToLocal(parent.localToWorld(fx.spot.copy(point)));
@@ -391,8 +396,8 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
 
     // a ring flown through (ringScene.js): its ice, grit or notes knocked off the hull (flavour,
     // share: how much of it), and a breath of its dust in `colour`
-    spray({ point, normal, scale = 0.3, flavour = null, share = 1, colour = null }) {
-      if (flakes && flavour) flakes.emit({ point, normal, scale, flavour, share });
+    spray({ point, normal, scale = 0.3, flavour = null, share = 1, colour = null, velocity = null }) {
+      if (flakes && flavour) flakes.emit({ point, normal, scale, flavour, share, velocity });
       if (colour) dust.emit({ point, normal, scale: scale * 0.5, colour: dustTint.set(colour) });
     },
     // and carried on with the ring as it goes round (d: how far it went this frame)

@@ -30,7 +30,7 @@ import { RING_PASS, alphaAt, crossing, passOf } from './ringPass';
 import { RING_WORDS } from './words';
 
 export const RING_SCENE = Object.freeze({
-  spray: 0.34, // the spray's size at a pass's whole (a crash's into a planet is about 1.3; the ship is 0.26 long)
+  spray: 0.8, // the spray's size at a pass's whole (a crash's into a planet is about 1.3; the ship is 0.26 long): a note a third of the ship
   least: 0.02, // the least share met that's felt: less is an edge's last wisp, or nothing
   carry: 2.8, // seconds a spray is carried on round with its ring
   say: 12, // seconds before the same ring's line is said again
@@ -100,7 +100,10 @@ export function createRingPasses({ map = null, planets = () => [], generated = (
       passed.set(ring.id, clock);
       // (off the face it came out of: the normal, turned to the side it went on to)
       const out = ring.normal.map((x) => x * -c.side);
-      spray({ point: c.point, normal: out, scale: RING_SCENE.spray * (0.5 + pass.spray), flavour: ringFlavour(ring.band, ring.colours), share: Math.max(0.25, pass.f), colour: ring.colours[0] ?? null });
+      // (knocked off by the hull as it went through: its velocity, map units a second)
+      const k = 1 / Math.max(dt, 1e-4);
+      const velocity = [(p1[0] - p0[0]) * k, (p1[1] - p0[1]) * k, (p1[2] - p0[2]) * k];
+      spray({ point: c.point, normal: out, scale: RING_SCENE.spray * (0.5 + pass.spray), flavour: ringFlavour(ring.band, ring.colours), share: Math.max(0.25, pass.f), colour: ring.colours[0] ?? null, velocity });
       carrying = { id: ring.id, until: clock + RING_SCENE.carry };
       ring.onCross?.();
       sound(pass.f, { pluck: ring.band === 'music' });

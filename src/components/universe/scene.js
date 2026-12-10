@@ -1040,7 +1040,8 @@ export async function create(canvas, ctx) {
   const near = createNearMaps({ small: isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
   const crashFx = createCrash(map, { tier, flakes: true, warm: (o) => sendAndWarm(o) }); // (what a place throws up that is its own: crashFlavour.js)
   // through a planet's rings (ringScene.js): its ice, grit or notes off the hull, carried on round with it; the rattle, the shake and the drag of as much as was met
-  const ringPasses = createRingPasses({ map, planets: () => planets, generated: () => expanse.rings(), spray: (i) => crashFx.spray({ ...i, point: new THREE.Vector3(...i.point), normal: new THREE.Vector3(...i.normal) }), carry: (d) => crashFx.carry(new THREE.Vector3(...d)), sound: (f, o) => ringSound(f, o), note: (text) => (state.note = { text, until: wall() + 3 }), nameOf: (id) => byId(id)?.label ?? null }); // (expanse, state and wall are declared further down, and making it calls none of its thunks)
+  // (the hull's velocity is the wall clock's, as the ship steps; the spray steps on the frame's, so on a slow frame it's catchUp times as much)
+  const ringPasses = createRingPasses({ map, planets: () => planets, generated: () => expanse.rings(), spray: (i) => crashFx.spray({ ...i, point: new THREE.Vector3(...i.point), normal: new THREE.Vector3(...i.normal), velocity: new THREE.Vector3(...i.velocity).multiplyScalar(state.catchUp) }), carry: (d) => crashFx.carry(new THREE.Vector3(...d)), sound: (f, o) => ringSound(f, o), note: (text) => (state.note = { text, until: wall() + 3 }), nameOf: (id) => byId(id)?.label ?? null }); // (expanse, state and wall are declared further down, and making it calls none of its thunks)
   // out of the ship and on foot on a planet (footScene.js): its code
   // fetched as a planet you could land on comes near (nearby.js), and
   // until it's here nobody's on foot

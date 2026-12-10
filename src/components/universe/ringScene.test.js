@@ -61,6 +61,8 @@ describe('the ring passes', () => {
     // (it came down from +y, so the spray goes on down, off the face it came out of)
     expect(s.normal[1]).toBeCloseTo(-1, 9);
     expect(s.flavour.solid).toBe('note');
+    // (the hull's velocity, two units down in a sixtieth of a second)
+    expect(s.velocity[1]).toBeCloseTo(-120, 6);
     expect(passes.last()).toBe(hit);
   });
 
