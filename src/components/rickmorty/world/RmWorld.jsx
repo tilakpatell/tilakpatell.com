@@ -998,7 +998,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     // (an escape's, a game's, the chase's), no hunter moves and nor does he
     const held = Boolean(listRef.current || wardrobeRef.current || cardRef.current != null);
     const dt0 = held ? 0 : Math.min(DT_CAP, ms / 1000);
-    const dt = dt0 * (api.current?.timeScale?.(dt0) ?? 1); // (a hitstop slows the sim: lib/three/feel.js)
+    const dt = dt0 * (api.current?.timeScale ? api.current.timeScale(dt0) : 1); // (a hitstop slows the sim: lib/three/feel.js)
     s.t += dt;
     const k = s.keys;
     const raw = readPad();
