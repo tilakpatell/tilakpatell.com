@@ -5450,10 +5450,12 @@ export async function create(canvas, ctx) {
     else if (state.note && wall() < state.note.until && !onFoot()) {
       text = state.note.text;
       plain = 'note';
-    } else if (dock.phase && dock.phase !== 'launch') {
-      // (docking: running in, the lift's word, a room's name as you walk in, and by the ship the way back into it)
+    } else if (dock.phase) {
+      // (docking: running in, the lift's word, a room's name as you walk in, and by the ship the way back into it;
+      // the launch says nothing, the ship not yet the pilot's)
       const d = dock.info();
-      if (d.phase === 'inside' && d.near) text = FOOT_WORDS.in(SHIP_NAMES[state.kind]);
+      if (d.phase === 'launch') text = '';
+      else if (d.phase === 'inside' && d.near) text = FOOT_WORDS.in(SHIP_NAMES[state.kind]);
       else {
         text = d.phase === 'runIn' ? DOCK_WORDS.docking(d.station.name) : d.phase === 'lift' ? (d.lamps?.round != null ? DOCK_WORDS.ready : DOCK_WORDS.down(d.station.name)) : d.phase === 'rise' ? DOCK_WORDS.up : (d.roomName ?? '');
         plain = true;

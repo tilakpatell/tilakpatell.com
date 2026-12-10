@@ -9,7 +9,7 @@
 // row of src/lib/budgets.js inside; any page error fails it.
 //
 //   node scripts/dock-check.mjs [--sector 0,0,3] [--quality high] [--out docs/superpowers/evidence/docking]
-//     [--port 5298] [--scale 1]
+//     [--ship falcon] [--port 5298] [--scale 1]
 //
 // Headless Chromium draws in software: a run takes some minutes, and its frame
 // times say nothing of a real chip's.
@@ -27,6 +27,7 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i]
 const SECTOR = 120000; // (lib/space/address.js's)
 const sector = String(args.sector ?? '0,0,3').split(',').map(Number);
 const quality = String(args.quality ?? 'high');
+const ship = String(args.ship ?? 'falcon'); // (the Falcon's people are the game's, not in a checkout: the cruiser's Rick is the site's own)
 const out = resolve(ROOT, args.out ?? 'docs/superpowers/evidence/docking');
 const port = Number(args.port ?? 5298);
 const scale = Number(args.scale ?? 1);
@@ -40,7 +41,7 @@ await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: scale });
 ctx.setDefaultNavigationTimeout(300000);
-await ctx.addInitScript(() => {
+await ctx.addInitScript((ship) => {
   const set = (k, v) => window.localStorage.setItem(k, v);
   set('tp-intro', '1');
   set('tp-start', '"universe"');
@@ -49,9 +50,9 @@ await ctx.addInitScript(() => {
   set('tp-software', JSON.stringify('on'));
   set('tp-tour', 'skipped');
   set('tp-map3d', 'force');
-  set('tp-universe-ship', JSON.stringify('falcon'));
+  set('tp-universe-ship', JSON.stringify(ship));
   window.__tpNoShaderChecks = true;
-});
+}, ship);
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -204,7 +205,7 @@ try {
   console.log('FAILED', String(e));
 } finally {
   if (errors.length) failed = true;
-  await writeFile(join(out, 'report.json'), JSON.stringify({ quality, half, sector, rows, errors }, null, 2));
+  await writeFile(join(out, 'report.json'), JSON.stringify({ quality, ship, half, sector, rows, errors }, null, 2));
   await browser.close();
   await server.close();
 }

@@ -47,10 +47,14 @@ describe('docking, played', () => {
     expect(dock.phase).toBe('lift');
     expect(map.visible).toBe(false);
     expect(dock.hides()).toBe(true);
-    // the ship stands on the lift, in metres
+    // the ship stands on the lift, in metres: lent in the dock's own frame, since the scene's fly(),
+    // which the run in arrives in, poses the ship in the map's units after it
+    model.group.position.set(1e5, 2, -3);
+    dock.frame(1 / 60, {});
     const lift = scene.getObjectByName('station-lift');
     expect(lift.visible).toBe(true);
     expect(model.group.parent).toBe(lift);
+    expect(model.group.position.x).toBe(0);
     expect(model.group.scale.x).toBeCloseTo(1 / METRE);
     expect(parked()).toBe(true);
     expect(dock.info().lamps.lit).toBe(8);

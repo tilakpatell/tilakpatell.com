@@ -175,11 +175,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       built.inside.root.visible = p === 'inside';
     }
     eased = null;
-    if (p === 'lift' || p === 'rise') lend(built.inside.lift);
-    if (p === 'inside') {
-      lend(built.inside.root);
-      stepOut();
-    }
+    if (p === 'inside') stepOut();
     if (p === 'launch') {
       giveBack();
       outT = 0;
@@ -333,7 +329,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!this.hides()) return;
       clock += dt;
       send('tick');
-      if (!s || !built) return;
+      if (!s || !built || !this.hides()) return; // (the tick may have ended it: out to the launch)
+      // (the ship lent to the lift or the pad here, in the dock's own frame: the run in arrives inside the
+      // scene's fly(), which poses the ship in the map's units after it, the frame it arrives)
+      const holds = s.phase === 'inside' ? built.inside.root : built.inside.lift;
+      if (model && model.group.parent !== holds) lend(holds);
       if (s.phase === 'inside') walkFrame(dt, input);
       else built.inside.liftAt(dt, liftLamps(s, clock), s.phase === 'lift' ? 1 : -1);
       model?.update?.(clock);
