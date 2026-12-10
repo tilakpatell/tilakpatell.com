@@ -19,9 +19,10 @@ import { BOOTH, CAST, COLLIDERS, COUNCIL_DOOR, CORE, ESCAPE_START, FACTORY_DOOR,
 import { CONVOS, COPS, QUESTS, SEAL, SPEAKERS, citadelProgress, moodOf } from './story';
 import { SHOUTS } from './shouts';
 import { HUNT, leaveHunt, newHunt, stepHunt } from './locos';
-import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, START as TOWN_START, WALKS as TOWN_WALKS, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
+import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, SHOPS, START as TOWN_START, WALKS as TOWN_WALKS, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
 import { LINE, dropLayer, newLine, stepLine } from './wafers';
 import { DAY_LINES, citadelHour, dayEvent } from './ambient';
+import MortyShop from './MortyShops';
 import { BESTS, againLine, createShifts, freshSeed, keepBest, readBests, timeOf } from './shifts';
 import { voiceFor } from './voicelines';
 import { sayVoiced } from '../../../lib/voiced';
@@ -67,6 +68,8 @@ const PROMPT = {
   portal: { name: 'The portal terminal', act: 'Portal home' },
   mortytown: { name: 'The lift to Mortytown', act: 'Go down' },
   up: { name: 'The lift', act: 'Back up to the concourse' },
+  mart: { name: 'Morty Mart', act: 'Help in the stockroom' },
+  club: { name: 'The Creepy Morty', act: 'Sit at the back table' },
 };
 const CONTEMPT = new Set(['grovel', 'alibi', 'lost']);
 // a walker for each mood: the crowds that are out are in the way too
@@ -479,6 +482,11 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       s.acted = true; // (whatever he was striking, he's doing this now)
       if (id === 'mortytown') return goDown();
       if (id === 'up') return goUp();
+      // Mortytown's two doors: a game over the street, Rick stood at the door (./MortyShops.jsx)
+      if (id === 'mart' || id === 'club') {
+        Object.assign(s, { mode: 'shop', room: id });
+        return setHud((h) => ({ ...h, mode: 'shop', room: id }));
+      }
       if (id === 'portal' || id === 'leave') {
         sounds().then((x) => x.portal());
         clip('portalGun');
@@ -583,6 +591,13 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     },
     [complete, later, outside, say, toRed],
   );
+
+  // out of a door's game, back on the pavement; one won kept and paid as a shift (./shifts.js)
+  const leaveShop = useCallback(() => {
+    Object.assign(sim.current, { mode: 'walk', room: null });
+    setHud((h) => ({ ...h, mode: 'walk', room: null }));
+  }, []);
+  const shopWon = useCallback((id, t) => say(againLine(id, t, worked(id, t, true))), [say, worked]);
 
   const leaveRoom = useCallback(() => {
     const s = sim.current;
@@ -958,7 +973,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
 
     // what's here, and who's here
     let spotHere = null;
-    if (s.mode === 'walk' && s.where === 'mortytown') spotHere = nearest([TOWN_EXIT], s.h.x, s.h.z) ? 'up' : null;
+    if (s.mode === 'walk' && s.where === 'mortytown') spotHere = nearest([TOWN_EXIT, ...SHOPS], s.h.x, s.h.z)?.id ?? null;
     else if (s.mode === 'walk') {
       const sp = nearest(SPOTS, s.h.x, s.h.z);
       const has = (q) => doneRef.current.includes(q);
@@ -1340,6 +1355,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
         </div>
       )}
 
+      {mode === 'shop' && <MortyShop room={hud.room} touch={touch} onLeave={leaveShop} onWin={shopWon} />}
       {walking && touch && <Stick onMove={onStick} />}
 
       <Wardrobe open={wardrobe} onClose={closeWardrobe} looks={looks} onLook={setLook} who="rick" />
