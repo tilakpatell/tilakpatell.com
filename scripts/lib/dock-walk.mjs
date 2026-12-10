@@ -86,7 +86,23 @@ export function handsFor(page, input) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
         for (let k = 1; k <= 4; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 40 * k, id: 1 }] });
       },
-      press: (what) => page.tap(TAP[what]),
+      // (on foot the quiet HUD keeps the View away till a touch wakes the thumbs for 4 s, quiet.css's
+      // data-awake: a tap on the screen first, as a hand would, then the button's, sent as touches
+      // straight after it, since a check's tap waits two frames to see it still, and a frame drawn
+      // in software can outlast the wake)
+      async press(what) {
+        if (what !== 'view') return page.tap(TAP[what]);
+        cdp ??= await page.context().newCDPSession(page);
+        const [x, y] = await at();
+        const [bx, by] = await page.evaluate((sel) => {
+          const r = document.querySelector(sel).getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2];
+        }, TAP[what]);
+        for (const [px, py] of [[x, y - 200], [bx, by]]) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py, id: 2 }] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        }
+      },
     };
   }
   return {

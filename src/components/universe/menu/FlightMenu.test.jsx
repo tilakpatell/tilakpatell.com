@@ -14,8 +14,12 @@ async function menu(props) {
 
 describe('the flight menu’s foot', () => {
   it('has a way out of a station beside the Classic site, only when given one', async () => {
-    const inside = await menu({ leave: { label: 'Leave the station', run() {} } });
+    const inside = await menu({ leave: { label: 'Leave the station', back: 'Back to the station', run() {} } });
     expect(inside).toMatch(/<button type="button" class="fm-btn fm-primary fm-foot-leave">Leave the station<\/button><button type="button" class="fm-btn fm-foot-classic">/);
-    expect(await menu({})).not.toContain('fm-foot-leave');
+    expect(inside).toContain('<span>Back to the station</span>');
+    expect(inside).not.toContain('Back to flying');
+    const flying = await menu({});
+    expect(flying).not.toContain('fm-foot-leave');
+    expect(flying).toContain('<span>Back to flying</span>');
   });
 });

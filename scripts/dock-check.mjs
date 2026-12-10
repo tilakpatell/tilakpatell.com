@@ -26,7 +26,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
-import { budget } from '../src/lib/budgets.js';
+import { BUDGET_ROWS, budget } from '../src/lib/budgets.js';
 import { DEVICES } from './lib/devices.mjs';
 import { PAD_SCRIPT, dockNow as dockOf, doorOf, handsFor, parkAtStation, walkTo as walk } from './lib/dock-walk.mjs';
 
@@ -76,7 +76,17 @@ const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { tim
 );
 const dock = () => dockOf(page);
 const hands = handsFor(page, input);
-const walkTo = (to, secs, near, done) => walk(page, hands, to, secs, near, done);
+// (each leg's end, how long it took and where it stopped, in the report: a leg cut off by the wall's
+// clock is told from one stopped by the station)
+const legs = [];
+const walkTo = async (to, secs, near, done) => {
+  const t0 = Date.now();
+  const me = await walk(page, hands, to, secs, near, done);
+  const leg = { to: [to.x, to.z].map((v) => Math.round(v * 10) / 10), at: me && [me.x, me.z].map((v) => Math.round(v * 10) / 10), room: me?.room ?? null, secs: Math.round((Date.now() - t0) / 1000) };
+  legs.push(leg);
+  console.log('leg', JSON.stringify(leg));
+  return me;
+};
 // one whole frame's count, every pass in it (the renderer otherwise resets at
 // each render()), and its draws by object path, the most first, to say what
 // the calls are (universe-check.mjs --draws's way)
@@ -129,8 +139,9 @@ const shot = async (name, extra = {}) => {
 try {
   await page.goto(`http://127.0.0.1:${port}/${quality === 'auto' ? '' : `?quality=${quality}`}#/universe`, { waitUntil: 'domcontentloaded' });
   if (!(await until(() => window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, 600000))) throw new Error('the map never came');
-  // (the level drawn: the one asked for, or the device's own)
-  if (quality === 'auto') quality = (await page.evaluate(() => window.__RUNTIME__?.quality?.level ?? null)) ?? 'high';
+  // (the level drawn: the one asked for, or the device's own, lib/device's, asked of the page's dev server)
+  if (quality === 'auto') quality = await page.evaluate(async () => (await import('/src/lib/device.js')).device().detail);
+  if (!BUDGET_ROWS[quality]) throw new Error(`the page's quality level is ${quality}, not a row of budgets.js`);
   half = { tris: budget(quality).tris / 2, calls: budget(quality).calls / 2 };
   const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
   console.log('the map is in', JSON.stringify({ input, quality, coarse }));
@@ -154,14 +165,14 @@ try {
   let me = (await dock()).me;
   // through the lobby into the concourse
   const toLobby = doorOf(me, 'bay', 'lobby');
-  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 90);
-  await walkTo({ x: toLobby.x, z: toLobby.z - 3 }, 90);
+  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 300); // (across the bay, the ship in view: the longest leg, near three minutes drawn in software)
+  await walkTo({ x: toLobby.x, z: toLobby.z - 3 }, 180);
   await shot('5-lobby');
   me = (await dock()).me;
   if (me.room !== 'lobby') throw new Error(`${input}: walked to the lobby, and in the ${me.room}`);
   const toConcourse = doorOf(me, 'lobby', 'concourse');
-  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 90);
-  await walkTo({ x: toConcourse.x, z: toConcourse.z - 3 }, 90);
+  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 180);
+  await walkTo({ x: toConcourse.x, z: toConcourse.z - 3 }, 180);
   // (turned to look along it, east: the rooms off it)
   await page.evaluate(() => window.__universeDebug.dock.turn(Math.PI / 2, 0));
   await page.waitForTimeout(1200);
@@ -183,12 +194,15 @@ try {
     if (!(await until(() => window.__universeDebug.dock.now().phase === 'rise', null, 10000))) throw new Error('Leave the station did not leave');
   } else {
     // back to the ship, and E (or X) beside it
-    await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 90);
-    await walkTo({ x: toLobby.x, z: toLobby.z - 2 }, 90);
-    await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 90);
+    await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 180);
+    await walkTo({ x: toLobby.x, z: toLobby.z - 2 }, 180);
+    await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 180);
     me = (await dock()).me;
-    await walkTo({ x: me.pad.x + 10, z: me.pad.z }, 120, 2, (now) => now.info?.near);
-    await shot('8-by-the-ship');
+    await walkTo({ x: me.pad.x + 10, z: me.pad.z }, 180, 2, (now) => now.info?.near);
+    // (the prompt names the hands' own button: the keys' E, a controller's X)
+    const cap = await page.evaluate(() => document.querySelector('.universe-prompt-key')?.textContent ?? null);
+    await shot('8-by-the-ship', { prompt: cap });
+    if (cap !== (input === 'pad' ? 'X' : 'E')) throw new Error(`${input}: by the ship the prompt says ${cap}`);
     await hands.press('board');
     if (!(await until(() => window.__universeDebug.dock.now().phase === 'rise', null, 5000))) throw new Error(`${input}: the press by the ship did not board`);
   }
@@ -211,7 +225,7 @@ try {
   console.log('FAILED', String(e));
 } finally {
   if (errors.length) failed = true;
-  await writeFile(join(out, 'report.json'), JSON.stringify({ input, quality, ship, half, sector, rows, errors }, null, 2));
+  await writeFile(join(out, 'report.json'), JSON.stringify({ input, quality, ship, half, sector, rows, legs, errors }, null, 2));
   await browser.close();
   await server.close();
 }

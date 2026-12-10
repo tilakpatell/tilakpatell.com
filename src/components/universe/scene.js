@@ -5327,6 +5327,9 @@ export async function create(canvas, ctx) {
       emit({ type: 'foot', id: 'arrive', title: info?.station?.name ?? '', sub: info?.roomName ?? '' });
     }
     if (was === 'inside') emit({ type: 'foot', id: 'in' });
+    // (the cruiser's crew out of their seats while their lead walks the station, as on a landing: not
+    // Rick seated and walking at once, and the seats' figures, outlined, not drawn under the glass)
+    if (state.kind === 'cruiser' && (now === 'inside' || was === 'inside')) seated(now !== 'inside');
     if (was === 'rise' && info?.failed) state.note = { text: DOCK_WORDS.failed, until: wall() + 3 };
     if (!now) {
       if (was === 'launch' || was === 'runIn') handOff(1200);
@@ -5455,8 +5458,12 @@ export async function create(canvas, ctx) {
       // the launch says nothing, the ship not yet the pilot's)
       const d = dock.info();
       if (d.phase === 'launch') text = '';
-      else if (d.phase === 'inside' && d.near) text = FOOT_WORDS.in(SHIP_NAMES[state.kind]);
-      else {
+      else if (d.phase === 'inside' && d.near) {
+        // (E, as the station's hint says: a pad's X, and a touch screen's tap on it is E's)
+        text = FOOT_WORDS.in(SHIP_NAMES[state.kind]);
+        cap = 'E';
+        shown = keyCap() ?? 'E';
+      } else {
         text = d.phase === 'runIn' ? DOCK_WORDS.docking(d.station.name) : d.phase === 'lift' ? (d.lamps?.round != null ? DOCK_WORDS.ready : DOCK_WORDS.down(d.station.name)) : d.phase === 'rise' ? DOCK_WORDS.up : (d.roomName ?? '');
         plain = true;
       }
@@ -5469,8 +5476,11 @@ export async function create(canvas, ctx) {
     } else if (info && foot.phase === 'walk' && info.gadget?.fresh) {
       text = `${info.gadget.name} · B for the next`;
       plain = true;
-    } else if (info && foot.phase === 'walk' && info.near?.label) text = `Go in · ${info.near.label}`;
-    else if (info && foot.phase === 'walk' && info.ship.near) text = FOOT_WORDS.in(SHIP_NAMES[state.kind]);
+    } else if (info && foot.phase === 'walk' && (info.near?.label || info.ship.near)) {
+      // (G, a door or the ship; on a pad its X: footInput.js's FOOT_PRESSES)
+      text = info.near?.label ? `Go in · ${info.near.label}` : FOOT_WORDS.in(SHIP_NAMES[state.kind]);
+      if (state.padSeen) shown = PAD_ACT.cap;
+    }
     else if (info && foot.phase === 'walk' && info.near?.say) {
       text = `${info.near.say.name}: “${info.near.say.line}”`;
       say = info.near.say;

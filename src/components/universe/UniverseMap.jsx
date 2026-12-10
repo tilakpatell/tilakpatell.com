@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { WorldHost, useWorld } from '../../runtime';
 import universeModule from './module';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
@@ -9,7 +9,7 @@ import Hangar from './Hangar';
 import { UNIVERSES } from './universes';
 import { ORDER, keyStep } from './layout';
 import FlatMap from './FlatMap';
-import GuideCue from '../guide/GuideCue';
+import FootHint from './FootHint';
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
 import LoadingChart, { ChartedCount, ShipBrief } from './LoadingChart.jsx';
@@ -17,6 +17,7 @@ import { crewById } from './crews';
 import { loadStages } from './loadSteps';
 import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
+import { onPadInUse, padInUse } from '../../lib/padInUse';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
 import AttackSight from './AttackSight';
@@ -97,6 +98,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [landable, setLandable] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone out past the belt (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
+  const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller in use: the hint on foot names its buttons)
   // the place's name as you come down on a planet (landings.js)
   const [arrive, setArrive] = useState(null);
   // (the flight settings are the page's, kept there: the flight menu's Settings tab changes them too)
@@ -515,25 +517,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </div>
               )}
               {onFoot && looking?.mode === 'lock' && !looking.locked && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
-              {onFoot && footHint && inStation && (
-                <p className="universe-hint">
-                  <span className="universe-hint-keys">
-                    <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Shift</kbd> run, <kbd>P</kbd> first person, <kbd>E</kbd> at the ship, back in
-                    <GuideCue />
-                  </span>
-                  <span className="universe-hint-touch">Drag to walk, View for your own eyes, Board by the ship to get back in<GuideCue touch /></span>
-                </p>
-              )}
-              {onFoot && footHint && !inStation && (
-                <p className="universe-hint">
-                  <span className="universe-hint-keys">
-                    {/* the four that matter on foot; the guide has the rest */}
-                    <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>F</kbd> fire, <kbd>G</kbd> <kbd>V</kbd> your abilities (<kbd>G</kbd> at the ship, back in), <kbd>Enter</kbd> into the world
-                    <GuideCue />
-                  </span>
-                  <span className="universe-hint-touch">Drag to walk, Fire to shoot, the two round buttons your abilities, Board to get back in, Enter to go into the world<GuideCue touch /></span>
-                </p>
-              )}
+              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
             </>
           )}
         </>

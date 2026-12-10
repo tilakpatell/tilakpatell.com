@@ -58,7 +58,8 @@ import './dresses.css';
 //   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid taken from the hold and applied by the map's scene (the universe page's; none elsewhere)
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
-//   leave: { label, run } | null: a way out of where you are on foot, in the foot beside the Classic site (the universe's Leave the station)
+//   leave: { label, back, run } | null: a way out of where you are on foot, in the foot beside the Classic site (the universe's Leave the station),
+//     and `back` the menu's way back to where you are, in place of Back to flying
 //   mapKey: the page's Map tab is its nav map, and M is its key (open, M goes to it, and M again shuts the menu)
 //   paused: the world is frozen behind the menu (offline), or flies on (online): the head says which
 
@@ -196,7 +197,7 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
       enabled={enabled}
       keys={open && mapKey ? MENU_OPEN_KEYS : MENU_KEYS}
       dress={dress}
-      resume={crew ? 'Back to flying' : where === 'galaxy' ? 'Back to the galaxy' : 'Back to the map'}
+      resume={leave?.back ?? (crew ? 'Back to flying' : where === 'galaxy' ? 'Back to the galaxy' : 'Back to the map')}
       className={WORLD_SKINS.includes(dress) ? 'fm fm-skinned' : 'fm'}
       ownEscape=".yard-record"
       head={
