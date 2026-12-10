@@ -82,3 +82,22 @@ The rooms, the people (once the rooms are up), the crowd’s copies and the sauc
 
 Low’s boot is the same within the noise: there the font comes before the models anyway. Mid’s is one to two seconds shorter. The frame is the same scene (`citadel-shots.mjs lift club` at mid: 58 and 76 calls before and after, 3.3 % and 1.7 % of pixels moved, the crowd’s and Rick’s poses). Two lamps fewer is per-pixel work, which software GL doesn’t show: perf-probe’s idle at mid was 1,700 ms a frame before and 1,784 after, its triangles the cost there. It wants reading on a tablet’s chip.
 
+## Passes that pay (task 4)
+
+Three changes, measured with `INFO=1 c137-shots.mjs garage living street` (20 frames each) on one dev server, started fresh with the change stashed for the before (Vite kept serving its cached modules across a stash otherwise), 2026-12-09.
+
+- **No grade pass while the grade is `PLAIN`** (`rickmorty/stage.js`’s `isPlain`): the output pass draws to the screen, and both ways round are compiled before the first frame, so the Citadel’s red alert, which turns the grade on, compiles nothing mid-frame. The pixel gate drew the same frame twice in one task, the grade pass on and then off, and read the screen back (street, garage and living room at mid, 1280 × 718): every pixel opaque both ways, and no channel apart by more than 1 of 255, in 3 to 10 % of the pixels, the rounding of one quantisation fewer (the output pass now writes the screen directly, where it wrote a half-float buffer the grade then rounded).
+- **The ink hull left out past a pixel** (`lib/three/ink.js`’s `inkReach`, proved in `proofs/Proofs/Ink.lean`; `world/scene.js`’s `hideFarInk`): C-137’s 1 cm line through its 55° lens is a pixel wide 6.9 m off on a 720-pixel picture, 10.4 m on 1080. The walker by the Smiths’ mailbox, about 10 m off, loses its line at 720; the near cast keeps theirs.
+- **One pace**: the scene’s own `createPace`, which scaled the stage’s buffers on the same late frames the runtime’s governor walks its ladder on, is gone; the module asks the runtime’s pace to hold 60 frames a second (`pace: { target: 1000 / 60, strikes: 2, climb: true }`, the universe’s).
+
+| view | quality | calls before | calls after | triangles before | triangles after |
+| --- | --- | --- | --- | --- | --- |
+| garage | low | 27 | 25 | 282,162 | 241,086 |
+| living room | low | 44 | 41 | 297,553 | 284,784 |
+| street | low | 86 | 79 | 507,023 | 444,854 |
+| garage | mid | 40 | 38 | 282,175 | 241,099 |
+| living room | mid | 57 | 55 | 297,566 | 285,149 |
+| street | mid | 99 | 91 | 570,411 | 499,886 |
+
+At low the stage draws straight to the canvas with no grade, so the calls saved there are the ink’s; at mid one of each view’s is the grade’s full-screen pass. The pace’s effect is frames that don’t step down twice; it wants reading on a tablet.
+
