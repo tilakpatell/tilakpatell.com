@@ -47,7 +47,7 @@ export const PAD_SCRIPT = () => {
 
 const BUTTON = { board: 2, view: 3, back: 1, next: 13, pick: 0, menu: 9 }; // X what E does, Y the view (universe/footInput.js's FOOT_PRESSES), B shuts a dialog, the D-pad's down and A go along its buttons and press one (places/padFocus.js), Start the menu
 const KEY = { board: 'e', view: 'p', back: 'Escape', next: 'Tab', pick: 'Enter', menu: 'Escape' };
-const TAP = { board: '.universe-out', view: '.universe-view', back: '.stall-dialog .close-btn', menu: '.hud-pause-close, .hangar-panel .universe-settings-close' };
+const TAP = { board: '.universe-out', view: '.universe-view', back: '.stall-dialog .close-btn', menu: '.hud-pause-close:visible, .hud-pause-resume:visible, .hangar-panel .universe-settings-close' }; // (the flight menu's way back: its cross on a phone, its foot's Back on a tablet and a desktop, pause.css)
 
 export const dockNow = (page) => page.evaluate(() => window.__universeDebug.dock.now());
 
