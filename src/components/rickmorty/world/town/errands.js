@@ -17,7 +17,7 @@
 //   doorOf(house) → { x, z } just in front of its door;  addressOf(house) → its address
 //   timeFor(from, to) → the clock, seconds, for a parcel from a courier's stop to a doorstep
 
-import { TOWN_HOUSES } from './plan';
+import { COURIER_STOPS, TOWN_HOUSES } from './plan';
 
 export const ERRANDS = Object.freeze({
   base: 12, // seconds every clock starts with, for a breath and a turn or two
@@ -30,10 +30,12 @@ export const ERRANDS = Object.freeze({
 
 // the three, where they stand (the main road's pavements), and what each says
 // handing a parcel over (`give`); `model`: the file the street loads
+const stopOf = (i) => ({ spot: COURIER_STOPS[i].id, stop: { x: COURIER_STOPS[i].x, z: COURIER_STOPS[i].z }, face: COURIER_STOPS[i].face, r: COURIER_STOPS[i].r });
+
 export const COURIERS = [
-  { id: 'courier-wheel', name: 'Pim', model: '/models/gen3d/courier-wheel.glb', stop: { x: 24, z: 7.6 }, face: Math.PI, r: 0.8, give: (to) => `Pim: “Parcel for ${to}. I’d take it myself, but I’ve one wheel and four more stops.”` },
-  { id: 'courier-moth', name: 'Odalie', model: '/games/meshy/courier-moth.glb', stop: { x: -40, z: -7.6 }, face: 0, r: 0.5, give: (to) => `Odalie: “Signed, sealed and only a little dusty. ${to}, please, before the clock runs down.”` },
-  { id: 'courier-crate', name: 'Unit Forty', model: '/models/gen3d/courier-crate.glb', stop: { x: 96, z: 7.6 }, face: Math.PI, r: 0.9, give: (to) => `Unit Forty: “Parcel logged for ${to}. Your hand is stamped. The ink fades, so do hurry.”` },
+  { id: 'courier-wheel', name: 'Pim', model: '/models/gen3d/courier-wheel.glb', height: 1.5, ...stopOf(0), give: (to) => `Pim: “Parcel for ${to}. I’d take it myself, but I’ve one wheel and four more stops.”` },
+  { id: 'courier-moth', name: 'Odalie', model: '/games/meshy/courier-moth.glb', clip: '/games/meshy/courier-moth-idle.glb', height: 1.9, ...stopOf(1), give: (to) => `Odalie: “Signed, sealed and only a little dusty. ${to}, please, before the clock runs down.”` },
+  { id: 'courier-crate', name: 'Unit Forty', model: '/models/gen3d/courier-crate.glb', height: 1.6, ...stopOf(2), give: (to) => `Unit Forty: “Parcel logged for ${to}. Your hand is stamped. The ink fades, so do hurry.”` },
 ];
 
 export const WORDS = Object.freeze({

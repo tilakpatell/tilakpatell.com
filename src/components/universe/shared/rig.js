@@ -1,0 +1,18 @@
+// The universe's face for flying the ship as the universe map flies it, lent
+// to every map the ship flies on (the galaxy's star systems, the Curve): the
+// flight rig (flightRig.js: the chase camera, how fast feels, the model on
+// the ship's pose and its engines) and the lens it widens from (flight.js's
+// FOV), the ship's own step (ship.js: spawn, step, noseOf, SHIP), the
+// pilot's hands on the stick (controls.js: steerInput, the settings read,
+// the throttle set, the keys that fly), what a ship's tiers make of it and
+// the drive they open (ships/profiles.js's coreStats, ship.js's pulsedSpace),
+// its engine's sound (sounds.js's shipEngine), and how it meets what's solid
+// (handling.js's glance, scrapeSound.js's rasp).
+export { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, camFollowK, catchUp, chaseViewOf, cockpitViewOf, createShipFollow, driveShip, feelSpeed, lensOf, newView, poseShip, rushOf } from '../flightRig';
+export { FOV } from '../flight';
+export { keyFlies, readControls, steerInput, throttleMem } from '../controls';
+export { coreStats } from '../ships/profiles';
+export { SHIP, noseOf, pulsedSpace, spawn, step } from '../ship';
+export { shipEngine } from '../sounds';
+export { GLANCE, glanceShip } from '../handling';
+export { scrapeK, scrapeSound } from '../scrapeSound';

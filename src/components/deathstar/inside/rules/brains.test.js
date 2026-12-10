@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../../../../lib/seeded';
 import { createAlarm, levelOf, lockdowns, raise, stepAlarm } from './alarm';
 import { createCombat, fire, stepCombat } from './combat';
-import { clearDoorway, createDoors, passable, stepDoors } from './doors';
-import { buildLayout, validateStation } from './layout';
-import { createNav } from './nav';
+import { clearDoorway, createDoors, passable, stepDoors } from '../../../../lib/rooms/doors';
+import { buildLayout, validateStation } from '../../../../lib/rooms/layout';
+import { createNav } from '../../../../lib/rooms/nav';
 import { DS1 } from './stations/ds1';
-import { lineClear } from './walker';
+import { lineClear } from '../../../../lib/rooms/walker';
 import { addPerson, assign, createCrew, direct, removePerson, stepCrew } from './brains';
 import { perceptionOf } from './cast';
 
