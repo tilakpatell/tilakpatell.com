@@ -274,7 +274,8 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
 }
 .universe-loading .loading-veil-brief > * { margin: 0; }
 .universe-brief-kicker { grid-area: kicker; color: var(--lc-accent); font: 600 0.68rem/1.2 var(--lc-face); letter-spacing: 0.16em; text-transform: uppercase; }
-.universe-loading .loading-veil-brief .universe-loading-ship { grid-area: art; display: block; width: 100%; height: auto; max-height: 20vh; margin: 0.35rem 0 0.4rem; object-fit: contain; object-position: left center; }
+/* (the flight menu's portrait, on black, taken by the brief's dark as the menu's panel takes it) */
+.universe-loading .loading-veil-brief .universe-loading-ship { mix-blend-mode: lighten; grid-area: art; display: block; width: 100%; height: auto; max-height: 20vh; margin: 0.35rem 0 0.4rem; object-fit: contain; object-position: left center; }
 .universe-brief-name { grid-area: name; font: 400 clamp(1.15rem, 1.5vw, 1.35rem)/1.15 var(--lc-title); letter-spacing: 0.01em; }
 .universe-brief-crew { grid-area: crew; color: var(--lc-muted); font: 0.82rem/1.35 var(--lc-face); }
 /* (its keys: a cap or two each, and what it does) */
@@ -283,13 +284,32 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
 .universe-loading .universe-loading-keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.45rem 0.9rem; padding-inline: 0; list-style: none; font-size: 0.8rem; }
 .universe-loading-keys li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; color: var(--lc-muted); }
 .universe-loading-keys li > span { display: flex; gap: 0.2rem; }
-.universe-loading-keys .hud-cap { margin: 0; }
-.universe-loading .universe-loading-touch { color: var(--lc-muted); font-size: 0.82rem; line-height: 1.5; }
+.universe-loading-keys .hud-cap { margin: 0; color: #e9edf2; }
+/* (the words for the thumbs, only on a touch screen, the keys' place theirs) */
+.universe-loading .universe-loading-touch { display: none; color: var(--lc-muted); font-size: 0.82rem; line-height: 1.5; }
 @media (pointer: coarse) {
   .universe-loading .universe-loading-keys { display: none; }
   .universe-loading .universe-loading-touch { display: block; }
 }
 :root[data-hud-skin='arcade'] .universe-brief-name { font-size: 0.95rem; line-height: 1.5; }
+/* (the brief with no chart beside it, the other maps a ship flies (the
+   galaxy's veil, the Curve's): the brief and the card side by side in the
+   middle, the card in the brief's place on the chart's dock; an upright
+   tablet's screen too narrow for both, the brief under the card) */
+.loading-veil.universe-loading.has-brief:not(.has-backdrop) {
+  background:
+    radial-gradient(ellipse 55% 65% at 50% 44%, color-mix(in srgb, var(--skin-bg, #07101f) 85%, transparent), transparent 75%),
+    #010207;
+  grid-template: 'brief card' auto / var(--lc-side) minmax(0, 440px);
+  place-content: center;
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+.universe-loading.has-brief:not(.has-backdrop) .loading-veil-card { grid-area: card; text-align: left; }
+@media (max-width: 820px) {
+  .loading-veil.universe-loading.has-brief:not(.has-backdrop) { grid-template: 'card' auto 'brief' auto / minmax(0, 440px); }
+  .universe-loading.has-brief:not(.has-backdrop) .loading-veil-card { text-align: center; }
+}
 
 /* ── in, and out into the map ── */
 /* (in: the chart opens, the brief and the progress rise to it; out: the

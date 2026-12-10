@@ -10,7 +10,6 @@
   user-select: none;
 }
 .curve-stage .world-canvas { position: absolute; inset: 0; touch-action: none; }
-.curve-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #d8ffe4; font-size: var(--fs-sm); }
 
 /* the goo filling the view as the ship goes through a portal, gone as it comes out */
 .curve-flash {

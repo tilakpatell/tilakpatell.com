@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // A browser check of the Central Finite Curve (/curve: src/components/curve).
 // With the dev server up (npx vite --port 5173):
 //   OUT=/tmp/shots node scripts/curve-check.mjs
@@ -43,8 +43,10 @@ const wait = (ms) => page.waitForTimeout(ms);
 const curve = (fn, arg) => page.evaluate(fn, arg);
 
 await page.goto(`${BASE}/?quality=low#/curve`, { waitUntil: 'domcontentloaded' });
+// (up once the loading screen has lifted: the scene is made before its
+// ship's model and its shaders are in, and the page takes no keys till then)
 const up = await page
-  .waitForFunction(() => window.__CURVE__?.state, null, { timeout: 240000 })
+  .waitForFunction(() => window.__CURVE__?.state && document.querySelector('.loading-veil.is-done'), null, { timeout: 240000 })
   .then(() => true)
   .catch(() => false);
 say(up, 'the Curve opens');
