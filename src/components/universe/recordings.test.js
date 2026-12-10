@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARTOO, ARTOO_LENGTH, CANNON, FLYBY, artooPhrase, capitalFire, hunterFire } from './recordings';
-import { FACTIONS as GALAXY } from '../galaxy/hunted';
+import { FACTIONS as GALAXY } from '../galaxy/shared/hunters';
 import { CLIPS } from '../../lib/clips';
 
 describe('Artoo’s phrases', () => {

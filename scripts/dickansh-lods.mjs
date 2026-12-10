@@ -16,7 +16,8 @@
 import { mkdirSync, statSync } from 'node:fs';
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, flatten, join, meshopt, prune, simplifyPrimitive, weld } from '@gltf-transform/functions';
+import { dedup, flatten, join, meshopt, prune, simplifyPrimitive, textureCompress, weld } from '@gltf-transform/functions';
+import sharp from 'sharp';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 // name → the triangles it is worth, and the error (a fraction of each part's
@@ -29,9 +30,14 @@ const MODELS = {
   nandi: { tris: 8000, error: 0.004 },
   // a palm's trunk, crown and fronds, from ten metres off and more
   palm: { tris: 3600, error: 0.01 },
+  // Meshy's tiffin cart (scripts/meshy-gate.mjs): its shape kept, its 2K maps at 1K (`tex`)
+  'gate/cart': { tris: 12000, error: 0.004, tex: 1024 },
+  // and the plants, the mast and the bell, their maps at 512, a little lighter in shape
+  'gate/banana': { tris: 6000, error: 0.004, tex: 512 },
+  'gate/mast': { tris: 6000, error: 0.004, tex: 512 },
+  'gate/bell': { tris: 4500, error: 0.004, tex: 512 },
 };
 const SRC = 'public/models/dickansh';
-const OUT = `${SRC}/lod`;
 
 const io = new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 await MeshoptDecoder.ready;
@@ -46,9 +52,9 @@ const trisOf = (doc) =>
     .reduce((n, p) => n + (p.getIndices() ? p.getIndices().getCount() : p.getAttribute('POSITION').getCount()) / 3, 0);
 
 const want = process.argv.slice(2);
-mkdirSync(OUT, { recursive: true });
 for (const [name, { tris, error }] of Object.entries(MODELS)) {
   if (want.length && !want.includes(name)) continue;
+  mkdirSync(`${SRC}/${name.replace(/[^/]+$/, 'lod')}`, { recursive: true });
   const doc = await io.read(`${SRC}/${name}.glb`);
   const from = trisOf(doc);
   await doc.transform(dedup(), flatten(), join({ keepNamed: false }), weld());
@@ -62,8 +68,11 @@ for (const [name, { tris, error }] of Object.entries(MODELS)) {
   }
   // (tangents no longer fit the simplified surface: three works them out from the normal map's UVs)
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) if (prim.getAttribute('TANGENT')) prim.setAttribute('TANGENT', null);
+  // (and its maps no bigger than `tex`, where it says)
+  if (MODELS[name].tex) await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [MODELS[name].tex, MODELS[name].tex] }));
   await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
-  const out = `${OUT}/${name}.glb`;
+  // (beside its original, in a lod/ folder: gate/cart's in gate/lod/)
+  const out = `${SRC}/${name.replace(/([^/]+)$/, 'lod/$1')}.glb`;
   await io.write(out, doc);
   const draws = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).length;
   console.log(`${name.padEnd(8)} ${String(from).padStart(6)} → ${String(trisOf(doc)).padStart(6)} triangles, ${draws} draw${draws === 1 ? '' : 's'}, ${Math.round(statSync(`${SRC}/${name}.glb`).size / 1024)} → ${Math.round(statSync(out).size / 1024)} KB`);

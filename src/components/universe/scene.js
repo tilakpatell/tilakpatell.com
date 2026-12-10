@@ -6064,9 +6064,9 @@ export async function create(canvas, ctx) {
     const gunSeat = ride.gunner() && state.view !== 'map' ? ride.frame(dt, t, camera, { key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }) : null;
     post.overlay(gunSeat ? gunSeat.scene : showCab ? cabScene : null, gunSeat ? gunSeat.cam : camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
-    exhaust.update(dt, t, camera);
-    hazeFrom(post, exhaust.plume, { camera, space: map, t, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
-    engines.update(t, camera, size.h * drawnAt);
+    exhaust.update(dt, plasmaTime, camera);
+    hazeFrom(post, exhaust.plume, { camera, space: map, t: plasmaTime, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
+    engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
     drawn(() => post.render(size.w, size.h));
