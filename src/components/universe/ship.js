@@ -425,23 +425,26 @@ const cored = (core) => ({
 });
 // the cruise, as the step works it out for what's fitted (`tune`, the input's): the HUD's mark of a throttle set (controls.js's setThrottle)
 export const cruiseOf = (tune) => SHIP.cruise * tuned(tune).cruise * cored(tune?.core).engines;
-// The pulse drive a ship's tier gives, `k` times SHIP.pulse (held to
-// PULSE_CAP): a space whose open-space speed is that, and whose brakes and
-// coasting out in the open are k squared as hard, so it stops in about the
-// room it always did (the overdrive's rule). What the tier adds comes in by
-// the openness cubed, so where the drive's easing off for a place it's what
-// it always was there, and the ship still comes up on every place at the
-// speed it always did. The space itself for 1, or anything not a number.
+// The pulse drive a ship's tier gives, `k` times the space's own (its
+// `pulse`, SHIP.pulse where it says none: the universe map's; the galaxy's
+// systems have theirs), held to PULSE_CAP: a space whose open-space speed is
+// that, and whose brakes and coasting out in the open are k squared as hard,
+// so it stops in about the room it always did (the overdrive's rule). What
+// the tier adds comes in by the openness cubed, so where the drive's easing
+// off for a place it's what it always was there, and the ship still comes up
+// on every place at the speed it always did. The space itself for 1, or
+// anything not a number.
 export const PULSE_CAP = [0.9, 4.5];
 export function pulsedSpace(space, k = 1) {
   const m = Number.isFinite(k) ? clamp(k, ...PULSE_CAP) : 1;
   if (m === 1) return space;
-  const pulse = SHIP.pulse * m;
+  const base = space.pulse ?? SHIP.pulse;
+  const pulse = base * m;
   const hard = (open) => 1 + (m * m - 1) * open;
   return {
     ...space,
     pulse,
-    boostAt: (x, y, z, boost = SHIP.boost, open = space.driveAt(x, y, z)) => space.boostAt(x, y, z, boost, open) + (pulse - SHIP.pulse) * open ** 3,
+    boostAt: (x, y, z, boost = SHIP.boost, open = space.driveAt(x, y, z)) => space.boostAt(x, y, z, boost, open) + (pulse - base) * open ** 3,
     brakeAt: (x, y, z, open = space.driveAt(x, y, z)) => space.brakeAt(x, y, z, open) * hard(open),
     coastAt: (x, y, z, open = space.driveAt(x, y, z)) => space.coastAt(x, y, z, open) * hard(open),
   };

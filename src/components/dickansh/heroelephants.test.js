@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { makeFx } from './herofx';
+import { createFxPool, makeFx } from './herofx';
 import { ELEPHANT_HEIGHT, buildElephants, feetOf } from './heroelephants';
 import { LEG, herd } from './elephantplan';
 
@@ -93,6 +93,26 @@ describe('the temple elephants', () => {
     for (let i = 0; i < 60; i++, t += 1 / 60) h.update(1 / 60, t, { phase: 'party', u: 1 }, beatAt(t, true));
     expect(bursts.map((b) => b.uniforms.fired.value)).toEqual(first);
     h.dispose();
+  });
+
+  it('fires the bursts through the party’s pool too, turned to each trunk (a pooled burst has no dir of its own)', () => {
+    const scene = new THREE.Scene();
+    const pool = createFxPool();
+    const fx = [];
+    const h = buildElephants(scene, { detail: 'low', fx: (spec) => { const o = pool.add(spec); fx.push([spec, o]); return o; } });
+    let t = 10;
+    expect(() => {
+      for (let i = 0; i < 90; i++, t += 1 / 60) h.update(1 / 60, t, { phase: 'party', u: 1 }, beatAt(t, true));
+    }).not.toThrow();
+    const bursts = fx.filter(([spec]) => spec.kind === 'burst').map(([, o]) => o);
+    expect(bursts).toHaveLength(2);
+    for (const b of bursts) {
+      expect(b.uniforms.fired.value).toBeGreaterThan(10);
+      expect(b.points.position.y).toBeGreaterThan(3.3);
+      expect(Number.isFinite(b.points.rotation.y)).toBe(true);
+    }
+    h.dispose();
+    pool.dispose();
   });
 
   it('paints its cloth, its face and its trunk where there’s a canvas', () => {

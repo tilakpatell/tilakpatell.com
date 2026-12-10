@@ -25,6 +25,8 @@ import KeysCard from './KeysCard';
 import { FLOWN_KEY, hasFlown, keysUp } from './keyRows';
 import { FlightHud, GameIcon } from '../../runtime/hud';
 import { PowerBar } from '../universe/shared/powerBar';
+import { useWallet, useWalletValue } from '../universe/shared/wallet';
+import { tiersOf } from '../universe/shared/fit';
 
 // The galaxy's 3D view (scene.js, a world module on the world runtime:
 // ./module.js) and everything over it:
@@ -52,6 +54,11 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   const buffs = useRef(null); // (the row of effects over it)
   const powers = useRef(null); // (the crew's ship powers' bar, inside it: the scene writes that too)
   const hud = useRef(null);
+  // the crew's tiers, Mk I to V, as the wallet owns them (ships/tiers.js), flown here as on the universe map
+  // (UniverseMap.jsx's: Mk I everywhere till it's loaded, and only what it owns changing re-renders this)
+  const { economy } = useWallet({ ask: false });
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const tiers = useMemo(() => (ownedAt >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
   // (flown here before, on this device: the keys card and the line on how to fly wait to be asked for)
   const [flown, setFlownState] = useState(() => hasFlown(local.get(FLOWN_KEY)));
   const setFlown = useCallback(() => {
@@ -88,6 +95,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       loadout,
       build,
       tune,
+      tiers,
       skillFx, // (the skill tree's effects and the powers picked: hangar/skills's, the page's)
       powerPicks,
       controls,

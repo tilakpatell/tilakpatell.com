@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROOM_KINDS, buildLayout, offTags, validateStation } from './layout';
+import { ROOM_KINDS, buildLayout, offTags, validateStation } from '../../../../lib/rooms/layout';
 import { DS1 } from './stations/ds1';
 import { STATIONS } from './stations/index';
 

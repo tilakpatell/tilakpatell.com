@@ -58,10 +58,18 @@ describe('the arcade’s bests (tp-c137-arcade)', () => {
   });
 
   it('never gives a better run a lesser medal (marks in order, as proofs/Proofs/Bests.lean has it)', () => {
+    // walked from the worst run to the best, the rank never falls between
+    // neighbours, so it never falls between any two (the order's transitive):
+    // a sweep, every mark, and either side of each, where a medal changes
     for (const [id, g] of Object.entries(BESTS)) {
-      const vs = Array.from({ length: 400 }, (_, i) => i * 0.5);
-      const better = (a, b) => (g.low ? a <= b : a >= b);
-      for (const a of vs) for (const b of vs) if (better(a, b)) expect(rankOf(id, a), `${id} ${a} ${b}`).toBeGreaterThanOrEqual(rankOf(id, b));
+      const marks = g.marks.filter(Number.isFinite);
+      const top = Math.max(200, ...marks.map((m) => m * 1.5));
+      const vs = [...Array.from({ length: 401 }, (_, i) => (i / 400) * top), ...marks.flatMap((m) => [m - 0.05, m, m + 0.05])].filter((v) => v >= 0);
+      vs.sort((a, b) => (g.low ? b - a : a - b));
+      const falls = vs.slice(1).filter((v, i) => rankOf(id, v) < rankOf(id, vs[i]));
+      expect(falls, id).toEqual([]);
+      // (and the sweep reaches gold, so a rank that never rose wouldn't pass)
+      expect(rankOf(id, vs.at(-1)), id).toBe(3);
     }
   });
 
