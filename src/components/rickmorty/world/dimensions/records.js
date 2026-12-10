@@ -27,6 +27,17 @@ export const SONGS_KEY = 'tp-rm-songs'; // { [chart]: { score, grade } }
 
 // a clocked game's par, as a share of its clock (power's charge, a find's or a sequence's clock)
 export const PAR_SHARE = 0.6;
+// a replay, its task done, a step harder than the first (./stage.js): power's drain quickening to
+// 1 + ramp; a deal's window to push your luck, in seconds; a find's decoys, who share ours's first clue
+export const REPLAY = Object.freeze({
+  ramp: 0.5,
+  push: 6,
+  decoys: 2,
+  words: {
+    bust: 'Cursed: the extras are gone, but what you needed stands',
+    banked: (n) => `${n} more kept: the shop shut on a good run`,
+  },
+});
 // the rest, in seconds from the game's start to its win: first guesses from
 // the places' distances, to be tuned by play (the hand-off's "Left")
 export const PAR = Object.freeze({

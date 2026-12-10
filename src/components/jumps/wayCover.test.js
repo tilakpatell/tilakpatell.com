@@ -22,6 +22,14 @@ describe('the colour a page leaves in, held over the change', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('carries the way in with it: what the next page is come into by, and who you are there', () => {
+    const arrival = { how: 'world', was: 'Han and Chewie', as: 'Jim Halpert', world: 'Scranton' };
+    coverWay('#9cc2f0', arrival);
+    expect(wayCover()).toMatchObject({ colour: '#9cc2f0', arrival });
+    coverWay('#ffffff');
+    expect(wayCover().arrival).toBe(null);
+  });
+
   it('takes nothing without a colour', () => {
     coverWay(null);
     coverWay('');
@@ -81,6 +89,15 @@ describe('when a cover goes', () => {
   it('goes after a while for a world slow to draw, so its own loading line shows', () => {
     expect(liftNow({ now: 1400 + COVER.wait - 1, taken: 0, arrived: 1400, drawing: true })).toBe(false);
     expect(liftNow({ now: 1400 + COVER.wait, taken: 0, arrived: 1400, drawing: true })).toBe(true);
+  });
+
+  it('holds a world drawn at once long enough to read who you are there now', () => {
+    const at = 1400;
+    expect(liftNow({ now: at + COVER.settle, taken: 0, arrived: at, drawing: false, hold: COVER.read })).toBe(false);
+    expect(liftNow({ now: at + COVER.read, taken: 0, arrived: at, drawing: false, hold: COVER.read })).toBe(true);
+    // (and a slow world's own loading line comes no later for it)
+    expect(COVER.read).toBeLessThan(COVER.wait);
+    expect(liftNow({ now: at + COVER.wait, taken: 0, arrived: at, drawing: true, hold: COVER.read })).toBe(true);
   });
 
   it('never stays past its most, whatever the page', () => {
