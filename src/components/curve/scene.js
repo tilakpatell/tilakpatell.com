@@ -28,6 +28,7 @@ import { byId } from '../universe/universes';
 import { fromAngles } from '../../lib/flight/orient';
 import { device } from '../../lib/device';
 import { disposeTree } from '../../lib/three/renderer';
+import { setJumpShip } from '../../lib/jumpShip';
 import { PLACES, SUN, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
@@ -91,6 +92,8 @@ export function create(canvas, ctx) {
   // the ship: Rick's cruiser, its stand-in until the model's made
   const model = buildShip('cruiser', {});
   scene.add(model.group);
+  // (the ship the crossing home takes with it, through Rick's portal home: hyperspace3d/rideShip.js, lib/jumpShip.js)
+  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines }));
   let disposed = false;
   takeShip('cruiser')
     .then((c) => {
@@ -129,7 +132,8 @@ export function create(canvas, ctx) {
   const into = (to) => {
     if (state.crossing) return;
     state.crossing = { to, at: state.t + CROSS };
-    emit({ type: 'cross' });
+    // (home, the page's crossing takes the ship to the map itself: `home` where)
+    emit({ type: 'cross', to, ...(to === 'home' ? { home: HOME } : {}) });
   };
   const out = () => {
     const { to } = state.crossing;
@@ -284,6 +288,7 @@ export function create(canvas, ctx) {
     render,
     dispose() {
       disposed = true;
+      unsetJumpShip();
       held.dispose();
       sky.dispose();
       wall.dispose();

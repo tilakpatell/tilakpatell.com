@@ -13,18 +13,29 @@
 // copy freed takes nothing from the map, nor leaves this renderer listening
 // on the map’s things once it has gone.
 //
-// copyShip(object) → { root, length, width, centre, materials, pictures, dispose() } | null
-// rideShip(ship, look) → { holder, lights, pictures(), update(t, clock, amount), dispose() } | null
-//   (`ship` lib/jumpShip.js’s { object, engines }; `look` the tunnel’s, scene.js)
+// Through a great portal (a crossing, crossing.js) it is lit as the map
+// lights it, not by the tunnel: the map’s warm key from up on the left, its
+// blue fill and its ambient, the same colours and strengths
+// (universe/scene.js), tone-mapped as the map’s are (scene.js turns the
+// renderer’s on for a crossing), its metal kept as the map’s environment
+// keeps it, and only a rim in the portal’s colour from ahead. So it’s the
+// ship you were flying, seamlessly: caught up with from a spark in the eye
+// where the map left it (crossing.js’s chaseAt), and on into the way out.
+//
+// copyShip(object, { metal }) → { root, length, width, centre, materials, pictures, dispose() } | null
+// rideShip(ship, look, { crossing }) → { holder, lights, pictures(), update(t, clock, amount), dispose() } | null
+//   (`ship` lib/jumpShip.js’s { object, engines }; `look` the tunnel’s, scene.js;
+//   `crossing` { from }, the crossing’s join, or null for the tunnel)
 
 import * as THREE from 'three';
 import { T, clamp, ease } from './timeline';
+import { SHIP_NEAR, chaseAt, outAt } from './crossing';
 
 // Where it rides: low and left of the tunnel’s middle, clear of the far
 // end’s light (tuned by eye). Its length is 1, or as much more as brings a
 // narrow ship (the RV, seen from behind) up to SPAN across, about a fifth
 // of a 16:9 view, but never past MOST, so its tail stays off the lens.
-const PLACE = { x: -0.36, y: -0.4, z: -2.6 };
+const PLACE = { x: -0.36, y: -0.4, z: -SHIP_NEAR };
 const SPAN = 0.8;
 const MOST = 1.8;
 // how far on it has flown by the time the way out has opened, and by when
@@ -33,7 +44,9 @@ const AWAY = -13;
 const GONE_BY = 0.6;
 // a model’s metal looks black with nothing round it to reflect, and here
 // there is none (no environment map): kept to where it still takes the light
+// (in a tunnel: a crossing’s, under the map’s lights, a little more)
 const METAL = 0.45;
+const CROSS_METAL = 0.6;
 // the engines’ glow, across, as a share of the ship’s length
 const GLOW = 0.12;
 const BANK = 0.08; // rad, the gentle roll either way
@@ -75,7 +88,7 @@ function pictureOf(t, pictures) {
 // pictures, drawn see-through from the start so it can fade without a new
 // shader mid-jump (whether a material is see-through is part of its
 // program), and still writing depth so the hull hides its own far side.
-export function ownMaterial(m, pictures = new Map()) {
+export function ownMaterial(m, pictures = new Map(), metal = METAL) {
   const Kind = classicOf(m);
   if (!Kind) return null;
   const out = new Kind();
@@ -89,7 +102,7 @@ export function ownMaterial(m, pictures = new Map()) {
     else if (v === null || typeof v !== 'object') out[key] = v;
   }
   out.alphaTest = m.alphaTest ?? 0;
-  if ('metalness' in out) out.metalness = Math.min(out.metalness, METAL);
+  if ('metalness' in out) out.metalness = Math.min(out.metalness, metal);
   out.fog = false;
   out.transparent = true;
   out.depthTest = true;
@@ -118,7 +131,7 @@ function shellOf(g) {
 // materials, geometries and pictures its own. `length` is how long it is
 // along its nose, in its own units; `materials` its own, each with the
 // opacity it was made with. Null for nothing to show.
-export function copyShip(object) {
+export function copyShip(object, { metal = METAL } = {}) {
   if (!object?.isObject3D) return null;
   const root = object.clone(true);
   const drop = [];
@@ -135,7 +148,7 @@ export function copyShip(object) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     const own = (m) => {
-      if (!made.has(m)) made.set(m, ownMaterial(m, pictures));
+      if (!made.has(m)) made.set(m, ownMaterial(m, pictures, metal));
       return made.get(m);
     };
     const mats = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
@@ -214,8 +227,36 @@ const added = {
 
 const rgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
 
-export function rideShip(ship, look) {
-  const copy = copyShip(ship?.object);
+function tunnelLights(look, holder) {
+  const sky = new THREE.HemisphereLight(rgb(look.pale), rgb(look.deep), 1.6);
+  const key = new THREE.DirectionalLight(rgb([0.86, 0.92, 1]), 1.2);
+  key.position.set(2.4, 3.2, 2);
+  key.target = holder;
+  const rim = new THREE.DirectionalLight(rgb(look.pale), 2.5);
+  rim.position.set(0.5, 1.1, -14);
+  rim.target = holder;
+  return { lights: [sky, key, rim], rim, strength: 2.5 };
+}
+
+// The map’s lights (universe/scene.js: its key '#fff8f0' 2.35 from up on
+// the left and toward the eye, post.js’s LIGHT; its fill '#8497e6' 0.36 from
+// down on the right and ahead, FILL; its ambient '#a9b6ea' 0.31), as the
+// camera sees them, and a rim from ahead in the portal’s colour. Each a
+// direction, aimed at the middle. The crossing’s scene has them (scene.js):
+// the traffic coming out through the portal is lit by them too.
+export function mapLights(rim) {
+  const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+  key.position.set(-0.6, 0.62, 0.48);
+  const fill = new THREE.DirectionalLight('#8497e6', 0.36);
+  fill.position.set(0.7, -0.4, -0.3);
+  const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
+  const from = new THREE.DirectionalLight(rgb(rim), 1.1);
+  from.position.set(0.3, 0.6, -1);
+  return [key, fill, ambient, from];
+}
+
+export function rideShip(ship, look, { crossing = null } = {}) {
+  const copy = copyShip(ship?.object, crossing ? { metal: CROSS_METAL } : {});
   if (!copy) return null;
   const { root, length, width, centre } = copy;
   // its size (PLACE), its middle where the holder is
@@ -248,16 +289,10 @@ export function rideShip(ship, look) {
 
   // Lit by the tunnel: the sky its colours round it, a key from behind the
   // camera, up and to the right, and a rim from the far end, so its outline
-  // catches the light it’s flying into. Never switched off (a light more or
-  // less is another shader): it fades by its materials instead.
-  const sky = new THREE.HemisphereLight(rgb(look.pale), rgb(look.deep), 1.6);
-  const key = new THREE.DirectionalLight(rgb([0.86, 0.92, 1]), 1.2);
-  key.position.set(2.4, 3.2, 2);
-  key.target = holder;
-  const rim = new THREE.DirectionalLight(rgb(look.pale), 2.5);
-  rim.position.set(0.5, 1.1, -14);
-  rim.target = holder;
-  const lights = [sky, key, rim];
+  // catches the light it’s flying into (a crossing’s: the map’s, above).
+  // Never switched off (a light more or less is another shader): it fades by
+  // its materials instead.
+  const { lights, rim, strength } = crossing ? { lights: [], rim: null, strength: 0 } : tunnelLights(look, holder);
   const fading = [...copy.materials, [glowMat, 1]];
   // unseen till its first update says how much of it shows: a frame drawn
   // before then (the check of the shaders in development) would show it
@@ -274,14 +309,17 @@ export function rideShip(ship, look) {
     // `t` ms along the jump, `clock` the tunnel’s own seconds, `amount` how
     // much of the tunnel is there (it comes in with it, under the flash)
     update(t, clock, amount) {
-      const out = t > T.tunnel ? clamp((t - T.tunnel) / (T.end - T.tunnel)) : 0;
+      const out = crossing ? outAt(t) : t > T.tunnel ? clamp((t - T.tunnel) / (T.end - T.tunnel)) : 0;
       const on = ease(out);
       const fade = amount * (1 - ease(clamp(out / GONE_BY)));
       const roll = BANK * Math.sin(clock * 0.7);
+      // caught up with through a crossing: its place on the screen, as far off as it is (crossing.js)
+      const { side, depth } = crossing ? chaseAt(t, crossing.from) : { side: 1, depth: SHIP_NEAR };
+      const far = depth / SHIP_NEAR;
       // banking into a slow drift either way, and on into the way out
-      holder.position.set((PLACE.x - 0.25 * roll) * (1 - on), (PLACE.y + 0.012 * Math.sin(clock * 1.3)) * (1 - on), PLACE.z + (AWAY - PLACE.z) * on);
+      holder.position.set((PLACE.x - 0.25 * roll) * side * far * (1 - on), (PLACE.y + 0.012 * Math.sin(clock * 1.3)) * side * far * (1 - on), -depth + (AWAY + depth) * on);
       holder.rotation.set(-0.04 + 0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll);
-      rim.intensity = 2.5 * (0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1));
+      if (rim) rim.intensity = strength * (0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1));
       if (Math.abs(fade - shown) > 1e-3) {
         shown = fade;
         for (const [m, base] of fading) m.opacity = base * fade;

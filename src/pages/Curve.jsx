@@ -7,6 +7,9 @@ import curveModule from '../components/curve/module';
 import CurveHud from '../components/curve/CurveHud';
 import { PLACES, startOf } from '../components/curve/places';
 import { markCurveReady } from '../components/curve/ready';
+import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
+import { canRide, warmCrossing } from '../components/hyperspace3d/load';
+import { jumpOut } from '../components/jumps/jumpOut';
 import '../components/curve/curve.css';
 
 // The Central Finite Curve (/curve), a universe of its own (components/curve):
@@ -17,7 +20,15 @@ import '../components/curve/curve.css';
 // flown into (the page's green flash), and the way out (`leave`: a place's
 // page, or the map), which the page takes. Its first frame tells the portal
 // ride in (curve/ready.js) that the far mouth can open onto it.
+//
+// Home, through Rick's portal, is a crossing of its own (hyperspace3d/
+// crossing.js's 'rifthome'): the goo gulps the ship and the camera after it,
+// out through the Curve's wall of realities thinning into the plain black,
+// Rick's saucers coming the other way, and splat through his portal on the
+// map, held inside till the map has come up under it (pages/Universe.jsx lets
+// it go). Where it can't play, the green flash and straight to the map, as before.
 const FLASH_MS = 700;
+const HOME_HOLD = 9000; // ms at most the crossing home waits for the map
 
 export default function Curve() {
   useDocumentTitle('The Central Finite Curve');
@@ -32,18 +43,29 @@ export default function Curve() {
   const [flash, setFlash] = useState(0);
   const [here, setHere] = useState(at);
   const [props] = useState(() => ({ at, reduced }));
+  const homeTrip = useRef(null); // (the crossing home, once it's begun: the page goes at its peak)
 
   const onEvent = useCallback(
     (e) => {
       if (e.type === 'ready') markCurveReady(true);
       else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
       else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
-      else if (e.type === 'cross') setFlash(Date.now());
+      else if (e.type === 'cross' && e.home && canRide() && !homeTrip.current) {
+        import('../components/universe/sounds').then((s) => s.portalSound()).catch(() => {});
+        homeTrip.current = jumpOut({ style: 'hyper', to: e.home, navigate, delay: 1250, ride: { look: 'rifthome' }, from: CROSS_JOIN, quiet: true, hold: true, holdMost: HOME_HOLD });
+      } else if (e.type === 'cross') setFlash(Date.now());
       else if (e.type === 'arrived') setHere(e.id);
-      else if (e.type === 'leave') navigate(e.to);
+      else if (e.type === 'leave' && !homeTrip.current) navigate(e.to);
     },
     [navigate],
   );
+  // (the ships that come out of the portal home, once the Curve has had its moment)
+  useEffect(() => {
+    const t = setTimeout(() => warmCrossing('rifthome'), 6000);
+    return () => clearTimeout(t);
+  }, []);
+  // (gone before its peak, nothing more of it)
+  useEffect(() => () => homeTrip.current?.cancel(), []);
   const { host, status, rt } = useWorld(curveModule, { props, onEvent });
   const scene = useCallback(() => (rt?.current?.module === curveModule ? rt.current.world.scene : null), [rt]);
 

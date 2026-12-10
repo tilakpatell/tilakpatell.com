@@ -15,14 +15,19 @@
 // ship has come to rushes out to the edges behind a ring of light, rather
 // than the whole picture fading at once.
 //
-// The tunnel has two looks (LOOKS), one shader: the films’ (every jump but
-// a ride through the Curve Rift), mottled blue-white cloud and long thin
-// filaments running straight down it toward the eye, a slow clockwise turn
-// and a bright far end; and the show’s green for the Rift, wound tightly
-// round. A jump with a `ride` (jumps/styles.js) takes the ship through with
-// it (rideShip.js), and holds its tunnel RIDE seconds so the ship has its
-// time in hyperspace. A tunnel held long for the galaxy shows its loading
-// as a thin line (timeline.js’s heldProgress).
+// The tunnel’s look (LOOKS) is the films’: mottled blue-white cloud and long
+// thin filaments running straight down it toward the eye, a slow clockwise
+// turn and a bright far end. A jump with a `ride` (jumps/styles.js) takes
+// the ship through with it (rideShip.js), and holds its tunnel RIDE seconds
+// so the ship has its time in hyperspace. A tunnel held long for the galaxy
+// shows its loading as a thin line (timeline.js’s heldProgress).
+//
+// A ride through one of the great portals (crossing.js’s four: into the
+// galaxy far, far away and home from it, into the Central Finite Curve and
+// home from it) is no tunnel: the portal sucks the ship in and the camera
+// after it, and its own picture plays, with ships coming out of it the
+// other way (crossingScene.js). Same timeline, same hold and the same
+// callbacks; its way out is longer (crossing.js’s END).
 
 import * as THREE from 'three';
 import { createRenderer, precompile } from '../../lib/three/renderer';
@@ -30,6 +35,9 @@ import { uploadSlices } from '../../lib/three/gpuWork';
 import { setScreenCover } from '../../lib/screenCover';
 import { jumpShip } from '../../lib/jumpShip';
 import { rideShip } from './rideShip';
+import { crossingScene } from './crossingScene';
+import { END, isCrossing } from './crossing';
+export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
 import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, speedAt, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
@@ -40,7 +48,7 @@ const PACE = 40; // world units a second per unit of the 2D speed curve
 const MAX_LEN = DEPTH * 0.85;
 const SPACE = [3 / 255, 7 / 255, 18 / 255]; // the deep blue-black behind the stars
 
-// The tunnel’s looks: colours as they show (nothing tone-maps them, look.js).
+// The tunnel’s look: colours as they show (nothing tone-maps them, look.js).
 // `wind`: how far round its walls wind a unit down it; `turn`: how fast they
 // turn, clockwise as the cockpit sees it (rad/s); `flow`: how fast they come
 // on toward the eye; `fil`, `filLen`: its filaments’ light, and how short
@@ -67,26 +75,6 @@ const LOOKS = {
     glowCore: [180 / 255, 215 / 255, 1],
     glowHalo: [70 / 255, 120 / 255, 230 / 255],
     engine: [0.7, 0.85, 1],
-  },
-  // the show’s portal green (lib/three/swirl.js’s), wound tightly round
-  rift: {
-    deep: [0x0f / 255, 0x3a / 255, 0x12 / 255],
-    mid: [0x5c / 255, 0xbf / 255, 0x26 / 255],
-    grey: [0.2, 0.45, 0.12],
-    pale: [0xd8 / 255, 1, 0x9a / 255],
-    core: [0.95, 1, 0.82],
-    lip: [0.82, 1, 0.7],
-    wind: 0.6,
-    turn: 1,
-    flow: 3.4,
-    fil: 0.9,
-    filLen: 0.35,
-    swirl: 1,
-    streak: [0.85, 1, 0.7, 0.85],
-    flash: [0.93, 1, 0.8],
-    glowCore: [0.85, 1, 0.6],
-    glowHalo: [0.3, 0.7, 0.15],
-    engine: [0.8, 1, 0.45],
   },
 };
 
@@ -351,9 +339,9 @@ function screenPass(frag, uniforms, blend, order) {
   return mesh;
 }
 
-function shipFor(look) {
+function shipFor(look, crossing) {
   try {
-    return rideShip(jumpShip(), look);
+    return rideShip(jumpShip(), look, { crossing });
   } catch (err) {
     if (import.meta.env.DEV) console.warn('[hyperspace] the ship would not copy', err);
     return null;
@@ -404,12 +392,14 @@ function progressLine(look) {
 
 // Runs the jump on `canvas` (a full-screen fixed canvas), from `from` ms
 // along its timeline (Hyperspace.jsx), calling onExit as its tunnel opens
-// (after any hold); `ride` ({ look }) takes the ship through with it. Returns { stop }.
+// (after any hold); `ride` ({ look }) takes the ship through with it, a
+// crossing’s look through its great portal. Returns { stop }.
 // Throws if WebGL can't start; calls onFail if the context is lost mid-jump.
 export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onExit, onDone, onFail, uncover }) {
   const riding = !entry && Boolean(ride);
-  const lookName = riding && ride.look === 'rift' ? 'rift' : 'hyper';
-  const look = LOOKS[lookName];
+  const crossing = riding && isCrossing(ride.look) ? ride.look : null;
+  const lookName = crossing ?? 'hyper';
+  const look = LOOKS.hyper;
   let failed = false;
   const fail = () => {
     if (failed) return;
@@ -421,7 +411,8 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   const gl = createRenderer(canvas, { antialias: false, ratio: entry ? 1 : 1.5, onLost: fail });
   const { renderer } = gl;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
+  // (a crossing’s traffic comes from further off: crossing.js’s FAR)
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, crossing ? 700 : 400);
   const view = new THREE.Vector2(1, 1);
 
   const W0 = window.innerWidth;
@@ -468,10 +459,20 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   const glow = screenPass(GLOW_FRAG, glowU, over, 0);
   const flash = screenPass(FLASH_FRAG, flashU, over, 2);
   scene.add(tunnel, glow, stars, flash);
+  // through a great portal: its own picture, traffic and lights in their
+  // place (hidden, they’re neither linked nor drawn), and the ship’s
+  // materials tone-mapped as the map’s are (the passes’ shaders write their
+  // colours as they are, as before)
+  const cross = crossing ? crossingScene(crossing, { from, view, aspect: () => camera.aspect }) : null;
+  if (cross) {
+    for (const o of [tunnel, glow, stars, flash]) o.visible = false;
+    scene.add(...cross.objects);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+  }
   // the ship that rides it (none, if the map has none to give or it won’t
   // copy: it rides without), added now so its shaders link with the rest
   // before the first frame
-  const ship = riding ? shipFor(look) : null;
+  const ship = riding ? shipFor(cross ? cross.look : look, cross ? { from } : null) : null;
   if (ship) scene.add(ship.holder, ...ship.lights);
 
   const fit = () => {
@@ -504,6 +505,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   if (renderer.debug.checkShaderErrors) renderer.render(scene, camera);
   if (broken) {
     ship?.dispose(); // (its geometries and pictures wrap the map’s: not freed with the rest)
+    cross?.dispose();
     scene.traverse((o) => {
       o.geometry?.dispose();
       o.material?.dispose();
@@ -582,11 +584,13 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     tunnelU.uTime.value = clock;
     tunnelU.uAmount.value = clamp((t - (T.jump - 40)) / 140);
     tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
-    ship?.update(t, clock, tunnelU.uAmount.value);
+    // (through a portal, its picture covers what it covers: the canvas under it clear)
+    cross?.update(t, clock);
+    ship?.update(t, clock, cross ? cross.shipAmount(t) : tunnelU.uAmount.value);
     line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
-    renderer.setClearAlpha(out > 0 ? 0 : dark);
+    renderer.setClearAlpha(cross || out > 0 ? 0 : dark);
     renderer.render(scene, camera);
-    setScreenCover(cover, coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
+    setScreenCover(cover, cross ? cross.covered(t) : coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
     if (covered) {
       covered = false;
       uncover?.();
@@ -597,7 +601,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
       onExit?.();
     }
 
-    if (t < T.end) raf = requestAnimationFrame(frame);
+    if (t < (cross ? END : T.end)) raf = requestAnimationFrame(frame);
     else {
       peak();
       done = true;
@@ -607,7 +611,8 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // the first frame waits for the shaders to link in the background (a few
   // frames), rather than stopping the page to link them, and for the ship’s
   // pictures to be sent to this renderer’s chip a slice at a time
-  const sent = ship ? uploadSlices(renderer, ship.pictures(), { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
+  const pictures = [...(ship?.pictures() ?? []), ...(cross?.pictures() ?? [])];
+  const sent = pictures.length ? uploadSlices(renderer, pictures, { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
   Promise.all([precompile(renderer, scene, camera), sent]).then(() => {
     if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
   });
@@ -621,6 +626,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     letRideGo?.();
     line.dispose();
     ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
+    cross?.dispose(); // (and its traffic’s, the models’)
     scene.traverse((o) => {
       o.geometry?.dispose();
       o.material?.dispose();

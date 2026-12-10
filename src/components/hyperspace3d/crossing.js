@@ -1,0 +1,197 @@
+// The great portals’ crossings, as numbers: what the jump’s overlay draws in
+// place of hyperspace when the ship goes through one of the four doors
+// between the universe and the two universes inside it (scene.js draws
+// them, crossingGate.js and crossingRift.js are their pictures). Pure, so
+// it’s tested in Node, and its maths proved (proofs/Proofs/Crossing.lean).
+//
+//   gate      the Star Wars gate, into a galaxy far, far away
+//   gatehome  the gate home, in Home’s gold, out of it to the map
+//   rift      the Curve Rift, into the Central Finite Curve
+//   rifthome  Rick’s portal home, out of the Curve to the map
+//
+// Each is on the jump’s own timeline (timeline.js’s T), so a page that asks
+// for one meets the same moments as any jump: the page changes under it at
+// its peak, it holds at HOLD_AT while the next page is made, and its way out
+// begins at T.tunnel. What happens between them is the portal’s:
+//
+//   the pull   (from the join to T.jump) the mouth, centred as the map’s shot
+//              leaves it, swells past the corners: the camera is hauled in
+//              after the ship, which is a spark in the eye at first and is
+//              caught up with by the flash’s time
+//   inside     (T.jump on, held while the next page is made) the portal’s
+//              own inside, the ship riding it, and the traffic coming out
+//              through it past the camera the other way
+//   out        (T.tunnel to END, longer than hyperspace’s: the arrival is
+//              the show) the portal’s own arrival, opening onto the page
+
+import { T, clamp, ease } from './timeline';
+
+export const CROSSINGS = Object.freeze(['gate', 'gatehome', 'rift', 'rifthome']);
+export const isCrossing = (look) => CROSSINGS.includes(look);
+// which universe’s art it is drawn in: the films’ light, or the show’s flat colour and ink
+export const sideOf = (look) => (look === 'rift' || look === 'rifthome' ? 'rickmorty' : 'starwars');
+// going in (the far side is a universe of its own) or coming home
+export const homeward = (look) => look === 'gatehome' || look === 'rifthome';
+
+// Where a crossing the map has framed joins its timeline: the shot has the
+// mouth open and in the middle of the screen as the ship goes into its eye
+// (universe/portalShot.js), so the overlay takes it up as the mouth begins
+// to swell, coming up over the map’s own mouth in JOIN_IN ms.
+export const CROSS_JOIN = T.drift;
+export const JOIN_IN = 160;
+// the way out, ms: from T.tunnel to END
+export const OUT = 1100;
+export const END = T.tunnel + OUT;
+// the mouth’s radius as the shot frames it, in half-heights of the view
+// (one over portalShot.js’s SHOT.margin, 1.18), or of its width where
+// that’s the narrower (a tablet held upright: the shot fits the narrower)
+export const MOUTH_SHOT = 0.85;
+export const shotOf = (aspect) => MOUTH_SHOT * Math.min(1, Math.max(aspect, 1e-3));
+// how far past the view’s corners the mouth has swollen when the page changes under it
+export const COVER_PAST = 1.12;
+// the pull’s zoom: how it gathers (the share of the pull, to this power, is the share of the zoom’s logarithm)
+export const PULL_POW = 1.7;
+// the ship, from a spark in the eye to its ride place: how far ahead it starts and ends, in ride units
+// (rideShip.js’s place is 2.6 ahead), and the share of the screen it crosses to its place on the way
+export const SHIP_FAR = 160;
+export const SHIP_NEAR = 2.6;
+
+// half-heights from the view’s middle to its corner
+export const cornerOf = (aspect) => Math.hypot(Math.max(aspect, 1e-3), 1);
+
+// a little past full, then back: a mouth opening (jumps/timing.js’s settle)
+const settle = (k) => Math.max(0, 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2);
+
+// The mouth’s radius, ms along the jump, in half-heights: opening in the
+// middle (a crossing played from the start: no shot framed it), then the
+// pull’s zoom, exponential so it feels like being drawn in, from the shot’s
+// size to COVER_PAST of the corners at T.jump, and on past them after.
+export function mouthAt(ms, aspect) {
+  const cover = cornerOf(aspect) * COVER_PAST;
+  const shot = shotOf(aspect);
+  if (ms < T.drift) return shot * settle(clamp(ms / T.drift));
+  if (ms <= T.jump) return shot * (cover / shot) ** (clamp((ms - T.drift) / (T.jump - T.drift)) ** PULL_POW);
+  return cover * (1 + (ms - T.jump) / 120) ** 2;
+}
+
+// Whether the page is under the crossing, ms along it: the mouth past every
+// corner, till the way out begins. The page changes only under it.
+export const crossCovered = (ms, aspect) => ms < T.tunnel && mouthAt(ms, aspect) >= cornerOf(aspect);
+
+// How far the overlay has come up over the map’s own mouth (from the join on)
+export const joinIn = (ms, from = 0) => (from > 0 ? clamp((ms - from) / JOIN_IN) : 1);
+
+// The ship caught up with, ms along: from a spark in the eye (`depth`
+// SHIP_FAR, in the middle of the screen) to its ride place (SHIP_NEAR,
+// `side` 1: low and to the left, rideShip.js) by the flash. Its depth comes
+// in by the logarithm, so it grows on the screen as steadily as the mouth;
+// `side` is the share of the way across the screen to its place. Only where
+// the map framed the ship going into the eye (`from` its join): a crossing
+// played from its start (a page’s way home) opens the portal ahead of the
+// ship and the camera both, and the ship is at its place all along.
+export function chaseAt(ms, from = 0) {
+  if (!(from > 0)) return { k: 1, side: 1, depth: SHIP_NEAR };
+  const start = Math.max(from, T.drift);
+  const k = clamp((ms - start) / Math.max(1, T.flash - start));
+  const e = ease(k);
+  return { k, side: e, depth: SHIP_FAR * (SHIP_NEAR / SHIP_FAR) ** e };
+}
+
+// The way out, 0 … 1, ms along
+export const outAt = (ms) => clamp((ms - T.tunnel) / OUT);
+
+// The traffic: ships coming out through the portal toward the camera and
+// past it, the other way from the ship (the owner, 2026-12-10: “when in the
+// portal the star destroyers exit and ships come out of it and same with
+// rick and morty”). `kind` its model (crossingTraffic.js’s TRAFFIC_MODELS),
+// `at` seconds into the pull it’s first seen, far off in the eye (the pull
+// starts at T.drift, or the map’s join), `pass` the seconds till it’s past
+// the camera, `x` and `y` its lane where it passes (ride units: the ship
+// rides 2.6 ahead, 0.4 low), `len` its length, `roll` how it’s banked,
+// `spin` how fast it turns about its own up (a saucer’s, rad/s). The plan
+// comes round again `every` seconds while the inside is held for the next
+// page, so a long load still has ships through it. From the pull to the way
+// out is 3.7 s at the least (the ride’s hold): the Star Destroyer is over
+// you by then.
+export const FAR = 420;
+export const TRAFFIC = Object.freeze({
+  gate: {
+    every: 4.8,
+    ships: [
+      { kind: 'destroyer', at: 0.2, pass: 3.3, x: 4.2, y: 7.5, len: 38, roll: 0.08, spin: 0 },
+      { kind: 'corvette', at: 0.5, pass: 2.2, x: -6.2, y: 2.6, len: 6, roll: -0.25, spin: 0 },
+      { kind: 'xwing', at: 1.5, pass: 1.3, x: 2.4, y: -1.9, len: 0.9, roll: 0.4, spin: 0 },
+      { kind: 'xwing', at: 1.62, pass: 1.3, x: 3.5, y: -1.2, len: 0.9, roll: 0.4, spin: 0 },
+    ],
+  },
+  gatehome: {
+    every: 4.8,
+    ships: [
+      { kind: 'destroyer', at: 0.3, pass: 3.2, x: -5, y: -6.5, len: 34, roll: -0.12, spin: 0 },
+      { kind: 'interceptor', at: 1.1, pass: 1.3, x: 2.6, y: 1.3, len: 0.8, roll: -0.5, spin: 0 },
+      { kind: 'interceptor', at: 1.2, pass: 1.3, x: 3.4, y: 0.7, len: 0.8, roll: -0.5, spin: 0 },
+      { kind: 'corvette', at: 1.6, pass: 2.0, x: 6.4, y: 3.2, len: 6, roll: 0.2, spin: 0 },
+    ],
+  },
+  rift: {
+    every: 4.2,
+    ships: [
+      { kind: 'saucer', at: 0.3, pass: 1.9, x: 2.6, y: 1.6, len: 1.6, roll: 0.3, spin: 0.9 },
+      { kind: 'saucer', at: 0.9, pass: 1.7, x: -3.4, y: 2.4, len: 1.4, roll: -0.4, spin: -1.3 },
+      { kind: 'saucer', at: 1.6, pass: 2.1, x: 3.8, y: -2.2, len: 1.8, roll: -0.2, spin: 0.7 },
+      { kind: 'saucer', at: 2.4, pass: 1.6, x: -1.8, y: 3.4, len: 1.3, roll: 0.5, spin: -1.6 },
+    ],
+  },
+  rifthome: {
+    every: 4.2,
+    ships: [
+      { kind: 'saucer', at: 0.4, pass: 1.8, x: -2.8, y: 2.0, len: 1.5, roll: -0.3, spin: -1.1 },
+      { kind: 'saucer', at: 1.1, pass: 2.0, x: 3.2, y: 2.8, len: 1.7, roll: 0.35, spin: 0.8 },
+      { kind: 'saucer', at: 1.9, pass: 1.7, x: 2.0, y: -2.6, len: 1.4, roll: 0.2, spin: 1.4 },
+    ],
+  },
+});
+
+// each kind’s body across and up, as shares of its length (a Star
+// Destroyer’s wedge is long and flat, a saucer as wide as it is long), for
+// the lanes to keep clear of the ship riding and of the lens
+export const BODY = Object.freeze({ destroyer: [0.6, 0.22], corvette: [0.32, 0.3], xwing: [0.9, 0.4], interceptor: [0.8, 0.6], saucer: [1, 0.42] });
+// how clear a lane passes something at (x, y) with `room` to spare: over 1 is clear
+export function clearOf(ship, x, y, room) {
+  const [w, h] = BODY[ship.kind] ?? [1, 1];
+  return ((ship.x - x) / ((ship.len * w) / 2 + room)) ** 2 + ((ship.y - y) / ((ship.len * h) / 2 + room)) ** 2;
+}
+
+// the kinds of model a crossing’s traffic wants
+export const kindsOf = (look) => [...new Set((TRAFFIC[look]?.ships ?? []).map((s) => s.kind))];
+
+// how far along its pass a ship is (0 far in the eye, 1 past the camera),
+// `s` seconds into the pull, on its latest time round; null when it isn’t
+// on its way (not yet come, or past and not yet round again)
+export function passOf(ship, s, every) {
+  if (!(s >= ship.at)) return null;
+  const n = every > 0 ? Math.floor((s - ship.at) / every) : 0;
+  const u = (s - ship.at - n * every) / ship.pass;
+  return u >= 0 && u <= 1 ? u : null;
+}
+
+// Where a ship is, along its pass `u`: straight down its lane from FAR ahead
+// to past the camera (its tail behind the lens), at one speed, as a ship
+// going about its business does; `fade` brings it out of the eye’s light
+// over its first tenth, so nothing pops in.
+export function placeOf(ship, u) {
+  const z = -FAR + (FAR + ship.len + 4) * u;
+  return { x: ship.x, y: ship.y, z, fade: clamp(u / 0.1) };
+}
+
+// Every ship of a crossing on its way `s` seconds into the pull: [{ i, ship, u, x, y, z, fade }]
+export function trafficAt(look, s) {
+  const plan = TRAFFIC[look];
+  if (!plan || !(s >= 0)) return [];
+  const out = [];
+  plan.ships.forEach((ship, i) => {
+    const u = passOf(ship, s, plan.every);
+    if (u !== null) out.push({ i, ship, u, ...placeOf(ship, u) });
+  });
+  return out;
+}

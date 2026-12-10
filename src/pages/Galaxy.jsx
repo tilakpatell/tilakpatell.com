@@ -38,6 +38,8 @@ import { RANKS, rankOf } from '../components/galaxy/ranks';
 import GalaxyView from '../components/galaxy/GalaxyView';
 import GalaxyPanel from '../components/galaxy/GalaxyPanel';
 import { holdJump } from '../components/hyperspace3d/timeline';
+import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
+import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import HoloMap from '../components/galaxy/HoloMap';
 import { createHoloLink } from '../components/galaxy/holo/link';
 import { readFound } from '../components/galaxy/places';
@@ -63,6 +65,7 @@ const FOUND_KEY = 'tp-galaxy-found'; // the places found out in the open, per sy
 const LAST_KEY = 'tp-galaxy-system'; // the system you were last in
 const PANEL_KEY = 'tp-galaxy-panel'; // 'tucked' once the panel's been put away
 const DIVE_MAX = 4000; // ms at most the landing waits for the dive's end
+const HOME_HOLD = 9000; // ms at most the crossing home waits inside the gate for the map to come up
 
 // A galaxy far, far away: the Star Wars galaxy as a universe of its own,
 // inside the universe map (the Star Wars planet there jumps you here). You
@@ -97,6 +100,11 @@ export default function Galaxy() {
   useEffect(() => {
     warmCrewJump(crew?.jump);
   }, [crew?.jump]);
+  // the ships that come out of the gate home as you go through it (hyperspace3d/crossing.js), once the galaxy has had its moment
+  useEffect(() => {
+    const t = setTimeout(() => warmCrossing('gatehome'), 8000);
+    return () => clearTimeout(t);
+  }, []);
   // flying to another pilot in this system (the roster's “Fly to”, or its
   // “Go” from another page: useOnline's follow): once the ship's in and
   // they're flying here in sight, the autopilot takes it to them (the
@@ -328,13 +336,21 @@ export default function Galaxy() {
   };
 
   // out of the page: the screen fades, and on (down through the air, glowing,
-  // when it's onto the planet)
+  // when it's onto the planet). Home to the map, through the gate home: its
+  // gold mouth sucks the ship in and the camera after it, out over the
+  // galaxy falling away below and through the map's own gate
+  // (hyperspace3d/crossing.js's 'gatehome'), held inside till the map has
+  // come up under it (pages/Universe.jsx lets it go); `through`, flown into
+  // the gate (the ship caught up with from its eye), or the portal opening
+  // ahead of it, asked for from the menu or the map. The crew's own jump
+  // where the crossing can't play.
   const leave = useCallback(
-    (to, { jump = false, land = false } = {}) => {
+    (to, { jump = false, land = false, through = false } = {}) => {
       if (leaving || gateTrip.current) return;
       setLeaving({ to, land });
       if (jump) {
-        gateTrip.current = jumpOut({ style: crew?.jump, to, navigate, delay: 1250 });
+        const cross = canRide() ? { style: 'hyper', ride: { look: 'gatehome' }, from: through ? CROSS_JOIN : 0, hold: true, holdMost: HOME_HOLD } : { style: crew?.jump };
+        gateTrip.current = jumpOut({ to, navigate, delay: 1250, ...cross });
         return;
       }
       timer.current = setTimeout(() => navigate(to), land ? 1500 : 650);
@@ -537,7 +553,7 @@ export default function Galaxy() {
         return;
       }
       if (e.type === 'home') { // (into the gate home, homeGate.js: the crew's own jump, and out at the gate on the universe map)
-        leave(e.to, { jump: true });
+        leave(e.to, { jump: true, through: true });
         return;
       }
       // (the Shipyard's open: its own keys are the ones that count, and the map and the jump wait)

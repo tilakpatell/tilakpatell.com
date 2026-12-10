@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import { BODY, CROSSINGS, CROSS_JOIN, END, FAR, MOUTH_SHOT, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, sideOf, trafficAt } from './crossing';
+import { HOLD_AT, RIDE, T, atPeak } from './timeline';
+import { SHOT } from '../universe/portalShot';
+
+const ASPECTS = [0.46, 0.75, 1, 4 / 3, 16 / 10, 16 / 9, 21 / 9, 32 / 9];
+
+describe('the four crossings', () => {
+  it('are the great portals’ doors, each in its universe’s art, two in and two home', () => {
+    expect(CROSSINGS).toEqual(['gate', 'gatehome', 'rift', 'rifthome']);
+    expect(CROSSINGS.every(isCrossing)).toBe(true);
+    expect(isCrossing('hyper')).toBe(false);
+    expect(CROSSINGS.map(sideOf)).toEqual(['starwars', 'starwars', 'rickmorty', 'rickmorty']);
+    expect(CROSSINGS.filter(homeward)).toEqual(['gatehome', 'rifthome']);
+  });
+});
+
+describe('the pull: the mouth swells past the corners', () => {
+  it('starts at the size the map’s shot leaves it, when it joins there', () => {
+    // (half the narrower side over portalShot.js’s margin: in half-heights, the height on a wide screen, the width on a tall one)
+    for (const a of ASPECTS) expect(mouthAt(CROSS_JOIN, a)).toBeCloseTo(a >= 1 ? MOUTH_SHOT : MOUTH_SHOT * a, 6);
+    expect(MOUTH_SHOT).toBeCloseTo(1 / SHOT.margin, 2);
+  });
+
+  it('opens in the middle first when nothing framed it, from shut', () => {
+    expect(mouthAt(0, 16 / 9)).toBe(0);
+    expect(mouthAt(T.drift / 2, 16 / 9)).toBeGreaterThan(0);
+  });
+
+  it('only swells from the join on, so it never shrinks back as you’re drawn in', () => {
+    for (const a of ASPECTS) {
+      let last = 0;
+      for (let ms = CROSS_JOIN; ms <= T.tunnel; ms += 5) {
+        const m = mouthAt(ms, a);
+        expect(m).toBeGreaterThanOrEqual(last - 1e-9);
+        last = m;
+      }
+    }
+  });
+
+  it('has every corner of every screen under it as the page changes, and until the way out', () => {
+    for (const a of ASPECTS) {
+      for (let ms = T.jump; ms < T.tunnel; ms += 5) {
+        if (atPeak(ms)) expect(crossCovered(ms, a)).toBe(true);
+        expect(mouthAt(ms, a)).toBeGreaterThanOrEqual(cornerOf(a));
+      }
+      expect(crossCovered(HOLD_AT, a)).toBe(true);
+      expect(crossCovered(T.tunnel, a)).toBe(false);
+    }
+  });
+
+  it('leaves the page uncovered while the ship is still going in', () => {
+    for (const a of ASPECTS) expect(crossCovered(CROSS_JOIN + 100, a)).toBe(false);
+  });
+
+  it('comes up over the map’s own mouth in a moment, or is whole from a start of its own', () => {
+    expect(joinIn(CROSS_JOIN, CROSS_JOIN)).toBe(0);
+    expect(joinIn(CROSS_JOIN + 80, CROSS_JOIN)).toBeCloseTo(0.5, 6);
+    expect(joinIn(CROSS_JOIN + 400, CROSS_JOIN)).toBe(1);
+    expect(joinIn(0, 0)).toBe(1);
+  });
+});
+
+describe('the ship, caught up with', () => {
+  it('is a spark in the eye as the pull starts, and at its ride place by the flash', () => {
+    const a = chaseAt(CROSS_JOIN, CROSS_JOIN);
+    expect(a.depth).toBeCloseTo(SHIP_FAR, 6);
+    expect(a.side).toBe(0);
+    const b = chaseAt(T.flash, CROSS_JOIN);
+    expect(b.depth).toBeCloseTo(SHIP_NEAR, 6);
+    expect(b.side).toBe(1);
+  });
+
+  it('is at its place all along when nothing framed it going in: the portal opens ahead of you both', () => {
+    for (const ms of [0, T.drift, T.jump, T.flash, END]) {
+      const c = chaseAt(ms, 0);
+      expect(c.depth).toBeCloseTo(SHIP_NEAR, 6);
+      expect(c.side).toBe(1);
+    }
+  });
+
+  it('only ever comes nearer, and never passes its place', () => {
+    let last = Infinity;
+    for (let ms = 0; ms <= END; ms += 10) {
+      const { depth } = chaseAt(ms, CROSS_JOIN);
+      expect(depth).toBeLessThanOrEqual(last + 1e-9);
+      expect(depth).toBeGreaterThanOrEqual(SHIP_NEAR - 1e-9);
+      expect(depth).toBeLessThanOrEqual(SHIP_FAR + 1e-9);
+      last = depth;
+    }
+  });
+});
+
+describe('the way out', () => {
+  it('runs from the tunnel’s time for OUT ms, longer than hyperspace’s', () => {
+    expect(OUT).toBeGreaterThan(T.end - T.tunnel);
+    expect(END).toBe(T.tunnel + OUT);
+    expect(outAt(T.tunnel)).toBe(0);
+    expect(outAt(T.tunnel + OUT / 2)).toBeCloseTo(0.5, 6);
+    expect(outAt(END)).toBe(1);
+    expect(outAt(HOLD_AT)).toBe(0);
+  });
+});
+
+describe('the traffic coming out through the portal', () => {
+  it('has ships for every crossing, Star Destroyers through the gates and Rick’s saucers through the Rift', () => {
+    for (const look of CROSSINGS) expect(TRAFFIC[look].ships.length).toBeGreaterThan(0);
+    expect(kindsOf('gate')).toContain('destroyer');
+    expect(kindsOf('gatehome')).toContain('destroyer');
+    expect(kindsOf('rift')).toEqual(['saucer']);
+    expect(kindsOf('rifthome')).toEqual(['saucer']);
+    expect(kindsOf('hyper')).toEqual([]);
+  });
+
+  it('has ships out past the camera within the crossing’s own time, whatever the page’s load', () => {
+    // (from the pull to the way out, the page loaded at once: the ride’s hold is the whole of the wait)
+    const shortest = (T.tunnel - T.drift) / 1000 + RIDE;
+    const past = (s) => s.at + (s.pass * FAR) / (FAR + s.len + 4);
+    for (const look of CROSSINGS) expect(TRAFFIC[look].ships.filter((s) => past(s) < shortest).length).toBeGreaterThanOrEqual(2);
+    for (const look of ['gate', 'gatehome']) expect(past(TRAFFIC[look].ships.find((s) => s.kind === 'destroyer'))).toBeLessThan(shortest);
+  });
+
+  it('is past the camera before it comes round again, so one copy a ship is enough', () => {
+    for (const look of CROSSINGS) for (const s of TRAFFIC[look].ships) expect(s.pass).toBeLessThan(TRAFFIC[look].every);
+  });
+
+  it('never flies through the ship riding the crossing, nor through the lens', () => {
+    // (the ship rides 0.36 left, 0.4 low, about a unit long; the camera is at nought)
+    for (const look of CROSSINGS) {
+      for (const s of TRAFFIC[look].ships) {
+        expect(BODY[s.kind]).toBeDefined();
+        expect(clearOf(s, -0.36, -0.4, 0.9)).toBeGreaterThan(1);
+        expect(clearOf(s, 0, 0, 0.5)).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it('comes from far off in the eye, out of its light, to past the camera', () => {
+    const ship = TRAFFIC.gate.ships[0];
+    expect(placeOf(ship, 0)).toMatchObject({ z: -FAR, fade: 0 });
+    expect(placeOf(ship, 1).z).toBeGreaterThan(ship.len);
+    expect(placeOf(ship, 0.5).fade).toBe(1);
+  });
+
+  it('is on its way only between its time and its pass, then round again', () => {
+    const ship = { at: 1, pass: 2 };
+    expect(passOf(ship, 0.5, 5)).toBeNull();
+    expect(passOf(ship, 1, 5)).toBe(0);
+    expect(passOf(ship, 2, 5)).toBeCloseTo(0.5, 6);
+    expect(passOf(ship, 4, 5)).toBeNull();
+    expect(passOf(ship, 7, 5)).toBeCloseTo(0.5, 6);
+    expect(passOf(ship, Number.NaN, 5)).toBeNull();
+  });
+
+  it('lists what’s on its way, and nothing for a look with no traffic or before the pull', () => {
+    expect(trafficAt('gate', 0.4).map((s) => s.ship.kind)).toEqual(['destroyer']);
+    expect(trafficAt('gate', -1)).toEqual([]);
+    expect(trafficAt('hyper', 1)).toEqual([]);
+  });
+});
