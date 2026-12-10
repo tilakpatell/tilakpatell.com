@@ -6,7 +6,7 @@
 // one's [hw, hd, h].
 
 import * as THREE from 'three';
-import { box, dome, part, rockGeometry } from '../../../galaxy/surface/kit';
+import { box, dome, part, rockGeometry } from '../../../galaxy/shared/surface';
 
 const { PI, cos, sin } = Math;
 const lit = (c, k = 2) => new THREE.Color(c).multiplyScalar(k);

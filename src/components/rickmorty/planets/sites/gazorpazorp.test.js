@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { REACH } from '../../../galaxy/surface/terrain';
-import { spawnProblems, standable } from '../../../galaxy/surface/sites/validity';
-import { STEP_TYPES } from '../../../galaxy/surface/quests';
+import { STEP_TYPES, spawnProblems, standable } from '../../../galaxy/shared/surface';
 import { planetMission, planetSite } from '..';
 import { PROPS } from '../props';
 import { RM_RIDES } from '../rides';
 import { LINES } from '../lines';
 
 const site = planetSite('gazorpazorp');
-const within = (at) => Math.hypot(at[0] - site.land.at[0], at[1] - site.land.at[1]) < REACH - 40;
+// (the site's reach is the engine's REACH: planets.test.js holds every planet to it)
+const within = (at) => Math.hypot(at[0] - site.land.at[0], at[1] - site.land.at[1]) < site.reach - 40;
 const ok = (at) => standable(site, at) && within(at);
 
 describe('Gazorpazorp, finished', () => {

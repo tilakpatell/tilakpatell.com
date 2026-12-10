@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RIDES } from '../../galaxy/surface/rides';
 import { ride, rider, tooDeep } from '../../galaxy/surface/walker';
 import { PROPS, RIDE_RADIUS } from './props';
-import { passengerSeat } from '../../galaxy/surface/seats';
+import { passengerSeat } from '../../galaxy/shared/surface';
 import { RM_RIDES } from './rides';
 
 // walker.test.js's harness: flat ground, sixty steps a second
