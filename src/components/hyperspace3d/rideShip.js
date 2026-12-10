@@ -27,7 +27,7 @@
 
 import * as THREE from 'three';
 import { T, clamp, ease } from './timeline';
-import { SHIP_NEAR, chasePlace, chaseAt, outAt, shipFrom } from './crossing';
+import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, outAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
 
@@ -251,7 +251,9 @@ function crossShip(ship, look, crossing) {
     },
     update(t, clock, amount) {
       const held = pose?.(t) ?? null;
-      const out = held ? 0 : outAt(t);
+      // (on into the light as the hold ends where the page plays the way out, gone as it opens; through
+      // the way out where the flyover will hold it)
+      const out = held ? 0 : pose ? outAt(t) : leaveAt(t);
       const on = ease(out);
       const roll = held ? held.roll : BANK * Math.sin(clock * 0.7);
       // caught up with: its place on the screen, as far off as it is (crossing.js)
@@ -265,7 +267,7 @@ function crossShip(ship, look, crossing) {
       holder.position.set(sx * (1 - on) * tan * d, sy * (1 - on) * tan * d, -d);
       bank.setFromEuler(turn.set(0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll));
       holder.quaternion.copy(frame).multiply(bank);
-      fade(amount * (held ? held.fade : 1 - ease(clamp(out / GONE_BY))));
+      fade(amount * (held ? held.fade : 1 - ease(pose ? clamp(out / GONE_BY) : out)));
     },
     dispose() {
       holder.removeFromParent();

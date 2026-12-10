@@ -24,7 +24,7 @@
 //   out        (T.tunnel to END, longer than hyperspace’s: the arrival is
 //              the show) the portal’s own arrival, opening onto the page
 
-import { T, clamp, ease } from './timeline';
+import { HOLD_AT, T, clamp, ease } from './timeline';
 
 export const CROSSINGS = Object.freeze(['gate', 'gatehome', 'rift', 'rifthome']);
 export const isCrossing = (look) => CROSSINGS.includes(look);
@@ -191,6 +191,12 @@ export function chasePlace(view = CHASE_VIEW) {
 }
 // The way out, 0 … 1, ms along
 export const outAt = (ms) => clamp((ms - T.tunnel) / OUT);
+// The ride ship’s way on, where the page plays the end (lib/emerge.js): from
+// the hold’s end it shoots on ahead into the light and is gone just after the
+// way out opens, so it is never seen beside the page’s own ship coming out of
+// its portal (a ship held for the flyover stays: crossingFlyover.js). 0 … 1, ms along
+export const LEAVE = Object.freeze({ from: HOLD_AT, gone: T.tunnel + 150 });
+export const leaveAt = (ms) => clamp((ms - LEAVE.from) / (LEAVE.gone - LEAVE.from));
 
 // The traffic: ships coming out through the portal toward the camera and
 // past it, the other way from the ship (the owner, 2026-12-10: “when in the

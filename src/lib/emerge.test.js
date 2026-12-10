@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EMERGE_MOST, emerge, expectEmerge, takeEmerge } from './emerge';
+import { EMERGE_MOST, emerge, emergeWhere, expectEmerge, takeEmerge } from './emerge';
 
 describe('emerge', () => {
   let undo = () => {};
@@ -72,5 +72,15 @@ describe('emerge', () => {
     expect(fn).toHaveBeenCalledTimes(1);
     first(); // (an old undo leaves the new crossing be)
     expect(takeEmerge('gatehome')?.name).toBe('gatehome');
+  });
+  it('carries where the page says its ship comes out to the overlay, for that crossing only', () => {
+    undo = expectEmerge('gate');
+    expect(emergeWhere('gate')).toBeNull();
+    const take = takeEmerge('gate');
+    take.tell('hoth');
+    expect(emergeWhere('gate')).toBe('hoth');
+    expect(emergeWhere('rift')).toBeNull();
+    undo();
+    expect(emergeWhere('gate')).toBeNull();
   });
 });

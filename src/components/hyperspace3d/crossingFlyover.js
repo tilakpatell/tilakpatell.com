@@ -29,6 +29,7 @@
 
 import * as THREE from 'three';
 import { SYSTEM_MARKS, buildGateway, openingMark } from '../galaxy/shared/gateway';
+import { emergeWhere } from '../../lib/emerge';
 import { CHASE_VIEW } from './crossing';
 import { T, clamp, ease } from './timeline';
 
@@ -166,8 +167,11 @@ export function flyoverAt(s, way) {
   return { at: p.toArray(), ahead: f.toArray(), bank, speed };
 }
 
-export function crossingFlyover({ view, to = openingMark() } = {}) {
-  const way = wayTo(markAt(to));
+export function crossingFlyover({ view, to = null } = {}) {
+  // (to the system the galaxy says it opens on, once it is up under the tunnel: lib/emerge.js; else the
+  // one it will open on by its own rule, or the one it was given. Fixed as the flight begins.)
+  let way = null;
+  const wayNow = () => (way ??= wayTo(markAt(to ?? emergeWhere('gate') ?? openingMark())));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color().setRGB(...SPACE, THREE.SRGBColorSpace);
   const galaxy = buildGateway(GATE);
@@ -214,11 +218,11 @@ export function crossingFlyover({ view, to = openingMark() } = {}) {
       if (t < T.tunnel) return null;
       const s = secs(t);
       // (a bank to the right is a roll the other way about its nose, which points away)
-      return { roll: -flyoverAt(s, way).bank * 0.65, fade: 1 - clamp((s - (fly - 0.12)) / 0.12) };
+      return { roll: -flyoverAt(s, wayNow()).bank * 0.65, fade: 1 - clamp((s - (fly - 0.12)) / 0.12) };
     },
     update(t) {
       if (t < T.tunnel - 50) return;
-      const { at, ahead, bank } = flyoverAt(Math.max(0, secs(t)), way);
+      const { at, ahead, bank } = flyoverAt(Math.max(0, secs(t)), wayNow());
       // the chase view’s place behind and above it, looking along its way, tilted down at it
       fw.set(...ahead);
       r.crossVectors(fw, UP).normalize();

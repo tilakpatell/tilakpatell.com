@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLYOVER, HEART, crossingFlyover, flyoverAt, markAt, wayTo } from './crossingFlyover';
 import { T } from './timeline';
+import { expectEmerge, takeEmerge } from '../../lib/emerge';
 
 const fly = FLYOVER.fly / 1000;
 const ways = ['tatooine', 'hoth', 'coruscant', 'kamino', 'yavin'].map((id) => [id, markAt(id), wayTo(markAt(id))]);
@@ -78,5 +79,18 @@ describe('crossingFlyover', () => {
     expect(f.shipAt(T.tunnel + 100).fade).toBe(1);
     expect(f.shipAt(T.tunnel + FLYOVER.fly).fade).toBe(0);
     f.dispose();
+  });
+
+  it('flies to the system the galaxy says it opens on, told under the tunnel', () => {
+    const undo = expectEmerge('gate');
+    const f = crossingFlyover({});
+    takeEmerge('gate').tell('hoth');
+    f.update(T.tunnel + FLYOVER.fly);
+    const mark = markAt('hoth');
+    const { at } = flyoverAt(FLYOVER.fly / 1000, wayTo(mark));
+    const cam = f.camera.position.toArray();
+    expect(Math.hypot(cam[0] - at[0], cam[2] - at[2])).toBeLessThan(2);
+    f.dispose();
+    undo();
   });
 });

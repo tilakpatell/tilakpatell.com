@@ -565,6 +565,7 @@ export async function create(canvas, ctx) {
     state.world?.dispose();
     state.world = null;
     state.sys = sys;
+    if (!comeOut) comeIn?.tell(sys.id); // (the flyover flies there: crossingFlyover.js)
     sky.setSystem(sys);
     const world = buildSystem(sys, { models, bolts, flashes, small, ratio: post.ratio });
     world.setDetail(detail);

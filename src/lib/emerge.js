@@ -16,10 +16,13 @@
 // pages meet here as they do in lib/jumpShip.js.
 //
 // expectEmerge(name, { most }) → undo     (the overlay, as a crossing starts)
-// takeEmerge(names) → { name, onOut(fn) → unhear } | null
+// takeEmerge(names) → { name, onOut(fn) → unhear, tell(where) } | null
 //   (the page: `names` the crossings it can be come into by, one or a list;
-//   onOut calls fn as the way out begins, at once if it already has)
+//   onOut calls fn as the way out begins, at once if it already has; tell
+//   says where its ship will come out, for an overlay that flies there first)
 // emerge()                                (the overlay: its way out has begun)
+// emergeWhere(name) → what the page told, while that crossing is the one
+//   under way, or null (the overlay: the galaxy’s flyover asks which system)
 
 export const EMERGE_MOST = 30000; // ms: a page held for its way out waits no longer than this, whatever came of the overlay
 
@@ -42,7 +45,7 @@ const out = (p) => {
 
 export function expectEmerge(name, { most = EMERGE_MOST } = {}) {
   if (pending) out(pending); // (one before it, never heard out: let its page go)
-  const p = { name, out: false, taken: false, fns: new Set(), timer: 0 };
+  const p = { name, out: false, taken: false, fns: new Set(), timer: 0, where: null };
   p.timer = setTimeout(() => out(p), most);
   pending = p;
   return () => {
@@ -67,7 +70,14 @@ export function takeEmerge(names) {
       p.fns.add(fn);
       return () => p.fns.delete(fn);
     },
+    tell(where) {
+      p.where = where ?? null;
+    },
   };
+}
+
+export function emergeWhere(name) {
+  return pending && pending.name === name ? pending.where : null;
 }
 
 export function emerge() {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { copyShip, ownMaterial, rideShip } from './rideShip';
-import { CROSS_JOIN, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, chasePlace } from './crossing';
+import { CROSS_JOIN, LEAVE, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, chasePlace } from './crossing';
 import { HOLD_AT, T } from './timeline';
 
 // a stand-in for the map’s ship: a pivot (scaled and banked, as the map
@@ -302,17 +302,21 @@ describe('the ship riding through a great portal', () => {
     }
   });
 
-  it('flies on into the way out and is gone by 60 % of it', () => {
-    const { pivot } = onPage();
-    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('rifthome') });
-    ride.update(HOLD_AT, 2, 1);
-    expect(ride.holder.visible).toBe(true);
-    const z = ride.holder.position.z;
-    ride.update(T.tunnel + 0.3 * OUT, 2.3, 1);
-    expect(ride.holder.position.z).toBeLessThan(z);
-    ride.update(T.tunnel + 0.6 * OUT, 2.6, 1);
-    expect(ride.holder.visible).toBe(false);
-    ride.dispose();
+  it('shoots on into the light as the hold ends and is gone as the way out opens, never beside the page’s own ship', () => {
+    for (const name of ['gatehome', 'rifthome', 'rift']) {
+      const { pivot } = onPage();
+      const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross(name) });
+      ride.update(HOLD_AT, 2, 1);
+      expect(ride.holder.visible).toBe(true);
+      const z = ride.holder.position.z;
+      ride.update(T.tunnel, 2.1, 1);
+      expect(ride.holder.position.z).toBeLessThan(z); // (on ahead, down its view)
+      ride.update(LEAVE.gone, 2.2, 1);
+      expect(ride.holder.visible).toBe(false);
+      ride.update(T.tunnel + 0.6 * OUT, 2.6, 1);
+      expect(ride.holder.visible).toBe(false);
+      ride.dispose();
+    }
   });
 
   it('holds where the chase view has it while another part of the crossing flies the world round it', () => {
