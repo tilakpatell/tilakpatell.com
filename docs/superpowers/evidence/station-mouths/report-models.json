@@ -1,0 +1,243 @@
+{
+  "sectors": [
+    {
+      "sector": [
+        0,
+        0,
+        3
+      ],
+      "id": "E:0,3:w10219",
+      "name": "Dykry Dock",
+      "size": 32.502093759392615,
+      "model": "st-own-research",
+      "inAfter": "in",
+      "drawn": {
+        "/models/universe/stations/own-research.glb": 1
+      },
+      "shot": "0_0_3-own-research.jpg"
+    }
+  ],
+  "errors": [],
+  "models": [
+    {
+      "model": "built",
+      "in": true,
+      "calls": 41,
+      "triangles": 270661,
+      "lit": 0,
+      "textures": 233,
+      "geometries": 487,
+      "shot": "E_0_3_w10219-built.jpg"
+    },
+    {
+      "model": "st-own-mining",
+      "in": true,
+      "calls": 43,
+      "triangles": 285892,
+      "lit": 1,
+      "textures": 236,
+      "geometries": 488,
+      "shot": "E_0_3_w10219-own-mining.jpg"
+    },
+    {
+      "model": "st-own-industry",
+      "in": true,
+      "calls": 43,
+      "triangles": 285618,
+      "lit": 1,
+      "textures": 240,
+      "geometries": 489,
+      "shot": "E_0_3_w10219-own-industry.jpg"
+    },
+    {
+      "model": "st-own-farming",
+      "in": true,
+      "calls": 42,
+      "triangles": 285738,
+      "lit": 1,
+      "textures": 240,
+      "geometries": 489,
+      "shot": "E_0_3_w10219-own-farming.jpg"
+    },
+    {
+      "model": "st-own-research",
+      "in": true,
+      "calls": 42,
+      "triangles": 285929,
+      "lit": 1,
+      "textures": 240,
+      "geometries": 489,
+      "shot": "E_0_3_w10219-own-research.jpg"
+    },
+    {
+      "model": "st-own-military",
+      "in": true,
+      "calls": 45,
+      "triangles": 288665,
+      "lit": 1,
+      "textures": 240,
+      "geometries": 492,
+      "shot": "E_0_3_w10219-own-military.jpg"
+    },
+    {
+      "model": "st-own-frontier",
+      "in": true,
+      "calls": 46,
+      "triangles": 288642,
+      "lit": 1,
+      "textures": 240,
+      "geometries": 492,
+      "shot": "E_0_3_w10219-own-frontier.jpg"
+    },
+    {
+      "model": "st-own-haven",
+      "in": true,
+      "calls": 47,
+      "triangles": 291009,
+      "lit": 1,
+      "textures": 244,
+      "geometries": 494,
+      "shot": "E_0_3_w10219-own-haven.jpg"
+    },
+    {
+      "model": "st-own-grave",
+      "in": true,
+      "calls": 44,
+      "triangles": 288273,
+      "lit": 1,
+      "textures": 244,
+      "geometries": 494,
+      "shot": "E_0_3_w10219-own-grave.jpg"
+    },
+    {
+      "model": "st-rm-mining",
+      "in": true,
+      "calls": 50,
+      "triangles": 293745,
+      "lit": 1,
+      "textures": 244,
+      "geometries": 497,
+      "shot": "E_0_3_w10219-rm-mining.jpg"
+    },
+    {
+      "model": "st-rm-industry",
+      "in": true,
+      "calls": 48,
+      "triangles": 291497,
+      "lit": 1,
+      "textures": 247,
+      "geometries": 498,
+      "shot": "E_0_3_w10219-rm-industry.jpg"
+    },
+    {
+      "model": "st-rm-farming",
+      "in": true,
+      "calls": 48,
+      "triangles": 291739,
+      "lit": 1,
+      "textures": 247,
+      "geometries": 498,
+      "shot": "E_0_3_w10219-rm-farming.jpg"
+    },
+    {
+      "model": "st-rm-research",
+      "in": true,
+      "calls": 51,
+      "triangles": 294475,
+      "lit": 1,
+      "textures": 247,
+      "geometries": 498,
+      "shot": "E_0_3_w10219-rm-research.jpg"
+    },
+    {
+      "model": "st-rm-military",
+      "in": true,
+      "calls": 51,
+      "triangles": 294489,
+      "lit": 1,
+      "textures": 249,
+      "geometries": 498,
+      "shot": "E_0_3_w10219-rm-military.jpg"
+    },
+    {
+      "model": "st-rm-frontier",
+      "in": true,
+      "calls": 48,
+      "triangles": 291753,
+      "lit": 1,
+      "textures": 249,
+      "geometries": 498,
+      "shot": "E_0_3_w10219-rm-frontier.jpg"
+    },
+    {
+      "model": "st-sw-mining",
+      "in": true,
+      "calls": 51,
+      "triangles": 294489,
+      "lit": 1,
+      "textures": 249,
+      "geometries": 498,
+      "shot": "E_0_3_w10219-sw-mining.jpg"
+    },
+    {
+      "model": "st-sw-industry",
+      "in": true,
+      "calls": 57,
+      "triangles": 297711,
+      "lit": 1,
+      "textures": 251,
+      "geometries": 506,
+      "shot": "E_0_3_w10219-sw-industry.jpg"
+    },
+    {
+      "model": "st-sw-farming",
+      "in": true,
+      "calls": 60,
+      "triangles": 301717,
+      "lit": 1,
+      "textures": 255,
+      "geometries": 509,
+      "shot": "E_0_3_w10219-sw-farming.jpg"
+    },
+    {
+      "model": "st-sw-research",
+      "in": true,
+      "calls": 55,
+      "triangles": 298553,
+      "lit": 1,
+      "textures": 257,
+      "geometries": 509,
+      "shot": "E_0_3_w10219-sw-research.jpg"
+    },
+    {
+      "model": "st-sw-military",
+      "in": true,
+      "calls": 56,
+      "triangles": 299683,
+      "lit": 1,
+      "textures": 257,
+      "geometries": 510,
+      "shot": "E_0_3_w10219-sw-military.jpg"
+    },
+    {
+      "model": "st-sw-frontier",
+      "in": true,
+      "calls": 67,
+      "triangles": 308931,
+      "lit": 1,
+      "textures": 258,
+      "geometries": 514,
+      "shot": "E_0_3_w10219-sw-frontier.jpg"
+    },
+    {
+      "model": "away",
+      "in": true,
+      "calls": 44,
+      "triangles": 119019,
+      "lit": 0,
+      "textures": 256,
+      "geometries": 512,
+      "shot": null
+    }
+  ]
+}
