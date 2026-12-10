@@ -33,6 +33,20 @@ describe('a station’s delivery contracts', () => {
     expect(offersAt({ market, station: home, places: [home], t: T })).toEqual([]);
   });
 
+  it('never offers the same load to the same station twice in an hour', () => {
+    const market = createMarket();
+    let alike = 0;
+    for (let h = 0; h < 400; h++) {
+      const a = offersAt({ market, station: home, places, t: T + h * JOBS.hour });
+      expect(a.length).toBeLessThanOrEqual(JOBS.offers);
+      const keys = a.map((o) => `${o.to}|${o.good}`);
+      expect(new Set(keys).size).toBe(keys.length);
+      alike += JOBS.offers - a.length;
+    }
+    // (a repeat takes another good: the board is short only where a rare good was rolled)
+    expect(alike).toBeLessThan(400 * JOBS.offers * 0.2);
+  });
+
   it('pays more for further and for more dangerous', () => {
     expect(payOf(500, 6, 0)).toBeGreaterThan(payOf(500, 1, 0));
     expect(payOf(500, 3, 0.8)).toBeGreaterThan(payOf(500, 3, 0));

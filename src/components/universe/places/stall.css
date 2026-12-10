@@ -35,3 +35,8 @@
 @media (pointer: coarse) {
   .stall-dialog .chip { min-height: 44px; }
 }
+/* (the bar's: who keeps it, and what they tell you, a line each: BarTalk.jsx) */
+.stall-bar { margin-top: 0.6rem; }
+.stall-bar-who { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.stall-bar-lines { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.stall-bar-lines li { padding: 0.5rem 0.7rem; border-left: 2px solid var(--c, var(--accent)); border-radius: 4px; background: color-mix(in srgb, var(--glass, #0b1020) 80%, transparent); line-height: 1.35; }

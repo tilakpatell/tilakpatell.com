@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HAGGLE, THINGS } from './words';
+import { BAR, DOCK_WORDS, HAGGLE, THINGS } from './words';
 import { setMoneyShip } from '../../lib/money';
 
 describe('the line said as a thing comes in reach', () => {
@@ -24,5 +24,35 @@ describe('a vendor’s answer to a counter', () => {
     expect(HAGGLE.said('clerk', 'sw', { k: 1, price: 9, moved: false })).toBe('The Imperial clerk: “The tariff is fixed. No exceptions.”');
     expect(HAGGLE.said('stall', 'own', { k: 1, price: 9, moved: false, feared: true })).toContain('Full price');
     expect(HAGGLE.said('junk', 'sw', { k: 0, price: 9, gone: true })).toContain('No more talk');
+  });
+});
+
+describe('a station’s services, walked up to (lane 4d)', () => {
+  it('prompts each by its own word and its sign', () => {
+    expect(DOCK_WORDS.at('stall', 'Trade goods')).toBe(DOCK_WORDS.trade('Trade goods'));
+    expect(DOCK_WORDS.at('board', 'The exchange')).toBe('Trade · The exchange');
+    expect(DOCK_WORDS.at('bench', 'The workshop')).toBe('Work · The workshop');
+    expect(DOCK_WORDS.at('jobs', 'The job board')).toBe('Find work · The job board');
+    expect(DOCK_WORDS.at('bar', 'The cantina')).toBe('Talk · The cantina');
+    expect(DOCK_WORDS.at('yard', 'The outfitter')).toBe('Refit · The outfitter');
+    expect(DOCK_WORDS.at('nobody', 'X')).toBe('Trade · X');
+  });
+
+  it('has the bartender tell a tip and a want in the ship’s money and the family’s voice, or that there’s nothing', () => {
+    setMoneyShip(null);
+    const tip = { good: 'medicine', name: 'medicine', label: 'Vex Dock', sell: 1128, d: 3, pocket: null };
+    const want = { good: 'iron', name: 'iron', area: 'The Dyson forge', d: 1 };
+    expect(BAR.who('sw')).toBe('The cantina keeper');
+    expect(BAR.who('nobody')).toBe('The barkeep');
+    expect(BAR.lines('own', { tip, want })).toEqual(['Word is Vex Dock pays 1,128 ¢ for medicine, 3 sectors out.', 'The Dyson forge can’t get enough iron, a sector out.']);
+    for (const family of ['own', 'rm', 'sw']) {
+      const [a, b] = BAR.lines(family, { tip, want });
+      expect(a).toContain('Vex Dock');
+      expect(a).toContain('1,128');
+      expect(b).toContain('The Dyson forge');
+      expect(BAR.lines(family, {})).toHaveLength(1);
+    }
+    expect(BAR.lines('rm', { want: { ...want, d: 0 } })[0]).toContain('right here in this sector.');
+    expect(BAR.lines('sw', { tip: { ...tip, pocket: 'curve' } })[0]).toContain('out past the rift');
   });
 });

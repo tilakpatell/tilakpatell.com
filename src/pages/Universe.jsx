@@ -574,6 +574,15 @@ export default function Universe({ ask = false }) {
       } else if (e.what === 'undock') setDocked(null);
       return;
     }
+    // walking a station, at its outfitter (docks lane 4d, places/spots.js): the Hangar's Shipyard, as a dock opens it
+    if (e.type === 'yard') {
+      if (quiet) openShip('shipyard');
+      else {
+        setHangarTab('shipyard');
+        setYard(true);
+      }
+      return;
+    }
     if (e.type === 'launch' && !tucked && window.matchMedia?.(PANEL_COVERS_CONTROLS).matches) tuck(true);
     // (the hello says what you are to the others: useOnline.js reads it again)
     if (e.type === 'event' && e.id === 'standing') window.dispatchEvent(new Event('tp:standing'));

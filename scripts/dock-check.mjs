@@ -2,9 +2,11 @@
 // Docking at a generated station, played in a browser (lane 3c of the docks
 // plan; lane 3e the pad and touch): the ship put in front of the nearest
 // station's mouth, parked; E; the run in, the lift, out on foot in the bay,
-// walked through the lobby into the concourse, up to a stall and its dialog
-// opened, a counter haggled and shut (lanes 4b and 4c), back to the ship, E
-// to board;
+// walked through the lobby (its outfitter, the Shipyard opened and shut: lane
+// 4d) into the concourse, its job board read, up to a stall and its dialog
+// opened, a counter haggled and shut (lanes 4b and 4c), into the bar and the
+// workshop, each service opened and shut (lane 4d), back to the ship, E to
+// board;
 // the lift up and the launch, flying again. A shot at each, with the frame's
 // draw calls and triangles (renderer.info, the whole frame) and the chip's
 // textures and geometries, held against half the quality level's row of
@@ -30,7 +32,7 @@ import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { BUDGET_ROWS, budget } from '../src/lib/budgets.js';
 import { DEVICES } from './lib/devices.mjs';
-import { PAD_SCRIPT, dockNow as dockOf, doorOf, handsFor, parkAtStation, walkTo as walk } from './lib/dock-walk.mjs';
+import { PAD_SCRIPT, across, dockNow as dockOf, doorOf, handsFor, parkAtStation, walkTo as walk } from './lib/dock-walk.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -143,23 +145,29 @@ const shot = async (name, extra = {}) => {
 // named; the first row haggled (lane 4c: along to its Haggle and pressed, Tab and Enter, the D-pad and A,
 // a tap), a counter made and said, its price come no dearer; and shut (Esc, B, its close button); the
 // frames with it open counted as the rest are
+// up to a spot, turned to face it, its prompt read (its word and sign, the hands' button), and opened by the
+// hands' press (E, X, the line tapped); a shot as it's faced when `name` is given
+const useSpot = async (spot, name = null) => {
+  await walkTo({ x: spot.x, z: spot.z }, 180, 0.6);
+  const me = (await dock()).me;
+  const want = Math.atan2(-(spot.px - me.x), -(spot.pz - me.z));
+  await page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me.yaw - want), Math.cos(me.yaw - want)));
+  if (!(await until((id) => window.__universeDebug.dock.now().info?.spot?.id === id, spot.id, 30000))) throw new Error(`${input}: at the ${spot.kind} (${spot.id}), and it isn't found`);
+  await page.waitForTimeout(600);
+  const said = await page.evaluate(() => ({ text: document.querySelector('.universe-prompt')?.textContent ?? '', cap: document.querySelector('.universe-prompt-key')?.textContent ?? null }));
+  if (name) await shot(name, { prompt: said.text, spot: { id: spot.id, kind: spot.kind, family: spot.family, sign: spot.sign } });
+  if (!said.text.includes(spot.sign)) throw new Error(`${input}: at the ${spot.kind} the prompt says ${said.text}`);
+  if (input !== 'touch' && said.cap !== (input === 'pad' ? 'X' : 'E')) throw new Error(`${input}: at the ${spot.kind} the prompt's key is ${said.cap}`);
+  if (input === 'touch') await page.tap('.universe-prompt[data-key="E"]');
+  else await hands.press('board');
+  return said;
+};
 const stallLeg = async () => {
-  let me = (await dock()).me;
+  const me = (await dock()).me;
   const near = (s) => Math.hypot(s.x - me.x, s.z - me.z);
   const stall = (me.spots ?? []).filter((s) => s.room === 'concourse' && s.kind === 'stall').sort((a, b) => near(a) - near(b))[0];
   if (!stall) throw new Error('the concourse has no stall');
-  await walkTo({ x: stall.x, z: stall.z }, 180, 0.6);
-  me = (await dock()).me;
-  const want = Math.atan2(-(stall.px - me.x), -(stall.pz - me.z));
-  await page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me.yaw - want), Math.cos(me.yaw - want)));
-  if (!(await until((id) => window.__universeDebug.dock.now().info?.spot?.id === id, stall.id, 30000))) throw new Error(`${input}: at the stall, and it isn't found`);
-  await page.waitForTimeout(600);
-  const said = await page.evaluate(() => ({ text: document.querySelector('.universe-prompt')?.textContent ?? '', cap: document.querySelector('.universe-prompt-key')?.textContent ?? null }));
-  await shot('7b-at-the-stall', { prompt: said.text, stall: { id: stall.id, family: stall.family, sign: stall.sign } });
-  if (!said.text.includes(stall.sign)) throw new Error(`${input}: at the stall the prompt says ${said.text}`);
-  if (input !== 'touch' && said.cap !== (input === 'pad' ? 'X' : 'E')) throw new Error(`${input}: at the stall the prompt's key is ${said.cap}`);
-  if (input === 'touch') await page.tap('.universe-prompt[data-key="E"]');
-  else await hands.press('board');
+  await useSpot(stall, '7b-at-the-stall');
   if (!(await until(() => Boolean(document.querySelector('.stall-dialog .universe-market-rows li')), null, 30000))) throw new Error(`${input}: the press at the stall opened nothing`);
   await page.waitForTimeout(800);
   const rows = await page.evaluate(() => [...document.querySelectorAll('.stall-dialog .universe-market-rows li')].map((li) => li.dataset.family));
@@ -197,6 +205,53 @@ const stallLeg = async () => {
   await hands.press('back');
   if (!(await until(() => !document.querySelector('.stall-dialog'), null, 10000))) throw new Error(`${input}: the stall's dialog would not shut`);
 };
+// a station's service (lane 4d), its room's way in walked first when it's off the concourse: the job board
+// (the deliveries and the station's orders, or the word that there's none), the bar (its keeper's word),
+// the workshop's bench (the works, the repairs and the cover, or that there's nothing); opened, its part
+// checked, shot and shut, and back out to the concourse
+const WHAT = {
+  jobs: '.stall-dialog[data-spot="jobs"] :is(.universe-market-jobs, .universe-market-none)',
+  bar: '.stall-dialog[data-spot="bar"] .stall-bar-lines li',
+  bench: '.stall-dialog[data-spot="bench"] :is(.universe-market-works, .universe-market-repair, .universe-market-none)',
+};
+const serviceLeg = async (kind, name) => {
+  let me = (await dock()).me;
+  const spot = (me.spots ?? []).find((s) => s.kind === kind);
+  if (!spot) throw new Error(`${input}: the station has no ${kind}`);
+  const off = spot.room !== 'concourse';
+  if (off) for (const at of across(me, 'concourse', spot.room)) await walkTo(at, 180, 0.8);
+  me = (await dock()).me;
+  if (me.room !== spot.room) throw new Error(`${input}: walked to the ${spot.room}, and in the ${me.room}`);
+  const prompt = await useSpot(spot);
+  if (!(await until((sel) => Boolean(document.querySelector(sel)), WHAT[kind], 30000))) throw new Error(`${input}: the press at the ${kind} opened nothing`);
+  await page.waitForTimeout(800);
+  const seen = await page.evaluate((k) => {
+    const d = document.querySelector(`.stall-dialog[data-spot="${k}"]`);
+    return { title: d?.querySelector('.stall-title')?.firstChild?.textContent ?? null, lines: [...(d?.querySelectorAll('.stall-bar-lines li, .universe-market-none, .universe-market-jobs li, .universe-market-works li') ?? [])].map((x) => x.textContent.trim().slice(0, 140)).slice(0, 4), rows: d?.querySelectorAll('.universe-market-rows li').length ?? 0 };
+  }, kind);
+  await shot(name, { prompt: prompt.text, spot: { id: spot.id, kind, room: spot.room, sign: spot.sign }, seen });
+  if (seen.rows) throw new Error(`${input}: the ${kind} shows goods to trade`);
+  await hands.press('back');
+  if (!(await until(() => !document.querySelector('.stall-dialog'), null, 10000))) throw new Error(`${input}: the ${kind}'s dialog would not shut`);
+  if (off) for (const at of across((await dock()).me, spot.room, 'concourse')) await walkTo(at, 180, 0.8);
+};
+// the outfitter, by the lift (the lobby's terminal, else the bay's): the Hangar's Shipyard, opened by the
+// hands' press and shut by them (Esc, Start, the menu's close), the walk going on after
+const HANGAR = '.hangar-panel .hangar-body[data-tab="shipyard"], .hud-pause .hangar-body[data-tab="shipyard"]';
+const yardLeg = async (name) => {
+  const me = (await dock()).me;
+  const spot = (me.spots ?? []).find((s) => s.kind === 'yard');
+  if (!spot) throw new Error(`${input}: the station has no outfitter`);
+  if (me.room !== spot.room) throw new Error(`${input}: the outfitter is in the ${spot.room}, and the walk in the ${me.room}`);
+  const prompt = await useSpot(spot);
+  if (!(await until((sel) => Boolean(document.querySelector(sel)), HANGAR, 30000))) throw new Error(`${input}: the press at the outfitter opened no Shipyard`);
+  await page.waitForTimeout(1200);
+  await shot(name, { prompt: prompt.text, spot: { id: spot.id, kind: 'yard', room: spot.room, sign: spot.sign } });
+  await hands.press('menu');
+  if (!(await until((sel) => !document.querySelector(sel), HANGAR, 10000))) throw new Error(`${input}: the Shipyard would not shut`);
+  await page.waitForTimeout(800);
+  if ((await dock()).phase !== 'inside') throw new Error(`${input}: after the Shipyard, not walking the station`);
+};
 try {
   await page.goto(`http://127.0.0.1:${port}/${quality === 'auto' ? '' : `?quality=${quality}`}#/universe`, { waitUntil: 'domcontentloaded' });
   if (!(await until(() => window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, 600000))) throw new Error('the map never came');
@@ -231,6 +286,11 @@ try {
   await shot('5-lobby');
   me = (await dock()).me;
   if (me.room !== 'lobby') throw new Error(`${input}: walked to the lobby, and in the ${me.room}`);
+  // (the outfitter by the lift, lane 4d: where the lobby has it; a station whose lobby has no terminal has it in the bay)
+  if ((me.spots ?? []).some((s) => s.kind === 'yard' && s.room === 'lobby')) {
+    await yardLeg('5b-outfitter');
+    me = (await dock()).me;
+  }
   const toConcourse = doorOf(me, 'lobby', 'concourse');
   await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 180);
   await walkTo({ x: toConcourse.x, z: toConcourse.z - 3 }, 180);
@@ -246,7 +306,10 @@ try {
   if ((await eyes()) !== true) throw new Error(`${input}: the view press did not put you in your own eyes`);
   await shot('7-first-person');
   await hands.press('view');
+  await serviceLeg('jobs', '7e-job-board');
   await stallLeg();
+  await serviceLeg('bar', '7f-bar');
+  await serviceLeg('bench', '7g-workshop');
   if (input === 'touch') {
     // the menu's Leave the station, from where you are
     await page.tap('.hud-pause-chip');

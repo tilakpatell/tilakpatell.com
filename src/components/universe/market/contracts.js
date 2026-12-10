@@ -72,8 +72,14 @@ export function offersAt({ market, station, places = [], t }) {
     const id = `${station.stationId}:${hour}:${i}`;
     if (taken.has(id)) continue;
     const to = dests[Math.floor(roll(station.stationId, hour, i, 'to') * dests.length)];
-    const good = sells[Math.floor(roll(station.stationId, hour, i, 'good') * sells.length)];
+    const g0 = Math.floor(roll(station.stationId, hour, i, 'good') * sells.length);
+    let good = sells[g0];
     if (!to || !good || GOODS[good]?.rare) continue;
+    // (the same load to the same station is one offer: each rolls its own, and two can come up alike, so a
+    // repeat takes the next good the station sells that isn't one, or is left out)
+    const alike = (g) => GOODS[g]?.rare || out.some((o) => o.to === to.stationId && o.good === g);
+    for (let k = 1; alike(good) && k < sells.length; k++) good = sells[(g0 + k) % sells.length];
+    if (alike(good)) continue;
     const n = JOBS.n[0] + Math.floor(roll(station.stationId, hour, i, 'n') * (JOBS.n[1] - JOBS.n[0] + 1));
     const pocket = (to.pocket ?? null) !== (station.pocket ?? null);
     const d = pocket ? 0 : apart(to.sector, station.sector);
