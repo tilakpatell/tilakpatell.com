@@ -1,7 +1,7 @@
 // The sparks out of a ship's exhaust, themed by whose it is
 // (exhaustSparkRules.js): a fire's embers, a Star Wars drive's flare, portal
 // fluid's green sparks and swirls. One draw for all of them: each is a quad
-// laid by the CPU (a spark smeared along its motion on the screen, an ember
+// laid by the CPU (a spark stretched by its own jet of gas, an ember
 // or a flare facing the camera, a swirl square to the flame, an arc from the
 // nozzle's rim), its look picked in the shader by its kind. What's shed lives
 // in the space the ship flies through, not on the ship: shed with the ship's
@@ -120,7 +120,7 @@ void main() {
     float bx = (r - 0.84) / 0.09; // (squared by a product: GLSL's pow of a negative is undefined)
     float band = exp(-bx * bx);
     float swirl = 0.55 + 0.45 * sin(a * 2.0 + (1.0 - r) * 9.0 - uTime * 9.0 + seed * 6.0);
-    float spiral = smoothstep(0.86, 0.15, r) * (0.5 + 0.5 * sin(a + r * 14.0 - uTime * 7.0 + seed * 4.0)) * 0.3;
+    float spiral = (1.0 - smoothstep(0.15, 0.86, r)) * (0.5 + 0.5 * sin(a + r * 14.0 - uTime * 7.0 + seed * 4.0)) * 0.3;
     c = vCol * (band * swirl * 1.15 + spiral) + white * band * swirl * 0.3;
   } else {
     // ion discharge: a jagged bolt from the rim, flickering to a new path
@@ -195,6 +195,8 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     life: 1,
     seed: 0,
     at: new THREE.Vector3(), // its carrier, in the parent's space
+    mouth: null, // the current nozzle this particle came from
+    reach: 0,
     rel: new THREE.Vector3(), // the exhaust's push, which drags away
     base: new THREE.Vector3(), // the ship's motion it was shed with, which stays
     u: new THREE.Vector3(),
@@ -245,7 +247,7 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     const look = SPARK_THEMES[group.theme][kind];
     const { local } = burn;
     const scale = side.setFromMatrixColumn(local, 0).length();
-    nozzle.fromArray(e.at).applyMatrix4(local);
+    nozzle.copy(bank.mouths[i]);
     aft.fromArray(e.aft ?? AFT).transformDirection(local);
     // (across the nozzle: the ship's own sideways and up, square to its stern)
     side.setFromMatrixColumn(local, 0).normalize();
@@ -267,6 +269,8 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     p.streak = look.streak;
     p.swirl = look.swirl * (Math.random() < 0.5 ? 1 : 1.25);
     p.base.copy(burn.velocity ?? vel.set(0, 0, 0));
+    p.mouth = bank.mouths[i];
+    p.reach = Math.max(2 * L, burn.shipLength ?? 0);
     p.u.copy(side);
     p.v.copy(up);
     p.rho = 0;
@@ -316,10 +320,11 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     }
   }
 
-  // where a particle is drawn, and how it's moving (a swirl's turn and spread on its carrier's)
+  // Where a particle is drawn, and how it moves through the exhaust. The ship's
+  // carried velocity moves its position but must not stretch the spark across the view.
   function placed(p, out, moving) {
     out.copy(p.at);
-    moving.copy(p.base).add(p.rel);
+    moving.copy(p.rel);
     if (p.rho > 0 || p.rhoVel > 0) {
       const c = Math.cos(p.phase);
       const s = Math.sin(p.phase);
@@ -383,14 +388,16 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
         if (!g) groups.push((g = { theme, nozzles: [], owed: { spark: 0, mote: 0, arc: 0 }, ringIn: 0, ramps: [] }));
         g.nozzles.push(i);
       });
-      const bank = { list, groups };
+      const bank = { list, groups, mouths: list.map(() => new THREE.Vector3()) };
       paint(bank, []);
       return bank;
     },
     paint,
     // what a bank sheds this frame, by how hard it burns
     shed(bank, dt, burn) {
-      if (!bank || !(dt > 0) || !(burn.power > 0)) return;
+      if (!bank) return;
+      for (let i = 0; i < bank.list.length; i++) bank.mouths[i].fromArray(bank.list[i].at).applyMatrix4(burn.local);
+      if (!(dt > 0) || !(burn.power > 0)) return;
       const share = density * burn.power;
       for (const g of bank.groups) {
         const looks = SPARK_THEMES[g.theme];
@@ -436,6 +443,8 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
       let n = 0;
       for (const p of pool) {
         if (!p.live) continue;
+        // The birth position is on this frame’s nozzle, already at the end of the ship’s step.
+        const carried = p.age > 0 ? step : 0;
         p.age += step;
         if (p.age >= p.life) {
           p.live = false;
@@ -444,13 +453,22 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
         }
         // the exhaust's push dies away; the ship's motion it was shed with stays
         const keep = Math.exp(-p.drag * step);
-        p.at.addScaledVector(p.base, step).addScaledVector(p.rel, step);
+        p.at.addScaledVector(p.base, carried).addScaledVector(p.rel, step);
         p.rel.multiplyScalar(keep);
         p.rho += p.rhoVel * step;
         p.rhoVel *= keep;
         p.phase += p.swirl * step;
         const k = p.age / p.life;
         placed(p, pos, vel);
+        // A hard brake can carry previously shed gas past the hull. Let it go dark
+        // outside the exhaust instead of drawing a second, distant trail.
+        const distance = pos.distanceTo(p.mouth);
+        if (distance >= p.reach) {
+          p.live = false;
+          alive--;
+          continue;
+        }
+        const inPlume = 1 - THREE.MathUtils.smoothstep(distance, 0.75 * p.reach, p.reach);
         toCam.copy(eye).sub(pos).normalize();
         if (p.kind === SPARK_KINDS.spark) {
           // smeared along its motion across the screen, its head where it is
@@ -480,7 +498,7 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
         // (an arc is all flash: no rise, gone as it ends; a spark flickers as it burns)
         const fade = p.kind === SPARK_KINDS.arc ? 1 - k * k : sparkFade(k);
         const flick = p.kind === SPARK_KINDS.spark ? 0.78 + 0.22 * Math.sin(t * 41 + p.seed * 60) : 1;
-        const light = p.peak * fade * flick;
+        const light = p.peak * fade * flick * inPlume;
         iPos.setXYZ(n, pos.x - eye.x, pos.y - eye.y, pos.z - eye.z);
         iU.setXYZ(n, U.x, U.y, U.z);
         iV.setXYZ(n, V.x, V.y, V.z);

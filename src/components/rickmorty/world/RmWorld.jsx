@@ -35,6 +35,8 @@ import {
 import { onTail, shipSays, stepFedShip } from './ship';
 import { DIAL, DUEL_PLACES, PICKS, destinationById, isWayHome, linkTarget, portalTarget, readDial, writeDial } from './dimensions/destinations';
 import { useAdventure } from '../adventure/useAdventure';
+import { usePurse } from '../adventure/purse';
+import { perksOf } from '../adventure/perks';
 import { EPISODES } from '../adventure/episodes';
 import { dialItems, dialLead, leaveHold, markedTask, newsOf, objectiveLine, showNews } from '../adventure/hud';
 import { arriveAt } from '../adventure/ways';
@@ -263,6 +265,7 @@ export default function RmWorld({ start = null, onLeave = null, frozen = false, 
 const ROOM = { bound: boundOf(AREAS), motion: true };
 
 function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
+  const { owns } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js)
   // (the cruiser's numbers, read by the frame loop)
   const fitted = useMemo(() => cruiserOf(cruiser), [cruiser]);
   const fittedRef = useRef(fitted);
@@ -1254,6 +1257,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
           rickall: run?.game ? { game: run.game, aim: run.aim, hide: run.hide } : null,
           fading: s.fading,
           emit: s.emit,
+          perks: perksOf(owns),
           // (Morty's word to someone, while it plays, in the area he said it in; his emote)
           talk: s.talk && s.talk.area === s.area && s.t - s.talk.at < s.talk.hold ? s.talk : null,
           emote: readEmote(s, s.t),

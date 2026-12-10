@@ -61,6 +61,11 @@
 .world-gate-pill-x { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-btn); font-size: 16px; color: rgba(233, 237, 243, 0.8); background: rgba(7, 9, 14, 0.8); }
 .world-gate-pill-x:hover { color: #fff; }
 .world-gate-pill-busy { cursor: default; }
+/* on a world's ground by touch, the right thumb's buttons have that corner
+   (galaxy/surface/thumbs.css: the jump, the attack and what E does), so the
+   pill sits at the bottom's middle, between them and the stick */
+body:has(.surface-thumbs) .world-gate-pill-row,
+body:has(.surface-thumbs) .world-gate-pill-busy { right: auto; left: 50%; transform: translateX(-50%); }
 .world-gate-pill-x:focus-visible { outline: 2px solid var(--accent-text, #ffd28c); outline-offset: 2px; }
 /* by touch (a tablet in a world, the gate's own phone ask): every button
    of the card and the pill is a thumb's 44px; the pill's X keeps its 32px
