@@ -8,11 +8,11 @@ import { tipsFor } from '../market/tips';
 import { coreOf, tiersOf } from '../ships/tiers';
 import { WEAR, repairCost } from '../ships/repairs';
 import { holdWorth, insureFee } from '../market/sinks';
-import { HAGGLE, MARKET } from '../words';
+import { DOCK_WORDS, HAGGLE, MARKET } from '../words';
 import { counter, stallBuy, stallSell } from '../market/haggle';
 import { FAMILY_LOOK, lookOf, storyOf } from '../market/looks';
 import { PRICE, yoursDown } from '../market/prices';
-import { usesOf } from '../market/works';
+import { usesOf, worksAt } from '../market/works';
 import GoodIcon from '../menu/GoodIcon';
 import WorksPanel from './WorksPanel';
 import MarketAnswer from './MarketAnswer';
@@ -59,7 +59,11 @@ import './market.css';
 const ANSWER_MS = 4000;
 const HOUR_MS = 3600 * 1000;
 
-export default function MarketTab({ dest = null, station: given = null, crew, onFly = null, family = null, vendor = null }) {
+// (what of it shows: the side panel's, all of it; a stall's, given `family`, its rows; a station's
+// service's, given `part` (StallDialog.jsx: the workshop's bench, the job board), its own)
+const PARTS = Object.freeze({ works: ['insure', 'repair', 'works'], jobs: ['jobs'] });
+
+export default function MarketTab({ dest = null, station: given = null, crew, onFly = null, family = null, vendor = null, part = null }) {
   const { economy, market, version } = useEconomy();
   useMoney(); // (its sums in the ship's money, lib/money.js: drawn again as it changes)
   // (what a press did, and where: MarketAnswer.jsx lays it over a line at that place for ANSWER_MS, a newer one
@@ -170,7 +174,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   // this render's t by the sale's own loop, trade.js's quoteKind; the press sells at that same t, as every
   // button here sells at the render's, so the chip's figure is what's paid, to the credit)
   // (none at a stall: face to face, a good at a time)
-  const kinds = KIND_SALE.filter((f) => !vendor && (!family || f === family))
+  const shows = (what) => (part ? (PARTS[part] ?? []).includes(what) : !family || what === 'rows');
+  const kinds = KIND_SALE.filter((f) => !vendor && shows('rows') && (!family || f === family))
     .map((f) => ({ family: f, t: args.t, ...quoteKind({ ...args, family: f }) }))
     .filter((k) => k.n > 0);
   const sellAll = (k) => {
@@ -197,7 +202,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           {HAGGLE.who(vendor.kind, vendor.family)}
         </p>
       )}
-      {!family && worth > 0 && (
+      {shows('insure') && worth > 0 && (
         <p className="universe-market-repair" data-insure="">
           <span>{cover ? MARKET.coverOn(cover, worth) : MARKET.coverOff(worth)}</span>
           {premium > 0 && (
@@ -207,7 +212,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           )}
         </p>
       )}
-      {!family && worn > 0 && (
+      {shows('repair') && worn > 0 && (
         <p className="universe-market-repair" data-repair="">
           <span>{MARKET.worn(Math.round(worn * 100), Math.round(WEAR.slows * worn * 100))}</span>
           <button type="button" className="chip" disabled={economy.credits < fix} onClick={repair}>
@@ -215,7 +220,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </button>
         </p>
       )}
-      {!family && wants.length > 0 && (
+      {shows('wants') && wants.length > 0 && (
         <p className="universe-market-wants">
           <span>{MARKET.wants(PRICE.need)}</span>
           {wants.map((g) => (
@@ -235,59 +240,63 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           ))}
         </p>
       )}
-      <ul className="universe-market-rows">
-        {rows.map((r) => (
-          <li key={r.id} data-good={r.id} data-family={GOODS[r.id].family} style={{ '--c': lookOf(r.id).colour }}>
-            <span className="universe-market-name">
-              <GoodIcon good={r.id} size={20} />
-              <span>
-                {r.name}
-                {r.have > 0 && <b> × {r.have}</b>}
-                {lookOf(r.id).grade && <em data-grade={lookOf(r.id).grade}>{lookOf(r.id).grade}</em>}
-                {wants.includes(r.id) && <em data-wanted="">{MARKET.wanted}</em>}
+      {shows('rows') && (
+        <ul className="universe-market-rows">
+          {rows.map((r) => (
+            <li key={r.id} data-good={r.id} data-family={GOODS[r.id].family} style={{ '--c': lookOf(r.id).colour }}>
+              <span className="universe-market-name">
+                <GoodIcon good={r.id} size={20} />
+                <span>
+                  {r.name}
+                  {r.have > 0 && <b> × {r.have}</b>}
+                  {lookOf(r.id).grade && <em data-grade={lookOf(r.id).grade}>{lookOf(r.id).grade}</em>}
+                  {wants.includes(r.id) && <em data-wanted="">{MARKET.wanted}</em>}
+                </span>
               </span>
-            </span>
-            {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
-            {downs[r.id] && <span className="universe-market-yours">{MARKET.yoursDown(Math.round(downs[r.id].down * 100), downs[r.id].back)}</span>}
-            {r.have > 0 && !paysMore(r.id) && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)}</span>}
-            {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
-            {tips[r.id] && (
-              <span className="universe-market-tip">
-                {MARKET.tip(tips[r.id])}
-                {onFly && <FlyThere to={tips[r.id].stationId} label={tips[r.id].label} onFly={onFly} />}
+              {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
+              {downs[r.id] && <span className="universe-market-yours">{MARKET.yoursDown(Math.round(downs[r.id].down * 100), downs[r.id].back)}</span>}
+              {r.have > 0 && !paysMore(r.id) && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)}</span>}
+              {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
+              {tips[r.id] && (
+                <span className="universe-market-tip">
+                  {MARKET.tip(tips[r.id])}
+                  {onFly && <FlyThere to={tips[r.id].stationId} label={tips[r.id].label} onFly={onFly} />}
+                </span>
+              )}
+              {/* (what it pays, then what it costs: a board's bid and ask, on one line beside the name) */}
+              <span className="universe-market-acts">
+                <button type="button" className="chip" disabled={!r.canSell} onClick={() => sell(r, 1)}>
+                  {MARKET.sell(r.sell)}
+                </button>
+                {r.buy !== null && (
+                  <button type="button" className="chip" data-price={r.buy} disabled={!r.canBuy} onClick={() => buy(r)}>
+                    {MARKET.buy(r.buy)}
+                  </button>
+                )}
+                {vendor && (
+                  <button type="button" className="chip" data-haggle={deals[r.id]?.k ?? 0} disabled={Boolean(deals[r.id]?.last)} aria-label={HAGGLE.label(r.name.toLowerCase())} onClick={() => haggle(r)}>
+                    {HAGGLE.press}
+                  </button>
+                )}
+                {r.have > 1 && (
+                  <button type="button" className="chip" onClick={() => sell(r, r.have)}>
+                    {MARKET.sellAll}
+                  </button>
+                )}
+                {r.have > 0 && (
+                  <button type="button" className="chip" onClick={() => dump(r)}>
+                    {MARKET.dump}
+                  </button>
+                )}
               </span>
-            )}
-            {/* (what it pays, then what it costs: a board's bid and ask, on one line beside the name) */}
-            <span className="universe-market-acts">
-              <button type="button" className="chip" disabled={!r.canSell} onClick={() => sell(r, 1)}>
-                {MARKET.sell(r.sell)}
-              </button>
-              {r.buy !== null && (
-                <button type="button" className="chip" data-price={r.buy} disabled={!r.canBuy} onClick={() => buy(r)}>
-                  {MARKET.buy(r.buy)}
-                </button>
-              )}
-              {vendor && (
-                <button type="button" className="chip" data-haggle={deals[r.id]?.k ?? 0} disabled={Boolean(deals[r.id]?.last)} aria-label={HAGGLE.label(r.name.toLowerCase())} onClick={() => haggle(r)}>
-                  {HAGGLE.press}
-                </button>
-              )}
-              {r.have > 1 && (
-                <button type="button" className="chip" onClick={() => sell(r, r.have)}>
-                  {MARKET.sellAll}
-                </button>
-              )}
-              {r.have > 0 && (
-                <button type="button" className="chip" onClick={() => dump(r)}>
-                  {MARKET.dump}
-                </button>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {!family && <WorksPanel args={args} onSaid={(text, id) => setSaid(text, `recipe:${id}`)} />}
-      {!family && (jobs.length > 0 || offers.length > 0 || order) && (
+            </li>
+          ))}
+        </ul>
+      )}
+      {shows('works') && <WorksPanel args={args} onSaid={(text, id) => setSaid(text, `recipe:${id}`)} />}
+      {part === 'works' && !worksAt(station.type).length && !(worn > 0) && !(worth > 0) && <p className="universe-market-none">{DOCK_WORDS.noWork}</p>}
+      {part === 'jobs' && !(jobs.length > 0 || offers.length > 0 || order) && <p className="universe-market-none">{DOCK_WORDS.noJobs}</p>}
+      {shows('jobs') && (jobs.length > 0 || offers.length > 0 || order) && (
         <div className="universe-market-jobs">
           <h4>{MARKET.jobs}</h4>
           <ul>

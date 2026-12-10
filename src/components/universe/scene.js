@@ -5377,14 +5377,21 @@ export async function create(canvas, ctx) {
     }
     ctx.invalidate();
   };
-  // a stall or the exchange's board you're at, walking a station (places/spots.js): its dialog, the page's
-  // (UniverseMap.jsx's StallDialog, the walk held while it's up), with the station's place for its market
+  // a stall, the exchange's board or a service you're at, walking a station (places/spots.js): its dialog, the
+  // page's (UniverseMap.jsx's StallDialog, the walk held while it's up), with the station's place for its
+  // market; the outfitter the Hangar's Shipyard, the page's ('yard', as a dock that opens it)
   const openSpot = () => {
     const d = dock.phase === 'inside' ? dock.info() : null;
     if (!d?.spot) return false;
-    // (a stall's vendor, by the station and your standing with its ordinary ships, market/haggle.js; the exchange's board none)
-    const vendor = d.spot.kind === 'stall' ? vendorAt(d.station, standing.value('civil')) : null;
-    emit({ type: 'stall', spot: d.spot, dest: places.resolve(d.station.id) ?? { id: d.station.id, name: d.station.name }, vendor });
+    const dest = places.resolve(d.station.id) ?? { id: d.station.id, name: d.station.name };
+    if (d.spot.kind === 'yard') {
+      emit({ type: 'yard', id: d.station.id, dest });
+      return true;
+    }
+    // (a stall's vendor, by the station and your standing with its ordinary ships, market/haggle.js; the bar's
+    // keeper by the station's family; the exchange's board and the other services none)
+    const vendor = d.spot.kind === 'stall' ? vendorAt(d.station, standing.value('civil')) : d.spot.kind === 'bar' ? { kind: 'barkeep', family: d.station.family ?? 'own' } : null;
+    emit({ type: 'stall', spot: d.spot, dest, vendor });
     return true;
   };
   // the dock's keys while you're in: E or G by the ship gets back in it, or at a stall opens it; P or V out
@@ -5514,8 +5521,8 @@ export async function create(canvas, ctx) {
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.phase === 'inside' && d.spot) {
-        // (at a stall or the exchange's board, facing it: E, a pad's X or a tap opens it)
-        text = DOCK_WORDS.trade(d.spot.sign);
+        // (at a stall, the exchange's board or a service, facing it: E, a pad's X or a tap opens it)
+        text = DOCK_WORDS.at(d.spot.kind, d.spot.sign);
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else {

@@ -5,10 +5,10 @@ import { createMarket } from '../market/store';
 import { GOODS } from '../market/goods';
 import { WalletContext } from '../useWallet';
 import { createTicker } from '../walletStore';
-import { HAGGLE, MARKET } from '../words';
+import { BAR, DOCK_WORDS, HAGGLE, MARKET } from '../words';
 import { stationFor } from '../market/trade';
 import { tradesOf } from '../market/stations';
-import { SIGNS, BOARD_SIGN } from './spots';
+import { SIGNS, BOARD_SIGN, SERVICES } from './spots';
 import StallDialog from './StallDialog';
 
 const dest = { id: 'E:4,2:w10003', cube: [4, 0, 2], name: 'Dykry Dock' };
@@ -81,6 +81,47 @@ describe("a stall's dialog", () => {
 
   it('says it’s opening until the wallet’s in', () => {
     const h = html(stall, { economy: null, market: null, record: null, want: () => {}, marks: () => null, changes: createTicker() });
+    expect(h).toContain(MARKET.opening);
+  });
+});
+
+describe('a station’s services, in the same dialog (lane 4d)', () => {
+  const service = (kind, family = 'own') => ({ id: `${kind}:0`, kind, family: null, sign: typeof SERVICES[kind].sign === 'string' ? SERVICES[kind].sign : SERVICES[kind].sign[family], goods: [] });
+
+  it('the workshop’s bench: the works, the repairs and the cover, and no goods', () => {
+    const h = html(service('bench'));
+    expect(h).toContain('The workshop');
+    expect(h).toContain('data-spot="bench"');
+    expect(h).not.toContain('universe-market-rows');
+    expect(h).not.toContain('data-haggle');
+    expect(h).not.toContain('universe-market-jobs');
+    // (Dykry Dock's works, or the word that there's nothing to work on)
+    expect(h.includes('universe-market-works') || h.includes(DOCK_WORDS.noWork)).toBe(true);
+  });
+
+  it('the job board: the deliveries and the station’s orders alone', () => {
+    const h = html(service('jobs'));
+    expect(h).toContain('The job board');
+    expect(h).not.toContain('universe-market-rows');
+    expect(h).not.toContain('universe-market-works');
+    expect(h).not.toContain('data-insure');
+    expect(h.includes('universe-market-jobs') || h.includes(DOCK_WORDS.noJobs)).toBe(true);
+  });
+
+  it('the bar: who keeps it by the station’s family, and their word, never a market', () => {
+    for (const family of ['own', 'rm', 'sw']) {
+      const h = html(service('bar', family), wallet(), { kind: 'barkeep', family });
+      expect(h).toContain(family === 'sw' ? 'The cantina' : 'The bar');
+      expect(h).toContain(BAR.who(family));
+      expect(h).toContain('stall-bar-lines');
+      expect(h).not.toContain('universe-market');
+      // (nothing docked at elsewhere, so no tip: where a good's wanted, or that there's nothing)
+      expect([...h.matchAll(/<li>/g)].length).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('says it’s opening until the wallet’s in, at the bar too', () => {
+    const h = renderToStaticMarkup(<StallDialog stall={{ spot: service('bar'), dest, vendor: { kind: 'barkeep', family: 'own' } }} crew="rv" onClose={() => {}} />);
     expect(h).toContain(MARKET.opening);
   });
 });

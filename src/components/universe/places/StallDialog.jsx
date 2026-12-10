@@ -5,6 +5,7 @@ import { HELD, padStep, stepIn } from './padFocus';
 import { focusBack, wrapFocus } from '../../../lib/focus';
 import { FAMILY_LOOK } from '../market/looks';
 import MarketTab from './MarketTab';
+import BarTalk from './BarTalk.jsx';
 import './stall.css';
 
 // A stall's dialog, walking a docked station (docks lane 4b): what it sells,
@@ -19,14 +20,19 @@ import './stall.css';
 // and kept in, Esc, a controller's B and the close button shut it, focus
 // back to the page; with a controller the D-pad goes along its buttons and A
 // presses one (places/padFocus.js), its focus shown while it does. Over the map, in its dark scope, as the panel's market.
+// The station's services open in it too (lane 4d): the workshop's bench, the works, the repairs and the
+// cover (MarketTab's `part` 'works'); the job board, the deliveries and the station's orders ('jobs');
+// the bar, its bartender's word (BarTalk.jsx). The outfitter is the Hangar's Shipyard, the page's.
 //
 //   <StallDialog stall={{ spot, dest, vendor }} crew onClose />
-//     spot: spots.js's; dest: the docked station's place row (MarketTab's dest); vendor: a stall's, or
-//     null at the exchange's board
+//     spot: spots.js's; dest: the docked station's place row (MarketTab's dest); vendor: a stall's
+//     (haggle.js's vendorAt), at the bar { kind: 'barkeep', family } (the station's), else null
 
 // (how often it looks at a controller: a press is longer, as the scene's own poll has it; no frame of its own,
 // the frames being the runtime's, docs/health/RULES.md)
 const PAD_POLL = 50;
+// (a service's part of the Market tab, by its spot's kind)
+const PART = Object.freeze({ bench: 'works', jobs: 'jobs' });
 const focusables = (el) => [...el.querySelectorAll('button, a[href], input, [tabindex]')].filter((x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length > 0);
 
 export default function StallDialog({ stall, crew, onClose }) {
@@ -91,7 +97,7 @@ export default function StallDialog({ stall, crew, onClose }) {
           </h2>
           <CloseButton onClick={onClose} />
         </div>
-        <MarketTab dest={dest} crew={crew} family={spot.family} vendor={vendor} />
+        {spot.kind === 'bar' ? <BarTalk dest={dest} crew={crew} family={vendor?.family ?? 'own'} /> : <MarketTab dest={dest} crew={crew} family={spot.family} vendor={spot.kind === 'stall' ? vendor : null} part={PART[spot.kind] ?? null} />}
       </div>
     </div>
   );
