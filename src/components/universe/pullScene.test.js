@@ -66,7 +66,7 @@ describe('the tide beside the Maw', () => {
     expect(pulls.state.id).toBe(gate.id);
     pulls.step(approach, { dt: DT, off: true });
     expect(pulls.state.phase).toBe('free');
-    expect(parent.getObjectByName('tractor-beam').visible).toBe(false);
+    expect(parent.getObjectByName('gravity-well').visible).toBe(false);
     expect(pivot.scale.toArray()).toEqual([1, 1, 1]);
     const arrival = { ...approach, x: gate.at[0] + gate.reach * 20 };
     expect(pulls.step(arrival, { dt: DT })).toBe(arrival);
@@ -164,9 +164,9 @@ describe('a star flown too near', () => {
   });
 });
 
-describe('the Star Wars gate’s beam and gravity, drawn (gravityWell.js)', () => {
+describe('the Star Wars gate’s pull and gravity, drawn (gravityWell.js)', () => {
   const gate = PULLS.find((q) => q.id === 'starwars');
-  const NAMES = ['tractor-beam', 'tractor-core', 'tractor-motes', 'gravity-well', 'gravity-streaks', 'gravity-ripple'];
+  const NAMES = ['gravity-well', 'gravity-streaks', 'gravity-ripple'];
   const shown = (parent, name) => {
     const o = parent.getObjectByName(name);
     return Boolean(o?.visible && o.parent?.visible !== false);
@@ -186,24 +186,21 @@ describe('the Star Wars gate’s beam and gravity, drawn (gravityWell.js)', () =
     const far = { x: gate.at[0] + gate.reach * 3, y: gate.at[1], z: gate.at[2], speed: 0, pitch: 0, heading: 0 };
     pulls.step(far, { dt: DT });
     for (const name of NAMES) expect(parent.getObjectByName(name)).toBeTruthy(); // (made once, up front)
-    for (const name of ['tractor-beam', 'tractor-core', 'gravity-well']) expect(shown(parent, name)).toBe(false);
+    expect(shown(parent, 'gravity-well')).toBe(false);
     expect(pulls.shake).toBe(0);
   });
 
-  it('draws the beam while it hauls, the well faintly behind it, and shakes a little', () => {
+  it('draws nothing while its pull hauls the ship in, unseen, and shakes a little', () => {
     const parent = new THREE.Group();
     const pulls = createPulls(parent);
     fly(pulls, 1);
     expect(pulls.state.phase).toBe('caught');
-    expect(shown(parent, 'tractor-beam')).toBe(true);
-    expect(shown(parent, 'tractor-core')).toBe(true);
-    expect(shown(parent, 'gravity-streaks')).toBe(true);
-    expect(parent.getObjectByName('gravity-streaks').material.opacity).toBeLessThan(0.3);
+    expect(shown(parent, 'gravity-well')).toBe(false);
     expect(pulls.shake).toBeGreaterThan(0);
     expect(pulls.shake).toBeLessThanOrEqual(0.1);
   });
 
-  it('lets the beam go once gravity has the ship, the well all there, shaking harder as it nears the eye', () => {
+  it('shows the well once gravity has the ship, shaking harder as it nears the eye', () => {
     const parent = new THREE.Group();
     const pulls = createPulls(parent);
     let s = fly(pulls, 30, { until: (p) => p.state.phase === 'locked' });
@@ -211,14 +208,13 @@ describe('the Star Wars gate’s beam and gravity, drawn (gravityWell.js)', () =
     const first = pulls.shake;
     const dt = 1 / 60;
     let shake = first;
-    // (a second and a bit into the well: the beam's gone, the well's come up)
+    // (a second and a bit into the well: the well's come up)
     for (let t = 0; t < 1.3 && pulls.state.phase === 'locked'; t += dt) {
       s = pulls.step(s, { dt, now: 100 + t });
       expect(pulls.shake).toBeGreaterThanOrEqual(shake - 1e-9);
       shake = pulls.shake;
     }
     expect(pulls.state.phase).toBe('locked');
-    expect(shown(parent, 'tractor-beam')).toBe(false);
     expect(shown(parent, 'gravity-streaks')).toBe(true);
     expect(shown(parent, 'gravity-ripple')).toBe(true);
     expect(parent.getObjectByName('gravity-streaks').material.opacity).toBeGreaterThan(0.8);
@@ -226,20 +222,20 @@ describe('the Star Wars gate’s beam and gravity, drawn (gravityWell.js)', () =
     expect(pulls.shake).toBeLessThanOrEqual(1);
     // (taken off elsewhere, a jump: all of it out at once)
     pulls.step(s, { dt, off: true });
-    for (const name of ['tractor-beam', 'tractor-core', 'gravity-well']) expect(shown(parent, name)).toBe(false);
+    expect(shown(parent, 'gravity-well')).toBe(false);
     expect(pulls.shake).toBe(0);
   });
 
-  it('holds its light still under reduced motion: a steady beam, the streaks where they are', () => {
+  it('holds its light still under reduced motion: the streaks where they are', () => {
     const parent = new THREE.Group();
     const pulls = createPulls(parent, { reduced: true });
-    fly(pulls, 1);
-    const beam = parent.getObjectByName('tractor-beam');
+    let s = fly(pulls, 30, { until: (p) => p.state.phase === 'locked' });
+    expect(pulls.state.phase).toBe('locked');
+    s = pulls.step(s, { dt: 1 / 60, now: 100 });
     const streaks = parent.getObjectByName('gravity-streaks').geometry.attributes.position.array;
-    expect(beam.visible).toBe(true);
-    expect(beam.material.uniforms.uT.value).toBe(0);
+    expect(shown(parent, 'gravity-streaks')).toBe(true);
     const before = Array.from(streaks.slice(0, 60));
-    fly(pulls, 0.5);
+    for (let i = 0; i < 20; i++) s = pulls.step(s, { dt: 1 / 60, now: 100 + (i + 1) / 60 });
     expect(Array.from(streaks.slice(0, 60))).toEqual(before);
   });
 
@@ -251,7 +247,7 @@ describe('the Star Wars gate’s beam and gravity, drawn (gravityWell.js)', () =
       const o = parent.getObjectByName(name);
       return [o.geometry, o.material].filter(Boolean).map((x) => vi.spyOn(x, 'dispose'));
     });
-    expect(spies.length).toBe(10); // (the beam's, its core line's, its motes', the streaks' and the ripple's)
+    expect(spies.length).toBe(4); // (the streaks' and the ripple's)
     pulls.dispose();
     for (const name of NAMES) expect(parent.getObjectByName(name)).toBeUndefined();
     for (const spy of spies) expect(spy).toHaveBeenCalled();
