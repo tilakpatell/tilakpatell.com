@@ -1130,7 +1130,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
 
     // the HUD, when what it shows changes
     const penned = s.herd.mortys.filter((m) => m.penned).length;
-    const key = [s.mode, s.room, s.near, s.moved, s.beat, s.talking, s.talk?.at, s.herd.state, penned, Math.ceil(HERD.time - s.herd.t), s.line.good, s.line.made, s.line.layer, s.chased, s.canvassed.size, s.where, following, handed].join('|');
+    const key = [s.mode, s.room, s.near, s.moved, s.beat, s.talking, s.talk?.at, s.herd.state, penned, Math.ceil(HERD.time - s.herd.t), s.line.good, s.line.made, s.line.layer, s.chased, s.canvassed.size, s.where, following, handed, s.hunt.state, s.trade.drop, Math.ceil(s.trade.s - s.trade.t)].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
       setHud({ mode: s.mode, room: s.room, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, herd: { state: s.herd.state, penned, left: Math.max(0, Math.ceil(HERD.time - s.herd.t)) }, wafers: { good: s.line.good, made: s.line.made, layer: s.line.layer }, chased: s.chased, canvassed: s.canvassed.size, where: s.where, following, handed, hunting: s.hunt.state === 'on', trade: tradeChip(s.trade) });

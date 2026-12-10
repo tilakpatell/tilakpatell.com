@@ -90,7 +90,7 @@ export function stepTrade(prev, { ask = null, where = null, at = null } = {}, dt
 
 // where Rick asks one (E within reach), what the prompt says, and the solid
 // each stands as, for his walker, by level
-export const traderSpots = (where) => TRADERS.filter((t) => t.where === where).map((t) => ({ id: t.id, x: t.x, z: t.z, r: 2 }));
+export const traderSpots = (where) => TRADERS.filter((t) => t.where === where).map((t) => ({ id: t.id, x: t.x, z: t.z, r: 2.4 }));
 export const TRADER_PROMPTS = Object.fromEntries(TRADERS.map((t) => [t.id, { name: t.name, act: 'Ask for an errand' }]));
 export const traderSolids = (where) => TRADERS.filter((t) => t.where === where).map((t) => ({ id: t.id, kind: 'circle', x: t.x, z: t.z, r: 0.55 }));
 export const isTrader = (id) => TRADERS.some((t) => t.id === id);
