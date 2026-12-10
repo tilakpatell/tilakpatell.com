@@ -40,7 +40,7 @@
 //   view(dt) → { pos, look, up } in the scene's space (lift, inside, rise; the launch's
 //     shot outside the mouth, in the map's) or null
 //   info() → { phase, station, lamps, near, spot, room, roomName, eyes } or null   eyes: in first person;
-//     spot: the stall or the exchange's board you're at and facing (spots.js's spotNear), not by the ship
+//     spot: the stall, the exchange's board or the service (spots.js's) you're at and facing (spotNear), not by the ship
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
 //   turn(dx, dy), first() → the look, and out of your eyes or back
 //   light(key, fill, ambient) → the scene's lights set for indoors (while it hides the map)
@@ -121,7 +121,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const inside = createInside(layout, { family: station.family, tier, seed: station.seed, ...insideOpts });
       scene.add(inside.root, inside.lift);
       // (its stalls and its exchange, what each sells, and each stall's goods stacked before it: lane 4b)
-      const spots = spotsOf(inside.kit.items, { sells: station.sells ?? [], seed: station.seed });
+      const spots = spotsOf(inside.kit.items, { sells: station.sells ?? [], seed: station.seed, family: station.family, layout, solids: inside.solids });
       const crates = cratesOf(spots, inside.solids);
       const goods = createStallGoods(crates);
       if (goods) inside.root.add(goods.mesh);

@@ -117,7 +117,13 @@ export const DOCK_WORDS = {
   leave: 'Leave the station',
   // (walking it: a stall's or the exchange's, places/spots.js's sign)
   trade: (sign) => `Trade · ${sign}`,
+  // (any spot's, by its kind: a stall and the board trade, the services each their own word)
+  at: (kind, sign) => `${SPOT_VERB[kind] ?? SPOT_VERB.stall} · ${sign}`,
+  // (a service's dialog with nothing in it this hour: the job board's, the workshop's)
+  noJobs: 'Nothing posted this hour. Check back later.',
+  noWork: 'Nothing to work on here: no recipes, no wear, nothing to cover.',
 };
+const SPOT_VERB = { stall: 'Trade', board: 'Trade', bench: 'Work', jobs: 'Find work', bar: 'Talk', yard: 'Refit' };
 
 // Haggling at a station's stall (places/MarketTab.jsx at a stall, market/haggle.js): the press, who
 // the vendor is by their kind and the station's family, and what they say to a counter: its price, a
@@ -166,6 +172,44 @@ export const HAGGLE = {
     const l = HAGGLE_LINES[kind] ?? HAGGLE_LINES.stall;
     const line = gone ? l.gone : !moved ? (feared ? l.feared : l.none) : l.counter.length ? l.counter[Math.max(1, Math.min(l.counter.length, k)) - 1](price) : l.none;
     return `${HAGGLE.who(kind, family)}: “${line}”`;
+  },
+};
+
+// A station's bartender (places/BarTalk.jsx, places/barTalk.js): who keeps the
+// bar by the station's family, and what they tell you, a tip (the best price a
+// station you've docked at pays for a good) and where a good is wanted, or
+// that they've heard nothing. Our own lines, a voice a family: the universe's
+// own plain, the Rick and Morty bar's bored of everything, the cantina's
+// keeper keeping out of it; never quoted.
+const BARKEEP = { own: 'The barkeep', rm: 'The bartender', sw: 'The cantina keeper' };
+const away = (d, pocket) => (pocket ? 'out past the rift' : d === 0 ? 'right here in this sector' : d === 1 ? 'a sector out' : `${d} sectors out`);
+const BAR_LINES = {
+  own: {
+    tip: ({ label, price, good, d, pocket }) => `Word is ${label} pays ${price} for ${good}, ${away(d, pocket)}.`,
+    want: ({ area, good, d }) => `${area} can’t get enough ${good}, ${away(d)}.`,
+    none: 'Quiet lately. Nothing I’d fly for.',
+  },
+  rm: {
+    tip: ({ label, price, good, d, pocket }) => `Some guy says ${label} pays ${price} for ${good}, ${away(d, pocket)}. He also says he invented soup, so.`,
+    want: ({ area, good, d }) => `${area}’s buying ${good} like the universe ends Tuesday, ${away(d)}.`,
+    none: 'Nothing. Everyone’s heard everything. Drink?',
+  },
+  sw: {
+    tip: ({ label, price, good, d, pocket }) => `A spacer in the back says ${label} pays ${price} for ${good}, ${away(d, pocket)}. You didn’t hear it here.`,
+    want: ({ area, good, d }) => `${area} pays well for ${good}, ${away(d)}. Ask no questions there.`,
+    none: 'Nothing worth the fuel. Drink up or move along.',
+  },
+};
+export const BAR = {
+  who: (family) => BARKEEP[family] ?? BARKEEP.own,
+  // (barTalk.js's tip and want, each a line, or the one line that there's nothing; each with `name`,
+  // its good's name for a few, lower case)
+  lines: (family, { tip = null, want = null } = {}) => {
+    const l = BAR_LINES[family] ?? BAR_LINES.own;
+    const out = [];
+    if (tip) out.push(l.tip({ label: tip.label, price: priced(tip.sell), good: tip.name, d: tip.d, pocket: tip.pocket }));
+    if (want) out.push(l.want({ area: want.area, good: want.name, d: want.d }));
+    return out.length ? out : [l.none];
   },
 };
 

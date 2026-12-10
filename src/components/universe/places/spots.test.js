@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { interiorOf, SIZES } from './interior';
 import { kitOf } from './insideKit';
-import { BOARD_SIGN, REACH, SIGNS, crateSolids, cratesOf, spotNear, spotsOf } from './spots';
+import { BOARD_SIGN, REACH, SERVICES, SIGNS, crateSolids, cratesOf, spotNear, spotsOf } from './spots';
 import { lookOf } from '../market/looks';
 import { GOODS } from '../market/goods';
 import { tradesOf } from '../market/stations';
 import { AREAS } from '../market/areas';
+import { BODY } from '../../../lib/rooms/walker';
 
 const TYPES = ['mining', 'industry', 'farming', 'research', 'military', 'frontier', 'haven', 'grave'];
 const station = (seed, size = 'middle', type = TYPES[seed % TYPES.length], family = ['own', 'rm', 'sw'][seed % 3]) => {
@@ -16,6 +17,7 @@ const station = (seed, size = 'middle', type = TYPES[seed % TYPES.length], famil
   return { layout, kit, sells: tradesOf(type, area).sells };
 };
 const inBox = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
+const near = (b, x, z, r) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r;
 
 describe("a station's stalls and its exchange", () => {
   it('gives every stall on the concourse, in the exchange and a market hall a family it sells, and the exchange its board', () => {
@@ -68,7 +70,7 @@ describe("a station's stalls and its exchange", () => {
     for (const size of SIZES)
       for (let seed = 0; seed < 16; seed++) {
         const { layout, kit, sells } = station(seed, size);
-        for (const s of spotsOf(kit.items, { sells, seed })) {
+        for (const s of spotsOf(kit.items, { sells, seed, layout, solids: kit.solids })) {
           const room = layout.rooms.get(s.room);
           expect(inBox(room.box, s.x, s.z), `${s.id} in ${s.room}`).toBe(true);
           for (const solid of kit.solids) if (solid.box) expect(inBox(solid.box, s.x, s.z), `${s.id} clear`).toBe(false);
@@ -76,10 +78,52 @@ describe("a station's stalls and its exchange", () => {
       }
   });
 
-  it('nothing to trade, no spots', () => {
+  it('nothing to trade, no stall and no board: its services still there', () => {
     const { kit } = station(3);
-    expect(spotsOf(kit.items, { sells: [], seed: 3 })).toEqual([]);
+    expect(spotsOf(kit.items, { sells: [], seed: 3 }).map((s) => s.kind).sort()).toEqual(['bar', 'bench', 'jobs', 'yard']);
     expect(spotsOf([], { sells: ['iron'] })).toEqual([]);
+  });
+});
+
+describe("a station's services (lane 4d)", () => {
+  const ROOM = { bench: 'workshop', jobs: 'concourse', yard: 'lobby' };
+  it('has every station, every size, its workshop’s bench, its concourse’s job board, its bar and its outfitter by the lift, one each', () => {
+    for (const size of SIZES)
+      for (let seed = 0; seed < 24; seed++) {
+        const { layout, kit, sells } = station(seed, size);
+        const spots = spotsOf(kit.items, { sells, seed, family: ['own', 'rm', 'sw'][seed % 3], layout, solids: kit.solids });
+        for (const kind of Object.keys(SERVICES)) {
+          const mine = spots.filter((s) => s.kind === kind);
+          expect(mine, `${size} ${seed} ${kind}`).toHaveLength(1);
+          const [s] = mine;
+          expect(s.family).toBe(null);
+          expect(s.goods).toEqual([]);
+          if (kind === 'bar') expect(['bar', 'den']).toContain(s.room);
+          else if (kind === 'yard') expect(['lobby', 'bay']).toContain(s.room);
+          else expect(s.room).toBe(ROOM[kind]);
+          // (somewhere a body fits: in its room, clear of the kit and the stalls' crates by the walker's radius)
+          const box = layout.rooms.get(s.room).box;
+          expect(s.x > box.x0 + BODY.r && s.x < box.x1 - BODY.r && s.z > box.z0 + BODY.r && s.z < box.z1 - BODY.r, `${size} ${seed} ${kind} in its room`).toBe(true);
+          for (const solid of [...kit.solids, ...crateSolids(cratesOf(spots, kit.solids))]) if (solid.box && solid.room === s.room) expect(near(solid.box, s.x, s.z, BODY.r), `${size} ${seed} ${kind} clear`).toBe(false);
+          // (and found there, facing the prop)
+          const face = Math.atan2(-(s.px - s.x), -(s.pz - s.z));
+          expect(spotNear([s], { x: s.x, z: s.z, yaw: face })).toBe(s);
+        }
+        // (the lobby's terminal the outfitter's where there is one)
+        if (kit.items.some((it) => it.piece === 'terminal' && it.room === 'lobby')) expect(spots.find((s) => s.kind === 'yard').room).toBe('lobby');
+        // (the exchange's terminals still its board, the stalls still the goods')
+        expect(spots.filter((s) => s.kind === 'board').every((s) => s.room === 'exchange')).toBe(true);
+      }
+  });
+
+  it('signs the bar by the station’s family, a cantina in the Star Wars galaxy’s', () => {
+    const { kit, sells } = station(4);
+    const sign = (family) => spotsOf(kit.items, { sells, seed: 4, family }).find((s) => s.kind === 'bar').sign;
+    expect(sign('own')).toBe('The bar');
+    expect(sign('rm')).toBe('The bar');
+    expect(sign('sw')).toBe('The cantina');
+    expect(sign(undefined)).toBe('The bar');
+    expect(spotsOf(kit.items, { sells, seed: 4 }).find((s) => s.kind === 'jobs').sign).toBe('The job board');
   });
 });
 
