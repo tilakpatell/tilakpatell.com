@@ -10,7 +10,7 @@ A crash throws up, over its fireball, the place’s own two kinds of thing (`cra
 
 A ring is a sheet of grains with the opacity it is painted with (`ringPass.js`’s `BANDS`, one function for the paint and the hit). A step through it is found exactly, in the ring’s moving frame, and what it meets is f = 1 − (1 − α)^(1/μ), the share of a slant path that meets a grain. The spray, the rattle, the shake and the drag go by f, so a gap or a thin edge is felt as little as it is seen. The spray is knocked off the hull as a grain struck by a far heavier body is, at (1 + e)(V·m)m, m a normal drawn about the ship’s way V by the cosine law: it flies on ahead of the ship, where the chase camera sees it, not left behind it.
 
-“Lean maths” was read as exact closed forms proven by property tests (`ringPass.test.js`, `crashFlavour.test.js`), not the Lean prover: the repository has no Lean and its CI could not run one.
+The maths is proved in Lean (`proofs/Proofs/Rings.lean`, “Maths is proved in Lean” in `docs/health/RULES.md`): f lies in [0, 1], grows with α and as the slant flattens, and is α straight through; the crossing lies in the step and in the plane; `drift` solves its equation, and steps of any lengths that add up land a flake in one place; the sway over a step is its speed’s integral; the knock never sends a grain back, nor faster than twice the hull. The property tests beside the JS (`ringPass.test.js`, `crashFlavour.test.js`) still check its floats.
 
 ## Consequences
 
