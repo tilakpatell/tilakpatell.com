@@ -86,6 +86,7 @@ export function createWorksets(food, { shadows = true, renderer = null, lamp: gi
         if (binned.length && !set.bins) set.bins = createBins(food, { shadows, renderer, lamp });
         set.bins?.show(binned.length ? { kind, anchor, items: binned, picked: pickedOf(kind, view, list), lit: at.open === kind, eye: STATIONS[kind]?.eye } : null);
         set.bins?.update(dt);
+        set.worktop.shade(at.open === kind);
         set.worktop.update(dt, t);
       }
       said.update(dt);
