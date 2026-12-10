@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { stage } from './stage';
 import { REPLAY } from './records';
+import { CLOCK_SHARE, dayKey, riftOf } from './rift';
 
 // A place built through stage() in Node, as a builder builds it, on a fake
 // room kit: the mats painted and toon as plain materials, the portal's swirl
@@ -508,6 +509,66 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
     expect(JSON.parse(m.get('tp-rm-bests')).gromflomites.stars).toBeGreaterThanOrEqual(1);
     expect(v.area.actions.npcs().every((n) => !n.hunting)).toBe(true);
+  });
+
+  // (the first day from 2026-01-01 whose Rift is `place`, at noon)
+  const dayOf = (place) => {
+    for (let i = 0; i < 2000; i++) {
+      const t = new Date(2026, 0, 1 + i, 12);
+      if (riftOf(dayKey(t)).place === place) return t;
+    }
+    throw new Error(`no Rift at ${place}`);
+  };
+
+  it('plays today’s Rift as the day says: its seed, its short clock, said as he arrives, its win the streak’s', async () => {
+    const m = withStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(dayOf('microverse'));
+    try {
+      const v = visit('microverse');
+      v.state.done = ['microverse'];
+      await settle();
+      v.step(2);
+      expect(v.area.actions.power().max).toBeCloseTo(25 * CLOCK_SHARE);
+      expect(v.heard('note').map((e) => e.text)).toContain('Rift of the day: the clock’s short here today');
+      carry(v);
+      v.step(2);
+      expect(JSON.parse(m.get('tp-rm-rift'))).toMatchObject({ last: dayKey(new Date()), streak: 1 });
+      expect(v.heard('note').map((e) => e.text)).toContain('The Rift of the day is closed. Come back tomorrow for the next');
+      // (and the first, story play of it is as ever: no short clock)
+      const first = visit('microverse');
+      await settle();
+      first.step(2);
+      expect(first.area.actions.power().max).toBe(25);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets a ring’s hunters out twice as fast on its Rift day, and as ever on another', async () => {
+    withStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const out = async (day) => {
+        vi.setSystemTime(day);
+        const v = visit('gromflomites', { build: (S) => S.people() });
+        await settle();
+        v.step();
+        v.area.actions['hold-start']();
+        v.step();
+        v.area.actions.setHold({ fill: 0.3 });
+        v.step();
+        return v.area.actions.npcs().filter((n) => n.hunting).length;
+      };
+      const rift = dayOf('gromflomites');
+      let other = new Date(rift);
+      other.setDate(other.getDate() + 1);
+      while (riftOf(dayKey(other)).place === 'gromflomites') other.setDate(other.getDate() + 1);
+      expect(await out(rift)).toBeGreaterThan(0);
+      expect(await out(other)).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

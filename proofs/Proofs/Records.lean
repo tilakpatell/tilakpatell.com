@@ -27,7 +27,10 @@ The stars, par and best of the Rick and Morty places' games
 * `drain_bounds`, `drain_anti`: a replay's drain (`games/power.js`'s `drainRate`) is between one and
   1 + ramp a second a second, and never slower as the charge runs down;
 * `hold_bounds`, `hold_in_up`: a ring's fill (`games/hold.js`'s `stepHold`) stays between empty and
-  full, and never falls while Morty stands in it; `hold_par_above`: its par is above its fill time.
+  full, and never falls while Morty stands in it; `hold_par_above`: its par is above its fill time;
+* `rift_streak`, `rift_short`, `rift_pace`: the Rift of the day's streak (`dimensions/rift.js`'s
+  `winRift`) is at least one after a win and its best never below it, and its twists only ever make
+  a game harder: a short clock is under the game's own, a ring's hunters out no later.
 -/
 
 namespace Records
@@ -194,6 +197,28 @@ theorem hold_in_up {d k fill : ℝ} (hk : 0 ≤ k) (h1 : fill ≤ 1) :
 
 /-- `parOf` for a ring: a quarter more than its fill time. -/
 theorem hold_par_above {s : ℝ} (hs : 0 < s) : s < 5 / 4 * s := by linarith
+
+/-! ## The Rift of the day -/
+
+/-- `winRift`: a win the day after the last goes on from its streak, else starts at one. -/
+def riftStreak (yesterday : Bool) (streak : ℕ) : ℕ := if yesterday then streak + 1 else 1
+
+theorem rift_streak (yesterday : Bool) (streak best : ℕ) :
+    1 ≤ riftStreak yesterday streak ∧
+      riftStreak yesterday streak ≤ max best (riftStreak yesterday streak) := by
+  unfold riftStreak
+  constructor
+  · split_ifs <;> omega
+  · exact le_max_right _ _
+
+/-- `CLOCK_SHARE`, seven tenths: a short clock is under the game's own. -/
+theorem rift_short {s : ℝ} (hs : 0 < s) : 7 / 10 * s < s := by linarith
+
+/-- `RELEASE_PACE`, two: the fill a hunter's released at is reached no later. -/
+theorem rift_pace {fill : ℝ} (h : 0 ≤ fill) : fill ≤ min 1 (2 * fill) ∨ 1 ≤ fill := by
+  by_cases h1 : 1 ≤ fill
+  · exact Or.inr h1
+  · left; exact le_min (by linarith) (by linarith)
 
 end
 

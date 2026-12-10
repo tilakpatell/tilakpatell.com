@@ -37,6 +37,7 @@ import { cheerTask, newCheer, stepCheer } from '../games/cheer';
 import { holdNews, holdReadout, newHold, released, stepHold } from '../games/hold';
 import { TRIS, WORLDS } from './worlds';
 import { REPLAY, endRun, newRun, parOf, rearms, recordLine, tallyRun, writeBest } from './records';
+import { CLOCK_SHARE, RELEASE_PACE, dayKey, riftOf, riftWonLine, winRift } from './rift';
 import { BLOCKS } from './blocks';
 import { outskirtsOf } from './outskirts';
 import { groundSize, roomFog, surround, wallOpenings, watchOf } from './surround';
@@ -151,8 +152,16 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   let seedBase = Date.now() % 2147483647 | 0;
   let dealtN = 0;
   let seedNow = 0;
+  // ── the Rift of the day (./rift.js): today's place, once its story's run is
+  // behind it (a ring's at once): dealt from the day's seed, its twist on its
+  // game, said as he arrives, and its win the day's, for the streak ──
+  const rift = riftOf(dayKey());
+  let riftSaid = false;
+  // (a ring's place has no other game: ./holds.js)
+  const riftOn = () => rift.place === id && (replay || Boolean(d.hold));
+  const clockShare = () => (riftOn() && rift.modifier.id === 'short' ? CLOCK_SHARE : 1);
   const rng = () => {
-    seedNow = (seedBase + Math.imul(dealtN++, 0x9e3779b1)) | 0;
+    seedNow = ((riftOn() ? rift.seed : seedBase) + Math.imul(dealtN++, 0x9e3779b1)) | 0;
     return seeded(seedNow);
   };
   // (its task done: the game dealt as a replay, a step harder: ./records.js's REPLAY)
@@ -166,7 +175,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // again (below, `recorded`). The builder may hand it a glow to light with
   // the charge (`power({ glow })`). ──
   const pw = d.power;
-  const fresh = () => newPower({ need: pw.need, charge: pw.s, perks, ...(replay && { ramp: REPLAY.ramp }) });
+  const fresh = () => newPower({ need: pw.need, charge: pw.s * clockShare(), perks, ...(replay && { ramp: REPLAY.ramp }) });
   let run = pw ? fresh() : null;
   let asked = {};
   let glow = null;
@@ -245,7 +254,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const sought = () => {
     const r = rng();
     const ours = fd.ours ?? pickOurs(fd.items, r);
-    return newFind({ items: fd.items, ours, s: fd.s, cost: fd.cost, perks, ...(replay && { decoys: pickDecoys(fd.items, ours, REPLAY.decoys, r) }) });
+    return newFind({ items: fd.items, ours, s: fd.s * clockShare(), cost: fd.cost, perks, ...(replay && { decoys: pickDecoys(fd.items, ours, REPLAY.decoys, r) }) });
   };
   let search = fd ? sought() : null;
   let asks = [];
@@ -284,7 +293,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   let sqWins = 0;
   const aired = () => {
     const n = sqDone ? memoryLength({ need: sq.need, items: sq.items.length, wins: sqWins }) : sq.need;
-    return newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, n, rng()), s: sq.s, start: Boolean(sq.start), ready: !sq.before || sqDone, perks, ...(sqDone && { show: SEQUENCE.show }) });
+    return newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, n, rng()), s: sq.s * clockShare(), start: Boolean(sq.start), ready: !sq.before || sqDone, perks, ...(sqDone && { show: SEQUENCE.show }) });
   };
   let airing = sq ? aired() : null;
   let switched = [];
@@ -448,7 +457,8 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     if (holding.phase === 'run') {
       const m2 = state.morty;
       const far = m2 ? [...hunters].sort((a, b) => Math.hypot(b.c.group.position.x - m2.x, b.c.group.position.z - m2.z) - Math.hypot(a.c.group.position.x - m2.x, a.c.group.position.z - m2.z)) : hunters;
-      far.slice(0, released(holding.fill, far.length)).forEach((n) => (n.hunting = true));
+      const pace = riftOn() && rift.modifier.id === 'swarm' ? RELEASE_PACE : 1;
+      far.slice(0, released(Math.min(1, holding.fill * pace), far.length)).forEach((n) => (n.hunting = true));
       holdOn = true;
     } else if (holdOn) {
       holdOn = false;
@@ -465,6 +475,11 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // (a hold's hunters are the game's own: no part of being seen)
   const seen = () => kind !== 'hold' && !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
   const keeping = (dt, state) => {
+    // (today's Rift here: said once a visit, as the place is reached)
+    if (!riftSaid && riftOn()) {
+      riftSaid = true;
+      state.emit?.('note', { area: id, text: rift.modifier.line, after: true });
+    }
     let g = game();
     // (its task done: dealt again as a replay, while it waits to start)
     if (!replay && (state.done ?? []).includes(d[kind].task)) {
@@ -504,6 +519,11 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       if (done) {
         state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
         if (sq) sqWins += 1; // (a replay's memory game a set longer next time)
+      }
+      // (today's Rift won: the day's, once, for the streak)
+      if (riftOn()) {
+        const w = winRift(rift.day);
+        if (w.kept) state.emit?.('note', { area: id, text: riftWonLine(w), after: true });
       }
     }
     if (recorded && done && rearms(kind, { morty: state.morty })) afresh();
@@ -545,6 +565,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   };
   // (calmed: its people home, and its game started afresh)
   const calm = () => {
+    riftSaid = false;
     N.calm();
     called = false;
     sqWins = 0;
