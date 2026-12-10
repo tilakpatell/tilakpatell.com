@@ -534,6 +534,7 @@ export async function build({ rich, coarse, reduced = false }) {
     rig: { key: sun, fill: front, hemi },
     eye: EYE,
     rest: [-0.06, -0.24],
+    restShare: 1, // (cruiser.js's)
     range: [1.5, 0.5],
     hfov: 90,
     vmin: 56,

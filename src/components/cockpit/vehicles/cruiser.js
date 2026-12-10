@@ -740,6 +740,7 @@ export async function build({ rich, coarse, reduced = false }) {
     rig: { key: sun, fill: front, hemi },
     eye: EYE,
     rest: [-0.06, -0.24],
+    restShare: 1, // (in flight too, all of the look down: the wheel and your hands above the HUD's middle)
     range: [1.5, 0.5],
     hfov: 90,
     vmin: 56,

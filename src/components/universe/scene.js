@@ -2242,7 +2242,7 @@ export async function create(canvas, ctx) {
         return;
       }
       // (its lights driven by the map's, where it hands them over: cockpit/rigLights.js)
-      cab = { kind, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null };
+      cab = { kind, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
@@ -2289,9 +2289,9 @@ export async function create(canvas, ctx) {
     wantYaw += ty + glance;
     const k = 1 - Math.exp(-dt * 4);
     look.yaw += (wantYaw - look.yaw) * k;
-    // (the cockpit's own resting look down, a share of it flying and all of it looking about: lib/flight/seatControls.js)
+    // (the cockpit's own resting look down, a share of it flying (its own `restShare`, or REST_PITCH) and all of it looking about: lib/flight/seatControls.js)
     const rest = cab.built.rest?.[1] ?? 0;
-    look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + rest * (ty || glance ? 1 : REST_PITCH) - look.pitch) * k;
+    look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + rest * (ty || glance ? 1 : (cab.built.restShare ?? REST_PITCH)) - look.pitch) * k;
     camIn.projectionMatrix.copy(camera.projectionMatrix);
     camIn.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     camIn.rotation.set(look.pitch + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);

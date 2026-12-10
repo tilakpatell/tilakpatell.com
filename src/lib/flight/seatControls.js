@@ -18,7 +18,8 @@
 // where the intro has you looking: at the controls as much as the stars)
 // that the seat keeps while flying, so the yoke and your hands are in the
 // frame under the view ahead, and the nose's mark sits a little above the
-// middle. SIT: how far off its rest the head is as you sit down, metres up
+// middle; a cockpit whose controls sit lower says its own (`restShare`: the
+// cruiser keeps all of it, its wheel clear of the HUD's middle). SIT: how far off its rest the head is as you sit down, metres up
 // and back (seatSwap.js's `settle` scales it away).
 
 export const REST_PITCH = 0.6;
