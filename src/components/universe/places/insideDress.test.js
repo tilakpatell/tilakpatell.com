@@ -1,15 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createDress, KIT_PIECES, kitUrl, placeItem } from './insideDress';
+import { createDress, KIT_PIECES, kitUrl, MEGA, placeItem } from './insideDress';
 
-// a model the loader hands back: one box, w × h × d metres, standing anywhere
-const model = (w, h, d, at = [3, 5, -2]) => {
+// a model the loader hands back: one box, w × h × d metres, standing anywhere, in a material of its name
+const model = (w, h, d, at = [3, 5, -2], name = '') => {
   const scene = new THREE.Group();
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial());
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ name }));
   mesh.position.set(...at);
   scene.add(mesh);
   return { scene };
 };
+// a family's kit file: a node a piece, each one box (a node's own name, as scripts/inside-megakit.mjs writes it),
+// the walls and the doorways in one material, the rest each in its own
+const kit = (w, h, d, at = [3, 5, -2]) => {
+  const scene = new THREE.Group();
+  for (const piece of MEGA) {
+    const node = model(w, h, d, at, piece === 'wall' || piece === 'doorway' ? 'trim' : piece).scene;
+    node.name = piece;
+    scene.add(node);
+  }
+  return { scene };
+};
+const either = (w, h, d, at) => (url) => (url.includes('/kit-') ? kit(w, h, d, at) : model(w, h, d, at));
 const decompose = (m) => {
   const p = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -19,12 +31,15 @@ const decompose = (m) => {
 };
 
 describe("a station inside's kit, drawn", () => {
-  it('asks for the full cut on high and ultra, the light one below', () => {
-    expect(kitUrl('sw', 'wall', 'high')).toBe('/models/universe/inside/sw-wall.glb');
-    expect(kitUrl('sw', 'wall', 'ultra')).toBe('/models/universe/inside/sw-wall.glb');
+  it('asks for the full cut on high and ultra, the light one below: the family’s kit file, or its Meshy model', () => {
+    expect(kitUrl('sw', 'wall', 'high')).toBe('/models/universe/inside/kit-sw.glb');
+    expect(kitUrl('sw', 'floor', 'ultra')).toBe('/models/universe/inside/kit-sw.glb');
+    expect(kitUrl('own', 'crates', 'mid')).toBe('/models/universe/inside/kit-ownlo.glb');
     expect(kitUrl('rm', 'bar', 'mid')).toBe('/models/universe/inside/rm-barlo.glb');
-    expect(kitUrl('rm', 'bar', 'low')).toBe('/models/universe/inside/rm-barlo.glb');
-    expect(KIT_PIECES).toHaveLength(12);
+    expect(kitUrl('rm', 'pad', 'low')).toBe('/models/universe/inside/rm-padlo.glb');
+    expect(kitUrl('rm', 'stall', 'high')).toBe('/models/universe/inside/rm-stall.glb');
+    expect(KIT_PIECES).toHaveLength(14);
+    expect(KIT_PIECES.filter((p) => !MEGA.has(p))).toEqual(['pad', 'stall', 'bar']);
   });
 
   it('stretches a wall piece to its item, its foot on the item’s', () => {
@@ -46,26 +61,81 @@ describe("a station inside's kit, drawn", () => {
     expect(turned.p.z).toBeCloseTo(0);
   });
 
-  it('draws one instanced mesh a piece, of the rooms shown, and the leaves', async () => {
+  it('draws the kit a batch a material, of the rooms shown, and the leaves; a Meshy model an instanced mesh', async () => {
     const items = [
       { piece: 'wall', room: 'a', x: 0, y: 0, z: 0, yaw: 0, w: 4, h: 3, d: 0.4, fit: 'fill' },
       { piece: 'wall', room: 'b', x: 8, y: 0, z: 0, yaw: 0, w: 4, h: 3, d: 0.4, fit: 'fill' },
       { piece: 'doorway', room: 'a', x: 4, y: 0, z: 0, yaw: 0, w: 4, h: 3.6, d: 0.5, fit: 'fill' },
       { piece: 'crates', room: 'b', x: 8, y: 0, z: 3, yaw: Math.PI, w: 2.6, h: null, d: 2.2, fit: 'contain' },
+      { piece: 'bar', room: 'b', x: 8, y: 0, z: 6, yaw: 0, w: 6, h: null, d: 3, fit: 'contain' },
     ];
     const asked = [];
-    const dress = createDress(items, { family: 'rm', tier: 'mid', load: (url) => (asked.push(url), model(4, 3, 1)), forget: () => {} });
+    const forgot = [];
+    const dress = createDress(items, { family: 'rm', tier: 'mid', load: (url) => (asked.push(url), either(4, 3, 1)(url)), forget: (u) => forgot.push(u) });
     await dress.ready;
-    expect(asked.sort()).toEqual(['crates', 'doorway', 'leaf', 'wall'].map((p) => `/models/universe/inside/rm-${p}lo.glb`));
-    expect(dress.root.children).toHaveLength(4);
-    expect(dress.counts()).toMatchObject({ wall: 2, doorway: 1, crates: 1, leaf: 0 });
+    // (the kit's pieces from its one file, asked once; the bar its own)
+    expect(asked.sort()).toEqual(['/models/universe/inside/kit-rmlo.glb', '/models/universe/inside/rm-barlo.glb']);
+    // (the walls' and doorways' material one batch, the crates' and the leaves' each theirs; the bar instanced)
+    const batches = dress.root.children.filter((m) => m.isBatchedMesh);
+    expect(batches.map((m) => m.name).sort()).toEqual(['inside-kit-crates', 'inside-kit-leaf', 'inside-kit-trim']);
+    expect(dress.root.children.filter((m) => m.isInstancedMesh).map((m) => m.name)).toEqual(['inside-kit-bar']);
+    const trim = dress.root.getObjectByName('inside-kit-trim');
+    expect(trim.instanceCount).toBe(3);
+    expect(dress.counts()).toMatchObject({ wall: 2, doorway: 1, crates: 1, bar: 1, leaf: 0 });
+    expect(dress.root.getObjectByName('inside-kit-leaf').visible).toBe(false); // (no leaf placed yet)
+    // (a room hidden: its instances hidden, no instance made or let go)
     dress.show(new Set(['a']));
-    expect(dress.counts()).toMatchObject({ wall: 1, doorway: 1, crates: 0 });
+    expect(dress.counts()).toMatchObject({ wall: 1, doorway: 1, crates: 0, bar: 0 });
     expect(dress.root.getObjectByName('inside-kit-crates').visible).toBe(false);
+    expect(trim.visible).toBe(true);
+    expect([0, 1, 2].map((i) => trim.getVisibleAt(i))).toEqual([true, false, true]);
+    expect(trim.instanceCount).toBe(3);
     dress.show(null);
     expect(dress.counts().wall).toBe(2);
+    expect(dress.root.getObjectByName('inside-kit-crates').visible).toBe(true);
+    // (the second wall where its item is)
+    const at = new THREE.Vector3().setFromMatrixPosition(trim.getMatrixAt(1, new THREE.Matrix4()));
+    expect([at.x, at.y, at.z]).toEqual([8, 0, 0]);
     expect(dress.leaves([{ x: 3.5, y: 0, z: 0, w: 1, h: 3, d: 0.12 }, { x: 4.5, y: 0, z: 0, w: 1, h: 3, d: 0.12 }])).toBe(true);
     expect(dress.counts().leaf).toBe(2);
+    expect(dress.root.getObjectByName('inside-kit-leaf').visible).toBe(true);
+    expect(dress.leaves([])).toBe(true);
+    expect(dress.counts().leaf).toBe(0);
+    expect(dress.root.getObjectByName('inside-kit-leaf').visible).toBe(false);
+    dress.dispose();
+    expect(forgot.sort()).toEqual(['/models/universe/inside/kit-rmlo.glb', '/models/universe/inside/rm-barlo.glb']);
+  });
+
+  it('holds a batch’s parts in one shape: floats, a uv, and white where a part has no colour', async () => {
+    const scene = new THREE.Group();
+    const painted = new THREE.BoxGeometry(1, 1, 1);
+    painted.setAttribute('color', new THREE.BufferAttribute(new Float32Array(painted.attributes.position.count * 3).fill(0.5), 3));
+    const bare = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+    bare.deleteAttribute('uv');
+    for (const [piece, geometry] of [['wall', painted], ['panel', bare]]) {
+      const node = new THREE.Group().add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ name: 'trim' })));
+      node.name = piece;
+      scene.add(node);
+    }
+    const items = ['wall', 'panel'].map((piece) => ({ piece, room: 'a', x: 0, y: 0, z: 0, yaw: 0, w: 4, h: 3, d: 0.4, fit: 'fill' }));
+    const dress = createDress(items, { load: () => ({ scene }), forget: () => {} });
+    await dress.ready;
+    const trim = dress.root.getObjectByName('inside-kit-trim');
+    expect(trim.material.vertexColors).toBe(true);
+    expect(Object.keys(trim.geometry.attributes)).toEqual(expect.arrayContaining(['position', 'normal', 'uv', 'color']));
+    expect(trim.geometry.index).toBeTruthy(); // (the unindexed box given one)
+    // (the bare box's colour white, after the painted box's 24 vertices)
+    expect(trim.geometry.attributes.color.getX(24)).toBe(1);
+    expect(trim.geometry.attributes.color.getX(0)).toBe(0.5);
+    expect(dress.counts()).toMatchObject({ wall: 1, panel: 1 });
+    dress.dispose();
+  });
+
+  it('stands nothing for a kit piece its file hasn’t', async () => {
+    const items = [{ piece: 'wall', room: 'a', x: 0, y: 0, z: 0, yaw: 0, w: 4, h: 3, d: 0.4, fit: 'fill' }];
+    const dress = createDress(items, { load: () => model(4, 3, 1), forget: () => {} });
+    await dress.ready;
+    expect(dress.has('wall')).toBe(false);
     dress.dispose();
   });
 
@@ -77,7 +147,7 @@ describe("a station inside's kit, drawn", () => {
     const dress = createDress(items, {
       load: (url) => {
         if (url.includes('bar')) throw new Error('gone');
-        return Promise.resolve(model(4, 3, 1));
+        return Promise.resolve(either(4, 3, 1)(url));
       },
       forget: () => {},
     });
@@ -89,11 +159,10 @@ describe("a station inside's kit, drawn", () => {
   });
 
   it('puts the model’s foot at its origin, whatever its file’s placing', async () => {
-    const dress = createDress([{ piece: 'pillar', room: 'a', x: 0, y: 0, z: 0, yaw: 0, w: 1, h: 4, d: 1, fit: 'fill' }], { load: () => model(1, 4, 1, [7, 9, 7]), forget: () => {} });
+    const dress = createDress([{ piece: 'pillar', room: 'a', x: 0, y: 0, z: 0, yaw: 0, w: 1, h: 4, d: 1, fit: 'fill' }], { load: either(1, 4, 1, [7, 9, 7]), forget: () => {} });
     await dress.ready;
     const mesh = dress.root.getObjectByName('inside-kit-pillar');
-    mesh.geometry.computeBoundingBox();
-    const b = mesh.geometry.boundingBox;
+    const b = mesh.getBoundingBoxAt(0, new THREE.Box3());
     expect(b.min.y).toBeCloseTo(0);
     expect((b.min.x + b.max.x) / 2).toBeCloseTo(0);
     expect((b.min.z + b.max.z) / 2).toBeCloseTo(0);
@@ -106,9 +175,9 @@ describe("a station inside's kit, drawn", () => {
     const late = new Promise((r) => (hand = r));
     const dress = createDress([{ piece: 'wall', room: 'a', x: 0, y: 0, z: 0, yaw: 0, w: 4, h: 3, d: 0.4, fit: 'fill' }], { load: () => late, forget: (u) => forgot.push(u) });
     dress.dispose();
-    hand(model(4, 3, 1));
+    hand(kit(4, 3, 1));
     await dress.ready;
     expect(dress.root.children).toHaveLength(0);
-    expect(forgot).toEqual(['/models/universe/inside/own-wall.glb']);
+    expect(forgot).toEqual(['/models/universe/inside/kit-own.glb']);
   });
 });
