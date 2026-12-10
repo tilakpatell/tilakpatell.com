@@ -73,7 +73,9 @@ export function createInside(layout, { family = 'own', tier = 'high' } = {}) {
   const root = new THREE.Group();
   root.name = 'station-inside';
   root.visible = false;
-  const lit = (colour, kind, extra = {}) => keep(grain(new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7, metalness: 0.35, ...extra }), kind, { repeat: 1, tier }));
+  // (the grains: a brushed metal's lines, fine and faint, on the deck; a painted panel's on walls and
+  // ceilings, where the metal's, a hand's span apart, read as ripples on water)
+  const lit = (colour, kind, extra = {}, { repeat = 1, strength = 1 } = {}) => keep(grain(new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7, metalness: 0.35, ...extra }), kind, { repeat, strength, tier }));
   const glow = (colour, extra = {}) => keep(new THREE.MeshBasicMaterial({ color: colour, toneMapped: false, ...extra }));
   const add = (list, material, name) => {
     const g = merged(list);
@@ -86,9 +88,9 @@ export function createInside(layout, { family = 'own', tier = 'high' } = {}) {
     root.add(m);
     return m;
   };
-  add(pieces.floors, lit(look.floor, 'metal', { roughness: 0.8 }), 'inside-floors');
-  add(pieces.walls, lit(look.wall, 'metal'), 'inside-walls');
-  add(pieces.ceilings, lit(look.ceiling, 'metal', { roughness: 0.85 }), 'inside-ceilings');
+  add(pieces.floors, lit(look.floor, 'metal', { roughness: 0.8 }, { repeat: 4, strength: 0.35 }), 'inside-floors');
+  add(pieces.walls, lit(look.wall, 'plaster', { metalness: 0.2 }, { strength: 0.6 }), 'inside-walls');
+  add(pieces.ceilings, lit(look.ceiling, 'plaster', { roughness: 0.85, metalness: 0.2 }, { strength: 0.6 }), 'inside-ceilings');
   add(pieces.skirts, glow(look.glow), 'inside-skirting');
   add(pieces.lamps, glow(look.lamp), 'inside-lamps');
 

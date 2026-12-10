@@ -110,15 +110,17 @@ const shot = async (name, extra = {}) => {
   console.log(JSON.stringify({ ...row, draws: undefined }));
   return row;
 };
-// walks toward a point in the station's metres for up to `secs` of the page's clock, W held, turned onto it each poll
-async function walkTo(to, secs, near = 1.2) {
+// walks toward a point in the station's metres for up to `secs` (the wall's: a frame drawn in software
+// is slow, and a heavier crew slower), W held, turned onto it each poll; till within `near` of it, or `done`
+async function walkTo(to, secs, near = 1.2, done = null) {
   await page.keyboard.down('w');
   const t0 = Date.now();
   try {
     while (Date.now() - t0 < secs * 1000) {
-      const me = (await dock()).me;
+      const now = await dock();
+      const me = now.me;
       if (!me) break;
-      if (Math.hypot(to.x - me.x, to.z - me.z) < near) break;
+      if (Math.hypot(to.x - me.x, to.z - me.z) < near || done?.(now)) break;
       const want = Math.atan2(-(to.x - me.x), -(to.z - me.z));
       await page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me.yaw - want), Math.cos(me.yaw - want)));
       await page.waitForTimeout(150);
@@ -164,34 +166,37 @@ try {
   let me = (await dock()).me;
   // through the lobby into the concourse
   const toLobby = doorOf(me, 'bay', 'lobby');
-  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 40);
-  await walkTo({ x: toLobby.x, z: toLobby.z - 3 }, 20);
+  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 90);
+  await walkTo({ x: toLobby.x, z: toLobby.z - 3 }, 90);
   await shot('5-lobby');
   me = (await dock()).me;
   const toConcourse = doorOf(me, 'lobby', 'concourse');
-  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 30);
-  await walkTo({ x: toConcourse.x, z: toConcourse.z - 6 }, 30);
+  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 90);
+  await walkTo({ x: toConcourse.x, z: toConcourse.z - 3 }, 90);
+  // (turned to look along it, east: the rooms off it)
+  await page.evaluate(() => window.__universeDebug.dock.turn(Math.PI / 2, 0));
+  await page.waitForTimeout(1200);
   const concourse = await shot('6-concourse');
-  // first person, a look round
+  // first person, the same way
   await page.keyboard.press('p');
   await page.waitForTimeout(800);
   await shot('7-first-person');
   await page.keyboard.press('p');
   // back to the ship and E
-  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 30);
-  await walkTo({ x: toLobby.x, z: toLobby.z - 2 }, 30);
-  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 30);
+  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 90);
+  await walkTo({ x: toLobby.x, z: toLobby.z - 2 }, 90);
+  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 90);
   me = (await dock()).me;
-  await walkTo({ x: me.pad.x + 10, z: me.pad.z }, 40, 2);
+  await walkTo({ x: me.pad.x + 10, z: me.pad.z }, 120, 2, (now) => now.info?.near);
   await shot('8-by-the-ship');
   await page.keyboard.press('e');
   if (!(await until(() => window.__universeDebug.dock.now().phase === 'rise', null, 5000))) throw new Error('E by the ship did not board');
   await page.waitForTimeout(800);
   await shot('9-rise');
-  if (!(await until(() => window.__universeDebug.dock.now().phase === 'launch', null, 60000))) throw new Error('the lift never came up');
+  if (!(await until(() => window.__universeDebug.dock.now().phase === 'launch', null, 300000))) throw new Error('the lift never came up');
   await page.waitForTimeout(600);
   await shot('10-launch');
-  if (!(await until(() => window.__universeDebug.dock.now().phase === null, null, 60000))) throw new Error('never cleared the field');
+  if (!(await until(() => window.__universeDebug.dock.now().phase === null, null, 300000))) throw new Error('never cleared the field');
   await page.waitForTimeout(2500);
   await shot('11-flying');
   for (const r of [bay, concourse]) {

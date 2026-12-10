@@ -27,7 +27,8 @@ describe('a station’s inside, drawn', () => {
       const inside = make({ family });
       const walls = inside.root.getObjectByName('inside-walls');
       expect(`#${walls.material.color.getHexString()}`).toBe(LOOKS[family].wall);
-      expect(walls.material.userData.grain).toBe('metal');
+      expect(walls.material.userData.grain).toBe('plaster'); // (painted panels; the deck brushed metal)
+      expect(inside.root.getObjectByName('inside-floors').material.userData.grain).toBe('metal');
       inside.dispose();
     }
   });
