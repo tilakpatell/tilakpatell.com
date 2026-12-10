@@ -16,7 +16,8 @@
 //
 // The kit stands in front of the shell's walls, so a piece whose model
 // doesn't come leaves the plain wall; the door leaves are the kit's leaf
-// once it is in, boxes till then; the pad's model hides the disc. Only the
+// once it is in, boxes till then; the pad's model hides the disc, and the
+// kit's floor and ceiling tiles the shell's floors and ceilings. Only the
 // rooms the rooms library's plan shows are dressed (stream(here, open), as
 // you walk); the shell is a few hundred triangles and stays whole. The sky
 // is the Earth's (the map's own is hidden with it), on a sphere round it
@@ -28,7 +29,7 @@
 //
 // LOOKS: { [family]: { floor, wall, ceiling, door, glow, lamp } } (hex)
 // SHAFT = { half, tall, band, speed }: metres, metres a second
-// createInside(layout, { family, tier, seed, load?, forget? }) → { root, lift, pieces, kit, dress,
+// createInside(layout, { family, tier, seed, batch?, load?, forget? }) → { root, lift, pieces, kit, dress,
 //   ready, solids, stream(here, open), shows(room), doors(state), liftAt(dt, lamps, dir), dispose() }
 //   root: the rooms (hidden until shown); lift: the shaft, round the pad;
 //   pieces: insideBuild.js's; kit: insideKit.js's; dress: insideDress.js's; ready: the kit's
@@ -85,7 +86,7 @@ function merged(list) {
   return g;
 }
 
-export function createInside(layout, { family = 'own', tier = 'high', seed = 0, load, forget, sky = true } = {}) {
+export function createInside(layout, { family = 'own', tier = 'high', seed = 0, batch = true, load, forget, sky = true } = {}) {
   const look = LOOKS[family] ?? LOOKS.own;
   const kit = kitOf(layout, { tier, seed, family });
   const pieces = piecesOf(layout, { panes: kit.panes });
@@ -109,9 +110,9 @@ export function createInside(layout, { family = 'own', tier = 'high', seed = 0, 
     root.add(m);
     return m;
   };
-  add(pieces.floors, lit(look.floor, 'metal', { roughness: 0.8 }, { repeat: 4, strength: 0.35 }), 'inside-floors');
+  const floors = add(pieces.floors, lit(look.floor, 'metal', { roughness: 0.8 }, { repeat: 4, strength: 0.35 }), 'inside-floors');
   add(pieces.walls, lit(look.wall, 'plaster', { metalness: 0.2 }, { strength: 0.6 }), 'inside-walls');
-  add(pieces.ceilings, lit(look.ceiling, 'plaster', { roughness: 0.85, metalness: 0.2 }, { strength: 0.6 }), 'inside-ceilings');
+  const ceilings = add(pieces.ceilings, lit(look.ceiling, 'plaster', { roughness: 0.85, metalness: 0.2 }, { strength: 0.6 }), 'inside-ceilings');
   add(pieces.skirts, glow(look.glow), 'inside-skirting');
   add(pieces.lamps, glow(look.lamp), 'inside-lamps');
 
@@ -137,10 +138,13 @@ export function createInside(layout, { family = 'own', tier = 'high', seed = 0, 
   root.add(disc, ring);
 
   // the kit, and the sky behind its windows and the bay's open side
-  const dress = createDress(kit.items, { family, tier, ...(load ? { load } : {}), ...(forget ? { forget } : {}) });
+  const dress = createDress(kit.items, { family, tier, batch, ...(load ? { load } : {}), ...(forget ? { forget } : {}) });
   root.add(dress.root);
   const ready = dress.ready.then(() => {
     disc.visible = ring.visible = !dress.has('pad');
+    // (the kit's tiles cover the shell's floors and ceilings, room by room: two draws fewer)
+    if (floors) floors.visible = !dress.has('floor');
+    if (ceilings) ceilings.visible = !dress.has('ceiling');
   });
   if (sky) {
     const dome = new THREE.Mesh(keep(new THREE.SphereGeometry(SKY, 48, 24)), glow('#ffffff', { side: THREE.BackSide, depthWrite: false }));

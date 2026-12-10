@@ -105,11 +105,14 @@ describe('the gate’s beam and gravity well, drawn', () => {
     };
     const before = heads();
     expect(before.length).toBe(480);
+    // (each place a 32-bit float some 400,000 out, good to a few hundredths: a mote on the cone's
+    // very edge is read up to 0.005 past it, half the time)
+    const grain = 0.05;
     for (const { along, off } of before) {
-      expect(along).toBeGreaterThanOrEqual(-1e-6);
-      expect(along).toBeLessThanOrEqual(1200 + 1e-6);
+      expect(along).toBeGreaterThanOrEqual(-grain);
+      expect(along).toBeLessThanOrEqual(1200 + grain);
       // (within the cone: its radius narrow at the ship, the gate's at the gate)
-      expect(off).toBeLessThanOrEqual(gate.gate * (0.05 + 0.95 * (1 - along / 1200)) + 1e-6);
+      expect(off).toBeLessThanOrEqual(gate.gate * (0.05 + 0.95 * (1 - along / 1200)) + grain);
     }
     well.draw({ st: caught, ship, pull: gate, dt: 1 / 60 });
     const after = heads();

@@ -6516,96 +6516,22 @@
     "where": "dickansh",
     "use": "the tomatoes heaped in a crate in the Tiffin House’s kitchen (src/components/dickansh/tiffin/house.js)"
   },
-  "meshy/universe/inside/own-wall": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-3c99-740d-be3c-c86dab77eb03",
+  "quaternius/modular-scifi-megakit": {
+    "source": "https://opengameart.org/content/modular-sci-fi-megakit",
+    "id": "modular-scifi-megakit",
     "files": [
-      "public/models/universe/inside/own-wall.glb",
-      "public/models/universe/inside/own-walllo.glb"
+      "public/models/universe/inside/kit-own.glb",
+      "public/models/universe/inside/kit-ownlo.glb",
+      "public/models/universe/inside/kit-rm.glb",
+      "public/models/universe/inside/kit-rmlo.glb",
+      "public/models/universe/inside/kit-sw.glb",
+      "public/models/universe/inside/kit-swlo.glb"
     ],
-    "name": "An eye-level wall section of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "name": "Modular Sci-Fi MegaKit (standard): its walls, the rows over them, floor and ceiling plates, columns, door frames and doors, windows, rails, a computer and crates, the kit a generated station’s rooms are dressed in on the universe map, one file a station family, its trim sheets in the family’s colours (scripts/inside-megakit.mjs)",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "Quaternius"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-panel": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-44a6-73ee-a7a1-90662ceca7cf",
-    "files": [
-      "public/models/universe/inside/own-panel.glb",
-      "public/models/universe/inside/own-panello.glb"
-    ],
-    "name": "A wall panel for the rows above eye level of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-doorway": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-4c00-7086-945b-d207563242d8",
-    "files": [
-      "public/models/universe/inside/own-doorway.glb",
-      "public/models/universe/inside/own-doorwaylo.glb"
-    ],
-    "name": "A sliding door’s surround of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-leaf": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-558b-70d9-b7e6-c3cd83dfeb27",
-    "files": [
-      "public/models/universe/inside/own-leaf.glb",
-      "public/models/universe/inside/own-leaflo.glb"
-    ],
-    "name": "A sliding door’s leaf of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-pillar": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-5bdd-7763-9bd9-27f47a0dbf87",
-    "files": [
-      "public/models/universe/inside/own-pillar.glb",
-      "public/models/universe/inside/own-pillarlo.glb"
-    ],
-    "name": "A structural pillar of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-rail": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-624a-7095-8728-780f5fd9e64b",
-    "files": [
-      "public/models/universe/inside/own-rail.glb",
-      "public/models/universe/inside/own-raillo.glb"
-    ],
-    "name": "A safety railing of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-window": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-683c-743d-b8d8-32cb38f9e07e",
-    "files": [
-      "public/models/universe/inside/own-window.glb",
-      "public/models/universe/inside/own-windowlo.glb"
-    ],
-    "name": "A window bay of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "CC0 1.0"
   },
   "meshy/universe/inside/own-pad": {
     "source": "https://www.meshy.ai",
@@ -6641,123 +6567,6 @@
       "public/models/universe/inside/own-barlo.glb"
     ],
     "name": "A bar counter of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-terminal": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-84ea-7381-bede-b33a6ee7ff7d",
-    "files": [
-      "public/models/universe/inside/own-terminal.glb",
-      "public/models/universe/inside/own-terminallo.glb"
-    ],
-    "name": "A standing terminal of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/own-crates": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-8b84-7387-b83d-658eb051f0f5",
-    "files": [
-      "public/models/universe/inside/own-crates.glb",
-      "public/models/universe/inside/own-crateslo.glb"
-    ],
-    "name": "A stack of cargo crates of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-wall": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-9589-73e6-958b-8367d3a592dd",
-    "files": [
-      "public/models/universe/inside/rm-wall.glb",
-      "public/models/universe/inside/rm-walllo.glb"
-    ],
-    "name": "An eye-level wall section of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-panel": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-9bf9-702b-828a-434979267c08",
-    "files": [
-      "public/models/universe/inside/rm-panel.glb",
-      "public/models/universe/inside/rm-panello.glb"
-    ],
-    "name": "A wall panel for the rows above eye level of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-doorway": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-a2be-7120-b0f9-2263ca58ecca",
-    "files": [
-      "public/models/universe/inside/rm-doorway.glb",
-      "public/models/universe/inside/rm-doorwaylo.glb"
-    ],
-    "name": "A sliding door’s surround of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-leaf": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-a914-75fd-98d3-dfc73a0321d7",
-    "files": [
-      "public/models/universe/inside/rm-leaf.glb",
-      "public/models/universe/inside/rm-leaflo.glb"
-    ],
-    "name": "A sliding door’s leaf of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-pillar": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-af75-7305-b68c-ccea83b243db",
-    "files": [
-      "public/models/universe/inside/rm-pillar.glb",
-      "public/models/universe/inside/rm-pillarlo.glb"
-    ],
-    "name": "A structural pillar of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-rail": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-b982-7683-b8e1-c26f409ef735",
-    "files": [
-      "public/models/universe/inside/rm-rail.glb",
-      "public/models/universe/inside/rm-raillo.glb"
-    ],
-    "name": "A safety railing of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-window": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-c015-722f-b570-40987c066517",
-    "files": [
-      "public/models/universe/inside/rm-window.glb",
-      "public/models/universe/inside/rm-windowlo.glb"
-    ],
-    "name": "A window bay of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6802,123 +6611,6 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
-  "meshy/universe/inside/rm-terminal": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-e1c7-7317-960d-95f1e5df52a4",
-    "files": [
-      "public/models/universe/inside/rm-terminal.glb",
-      "public/models/universe/inside/rm-terminallo.glb"
-    ],
-    "name": "A standing terminal of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/rm-crates": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-e964-7100-8c27-9227deab1fb3",
-    "files": [
-      "public/models/universe/inside/rm-crates.glb",
-      "public/models/universe/inside/rm-crateslo.glb"
-    ],
-    "name": "A stack of cargo crates of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-wall": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-f0f8-75cf-b739-0d1435faeb1a",
-    "files": [
-      "public/models/universe/inside/sw-wall.glb",
-      "public/models/universe/inside/sw-walllo.glb"
-    ],
-    "name": "An eye-level wall section of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-panel": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-f8b3-7441-950f-cca6a62b440b",
-    "files": [
-      "public/models/universe/inside/sw-panel.glb",
-      "public/models/universe/inside/sw-panello.glb"
-    ],
-    "name": "A wall panel for the rows above eye level of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-doorway": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc0-ffb4-7090-9a9d-ddece6dab689",
-    "files": [
-      "public/models/universe/inside/sw-doorway.glb",
-      "public/models/universe/inside/sw-doorwaylo.glb"
-    ],
-    "name": "A sliding door’s surround of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-leaf": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc1-0619-7688-a265-5e1bce843eb4",
-    "files": [
-      "public/models/universe/inside/sw-leaf.glb",
-      "public/models/universe/inside/sw-leaflo.glb"
-    ],
-    "name": "A sliding door’s leaf of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-pillar": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc1-0d8b-74f1-b013-8431194727c8",
-    "files": [
-      "public/models/universe/inside/sw-pillar.glb",
-      "public/models/universe/inside/sw-pillarlo.glb"
-    ],
-    "name": "A structural pillar of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-rail": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc1-1436-77a8-879c-be41f53402cc",
-    "files": [
-      "public/models/universe/inside/sw-rail.glb",
-      "public/models/universe/inside/sw-raillo.glb"
-    ],
-    "name": "A safety railing of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-window": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc1-1b71-778b-a628-23a3e784dd35",
-    "files": [
-      "public/models/universe/inside/sw-window.glb",
-      "public/models/universe/inside/sw-windowlo.glb"
-    ],
-    "name": "A window bay of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
   "meshy/universe/inside/sw-pad": {
     "source": "https://www.meshy.ai",
     "id": "01a25fc1-21fe-73c3-afb8-dd63f7dff7b5",
@@ -6953,32 +6645,6 @@
       "public/models/universe/inside/sw-barlo.glb"
     ],
     "name": "A bar counter of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-terminal": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc1-5aa3-73d8-b3ec-989cc60f9523",
-    "files": [
-      "public/models/universe/inside/sw-terminal.glb",
-      "public/models/universe/inside/sw-terminallo.glb"
-    ],
-    "name": "A standing terminal of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/inside/sw-crates": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25fc1-390e-74b1-a399-ff9020652c48",
-    "files": [
-      "public/models/universe/inside/sw-crates.glb",
-      "public/models/universe/inside/sw-crateslo.glb"
-    ],
-    "name": "A stack of cargo crates of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
