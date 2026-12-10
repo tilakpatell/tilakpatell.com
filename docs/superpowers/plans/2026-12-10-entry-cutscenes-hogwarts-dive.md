@@ -191,7 +191,8 @@ Otherwise the way in is today’s (`coverWay`).
     - 1 000 ms → `first` at 1.0.
     - 4 000 ms → the chosen branch at 1.0.
     - 6 000 ms → `lawn` at 0.
-    - 9 100 ms → the dissolve at 0.25.
+    - 9 100 ms → the dissolve begins (0), over the outro’s last 400 ms.
+    - 9 200 ms → the dissolve at 0.25.
     - 9 500 ms → `done`.
   - `'takes the fallback when nobody chooses'`
   - `'holds only while the world isn’t ready'`: `readyAt: 7000`.
@@ -263,7 +264,7 @@ Hogwarts’ dive, from the spec’s §8:
   - `scripts/cutscene-film.mjs`
   - `public/films/cutscenes/hogwarts/<clip>.h264`, `<clip>-sm.h264`, `<clip>.json`, `<clip>-sky.webp`
 - Modify:
-  - `src/components/hogwarts/module.js`’s development hook: add `settle(): Promise` (`grounds.settle` and the models’ fetches near the eye) and `light(): { sun: { dir, colour, intensity }, ambient: { colour, intensity }, toneMapping, exposure }`, read from the scene’s own lights;
+  - `src/components/hogwarts/devFilm.js` (new, with its test): `filmHook({ grounds, scene, renderer, camera }) → { settle(): Promise, light(): { sun: { dir, colour, intensity }, ambient: { colour, intensity }, toneMapping, exposure }, puffs(on: boolean) }`, read from the scene’s own lights, with `settle` waiting on `grounds.settle` and the models near the eye. `module.js` (872 lines already) gains one line: the hook spreads `...filmHook(…)` into `window.__HOGWARTS__`;
   - `docs/stack/assets-pipeline.md` (films made from the site’s worlds, by `ffmpeg`);
   - `public/cc0/README.md` or `src/data/modelCredits.json` only if a Meshy model is made (none is planned).
 
@@ -382,7 +383,7 @@ Hogwarts’ dive, from the spec’s §8:
     - Shows the choice’s two prompts while `beat.choice` is open: `runtime/hud`’s `Prompt`, keys `←`/`→`, pad left/right, and two touch buttons in the thumbs’ corners on a coarse pointer.
     - Shows Skip (Enter, pad A, a tap) once the world is ready.
     - Posts `ready` when `DRAWING` matches nothing on a page that is up, held `COVER.settle`. Posts `failed` when the page’s `[data-gl=failed]` shows. Posts `hide` and `show` on `visibilitychange`.
-    - On `dissolve`, fades the whole overlay out over `SCENE.dissolve`. On `done` or on unmount, posts `stop` and terminates the worker.
+    - On `dissolve`, dispatches `window`’s `cutscene:dissolve` event (`{ detail: { to } }`) and fades the whole overlay out over `SCENE.dissolve`. On `done` or on unmount, posts `stop` and terminates the worker.
 
 **Behaviour in failure cases:**
 - If no `beat` comes within 2 000 ms of `playCutscene`, it calls `coverWay(colour, arrival)` and ends itself.
@@ -407,17 +408,23 @@ Hogwarts’ dive, from the spec’s §8:
 ### Task 9: Downloading ahead and the way in (`src/components/cutscene/ahead.js`, `pages/Universe.jsx`)
 
 **Files:**
-- Create: `src/components/cutscene/ahead.js`, `ahead.test.js`
+- Create:
+  - `src/components/cutscene/ahead.js`, `ahead.test.js`
+  - `src/components/cutscene/wayIn.js`, `wayIn.test.js`
+  - `src/lib/pageAhead.js`, `pageAhead.test.js`. Only `App.jsx` may import a page (`scripts/health/boundary-breaks.mjs`), so `App.jsx` registers the same `() => import('./pages/X')` loaders its `lazy()` use: `setPageLoaders({ '/hogwarts': … })` and `pageAhead(path) → Promise`.
 - Modify:
-  - `src/pages/Universe.jsx` (`go()`’s dive branch at 431–436)
+  - `src/App.jsx` (share the loader between `lazy()` and `setPageLoaders`)
+  - `src/pages/Universe.jsx` (`go()`’s dive branch at 431–436: at most three lines, calling `wayIn.js`; the file is 961 lines already)
   - `src/components/universe/UniverseMap.jsx` and `scene.js`’s API: add `shipDress() → { kind, build, loadout, tiers, looks }`, the inputs `dressShip` took last.
   - The scene’s region entry, where the HUD takes a world’s skin (`universe/hudSkin.js`’s `LINK`, its event to the page).
 
 **Interfaces:**
-- Produces: `fetchAhead(to, { first: boolean }) → Promise<void>`.
+- Produces:
+  - `cutsceneWay({ u, to, leave, colour, map, navigate }) → boolean` (`wayIn.js`): plays the cutscene and navigates, true; or false, and the caller goes on as today.
+  - `fetchAhead(to, { first: boolean }) → Promise<void>`.
   - With `first`, it fetches the way’s first clip, its index and its sky.
   - Without it, in order:
-    - the route’s code (`import('../../pages/Hogwarts')`, from a table in `ahead.js`);
+    - the route’s code (`pageAhead(to)`);
     - the world module;
     - the world’s pack (`runtime/install.js`) if the build made one;
     - the rest of the way’s clips.
