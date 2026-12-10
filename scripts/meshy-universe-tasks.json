@@ -78,5 +78,25 @@
   "u-slab": {
     "image": "01a25b49-86b7-7231-96d9-2c628b888351",
     "model": "01a25b4a-0383-75e9-a1ba-3672d3efd0fe"
+  },
+  "u-note": {
+    "image": "01a256f1-a84e-73ca-ab41-5959187a68bb",
+    "model": "01a256f2-a3c1-73d7-862e-72604cd69a55"
+  },
+  "u-doubloon": {
+    "image": "01a256f1-aa25-7155-8013-d1589e52b057",
+    "model": "01a256f2-abe9-73c2-8a69-cc24d14eba7b"
+  },
+  "u-energon": {
+    "image": "01a256f1-ab8d-7696-bede-d5cc0d80b395",
+    "model": "01a256f2-b6c7-77a8-b52c-cc9f5f7fa2b7"
+  },
+  "u-blueshard": {
+    "image": "01a256f1-ad41-7658-960e-11e29c6f3b5c",
+    "model": "01a256f2-bef0-7384-b500-6108c091e315"
+  },
+  "u-concrete": {
+    "image": "01a256f1-b027-7097-937e-a829ba34f122",
+    "model": "01a256f2-cfbd-7048-ba74-a2c952b397a5"
   }
 }

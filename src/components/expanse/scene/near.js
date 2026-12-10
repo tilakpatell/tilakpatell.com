@@ -37,6 +37,8 @@
 //   make(look, opts) → a body, built and dressed as a planet's is (rogues.js builds its worlds with it),
 //   bodies() → the built planets and moons, each { row, body, kind, planet?, system, family, swatch, solid, spin, normal, gone } (one array, reused;
 //     swatch: its look's colour, '#rrggbb', for what it throws when it's struck: cataclysm/bursts.js),
+//   rings() → the shown rings a ship can fly through, [{ id, at, normal, inner, outer, colours }] in the map's frame
+//     (one array, reused: universe/ringScene.js),
 //   dispose() }
 
 import * as THREE from 'three';
@@ -107,6 +109,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const starList = [];
   const solidList = [];
   const bodyList = [];
+  const ringList = [];
   let step = 0;
 
   // a mesh shown once it's readied; the system counts it till then
@@ -180,7 +183,8 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           ring.name = `ring:${p.id}`;
           ring.quaternion.setFromUnitVectors(Z, axisOf(p));
           g.add(ring);
-          const on = { planet: p, ring, geo, mat, rec, ready: false };
+          // (its plane, radii and colours kept for a ship to fly through: rings(), below)
+          const on = { planet: p, ring, geo, mat, rec, ready: false, normal: axisOf(p).toArray(), colours: ringColours(look), inner, outer };
           show(ring, sys, () => (on.ready = true));
           sys.rings.push(on);
         }
@@ -364,6 +368,19 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     stars: () => starList,
     solids: () => solidList,
     bodies: () => bodyList,
+    // the built systems' rings a ship can fly through, in the group's frame, where update last put
+    // them: [{ id, at, normal, inner, outer, colours }] (universe/ringScene.js)
+    rings() {
+      ringList.length = 0;
+      for (const sys of built.values()) {
+        for (const r of sys.rings) {
+          if (!r.ring.visible) continue;
+          const at = r.ring.position;
+          ringList.push({ id: `ring:${r.planet.id}`, at: [at.x, at.y, at.z], normal: r.normal, inner: r.inner, outer: r.outer, colours: r.colours });
+        }
+      }
+      return ringList;
+    },
     setStep(k) {
       step = Math.max(0, Math.min(3, k | 0));
       for (const sys of built.values()) for (const b of sys.bodies) b.body.setDetail?.(1 - step * 0.25);

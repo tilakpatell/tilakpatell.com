@@ -947,3 +947,22 @@ export function entrySound() {
     },
   };
 }
+
+// Through a planet's ring (ringScene.js): its ice and grit rattling off the hull, a patter of
+// sharp high ticks over a breath of hiss, as many and as loud as the share of the ring met (f,
+// 0 … 1); through the music planet's, its sitar strings plucked as well (the music room's own
+// tanpura, its clip)
+export function ringSound(f = 0.5, { pluck = false } = {}) {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out || !(f > 0)) return;
+  const k = Math.min(1, f);
+  const t = ac.currentTime + 0.005;
+  burst(ac, out, { at: t, dur: 0.5, gain: 0.05 * k, type: 'bandpass', f: 5200, q: 0.6 });
+  const ticks = Math.round(4 + 22 * k);
+  for (let i = 0; i < ticks; i++) {
+    const at = t + Math.random() * (0.15 + 0.35 * k);
+    burst(ac, out, { at, dur: 0.02 + Math.random() * 0.03, gain: (0.03 + Math.random() * 0.06) * (0.4 + 0.6 * k), type: 'bandpass', f: 3000 + Math.random() * 5000, q: 2.5 });
+  }
+  if (pluck) playClip('tanpura');
+}
