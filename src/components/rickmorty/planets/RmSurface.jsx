@@ -27,6 +27,7 @@ import { useAdventure } from '../adventure/useAdventure';
 import JobRows from './JobRows';
 import MissionRow from './MissionRow';
 import { planetWin } from './wins';
+import { useFrameLoop } from '../../../lib/hooks';
 
 // The planets' kit laid over the galaxy's books (the scene keeps the
 // galaxy's rocks and lamps, and the planets' own come first where both
@@ -210,31 +211,25 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
 
   // (a line said to you by someone stood there: its bubble over their head,
   // each frame, while it's up and they're in view; a crew's or a quest's line
-  // stays over the foot, the middle)
+  // stays over the foot, the middle. Each line is a new Bubble (its key), so
+  // it starts over the foot until the frame places it; the house frame loop,
+  // lib/hooks.js's, which rests while the tab is hidden)
   const near = Boolean(talk?.near);
-  useEffect(() => {
-    if (!near) return undefined;
-    let raf = 0;
-    const place = () => {
-      const el = bubble.current;
-      const spot = talkAt.current;
-      const host = view.current?.host?.();
-      if (el) {
-        const box = spot && host && el.offsetParent ? [host.getBoundingClientRect(), el.offsetParent.getBoundingClientRect()] : null;
-        if (box) {
-          el.style.left = `${Math.round(spot.x + box[0].left - box[1].left)}px`;
-          el.style.top = `${Math.round(spot.y + box[0].top - box[1].top)}px`;
-          el.dataset.at = '';
-        } else {
-          el.style.left = el.style.top = '';
-          delete el.dataset.at;
-        }
-      }
-      raf = requestAnimationFrame(place);
-    };
-    place();
-    return () => cancelAnimationFrame(raf);
-  }, [near, talk?.n]);
+  useFrameLoop(() => {
+    const el = bubble.current;
+    if (!el) return;
+    const spot = talkAt.current;
+    const host = view.current?.host?.();
+    const box = spot && host && el.offsetParent ? [host.getBoundingClientRect(), el.offsetParent.getBoundingClientRect()] : null;
+    if (box) {
+      el.style.left = `${Math.round(spot.x + box[0].left - box[1].left)}px`;
+      el.style.top = `${Math.round(spot.y + box[0].top - box[1].top)}px`;
+      el.dataset.at = '';
+    } else {
+      el.style.left = el.style.top = '';
+      delete el.dataset.at;
+    }
+  }, near);
 
   // M for the things to do, Esc to shut the list, or else the menu (quiet;
   // with no 3D, and so no menu, back to the cruiser and up as it was). H is
