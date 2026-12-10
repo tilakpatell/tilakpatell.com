@@ -119,6 +119,56 @@ export const DOCK_WORDS = {
   trade: (sign) => `Trade · ${sign}`,
 };
 
+// Haggling at a station's stall (places/MarketTab.jsx at a stall, market/haggle.js): the press, who
+// the vendor is by their kind and the station's family, and what they say to a counter: its price, a
+// price they won't move, the last of it, and walking away. Our own lines, in the manner of the
+// research's scenes (a stall-keeper's patter, a clerk's rules, a Toydarian dealer who wants only
+// money, Pawn Shop Planet's clerk), never quoted.
+const VENDOR = {
+  stall: { own: 'The stall-keeper', rm: 'The stall-keeper', sw: 'The stall-keeper' },
+  clerk: { own: 'The port clerk', rm: 'The Federation clerk', sw: 'The Imperial clerk' },
+  junk: { own: 'The dealer', rm: 'The dealer', sw: 'The Toydarian' },
+  pawn: { own: 'The pawn clerk', rm: 'The pawn clerk', sw: 'The pawn clerk' },
+};
+const HAGGLE_LINES = {
+  stall: {
+    counter: [(p) => `Call it ${priced(p)}, then.`, (p) => `${priced(p)}. You drive a hard bargain.`, (p) => `${priced(p)}, and that’s me at cost.`],
+    none: 'That’s the price, friend.',
+    feared: 'I know your ship. Full price.',
+    gone: 'Enough haggling. The price is the price.',
+  },
+  clerk: {
+    counter: [],
+    none: 'The tariff is fixed. No exceptions.',
+    feared: 'The tariff is fixed. No exceptions.',
+    gone: 'The tariff is fixed. No exceptions.',
+  },
+  junk: {
+    counter: [(p) => `Bah! ${priced(p)}, and only because I like your face.`, (p) => `${priced(p)}! You think I’m made of money?`, (p) => `${priced(p)}. Last offer. Coin on the counter.`],
+    none: 'Talk is cheap. Money isn’t.',
+    feared: 'Money first, then we talk. Full price.',
+    gone: 'No! No more talk. You pay, or you go!',
+  },
+  pawn: {
+    counter: [(p) => `${priced(p)}, and I’m doing you a favour.`, (p) => `${priced(p)}. It’s half broken anyway.`, (p) => `${priced(p)}. Final. I have other customers.`],
+    none: 'Take it or leave it.',
+    feared: 'Full price. I’ve seen what you do to people.',
+    gone: 'Get out of my shop. Come back next hour.',
+  },
+};
+export const HAGGLE = {
+  press: 'Haggle',
+  // (a screen reader's name for the press, with the good)
+  label: (good) => `Haggle over ${good}`,
+  who: (kind, family) => VENDOR[kind]?.[family] ?? VENDOR.stall.own,
+  // (a counter's answer: the kth's line with the price it came to, or why there's nothing to be had)
+  said: (kind, family, { k, price, gone, moved, feared }) => {
+    const l = HAGGLE_LINES[kind] ?? HAGGLE_LINES.stall;
+    const line = gone ? l.gone : !moved ? (feared ? l.feared : l.none) : l.counter.length ? l.counter[Math.max(1, Math.min(l.counter.length, k)) - 1](price) : l.none;
+    return `${HAGGLE.who(kind, family)}: “${line}”`;
+  },
+};
+
 // A Rick and Morty sector planet's way in and out, as its card and the nav
 // map say it: a whole world (universes.js's `big`) is the cruiser's to land
 // on, the rest are walked into (the guide's planet page says the same).

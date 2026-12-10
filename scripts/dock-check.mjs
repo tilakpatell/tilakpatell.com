@@ -3,7 +3,8 @@
 // plan; lane 3e the pad and touch): the ship put in front of the nearest
 // station's mouth, parked; E; the run in, the lift, out on foot in the bay,
 // walked through the lobby into the concourse, up to a stall and its dialog
-// opened and shut (lane 4b), back to the ship, E to board;
+// opened, a counter haggled and shut (lanes 4b and 4c), back to the ship, E
+// to board;
 // the lift up and the launch, flying again. A shot at each, with the frame's
 // draw calls and triangles (renderer.info, the whole frame) and the chip's
 // textures and geometries, held against half the quality level's row of
@@ -138,8 +139,10 @@ const shot = async (name, extra = {}) => {
   return row;
 };
 // a stall on the concourse (lane 4b): walked up to and faced, its prompt read (its sign, the hands'
-// button), opened by the hands' press (E, X, the line tapped), its rows its family's alone, and shut
-// (Esc, B, its close button); the frame with it open counted as the rest are
+// button), opened by the hands' press (E, X, the line tapped), its rows its family's alone, its vendor
+// named; the first row haggled (lane 4c: along to its Haggle and pressed, Tab and Enter, the D-pad and A,
+// a tap), a counter made and said, its price come no dearer; and shut (Esc, B, its close button); the
+// frames with it open counted as the rest are
 const stallLeg = async () => {
   let me = (await dock()).me;
   const near = (s) => Math.hypot(s.x - me.x, s.z - me.z);
@@ -162,6 +165,35 @@ const stallLeg = async () => {
   const rows = await page.evaluate(() => [...document.querySelectorAll('.stall-dialog .universe-market-rows li')].map((li) => li.dataset.family));
   await shot('7c-stall', { rows: rows.length });
   if (rows.some((f) => f !== stall.family)) throw new Error(`${input}: the ${stall.family} stall shows ${rows.join(', ')}`);
+  const first = () =>
+    page.evaluate(() => {
+      const li = document.querySelector('.stall-dialog .universe-market-rows li');
+      return { good: li?.dataset.good, k: li?.querySelector('[data-haggle]')?.dataset.haggle ?? null, buy: li?.querySelector('[data-price]')?.dataset.price ?? null, said: document.querySelector('.stall-dialog [role="status"]')?.textContent ?? '', who: document.querySelector('.stall-dialog .universe-market-vendor')?.textContent ?? null, answer: (() => {
+          // (the vendor's answer: on their line, not over a row, and none of it cut off)
+          const a = document.querySelector('.stall-dialog .universe-market-answer');
+          const v = document.querySelector('.stall-dialog .universe-market-vendor')?.getBoundingClientRect();
+          if (!a || !v) return null;
+          const r = a.getBoundingClientRect();
+          return { text: a.textContent, onVendor: r.top >= v.top - 1 && r.bottom <= v.bottom + 1, whole: a.scrollHeight <= a.clientHeight + 1 };
+        })() };
+    });
+  const was = await first();
+  if (!was.who || was.k !== '0') throw new Error(`${input}: the stall has no vendor to haggle with (${JSON.stringify(was)})`);
+  const onHaggle = () => page.evaluate(() => document.activeElement?.dataset?.haggle !== undefined);
+  if (input === 'touch') await page.tap('.stall-dialog .universe-market-rows li [data-haggle]');
+  else {
+    // (focus starts on the first row's first button that does something, its Buy: one along is its Haggle)
+    for (let i = 0; i < 6 && !(await onHaggle()); i++) await hands.press('next');
+    if (!(await onHaggle())) throw new Error(`${input}: going along the stall's buttons never reached Haggle`);
+    await hands.press('pick');
+  }
+  if (!(await until(() => (document.querySelector('.stall-dialog [role="status"]')?.textContent ?? '').length > 0, null, 15000))) throw new Error(`${input}: Haggle said nothing`);
+  await page.waitForTimeout(400);
+  const now = await first();
+  await shot('7d-haggled', { vendor: now.who, said: now.said, buy: [was.buy, now.buy].map(Number), k: now.k, answer: now.answer });
+  if (!now.answer?.onVendor || !now.answer.whole) throw new Error(`${input}: the vendor's answer isn't whole on their line (${JSON.stringify(now.answer)})`);
+  if (now.k !== '1') throw new Error(`${input}: Haggle made no counter (${JSON.stringify(now)})`);
+  if (was.buy && now.buy && Number(now.buy) > Number(was.buy)) throw new Error(`${input}: a counter put the price up, ${was.buy} to ${now.buy}`);
   await hands.press('back');
   if (!(await until(() => !document.querySelector('.stall-dialog'), null, 10000))) throw new Error(`${input}: the stall's dialog would not shut`);
 };
