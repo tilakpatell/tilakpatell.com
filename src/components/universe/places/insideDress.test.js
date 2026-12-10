@@ -106,6 +106,26 @@ describe("a station inside's kit, drawn", () => {
     expect(forgot.sort()).toEqual(['/models/universe/inside/kit-rmlo.glb', '/models/universe/inside/rm-barlo.glb']);
   });
 
+  it('draws the kit one instanced mesh a part where the browser can’t batch, from its one file', async () => {
+    const items = [
+      { piece: 'wall', room: 'a', x: 0, y: 0, z: 0, yaw: 0, w: 4, h: 3, d: 0.4, fit: 'fill' },
+      { piece: 'wall', room: 'b', x: 8, y: 0, z: 0, yaw: 0, w: 4, h: 3, d: 0.4, fit: 'fill' },
+      { piece: 'doorway', room: 'a', x: 4, y: 0, z: 0, yaw: 0, w: 4, h: 3.6, d: 0.5, fit: 'fill' },
+    ];
+    const asked = [];
+    const dress = createDress(items, { batch: false, load: (url) => (asked.push(url), kit(4, 3, 1)), forget: () => {} });
+    await dress.ready;
+    expect(asked).toEqual(['/models/universe/inside/kit-own.glb']);
+    expect(dress.root.children.every((m) => m.isInstancedMesh)).toBe(true);
+    expect(dress.root.children.map((m) => m.name).sort()).toEqual(['inside-kit-doorway', 'inside-kit-leaf', 'inside-kit-wall']);
+    expect(dress.counts()).toMatchObject({ wall: 2, doorway: 1, leaf: 0 });
+    dress.show(new Set(['b']));
+    expect(dress.counts()).toMatchObject({ wall: 1, doorway: 0 });
+    expect(dress.leaves([{ x: 3.5, y: 0, z: 0, w: 1, h: 3, d: 0.12 }])).toBe(true);
+    expect(dress.counts().leaf).toBe(1);
+    dress.dispose();
+  });
+
   it('holds a batch’s parts in one shape: floats, a uv, and white where a part has no colour', async () => {
     const scene = new THREE.Group();
     const painted = new THREE.BoxGeometry(1, 1, 1);

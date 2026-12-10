@@ -58,6 +58,10 @@ describe('a station’s inside, drawn', () => {
     // (every item drawn till the stream says otherwise; the pad's model in for the disc and its ring)
     expect(inside.dress.counts().wall).toBe(inside.kit.items.filter((it) => it.piece === 'wall').length);
     expect(inside.root.getObjectByName('inside-pad').visible).toBe(false);
+    // (the shell's floors and ceilings under the kit's tiles, hidden; its walls behind the kit's, kept)
+    expect(inside.root.getObjectByName('inside-floors').visible).toBe(false);
+    expect(inside.root.getObjectByName('inside-ceilings').visible).toBe(false);
+    expect(inside.root.getObjectByName('inside-walls').visible).toBe(true);
     // the leaves: the kit's once it's in, the boxes hidden
     inside.doors(null);
     expect(inside.root.getObjectByName('inside-doors').visible).toBe(false);

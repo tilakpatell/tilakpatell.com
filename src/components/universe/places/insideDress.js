@@ -32,7 +32,8 @@
 // KIT_PIECES: the pieces a family's kit has, in the order they load
 // MEGA: the pieces from the MegaKit's file (the rest are Meshy's, a file each)
 // kitUrl(family, piece, tier) → the model's URL (a MegaKit piece's is its family's kit file, a node in it)
-// createDress(items, { family, tier, load?, forget? }) → {
+// createDress(items, { family, tier, batch?, load?, forget? }) → {   (batch: the renderer has WEBGL_multi_draw; without it
+//                               the kit's pieces are drawn as the Meshy models are, one instanced mesh a part)
 //   root,                       the batches and the instanced meshes (add it to the rooms' group)
 //   ready,                      a promise: every model in hand, or given up
 //   show(rooms),                draws the items of these rooms (a Set of ids; null: every room)
@@ -130,7 +131,7 @@ function plain(g, colour) {
 // (a material's batch: the kit's sheets are shared by its pieces, so its materials are by name)
 const keyOf = (material) => material.name || material.uuid;
 
-export function createDress(items, { family = 'own', tier = 'high', load = loadGLTF, forget = forgetGLTF } = {}) {
+export function createDress(items, { family = 'own', tier = 'high', batch = true, load = loadGLTF, forget = forgetGLTF } = {}) {
   const root = new THREE.Group();
   root.name = 'inside-kit';
   const byPiece = new Map(); // piece → [item]
@@ -267,10 +268,9 @@ export function createDress(items, { family = 'own', tier = 'high', load = loadG
     refresh();
   };
 
-  // a Meshy model: its own file, one instanced mesh a part
-  const dressModel = async (piece) => {
-    const gltf = await fetch(kitUrl(family, piece, tier));
-    const got = gltf ? partsOf(gltf.scene) : null;
+  // a model one instanced mesh a part: a Meshy model, its own file; a MegaKit piece where the browser can't batch
+  const instanced = (piece, model) => {
+    const got = model ? partsOf(model) : null;
     if (!got) return;
     const meshes = got.parts.map(({ geometry, material }) => {
       const mesh = new THREE.InstancedMesh(geometry, material, mostOf(piece));
@@ -284,9 +284,19 @@ export function createDress(items, { family = 'own', tier = 'high', load = loadG
     if (piece === 'leaf') placeLeaves();
     else fill(piece);
   };
+  const dressModel = async (piece) => {
+    const gltf = await fetch(kitUrl(family, piece, tier));
+    if (gltf) instanced(piece, gltf.scene);
+  };
+  // (without WEBGL_multi_draw a batch is a draw an instance: the kit's pieces instanced, as the Meshy models are)
+  const dressKitApart = async (pieces) => {
+    const gltf = await fetch(kitUrl(family, pieces[0], tier));
+    if (gltf) for (const piece of pieces) instanced(piece, gltf.scene.children.find((o) => o.name === piece));
+  };
 
   const kitPieces = wanted.filter((piece) => MEGA.has(piece));
-  const ready = Promise.all([...(kitPieces.length ? [dressKit(kitPieces)] : []), ...wanted.filter((piece) => !MEGA.has(piece)).map(dressModel)]).then(() => undefined);
+  const kit = kitPieces.length ? [(batch ? dressKit : dressKitApart)(kitPieces)] : [];
+  const ready = Promise.all([...kit, ...wanted.filter((piece) => !MEGA.has(piece)).map(dressModel)]).then(() => undefined);
 
   return {
     root,
