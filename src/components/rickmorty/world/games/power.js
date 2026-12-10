@@ -10,8 +10,10 @@
 //   powerNews(game, { done, fading }) → 'done' | 'caught' | null   what the place says
 //   powerReadout(snapshot) → { on, vitals, line }   for the HUD's meter
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): the charge that much longer
+// (withClock); none, or none owned, and it's as it always was.
+
+import { withClock } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   need: 4, // cells to the gooble boxes
@@ -19,8 +21,8 @@ export const TUNING = Object.freeze({
   low: 0.25, // the meter's warning, as a share of the charge
 });
 
-// (the options may carry `perks`; none is read yet)
-export function newPower({ need = TUNING.need, charge = TUNING.charge } = {}) {
+export function newPower({ need = TUNING.need, charge = TUNING.charge, perks = null } = {}) {
+  charge = withClock(charge, perks);
   return { phase: 'idle', need, delivered: 0, carrying: false, charge, max: charge, told: false, events: [] };
 }
 

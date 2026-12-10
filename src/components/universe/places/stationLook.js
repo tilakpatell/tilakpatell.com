@@ -1,21 +1,40 @@
-// Generated stations drawn: one procedural station, original to the site (a
-// hub, a ring on four spokes, a docking arm), as two instanced meshes, its
-// hull and its lights, so every station in view is two draw calls at most and
-// none at all when there's none. A station is drawn only while the camera is
-// inside its system's reach (scenePlaces.js says which, and how grown in).
+// Generated stations drawn. From the mid tier up each is its Meshy model
+// (scripts/meshy-stations.mjs: one a family and archetype, stationKit.js
+// says which), turned, tipped and tinted by its own seed, its full cut near
+// and its light cut far, an instanced mesh a cut in view; on the low tier,
+// and while its model is still on the way, the procedural station, original
+// to the site (a hub, a ring on four spokes, a docking arm), as two instanced
+// meshes, its hull and its lights. So the stations in view are a few draw
+// calls and none at all when there's none. A station is drawn only while the
+// camera is inside its system's reach (scenePlaces.js says which, and how
+// grown in).
 //
-// createStationLook(group, { prepare }) → { update(rows), dispose() }
-//   rows: [{ at: [x, y, z] (the map's frame), size, grow (0…1) }], the
-//   first MAX drawn, each at its at, scaled by size × grow; prepare(mesh) is
-//   called once a mesh, on the first update (the scene's shader warm-up,
-//   which scene.js declares after it makes the places)
+// createStationLook(group, { prepare, tier, loader }) → { update(rows), dispose() }
+//   rows: [{ at: [x, y, z] (the map's frame), size, grow (0…1), kind, dist }],
+//   the first MAX drawn, each at its at, scaled by size × grow (a model's
+//   longest side SPAN × that, the built ring's span); kind is stationKindOf's
+//   ({ model, yaw, tilt, tint }; without one, the built station), dist the
+//   camera's distance from it (the full cut within NEAR × size, the light
+//   cut beyond, either one in its place till the other's in). tier: lib/
+//   device's; 'mid' and 'high' fetch the models (lib/three/gltfCache, each
+//   file once, when a station of it is first in view), anything else draws
+//   the built station alone. prepare(mesh) is called once a mesh: the built
+//   two on the first update (the scene's shader warm-up, which scene.js
+//   declares after it makes the places), a model's cut as it comes in.
+//   loader: a test's stand-in for the site's GLTF loader
 
 import * as THREE from 'three';
 import { glowMat, parts } from '../kit';
 import { PALETTE } from '../palette';
 import { hot } from '../../../lib/three/canvasTexture';
+import { loadGLTF } from '../../../lib/three/gltfCache';
+import { fromScene } from '../meshyProps';
+import { stationUrl } from './stationKit';
 
 export const MAX = 8;
+export const SPAN = 1.7;
+export const NEAR = 30;
+const MODEL_TIERS = new Set(['mid', 'high']);
 
 // (a station of size 1: its ring's outer edge at about 1, the scale its row's size gives it)
 function hullGeometry() {
@@ -38,47 +57,123 @@ function lightGeometry() {
   return parts([...Array.from({ length: 12 }, (_, i) => lamp((i / 12) * Math.PI * 2)), [new THREE.BoxGeometry(0.34, 0.02, 0.02), [0, -0.79, 0]]]);
 }
 
-export function createStationLook(group, { prepare = () => {} } = {}) {
+export function createStationLook(group, { prepare = () => {}, tier = null, loader } = {}) {
   const hullMat = new THREE.MeshStandardMaterial({ color: PALETTE.bone.hex, roughness: 0.6, metalness: 0.4, emissive: new THREE.Color(PALETTE.grey.hex).multiplyScalar(0.08) });
   const lightMat = glowMat(hot(PALETTE.sun.hex, 2.2));
   const meshes = [new THREE.InstancedMesh(hullGeometry(), hullMat, MAX), new THREE.InstancedMesh(lightGeometry(), lightMat, MAX)];
-  for (const m of meshes) {
+  const hide = (m) => {
     m.count = 0;
     m.visible = false;
     m.frustumCulled = false; // (the instances are spread over a system: the mesh's own bounds say nothing)
     group.add(m);
-  }
+  };
+  for (const m of meshes) hide(m);
+
+  // the models' cuts, a url each: { mesh } once it's in (null for good if it never comes)
+  const models = MODEL_TIERS.has(tier);
+  const cuts = new Map();
+  let gone = false;
+  const cutOf = (url) => {
+    let c = cuts.get(url);
+    if (c) return c;
+    c = { mesh: null, n: 0 };
+    cuts.set(url, c);
+    loadGLTF(url, { loader })
+      .then((gltf) => (gltf?.scene ? fromScene(gltf.scene) : null))
+      .catch(() => null)
+      .then((p) => {
+        if (!p || gone) return p?.geometry.dispose();
+        // (its own material, the textures the cache's: tinted by instance, the cut's colour left as it came)
+        const m = new THREE.InstancedMesh(p.geometry, p.material.clone(), MAX);
+        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3);
+        hide(m);
+        prepare(m);
+        c.mesh = m;
+      });
+    return c;
+  };
+  // the cut a station's drawn with this frame, or null (the built one): the one its distance wants,
+  // else the other if that's in; asking for a cut fetches it, the other's only looked at
+  const cutFor = (r) => {
+    const full = stationUrl(r.kind.model);
+    const light = stationUrl(r.kind.model, { light: true });
+    const near = !(r.dist > NEAR * r.size);
+    const want = cutOf(near ? full : light);
+    if (want.mesh) return want;
+    const other = cuts.get(near ? light : full);
+    return other?.mesh ? other : null;
+  };
+
   let warmed = false;
   const mat = new THREE.Matrix4();
   const pos = new THREE.Vector3();
   const q = new THREE.Quaternion();
+  const still = new THREE.Quaternion();
+  const turn = new THREE.Euler();
   const scale = new THREE.Vector3();
+  const tint = new THREE.Color();
   return {
     update(rows) {
       if (!warmed) {
         warmed = true;
         for (const m of meshes) prepare(m);
       }
+      for (const c of cuts.values()) c.n = 0;
+      let built = 0;
       const n = Math.min(MAX, rows.length);
       for (let i = 0; i < n; i++) {
         const r = rows[i];
         const k = Math.max(1e-6, r.size * r.grow);
-        mat.compose(pos.set(r.at[0], r.at[1], r.at[2]), q, scale.set(k, k, k));
-        for (const m of meshes) m.setMatrixAt(i, mat);
+        pos.set(r.at[0], r.at[1], r.at[2]);
+        const cut = models && r.kind ? cutFor(r) : null;
+        if (cut) {
+          q.setFromEuler(turn.set(r.kind.tilt[0], r.kind.yaw, r.kind.tilt[1]));
+          mat.compose(pos, q, scale.setScalar(k * SPAN));
+          cut.mesh.setMatrixAt(cut.n, mat);
+          cut.mesh.setColorAt(cut.n, tint.setRGB(r.kind.tint[0], r.kind.tint[1], r.kind.tint[2]));
+          cut.n++;
+        } else {
+          mat.compose(pos, still, scale.setScalar(k));
+          for (const m of meshes) m.setMatrixAt(built, mat);
+          built++;
+        }
       }
       for (const m of meshes) {
-        m.count = n;
-        m.visible = n > 0;
-        if (n) m.instanceMatrix.needsUpdate = true;
+        m.count = built;
+        m.visible = built > 0;
+        if (built) m.instanceMatrix.needsUpdate = true;
+      }
+      for (const c of cuts.values()) {
+        if (!c.mesh) continue;
+        c.mesh.count = c.n;
+        c.mesh.visible = c.n > 0;
+        if (c.n) {
+          c.mesh.instanceMatrix.needsUpdate = true;
+          c.mesh.instanceColor.needsUpdate = true;
+        }
       }
     },
+    // (how many stations each model's cut drew last update, by file: the checks' and the tests')
+    get drawn() {
+      return Object.fromEntries([...cuts].filter(([, c]) => c.mesh && c.n).map(([url, c]) => [url, c.n]));
+    },
     dispose() {
+      gone = true;
       for (const m of meshes) {
         group.remove(m);
         m.geometry.dispose();
         m.material.dispose();
         m.dispose();
       }
+      // (a cut's geometry is its own, made from the cached model's; its textures are the cache's, kept)
+      for (const c of cuts.values()) {
+        if (!c.mesh) continue;
+        group.remove(c.mesh);
+        c.mesh.geometry.dispose();
+        c.mesh.material.dispose();
+        c.mesh.dispose();
+      }
+      cuts.clear();
     },
   };
 }

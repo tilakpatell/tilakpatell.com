@@ -59,6 +59,7 @@ remove it.
 | i-am-the-danger.mp3 | Breaking Bad, from [Meme Sound Effects](https://www.memesoundeffects.com) |
 | youre-goddamn-right.mp3 (raised to the others' loudness), we-need-to-cook.mp3 | Breaking Bad, from [Myinstants](https://www.myinstants.com), fetched with `npm run clips:fetch` (scripts/clips/wanted.json) |
 | xwing-cannon.mp3, falcon-cannon.mp3, tie-cannon.mp3, blaster-hit.mp3, ship-explosion.mp3, explosion-big.mp3, r2-phrases.mp3 | Star Wars (Lucasfilm), the fight in space and Artoo, from the [Star Wars SFX Archive](https://www.youtube.com/@starwarssfx)’s free WAV files ([on the Internet Archive](https://archive.org/details/swsfx-free-.wav-files-from-star-wars-sfx-archive)) |
+| vulture-cannon.mp3, arc170-cannon.mp3, ywing-cannon.mp3, turbolaser.mp3, interceptor-scream.mp3 | Star Wars (Lucasfilm), each hunter its own gun and the TIE Interceptor’s scream, from the same archive’s files |
 
 The lines in the five rows that start with one-does-not-simply.mp3 were
 trimmed of the silence around them and levelled to the others’ loudness (about
@@ -76,6 +77,22 @@ of Artoo’s phrases from `Rebel/R2-D2` (72 to 230 s) in one file, 0.4 s of
 silence after each, every phrase at one loudness; which is where, sorted into
 whistles, beeps, warbles, a low one and babble by how their pitch moves, is
 `ARTOO` in `src/components/universe/recordings.js`.
+
+Each hunter’s own gun is cut the same way from its ship’s file: a vulture
+droid’s volley from `Separatist/Vulture Droid` at 22.81 s (the sound a
+Myinstants “Droid Blaster” clip lands on in that file), an ARC-170’s cannon
+from `Republic/ARC-170` at 22.91 s, a Y-wing’s from `Rebel/Y-Wing` at
+22.38 s, each a second long, and a Star Destroyer’s turbolasers from
+`Imperial/Star Destroyer` at 2.39 s, 1.5 s (where four labelled Myinstants
+“Turbolaser” clips land); the TIE Interceptor’s scream going past is
+`Imperial/TIE Interceptor` from 10.45 s, 4 s. A ship’s own was told from the
+archive’s shared effects by matching every sound of each file against every
+other’s: the TIE Interceptor’s, TIE Advanced’s and TIE Bomber’s cannons are
+the TIE Fighter’s very take (correlation 0.99 and up), so every TIE keeps
+`tie-cannon.mp3`, and two of the ARC-170’s sounds are the Tri-Fighter’s. Slave
+I’s file holds its seismic charges (at 28.7 s and 33.8 s, where labelled
+clips land) but no cannon that could be told apart, so Fett keeps the made
+zap, as do the A-wing (the X-wing’s) and the Jedi starfighter (the ARC-170’s).
 
 The rest of the site's sounds are original (`src/lib/sfx.js`), or freely
 licensed recordings credited on the music page.

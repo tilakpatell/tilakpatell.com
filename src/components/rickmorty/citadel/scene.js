@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { createStage } from '../stage';
 import { createModels } from '../../../lib/models';
 import { device } from '../../../lib/device';
-import { allOrUndo } from '../../../lib/settle';
+import { POOL, loadCitadel } from './boot';
 import { createFx } from '../../middleearth/shire/fx';
 import { createGhosts } from '../../middleearth/towns/ghosts';
 import { createAnimBudget } from '../../../lib/three/animBudget';
@@ -121,8 +121,7 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
   const key = new THREE.DirectionalLight(0xffe2b4, 1.35);
   key.position.set(-30, 60, 24);
   scene.add(hemi, key, key.target);
-  const POOL = tier === 'high' ? 6 : tier === 'mid' ? 4 : 3;
-  const pool = Array.from({ length: POOL }, () => {
+  const pool = Array.from({ length: POOL[tier] ?? POOL.high }, () => {
     const l = new THREE.PointLight(0xffffff, 0, 16, 1.6);
     scene.add(l);
     return l;
@@ -145,18 +144,31 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
   // the Central Finite Curve's words are painted in Orbitron (./curve.js),
   // the face the page loads for itself: waited for (three seconds at most),
   // or the band came out in the fallback whenever the font arrived after the
-  // world began building, which was a matter of which was quicker
-  await fontReady('700 54px Orbitron');
+  // world began building, which was a matter of which was quicker. Only the
+  // concourse waits for it: the rooms, the people, the crowd and the saucer
+  // are fetched beside the wait (./boot.js), the people and the crowd into
+  // groups of their own, on the concourse once it's built.
+  const outdoors = new THREE.Group();
+  const crowdRoot = new THREE.Group();
+  props = createMeshyCast();
+  made.push(props);
   try {
-    [concourse, rooms] = await allOrUndo([buildConcourse(renderer, { models, tier }), buildRooms(renderer, { models, tier })], made);
+    ({ concourse, rooms, people, crowd } = await loadCitadel(
+      {
+        font: () => fontReady('700 54px Orbitron'),
+        concourse: () => buildConcourse(renderer, { models, tier }),
+        rooms: () => buildRooms(renderer, { models, tier }),
+        crowd: () => createCrowd(crowdRoot, { tier }),
+        people: (r) => createPeople({ outdoors, factory: r.factory, council: r.council, places: r.places, tier, look: looks?.rick ?? null }),
+        saucer: () => props.load(null, ['saucer']),
+      },
+      made,
+    ));
+    concourse.group.add(outdoors, crowdRoot);
     scene.add(concourse.group, rooms.factory, rooms.council);
-    [people, crowd] = await allOrUndo([createPeople({ outdoors: concourse.group, factory: rooms.factory, council: rooms.council, places: rooms.places, tier, look: looks?.rick ?? null }), createCrowd(concourse.group, { tier })], made);
     // (the crowd's nearest few, live: figures of the people's cast)
     crowd.live({ make: people.live, free: people.unlive }, LIVE);
     // the cruiser, waiting in the hangar
-    props = createMeshyCast();
-    made.push(props);
-    await props.load(null, ['saucer']);
     concourse.setCruiser(props.prop('saucer', 1.7));
   } catch (e) {
     for (const m of made) m.dispose?.();
