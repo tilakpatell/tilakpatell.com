@@ -4,7 +4,16 @@ import { buildLayout } from '../../../lib/rooms/layout';
 import { interiorOf } from './interior';
 import { LOOKS, createInside } from './insideScene';
 
-const make = (o = {}) => createInside(buildLayout(interiorOf({ seed: 5, size: 'big', type: 'research', ...o })), { family: o.family ?? 'own' });
+// (the kit's models stand in as boxes, 2 × 1 × 0.5 m, from a loader that needs no network; `slow`, never)
+const boxModel = () => {
+  const scene = new THREE.Group();
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 0.5), new THREE.MeshStandardMaterial()));
+  return { scene };
+};
+const never = () => new Promise(() => {});
+const make = (o = {}) =>
+  createInside(buildLayout(interiorOf({ seed: 5, size: 'big', type: 'research', ...o })), { family: o.family ?? 'own', sky: o.sky ?? false, load: o.load ?? never, forget: o.forget ?? (() => {}) });
+const kitMeshes = (root) => meshes(root).filter((m) => m.name.startsWith('inside-kit-'));
 const meshes = (root) => {
   const out = [];
   root.traverse((o) => o.isMesh && out.push(o));
@@ -15,11 +24,57 @@ describe('a station’s inside, drawn', () => {
   it('draws in a handful of meshes whatever its size', () => {
     for (const size of ['small', 'middle', 'big']) {
       const inside = make({ size });
-      // floors, walls, ceilings, skirting, lamps, the field, the pad's disc and ring, the doors
+      // floors, walls, ceilings, skirting, lamps, the field, the pad's disc and ring, the doors (the kit not in yet)
       expect(meshes(inside.root).length, size).toBe(9);
       expect(meshes(inside.lift).length).toBe(5);
       inside.dispose();
     }
+  });
+
+  it('dresses its rooms in the kit once its models are in, one instanced mesh a piece', async () => {
+    const asked = [];
+    const inside = make({ load: (url) => (asked.push(url), boxModel()) });
+    await inside.ready;
+    expect(asked.every((u) => /^\/models\/universe\/inside\/own-[a-z]+\.glb$/.test(u))).toBe(true);
+    const kit = kitMeshes(inside.root);
+    expect(kit.length).toBeGreaterThanOrEqual(10);
+    expect(kit.length).toBeLessThanOrEqual(12);
+    expect(kit.every((m) => m.isInstancedMesh)).toBe(true);
+    // (every item drawn till the stream says otherwise; the pad's model in for the disc and its ring)
+    expect(inside.dress.counts().wall).toBe(inside.kit.items.filter((it) => it.piece === 'wall').length);
+    expect(inside.root.getObjectByName('inside-pad').visible).toBe(false);
+    // the leaves: the kit's once it's in, the boxes hidden
+    inside.doors(null);
+    expect(inside.root.getObjectByName('inside-doors').visible).toBe(false);
+    expect(inside.dress.counts().leaf).toBe(inside.pieces.doors.length * 2);
+    inside.dispose();
+  });
+
+  it('dresses only the rooms the plan shows from where you are', async () => {
+    const inside = make({ load: () => boxModel() });
+    await inside.ready;
+    const inRoom = (room) => inside.kit.items.filter((it) => it.room === room && it.piece === 'wall').length;
+    inside.stream('bay', () => false); // (every door shut: the bay alone)
+    expect(inside.dress.counts().wall).toBe(inRoom('bay'));
+    inside.stream('lobby', () => true); // (both its doors open: the bay and the concourse too)
+    expect(inside.dress.counts().wall).toBe(inRoom('bay') + inRoom('lobby') + inRoom('concourse'));
+    inside.dispose();
+  });
+
+  it('stands in plain walls when the kit never comes, and the sky behind it all', () => {
+    const inside = make({ sky: true });
+    expect(kitMeshes(inside.root)).toHaveLength(0);
+    const sky = inside.root.getObjectByName('inside-sky');
+    expect(sky.material.side).toBe(THREE.BackSide);
+    expect(sky.visible).toBe(false); // (till its picture is in)
+    inside.dispose();
+  });
+
+  it('cuts the windows to space out of their walls', () => {
+    const inside = make({ size: 'big' });
+    expect(inside.kit.panes.length).toBeGreaterThan(0);
+    expect(inside.solids).toBe(inside.kit.solids);
+    inside.dispose();
   });
 
   it('wears its family’s look', () => {
@@ -92,14 +147,17 @@ describe('a station’s inside, drawn', () => {
     inside.dispose();
   });
 
-  it('frees what it made', () => {
-    const inside = make();
+  it('frees what it made, and lets the kit’s models go', async () => {
+    const forgot = [];
+    const inside = make({ load: () => boxModel(), forget: (url) => forgot.push(url) });
+    await inside.ready;
     const scene = new THREE.Scene();
     scene.add(inside.root, inside.lift);
     let freed = 0;
     for (const m of meshes(inside.root)) m.geometry.addEventListener('dispose', () => freed++);
     inside.dispose();
-    expect(freed).toBeGreaterThanOrEqual(8);
+    expect(freed).toBeGreaterThanOrEqual(8 + 10);
     expect(scene.children.length).toBe(0);
+    expect(forgot.length).toBeGreaterThanOrEqual(10);
   });
 });

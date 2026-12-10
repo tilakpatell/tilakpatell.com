@@ -1,7 +1,9 @@
-// A station's inside, drawn: insideBuild.js's pieces as stand-ins, in
-// metres, at the origin (the map is hidden while you are in: dockScene.js),
-// and the lift shaft the ship rides down and up while the inside is made
-// and warmed.
+// A station's inside, drawn: insideBuild.js's shell (its floors, walls and
+// ceilings) in metres, at the origin (the map is hidden while you are in:
+// dockScene.js), dressed in its family's Meshy kit (insideKit.js lays it,
+// insideDress.js draws it), with the sky behind its windows and the bay's
+// open side, and the lift shaft the ship rides down and up while the inside
+// is made and warmed.
 //
 // Few draws, whatever the station's size: the floors, the walls, the
 // ceilings, each one geometry under one material (every box of them merged,
@@ -12,16 +14,28 @@
 // scene's own lights, set for indoors (dockScene.js), so nothing here adds a
 // light and no material is compiled again for one.
 //
+// The kit stands in front of the shell's walls, so a piece whose model
+// doesn't come leaves the plain wall; the door leaves are the kit's leaf
+// once it is in, boxes till then; the pad's model hides the disc. Only the
+// rooms the rooms library's plan shows are dressed (stream(here, open), as
+// you walk); the shell is a few hundred triangles and stays whole. The sky
+// is the Earth's (the map's own is hidden with it), on a sphere round it
+// all, unlit.
+//
 // The lift: a square shaft round the pad, its walls banded with light that
 // runs up past the ship going down (and down going up), and a row of lamps
 // on the wall the camera looks at, counting down (dockStates.js's lamps).
 //
 // LOOKS: { [family]: { floor, wall, ceiling, door, glow, lamp } } (hex)
 // SHAFT = { half, tall, band, speed }: metres, metres a second
-// createInside(layout, { family, tier }) → { root, lift, pieces, doors(state),
-//   liftAt(dt, lamps, dir), dispose() }
+// createInside(layout, { family, tier, seed, load?, forget? }) → { root, lift, pieces, kit, dress,
+//   ready, solids, stream(here, open), shows(room), doors(state), liftAt(dt, lamps, dir), dispose() }
 //   root: the rooms (hidden until shown); lift: the shaft, round the pad;
-//   pieces: insideBuild.js's; doors(state): the leaves where the doors are
+//   pieces: insideBuild.js's; kit: insideKit.js's; dress: insideDress.js's; ready: the kit's
+//   models in hand (or given up); solids: the walker's, what stands out of the walls and the props;
+//   stream(here, open): the rooms the plan shows from `here` dressed (open: a door's leaves apart
+//   at all); shows(room): whether it is one of them (every room before the first plan);
+//   doors(state): the leaves where the doors are
 //   (src/lib/rooms/doors.js's state, { [id]: { open } }); liftAt: the bands
 //   moved on by dt, `dir` 1 going down, −1 up, the lamps as given
 //   ({ of, lit, round })
@@ -29,7 +43,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { grain } from '../../../lib/three/grain';
+import { plan } from '../../../lib/rooms/stream';
+import { loadTexture } from '../../../lib/three/textures';
 import { piecesOf } from './insideBuild';
+import { createDress } from './insideDress';
+import { kitOf } from './insideKit';
 
 export const LOOKS = Object.freeze({
   own: { floor: '#4b5563', wall: '#a7b1bf', ceiling: '#6b7380', door: '#5f6b7c', glow: '#cfe8ff', lamp: '#f4f8ff' },
@@ -39,6 +57,8 @@ export const LOOKS = Object.freeze({
 export const SHAFT = Object.freeze({ half: 13, tall: 48, band: 4, speed: 6 });
 const UV = 2; // metres a grain tile
 const LEAF = 0.12; // a door leaf's thickness
+const SKY = 600; // metres: the sky's sphere, round the biggest station
+const skyUrl = (tier) => `/textures/universe/sky${tier === 'low' ? '-sm' : ''}.webp`;
 
 // one box as a geometry, its UVs in metres over UV
 function boxGeometry(b) {
@@ -65,9 +85,10 @@ function merged(list) {
   return g;
 }
 
-export function createInside(layout, { family = 'own', tier = 'high' } = {}) {
+export function createInside(layout, { family = 'own', tier = 'high', seed = 0, load, forget, sky = true } = {}) {
   const look = LOOKS[family] ?? LOOKS.own;
-  const pieces = piecesOf(layout);
+  const kit = kitOf(layout, { tier, seed, family });
+  const pieces = piecesOf(layout, { panes: kit.panes });
   const own = []; // (geometries and materials made here, freed at dispose)
   const keep = (x) => (own.push(x), x);
   const root = new THREE.Group();
@@ -115,6 +136,54 @@ export function createInside(layout, { family = 'own', tier = 'high' } = {}) {
   ring.position.set(padAt.x, 0.02, padAt.z);
   root.add(disc, ring);
 
+  // the kit, and the sky behind its windows and the bay's open side
+  const dress = createDress(kit.items, { family, tier, ...(load ? { load } : {}), ...(forget ? { forget } : {}) });
+  root.add(dress.root);
+  const ready = dress.ready.then(() => {
+    disc.visible = ring.visible = !dress.has('pad');
+  });
+  if (sky) {
+    const dome = new THREE.Mesh(keep(new THREE.SphereGeometry(SKY, 48, 24)), glow('#ffffff', { side: THREE.BackSide, depthWrite: false }));
+    dome.name = 'inside-sky';
+    dome.position.set((pieces.box.x0 + pieces.box.x1) / 2, 0, (pieces.box.z0 + pieces.box.z1) / 2);
+    dome.renderOrder = -1;
+    dome.visible = false; // (till its picture is in)
+    root.add(dome);
+    (async () => loadTexture(skyUrl(tier)))()
+      .then((t) => {
+        if (!dome.parent) return;
+        // (seen from inside, the picture the right way round)
+        const map = t.clone();
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.wrapS = THREE.RepeatWrapping;
+        map.repeat.x = -1;
+        map.needsUpdate = true;
+        keep(map);
+        dome.material.map = map;
+        dome.material.needsUpdate = true;
+        dome.visible = true;
+      })
+      .catch(() => {});
+  }
+  // the rooms dressed: those the plan shows from where you are, planned again only when the room
+  // you're in or a door's being ajar changes (a number for both, so a frame that changes nothing
+  // makes nothing)
+  const roomIds = [...layout.rooms.keys()];
+  const doorIds = [...layout.doors.keys()];
+  let shownAt = -1;
+  const stream = (here, open) => {
+    const at = roomIds.indexOf(here);
+    if (at < 0) return;
+    let sig = at;
+    for (let i = 0; i < doorIds.length; i++) sig = sig * 2 + (open(doorIds[i]) ? 1 : 0);
+    if (sig === shownAt) return;
+    shownAt = sig;
+    shown = plan(layout, here, open).show;
+    dress.show(shown);
+  };
+  let shown = null; // (the rooms dressed now: null till the first plan, every room)
+  const shows = (id) => !shown || shown.has(id);
+
   // the doors' leaves: two a door, slid along the wall into it as it opens
   const leafMat = lit(look.door, 'metal', { metalness: 0.5 });
   const leaves = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(1, 1, 1)), leafMat, Math.max(1, pieces.doors.length * 2));
@@ -126,23 +195,29 @@ export function createInside(layout, { family = 'own', tier = 'high' } = {}) {
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
+  const boxes = pieces.doors.flatMap(() => [{}, {}]); // (the leaves as boxes, for the kit's leaf)
   const doors = (state) => {
     pieces.doors.forEach((d, i) => {
       const open = state?.[d.id]?.open ?? 0;
       const half = d.w / 2;
       for (const side of [-1, 1]) {
         const off = side * (half / 2 + open * half);
+        const k = i * 2 + (side < 0 ? 0 : 1);
         if (d.axis === 'x') {
           p.set(d.x + off, d.y + d.h / 2, d.z);
           s.set(half, d.h, LEAF);
+          Object.assign(boxes[k], { x: p.x, y: d.y, z: p.z, w: half, h: d.h, d: LEAF, yaw: 0 });
         } else {
           p.set(d.x, d.y + d.h / 2, d.z + off);
           s.set(LEAF, d.h, half);
+          Object.assign(boxes[k], { x: p.x, y: d.y, z: p.z, w: half, h: d.h, d: LEAF, yaw: Math.PI / 2 });
         }
-        leaves.setMatrixAt(i * 2 + (side < 0 ? 0 : 1), m4.compose(p, q, s));
+        leaves.setMatrixAt(k, m4.compose(p, q, s));
       }
     });
     leaves.instanceMatrix.needsUpdate = true;
+    // (the kit's leaf once it's in, the boxes till then)
+    leaves.visible = !dress.leaves(boxes);
   };
   doors(null);
 
@@ -208,9 +283,16 @@ export function createInside(layout, { family = 'own', tier = 'high' } = {}) {
     root,
     lift,
     pieces,
+    kit,
+    dress,
+    ready,
+    solids: kit.solids,
+    stream,
+    shows,
     doors,
     liftAt,
     dispose() {
+      dress.dispose();
       root.removeFromParent();
       lift.removeFromParent();
       leaves.dispose();

@@ -19,7 +19,8 @@ function rig({ prepare = () => Promise.resolve() } = {}) {
   map.add(group);
   let parked = null;
   const model = { group, update: () => {}, park: (on) => (parked = on) };
-  const dock = createDock({ scene, map, prepare, load: async () => face, reduced: true });
+  // (the kit's models never come: a loader with nothing, so the inside stands in its plain walls)
+  const dock = createDock({ scene, map, prepare, load: async () => face, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
   return { scene, map, model, dock, parked: () => parked };
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -107,6 +108,49 @@ describe('docking, played', () => {
     expect(dock.phase).toBe('rise');
   });
 
+  it('walks round what the kit stands out from the walls: the bay’s rail stops you short of the field', async () => {
+    const { dock, model } = rig();
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    const { layout } = dock.debug();
+    const bay = layout.rooms.get('bay');
+    // backwards, south, toward the open side, for long enough to reach it
+    for (let i = 0; i < 30 * 12; i++) dock.frame(1 / 30, { move: -1, run: true });
+    const me = dock.debug();
+    expect(me.room).toBe('bay');
+    expect(me.z).toBeLessThan(bay.box.z1 - 0.5 - 0.3); // (the rail, RAIL_IN in from the field, and its depth)
+    expect(me.z).toBeGreaterThan(bay.box.z1 - 2.5); // (but up to it)
+  });
+
+  it('draws the ship on its pad only while the bay is in sight, and gives it back whole', async () => {
+    const { dock, model } = rig();
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    dock.frame(1 / 30, {});
+    expect(model.group.visible).toBe(true); // (in the bay)
+    // walk through the lobby to the concourse: the bay two doors back, out of sight
+    const { layout } = dock.debug();
+    const doorOf = (a, b) => [...layout.doors.values()].find((d) => [d.a, d.b].includes(a) && [d.a, d.b].includes(b));
+    const legs = [doorOf('bay', 'lobby'), doorOf('lobby', 'concourse')];
+    for (let i = 0; i < 1800 && dock.info().room !== 'concourse'; i++) {
+      const me = dock.debug();
+      const d = me.room === 'bay' ? legs[0] : legs[1];
+      const to = { x: d.x, z: d.z - 3 };
+      dock.turn(me.yaw - Math.atan2(-(to.x - me.x), -(to.z - me.z)), 0);
+      dock.frame(1 / 30, { move: 1, run: true });
+    }
+    expect(dock.info().room).toBe('concourse');
+    for (let i = 0; i < 30; i++) dock.frame(1 / 30, {}); // (the doors behind shut)
+    expect(model.group.visible).toBe(false);
+    dock.leave();
+    wait(dock, () => dock.phase !== 'rise');
+    expect(model.group.visible).toBe(true);
+  });
+
   it('jumps once a press, held or not, and keeps a press made just before landing', async () => {
     const { dock, model } = rig();
     dock.start({ station, mouth, ship, model, kind: 'falcon' });
@@ -161,6 +205,7 @@ describe('docking, played', () => {
     let ready;
     const { dock, model } = rig({ prepare: () => new Promise((r) => (ready = r)) });
     dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush(); // (the kit settles first: the inside's warming is asked for once it has)
     fly(dock);
     expect(dock.phase).toBe('lift');
     for (let i = 0; i < 30 * (3 + 2); i++) dock.frame(1 / 30);

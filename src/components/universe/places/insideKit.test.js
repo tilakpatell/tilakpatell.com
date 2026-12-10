@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { interiorOf, SIZES } from './interior';
 import { piecesOf } from './insideBuild';
-import { DEPTH, footprint, kitOf, PROPS } from './insideKit';
+import { BASE, DECK, DEPTH, footprint, kitOf, PAD, PROPS, TALL, UPPER } from './insideKit';
 
 const FAMILIES = ['own', 'rm', 'sw'];
 const TYPES = ['mining', 'industry', 'farming', 'research', 'military', 'frontier', 'haven', 'grave'];
@@ -56,15 +56,25 @@ describe("a station's inside, dressed in its kit", () => {
     for (const [cx, cz] of corners) expect(pillars.some((p) => Math.hypot(p.x - cx, p.z - cz) < 1.2)).toBe(true);
   });
 
-  it('stacks panels to the ceiling above eye level, but not on the low tier', () => {
+  it('puts a row of panels over eye level and, in a tall room, ribs to its ceiling; neither on the low tier', () => {
     const layout = layoutOf({ seed: 1, type: 'frontier', family: 'own', size: 'big' });
     const high = kitOf(layout, { tier: 'high' }).items;
     const low = kitOf(layout, { tier: 'low' }).items;
-    expect(high.filter((it) => it.piece === 'panel' && it.room === 'bay').length).toBeGreaterThan(10);
+    const bay = layout.rooms.get('bay');
+    const units = high.filter((it) => it.piece === 'wall' && it.room === 'bay');
+    const panels = high.filter((it) => it.piece === 'panel' && it.room === 'bay');
+    expect(panels).toHaveLength(units.length); // (one row, over each unit)
+    for (const p of panels) expect(p.y + p.h).toBeLessThanOrEqual(BASE + UPPER + 1e-6);
+    // (the bay is tall: pillars between its units as well as in its corners, to its ceiling)
+    const pillars = high.filter((it) => it.piece === 'pillar' && it.room === 'bay');
+    expect(bay.h).toBeGreaterThan(TALL);
+    expect(new Set(pillars.map((it) => `${it.x.toFixed(2)},${it.z.toFixed(2)}`)).size).toBeGreaterThan(4);
+    expect(Math.max(...pillars.map((it) => it.y + it.h))).toBeCloseTo(bay.h, 5);
+    // (a low room has its corners' alone)
+    const lobby = high.filter((it) => it.piece === 'pillar' && it.room === 'lobby');
+    expect(new Set(lobby.map((it) => `${it.x.toFixed(2)},${it.z.toFixed(2)}`)).size).toBeLessThanOrEqual(4);
     expect(low.filter((it) => it.piece === 'panel')).toHaveLength(0);
-    // (the bay's walls, units and panels, reach its ceiling)
-    const top = Math.max(...high.filter((it) => it.room === 'bay' && (it.piece === 'panel' || it.piece === 'pillar')).map((it) => it.y + it.h));
-    expect(top).toBeCloseTo(layout.rooms.get('bay').h, 5);
+    expect(low.filter((it) => it.piece === 'pillar' && it.room === 'bay').length).toBeLessThanOrEqual(4);
   });
 
   it("puts windows, the sky's panes and a rail on an observation deck's walls to space", () => {
@@ -127,6 +137,17 @@ describe("a station's inside, dressed in its kit", () => {
     const { items } = kitOf(layout);
     for (const it of items.filter((x) => x.piece === 'wall')) expect(it.d).toBe(DEPTH.wall);
     for (const it of items.filter((x) => x.fit === 'fill')) expect(it.w > 0 && it.h > 0 && it.d > 0).toBe(true);
+  });
+
+  it('sinks the pad so its deck is just over the floor, in each family', () => {
+    for (const family of FAMILIES) {
+      const layout = layoutOf({ seed: 6, type: 'mining', family, size: 'middle' });
+      const pad = kitOf(layout, { family }).items.find((it) => it.piece === 'pad');
+      const deck = pad.y + DECK[family] * pad.h;
+      expect(deck).toBeGreaterThan(0);
+      expect(deck).toBeLessThan(0.1);
+      expect(pad.w).toBeLessThanOrEqual(PAD);
+    }
   });
 
   it('is the same for the same seed', () => {

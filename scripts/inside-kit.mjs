@@ -3,9 +3,12 @@
 // seen from the front, drawn into a grid, and the empty middle measured
 // along its middle row and its middle column. A doorway is drawn that much
 // bigger than its door, so its hole is the door's (universe/places/
-// insideKit.js's OPENING, by family, the numbers this prints).
+// insideKit.js's OPENING, by family, the numbers this prints). And the
+// pad's deck: the height, as a share of the model's, of the most upward-
+// facing surface (its triangles' area by height), so the deck can be stood
+// level with the bay's floor (insideKit.js's DECK).
 //
-//   node scripts/inside-kit.mjs     prints OPENING, and each piece's size in metres
+//   node scripts/inside-kit.mjs     prints OPENING and DECK, and each piece's size in metres
 
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -84,7 +87,27 @@ function hole({ grid }) {
   return grid[row * N + mid] ? [0, 0] : [(r - l + 1) / N, (t + 1) / N];
 }
 
+// the height (a share of the model's) with the most upward-facing area: a pad's deck
+function deckOf(tris) {
+  let y0 = Infinity, y1 = -Infinity;
+  for (const t of tris) for (const [, y] of t) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+  const bins = new Float64Array(100);
+  for (const [a, b, c] of tris) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const area = Math.hypot(...n) / 2;
+    if (!area || n[1] / (2 * area) < 0.9) continue;
+    const y = (a[1] + b[1] + c[1]) / 3;
+    bins[Math.min(99, Math.floor(((y - y0) / (y1 - y0)) * 100))] += area;
+  }
+  let best = 0;
+  for (let i = 1; i < 100; i++) if (bins[i] > bins[best]) best = i;
+  return (best + 0.5) / 100;
+}
+
 const opening = {};
+const deck = {};
 for (const [name, { family, piece }] of Object.entries(INSIDE_PIECES)) {
   const cov = coverage(await trianglesOf(join(ROOT, 'public', 'models', 'universe', 'inside', `${family}-${piece}.glb`)));
   const size = cov.size.map((v) => v.toFixed(2)).join(' × ');
@@ -92,6 +115,10 @@ for (const [name, { family, piece }] of Object.entries(INSIDE_PIECES)) {
     const [w, h] = hole(cov);
     (opening[family] ??= {})[piece] = [Number(w.toFixed(2)), Number(h.toFixed(2))];
     console.log(`${name.padEnd(16)} ${size} m, its hole ${Math.round(w * 100)} % wide, ${Math.round(h * 100)} % high from its foot`);
+  } else if (piece === 'pad') {
+    deck[family] = Number(deckOf(await trianglesOf(join(ROOT, 'public', 'models', 'universe', 'inside', `${family}-${piece}.glb`))).toFixed(2));
+    console.log(`${name.padEnd(16)} ${size} m, its deck ${Math.round(deck[family] * 100)} % up`);
   } else console.log(`${name.padEnd(16)} ${size} m`);
 }
 console.log('\nOPENING:', JSON.stringify(opening));
+console.log('DECK:', JSON.stringify(deck));
