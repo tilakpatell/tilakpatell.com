@@ -95,6 +95,12 @@ describe('FlightHud’s thumbs, stick and jump', () => {
     expect(html(<FlightHud quiet foot controls={c} />)).toContain('class="universe-view">Switch</button>');
     expect(html(<FlightHud quiet />)).not.toContain('class="universe-thumbs"');
   });
+  it('draws no Fire with no fire to call, and names the view as told (a station: View, your own eyes)', () => {
+    const station = html(<FlightHud quiet foot controls={{ ...c, fire: null, weapon: null, viewName: 'View' }} />);
+    expect(station).not.toContain('universe-fire');
+    expect(station).toContain('class="universe-view">View</button>');
+    expect(station).toContain('universe-boost');
+  });
   it('holds Fire, Boost and the climbs with HeldButton, in one grid', () => {
     const out = html(<FlightHud hudRef={ref} controls={c} />);
     expect(out.match(/class="universe-thumbs"/g)).toHaveLength(1);

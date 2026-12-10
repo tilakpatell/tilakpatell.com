@@ -39,7 +39,7 @@
 //   frame(dt, input) → steps the lift, the inside or the rise. input: { move, turn, strafe, run, jump }
 //   view(dt) → { pos, look, up } in the scene's space (lift, inside, rise; the launch's
 //     shot outside the mouth, in the map's) or null
-//   info() → { phase, station, lamps, near, room, roomName } or null
+//   info() → { phase, station, lamps, near, room, roomName, eyes } or null   eyes: in first person
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
 //   turn(dx, dy), first() → the look, and out of your eyes or back
 //   light(key, fill, ambient) → the scene's lights set for indoors (while it hides the map)
@@ -383,7 +383,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null };
+      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes };
     },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;

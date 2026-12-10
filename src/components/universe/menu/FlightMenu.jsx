@@ -58,6 +58,7 @@ import './dresses.css';
 //   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid taken from the hold and applied by the map's scene (the universe page's; none elsewhere)
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
+//   leave: { label, run } | null: a way out of where you are on foot, in the foot beside the Classic site (the universe's Leave the station)
 //   mapKey: the page's Map tab is its nav map, and M is its key (open, M goes to it, and M again shuts the menu)
 //   paused: the world is frozen behind the menu (offline), or flies on (online): the head says which
 
@@ -68,7 +69,7 @@ const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ skin = null, onAid = null, here = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+export default function FlightMenu({ skin = null, onAid = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
   const dress = skin ?? dressFor(ship); // (the universe's HUD skin when it has one: a world's whose region you're in, universe/hudSkin.js)
@@ -234,6 +235,11 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, ope
       }
       foot={
         <>
+          {leave && (
+            <button type="button" className="fm-btn fm-primary fm-foot-leave" onClick={() => (away(), leave.run())}>
+              {leave.label}
+            </button>
+          )}
           <button type="button" className="fm-btn fm-foot-classic" onClick={() => (away(), switchTo('classic'))}>
             {WORDS.classicSite}
           </button>

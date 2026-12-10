@@ -28,7 +28,8 @@
 //     space (the galaxy's gate, the Curve's portal): a mark beside the jump's, U its key; a button on a touch screen.
 //     The world listens for U itself; the mark only says it. name: a word or two; label: the whole of it, for a reader;
 //     wide: the touch button's words while it's new, saying where it goes
-//   controls: { fire, boost, climb, view, weapon | null } | null: the touch buttons, in one grid
+//   controls: { fire | null, boost, climb, view, viewName?, weapon | null } | null: the touch buttons, in one grid
+//     (a null fire or weapon draws no button for it; viewName the view button's word, else Switch on foot and View flying)
 //     (.universe-thumbs, after the world's own `thumbs`): each the scene's, a held one called with
 //     its value pressed and let go (HeldButton); null draws none
 //   onThumbsFit(): the grid's size has changed (the scene measures the open map again)
@@ -351,7 +352,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               </div>
               {(foot || !quiet) && (
                 <button type="button" className="universe-view" onPointerDown={pressed(controls.view)} onContextMenu={noMenu}>
-                  {foot ? 'Switch' : 'View'}
+                  {controls.viewName ?? (foot ? 'Switch' : 'View')}
                 </button>
               )}
               {weapon && (
@@ -359,9 +360,11 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   Weapon
                 </button>
               )}
-              <HeldButton className="universe-fire" onHold={fire}>
-                Fire
-              </HeldButton>
+              {fire && (
+                <HeldButton className="universe-fire" onHold={fire}>
+                  Fire
+                </HeldButton>
+              )}
               <HeldButton size={76} className="universe-boost" onHold={controls.boost}>
                 {foot ? 'Run' : 'Boost'}
               </HeldButton>

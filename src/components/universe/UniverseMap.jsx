@@ -298,6 +298,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
+      leave: () => view.current?.leave?.() ?? false, // (the menu's Leave the station: places/dockScene.js's leave())
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
       seat: () => view.current?.seat?.(),
       portalGun: () => view.current?.portalGun?.(),
@@ -324,11 +325,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   };
 
   // the touch buttons (FlightHud's grid: the held ones keep the finger till it lifts, so a thumb that drifts off doesn't let go)
+  // (in a station there's no gun, and the view is your own eyes: the scene's swap() there)
   const buttons = {
-    fire: (x) => view.current?.fire?.(x),
+    fire: inStation ? null : (x) => view.current?.fire?.(x),
     boost: (x) => view.current?.boost?.(x),
     climb: (x) => view.current?.climb?.(x),
     view: onFoot ? () => view.current?.swap?.() : () => view.current?.seat?.(),
+    viewName: inStation ? 'View' : undefined,
     weapon: onFoot ? null : () => view.current?.weapon?.(),
   };
   let jump = null;
@@ -518,7 +521,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Shift</kbd> run, <kbd>P</kbd> first person, <kbd>E</kbd> at the ship, back in
                     <GuideCue />
                   </span>
-                  <span className="universe-hint-touch">Drag to walk, Board by the ship to get back in<GuideCue touch /></span>
+                  <span className="universe-hint-touch">Drag to walk, View for your own eyes, Board by the ship to get back in<GuideCue touch /></span>
                 </p>
               )}
               {onFoot && footHint && !inStation && (
