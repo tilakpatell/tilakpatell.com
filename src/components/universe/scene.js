@@ -261,6 +261,7 @@ import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/fligh
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
 import { readPad } from '../games/pad';
 import { setPadInUse } from '../../lib/padInUse';
+import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
@@ -827,7 +828,7 @@ export async function create(canvas, ctx) {
     const wallet = props.wallet;
     const fee = dockFee(id, state.tiers);
     if (!wallet || !fee) return;
-    const said = wallet.credits >= fee && wallet.spend(fee) ? HOLD.dockFee(fee) : HOLD.dockWaived;
+    const said = wallet.credits >= fee && wallet.spend(fee) ? HOLD.dockFee(fee) : HOLD.dockWaived();
     const before = state.note && state.note.until > wall() ? `${state.note.text} · ` : '';
     state.note = { text: `${before}${said}`, until: wall() + 4 };
   };
@@ -1362,16 +1363,16 @@ export async function create(canvas, ctx) {
   const wantedNote = (e) => {
     const note = (text, s = 4) => (state.note = { text, until: wall() + s, keep: true });
     if (e.type === 'wanted' && e.stars > e.was) {
-      note(`Wanted ${STAR.repeat(e.stars)} in ${sectorName(wanted.sectorKey)}: ${wanted.bounty} ¢ on your head`);
+      note(`Wanted ${STAR.repeat(e.stars)} in ${sectorName(wanted.sectorKey)}: ${priced(wanted.bounty)} on your head`);
       emit({ type: 'event', id: 'wanted', sub: e.stars });
     } else if (e.type === 'escaped') {
       // (over the sector's line: its law stays behind, its bounty stays posted)
-      note(e.bounty ? `Out of ${sectorName(e.from)}: its law stays behind, ${e.bounty} ¢ still posted there` : `Out of ${sectorName(e.from)}: its law stays behind`, 5);
+      note(e.bounty ? `Out of ${sectorName(e.from)}: its law stays behind, ${priced(e.bounty)} still posted there` : `Out of ${sectorName(e.from)}: its law stays behind`, 5);
       emit({ type: 'event', id: 'wanted', sub: 'lost' });
     } else if (e.type === 'followed') note(`Your bounty is known in ${sectorName(e.key)} too: they’re still on you`, 5);
-    else if (e.type === 'entered') note(`${e.bounty} ¢ on your head in ${sectorName(e.key)}: its patrols know you`, 5);
+    else if (e.type === 'entered') note(`${priced(e.bounty)} on your head in ${sectorName(e.key)}: its patrols know you`, 5);
     else if (e.type === 'notice') note(e.reach === Infinity ? 'Most Wanted: your bounty is out in every sector' : 'Your bounty is out to the sectors next door', 5);
-    else if (e.type === 'fined') note(e.left ? `Brought in: −${e.amount} ¢ off your bounty, ${e.left} ¢ still owed` : `Brought in: −${e.amount} ¢, and your bounty is paid`, 5);
+    else if (e.type === 'fined') note(e.left ? `Brought in: −${priced(e.amount)} off your bounty, ${priced(e.left)} still owed` : `Brought in: −${priced(e.amount)}, and your bounty is paid`, 5);
     else if (e.type === 'witness') note('A witness is running to the law: stop them, or get clear');
     else if (e.type === 'silenced') note('No witnesses left', 2.5);
     else if (e.type === 'search') {
@@ -1379,12 +1380,12 @@ export async function create(canvas, ctx) {
       emit({ type: 'event', id: 'wanted', sub: 'search' });
     } else if (e.type === 'resighted') note('Spotted again', 2.5);
     else if (e.type === 'lost') {
-      note(wanted.bounty ? `You lost them. The bounty stands: ${wanted.bounty} ¢` : 'You lost them');
+      note(wanted.bounty ? `You lost them. The bounty stands: ${priced(wanted.bounty)}` : 'You lost them');
       emit({ type: 'event', id: 'wanted', sub: 'lost' });
     } else if (e.type === 'cops' && e.stars >= 3) note(`Police inbound ${STAR.repeat(e.stars)}: they’ll hold your drive down`, 3);
     else if (e.type === 'hunter') note(e.tier >= 3 ? 'The price on your head has every hunter out' : 'A bounty hunter has come for your bounty', 3.5);
-    else if (e.type === 'paid') note(`Bounty paid off: −${e.amount} ¢`);
-    else if (e.type === 'owed') note(`A ${e.bounty} ¢ bounty on you: ${e.need} ¢ more to pay it off`, 4);
+    else if (e.type === 'paid') note(`Bounty paid off: −${priced(e.amount)}`);
+    else if (e.type === 'owed') note(`A ${priced(e.bounty)} bounty on you: ${priced(e.need)} more to pay it off`, 4);
   };
   // what the nav map says of it (whereNow.js): the stars and the bounty
   // known in this sector, a haven's no law, and the biggest bounties posted elsewhere

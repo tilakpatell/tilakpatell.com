@@ -30,6 +30,7 @@ import { edgeOf, onScreen } from '../../../lib/combat/flight/targeting.js';
 import { createFlightCluster } from '../cluster.js';
 import { drawRadar } from './radarDraw.js';
 import { createPresence } from '../presence.js';
+import { priced } from '../../../lib/money';
 
 // (when a fight key was last pressed, by the overlay it was pressed over)
 const poked = new WeakMap();
@@ -150,7 +151,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   };
   const str = (el, k) => (el.textContent = String(k));
   const spd = (el, k) => (el.textContent = `SPD ${k}`);
-  const bounty = (el, k) => (el.textContent = k ? `${k} ¢` : '');
+  const bounty = (el, k) => (el.textContent = k ? priced(k) : ''); // (in the ship's money: lib/money.js)
   const fiftieths = (el, k) => el.style.setProperty('--v', String(k / 50));
   const setMark = (el, k) => el.style.setProperty('--set', String(k / 50));
   const px = (k) => `${k}px`;
