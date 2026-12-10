@@ -5,7 +5,7 @@ import { HELD, padStep, stepIn } from './padFocus';
 import { focusBack, wrapFocus } from '../../../lib/focus';
 import { FAMILY_LOOK } from '../market/looks';
 import MarketTab from './MarketTab';
-import BarTalk from './BarTalk';
+import BarTalk from './BarTalk.jsx';
 import './stall.css';
 
 // A stall's dialog, walking a docked station (docks lane 4b): what it sells,
