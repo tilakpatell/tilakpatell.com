@@ -87,3 +87,42 @@ export function stepTrade(prev, { ask = null, where = null, at = null } = {}, dt
   }
   return { trade, events };
 }
+
+// where Rick asks one (E within reach), what the prompt says, and the solid
+// each stands as, for his walker, by level
+export const traderSpots = (where) => TRADERS.filter((t) => t.where === where).map((t) => ({ id: t.id, x: t.x, z: t.z, r: 2 }));
+export const TRADER_PROMPTS = Object.fromEntries(TRADERS.map((t) => [t.id, { name: t.name, act: 'Ask for an errand' }]));
+export const traderSolids = (where) => TRADERS.filter((t) => t.where === where).map((t) => ({ id: t.id, kind: 'circle', x: t.x, z: t.z, r: 0.55 }));
+export const isTrader = (id) => TRADERS.some((t) => t.id === id);
+
+// what's said (the narrator's, but each trader's own as it hands one over)
+export const TRADE_WORDS = Object.freeze({
+  busy: (to) => `One parcel at a time: ${to} is still waiting.`,
+  delivered: (to, spare) => `Delivered to ${to}, with ${spare} ${spare === 1 ? 'second' : 'seconds'} to spare.`,
+  late: (to, who) => `Too late for ${to}. The parcel goes back to ${who}.`,
+});
+const dropOf = (id) => DROPS.find((d) => d.id === id);
+
+// the HUD's chip while a parcel's on: where to, and the seconds left
+export const tradeChip = (trade) => (trade?.phase === 'run' ? { to: dropOf(trade.drop).name, left: Math.max(0, Math.ceil(trade.s - trade.t)) } : null);
+
+// A frame of it, on the World's sim `s` ({ trade, tradeAsk, mode, where, h }):
+// the ask E made, the clock on while he's on his feet, what's said, and a
+// delivery paid and timed as a shift (./shifts.js's `errand`, through
+// `worked(id, seconds, again)`)
+export function runTrade(s, dt, { say, worked }) {
+  const ask = s.tradeAsk ?? null;
+  s.tradeAsk = null;
+  const onFoot = s.mode === 'walk';
+  if (!onFoot && ask == null) return;
+  const { trade, events } = stepTrade(s.trade, { ask, where: s.where, at: s.h }, onFoot ? dt : 0);
+  s.trade = trade;
+  for (const e of events) {
+    if (e.type === 'start') say(TRADERS[e.trader].give(dropOf(e.drop).name));
+    else if (e.type === 'busy') say(TRADE_WORDS.busy(dropOf(trade.drop).name), true);
+    else if (e.type === 'delivered') {
+      worked('errand', e.t, true);
+      say(TRADE_WORDS.delivered(dropOf(e.drop).name, e.spare));
+    } else if (e.type === 'late') say(TRADE_WORDS.late(dropOf(e.drop).name, TRADERS[e.trader].name), true);
+  }
+}

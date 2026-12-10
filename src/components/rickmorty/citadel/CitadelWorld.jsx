@@ -23,6 +23,7 @@ import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, 
 import { LINE, dropLayer, newLine, stepLine } from './wafers';
 import { DAY_LINES, citadelHour, dayEvent } from './ambient';
 import MortyShop from './MortyShops';
+import { TRADER_PROMPTS, isTrader, newTrade, runTrade, traderSolids, traderSpots, tradeChip } from './traders';
 import { BESTS, againLine, createShifts, freshSeed, keepBest, readBests, timeOf } from './shifts';
 import { voiceFor } from './voicelines';
 import { sayVoiced } from '../../../lib/voiced';
@@ -68,12 +69,13 @@ const PROMPT = {
   portal: { name: 'The portal terminal', act: 'Portal home' },
   mortytown: { name: 'The lift to Mortytown', act: 'Go down' },
   up: { name: 'The lift', act: 'Back up to the concourse' },
+  ...TRADER_PROMPTS,
   mart: { name: 'Morty Mart', act: 'Help in the stockroom' },
   club: { name: 'The Creepy Morty', act: 'Sit at the back table' },
 };
 const CONTEMPT = new Set(['grovel', 'alibi', 'lost']);
 // a walker for each mood: the crowds that are out are in the way too
-const walkers = Object.fromEntries(['day', 'election', 'red'].map((m) => [m, makeWalker({ radius: WORLD.radius, colliders: [...COLLIDERS, ...crowdColliders(m)], walls: WALLS, body: RICK })]));
+const walkers = Object.fromEntries(['day', 'election', 'red'].map((m) => [m, makeWalker({ radius: WORLD.radius, colliders: [...COLLIDERS, ...crowdColliders(m), ...traderSolids('concourse')], walls: WALLS, body: RICK })]));
 const walkerFor = (mood) => walkers[mood] ?? walkers.day;
 const pushCop = (x, z) => walkers.red.push(x, z, 0.45);
 const MAP_SCALE = 150 / (WORLD.radius * 2 + 6);
@@ -81,7 +83,7 @@ const VOTERS = CAST.filter((c) => c.vote);
 // Mortytown: its own walker (walled all round, its cast in his way), its map, and where the lift
 // leaves you on the concourse when you come back up (a step in from its
 // doors, facing the core)
-const townWalker = makeWalker({ radius: 500, colliders: [...TOWN_COLLIDERS, ...TOWN_POSTS], walls: TOWN_WALLS, body: RICK });
+const townWalker = makeWalker({ radius: 500, colliders: [...TOWN_COLLIDERS, ...TOWN_POSTS, ...traderSolids('mortytown')], walls: TOWN_WALLS, body: RICK });
 const TOWN_MAP = 150 / (MORTYTOWN.x1 - MORTYTOWN.x0 + 6);
 const LIFT_AT = (() => {
   const sp = spot('mortytown');
@@ -89,6 +91,7 @@ const LIFT_AT = (() => {
   return { x: sp.x - (sp.x / r) * 1.6, z: sp.z - (sp.z / r) * 1.6, face: Math.atan2(sp.z, -sp.x) };
 })();
 const TOWN_PEOPLE = [...TOWN_CAST, ...TOWN_WALKS];
+const TRADER_INDEX = Object.fromEntries(Object.keys(TRADER_PROMPTS).map((id, i) => [id, i]));
 const LOCO_NAMES = { 'loco-a': 'The Loco with the face tattoo', 'loco-b': 'The Loco in the white T-shirt', 'loco-c': 'The Loco in the vest' };
 // the Locos are out once their quest's open, and until it's done
 const huntOpen = (p) => p.quests.some((q) => q.id === 'locos' && q.open && !q.done);
@@ -204,7 +207,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const down = saved?.where === 'mortytown' && moodOf(done) !== 'red';
     const h = newWalker(down ? LIFT_AT : validAt(saved, done));
     const seed = freshSeed(); // (the shifts' seeds, fresh each visit)
-    sim.current = { where: 'concourse', autoDown: down, townAt: down ? saved : null, hunt: newHunt(seed), townSeen: false, h, keys: new Set(), stick: { x: 0, y: 0 }, yaw: behindYaw(h.face), pitch: 0.32, dragAt: -1e9, mode: 'walk', room: null, beat: null, talking: null, talk: null, herd: calmHerd(), line: newLine(), laid: null, watchers: newWatchers(ROUNDS), chased: false, near: null, person: null, canvassed: new Set(), escapeT: null, frame: 0, moved: false, t: 0, air: null, siren: null, padBefore: null, edgeAt: -9, fresh: !saved && done.length === 0, seed: seed + 1, emote: null, wheel: createEmoteWheel(), acted: false, cues: [], saying: null, lastFace: null };
+    sim.current = { where: 'concourse', autoDown: down, townAt: down ? saved : null, hunt: newHunt(seed), townSeen: false, h, keys: new Set(), stick: { x: 0, y: 0 }, yaw: behindYaw(h.face), pitch: 0.32, dragAt: -1e9, mode: 'walk', room: null, beat: null, talking: null, talk: null, herd: calmHerd(), line: newLine(), trade: newTrade(seed), tradeAsk: null, laid: null, watchers: newWatchers(ROUNDS), chased: false, near: null, person: null, canvassed: new Set(), escapeT: null, frame: 0, moved: false, t: 0, air: null, siren: null, padBefore: null, edgeAt: -9, fresh: !saved && done.length === 0, seed: seed + 1, emote: null, wheel: createEmoteWheel(), acted: false, cues: [], saying: null, lastFace: null };
   }
   const progRef = useRef(prog);
   progRef.current = prog;
@@ -483,6 +486,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       if (id === 'mortytown') return goDown();
       if (id === 'up') return goUp();
       // Mortytown's two doors: a game over the street, Rick stood at the door (./MortyShops.jsx)
+      if (isTrader(id)) return void (s.tradeAsk = TRADER_INDEX[id]); // (a trader's errand: ./traders.js, next frame)
       if (id === 'mart' || id === 'club') {
         Object.assign(s, { mode: 'shop', room: id });
         return setHud((h) => ({ ...h, mode: 'shop', room: id }));
@@ -879,6 +883,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       }
     }
 
+    runTrade(s, dt, { say, worked }); // (a trader's parcel, on its clock while he's on foot: ./traders.js)
     // the day's events (./ambient.js): told as each starts, if he's out on the concourse to see it
     const event = dayEvent(citadelHour(s.t));
     if (event !== s.event) {
@@ -973,9 +978,9 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
 
     // what's here, and who's here
     let spotHere = null;
-    if (s.mode === 'walk' && s.where === 'mortytown') spotHere = nearest([TOWN_EXIT, ...SHOPS], s.h.x, s.h.z)?.id ?? null;
+    if (s.mode === 'walk' && s.where === 'mortytown') spotHere = nearest([TOWN_EXIT, ...SHOPS, ...traderSpots('mortytown')], s.h.x, s.h.z)?.id ?? null;
     else if (s.mode === 'walk') {
-      const sp = nearest(SPOTS, s.h.x, s.h.z);
+      const sp = nearest([...SPOTS, ...traderSpots('concourse')], s.h.x, s.h.z);
       const has = (q) => doneRef.current.includes(q);
       const ok =
         sp &&
@@ -985,7 +990,8 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
           (sp.id === 'ballot' && p.mood === 'election') ||
           (sp.id === 'hangar' && ((red && !s.chased) || p.finished)) ||
           (sp.id === 'mortytown' && !red) ||
-          sp.id === 'portal');
+          sp.id === 'portal' ||
+          (isTrader(sp.id) && !red));
       spotHere = ok ? (sp.id === 'hangar' && p.finished ? 'leave' : sp.id) : null;
     }
     s.near = spotHere;
@@ -1127,7 +1133,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const key = [s.mode, s.room, s.near, s.moved, s.beat, s.talking, s.talk?.at, s.herd.state, penned, Math.ceil(HERD.time - s.herd.t), s.line.good, s.line.made, s.line.layer, s.chased, s.canvassed.size, s.where, following, handed].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ mode: s.mode, room: s.room, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, herd: { state: s.herd.state, penned, left: Math.max(0, Math.ceil(HERD.time - s.herd.t)) }, wafers: { good: s.line.good, made: s.line.made, layer: s.line.layer }, chased: s.chased, canvassed: s.canvassed.size, where: s.where, following, handed, hunting: s.hunt.state === 'on' });
+      setHud({ mode: s.mode, room: s.room, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, herd: { state: s.herd.state, penned, left: Math.max(0, Math.ceil(HERD.time - s.herd.t)) }, wafers: { good: s.line.good, made: s.line.made, layer: s.line.layer }, chased: s.chased, canvassed: s.canvassed.size, where: s.where, following, handed, hunting: s.hunt.state === 'on', trade: tradeChip(s.trade) });
     }
     if (s.person && bubbleRef.current) {
       const at = s.person.startsWith('town:') ? a.screenOf('town', s.person.slice(5)) : a.screenOf('cast', s.person);
@@ -1261,6 +1267,11 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
               </p>
             )}
             {red && <p className="shire-chip citadel-wanted">{hud.chased ? 'Seen!' : 'Wanted: Rick C-137'}</p>}
+            {hud.trade && (
+              <p className="shire-chip citadel-trade">
+                Parcel for {hud.trade.to} <b>{hud.trade.left}</b> s
+              </p>
+            )}
             {inTown && locosNow && (
               <p className="shire-chip citadel-locos">
                 Locos handed over <b>{hud.handed ?? 0}</b> of {HUNT.count}

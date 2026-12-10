@@ -3,7 +3,7 @@ import { pushOut } from '../../middleearth/towns/walker';
 import { CAST, COLLIDERS, SPOTS, WALLS, WORLD, crowdColliders } from './layout';
 import { CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, EXIT, SHOPS, WALLS as TOWN_WALLS } from './mortytown';
 import { COURIERS } from '../world/town/errands';
-import { DROPS, TRADE, TRADERS, newTrade, stepTrade, timeFor } from './traders';
+import { DROPS, TRADE, TRADERS, TRADE_WORDS, newTrade, runTrade, stepTrade, timeFor, tradeChip } from './traders';
 
 const clearUp = (x, z) => {
   const [px, pz] = pushOut(x, z, 0.45, [...COLLIDERS, ...crowdColliders('day'), ...crowdColliders('election')], WALLS);
@@ -91,5 +91,53 @@ describe('the traders’ errands', () => {
       last = trade.drop;
       trade = stepTrade(trade, {}, trade.s + 1).trade;
     }
+  });
+});
+
+describe('the traders’ errands, a frame at a time', () => {
+  const sim = (o = {}) => ({ trade: newTrade(4), tradeAsk: null, mode: 'walk', where: 'concourse', h: { x: 0, z: 0 }, ...o });
+  const run = (s, dt = 0.5) => {
+    const said = [];
+    const paid = [];
+    runTrade(s, dt, { say: (t) => said.push(t), worked: (...a) => paid.push(a) });
+    return { said, paid };
+  };
+
+  it('hands a parcel over with the trader’s own line, and shows where to on the HUD', () => {
+    const s = sim({ tradeAsk: 0 });
+    const { said } = run(s);
+    const drop = DROPS.find((d) => d.id === s.trade.drop);
+    expect(said).toEqual([TRADERS[0].give(drop.name)]);
+    expect(said[0]).toMatch(/^Pim: “.+”$/);
+    expect(tradeChip(s.trade)).toEqual({ to: drop.name, left: s.trade.s });
+    expect(s.tradeAsk).toBe(null);
+  });
+
+  it('stops the clock off his feet (the lift, a door’s game), and runs it on them', () => {
+    const s = sim({ tradeAsk: 2 });
+    run(s);
+    run({ ...s, mode: 'lift' }, 5);
+    expect(s.trade.t).toBe(0);
+    run(s, 5);
+    expect(s.trade.t).toBe(5);
+  });
+
+  it('pays and times a delivery as a shift, and says so', () => {
+    const s = sim({ tradeAsk: 0 });
+    run(s);
+    const drop = DROPS.find((d) => d.id === s.trade.drop);
+    Object.assign(s, { where: drop.where, h: { x: drop.x, z: drop.z } });
+    const { said, paid } = run(s, 3);
+    expect(paid).toEqual([['errand', 3, true]]);
+    expect(said).toEqual([TRADE_WORDS.delivered(drop.name, Math.floor(timeFor(TRADERS[0], drop) - 3))]);
+    expect(tradeChip(s.trade)).toBe(null);
+  });
+
+  it('sends it back when the clock runs out', () => {
+    const s = sim({ tradeAsk: 1, where: 'mortytown' });
+    run(s);
+    const drop = DROPS.find((d) => d.id === s.trade.drop);
+    const { said } = run(s, 999);
+    expect(said).toEqual([TRADE_WORDS.late(drop.name, 'Odalie')]);
   });
 });
