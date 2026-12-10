@@ -400,9 +400,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       if (!dialOpen(id)) return say({ kind: 'note', text: lockNote(id) });
       writeDial(id);
       dialRef.current = portalTarget(id, dialOpen);
+      api.current?.setDial?.(dialRef.current, { fetch: true }); // (its place fetched now: ./boot.js)
       say({ kind: 'note', text: dialledNote(dialRef.current, sim.current.area) });
     },
-    [say, dialOpen, lockNote],
+    [say, dialOpen, lockNote, api],
   );
   const closeTrial = useCallback(() => setTrial(null), []);
   const pickTrial = useCallback(
@@ -932,6 +933,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     a.tune?.(pressGroups(sim.current.press)); // (behind ?debug: the feel's numbers and the jump's)
     a.act?.('arcade', 'setBoard', readBest());
     a.setLooks?.(looksRef.current); // (a look picked while it loaded)
+    a.setDial?.(dialRef.current); // (the garage portal's place, fetched as he nears it)
     if (import.meta.env.DEV) installDevHook({ a, s: sim.current, api, fns, complete, boardRef, fightRef, shots, rkRules, dialRef, dialOpen });
     // a planet's portal, opened behind him as the world was made (./module.js)
     if (planet) sound('portalHop');
