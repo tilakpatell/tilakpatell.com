@@ -8,7 +8,8 @@ import { tipsFor } from '../market/tips';
 import { coreOf, tiersOf } from '../ships/tiers';
 import { WEAR, repairCost } from '../ships/repairs';
 import { holdWorth, insureFee } from '../market/sinks';
-import { MARKET } from '../words';
+import { HAGGLE, MARKET } from '../words';
+import { counter, stallBuy, stallSell } from '../market/haggle';
 import { FAMILY_LOOK, lookOf, storyOf } from '../market/looks';
 import { PRICE, yoursDown } from '../market/prices';
 import { usesOf } from '../market/works';
@@ -47,10 +48,16 @@ import './market.css';
 // area that wants it, worked out at idle, and the kinds of station that need it).
 // Where your own selling has a good's price here down a twentieth or more, its
 // row says by how much and when it's back to full (prices.js's yoursDown).
+// At a stall (StallDialog.jsx, given `vendor`: haggle.js's vendorAt), its
+// rows are at its vendor's prices, over the board's to buy and under it to
+// sell, and each has Haggle: a counter, both prices a step your way, said in
+// the vendor's words (words.js's HAGGLE), the deal held for every unit while
+// you're at the stall; three at most, the third maybe seeing them walk away.
 // (how long a press's answer is said for)
 const ANSWER_MS = 4000;
+const HOUR_MS = 3600 * 1000;
 
-export default function MarketTab({ dest = null, station: given = null, crew, onFly = null, family = null }) {
+export default function MarketTab({ dest = null, station: given = null, crew, onFly = null, family = null, vendor = null }) {
   const { economy, market, version } = useEconomy();
   useMoney(); // (its sums in the ship's money, lib/money.js: drawn again as it changes)
   // (what a press did, and where: MarketAnswer.jsx lays it over a line at that place for ANSWER_MS, a newer one
@@ -88,8 +95,14 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     if (done.length) setSaid(MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)), 'head');
   }, [market, economy, crew, station]);
   const room = useMemo(() => (version >= 0 && crew ? coreOf(economy, crew).hold : 0), [economy, crew, version]);
-  // (a stall's: the rows of its family alone, StallDialog.jsx)
-  const rows = useMemo(() => (version >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now() }).filter((r) => !family || GOODS[r.id].family === family) : []), [market, economy, station, crew, room, version, family]);
+  // (a stall's haggling, a good at a time: its counters so far, { k, gone, last }, held while it's open)
+  const [deals, setDeals] = useState({});
+  const dealOf = (good) => (vendor ? { kind: vendor.kind, level: vendor.level, k: deals[good]?.k ?? 0 } : null);
+  // (a stall's: the rows of its family alone, StallDialog.jsx, at its vendor's prices)
+  const rows = useMemo(
+    () => (version >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now(), deals: vendor ? (good) => ({ kind: vendor.kind, level: vendor.level, k: deals[good]?.k ?? 0 }) : null }).filter((r) => !family || GOODS[r.id].family === family) : []),
+    [market, economy, station, crew, room, version, family, vendor, deals],
+  );
   // (each good from where the oldest of it held was got, as it would sell: else from here)
   const tips = useMemo(() => {
     if (!(version >= 0) || !market || !crew) return {};
@@ -107,12 +120,20 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     return [r.id, rows[i + 1]?.id, rows[i - 1]?.id].filter(Boolean).map((id) => `row:${id}`);
   };
   const buy = (r) => {
-    const b = buyGood({ ...args, good: r.id, n: 1 });
+    const b = buyGood({ ...args, good: r.id, n: 1, deal: dealOf(r.id) });
     setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid) : MARKET.why[b.why], ...rowAt(r));
   };
   const sell = (r, n) => {
-    const s = sellGood({ ...args, good: r.id, n });
+    const s = sellGood({ ...args, good: r.id, n, deal: dealOf(r.id) });
     setSaid(s.ok ? MARKET.sold(s.n, goodName(r.id, s.n), s.got) : MARKET.why[s.why], ...rowAt(r));
+  };
+  // (a counter at a stall, haggle.js's: both the row's prices a step your way, said in the vendor's words;
+  // the price said is theirs to sell you it, if they do, else to buy it)
+  const haggle = (r) => {
+    const next = counter({ quote: r.quote, deal: { ...dealOf(r.id), gone: deals[r.id]?.gone }, station: station.stationId, good: r.id, hour: Math.floor(args.t / HOUR_MS) });
+    setDeals((was) => ({ ...was, [r.id]: { k: next.k, gone: next.gone, last: next.last } }));
+    const price = r.quote.buy ? stallBuy(r.quote.buy, next) : stallSell(r.quote.sell, next);
+    setSaid(HAGGLE.said(vendor.kind, vendor.family, { ...next, price, feared: vendor.feared }), ...rowAt(r));
   };
   const take = (o) => {
     const r = accept({ ...args, offer: o, station });
@@ -146,7 +167,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   // (a bulk family's goods sold at once: what it would sell, less a delivery's, and what it pays, quoted at
   // this render's t by the sale's own loop, trade.js's quoteKind; the press sells at that same t, as every
   // button here sells at the render's, so the chip's figure is what's paid, to the credit)
-  const kinds = KIND_SALE.filter((f) => !family || f === family)
+  // (none at a stall: face to face, a good at a time)
+  const kinds = KIND_SALE.filter((f) => !vendor && (!family || f === family))
     .map((f) => ({ family: f, t: args.t, ...quoteKind({ ...args, family: f }) }))
     .filter((k) => k.n > 0);
   const sellAll = (k) => {
@@ -234,8 +256,13 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
                 {MARKET.sell(r.sell)}
               </button>
               {r.buy !== null && (
-                <button type="button" className="chip" disabled={!r.canBuy} onClick={() => buy(r)}>
+                <button type="button" className="chip" data-price={r.buy} disabled={!r.canBuy} onClick={() => buy(r)}>
                   {MARKET.buy(r.buy)}
+                </button>
+              )}
+              {vendor && (
+                <button type="button" className="chip" data-haggle={deals[r.id]?.k ?? 0} disabled={Boolean(deals[r.id]?.last)} aria-label={HAGGLE.label(r.name.toLowerCase())} onClick={() => haggle(r)}>
+                  {HAGGLE.press}
                 </button>
               )}
               {r.have > 1 && (

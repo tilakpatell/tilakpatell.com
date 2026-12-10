@@ -247,6 +247,7 @@ import { createNpcs } from './npcs';
 import { NPCS, visitorsOf } from './npcs/index';
 import { tells } from './npcRules';
 import { createStanding } from './standing';
+import { vendorAt } from './market/haggle';
 import { createWanted } from './wanted';
 import { inThe, jurisdictionAt, jurisdictionOf } from './jurisdiction';
 import { createLaw } from './law';
@@ -5344,7 +5345,9 @@ export async function create(canvas, ctx) {
   const openSpot = () => {
     const d = dock.phase === 'inside' ? dock.info() : null;
     if (!d?.spot) return false;
-    emit({ type: 'stall', spot: d.spot, dest: places.resolve(d.station.id) ?? { id: d.station.id, name: d.station.name } });
+    // (a stall's vendor, by the station and your standing with its ordinary ships, market/haggle.js; the exchange's board none)
+    const vendor = d.spot.kind === 'stall' ? vendorAt(d.station, standing.value('civil')) : null;
+    emit({ type: 'stall', spot: d.spot, dest: places.resolve(d.station.id) ?? { id: d.station.id, name: d.station.name }, vendor });
     return true;
   };
   // the dock's keys while you're in: E or G by the ship gets back in it, or at a stall opens it; P or V out

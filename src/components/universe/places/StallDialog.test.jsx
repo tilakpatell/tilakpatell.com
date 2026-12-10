@@ -5,7 +5,7 @@ import { createMarket } from '../market/store';
 import { GOODS } from '../market/goods';
 import { WalletContext } from '../useWallet';
 import { createTicker } from '../walletStore';
-import { MARKET } from '../words';
+import { HAGGLE, MARKET } from '../words';
 import { stationFor } from '../market/trade';
 import { tradesOf } from '../market/stations';
 import { SIGNS, BOARD_SIGN } from './spots';
@@ -19,12 +19,13 @@ const wallet = () => {
   economy.credit(2000, 'test');
   return { economy, market: createMarket(), record: null, want: () => {}, marks: () => null, changes: createTicker() };
 };
-const html = (spot, w = wallet()) =>
+const html = (spot, w = wallet(), vendor = null) =>
   renderToStaticMarkup(
     <WalletContext.Provider value={w}>
-      <StallDialog stall={{ spot, dest }} crew="rv" onClose={() => {}} />
+      <StallDialog stall={{ spot, dest, vendor }} crew="rv" onClose={() => {}} />
     </WalletContext.Provider>,
   );
+const prices = (h) => [...h.matchAll(/data-price="([0-9]+)"/g)].map((m) => Number(m[1]));
 const families = (h) => [...h.matchAll(/data-family="([a-z]+)"/g)].map((m) => m[1]);
 
 describe("a stall's dialog", () => {
@@ -56,6 +57,26 @@ describe("a stall's dialog", () => {
     expect(h).toContain(BOARD_SIGN);
     expect(h).toContain('data-spot="board"');
     expect(new Set(families(h))).toEqual(new Set(sells.map((id) => GOODS[id].family)));
+  });
+
+  it('has its vendor, named under its sign, asking over the board, with Haggle on every row and no sell-all', () => {
+    const vendor = { kind: 'junk', family: 'sw', level: 3, feared: false };
+    const h = html(stall, wallet(), vendor);
+    expect(h).toContain('class="stall-who"');
+    expect(h).toContain(HAGGLE.who('junk', 'sw'));
+    expect([...h.matchAll(/data-haggle="0"/g)].length).toBe(stall.goods.length);
+    expect(h).not.toContain('data-kind=');
+    const board = prices(html(stall));
+    const asks = prices(h);
+    expect(asks.length).toBe(board.length);
+    asks.forEach((a, i) => expect(a).toBeGreaterThanOrEqual(board[i]));
+    expect(asks.some((a, i) => a > board[i])).toBe(true);
+  });
+
+  it('the exchange’s board has no vendor and no Haggle', () => {
+    const h = html({ id: 'board:0', kind: 'board', family: null, sign: BOARD_SIGN, goods: sells });
+    expect(h).not.toContain('stall-who');
+    expect(h).not.toContain('data-haggle');
   });
 
   it('says it’s opening until the wallet’s in', () => {
