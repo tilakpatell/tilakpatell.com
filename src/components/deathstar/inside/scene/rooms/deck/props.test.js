@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { furnish } from '../../../rules/furnish';
-import { buildLayout } from '../../../rules/layout';
+import { buildLayout } from '../../../../../../lib/rooms/layout';
 import { DS1 } from '../../../rules/stations/ds1';
 import { boundsOf } from '../deep/parts';
 import { DECK_PROPS } from './props';
