@@ -1,4 +1,4 @@
-// A station’s room graph made solid. A station file (stations/ds1.js) says
+// A station’s room graph made solid. A station file (the Death Star’s deathstar/inside/rules/stations/ds1.js) says
 // what rooms there are, where, and which doors and lifts join them; this
 // turns that into what the walker, the doors, the paths, the camera and
 // the scene all stand on: wall segments cut at every doorway, floors in

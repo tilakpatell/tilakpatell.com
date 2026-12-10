@@ -54,17 +54,17 @@ import { stepBreach } from './breach';
 import { addPerson, createCrew, stepCrew } from './brains';
 import { createCombat, fire } from './combat';
 import { doubtStep, disguised, FRESH } from './disguise';
-import { clearDoorway, createDoors, passable, stepDoors } from './doors';
+import { clearDoorway, createDoors, passable, stepDoors } from '../../../../lib/rooms/doors';
 import { eggsOn } from './eggs';
 import { furnish } from './furnish';
 import { CAST } from './cast';
-import { buildLayout, offTags } from './layout';
-import { createNav } from './nav';
+import { buildLayout, offTags } from '../../../../lib/rooms/layout';
+import { createNav } from '../../../../lib/rooms/nav';
 import { act, battle, duel, garrison, plot } from './play';
 import { ESCORT } from './story';
 import { STATIONS } from './stations';
 import { WHO } from './talk';
-import { BODY, createBody, stepBody } from './walker';
+import { BODY, createBody, stepBody } from '../../../../lib/rooms/walker';
 
 export const STEP = 1 / 30;
 const MOST = 4; // steps a frame at most: a tab coming back after seconds doesn’t run the station on for them

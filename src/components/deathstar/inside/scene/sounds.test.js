@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALARM } from '../rules/alarm';
 import { WEAPONS } from '../rules/combat';
-import { ROOM_KINDS } from '../rules/layout';
+import { ROOM_KINDS } from '../../../../lib/rooms/layout';
 import { DS1 } from '../rules/stations/ds1';
 import { DS2 } from '../rules/stations/ds2';
 import { BPM, FIGURE, HUMS, chatterOf, createSounds, doorFor, gunFor, heard, humFor, klaxonFor, musicFor, notes, stepFor, surfaceOf, ticks } from './sounds';
