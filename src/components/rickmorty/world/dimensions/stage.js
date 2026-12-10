@@ -34,6 +34,7 @@ import { findNews, findReadout, newFind, pickDecoys, pickOurs, stepFind } from '
 import { TUNING as SEQUENCE, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showing, stepSequence } from '../games/sequence';
 import { climbNews, climbReadout, moods, newClimb, poseTime, stairPose, stepClimb } from '../games/climb';
 import { cheerTask, newCheer, stepCheer } from '../games/cheer';
+import { holdNews, holdReadout, newHold, released, stepHold } from '../games/hold';
 import { TRIS, WORLDS } from './worlds';
 import { REPLAY, endRun, newRun, parOf, rearms, recordLine, tallyRun, writeBest } from './records';
 import { BLOCKS } from './blocks';
@@ -413,12 +414,56 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // goes wrong (`hurt`, above); its win kept as a run (and, a replay's,
   // said as a note: a first win's toast is the story's); and, its task done, the game dealt again to run
   // once more, when ./records.js's rearms says (a freeze, on the next visit) ──
-  const kind = pw ? 'power' : dl ? 'deal' : fz ? 'freeze' : fd ? 'find' : sq ? 'sequence' : cb ? 'climb' : null;
+  // ── a place's ring to hold (../games/hold.js, ./holds.js's `hold`): its spot's
+  // press starts it (`hold-start`); it fills while Morty stands in the ring, his
+  // feet on the ground, and drains out of it; the place's hunters come for him
+  // while it runs (a catch, the place's own, is its loss, which calms the place
+  // and starts it afresh); full, it's won, with no task done: its run kept. The
+  // ring is drawn on the ground, flat, and filled as it fills. ──
+  const hd = d.hold ?? null;
+  const freshHold = () => newHold({ s: hd.s, perks });
+  let holding = hd ? freshHold() : null;
+  let holdPress = false;
+  let holdFill = null;
+  let holdOn = false; // (its hunters set on him)
+  if (hd) {
+    const rim = new THREE.Mesh(new THREE.RingGeometry(hd.r - 0.12, hd.r, 48), R.own(new THREE.MeshBasicMaterial({ color: 0xc9ff5a, side: THREE.DoubleSide })));
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.set(hd.x, 0.03, hd.z);
+    R.add(rim, { ink: false });
+    holdFill = new THREE.Mesh(new THREE.CircleGeometry(hd.r - 0.12, 48), R.own(new THREE.MeshBasicMaterial({ color: 0xc9ff5a, transparent: true, opacity: 0.35, side: THREE.DoubleSide })));
+    holdFill.rotation.x = -Math.PI / 2;
+    holdFill.position.set(hd.x, 0.02, hd.z);
+    holdFill.scale.setScalar(0.001);
+    R.add(holdFill, { ink: false });
+  }
+  const holdingStep = (dt, state) => {
+    const m = state.morty;
+    const inside = Boolean(m) && !m.air && Math.hypot(m.x - hd.x, m.z - hd.z) <= hd.r;
+    if (!state.fading) holding = stepHold(holding, { start: holdPress, inside }, dt);
+    holdPress = false;
+    told(holdNews(holding), holding, hd, state);
+    // (its hunters set on him one by one as it fills, the farthest first, and all called home once it's over)
+    const hunters = N.npcs.filter((n) => n.ai.hunt && !n.ai.hunt.duel && !n.dead);
+    if (holding.phase === 'run') {
+      const m2 = state.morty;
+      const far = m2 ? [...hunters].sort((a, b) => Math.hypot(b.c.group.position.x - m2.x, b.c.group.position.z - m2.z) - Math.hypot(a.c.group.position.x - m2.x, a.c.group.position.z - m2.z)) : hunters;
+      far.slice(0, released(holding.fill, far.length)).forEach((n) => (n.hunting = true));
+      holdOn = true;
+    } else if (holdOn) {
+      holdOn = false;
+      N.hunt(false);
+    }
+    holdFill.scale.setScalar(Math.max(0.001, holding.fill));
+  };
+
+  const kind = pw ? 'power' : dl ? 'deal' : fz ? 'freeze' : fd ? 'find' : sq ? 'sequence' : cb ? 'climb' : hd ? 'hold' : null;
   const par = parOf(d);
   let tally = newRun();
   let recorded = false;
-  const game = () => run ?? deal ?? still ?? search ?? airing ?? ascent;
-  const seen = () => !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
+  const game = () => run ?? deal ?? still ?? search ?? airing ?? ascent ?? holding;
+  // (a hold's hunters are the game's own: no part of being seen)
+  const seen = () => kind !== 'hold' && !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
   const keeping = (dt, state) => {
     let g = game();
     // (its task done: dealt again as a replay, while it waits to start)
@@ -448,7 +493,8 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     const watching = g === airing && airing.show && airing.phase === 'run' && !hidden(airing);
     tally = tallyRun(tally, { phase: watching ? 'idle' : g.phase, dt, seen: seen(), hurt });
     hurt = false;
-    const done = (state.done ?? []).includes(d[kind].task);
+    // (a hold is no story task: its runs are all its own)
+    const done = kind === 'hold' || (state.done ?? []).includes(d[kind].task);
     if (g.phase === 'won' && !recorded && !state.fading) {
       recorded = true;
       const r = endRun(tally, par);
@@ -488,6 +534,10 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     if (cb) {
       ascent = climbed();
       picking = [];
+    }
+    if (hd) {
+      holding = freshHold();
+      holdPress = false;
     }
     tally = newRun();
     hurt = false;
@@ -573,6 +623,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
         if (search && state && cast) finding(dt, state);
         if (airing && state && cast) sequencing(dt, state);
         if (ascent && state && cast) climbing(t, dt, state);
+        if (holding && state && cast) holdingStep(dt, state);
         if (kind && state && cast) keeping(dt, state);
         if (rh && state) grant(rh, (state.done ?? []).includes(rh.task), state);
         if (du && state) grant(du, (state.done ?? []).includes(du.task), state);
@@ -663,6 +714,13 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
         meter: () => sequenceReadout(woundUp && airing.phase !== 'run' ? null : airing, labels, sq.words),
         // (in development, the builder's lamps by set too: lit 1, dark 0.15)
         ...(import.meta.env.DEV && { setSequence: (patch) => (airing = { ...airing, ...patch }), lamps: () => Object.fromEntries(Object.entries(lamps ?? {}).map(([u, l]) => [u, l.material.color.r])) }),
+      });
+    if (holding)
+      Object.assign(area.actions, {
+        'hold-start': () => (holdPress = true),
+        hold: () => ({ phase: holding.phase, fill: holding.fill, inside: holding.inside }),
+        meter: () => holdReadout(holding),
+        ...(import.meta.env.DEV && { setHold: (patch) => (holding = { ...holding, ...patch }) }),
       });
     if (ascent)
       Object.assign(area.actions, {
