@@ -19,6 +19,9 @@ import './stall.css';
 //   <StallDialog stall={{ spot, dest }} crew onClose />
 //     spot: spots.js's; dest: the docked station's place row (MarketTab's dest)
 
+// (how often it looks at a controller: a press is longer, as the scene's own poll has it; no frame of its own,
+// the frames being the runtime's, docs/health/RULES.md)
+const PAD_POLL = 50;
 const focusables = (el) => [...el.querySelectorAll('button, a[href], input, [tabindex]')].filter((x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length > 0);
 
 export default function StallDialog({ stall, crew, onClose }) {
@@ -28,7 +31,7 @@ export default function StallDialog({ stall, crew, onClose }) {
 
   useEffect(() => {
     const was = document.activeElement;
-    const into = requestAnimationFrame(() => (sheet.current?.querySelector('.universe-market-acts button:not(:disabled)') ?? sheet.current?.querySelector('button'))?.focus({ preventScroll: true }));
+    const into = setTimeout(() => (sheet.current?.querySelector('.universe-market-acts button:not(:disabled)') ?? sheet.current?.querySelector('button'))?.focus({ preventScroll: true }), 0);
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -44,18 +47,15 @@ export default function StallDialog({ stall, crew, onClose }) {
     };
     window.addEventListener('keydown', onKey, true);
     // (B on a controller: the press that opened it was X, so B is seen only from up to down)
-    let raf = 0;
     let held = true;
-    const poll = () => {
+    const poll = setInterval(() => {
       const b = Boolean(readPad()?.b);
       if (b && !held) onClose();
       held = b;
-      raf = requestAnimationFrame(poll);
-    };
-    raf = requestAnimationFrame(poll);
+    }, PAD_POLL);
     return () => {
-      cancelAnimationFrame(into);
-      cancelAnimationFrame(raf);
+      clearTimeout(into);
+      clearInterval(poll);
       window.removeEventListener('keydown', onKey, true);
       focusBack(was, () => null);
     };
