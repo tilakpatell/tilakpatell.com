@@ -79,6 +79,7 @@ export default function RmHud({
   shipLine,
   memory,
   here,
+  onCycle = null,
   back,
   wheelUi,
   touchWheel,
@@ -368,6 +369,12 @@ export default function RmHud({
           {!touch && (
             <button type="button" className="rm-btn" onClick={act}>
               <kbd className="key-first">E</kbd> {here.verb}
+            </button>
+          )}
+          {/* (two or more in reach: Q, right on the pad, or this, for the next) */}
+          {onCycle && (
+            <button type="button" className="rm-btn rm-btn-ghost rm-prompt-next" onClick={onCycle}>
+              {!touch && <kbd className="key-first">Q</kbd>} Next
             </button>
           )}
         </div>

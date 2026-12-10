@@ -23,7 +23,9 @@ The stars, par and best of the Rick and Morty places' games
 * `mult_bounds`, `mult_mono`: the song's multiplier (`games/rhythm.js`'s `multOf`) is between one
   and its cap, and never falls as a streak grows; `points_le`: so a hit scores at most a great's
   points times the cap;
-* `grade_order`: the grades' thresholds stand in order, so a better share never grades lower.
+* `grade_order`: the grades' thresholds stand in order, so a better share never grades lower;
+* `drain_bounds`, `drain_anti`: a replay's drain (`games/power.js`'s `drainRate`) is between one and
+  1 + ramp a second a second, and never slower as the charge runs down.
 -/
 
 namespace Records
@@ -151,6 +153,24 @@ noncomputable def gradeRank (share : ℝ) : ℕ :=
 theorem grade_order {a b : ℝ} (h : a ≤ b) : gradeRank a ≤ gradeRank b := by
   unfold gradeRank
   split_ifs <;> first | omega | linarith
+
+/-! ## A replay's quickening drain -/
+
+/-- `drainRate`: one, and `ramp` more as the charge's share runs out (the share held to [0, 1]). -/
+noncomputable def drain (ramp share : ℝ) : ℝ := 1 + ramp * (1 - min 1 (max 0 share))
+
+theorem drain_bounds {ramp : ℝ} (hr : 0 ≤ ramp) (share : ℝ) :
+    1 ≤ drain ramp share ∧ drain ramp share ≤ 1 + ramp := by
+  unfold drain
+  have h0 : 0 ≤ min 1 (max 0 share) := le_min zero_le_one (le_max_left _ _)
+  have h1 : min 1 (max 0 share) ≤ 1 := min_le_left _ _
+  constructor <;> nlinarith
+
+theorem drain_anti {ramp : ℝ} (hr : 0 ≤ ramp) {a b : ℝ} (h : a ≤ b) :
+    drain ramp b ≤ drain ramp a := by
+  unfold drain
+  have : min 1 (max 0 a) ≤ min 1 (max 0 b) := min_le_min (le_refl _) (max_le_max (le_refl _) h)
+  nlinarith
 
 end
 

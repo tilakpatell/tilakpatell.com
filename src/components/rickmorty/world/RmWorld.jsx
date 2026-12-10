@@ -25,8 +25,8 @@ import {
   floorAt,
   FLY,
   inArea,
-  nearHotspot,
-  nearLink,
+  nextTarget,
+  targets,
   newMorty,
   progress,
   stepCruiser,
@@ -908,8 +908,14 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     setFirst(s.first);
     say({ kind: 'note', text: (s.flying ? SEAT_WORDS : VIEW_WORDS)[s.first ? 'first' : 'third'] });
   }, [say]);
+  // Q, or right on the pad: the next thing in reach (rules.js's nextTarget)
+  const cycle = useCallback(() => {
+    const s = sim.current;
+    const next = nextTarget(s.targets ?? [], s.near ? `${s.near.kind}:${s.near.id}` : null);
+    if (next) s.picked = next;
+  }, []);
   const fns = useRef({});
-  fns.current = { act, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial, view: turnView };
+  fns.current = { act, cycle, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial, view: turnView };
 
   // ── the world: made by the runtime, kept while something's open over it ──
   const status = view.status;
@@ -999,7 +1005,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       if (a === 'jump') {
         s.jump = true;
         s.press.press();
-      } else ({ closeCard, act: () => fns.current.act(), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
+      } else ({ closeCard, act: () => fns.current.act(), cycle: () => fns.current.cycle(), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
     }
     s.padFiring = padFiring(pad, { flying: Boolean(s.flying) });
     stepPresses(s, dt, { act: () => fns.current.act(), fire: () => fns.current.fire() });
@@ -1123,10 +1129,11 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     s.motorcade = motorcade;
     if (s.flying) near = !s.landing && canLand(s.c, { motorcade }) ? 'land' : null;
     else if (!s.fading && !s.rickall) {
-      const l = nearLink(s.area, s.m.x, s.m.z, doneRef.current);
-      const h = l ? null : nearHotspot(s.area, s.m.x, s.m.z, doneRef.current, (id) => PICKS.has(id) && s.used?.has(id));
-      near = l ? `link:${l.id}` : h ? `spot:${h.id}` : s.area === 'street' && Math.hypot(s.m.x - s.c.x, s.m.z - s.c.z) < BOARD_R ? 'cruiser' : null;
-    }
+      // (the best of what's in reach, by distance and facing, or the one Q or the pad's right went to: rules.js's targets)
+      s.targets = targets(s.area, s.m, doneRef.current, (id) => PICKS.has(id) && s.used?.has(id));
+      if (s.picked && !s.targets.includes(s.picked)) s.picked = null;
+      near = s.picked ?? s.targets[0] ?? (s.area === 'street' && Math.hypot(s.m.x - s.c.x, s.m.z - s.c.z) < BOARD_R ? 'cruiser' : null);
+    } else s.targets = [];
     s.near = near ? PROMPT[near] : null;
     s.view.link = s.near?.kind === 'link' ? s.near.id : null;
     s.view.hotspot = s.near?.kind === 'spot' ? s.near.id : null;
@@ -1312,10 +1319,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const kmh = s.flying ? Math.round((Math.abs(s.c.speed) * 3.6) / 2) * 2 : 0;
     // (and, at a game's thing, its game as the prompt reads it: a look over, then a take, ./planetMode.js)
     const play = playOf(s.near, (area, name) => api.current?.act(area, name));
-    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}`;
+    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}|${(s.targets?.length ?? 0) > 1}`;
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play, meter: s.meterKind });
+      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play, meter: s.meterKind, more: (s.targets?.length ?? 0) > 1 });
     }
     if (++s.frame % 3 === 0) {
       // the place's people, for the map (stage.js's NPC layer says where they are)
@@ -1462,6 +1469,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         pickTrial={pickTrial}
         closeTrial={closeTrial}
         act={act}
+        onCycle={hud.more ? cycle : null}
         tellRickall={tellRickall}
         shootRickall={shootRickall}
         locked={locked}

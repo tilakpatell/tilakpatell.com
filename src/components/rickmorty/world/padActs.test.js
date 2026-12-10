@@ -32,6 +32,13 @@ describe('C-137 on a controller', () => {
     expect(padActs(press('lt'), up, { duel: true, list: true })).toEqual([]);
   });
 
+  it('goes to the next thing in reach with right on the d-pad, on foot, not in the cruiser, Total Rickall nor under the list', () => {
+    expect(padActs(press('right'), up)).toEqual(['cycle']);
+    expect(padActs(press('right'), up, { rickall: true })).toEqual([]);
+    expect(padActs(press('right'), up, { flying: true })).toEqual([]);
+    expect(padActs(press('right'), up, { list: true })).toEqual([]);
+    expect(padActs(press('right'), press('right'))).toEqual([]);
+  });
   it('acts on a press, not a hold, and does nothing with no pad', () => {
     expect(padActs(press('a'), press('a'))).toEqual([]);
     expect(padActs(null, up)).toEqual([]);
