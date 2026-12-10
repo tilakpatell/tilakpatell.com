@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FLYOVER, HEART, crossingFlyover, flyoverAt, markAt, wayTo } from './crossingFlyover';
+import * as THREE from 'three';
+import { FLYOVER, HEART, crossingFlyover, dip, dipTo, flyoverAt, markAt, wayTo } from './crossingFlyover';
+import { SYSTEM_MARKS } from '../galaxy/shared/gateway';
 import { T } from './timeline';
 import { expectEmerge, takeEmerge } from '../../lib/emerge';
 
@@ -37,6 +39,37 @@ describe('the flyover’s way', () => {
     for (let s = 0; s <= fly; s += 0.05) expect(Math.abs(flyoverAt(s, way).bank)).toBeLessThanOrEqual(0.62);
   });
 
+  it.each(Object.keys(SYSTEM_MARKS))('to %s turns one way only, all the way, its bank never flipping', (id) => {
+    const way = wayTo(markAt(id));
+    const banks = [];
+    for (let s = 0; s <= fly; s += 0.05) banks.push(flyoverAt(s, way).bank);
+    const sign = Math.sign(banks.reduce((a, b) => a + b, 0));
+    expect(banks.every((b) => b * sign > -1e-3)).toBe(true);
+  });
+
+  it.each(Object.keys(SYSTEM_MARKS))('to %s keeps out past the heart’s clear middle, bent in or not', (id) => {
+    const way = wayTo(markAt(id));
+    for (let s = 0; s <= fly; s += 0.02) {
+      const { at } = flyoverAt(s, way);
+      expect(Math.hypot(at[0], at[2])).toBeGreaterThan(HEART);
+    }
+  });
+
+  it('bends in over the arms half way round, nothing at either end, and only as far as is safe', () => {
+    expect(dip(0)).toBe(0);
+    expect(dip(1)).toBe(0);
+    expect(dip(0.5)).toBe(1);
+    for (let x = -0.5; x <= 1.5; x += 0.01) {
+      expect(dip(x)).toBeGreaterThanOrEqual(0);
+      expect(dip(x)).toBeLessThanOrEqual(1);
+    }
+    // (out on the Outer Rim it comes in over the arms; by a system near the heart, hardly at all)
+    const tatooine = Math.hypot(markAt('tatooine')[0], markAt('tatooine')[2]);
+    expect(dipTo(tatooine)).toBeGreaterThan(0.2);
+    expect(dipTo(HEART + 7)).toBeLessThan(0.05);
+    for (let out = HEART + 5; out < 260; out += 5) expect(out * (1 - dipTo(out))).toBeGreaterThanOrEqual(HEART + 5 - 1e-9);
+  });
+
   it('heads along its way, with no jolt at a key', () => {
     const [, , way] = ways[0];
     for (let s = 0.05; s < fly; s += 0.05) {
@@ -70,6 +103,25 @@ describe('crossingFlyover', () => {
     const back = cam.map((v, i) => v - at[i]);
     expect(back[0] * ahead[0] + back[1] * ahead[1] + back[2] * ahead[2]).toBeLessThan(0); // (behind it)
     expect(Math.hypot(...back)).toBeLessThan(2);
+    f.dispose();
+  });
+
+  it('looks at the galaxy’s heart from high over it in the dive, the whole galaxy before it', () => {
+    const f = crossingFlyover({ to: 'tatooine' });
+    f.camera.aspect = 16 / 9;
+    f.camera.updateProjectionMatrix();
+    for (const s of [0, 0.25, 0.5]) {
+      f.update(T.tunnel + s * 1000);
+      f.camera.updateMatrixWorld();
+      const heart = new THREE.Vector3(0, 0, 0).project(f.camera);
+      expect(Math.abs(heart.x)).toBeLessThan(0.05);
+      expect(Math.abs(heart.y)).toBeLessThan(0.05);
+      expect(heart.z).toBeLessThan(1);
+    }
+    // (and comes round to its way, the heart off to the side, once the ship is down over the arms)
+    f.update(T.tunnel + 2400);
+    f.camera.updateMatrixWorld();
+    expect(Math.abs(new THREE.Vector3(0, 0, 0).project(f.camera).x)).toBeGreaterThan(1);
     f.dispose();
   });
 

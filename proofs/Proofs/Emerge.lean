@@ -34,7 +34,11 @@ proved:
 * `spiral_start`, `spiral_end`, `spiral_self`, `spiral_between`, `spiral_deriv`: the flyover's way
   in is a log spiral, from `F` out to the system's `o`, never nearer the heart than `o` on the way,
   each stretch of it the last scaled: its radius's rate over its radius one number all the way, so
-  its heading keeps one angle to the heart and it turns one way only;
+  its heading keeps one angle to the heart and it turns one way only (bent in over the arms, it
+  still does: the tests check every system's);
+* `bump_zero`, `bump_one`, `bump_half`, `bump_bounds`, `bump_deriv`, `bump_flat`, `bent_above`: the
+  bend in over the arms is none at either end and flat there, all of it half way, and never takes
+  the way in past the heart's clear middle;
 * `height_above`, `height_start`: its height never takes it under the disc, and starts high;
 * `hermite_rate`, `hermite_mono`, `limited_box`: the distance flown is a cubic between keys whose
   rate is never below nothing when its end slopes are each between nothing and three times the
@@ -370,6 +374,57 @@ theorem height_above {S H L f g : ℝ} (hS : 0 < S) (hH : 0 ≤ H) (hSL : 0 < S 
 
 /-- And starts at its height over the disc's far side. -/
 theorem height_start (S T : ℝ) : S + (T - S) * 1 ^ 2 + 0 = T := by ring
+
+/-! ## The bend in over the arms (`dip`, `dipTo`) -/
+
+/-- The bend, `x` of the way to the system: `16 x² (1 - x)²`. -/
+def bump (x : ℝ) : ℝ := 16 * x ^ 2 * (1 - x) ^ 2
+
+theorem bump_zero : bump 0 = 0 := by unfold bump; ring
+
+theorem bump_one : bump 1 = 0 := by unfold bump; ring
+
+theorem bump_half : bump (1 / 2) = 1 := by unfold bump; norm_num
+
+/-- All of it half way, and never more, nor less than none, between. -/
+theorem bump_bounds {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) : 0 ≤ bump x ∧ bump x ≤ 1 := by
+  have e : bump x = 16 * (x * (1 - x)) ^ 2 := by unfold bump; ring
+  have hp : 0 ≤ x * (1 - x) := mul_nonneg h0 (by linarith)
+  have hq : x * (1 - x) ≤ 1 / 4 := by nlinarith [sq_nonneg (x - 1 / 2)]
+  rw [e]
+  constructor
+  · positivity
+  · nlinarith [mul_nonneg hp (sub_nonneg.2 hq)]
+
+theorem bump_deriv (x : ℝ) : HasDerivAt bump (32 * x * (1 - x) * (1 - 2 * x)) x := by
+  have h : bump = fun y => 16 * y ^ 2 - 32 * y ^ 3 + 16 * y ^ 4 := by
+    funext y; unfold bump; ring
+  rw [h]
+  have := (((hasDerivAt_pow 2 x).const_mul 16).sub ((hasDerivAt_pow 3 x).const_mul 32)).add
+    ((hasDerivAt_pow 4 x).const_mul 16)
+  convert this using 1
+  push_cast
+  ring
+
+/-- Flat at both ends: the bent way leaves the spiral and comes back to it with no kink. -/
+theorem bump_flat : (32 * 0 * (1 - 0) * (1 - 2 * 0) : ℝ) = 0 ∧
+    (32 * 1 * (1 - 1) * (1 - 2 * 1) : ℝ) = 0 := by
+  constructor <;> ring
+
+/-- Bent in by `D b` of its radius `s` (`b` the bend, no more than `1`), the way is never nearer
+the heart than `h` if the spiral is no nearer than the system's `o` and `D` is no more than
+`1 - h / o`, as `dipTo` has it. -/
+theorem bent_above {s o h D b : ℝ} (ho : 0 < o) (hh : 0 < h) (hos : o ≤ s) (hD0 : 0 ≤ D)
+    (hD : D ≤ 1 - h / o) (hb1 : b ≤ 1) : h ≤ s * (1 - D * b) := by
+  have hho : h / o * o = h := by field_simp
+  have h1 : 1 - D ≤ 1 - D * b := by nlinarith [mul_nonneg hD0 (sub_nonneg.2 hb1)]
+  have h2 : h / o ≤ 1 - D := by linarith
+  have h3 : 0 ≤ 1 - D := le_trans (div_nonneg hh.le ho.le) h2
+  calc h = h / o * o := hho.symm
+    _ ≤ (1 - D) * o := mul_le_mul_of_nonneg_right h2 ho.le
+    _ ≤ (1 - D) * s := mul_le_mul_of_nonneg_left hos h3
+    _ ≤ (1 - D * b) * s := mul_le_mul_of_nonneg_right h1 (le_trans ho.le hos)
+    _ = s * (1 - D * b) := by ring
 
 /-! ## The distance flown between keys (`monotone`, `along`) -/
 

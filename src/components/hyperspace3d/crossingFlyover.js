@@ -53,7 +53,11 @@ export const HEART = 1.5 * GATE;
 // heart from far over the disc’s rim to the system, its radius shrinking the
 // same share for every degree swept (a log spiral: its heading keeps one
 // angle to the heart all along, so it turns one way only and its bank never
-// flips), and on past the system (for its heading there). It comes down in a
+// flips), and on past the system (for its heading there); but bent in over
+// the arms half way round, nearer the heart than the system and its bright
+// middle in view, and out again along them to it (`dip`: nothing at either
+// end, its slope nothing there too, and never in past the heart's clear
+// middle). It comes down in a
 // dive, steep at first, the whole galaxy below and ahead, levelling out low
 // over the arms half way round, and lifts to the system’s height at it. It
 // is flown at a speed of its own: each share of it reached at its time (see
@@ -62,14 +66,24 @@ export const HEART = 1.5 * GATE;
 // flown is a smooth curve in time that never turns back (Fritsch and
 // Carlson’s): no jolt in its speed.
 const SWEEP = [150, -18]; // degrees round from the system’s way, start to end
-const FAR = 420; // its radius at the start
+const FAR = 300; // its radius at the start
 const HIGH = 330; // its height at the start
-const SKIM = 6; // and over the arms
+const SKIM = 10; // and over the arms
 const DOWN = 0.45; // the share of the way at which it is down on them
 const ON_MARK = SWEEP[0] / (SWEEP[0] - SWEEP[1]); // the share at the system
 const SHARES = [0, 0.22, DOWN, 0.6, ON_MARK, 1];
 const WHEN = [0, 0.85, 1.8, 2.95, FLYOVER.fly / 1000]; // (the last share’s, after, it works out)
 const BLAST = 1.6; // how much faster past the system than up to it
+const IN_TO = 0.55; // how near the heart the way comes over the arms, a share of the disc's radius
+const DIP_MOST = 0.25; // and the most it bends in, a share of its radius
+// the bend in: nothing at either end of the way to the system, its slope nothing there, all of it half way
+export const dip = (x) => (x <= 0 || x >= 1 ? 0 : 16 * x * x * (1 - x) * (1 - x));
+// how far it bends in on the way to a system `out` from the heart: to IN_TO of the disc half way
+// round, but never so far that it could come in past the heart's clear middle
+export function dipTo(out) {
+  const half = FAR * (out / FAR) ** 0.5;
+  return clamp(Math.min(1 - (IN_TO * DISC) / half, 1 - (HEART + 5) / out, DIP_MOST));
+}
 const smooth = (a, b, x) => {
   const k = clamp((x - a) / (b - a));
   return k * k * (3 - 2 * k);
@@ -100,9 +114,10 @@ function monotone(x, y) {
 export function wayTo(mark) {
   const at = Math.atan2(mark[2], mark[0]);
   const out = Math.max(Math.hypot(mark[0], mark[2]), HEART + 5);
+  const bend = dipTo(out);
   const place = (w) => {
     const a = at + ((SWEEP[0] + (SWEEP[1] - SWEEP[0]) * w) * Math.PI) / 180;
-    const r = FAR * (out / FAR) ** (w / ON_MARK);
+    const r = FAR * (out / FAR) ** (w / ON_MARK) * (1 - bend * dip(w / ON_MARK));
     const fall = Math.max(0, 1 - w / DOWN);
     const y = SKIM + (HIGH - SKIM) * fall * fall + (mark[1] + 1.5 - SKIM) * smooth(0.7, ON_MARK, w);
     return new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a));
@@ -167,6 +182,9 @@ export function flyoverAt(s, way) {
   return { at: p.toArray(), ahead: f.toArray(), bank, speed };
 }
 
+// from when till when, s, the camera comes round from the galaxy’s heart to the chase view
+const LOOK_IN = [0.5, 1.9];
+
 export function crossingFlyover({ view, to = null } = {}) {
   // (to the system the galaxy says it opens on, once it is up under the tunnel: lib/emerge.js; else the
   // one it will open on by its own rule, or the one it was given. Fixed as the flight begins.)
@@ -185,6 +203,8 @@ export function crossingFlyover({ view, to = null } = {}) {
   const points = [];
   galaxy.group.traverse((o) => o.isPoints && o.material.uniforms?.uMost && points.push(o.material.uniforms));
   for (const u of points) u.uMost.value *= 2.2;
+  // and its gas whole to the middle: the map keeps it clear there for its gate, which is left out here
+  galaxy.group.traverse((o) => o.isMesh && o.material.uniforms?.uHole && (o.material.uniforms.uHole.value = 0));
   scene.add(galaxy.group);
 
   const camera = new THREE.PerspectiveCamera(CHASE_VIEW.fov, 1, 0.3, 4000);
@@ -195,6 +215,10 @@ export function crossingFlyover({ view, to = null } = {}) {
   const r = new THREE.Vector3();
   const u = new THREE.Vector3();
   const back = new THREE.Vector3();
+  const inward = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const top = new THREE.Vector3();
+  const look = new THREE.Quaternion();
   const Z = new THREE.Vector3(0, 0, 1);
   const secs = (t) => (t - T.tunnel) / 1000;
   const fly = FLYOVER.fly / 1000;
@@ -222,13 +246,26 @@ export function crossingFlyover({ view, to = null } = {}) {
     },
     update(t) {
       if (t < T.tunnel - 50) return;
-      const { at, ahead, bank } = flyoverAt(Math.max(0, secs(t)), wayNow());
+      const s = Math.max(0, secs(t));
+      const { at, ahead, bank } = flyoverAt(s, wayNow());
       // the chase view’s place behind and above it, looking along its way, tilted down at it
       fw.set(...ahead);
       r.crossVectors(fw, UP).normalize();
       u.crossVectors(r, fw);
       basis.makeBasis(r, u, back.copy(fw).negate());
       camera.quaternion.setFromRotationMatrix(basis).multiply(roll.setFromAxisAngle(Z, -bank * 0.35)).multiply(tilt);
+      // but high over the disc its way runs round the galaxy, not at it: so the camera looks at the
+      // galaxy’s heart there, the whole of it before the ship, and comes round to the chase view as
+      // the ship comes down over the arms
+      const heart = 1 - ease(clamp((s - LOOK_IN[0]) / (LOOK_IN[1] - LOOK_IN[0])));
+      if (heart > 0) {
+        inward.set(...at).negate().normalize();
+        side.crossVectors(inward, UP).normalize();
+        top.crossVectors(side, inward);
+        basis.makeBasis(side, top, back.copy(inward).negate());
+        look.setFromRotationMatrix(basis);
+        camera.quaternion.slerp(look, heart);
+      }
       // (the point it looks at, ahead of the ship and above it; the camera back from that, as flightRig.js has it)
       back.set(0, 0, 1).applyQuaternion(camera.quaternion);
       camera.position.set(...at).addScaledVector(fw, CHASE_VIEW.ahead).addScaledVector(u, CHASE_VIEW.up).addScaledVector(back, CHASE_VIEW.dist);
