@@ -101,3 +101,11 @@ Three changes, measured with `INFO=1 c137-shots.mjs garage living street` (20 fr
 
 At low the stage draws straight to the canvas with no grade, so the calls saved there are the ink’s; at mid one of each view’s is the grade’s full-screen pass. The pace’s effect is frames that don’t step down twice; it wants reading on a tablet.
 
+## Prefetch and free (task 5)
+
+The dial’s place is fetched and made when the dial is set (RmWorld’s `pickDial` calls the scene’s `setDial`), and near the garage portal the scene fetches where the dial points, not the portal’s fixed annex. On a tablet or a low device (`boot.js`’s `keepPlaces`: three) the least recently seen place is let go as another is made, never the street, the place Morty is in or the dial’s (`toFree`, proved in `proofs/Proofs/Keep.lean`); of it, only what nothing else in the scene still uses is freed. Measured 2026-12-10 on the branch’s dev server, software GL at low, with scratch probes through the dev hook:
+
+- **The dial.** Squanch sent to cold was ready in 6.5 s; with the dial set to it first (5.0 s of fetching and building, while Morty is elsewhere), in 1.0 s.
+- **Freeing at low.** Squanch, Pluto, the Purge, Fantasy World, Customs and Squanch again: the area groups in the scene stop growing at 9, and Squanch is built anew when he goes back (4.1 s), with no page error. Textures still rose from 84 to 156 over the walk: what the places share, the figures above all, stays.
+- **The arcade’s board.** Since the boot stopped building the rooms (task 2), the visitor’s best as Roy sent at the start went nowhere, and the board showed none until Roy was played again. The scene now keeps a setting asked of a room not built yet (`KEPT_ACTS`): with `tp-c137-roy` at 77, the board reads the same as `setBoard(77)` once the arcade is built.
+
