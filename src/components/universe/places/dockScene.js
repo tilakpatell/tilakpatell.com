@@ -47,7 +47,8 @@
 //   debug() → { x, y, z, yaw, room, layout, pad, spots } while you walk, else null
 //   abort() → over at once, the ship back on the map; dispose()
 // }
-//   inside: createInside's own options ({ load, forget, sky }: the kit's loader, a test's stand-in)
+//   inside: createInside's own options ({ batch, load, forget, sky }: whether the renderer has WEBGL_multi_draw
+//           (insideDress.js batches the kit), the kit's loader, a test's stand-in)
 
 import * as THREE from 'three';
 import { createPress } from '../../../lib/press';

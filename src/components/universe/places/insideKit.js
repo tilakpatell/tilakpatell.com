@@ -1,14 +1,17 @@
-// Where a station's inside is dressed: the Meshy kit (scripts/meshy-
-// interiors.mjs) laid along its rooms (interior.js's graph, the rooms
-// library's layout), worked out from insideBuild.js's walls in metres, for
-// insideDress.js to draw. Pure (no React, DOM or three.js).
+// Where a station's inside is dressed: its kit (the MegaKit's pieces, scripts/
+// inside-megakit.mjs, and the Meshy pad, stalls and bar) laid along its rooms
+// (interior.js's graph, the rooms library's layout), worked out from
+// insideBuild.js's walls in metres, for insideDress.js to draw. Pure (no
+// React, DOM or three.js).
 //
 // Along each stretch of wall that comes down to the floor (a run: from a
 // corner or a door's jamb to the next), units stand side by side on the
 // slab's face, as near 4 m wide as divides the run: `wall` at eye level,
 // BASE high, and one row of `panel` above it, UPPER at most (none on the
 // low tier); the plain wall shows above that (rows to a hangar's ceiling
-// read as a wall of lockers). A room's corners have a `pillar`, stacked to
+// read as a wall of lockers). Its floors are `floor` tiles and its ceiling
+// `ceiling` tiles, as near 4 m square as divide them, just over the slab and
+// just under it. A room's corners have a `pillar`, stacked to
 // its height, and a room taller than TALL a pillar at every second joint
 // of its units too, ribs to its ceiling (not on the low tier); each door a `doorway` on both its faces, a little
 // wider and taller than the gap (by the family's `opening`, the share of a
@@ -16,7 +19,7 @@
 // door, insideDress.js slides them). An observation deck's walls to space
 // are `window` units, with the slab cut away behind them up to their top
 // (`panes`) and a `rail` in front; the bay has a rail along its open side
-// and the `pad` under the ship. The props stand against walls with room
+// and the `pad` under the ship (a rail in units, as near 4 m as divide it). The props stand against walls with room
 // in front of them, their kinds the room's (PROPS), the station's seed
 // choosing the walls and the order.
 //
@@ -27,7 +30,7 @@
 // scale, its back to the back of the box, as a prop is). Every item stands
 // in its room (`room`), so the stream draws a room's with it.
 //
-//   BASE, UPPER, TALL, UNIT, PILLAR, DEPTH, RAIL_IN, PAD, PAD_H, DECK, PROPS, OPENING
+//   BASE, UPPER, TALL, UNIT, PILLAR, DEPTH, RAIL_IN, PAD, PAD_H, DECK, PROPS, OPENING, TILE_Y
 //   kitOf(layout, { tier, seed, family }) → { items, solids, panes }
 //     solids: the walker's (src/lib/rooms/walker.js), what stands out from the walls and the
 //       props, with `room`; panes: [{ room, x0, z0, x1, z1, y1 }] the wall segments cut away
@@ -38,22 +41,27 @@ import { inward, WALL } from './insideBuild';
 import { seeded } from '../../../lib/seeded';
 
 export const BASE = 3; // metres: the eye-level row's height
-export const UPPER = 4; // metres: the row of panels over it, at most
+export const UPPER = 2.5; // metres: the row of panels over it, at most (the kit's tops are 2 m: not stretched past a quarter more)
 export const TALL = 8; // metres: a room taller has ribs, pillars to its ceiling between its units
 export const UNIT = 4; // metres: a unit's width, as near as a run divides
-export const PILLAR = 0.9; // metres: a pillar's width and depth
+// metres: a pillar's width along its wall and its depth out from it (the kit's column, deeper than wide)
+export const PILLAR = Object.freeze({ w: 0.5, d: 0.95 });
 export const RAIL_IN = 0.5; // metres: a rail in from the open side or the windows
+const RAIL_KEEP = 0.3; // metres: the depth a rail keeps the walker off, from its outer side
 export const PAD = 18; // metres: the pad's side at most (the bay's depth may make it less)
 export const PAD_H = 1.2; // metres: the pad's height, most of it under the floor: its deck stands just over it
 // the share of a family's pad's height its deck is at (scripts/inside-kit.mjs), so the deck is level with the floor
 export const DECK = Object.freeze({ own: 0.68, rm: 0.81, sw: 0.84 });
-// how far each piece stands out from the slab's face
-export const DEPTH = Object.freeze({ wall: 0.4, panel: 0.22, window: 0.45, doorway: 0.5, rail: 0.3, leaf: 0.12 });
-// the share of a doorway's width its hole is, and of its height the hole's top, a family's model's,
-// measured from its triangles (scripts/inside-kit.mjs): a doorway is made that much bigger than its door
-export const OPENING = Object.freeze({ own: [0.52, 0.82], rm: [0.5, 0.77], sw: [0.49, 0.79] });
+// how far each piece stands out from the slab's face (the kit's, its body behind its face pressed to half)
+export const DEPTH = Object.freeze({ wall: 0.6, panel: 0.4, window: 0.35, doorway: 0.5, rail: 0.08, leaf: 0.12 });
+// the share of a doorway's width its hole is, and of its height the hole's top, the kit's model's
+// (every family's the same), measured from its triangles (scripts/inside-kit.mjs): a doorway is made
+// that much bigger than its door
+export const OPENING = Object.freeze({ own: [0.56, 0.7], rm: [0.56, 0.7], sw: [0.56, 0.7] });
+// metres: a floor's tiles over its slab, a ceiling's under its
+export const TILE_Y = 0.015;
 // a prop's box, w × d (its height its own), and the rooms it stands in, how many
-const SIZE = Object.freeze({ stall: [3.2, 2.4], bar: [6, 3], terminal: [1.1, 1], crates: [2.6, 2.2] });
+const SIZE = Object.freeze({ stall: [3.2, 2.4], bar: [6, 3], terminal: [0.8, 0.62], crates: [2.6, 1.4] });
 export const PROPS = Object.freeze({
   bay: [['crates', 3], ['terminal', 1]],
   lobby: [['terminal', 1]],
@@ -72,6 +80,7 @@ export const PROPS = Object.freeze({
   salvage: [['crates', 4]],
 });
 const CLEAR = 1.6; // metres kept clear in front of a door, either side of it
+const APRON = 1.3; // metres kept clear in front of a prop, where you stand at it (spots.js's FRONT, and a body)
 const EPS = 1e-6;
 
 const len = (seg) => Math.hypot(seg.x1 - seg.x0, seg.z1 - seg.z0);
@@ -140,18 +149,19 @@ export function kitOf(layout, { tier = 'high', seed = 0, family = 'own' } = {}) 
   // (a door's surround overlaps the run's end at its jamb, by how much bigger than its door it is)
   const jambW = (door) => (door.w / (opening[0] || 1) - door.w) / 2;
   // (a corner's pillar is tucked into it, touching both slabs: the run that ends there stands it,
-  // so each corner has one, and the run that starts there leaves it room)
-  const tuck = WALL + PILLAR;
+  // so each corner has one, its width along that run, and the run that starts there leaves it its depth)
+  const tuck0 = WALL + PILLAR.d;
+  const tuck1 = WALL + PILLAR.w;
   for (const run of runs) {
     const { seg, room } = run;
     const h = room.h;
     const space = toSpace(layout, run);
-    const a = run.jamb0 ? jambW(run.jamb0) : tuck;
-    const b = run.l - (run.jamb1 ? jambW(run.jamb1) : tuck);
+    const a = run.jamb0 ? jambW(run.jamb0) : tuck0;
+    const b = run.l - (run.jamb1 ? jambW(run.jamb1) : tuck1);
     // (and none where a door's surround would reach it: a wide door's, in a narrow wall)
-    if (!run.jamb1 && run.l >= tuck + (run.jamb0 ? jambW(run.jamb0) : 0)) {
+    if (!run.jamb1 && run.l >= tuck1 + (run.jamb0 ? jambW(run.jamb0) : 0)) {
       const stack = Math.max(1, Math.round(h / UNIT));
-      for (let k = 0; k < (upper ? stack : 1); k++) put('pillar', room, seg, run.l - WALL - PILLAR / 2, WALL, room.y + (k * h) / stack, PILLAR, h / stack, PILLAR);
+      for (let k = 0; k < (upper ? stack : 1); k++) put('pillar', room, seg, run.l - WALL - PILLAR.w / 2, WALL, room.y + (k * h) / stack, PILLAR.w, h / stack, PILLAR.d);
     }
     const span = b - a;
     const n = span >= UNIT * 0.6 ? Math.max(1, Math.round(span / UNIT)) : 0;
@@ -167,12 +177,17 @@ export function kitOf(layout, { tier = 'high', seed = 0, family = 'own' } = {}) 
     if (upper && h > TALL)
       for (let j = 2; j < n; j += 2) {
         const stack = Math.max(1, Math.round(h / UNIT));
-        for (let k = 0; k < stack; k++) put('pillar', room, seg, a + (span * j) / n, WALL, room.y + (k * h) / stack, PILLAR, h / stack, PILLAR);
+        for (let k = 0; k < stack; k++) put('pillar', room, seg, a + (span * j) / n, WALL, room.y + (k * h) / stack, PILLAR.w, h / stack, PILLAR.d);
       }
     if (space && n) {
       panes.push({ room: room.id, x0: seg.x0, z0: seg.z0, x1: seg.x1, z1: seg.z1, y1: room.y + base });
-      put('rail', room, seg, run.l / 2, WALL + DEPTH.window + RAIL_IN, room.y, Math.max(2, span), 1.1, DEPTH.rail);
-      solid(room.id, items.at(-1));
+      const l = Math.max(2, span);
+      const m = Math.max(1, Math.round(l / UNIT));
+      for (let i = 0; i < m; i++) put('rail', room, seg, run.l / 2 - l / 2 + (l * (i + 0.5)) / m, WALL + DEPTH.window + RAIL_IN, room.y, l / m, 1.1, DEPTH.rail);
+      // (to the walker, one box the rail's length, a hand's breadth deeper than it)
+      const it = { x: 0, z: 0, yaw: yawOf(inward(seg)), w: l, d: RAIL_KEEP, y: room.y, h: 1.1 };
+      [it.x, it.z] = along(seg, run.l / 2, WALL + DEPTH.window + RAIL_IN + RAIL_KEEP / 2);
+      solid(room.id, it);
     }
     // what stands out from the wall along the run, to the walker: one box the run's length
     if (run.l > EPS) {
@@ -197,13 +212,28 @@ export function kitOf(layout, { tier = 'high', seed = 0, family = 'own' } = {}) 
     }
   }
 
+  // ── the floors and the ceilings: tiles, as near UNIT square as divide each ──
+  const tiles = (piece, room, box, y) => {
+    const nx = Math.max(1, Math.round((box.x1 - box.x0) / UNIT));
+    const nz = Math.max(1, Math.round((box.z1 - box.z0) / UNIT));
+    const [w, d] = [(box.x1 - box.x0) / nx, (box.z1 - box.z0) / nz];
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++) items.push({ piece, room: room.id, x: box.x0 + w * (i + 0.5), y, z: box.z0 + d * (j + 0.5), yaw: 0, w, h: 0.001, d, fit: 'fill' });
+  };
+  for (const room of layout.rooms.values()) {
+    for (const f of room.floors ?? []) tiles('floor', room, f, f.y + TILE_Y);
+    tiles('ceiling', room, room.box, room.y + room.h - TILE_Y);
+  }
+
   // ── the bay: a rail along its open side, the pad under the ship ──
   const bay = layout.rooms.get('bay');
   if (bay) {
     const z = bay.box.z1 - RAIL_IN - DEPTH.rail / 2;
-    const it = { piece: 'rail', room: 'bay', x: (bay.box.x0 + bay.box.x1) / 2, y: bay.y, z, yaw: Math.PI, w: bay.box.x1 - bay.box.x0 - 2 * PILLAR - 2, h: 1.1, d: DEPTH.rail, fit: 'fill' };
-    items.push(it);
-    solid('bay', it);
+    const w = bay.box.x1 - bay.box.x0 - 2 * PILLAR.d - 2;
+    const m = Math.max(1, Math.round(w / UNIT));
+    const x0 = (bay.box.x0 + bay.box.x1) / 2 - w / 2;
+    for (let i = 0; i < m; i++) items.push({ piece: 'rail', room: 'bay', x: x0 + (w * (i + 0.5)) / m, y: bay.y, z, yaw: Math.PI, w: w / m, h: 1.1, d: DEPTH.rail, fit: 'fill' });
+    solid('bay', { x: (bay.box.x0 + bay.box.x1) / 2, y: bay.y, z: bay.box.z1 - RAIL_IN - RAIL_KEEP / 2, yaw: Math.PI, w, h: 1.1, d: RAIL_KEEP });
     const pad = layout.station?.starts?.rebel;
     // (as big as fits between the bay's walls and short of the rail)
     const side = pad && Math.min(PAD, 2 * (bay.box.z1 - pad.z - RAIL_IN - 0.5), 2 * (pad.z - bay.box.z0 - 1), 2 * (pad.x - bay.box.x0 - 1), 2 * (bay.box.x1 - pad.x - 1));
@@ -234,13 +264,15 @@ export function kitOf(layout, { tier = 'high', seed = 0, family = 'own' } = {}) 
       const [w, d] = SIZE[piece];
       let left = count;
       for (const run of mine) {
-        for (let t = PILLAR + w / 2 + 0.2; left && t <= run.l - PILLAR - w / 2 - 0.2; t += w + 0.6) {
+        for (let t = PILLAR.d + w / 2 + 0.2; left && t <= run.l - PILLAR.d - w / 2 - 0.2; t += w + 0.6) {
           const it = { piece, room: room.id, x: 0, y: room.y, z: 0, yaw: yawOf(inward(run.seg)), w, h: null, d, fit: 'contain' };
           [it.x, it.z] = along(run.seg, t, WALL + DEPTH.wall + 0.1 + d / 2);
           const box = footprint(it);
-          if (!clearOfDoors(box, room.id) || !free(box)) continue;
+          // (and the floor in front of it, where you'd stand to use it, kept clear of every other prop)
+          const apron = footprint({ ...it, x: it.x + Math.sin(it.yaw) * (APRON / 2), z: it.z + Math.cos(it.yaw) * (APRON / 2), d: d + APRON });
+          if (!clearOfDoors(box, room.id) || !free(apron)) continue;
           items.push(it);
-          taken.push(box);
+          taken.push(apron);
           solid(room.id, it, room.y + 2.2);
           left--;
         }

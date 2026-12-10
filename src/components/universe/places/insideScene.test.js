@@ -3,11 +3,20 @@ import * as THREE from 'three';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { interiorOf } from './interior';
 import { LOOKS, createInside } from './insideScene';
+import { MEGA } from './insideDress';
 
 // (the kit's models stand in as boxes, 2 × 1 × 0.5 m, from a loader that needs no network; `slow`, never)
-const boxModel = () => {
+// a model the loader hands back: a box, or a family's kit file, a node a piece, each a box
+// (the kit's boxes in two materials, as its trim sheets are shared)
+const boxModel = (url = '') => {
+  const box = (name = '') => new THREE.Mesh(new THREE.BoxGeometry(2, 1, 0.5), new THREE.MeshStandardMaterial({ name }));
   const scene = new THREE.Group();
-  scene.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 0.5), new THREE.MeshStandardMaterial()));
+  if (!url.includes('/kit-')) return scene.add(box()), { scene };
+  for (const piece of MEGA) {
+    const node = new THREE.Group().add(box(piece === 'window' ? 'glass' : 'trim'));
+    node.name = piece;
+    scene.add(node);
+  }
   return { scene };
 };
 const never = () => new Promise(() => {});
@@ -31,18 +40,28 @@ describe('a station’s inside, drawn', () => {
     }
   });
 
-  it('dresses its rooms in the kit once its models are in, one instanced mesh a piece', async () => {
+  it('dresses its rooms in the kit once its models are in, a batch a material and a Meshy model an instanced mesh', async () => {
     const asked = [];
-    const inside = make({ load: (url) => (asked.push(url), boxModel()) });
+    const inside = make({ load: (url) => (asked.push(url), boxModel(url)) });
     await inside.ready;
-    expect(asked.every((u) => /^\/models\/universe\/inside\/own-[a-z]+\.glb$/.test(u))).toBe(true);
+    expect(asked.every((u) => /^\/models\/universe\/inside\/(own-[a-z]+|kit-own)\.glb$/.test(u))).toBe(true);
+    expect(asked.filter((u) => u.includes('/kit-'))).toHaveLength(1);
     const kit = kitMeshes(inside.root);
-    expect(kit.length).toBeGreaterThanOrEqual(10);
-    expect(kit.length).toBeLessThanOrEqual(12);
-    expect(kit.every((m) => m.isInstancedMesh)).toBe(true);
+    // (the kit's two materials, two batches; the pad, the stalls and the bar, whichever it has, instanced)
+    expect(kit.filter((m) => m.isBatchedMesh).map((m) => m.name).sort()).toEqual(['inside-kit-glass', 'inside-kit-trim']);
+    const meshy = kit.filter((m) => m.isInstancedMesh).map((m) => m.name.slice('inside-kit-'.length));
+    expect(meshy.length).toBeGreaterThanOrEqual(1);
+    expect(meshy.every((piece) => ['pad', 'stall', 'bar'].includes(piece))).toBe(true);
+    // (the floors and the ceilings tiled)
+    expect(inside.dress.counts().floor).toBeGreaterThan(0);
+    expect(inside.dress.counts().ceiling).toBeGreaterThan(0);
     // (every item drawn till the stream says otherwise; the pad's model in for the disc and its ring)
     expect(inside.dress.counts().wall).toBe(inside.kit.items.filter((it) => it.piece === 'wall').length);
     expect(inside.root.getObjectByName('inside-pad').visible).toBe(false);
+    // (the shell's floors and ceilings under the kit's tiles, hidden; its walls behind the kit's, kept)
+    expect(inside.root.getObjectByName('inside-floors').visible).toBe(false);
+    expect(inside.root.getObjectByName('inside-ceilings').visible).toBe(false);
+    expect(inside.root.getObjectByName('inside-walls').visible).toBe(true);
     // the leaves: the kit's once it's in, the boxes hidden
     inside.doors(null);
     expect(inside.root.getObjectByName('inside-doors').visible).toBe(false);
@@ -51,7 +70,7 @@ describe('a station’s inside, drawn', () => {
   });
 
   it('dresses only the rooms the plan shows from where you are', async () => {
-    const inside = make({ load: () => boxModel() });
+    const inside = make({ load: boxModel });
     await inside.ready;
     const inRoom = (room) => inside.kit.items.filter((it) => it.room === room && it.piece === 'wall').length;
     inside.stream('bay', () => false); // (every door shut: the bay alone)
@@ -149,15 +168,18 @@ describe('a station’s inside, drawn', () => {
 
   it('frees what it made, and lets the kit’s models go', async () => {
     const forgot = [];
-    const inside = make({ load: () => boxModel(), forget: (url) => forgot.push(url) });
+    const inside = make({ load: boxModel, forget: (url) => forgot.push(url) });
     await inside.ready;
     const scene = new THREE.Scene();
     scene.add(inside.root, inside.lift);
     let freed = 0;
     for (const m of meshes(inside.root)) m.geometry.addEventListener('dispose', () => freed++);
     inside.dispose();
-    expect(freed).toBeGreaterThanOrEqual(8 + 10);
+    expect(freed).toBeGreaterThanOrEqual(8 + 3);
     expect(scene.children.length).toBe(0);
-    expect(forgot.length).toBeGreaterThanOrEqual(10);
+    // (each file once: the family's kit and its Meshy pad, stalls and bar)
+    expect(forgot).toContain('/models/universe/inside/kit-own.glb');
+    expect(forgot).toContain('/models/universe/inside/own-pad.glb');
+    expect(new Set(forgot).size).toBe(forgot.length);
   });
 });
