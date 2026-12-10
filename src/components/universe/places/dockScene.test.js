@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { METRE } from '../foot';
+import { createDock } from './dockScene';
+import { LIFT } from './dockStates';
+
+const station = { id: 'E:1,0:w10003', name: 'Dykry Dock', size: 30, seed: 4242, type: 'mining', family: 'own' };
+const mouth = { at: [40, 3, -5], face: [1, 0, 0], r: 1.5 };
+const ship = { x: 60, y: 3, z: -5, heading: Math.PI / 2, pitch: 0, bank: 0, speed: 0.5 };
+const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };
+
+function rig({ prepare = () => Promise.resolve() } = {}) {
+  const scene = new THREE.Scene();
+  const map = new THREE.Group();
+  scene.add(map);
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.26)));
+  group.position.set(ship.x, ship.y, ship.z);
+  map.add(group);
+  let parked = null;
+  const model = { group, update: () => {}, park: (on) => (parked = on) };
+  const dock = createDock({ scene, map, prepare, load: async () => face, reduced: true });
+  return { scene, map, model, dock, parked: () => parked };
+}
+const flush = () => new Promise((r) => setTimeout(r, 0));
+// runs the dock's flight until it lets go of the ship or `until` says stop
+function fly(dock, until, dt = 1 / 30) {
+  let last = null;
+  for (let i = 0; i < 2000 && dock.owns() && !until?.(); i++) last = dock.shipStep(dt) ?? last;
+  return last;
+}
+function wait(dock, until, input = {}, dt = 1 / 30) {
+  for (let i = 0; i < 3000 && !until(); i++) dock.frame(dt, input);
+}
+
+describe('docking, played', () => {
+  it('runs the ship in, lifts it down, lets you walk, and sends it back out', async () => {
+    const { scene, map, model, dock, parked } = rig();
+    expect(dock.start({ station, mouth, ship, model, kind: 'falcon' })).toBe(true);
+    expect(dock.phase).toBe('runIn');
+    expect(dock.owns()).toBe(true);
+    // (the inside is built as it starts, hidden, in the scene, not the map)
+    expect(scene.getObjectByName('station-inside').visible).toBe(false);
+    await flush();
+    const last = fly(dock);
+    expect(Math.hypot(last.x - (40 - 0.55), last.y - 3, last.z + 5)).toBeLessThan(0.05); // (stopped just inside the mouth)
+    expect(dock.phase).toBe('lift');
+    expect(map.visible).toBe(false);
+    expect(dock.hides()).toBe(true);
+    // the ship stands on the lift, in metres
+    const lift = scene.getObjectByName('station-lift');
+    expect(lift.visible).toBe(true);
+    expect(model.group.parent).toBe(lift);
+    expect(model.group.scale.x).toBeCloseTo(1 / METRE);
+    expect(parked()).toBe(true);
+    expect(dock.info().lamps.lit).toBe(8);
+    // the lift takes its size's time (middle: 3 s), then you're out by the ship
+    wait(dock, () => dock.phase !== 'lift');
+    expect(dock.phase).toBe('inside');
+    expect(dock.info().near).toBe(true);
+    expect(dock.info().roomName).toBe('Hangar bay');
+    expect(model.group.parent).toBe(scene.getObjectByName('station-inside'));
+    const v = dock.view(1 / 30);
+    expect(v.pos[1]).toBeGreaterThan(1);
+    // walk to the lobby's door and through it: it opens and lets you by
+    const { layout } = dock.debug();
+    const door = [...layout.doors.values()].find((d) => [d.a, d.b].includes('bay') && [d.a, d.b].includes('lobby'));
+    const seen = new Set();
+    for (let i = 0; i < 900 && !seen.has('lobby'); i++) {
+      const me = dock.debug();
+      const to = { x: door.x, z: me.z > door.z + 0.5 ? door.z : door.z - 4 };
+      dock.turn(me.yaw - Math.atan2(-(to.x - me.x), -(to.z - me.z)), 0);
+      dock.frame(1 / 30, { move: 1, run: true });
+      seen.add(dock.info().room);
+    }
+    expect(seen.has('lobby')).toBe(true);
+    expect(dock.info().near).toBe(false);
+    expect(dock.board()).toBe(false); // (not by the ship now)
+    // and the menu's way out goes up from anywhere inside
+    expect(dock.leave()).toBe(true);
+    expect(dock.phase).toBe('rise');
+    expect(dock.info().lamps.lit).toBe(8);
+    wait(dock, () => dock.phase !== 'rise');
+    expect(dock.phase).toBe('launch');
+    expect(map.visible).toBe(true);
+    expect(model.group.parent).toBe(map);
+    expect(model.group.scale.x).toBe(1);
+    expect(dock.view(1 / 30).map).toBe(true);
+    const out = fly(dock);
+    expect(out.x).toBeGreaterThan(40); // (out along the face)
+    expect(dock.phase).toBe(null);
+    expect(scene.getObjectByName('station-inside')).toBeUndefined();
+    expect(scene.getObjectByName('station-lift')).toBeUndefined();
+  });
+
+  it('boards by the ship as it walks back', async () => {
+    const { dock, model } = rig();
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    expect(dock.board()).toBe(true);
+    expect(dock.phase).toBe('rise');
+  });
+
+  it('gives the ship back when the stick takes it before the field, and not after', async () => {
+    const { dock, model, map, scene } = rig();
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    dock.shipStep(0.1);
+    expect(dock.stick()).toBe(true);
+    expect(dock.phase).toBe(null);
+    expect(dock.shipStep(0.1)).toBe(null);
+    expect(scene.getObjectByName('station-inside')).toBeUndefined();
+    expect(model.group.parent).toBe(map);
+    // past the field it holds
+    const again = rig();
+    again.dock.start({ station, mouth, ship, model: again.model, kind: 'falcon' });
+    // (within the field: three of the mouth's radii, 4.5 here; at 3 off)
+    let at = null;
+    for (let i = 0; i < 600 && (!at || Math.hypot(at.x - 40, at.y - 3, at.z + 5) > 3); i++) at = again.dock.shipStep(1 / 30);
+    expect(again.dock.stick()).toBe(false);
+    expect(again.dock.phase).toBe('runIn');
+    fly(again.dock);
+    expect(again.dock.phase).toBe('lift');
+  });
+
+  it('holds the lift, lamps going round, until the inside is ready', async () => {
+    let ready;
+    const { dock, model } = rig({ prepare: () => new Promise((r) => (ready = r)) });
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    fly(dock);
+    expect(dock.phase).toBe('lift');
+    for (let i = 0; i < 30 * (3 + 2); i++) dock.frame(1 / 30);
+    expect(dock.phase).toBe('lift');
+    expect(dock.info().lamps.round).not.toBe(null);
+    ready();
+    await flush();
+    dock.frame(1 / 30);
+    expect(dock.phase).toBe('inside');
+  });
+
+  it('gives up a lift held too long, and goes back up and out', async () => {
+    const { dock, model } = rig({ prepare: () => new Promise(() => {}) });
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    fly(dock);
+    for (let i = 0; i < 2 * (3 + LIFT.hold) && dock.phase === 'lift'; i++) dock.frame(0.5);
+    expect(dock.phase).toBe('rise');
+    expect(dock.info().failed).toBe(true);
+  });
+
+  it('puts everything back on abort, whatever the phase', async () => {
+    const { dock, model, map, scene } = rig();
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    dock.abort();
+    expect(dock.phase).toBe(null);
+    expect(map.visible).toBe(true);
+    expect(model.group.parent).toBe(map);
+    expect(model.group.scale.x).toBe(1);
+    expect(scene.getObjectByName('station-inside')).toBeUndefined();
+    expect(scene.getObjectByName('dock-walker')).toBeUndefined();
+  });
+
+  it('sets the scene’s lights for indoors only while it hides the map', async () => {
+    const { dock, model } = rig();
+    const key = new THREE.DirectionalLight('#ff0000', 9);
+    const fill = new THREE.DirectionalLight('#ff0000', 9);
+    const ambient = new THREE.AmbientLight('#ff0000', 9);
+    dock.light(key, fill, ambient);
+    expect(key.intensity).toBe(9);
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    dock.light(key, fill, ambient);
+    expect(key.intensity).toBe(1.5);
+    expect(ambient.intensity).toBe(0.7);
+  });
+});
