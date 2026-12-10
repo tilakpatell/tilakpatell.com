@@ -174,6 +174,7 @@ import { listFor, loadNames } from './surface/missions/starfighterPilots';
 import { drawSpaceLevel } from './spaceLevel';
 import { createAreaLook } from './areaLook';
 import { assetUrl } from '../../lib/assetBase';
+import { shareSteps } from '../worlds/loadingSteps';
 
 const BOLTS = 40; // (a flak burst is seven bolts, with room for the next)
 const ROUNDS = 8; // the heavy rounds in flight at once (the universe map's)
@@ -717,6 +718,11 @@ export async function create(canvas, ctx) {
     powers.setCrew(state.kind, crewSkills(state.kind));
   };
 
+  // the ship's own model on its way, till it's mounted (or null: a garage
+  // build, a ship built whole, no ship): the veil stays up till it's in
+  // (prepare), so the galaxy's never shown with its stand-in hull
+  let shipIn = null;
+  const shipBy = performance.now() + 10000; // (no longer than the universe map waits for its own)
   // (force: the same crew, built again: its garage build changed)
   const setShip = (kind, force = false) => {
     if (kind === state.kind && !force) return;
@@ -737,6 +743,7 @@ export async function create(canvas, ctx) {
       state.model = null;
     }
     state.kind = kind;
+    shipIn = null;
     powers.setCrew(kind, crewSkills(kind));
     if (!same) {
       state.kills = 0; // (a new ship, a new flight)
@@ -763,7 +770,7 @@ export async function create(canvas, ctx) {
       // a garage build is whole as it is: no model to load over it
     } else if (SHIP_MODELS[kind]) {
       const model = state.model;
-      loadModel(SHIP_MODELS[kind])
+      shipIn = loadModel(SHIP_MODELS[kind])
         .then((m) => m && (dropTransmission(m), warm(model.dress ? model.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass; in its paint before its shaders are made)
         .then((m) => {
           if (!m) return;
@@ -773,7 +780,7 @@ export async function create(canvas, ctx) {
         });
     } else if (kind === 'cruiser') {
       const model = state.model;
-      import('../rickmorty/cruiser3d')
+      shipIn = import('../rickmorty/cruiser3d')
         .then((m) => m.buildCruiser({ ink: BUILT / 2.7 }))
         .then((c) => {
           if (!c) return;
@@ -3056,7 +3063,9 @@ export async function create(canvas, ctx) {
     }
   }
   scene.add(spares);
-  const ready = Promise.all([built, dressed, warm(scene), post.composer ? precompilePasses(renderer, post.composer, camera) : null, post.precompileFinish?.(camera)]).then(() => {
+  // (each counted on the veil's first stage as it's done: prepare)
+  const readyParts = [built, dressed, warm(scene), post.composer ? precompilePasses(renderer, post.composer, camera) : null, post.precompileFinish?.(camera)];
+  const ready = Promise.all(readyParts).then(() => {
     scene.remove(spares);
     if (disposed) return;
     for (const [k, model] of stock) fleet.stock(k, model);
@@ -3139,11 +3148,23 @@ export async function create(canvas, ctx) {
     // runtime runs it behind the climb, or the page's loading screen): every
     // picture, shader and one draw of it all, a slice at a time
     // (lib/three/gpuWork)
+    // The veil's three stages, as the universe map's (worlds/loadingSteps'
+    // flightStages): the system built and dressed, part by part; your ship,
+    // its own model in (ten seconds at most, from the start, as the map
+    // waits on it); then first light, everything on the chip.
     async prepare(onProgress, { alive = () => true } = {}) {
-      onProgress?.(0, 'load');
+      const step = shareSteps((v, s) => onProgress?.(v, s));
+      const live = () => alive() && !disposed;
+      step('world', 0, 'load');
+      let done = 0;
+      for (const part of readyParts) Promise.resolve(part).then(() => live() && step('world', ++done / readyParts.length, 'load'), () => {});
       await settleWithin(ready, 20000);
-      if (!alive() || disposed) return;
-      await prepareScene({ renderer, roots: [scene], scene, camera, target: post.target, render: () => post.render(64, 64), onProgress, alive: () => alive() && !disposed });
+      if (!live()) return;
+      step('ship', 0, 'ship');
+      await settleWithin(shipIn, Math.max(0, shipBy - performance.now()));
+      if (!live()) return;
+      step('ship', 1, 'ship');
+      await prepareScene({ renderer, roots: [scene], scene, camera, target: post.target, render: () => post.render(64, 64), onProgress: (v, s) => step('prepare', v, s), alive: live });
     },
     // the war's battle here as warfront.js has it (WarHud.jsx, BattleEnd.jsx), or null
     warInfo: () => war?.info ?? null,
