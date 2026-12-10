@@ -35,8 +35,12 @@ export const TRAFFIC_MODELS = Object.freeze({
   interceptor: { url: '/models/universe/tie-interceptor.glb', nose: 0 },
   saucer: { url: '/games/meshy/saucer.glb', nose: 0 },
 });
-// as their metal is kept under the map’s lights (rideShip.js’s CROSS_METAL)
-const METAL = 0.6;
+// their metal, at most: less than the ride ship’s (rideShip.js’s
+// CROSS_METAL), since a Star Destroyer passing over shows its underside,
+// which the map’s key light never reaches, and with no environment here to
+// reflect, metal there reads black; this way it’s the map’s grey hull
+// under its fill and ambient
+export const TRAFFIC_METAL = 0.3;
 // how soon they’re gone as the way out opens (a share of it)
 const GONE_BY = 0.35;
 
@@ -58,7 +62,7 @@ export function warmCrossing(look, load = loadGLTF) {
 }
 
 function shipOf(scene, ship) {
-  const copy = copyShip(scene, { metal: METAL });
+  const copy = copyShip(scene, { metal: TRAFFIC_METAL });
   if (!copy) return null;
   const { root, length, centre } = copy;
   // its length the plan’s, its middle where its holder is

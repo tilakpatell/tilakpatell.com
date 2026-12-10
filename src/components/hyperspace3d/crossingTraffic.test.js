@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { TRAFFIC_MODELS, crossingTraffic, warmCrossing } from './crossingTraffic';
+import { TRAFFIC_METAL, TRAFFIC_MODELS, crossingTraffic, warmCrossing } from './crossingTraffic';
 import { TRAFFIC, kindsOf, placeOf, trafficAt } from './crossing';
 
 // a stand-in model: a hull 2 long down z, off its middle
@@ -59,8 +59,10 @@ describe('the traffic coming out of the portal', () => {
     expect(box.getSize(new THREE.Vector3()).z).toBeCloseTo(ship.len, 4);
     expect(box.getCenter(new THREE.Vector3()).length()).toBeLessThan(1e-4);
     expect(holder.children[0].rotation.y).toBeCloseTo(TRAFFIC_MODELS.destroyer.nose, 6);
-    // (its own materials: the model’s untouched)
+    // (its own materials: the model’s untouched; its metal kept to where its underside still takes the light)
     expect(meshes(holder)[0].material).not.toBe(meshes(source)[0].material);
+    expect(meshes(holder)[0].material.metalness).toBeLessThanOrEqual(TRAFFIC_METAL);
+    expect(meshes(source)[0].material.metalness).toBe(1);
     t.dispose();
   });
 
