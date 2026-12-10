@@ -144,10 +144,10 @@ const qmul = (a, b) => [
 ];
 
 // The ship as the camera sees it: where it is in the camera’s own axes, and how it is turned
-// against them. `aspect` is taken so the call reads like the renderer’s, but the ship’s place in
-// the camera’s frame does not depend on it: the renderer applies the field of view.
-// eslint-disable-next-line no-unused-vars
-export function shipInCamera(clip, t, aspect) {
+// against them. The call may carry an `aspect` as a third argument, so it reads like the
+// renderer’s, but it is left out of the declaration: the ship’s place in the camera’s frame does
+// not depend on it, since the renderer applies the field of view.
+export function shipInCamera(clip, t) {
   const cam = cameraAt(clip, t);
   const ship = shipAt(clip, t);
   const axes = cameraAxes(cam.at, cam.look);
