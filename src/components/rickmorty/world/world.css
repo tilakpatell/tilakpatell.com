@@ -267,6 +267,7 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 .rm-quiz-score span { color: #dfe9c8; font: 700 1.1rem/1 var(--font-sans); }
 .rm-quiz[data-result='pass'] .rm-quiz-score b { color: #ffd23a; }
 .rm-quiz-verdict { margin: 0; max-width: 40ch; color: #fff; font: 600 1.1rem/1.45 var(--font-sans); }
+.rm-quiz-best { margin: 0; color: #ffd21a; font: 700 0.95rem/1.4 var(--font-sans); }
 
 /* ── without 3D: the places as cards ── */
 .rm-cards-wrap { padding-top: 2.5rem; padding-bottom: 1rem; }

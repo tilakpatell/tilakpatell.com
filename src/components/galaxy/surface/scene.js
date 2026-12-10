@@ -80,6 +80,8 @@ import { createJobs } from './jobPlay';
 import { jobsOn } from './jobs';
 import { laidOn, regionsAround, waysideAt } from './wayside';
 import { createFinds } from './finds';
+import { spotOf, talkFor } from './talkAt';
+import { offAt, passengerSeat, seatAt } from './seats';
 import { PIN, RANK, crowded, farOf, parts, say as sayMark, wayMark, widthOf } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
 import { lavaFilm } from './lavaFilm';
@@ -1846,7 +1848,10 @@ export async function create(canvas, ctx) {
       else if (step?.type === 'talk' && step.actor === spec.id) questEvent({ type: 'talk', actor: spec.id });
       else {
         const line = life.say(tg.actor);
-        if (line) emit({ type: 'talk', ...line });
+        if (line) {
+          emit({ type: 'talk', ...line });
+          talker = { actor: tg.actor, until: state.t + talkFor(line.text) }; // (where they stand, for a page's talkAt: stepTalkAt)
+        }
         else if (q && state.done.has(q.id)) say(q.again ?? [[spec.name, 'Thanks again.']]);
       }
     } else if (tg.kind === 'use') questEvent({ type: 'use', id: tg.id });
@@ -1870,6 +1875,14 @@ export async function create(canvas, ctx) {
       p.vx = p.vz = p.vy = 0;
       p.grounded = true;
       x.state.speed = 0;
+      // (a mate that rode along gets off on the other side)
+      if (passengerSeat(x.spec)) {
+        const q = other().st;
+        [q.x, q.z] = offAt(x.state, x.spec.radius, -1);
+        q.y = groundAt(world, q.x, q.z);
+        q.vx = q.vz = q.vy = 0;
+        q.grounded = true;
+      }
       state.riding = null;
       state.phase = 'walk';
       state.cam.dist = CAM.dist;
@@ -3028,24 +3041,33 @@ export async function create(canvas, ctx) {
     const fast = Math.abs(x.state.speed);
     if (fast > 6 && x.spec.hover > 0 && r() < dt * fast * 0.6) kick(x.state.x, groundAt(world, x.state.x, x.state.z), x.state.z, 3, 1.4);
     if (x.spec.trail && fast > 2) marks.dab(x.state.x, x.state.z, 2.4, Math.min(0.5, fast / 40));
-    // your crewmate waits where you got on
+    // your crewmate waits where you got on, or rides along on a ride with a
+    // seat for it (its spec's `seats`: ./seats.js; none of the galaxy's has one)
     stepMate(dt);
     const q = other().st;
-    walk(q, { x: 0, y: 0, heading: q.yaw }, dt, world);
+    const passenger = mateAboard();
+    if (passenger) {
+      [q.x, q.y, q.z] = seatAt(x.state, passenger);
+      q.yaw = x.state.yaw;
+      q.vx = q.vz = q.vy = 0;
+      q.grounded = true;
+    } else walk(q, { x: 0, y: 0, heading: q.yaw }, dt, world);
   }
 
   // Sat on (or got off) what you ride: a vehicle's driving seat (the
   // library's `drive`, the hands on its controls), a creature's back (`sit`,
   // the figure's own or the UAL's); a figure with neither keeps the old
   // stand-in, stood in the seat
-  function seatOn(pp, ride) {
+  // (the mate sat on a ride's other seat: ./seats.js)
+  const mateAboard = () => (state.phase === 'ride' && state.riding ? passengerSeat(state.riding.spec) : null);
+  function seatOn(pp, ride, passenger = false) {
     const was = pp.seat;
     pp.seat = null;
     if (!ride) {
       if (was) pp.fig.base?.(null)?.catch?.(() => {});
       return;
     }
-    const seat = { lift: null, base: ride.spec.hover > 0 || ride.spec.fly ? 'drive' : 'sit' };
+    const seat = { lift: null, base: !passenger && (ride.spec.hover > 0 || ride.spec.fly) ? 'drive' : 'sit' };
     pp.seat = seat;
     const sat = (name) =>
       pp.fig.base?.(name)?.then?.((r) => {
@@ -3119,8 +3141,9 @@ export async function create(canvas, ctx) {
       }
       // sat on what you ride, or stood off it (the figure's base state:
       // a vehicle's controls, a creature's back)
-      const riding = state.phase === 'ride' && mine;
-      if (pp.fig && Boolean(pp.seat) !== riding) seatOn(pp, riding ? state.riding : null);
+      const aboard = !mine && Boolean(mateAboard());
+      const riding = state.phase === 'ride' && (mine || aboard);
+      if (pp.fig && Boolean(pp.seat) !== riding) seatOn(pp, riding ? state.riding : null, aboard);
       // down (you in a battle, your mate shot down) or up again
       const fallen = mine ? state.fallen : mateFight.down;
       if (fallen > 0 && !riding && !pp.downed) pp.downed = fallOver(pp, mine ? state.hitFrom : mateFight.hitFrom);
@@ -3132,7 +3155,7 @@ export async function create(canvas, ctx) {
       const lying = Boolean(pp.downed?.clip);
       if (riding) {
         const x = state.riding;
-        const seat = x.spec.seat;
+        const seat = aboard ? passengerSeat(x.spec) : x.spec.seat;
         const yaw = x.state.yaw;
         // (on an animator, the hips put on the seat as the clip has them; else the old stand-in)
         const low = pp.seat?.lift != null ? pp.seat.lift - SEAT.pad : SEAT.low;
@@ -3147,7 +3170,7 @@ export async function create(canvas, ctx) {
           // (on a ride measured for it: the hips on its seat, the hands on
           // its bars or reins, the feet on its pegs or down its flanks;
           // riders.js. Else the hips put at the seat's height, as before)
-          if (!(SEATS[x.kind] && poseRider(pp.fig, pp.holder, rideFrame(x), SEATS[x.kind]))) seatLift(pp, dt);
+          if (!(mine && SEATS[x.kind] && poseRider(pp.fig, pp.holder, rideFrame(x), SEATS[x.kind]))) seatLift(pp, dt);
         }
       } else {
         // (yaw first, so a tip or a roll goes about the body's own side, whichever way it faces)
@@ -3470,6 +3493,23 @@ export async function create(canvas, ctx) {
   }
 
   const size = { w: 1, h: 1 };
+  // who's talking, where they stand on the screen: written to the page's
+  // `talkAt` ref each frame while their line is up (./talkAt.js), and
+  // nothing at all for a page that gives none
+  let talker = null;
+  const _talk = new V();
+  function stepTalkAt() {
+    const ref = props.talkAt;
+    if (!ref) return;
+    if (talker && (state.t > talker.until || !talker.actor.holder?.visible)) talker = null;
+    if (!talker) {
+      ref.current = null;
+      return;
+    }
+    const at = talker.actor.holder.position;
+    _talk.set(at.x, at.y + (talker.actor.fig?.tall ?? 1.8) + 0.35, at.z).project(camera);
+    ref.current = spotOf(_talk, size.w, size.h);
+  }
   let shown = true;
   function render(ms, now) {
     state.frames = (state.frames ?? 0) + 1;
@@ -3854,6 +3894,7 @@ export async function create(canvas, ctx) {
     }
     weather?.update(t, camera, world.heightAt, size.h);
     compass();
+    stepTalkAt();
     lit?.update();
     // (DEV: a QA script's held view, __surfaceScene.view)
     if (import.meta.env.DEV && qaView) {

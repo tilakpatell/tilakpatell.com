@@ -818,6 +818,8 @@ export const HOTSPOTS = [
   spot('portalpanic', 'garage', -302.45, 103.1, 'Portal panic cabinet', 'Play'),
   // Rick's portal gun, on the bench's arm by the portal: its dial sets where the portal opens (./dimensions/destinations.js)
   spot('dial', 'garage', -302.55, 100.15, 'The portal gun: pick a dimension', 'Dial'),
+  // just past the bench's east end, clear of Rick: perks for Schmeckles and the shelf of curios found (../adventure/Bench.jsx)
+  spot('bench', 'garage', -299.6, 98.95, 'Rick’s bench: perks and the shelf', 'Browse'),
   spot('quiz', 'school', -300, 196.4, 'Mr. Goldenfold’s pop quiz', 'Sit the quiz'),
   // the principal, and the class from the aisle beside their desks
   spot('principal', 'school', -303.4, 196.55, 'Principal Vagina', 'Talk'),

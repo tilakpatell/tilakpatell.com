@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { PAID_KEY, PAY, createPay, repeatPay, visitCap } from './pay';
+import { PAID_KEY, PAY, createPay, payFeed, repeatPay, visitCap } from './pay';
 
 const memoryStore = () => {
   const m = new Map();
@@ -83,5 +83,24 @@ describe('createPay', () => {
     const pay = createPay();
     expect(pay.win('vat')).toBe(PAY.win);
     expect(pay.win('vat')).toBe(repeatPay());
+  });
+});
+
+describe('payFeed', () => {
+  const placeOf = (id) => ({ vat: 'vatplace' })[id] ?? null;
+  it('pays an episode the feed says has ended, once', () => {
+    const pay = createPay({ saves });
+    expect(payFeed(pay, { type: 'task', id: 'x' }, [{ type: 'step' }, { type: 'done', episode: 4 }, { type: 'episode', episode: 5 }], placeOf)).toBe(PAY.episode);
+    expect(payFeed(pay, { type: 'task', id: 'x' }, [{ type: 'done', episode: 4 }], placeOf)).toBe(0);
+  });
+  it('marks a task’s place won without paying it (its task pays elsewhere)', () => {
+    const pay = createPay({ saves });
+    expect(payFeed(pay, { type: 'task', id: 'vat' }, [], placeOf)).toBe(0);
+    expect(pay.win('vatplace')).toBe(repeatPay());
+  });
+  it('pays nothing for nothing', () => {
+    const pay = createPay({ saves });
+    expect(payFeed(pay, null, null)).toBe(0);
+    expect(payFeed(pay, { type: 'none' }, [{ type: 'end' }])).toBe(0);
   });
 });
