@@ -75,7 +75,7 @@ import { newsHeard } from './news';
 import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_DONE, TALK_TO, TALK_UNLOCK, CANT_LAND, FIGHT_SAYS, LATE, goalOf, roomAt } from './goals';
 import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
-import { useRmHands } from './hands';
+import { showFlight, useRmHands } from './hands';
 import { canAct, canFire, footInput, stepPresses } from './presses';
 import { moveGroups } from './move';
 import { installDevHook } from './devHook';
@@ -340,7 +340,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   const dialList = useMemo(() => dialItems(DIAL, story.state), [story.state]);
   const doneRef = useRef(done);
   doneRef.current = done;
-  const [hud, setHud] = useState({ area: (planet ?? home ?? START).area, room: null, flying: false, landing: false, near: null, moved: false, alt: 0, kmh: 0 });
+  const [hud, setHud] = useState({ area: (planet ?? home ?? START).area, room: null, flying: false, landing: false, near: null, moved: false });
+  const altRef = useRef(null); // (the cruiser's height and speed, written straight in each frame: no render for them)
+  const kmhRef = useRef(null);
   // (on a sector planet, dialled or landed on, its part of the story's `all`)
   const objective = objectiveLine(story.objective, prog, { planet, here: hud.area, state: story.state, ended: card === EPISODES.length });
   const markRef = useRef(null);
@@ -1314,14 +1316,14 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
 
     // the HUD, when what it shows changes
     const room = s.flying ? null : roomAt(s.area, s.m.x, s.m.z);
-    const alt = s.flying ? Math.round(s.c.y) : 0;
-    const kmh = s.flying ? Math.round((Math.abs(s.c.speed) * 3.6) / 2) * 2 : 0;
     // (and, at a game's thing, its game as the prompt reads it: a look over, then a take, ./planetMode.js)
     const play = playOf(s.near, (area, name) => api.current?.act(area, name));
-    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}|${(s.targets?.length ?? 0) > 1}`;
+    showFlight(s, altRef.current, kmhRef.current); // (./hands.js)
+    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}|${(s.targets?.length ?? 0) > 1}`;
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play, meter: s.meterKind, more: (s.targets?.length ?? 0) > 1 });
+      s.hudSets = (s.hudSets ?? 0) + 1; // (how often the HUD's rendered: __C137__.sim.hudSets)
+      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, play, meter: s.meterKind, more: (s.targets?.length ?? 0) > 1 });
     }
     if (++s.frame % 3 === 0) {
       // the place's people, for the map (stage.js's NPC layer says where they are)
@@ -1406,6 +1408,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         touch={touch}
         gl={gl}
         hud={hud}
+        altRef={altRef}
+        kmhRef={kmhRef}
         planet={planet}
         game={game}
         prog={prog}
