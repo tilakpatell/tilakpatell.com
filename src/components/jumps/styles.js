@@ -7,6 +7,7 @@
 // which plays. Pure, so it's tested in Node.
 
 import { T } from '../hyperspace3d/timeline';
+import { CROSSINGS } from '../hyperspace3d/crossing';
 import { keepShader } from './jumpGL';
 
 export const JUMP_STYLES = ['hyper', 'portal', 'bluesky'];
@@ -55,14 +56,16 @@ export const warmJump = (style) => warm[style];
 // already happened in the scene (the universe map's ship flown into a Rick
 // portal drawn in 3D: the goo filling the view is where its jump begins);
 // up to the flash at most, so a page waiting on the dark still gets it.
-// `ride`: the ship goes through with the jump, seen ahead of the camera in
-// the tunnel, for a crossing of the great portals: { look: 'hyper' } the
-// films’ tunnel (the Star Wars gate), { look: 'rift' } the show’s green (the
-// Curve Rift). The site’s own jump draws it, in 3D only
-// (hyperspace3d/scene.js, its ship from lib/jumpShip.js); anything else is
-// no ride.
+// `ride`: the ship goes through with the jump, seen ahead of the camera:
+// { look: 'hyper' } in the films’ tunnel; or one of the great portals’ four
+// crossings, the portal sucking it in and its own picture playing
+// (hyperspace3d/crossing.js): 'gate' (the Star Wars gate, into the galaxy),
+// 'gatehome' (the galaxy’s gate home), 'rift' (the Curve Rift, into the
+// Central Finite Curve), 'rifthome' (Rick’s portal home, out of it). The
+// site’s own jump draws it, in 3D only (hyperspace3d/scene.js, its ship from
+// lib/jumpShip.js); anything else is no ride.
 export const jumpFrom = (ms) => (Number.isFinite(ms) && ms > 0 ? Math.min(ms, T.jump) : 0);
-export const RIDE_LOOKS = ['hyper', 'rift'];
+export const RIDE_LOOKS = ['hyper', ...CROSSINGS];
 export const rideOf = (v) => (v && typeof v === 'object' && RIDE_LOOKS.includes(v.look) ? { look: v.look } : null);
 export const jumpEvent = (style = 'hyper', { onPeak, onExit, from, quiet = false, ride } = {}) =>
   new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(typeof onExit === 'function' ? { onExit } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}), ...(rideOf(ride) ? { ride: rideOf(ride) } : {}) } });

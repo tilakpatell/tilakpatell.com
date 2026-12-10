@@ -21,7 +21,9 @@ real normed space (the ground's plane is one) with `move.js`'s constants, and pr
 * `rate_bounds`: the rate lies between the air's acceleration and the ground's braking;
 * `run_stops`: from a run (7 m/s) at `DECEL = 200` m/s² he stops within 0.04 s, and at
   `ACCEL = 40` m/s² he is at a run within 0.18 s (`run_starts`);
-* `turn_never_past`: his facing never turns past where he's going, and never further from it.
+* `turn_never_past`: his facing never turns past where he's going, and never further from it;
+* `curve_odd`, `curve_ends`, `curve_le`, `curve_mono`: the right stick bent by its square keeps
+  its sign, is whole at either end, never more than the stick and only grows with it.
 -/
 
 namespace RmMove
@@ -106,6 +108,30 @@ theorem turn_never_past {d e : ℝ} (h0 : 0 ≤ e) (h1 : e ≤ 1) :
   constructor
   · nlinarith [abs_nonneg d]
   · nlinarith [mul_self_nonneg d]
+
+/-! ## The right stick (`padActs.js`'s `stickCurve`) -/
+
+/-- A stick's reading `v ∈ [−1, 1]` bent by its square, its sign kept: `v |v|`. -/
+noncomputable def curve (v : ℝ) : ℝ := v * |v|
+
+theorem curve_odd (v : ℝ) : curve (-v) = -curve v := by
+  unfold curve
+  rw [abs_neg]
+  ring
+
+theorem curve_ends : curve 1 = 1 ∧ curve (-1) = -1 := by
+  unfold curve
+  norm_num
+
+theorem curve_le {v : ℝ} (h : |v| ≤ 1) : |curve v| ≤ |v| := by
+  unfold curve
+  rw [abs_mul, abs_abs]
+  nlinarith [abs_nonneg v]
+
+theorem curve_mono {u v : ℝ} (h0 : 0 ≤ u) (huv : u ≤ v) : curve u ≤ curve v := by
+  unfold curve
+  rw [abs_of_nonneg h0, abs_of_nonneg (h0.trans huv)]
+  nlinarith
 
 end
 

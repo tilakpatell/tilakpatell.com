@@ -17,9 +17,11 @@
 //   whole Schmeckles or null (no wallet yet), pay(n, why) → n paid,
 //   canBuy(item) → { ok, why }, buy(item) → boolean, owns(key) → boolean,
 //   last ({ n, why, k } | null: the newest pay, k counting them), on(fn) → off }
-// usePurse() → { balance, last, pay, canBuy, buy, owns, win(place), fed(event, out) }:
+// usePurse() → { balance, last, pay, canBuy, buy, owns, win(place), won(place), fed(event, out) }:
 //   the visit's one purse and its one pay (./pay.js), on the wallet's context;
-//   win(place) pays a place's game won (a first win, or a tenth again), and
+//   win(place) pays a place's game won (a first win, or a tenth again),
+//   won(place) a place's game won again (that, and today's Encore contract
+//   if it's one: ./useEncore.js), and
 //   fed(event, out) what the adventure's feed brings (./pay.js's payFeed: an
 //   episode ended; ./useAdventure.js calls it). Each is the same function
 //   every render.
@@ -30,6 +32,7 @@ import { localSaves } from '../../../runtime/local';
 import { useWallet } from '../../universe/shared/wallet';
 import { placeOfTask } from './adventure';
 import { createPay, payFeed } from './pay';
+import { encoreStore } from './useEncore';
 
 export const RM_PREFIX = 'rm:';
 const whole = (n) => Number.isInteger(n) && n > 0;
@@ -98,6 +101,8 @@ const visitOf = () => {
   visit = {
     purse,
     win: (place) => purse.pay(pay.win(place), 'win'),
+    // (a place's game won again: its repeat's pay, and today's contract if it's one)
+    won: (place) => purse.pay(pay.win(place), 'win') + purse.pay(encoreStore().won(place), 'contract'),
     fed: (event, out) => purse.pay(payFeed(pay, event, out, placeOfTask), 'episode'),
     last: () => purse.last,
   };
@@ -113,5 +118,5 @@ export function usePurse() {
   }, [economy, purse]);
   const balance = useSyncExternalStore(purse.on, purse.balance, purse.balance);
   const last = useSyncExternalStore(purse.on, v.last, v.last);
-  return { balance, last, pay: purse.pay, canBuy: purse.canBuy, buy: purse.buy, owns: purse.owns, win: v.win, fed: v.fed };
+  return { balance, last, pay: purse.pay, canBuy: purse.canBuy, buy: purse.buy, owns: purse.owns, win: v.win, won: v.won, fed: v.fed };
 }

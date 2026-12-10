@@ -499,6 +499,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       recorded = true;
       const r = endRun(tally, par);
       const kept = writeBest(id, r);
+      state.emit?.('won', { area: id, again: done }); // (a replay's win pays its repeat and today's Encore contract: ../../adventure/purse.js's won)
       // (said for a replay's win; a first win's is the story's to say, and a note behind it would push it off the toast)
       if (done) {
         state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
