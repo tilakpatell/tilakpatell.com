@@ -40,6 +40,9 @@ proved:
   bend in over the arms is none at either end and flat there, all of it half way, and never takes
   the way in past the heart's clear middle;
 * `height_above`, `height_start`: its height never takes it under the disc, and starts high;
+* `gasGain_before`, `gasGain_after`, `gasGain_bounds`, `gasGain_falls`: the galaxy's painted gas
+  (`FLAT`) is all there till the ship comes down, then eases only ever down to `FLAT.low` and
+  stays there, never below it nor above all of it, so the clouds in depth take over from it;
 * `hermite_rate`, `hermite_mono`, `limited_box`: the distance flown is a cubic between keys whose
   rate is never below nothing when its end slopes are each between nothing and three times the
   stretch's own (Fritsch and Carlson's box, which the slopes' limit to a circle of three keeps), so
@@ -275,6 +278,36 @@ theorem blend_lip (a b k k' : ℝ) : |blend a b k - blend a b k'| = |b - a| * |k
   rw [← abs_mul]
   congr 1
   ring
+
+/-! ## The flyover's painted gas, turned down (`FLAT`) -/
+
+/-- Its gain, `s` seconds into the galaxy: all of it till `f`, eased down to `lo` by `t`
+(`1 − (1 − lo) · step3 ((s − f) / (t − f))`: the blend from 1 to `lo` by the smoothstep). -/
+noncomputable def gasGain (lo f t s : ℝ) : ℝ := blend 1 lo (step3 ((s - f) / (t - f)))
+
+theorem gasGain_before {lo f t s : ℝ} (hft : f < t) (hs : s ≤ f) : gasGain lo f t s = 1 := by
+  have h : (s - f) / (t - f) ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  unfold gasGain blend step3
+  rw [clamp01_of_nonpos h]; ring
+
+theorem gasGain_after {lo f t s : ℝ} (hft : f < t) (hs : t ≤ s) : gasGain lo f t s = lo := by
+  have h : 1 ≤ (s - f) / (t - f) := by rw [le_div_iff₀ (by linarith)]; linarith
+  unfold gasGain blend step3
+  rw [clamp01_of_one_le h]; ring
+
+theorem gasGain_bounds {lo : ℝ} (h1 : lo ≤ 1) (f t s : ℝ) :
+    lo ≤ gasGain lo f t s ∧ gasGain lo f t s ≤ 1 := by
+  obtain ⟨k0, k1⟩ := step3_bounds ((s - f) / (t - f))
+  have h := blend_between (a := 1) (b := lo) k0 k1
+  rwa [min_eq_right h1, max_eq_left h1] at h
+
+theorem gasGain_falls {lo f t s s' : ℝ} (h1 : lo ≤ 1) (hft : f < t) (h : s ≤ s') :
+    gasGain lo f t s' ≤ gasGain lo f t s := by
+  have hk : step3 ((s - f) / (t - f)) ≤ step3 ((s' - f) / (t - f)) :=
+    step3_mono (div_le_div_of_nonneg_right (by linarith) (by linarith))
+  unfold gasGain blend
+  nlinarith [mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr hk)]
 
 /-! ## The chase place (`chasePlace`) -/
 

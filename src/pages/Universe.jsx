@@ -696,7 +696,7 @@ export default function Universe({ ask = false }) {
     if (dest?.via) id = dest.via;
     const u = byId(id);
     if (flies) {
-      const going = map.current.travel(id, d);
+      const going = map.current.travel(id, d, { through: Boolean(onward.current) }); // (on through the gate: parked at its mouth)
       select(u || isPlaceId(id) ? id : null); // (a wonder has no card: the panel goes back to the map's; a generated place's stays up)
       if (!going) onward.current = null;
       return going;
