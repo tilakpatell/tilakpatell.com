@@ -658,5 +658,17 @@
   "megaseed": {
     "status": "done",
     "by": "local"
+  },
+  "courier-wheel": {
+    "status": "claimed",
+    "by": "cloud"
+  },
+  "courier-moth": {
+    "status": "claimed",
+    "by": "cloud"
+  },
+  "courier-crate": {
+    "status": "claimed",
+    "by": "cloud"
   }
 }
