@@ -110,8 +110,9 @@ import { settle as settleWithin } from '../../lib/settle';
 import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
-import { CHASE, DIVE_MS, FOV, camFollowK, chaseDist, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
+import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
 import { createChaseFollow } from './chaseFollow';
+import { SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf } from './flightRig';
 import { GLANCE, catchUp, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
@@ -255,9 +256,9 @@ import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
 import { AIM, nose } from './targeting';
-import { createFlightPath, flightVelocity } from './flightPath';
+import { createFlightPath } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, setThrottle, stickInput, throttleMem, throttleOff } from './controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
 import { readPad } from '../games/pad';
 import { setPadInUse } from '../../lib/padInUse';
 import { byId } from './universes';
@@ -317,7 +318,7 @@ import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { createRide } from './ride/ride';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
-import { SEAT_LEAN, blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
+import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
 import { REST_PITCH, SIT, seatControls } from '../../lib/flight/seatControls';
 import { runtime, universeStore } from '../../runtime';
 import { EARN, deedToEarn } from './economy';
@@ -1699,12 +1700,8 @@ export async function create(canvas, ctx) {
   const camQ = new THREE.Quaternion();
   const followTurn = createChaseFollow(camQ);
   let camQOn = false; // (off: it's put straight onto the ship's, next frame)
-  const TILT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.21); // looking down at the ship a little
-  const leanQ = new THREE.Quaternion();
   const Z_AXIS = new THREE.Vector3(0, 0, 1);
   const camF = new THREE.Vector3();
-  const camU = new THREE.Vector3();
-  const camR = new THREE.Vector3();
   const camP = new THREE.Vector3();
   const camShip = new THREE.Vector3(); // (where the ship was as the camera last framed it: startCrash)
   const orientOf = (s, q) => q.setFromEuler(shipEuler.set(s.pitch || 0, s.heading, -(s.bank || 0), 'YXZ'));
@@ -1760,30 +1757,15 @@ export async function create(canvas, ctx) {
   // points, further back the faster it goes; sliding out the way it leans
   // into a turn, so you see where it's going, and leaning a little toward
   // whatever the guns are locked on
-  const chaseView = () => {
-    const s = state.ship;
-    camF.set(0, 0, -1).applyQuaternion(camQ);
-    camU.set(0, 1, 0).applyQuaternion(camQ);
-    camR.set(1, 0, 0).applyQuaternion(camQ);
-    const [bx, by, bz] = state.bias;
-    const target = new THREE.Vector3(s.x + bx, s.y + by, s.z + bz)
-      .addScaledVector(camF, CHASE.ahead)
-      .addScaledVector(camU, CHASE.up)
-      .addScaledVector(camR, (s.lean || 0) * 0.45);
-    // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean;
-    // and back at the speed eased, speedFeel's pace, so it never turns a corner as the ship's does)
-    return { target, quat: camQ.clone().multiply(TILT), dist: chaseDist({ speed: speedFeel.look.pace, boost: SHIP.boost, streak: state.streak, surge: state.surge ?? 0 }) * (1 - SEAT_LEAN * state.cabLean) };
-  };
+  const chaseView = () =>
+    // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
+    // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
+    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean });
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with
   // the lean of a turn
-  const cockpitView = () => {
-    const s = state.ship;
-    const quat = camQ.clone().multiply(leanQ.setFromAxisAngle(Z_AXIS, -(s.lean || 0) * 0.85));
-    const eye = new THREE.Vector3(0, EYE.up, -EYE.ahead).applyQuaternion(camQ).add(camP.set(s.x, s.y, s.z));
-    return { target: eye.addScaledVector(camF.set(0, 0, -1).applyQuaternion(quat), 1), quat, dist: 1 };
-  };
+  const cockpitView = () => cockpitViewOf(state.ship, camQ, EYE);
   const cabFov = () => {
     const a = size.w / size.h;
     const vf = (2 * Math.atan(Math.tan((CAB_HFOV * Math.PI) / 360) / a) * 180) / Math.PI;
@@ -2147,7 +2129,6 @@ export async function create(canvas, ctx) {
   // however slowly the frames come)
   const wall = () => performance.now() / 1000;
   let lastNow = 0; // (the frame before's, render's)
-  const SCRAPE_SHAKE = 0.12; // the shake while it scrapes along a solid (a rock's bump is 0.9)
   const PAD_POLL = 100; // ms: how often it looks at a controller plugged in, drawing nothing (a press is longer)
   const { travel, stopHops, continueHops, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
     state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
@@ -2728,18 +2709,6 @@ export async function create(canvas, ctx) {
   };
   const steering = (dt) => {
     const c = controls();
-    const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    let { throttle, turn, climb, roll, strafe } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
-    const pt = state.point;
-    if (pt) {
-      // (an arrow key has its way back at once)
-      if (turn) pt.yaw = 0;
-      if (climb) pt.pitch = 0;
-      const p = pointInput(pt, state.ship, pointOut);
-      turn += p.turn;
-      climb += p.climb;
-    }
-    climb += state.climbBtn;
     // (a controller, as the keys are: controls.js's padAxes; only while it's in use, so one left untouched lets the map rest)
     const raw = padRead ?? readPad(); // (the frame's reading, fly()'s)
     const pad = (state.pad = padActive(raw) ? padAxes(raw, c) : null);
@@ -2747,37 +2716,8 @@ export async function create(canvas, ctx) {
     if (pad) (state.padSeen = true), (state.touchSeen = false), setPadInUse(true);
     if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
     const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
-    // (W and S, and the left stick's up and back, set a speed it holds, if the settings say: controls.js's setThrottle)
-    if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && raw, boost, dt);
-    else if (throttleSet.set) throttleOff(throttleSet);
-    if (pad) {
-      if (c.throttle !== 'set') throttle += pad.throttle;
-      turn += pad.turn;
-      climb += pad.climb;
-      roll += pad.roll;
-      strafe += pad.strafe;
-    }
-    const st = state.stick;
-    if (st?.on) {
-      const d = stickInput(st.dx, st.dy, c, st.pointer);
-      throttle += d.throttle;
-      turn += d.turn;
-      climb += d.climb;
-      roll += d.roll;
-    }
-    return {
-      throttle: clamp(throttle, -1, 1),
-      turn: clamp(turn, -1, 1) * m.turn,
-      climb: clamp(climb, -1, 1) * m.turn,
-      roll: clamp(roll, -1, 1) * m.turn,
-      strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
-      boost,
-      turnRate: c.turn * m.agility,
-      pitchRate: c.pitch * m.agility,
-      rollRate: c.roll * m.agility,
-      level: c.level,
-      assist: c.flightAssist, // (the flight assist: handling.js)
-    };
+    // (the hands on the stick, as every map has them: controls.js's steerInput; a power's hand on it, the death ray's heavy, the corkscrew's quick)
+    return steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, pad, padRaw: raw, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
   };
 
   // The crews' ship powers on G and X (powers.js, the galaxy's too: shipPowers.js
@@ -5033,7 +4973,7 @@ export async function create(canvas, ctx) {
 
     // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js:
     // its streak is the boost's, as it always was, for the engines and the crew)
-    const look = speedFeel.step({ speed: flightVelocity(ship, travelVelocity), along: ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
+    const look = feelSpeed(speedFeel, ship, input, { pulse: state.flySpace.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity });
     if (look.lit) emit({ type: 'boost', first: state.boosts++ === 0 });
     feltBy(look, state);
 
@@ -5087,22 +5027,13 @@ export async function create(canvas, ctx) {
     // or going doesn't jolt it)
     sight.lean(state.bias, ship, dt, reduced);
 
+    // the model on the ship's pose, leaning into a turn and dipping its nose with the throttle; its engines on the stick (flightRig.js, every map's)
     const m = state.model;
-    m.update(t);
-    m.group.position.set(ship.x, ship.y + (reduced ? 0 : Math.sin(t * 2.1) * 0.012), ship.z);
-    // which way round it is, exactly (loops, rolls, upside down); inside
-    // that, the lean into a turn and a dip of the nose with the throttle
-    m.group.rotation.set(ship.pitch || 0, ship.heading, -(ship.bank || 0), 'YXZ');
-    m.pivot.rotation.set(reduced ? 0 : clamp(-input.throttle * 0.06, -0.08, 0.08), 0, -(ship.lean || 0) - powers.roll);
+    poseShip(m, ship, input, { t, reduced, roll: powers.roll });
     jumpRun.stepDrop(dt * state.catchUp);
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
-    const drive = state.held ? 0 : clamp01(input.throttle ?? 0);
-    const afterburner = input.boost ? drive : 0;
-    m.setThrottle(drive);
-    exhaust.set(drive, afterburner);
-    m.drive(dt, { throttle: drive, boost: afterburner > 0, turn: input.turn || 0, climb: input.climb || 0 });
-    engine?.set({ speed: Math.min(ship.speed, SHIP.boost * 1.2), boost: state.streak > 0.3, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, boosting: state.streak > 0.3, on: state.shown && !props.frozen && !document.hidden });
     // sitting still a good while: the crew notice
     if (!state.idleSaid && !state.auto && Math.abs(ship.speed) < 0.05 && state.shown && !document.hidden && performance.now() - state.lastInput > IDLE) {
       state.idleSaid = true;
@@ -5878,7 +5809,7 @@ export async function create(canvas, ctx) {
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
     const letGo = state.crash?.lens ? state.crash.lens * (1 - gently(clamp01((state.crash.age * 1000) / CRASH_CAM.lens))) : 0; // (a crash's lens, let go)
     // (eased out over a great portal's shot, which fits the portal to the lens's own angle: portalShotScene.js)
-    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : (speedFeel.look.fov + letGo + jumpRun.look.fov + (state.escFov ?? 0) + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2) * (1 - portalShot.k));
+    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : (lensOf({ look: speedFeel.look, kick: state.kick, esc: state.escFov ?? 0, plunge: plunging }) + letGo + jumpRun.look.fov) * (1 - portalShot.k));
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -5946,7 +5877,7 @@ export async function create(canvas, ctx) {
     rushSeat[0] = (state.rect.x + state.rect.w / 2) / size.w;
     rushSeat[1] = 1 - (state.rect.y + state.rect.h / 2) / size.h;
     const flightBlur = !reduced && flying() && !onFoot() && state.view !== 'map' ? video.flightBlur : 0;
-    const rush = speedFeel.look.blur * flightBlur;
+    const rush = rushOf(speedFeel.look, flightBlur);
     rushFrom(post, rush, { seat: seat.inside && rushSeat, ship: !seat.inside && state.model?.group, camera, heading: speedFx.heading, least: seat.rush * flightBlur });
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;

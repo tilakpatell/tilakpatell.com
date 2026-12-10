@@ -406,7 +406,8 @@ describe('the scene’s landings in the scene', () => {
     const shot = between('\n  const startDestroyed = (by = null, rammed = false) => {', '\n  };\n');
     expect(shot).toMatch(/lens: speedFeel\.look\.fov,/);
     expect(scene).toMatch(/const letGo = state\.crash\?\.lens \? state\.crash\.lens \* \(1 - gently\(clamp01\(\(state\.crash\.age \* 1000\) \/ CRASH_CAM\.lens\)\)\) : 0;/);
-    expect(scene).toMatch(/speedFeel\.look\.fov \+ letGo \+/);
+    // (the speed's lens, the rig's lensOf on speedFeel's look: flightRig.test.js holds that it starts from look.fov)
+    expect(scene).toMatch(/lensOf\(\{ look: speedFeel\.look, [^}]*\}\) \+ letGo \+/);
   });
 
   it('goes on into a crash from where the ship was drawn, not from where the step put it on the surface', () => {

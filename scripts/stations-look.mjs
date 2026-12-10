@@ -77,7 +77,7 @@ const frame = () =>
     const d = window.__universeDebug;
     const r = d.renderer.info.render;
     const m = d.renderer.info.memory;
-    return { calls: r.calls, triangles: r.triangles, lit: d.places.lit(), textures: m.textures, geometries: m.geometries };
+    return { calls: r.calls, triangles: r.triangles, lit: d.places.lit(), held: d.places.held(), textures: m.textures, geometries: m.geometries };
   });
 // every station dressed as each model in turn, the ship where it is: the built one first, as `main` draws them
 async function dress(st) {
