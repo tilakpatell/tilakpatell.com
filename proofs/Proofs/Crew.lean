@@ -27,7 +27,11 @@ constants as variables, and proved:
   `e^(−dt / τ)`, which lies in (0, 1] for any frame, so what is held never grows past the step
   that made it;
 * `adapt_bounds`, `adapt_step_le`: the exposure eased toward what the key wants stays between its
-  floor and ceiling and moves no more than its rate allows in a frame.
+  floor and ceiling and moves no more than its rate allows in a frame;
+* `range_hasDerivAt`, `closing_iff`: the gunner's warning (`rideRules.js`'s `behindOf`) counts
+  one as coming on by `closing`, minus its way relative to the ship along the line to it, which
+  is exactly how fast the range between them falls, so a positive `closing` is a shrinking gap;
+* `clockOf_bounds`: and the warning's bearing, a turn's twelfths from the nose, lies in 1 to 12.
 -/
 
 open Real
@@ -211,6 +215,58 @@ theorem adapt_step_le {least most rate dt : ℝ} (h : least ≤ most) (hr : 0 �
         rw [clamp_id h0 h1]
     _ ≤ |ease was (want - was) (rate * dt) - was| := clamp_lipschitz h _ _
     _ ≤ rate * dt := ease_step_le (mul_nonneg hr hdt) _ _
+
+/-! ## Closing from behind (`rideRules.js`'s `behindOf`) -/
+
+/-- The range to one `t` seconds on: its offset now `(dx, dy, dz)` plus its way relative to the
+ship's `(vx, vy, vz)`, each second. -/
+noncomputable def rangeAt (dx dy dz vx vy vz t : ℝ) : ℝ :=
+  √((dx + vx * t) ^ 2 + (dy + vy * t) ^ 2 + (dz + vz * t) ^ 2)
+
+/-- `behindOf`'s `closing`: minus the relative way along the line to it. -/
+noncomputable def closing (dx dy dz vx vy vz : ℝ) : ℝ :=
+  -(dx * vx + dy * vy + dz * vz) / √(dx ^ 2 + dy ^ 2 + dz ^ 2)
+
+/-- The range's rate now is minus `closing`: what `behindOf` counts is how fast the gap falls. -/
+theorem range_hasDerivAt {dx dy dz : ℝ} (vx vy vz : ℝ) (h : 0 < dx ^ 2 + dy ^ 2 + dz ^ 2) :
+    HasDerivAt (rangeAt dx dy dz vx vy vz) (-closing dx dy dz vx vy vz) 0 := by
+  have e : (fun t => (dx + vx * t) ^ 2 + (dy + vy * t) ^ 2 + (dz + vz * t) ^ 2) = fun t =>
+      (vx ^ 2 + vy ^ 2 + vz ^ 2) * t ^ 2 + (2 * (dx * vx + dy * vy + dz * vz)) * id t +
+        (dx ^ 2 + dy ^ 2 + dz ^ 2) := by
+    funext t; simp only [id]; ring
+  have hf : HasDerivAt (fun t => (dx + vx * t) ^ 2 + (dy + vy * t) ^ 2 + (dz + vz * t) ^ 2)
+      (2 * (dx * vx + dy * vy + dz * vz)) 0 := by
+    rw [e]
+    have := (((hasDerivAt_pow 2 (0 : ℝ)).const_mul (vx ^ 2 + vy ^ 2 + vz ^ 2)).add
+      ((hasDerivAt_id (0 : ℝ)).const_mul (2 * (dx * vx + dy * vy + dz * vz)))).add_const
+        (dx ^ 2 + dy ^ 2 + dz ^ 2)
+    convert this using 1
+    simp
+  have hne : (dx + vx * 0) ^ 2 + (dy + vy * 0) ^ 2 + (dz + vz * 0) ^ 2 ≠ 0 := by
+    simpa using h.ne'
+  have hs : 0 < √(dx ^ 2 + dy ^ 2 + dz ^ 2) := Real.sqrt_pos.mpr h
+  unfold rangeAt closing
+  convert hf.sqrt hne using 1
+  simp only [mul_zero, add_zero]
+  field_simp
+
+/-- So `closing` is positive exactly while the range is falling. -/
+theorem closing_iff {dx dy dz : ℝ} (vx vy vz : ℝ) (h : 0 < dx ^ 2 + dy ^ 2 + dz ^ 2) :
+    0 < closing dx dy dz vx vy vz ↔ dx * vx + dy * vy + dz * vz < 0 := by
+  have hs : 0 < √(dx ^ 2 + dy ^ 2 + dz ^ 2) := Real.sqrt_pos.mpr h
+  unfold closing
+  rw [div_pos_iff_of_pos_right hs]
+  constructor <;> intro k <;> linarith
+
+/-- `behindOf`'s bearing: `((k % 12) + 12) % 12 || 12`, the JS remainder truncated, then the
+whole turn's twelfths with 12 for none. -/
+def clockOf (k : ℤ) : ℤ := if (k.tmod 12 + 12) % 12 = 0 then 12 else (k.tmod 12 + 12) % 12
+
+theorem clockOf_bounds (k : ℤ) : 1 ≤ clockOf k ∧ clockOf k ≤ 12 := by
+  unfold clockOf
+  have h0 := Int.emod_nonneg (k.tmod 12 + 12) (by norm_num : (12 : ℤ) ≠ 0)
+  have h1 := Int.emod_lt_of_pos (k.tmod 12 + 12) (by norm_num : (0 : ℤ) < 12)
+  split_ifs with h <;> omega
 
 end
 

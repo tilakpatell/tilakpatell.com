@@ -7,8 +7,9 @@
 //
 //   ink(root, width, { skip }) → the line’s MeshBasicNodeMaterial
 //   flatRamp(), cel(color, extra), drawnSkin(map, palette)
-//   elbow(S, W, a, b, pole, out), setBetween(mesh, a, b), UP
-//   hand(skin), portalGun(m), portalDisc() → { mesh, u }, duskSky(), domeMaterial()
+//   elbow(S, W, a, b, pole, out), setBetween(mesh, a, b), UP (./cruiserHands.js’s,
+//     passed on: the arms are built there for both)
+//   portalGun(m), portalDisc() → { mesh, u }, duskSky(), domeMaterial()
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshToonNodeMaterial } from 'three/webgpu';
@@ -138,48 +139,7 @@ export function drawnSkin(map, palette) {
   return m;
 }
 
-// Two bones, shoulder to wrist: where the elbow goes, bent towards `pole`.
-const _d = new THREE.Vector3();
-const _p = new THREE.Vector3();
-export function elbow(S, W, a, b, pole, out) {
-  _d.subVectors(W, S);
-  const len = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, _d.length()));
-  _d.normalize();
-  const x = (a * a - b * b + len * len) / (2 * len);
-  const h = Math.sqrt(Math.max(0, a * a - x * x));
-  _p.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize();
-  return out.copy(S).addScaledVector(_d, x).addScaledVector(_p, h);
-}
-
-// A length of sleeve between two points: a cylinder stood on its end, set
-// between them each frame.
-export const UP = new THREE.Vector3(0, 1, 0);
-export function setBetween(mesh, a, b) {
-  mesh.position.addVectors(a, b).multiplyScalar(0.5);
-  _d.subVectors(b, a);
-  mesh.scale.set(1, Math.max(0.001, _d.length()), 1);
-  mesh.quaternion.setFromUnitVectors(UP, _d.normalize());
-}
-
-// Rick’s hand, a cartoon’s: a palm, four fingers curled into a grip, and a
-// thumb; it reaches along +z from the wrist.
-export function hand(skin) {
-  const g = new THREE.Group();
-  const palm = new THREE.Mesh(roundedBox(0.07, 0.03, 0.075, 0.012), skin);
-  palm.position.set(0, 0, 0.045);
-  g.add(palm);
-  for (let i = 0; i < 4; i++) {
-    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 8), skin);
-    f.rotation.x = Math.PI / 2 + 0.9;
-    f.position.set(-0.026 + i * 0.0175, -0.018, 0.088);
-    g.add(f);
-  }
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.03, 4, 8), skin);
-  thumb.rotation.set(Math.PI / 2, 0, -0.7);
-  thumb.position.set(-0.04, 0.008, 0.05);
-  g.add(thumb);
-  return g;
-}
+export { UP, elbow, setBetween } from './cruiserHands';
 
 // Rick’s portal gun, as the show draws it: a chunky grey-white body with a
 // grip, a round glass bulb of green fluid on top, the emitter at the front

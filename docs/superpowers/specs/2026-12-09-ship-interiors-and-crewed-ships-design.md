@@ -200,3 +200,5 @@ No server, so no one is trusted, and nothing new is: the gunner’s ship is the 
 
 1. Should a gunner also be able to take the controls when the pilot hands them over (a swap)? Left out here.
 2. The X-wing’s dorsal turret is the site’s own invention, so Artoo has guns to aim. Keep it, or make Artoo’s seat the torpedoes’ guidance instead?
+
+Decided in the second pass, the owner having left them to it: (1) yes, either asks and the other agrees (C, or the crew card); the one who takes the controls flies their own ship on from where this one is, and the one who gave them up rides it on its guns (the crew pack’s `swap` and `hand`). (2) Artoo keeps his dome guns: a seat with nothing to aim between torpedo runs would leave the gunner idle, and the torpedoes stay the pilot’s.
