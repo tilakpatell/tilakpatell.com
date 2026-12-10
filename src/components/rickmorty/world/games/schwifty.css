@@ -206,3 +206,34 @@
 .schwifty-card[data-settling] {
   pointer-events: none;
 }
+
+/* the song's score in play, its result at the end, and its charts once it's been won (./Schwifty.jsx) */
+.schwifty-score {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.schwifty-score b {
+  color: #ffd84a;
+}
+.schwifty-result {
+  font-weight: 700;
+}
+.schwifty-charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 8px 0 4px;
+}
+.schwifty-charts [data-on] {
+  outline: 2px solid currentColor;
+}
+.schwifty-charts small {
+  opacity: 0.8;
+}
+@media (pointer: coarse) {
+  .schwifty-charts .btn {
+    min-height: 44px;
+  }
+}

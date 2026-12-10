@@ -29,6 +29,7 @@ import { createChaseRings } from './chaseRings';
 import { GAPS, SKIP_AT, TOWN_HOUSES, TOWN_TREES } from './town/plan';
 import { buildTown } from './town/scene';
 import { landed, newSkip, skipReadout, stepSkip } from './town/skip';
+import { keepBest } from './arcadeBests';
 import { WORDS as RUSH_WORDS, nearestSeed, newRush, rushReadout, seedsLeft, stepRush } from './town/seeds';
 import { buildSeeds } from './town/seedsScene';
 
@@ -403,6 +404,7 @@ export async function buildStreet(kit) {
         state.emit?.('throw', { area: 'street' });
       } else if (e.type === 'land') {
         const r = landed(e.n, { power: e.power });
+        keepBest?.('pond', e.n);
         state.emit?.('note', { area: 'street', text: r.text, sound: r.done ? 'seed' : 'splat' });
         if (r.done && !(state.done ?? []).includes('pond')) state.emit?.('done', { area: 'street', task: 'pond' });
       }

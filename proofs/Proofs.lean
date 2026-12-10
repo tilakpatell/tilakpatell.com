@@ -1,6 +1,7 @@
 module
 
 public import Proofs.Sky
+public import Proofs.Bests
 public import Proofs.Boost
 public import Proofs.RmMove
 public import Proofs.RmPress
@@ -11,6 +12,7 @@ public import Proofs.Grown
 public import Proofs.Arrive
 public import Proofs.Fine
 public import Proofs.Ink
+public import Proofs.Keep
 public import Proofs.Nova
 public import Proofs.Exhaust
 public import Proofs.Arcade

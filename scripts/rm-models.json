@@ -659,6 +659,126 @@
     "status": "done",
     "by": "local"
   },
+  "curiobarometer": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiothunder": {
+    "status": "done",
+    "by": "local"
+  },
+  "curioowl": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiosnail": {
+    "status": "done",
+    "by": "local"
+  },
+  "curioteacup": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiocrane": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiolunchbox": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiognome": {
+    "status": "done",
+    "by": "local"
+  },
+  "curioegglamp": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiomarble": {
+    "status": "done",
+    "by": "local"
+  },
+  "curioshell": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiocandle": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiocube": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiohourglass": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiocompass": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiofish": {
+    "status": "done",
+    "by": "local"
+  },
+  "curioglobe": {
+    "status": "done",
+    "by": "local"
+  },
+  "curioslipper": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiotrumpet": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiopebble": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiofeather": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiorobot": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiospoon": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiostamp": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiotag": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiocapsule": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiobell": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiolanyard": {
+    "status": "done",
+    "by": "local"
+  },
+  "curioqueue": {
+    "status": "done",
+    "by": "local"
+  },
+  "curiokey": {
+    "status": "done",
+    "by": "local"
+  },
   "courier-wheel": {
     "status": "done",
     "by": "cloud"
