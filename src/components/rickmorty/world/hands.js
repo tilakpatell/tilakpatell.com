@@ -115,3 +115,12 @@ export function usePadHands({ sim, wheel, strike, onHangar, setWardrobe }) {
   }, [sim, onHangar, setWardrobe]);
   return { padEmote, padWardrobe };
 }
+
+// the cruiser's height (m) and speed (km/h, to the nearest 2), written
+// straight into the HUD's two readouts when they change: no render for them
+export function showFlight(s, alt, kmh) {
+  const a = String(s.flying ? Math.round(s.c.y) : 0);
+  const k = String(s.flying ? Math.round((Math.abs(s.c.speed) * 3.6) / 2) * 2 : 0);
+  if (alt && alt.textContent !== a) alt.textContent = a;
+  if (kmh && kmh.textContent !== k) kmh.textContent = k;
+}

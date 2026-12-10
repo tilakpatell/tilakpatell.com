@@ -101,6 +101,20 @@ describe('drawing round the camera', () => {
     expect(seen.map).toEqual([-12, 4, -900]);
   });
 
+  it('leaves the camera where it is while the map is hidden (a station inside)', () => {
+    const { camera, map } = far();
+    camera.position.set(12, -4, 900);
+    map.visible = false;
+    const { drawn, atDraw } = createRelativeDraw({ camera, map });
+    const steps = [];
+    atDraw((s) => steps.push(s.toArray()));
+    let seen = null;
+    drawn(() => (seen = { cam: camera.position.toArray(), map: map.position.toArray() }));
+    expect(seen.cam).toEqual([12, -4, 900]);
+    expect(seen.map).toEqual([0, 0, 0]);
+    expect(steps).toEqual([[0, 0, 0]]);
+  });
+
   it('hands each hook the step the world moved by, inside the draw only', () => {
     const { camera, map } = far();
     const { drawn, atDraw } = createRelativeDraw({ camera, map });

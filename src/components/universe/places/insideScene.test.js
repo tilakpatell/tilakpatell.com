@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { buildLayout } from '../../../lib/rooms/layout';
+import { interiorOf } from './interior';
+import { LOOKS, createInside } from './insideScene';
+
+const make = (o = {}) => createInside(buildLayout(interiorOf({ seed: 5, size: 'big', type: 'research', ...o })), { family: o.family ?? 'own' });
+const meshes = (root) => {
+  const out = [];
+  root.traverse((o) => o.isMesh && out.push(o));
+  return out;
+};
+
+describe('a station’s inside, drawn', () => {
+  it('draws in a handful of meshes whatever its size', () => {
+    for (const size of ['small', 'middle', 'big']) {
+      const inside = make({ size });
+      // floors, walls, ceilings, skirting, lamps, the field, the pad's disc and ring, the doors
+      expect(meshes(inside.root).length, size).toBe(9);
+      expect(meshes(inside.lift).length).toBe(5);
+      inside.dispose();
+    }
+  });
+
+  it('wears its family’s look', () => {
+    for (const family of ['own', 'rm', 'sw']) {
+      const inside = make({ family });
+      const walls = inside.root.getObjectByName('inside-walls');
+      expect(`#${walls.material.color.getHexString()}`).toBe(LOOKS[family].wall);
+      expect(walls.material.userData.grain).toBe('plaster'); // (painted panels; the deck brushed metal)
+      expect(inside.root.getObjectByName('inside-floors').material.userData.grain).toBe('metal');
+      inside.dispose();
+    }
+  });
+
+  it('gives the walls UVs in metres, so their grain is as fine on any wall', () => {
+    const inside = make();
+    const g = inside.root.getObjectByName('inside-walls').geometry;
+    g.computeBoundingBox();
+    const uv = g.attributes.uv;
+    let most = 0;
+    for (let i = 0; i < uv.count; i++) most = Math.max(most, uv.getX(i), uv.getY(i));
+    const size = g.boundingBox.getSize(new THREE.Vector3());
+    expect(most).toBeGreaterThan(4); // (a long wall is many tiles across, not one)
+    expect(most).toBeLessThanOrEqual(Math.max(size.x, size.y, size.z) / 2 + 1e-6);
+    inside.dispose();
+  });
+
+  it('slides the door leaves into the wall as a door opens', () => {
+    const inside = make();
+    const leaves = inside.root.getObjectByName('inside-doors');
+    const d = inside.pieces.doors[0];
+    const at = (i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(leaves.instanceMatrix.array, i * 16));
+    const along = (p) => (d.axis === 'x' ? p.x - d.x : p.z - d.z);
+    inside.doors({ [d.id]: { open: 0 } });
+    const shut = [along(at(0)), along(at(1))];
+    inside.doors({ [d.id]: { open: 1 } });
+    const open = [along(at(0)), along(at(1))];
+    expect(shut[0]).toBeCloseTo(-d.w / 4);
+    expect(shut[1]).toBeCloseTo(d.w / 4);
+    expect(open[0]).toBeCloseTo(-d.w / 4 - d.w / 2);
+    expect(open[1]).toBeCloseTo(d.w / 4 + d.w / 2);
+    expect(leaves.count).toBe(inside.pieces.doors.length * 2);
+    inside.dispose();
+  });
+
+  it('counts the lift’s lamps down, and sends one round', () => {
+    const inside = make();
+    const lamps = inside.lift.getObjectByName('lift-lamps');
+    const shining = () => {
+      const c = new THREE.Color();
+      const out = [];
+      for (let i = 0; i < lamps.count; i++) out.push(lamps.getColorAt(i, c).r + c.g + c.b > 1 ? 1 : 0);
+      return out;
+    };
+    inside.liftAt(0.1, { of: 8, lit: 8, round: null });
+    expect(shining()).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
+    inside.liftAt(0.1, { of: 8, lit: 3, round: null });
+    expect(shining()).toEqual([1, 1, 1, 0, 0, 0, 0, 0]);
+    inside.liftAt(0.1, { of: 8, lit: 0, round: 5 });
+    expect(shining()).toEqual([0, 0, 0, 0, 0, 1, 0, 0]);
+    inside.dispose();
+  });
+
+  it('runs the shaft’s bands past the ship as it rides', () => {
+    const inside = make();
+    const bands = inside.lift.getObjectByName('lift-bands');
+    const y0 = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(bands.instanceMatrix.array, 0)).y;
+    inside.liftAt(0.1, null, 1);
+    const y1 = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(bands.instanceMatrix.array, 0)).y;
+    expect(y1).toBeGreaterThan(y0); // (going down, the walls go up past)
+    inside.dispose();
+  });
+
+  it('frees what it made', () => {
+    const inside = make();
+    const scene = new THREE.Scene();
+    scene.add(inside.root, inside.lift);
+    let freed = 0;
+    for (const m of meshes(inside.root)) m.geometry.addEventListener('dispose', () => freed++);
+    inside.dispose();
+    expect(freed).toBeGreaterThanOrEqual(8);
+    expect(scene.children.length).toBe(0);
+  });
+});
