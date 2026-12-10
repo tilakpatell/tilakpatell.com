@@ -292,7 +292,14 @@ theorem chase_below {ahead up t : ℝ} (ha : 0 < ahead) (hu : 0 < up) (ht0 : 0 �
   have hs1 : Real.sin t ≤ 1 := Real.sin_le_one t
   -- (cos + sin is at least cos² + sin², one, on the quarter turn)
   have hsum : 1 ≤ Real.cos t + Real.sin t := by nlinarith
-  nlinarith [mul_nonneg hu.le hc, mul_nonneg ha.le hs, min_le_left up ahead, min_le_right up ahead]
+  have hm : 0 < min up ahead := lt_min hu ha
+  have h1 : min up ahead * Real.cos t ≤ up * Real.cos t :=
+    mul_le_mul_of_nonneg_right (min_le_left _ _) hc
+  have h2 : min up ahead * Real.sin t ≤ ahead * Real.sin t :=
+    mul_le_mul_of_nonneg_right (min_le_right _ _) hs
+  have h3 : min up ahead * 1 ≤ min up ahead * (Real.cos t + Real.sin t) :=
+    mul_le_mul_of_nonneg_left hsum hm.le
+  linarith
 
 /-- In front of the camera: `dist + up sin t − ahead cos t > 0` when it stands further back than
 the look point is ahead of the ship. -/
@@ -346,8 +353,9 @@ theorem spiral_deriv {F o W : ℝ} (hF : 0 < F) (ho : 0 < o) (w : ℝ) :
   have hb : 0 < o / F := div_pos ho hF
   have h1 : HasDerivAt (fun x : ℝ => x / W) (1 / W) w := (hasDerivAt_id w).div_const W
   have h2 := ((Real.hasStrictDerivAt_const_rpow hb (w / W)).hasDerivAt.comp w h1).const_mul F
+  have h3 : HasDerivAt (spiral F o W) (F * ((o / F) ^ (w / W) * Real.log (o / F) * (1 / W))) w := h2
+  convert h3 using 1
   unfold spiral
-  convert h2 using 1
   ring
 
 /-- Its height, `S + H f² + L g` (`f` the dive's share left, `g` the lift to the system's height
@@ -355,7 +363,9 @@ eased, `S + L` the system's height plus a little), is never under the disc. -/
 theorem height_above {S H L f g : ℝ} (hS : 0 < S) (hH : 0 ≤ H) (hSL : 0 < S + L) (hg0 : 0 ≤ g)
     (hg1 : g ≤ 1) : 0 < S + H * f ^ 2 + L * g := by
   have : 0 ≤ H * f ^ 2 := mul_nonneg hH (sq_nonneg f)
-  nlinarith
+  rcases le_total 0 L with hL | hL
+  · nlinarith [mul_nonneg hg0 hL]
+  · nlinarith [mul_le_mul_of_nonpos_right hg1 hL]
 
 /-- And starts at its height over the disc's far side. -/
 theorem height_start (S T : ℝ) : S + (T - S) * 1 ^ 2 + 0 = T := by ring
@@ -372,19 +382,16 @@ def hermiteRate (α β u : ℝ) : ℝ :=
   6 * u * (1 - u) + α * (1 - u) * (1 - 3 * u) + β * u * (3 * u - 2)
 
 theorem hermite_deriv (α β u : ℝ) : HasDerivAt (hermite α β) (hermiteRate α β u) u := by
-  have h : hermite α β = fun x => (3 * x ^ 2 - 2 * x ^ 3) + α * (x ^ 3 - 2 * x ^ 2 + x) +
-      β * (x ^ 3 - x ^ 2) := rfl
-  rw [h]
-  have hx := hasDerivAt_id u
+  have hx := hasDerivAt_id' u
   have h2 := hasDerivAt_pow 2 u
   have h3 := hasDerivAt_pow 3 u
-  have := (((h2.const_mul 3).sub (h3.const_mul 2)).add
+  have H := (((h2.const_mul 3).sub (h3.const_mul 2)).add
     (((h3.sub (h2.const_mul 2)).add hx).const_mul α)).add ((h3.sub h2).const_mul β)
-  convert this using 1
-  unfold hermiteRate
-  simp only [id]
-  push_cast
-  ring
+  refine (H.congr_of_eventuallyEq (Filter.Eventually.of_forall fun x => ?_)).congr_deriv ?_
+  · simp only [hermite, Pi.add_apply, Pi.sub_apply]
+  · unfold hermiteRate
+    push_cast
+    ring
 
 /-- Never below nothing over the stretch when each end slope is in `[0, 3]` of the stretch's: it is
 affine in `α` and `β`, and at the box's four corners it is `6u(1 − u)`, `3(1 − u)²`, `3u²` and
@@ -417,24 +424,20 @@ theorem hermite_mono {α β : ℝ} (ha0 : 0 ≤ α) (ha3 : α ≤ 3) (hb0 : 0 �
     rw [(hermite_deriv α β x).deriv]
     exact hermite_rate ha0 ha3 hb0 hb3 hx.1.le hx.2.le
 
-/-- The slopes' limit: past a circle of three, both scaled back onto it; either way each is in
-`[0, 3]`, in the box. -/
+/-- The slopes' limit: past a circle of three, both scaled back onto it. -/
+noncomputable def limit (α β x : ℝ) : ℝ :=
+  if 3 < √(α ^ 2 + β ^ 2) then 3 * x / √(α ^ 2 + β ^ 2) else x
+
+/-- Either way each slope is in `[0, 3]`, in the box. -/
 theorem limited_box {α β : ℝ} (ha : 0 ≤ α) (hb : 0 ≤ β) :
-    let h := √(α ^ 2 + β ^ 2)
-    let a := if 3 < h then 3 * α / h else α
-    let b := if 3 < h then 3 * β / h else β
-    0 ≤ a ∧ a ≤ 3 ∧ 0 ≤ b ∧ b ≤ 3 := by
-  intro h a b
-  have hah : α ≤ h := Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg β])
-  have hbh : β ≤ h := Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg α])
-  by_cases hc : 3 < h
-  · have hh : 0 < h := by linarith
-    simp only [a, b, if_pos hc]
-    refine ⟨by positivity, ?_, by positivity, ?_⟩
-    · rw [div_le_iff₀ hh]; nlinarith
-    · rw [div_le_iff₀ hh]; nlinarith
-  · simp only [a, b, if_neg hc]
-    push_neg at hc
+    0 ≤ limit α β α ∧ limit α β α ≤ 3 ∧ 0 ≤ limit α β β ∧ limit α β β ≤ 3 := by
+  have hah : α ≤ √(α ^ 2 + β ^ 2) := Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg β])
+  have hbh : β ≤ √(α ^ 2 + β ^ 2) := Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg α])
+  unfold limit
+  split_ifs with hc
+  · have hh : 0 < √(α ^ 2 + β ^ 2) := by linarith
+    refine ⟨by positivity, ?_, by positivity, ?_⟩ <;> rw [div_le_iff₀ hh] <;> nlinarith
+  · have hc' := not_lt.mp hc
     exact ⟨ha, by linarith, hb, by linarith⟩
 
 end
