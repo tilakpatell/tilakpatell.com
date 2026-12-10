@@ -5,7 +5,9 @@
 // the place's stage (../dimensions/stage.js) inside its own update; tested
 // in Node.
 //
-//   newPower({ need, charge, perks }) → game
+//   newPower({ need, charge, perks, ramp }) → game   ramp: a replay's (../dimensions/stage.js): the drain
+//     quickens as the charge runs down, from 1 to 1 + ramp a second a second (drainRate); none, as ever
+//   drainRate(game) → the charge's drain now, a second a second
 //   stepPower(game, input, dt) → game   input: { take, give } since the last step
 //   powerNews(game, { done, fading }) → 'done' | 'caught' | null   what the place says
 //   powerReadout(snapshot) → { on, vitals, line }   for the HUD's meter
@@ -21,9 +23,9 @@ export const TUNING = Object.freeze({
   low: 0.25, // the meter's warning, as a share of the charge
 });
 
-export function newPower({ need = TUNING.need, charge = TUNING.charge, perks = null } = {}) {
+export function newPower({ need = TUNING.need, charge = TUNING.charge, perks = null, ramp = 0 } = {}) {
   charge = withClock(charge, perks);
-  return { phase: 'idle', need, delivered: 0, carrying: false, charge, max: charge, told: false, events: [] };
+  return { phase: 'idle', need, delivered: 0, carrying: false, charge, max: charge, told: false, events: [], ...(ramp > 0 && { ramp }) };
 }
 
 export function stepPower(prev, input = {}, dt = 1 / 60) {
@@ -51,7 +53,7 @@ export function stepPower(prev, input = {}, dt = 1 / 60) {
       return g;
     }
   }
-  g.charge = Math.max(0, g.charge - Math.min(dt, 0.1));
+  g.charge = Math.max(0, g.charge - Math.min(dt, 0.1) * drainRate(g));
   if (g.charge <= 0) {
     g.phase = 'lost';
     g.events.push({ type: 'lost' });
@@ -72,3 +74,6 @@ export function powerReadout(g) {
   const share = g.charge / g.max;
   return { on: true, vitals: { value: Math.round(share * 100), max: 100, low: share < TUNING.low }, line: `Cells ${g.delivered} of ${g.need}${g.carrying ? ', one in hand' : ''}` };
 }
+
+// the drain: one a second, quickening as the charge runs down to 1 + ramp at empty
+export const drainRate = (g) => 1 + (g.ramp ?? 0) * (1 - Math.min(1, Math.max(0, g.charge / g.max)));

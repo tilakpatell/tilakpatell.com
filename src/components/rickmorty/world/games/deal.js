@@ -19,6 +19,14 @@
 // (withHits), each forgiving a cursed take (it's put back, seen cursed, and
 // the deal goes on: a `spared` event); none, or none owned, and it's as it
 // always was.
+//
+// `push` (seconds: a replay's, ../dimensions/stage.js): the need taken isn't
+// the end but a window to push your luck (`more`): each clean thing taken in
+// it is one `extra` and opens the window again; a curse taken in it loses the
+// extras, not the run (`bust`); the window shut, or nothing clean left, banks
+// them (`banked`) and it's won. With none, as ever.
+//   stepDeal(game, { use }, dt) → game   dt: the time since the last step (the window's)
+//     events, more: more | extra { id } | bust { id } | banked { extra }
 
 import { withHits } from '../../adventure/perks';
 
@@ -33,27 +41,46 @@ export const WORDS = Object.freeze({
   bad: 'That one’s cursed: leave it be',
   blind: 'No looks left: once more to chance it',
   taken: (n, need) => `Taken ${n} of ${need}`,
+  more: (extra, s) => `${extra ? `${extra} more taken. ` : ''}One more, in ${Math.ceil(s)} s? A curse loses the extras`,
 });
 
-export function newDeal({ items, bad = [], need = TUNING.need, looks = TUNING.looks, perks = null } = {}) {
+export function newDeal({ items, bad = [], need = TUNING.need, looks = TUNING.looks, perks = null, push = 0 } = {}) {
   const spare = withHits(0, perks);
-  return { phase: 'idle', items, bad, need, looks, left: looks, seen: {}, taken: [], last: null, told: false, events: [], ...(spare && { spare }) };
+  return { phase: 'idle', items, bad, need, looks, left: looks, seen: {}, taken: [], last: null, told: false, events: [], ...(spare && { spare }), ...(push > 0 && { push, extra: 0 }) };
 }
 
-export function stepDeal(prev, { use = null } = {}) {
+// (in the window: anything clean left to take, not taken and not seen cursed)
+const cleanLeft = (g) => g.items.some((id) => !g.taken.includes(id) && g.seen[id] !== 'bad');
+
+export function stepDeal(prev, { use = null } = {}, dt = 0) {
   const g = { ...prev, events: [] };
+  // (the window: shut by time, or by nothing clean left, the extras banked)
+  if (g.phase === 'more' && !use) {
+    g.window -= Math.min(Math.max(dt, 0), 0.1);
+    if (g.window <= 0 || !cleanLeft(g)) {
+      g.phase = 'won';
+      g.events.push({ type: 'banked', extra: g.extra }, { type: 'won' });
+    }
+    return g;
+  }
   if (g.phase === 'won' || g.phase === 'lost' || !g.items.includes(use) || g.taken.includes(use)) return g;
   const saw = g.seen[use];
   // a first use: a look, while there are looks
   if (!saw) {
     const now = g.left > 0 ? (g.bad.includes(use) ? 'bad' : 'good') : 'blind';
-    Object.assign(g, { phase: 'run', seen: { ...g.seen, [use]: now }, left: g.left - (now === 'blind' ? 0 : 1), last: now });
+    Object.assign(g, { phase: g.phase === 'more' ? 'more' : 'run', seen: { ...g.seen, [use]: now }, left: g.left - (now === 'blind' ? 0 : 1), last: now });
     g.events.push({ type: 'look', id: use, saw: now });
     return g;
   }
   // (seen cursed: left be, and the HUD says so again)
   if (saw === 'bad') {
     g.last = 'bad';
+    return g;
+  }
+  // (pushing your luck: a curse loses the extras, and the deal's won as it stood)
+  if (g.phase === 'more' && g.bad.includes(use)) {
+    Object.assign(g, { phase: 'won', extra: 0, last: 'bad' });
+    g.events.push({ type: 'bust', id: use }, { type: 'won' });
     return g;
   }
   // taken: a curse unseen is the end of it
@@ -70,9 +97,18 @@ export function stepDeal(prev, { use = null } = {}) {
   }
   Object.assign(g, { taken: [...g.taken, use], last: 'taken' });
   g.events.push({ type: 'take', id: use });
-  if (g.taken.length >= g.need) {
-    g.phase = 'won';
-    g.events.push({ type: 'won' });
+  if (g.phase === 'more') {
+    Object.assign(g, { extra: g.extra + 1, window: g.push });
+    g.events.push({ type: 'extra', id: use });
+  } else if (g.taken.length >= g.need) {
+    // (a replay's push: a window for more; else the win)
+    if (g.push) {
+      Object.assign(g, { phase: 'more', window: g.push });
+      g.events.push({ type: 'more' });
+    } else {
+      g.phase = 'won';
+      g.events.push({ type: 'won' });
+    }
   }
   return g;
 }
@@ -97,6 +133,7 @@ export function dealNews(g, { done, fading }) {
 }
 
 export function dealReadout(g, words = WORDS) {
+  if (g?.phase === 'more') return { on: true, vitals: { value: Math.round((100 * Math.max(0, g.window)) / g.push), max: 100, low: g.window < g.push / 3 }, line: (words.more ?? WORDS.more)(g.extra, Math.max(0, g.window)) };
   if (!g || g.phase !== 'run') return { on: false, vitals: null, line: '' };
   return { on: true, vitals: { value: g.left, max: g.looks, low: g.left === 0 }, line: g.last === 'taken' ? words.taken(g.taken.length, g.need) : words[g.last] };
 }
