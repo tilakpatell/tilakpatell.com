@@ -817,7 +817,10 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z, mod
         s.fired = true;
         tipDir.set(0, -1, 0).transformDirection(end.matrixWorld).add(UP).normalize();
         s.burst.points.position.copy(tip);
-        s.burst.uniforms.dir.value.copy(tipDir);
+        // a pooled burst (./herofx.js createFxPool) has no dir of its own: the
+        // pool turns its spray by the stand-in's rotation.y, so that faces the trunk
+        if (s.burst.uniforms.dir) s.burst.uniforms.dir.value.copy(tipDir);
+        else s.burst.points.rotation.y = Math.atan2(tipDir.x, tipDir.z);
         s.burst.fire(t);
       }
     }

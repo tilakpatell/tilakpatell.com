@@ -7,10 +7,20 @@ import curveModule from '../components/curve/module';
 import CurveHud from '../components/curve/CurveHud';
 import { PLACES, startOf } from '../components/curve/places';
 import { markCurveReady } from '../components/curve/ready';
+import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
+import { canRide, warmCrossing } from '../components/hyperspace3d/load';
+import { jumpOut } from '../components/jumps/jumpOut';
 import { useControls } from '../components/universe/useControls';
 import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
 import { tiersOf } from '../components/universe/shared/fit';
+import { ShipBrief, crewById } from '../components/universe/shared/loading';
+import LoadingVeil from '../components/worlds/LoadingVeil';
+import { flightStages } from '../components/worlds/loadingSteps';
 import '../components/curve/curve.css';
+// (Rick and Morty's skin, which the page puts on <html>: its colours and its frames, for a visit
+// straight to /curve as for one from the map, whose HudShift.jsx brings them)
+import '../components/universe/skins.css';
+import '../components/universe/frames.css';
 
 // The Central Finite Curve (/curve), a universe of its own (components/curve):
 // the world module on the runtime, and over it the HUD (CurveHud.jsx). The
@@ -22,7 +32,28 @@ import '../components/curve/curve.css';
 // ride in (curve/ready.js) that the far mouth can open onto it. The scene
 // flies the cruiser as the universe map does, so it's handed what the map
 // is: the visitor's flight settings and the crew's tiers for the cruiser.
+//
+// Home, through Rick's portal, is a crossing of its own (hyperspace3d/
+// crossing.js's 'rifthome'): the goo gulps the ship and the camera after it,
+// out through the Curve's wall of realities thinning into the plain black,
+// Rick's saucers coming the other way, and splat through his portal on the
+// map, held inside till the map has come up under it (pages/Universe.jsx lets
+// it go). Where it can't play, the green flash and straight to the map, as before.
+//
+// While it loads it wears the map's loading screen (worlds/LoadingVeil.jsx,
+// as the universe map's and the galaxy's): the wait's stages and the
+// cruiser's brief beside them, up till the cruiser's own model is in and
+// everything is on the graphics chip (the scene's prepare).
 const FLASH_MS = 700;
+const HOME_HOLD = 9000; // ms at most the crossing home waits for the map
+// the brief's keys after the throttle and the stick, and its words for the thumbs
+const BRIEF_KEYS = [
+  [['J'], 'Portal to a world'],
+  [['U'], 'Portal home'],
+  [['E'], 'Land'],
+];
+const BRIEF_TOUCH = 'Steer with the stick, hold Go · Portal to… opens Rick’s gun';
+const CREW = crewById('cruiser');
 
 export default function Curve() {
   useDocumentTitle('The Central Finite Curve');
@@ -44,29 +75,41 @@ export default function Curve() {
   const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
   const tiers = useMemo(() => (ownedAt >= 0 && economy ? tiersOf(economy.owns, 'cruiser') : null), [economy, ownedAt]);
   const props = useMemo(() => ({ ...first, controls, tiers }), [first, controls, tiers]);
+  const homeTrip = useRef(null); // (the crossing home, once it's begun: the page goes at its peak)
 
   const onEvent = useCallback(
     (e) => {
       if (e.type === 'ready') markCurveReady(true);
       else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
       else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
-      else if (e.type === 'cross') setFlash(Date.now());
+      else if (e.type === 'cross' && e.home && canRide() && !homeTrip.current) {
+        import('../components/universe/sounds').then((s) => s.portalSound()).catch(() => {});
+        homeTrip.current = jumpOut({ style: 'hyper', to: e.home, navigate, delay: 1250, ride: { look: 'rifthome' }, from: CROSS_JOIN, quiet: true, hold: true, holdMost: HOME_HOLD });
+      } else if (e.type === 'cross') setFlash(Date.now());
       else if (e.type === 'arrived') setHere(e.id);
-      else if (e.type === 'leave') navigate(e.to);
+      else if (e.type === 'leave' && !homeTrip.current) navigate(e.to);
     },
     [navigate],
   );
-  const { host, status, rt } = useWorld(curveModule, { props, onEvent });
+  // (the ships that come out of the portal home, once the Curve has had its moment)
+  useEffect(() => {
+    const t = setTimeout(() => warmCrossing('rifthome'), 6000);
+    return () => clearTimeout(t);
+  }, []);
+  // (gone before its peak, nothing more of it)
+  useEffect(() => () => homeTrip.current?.cancel(), []);
+  const { host, status, progress, rt } = useWorld(curveModule, { props, onEvent });
   const scene = useCallback(() => (rt?.current?.module === curveModule ? rt.current.world.scene : null), [rt]);
 
   // (the portal ride into the Curve holds until it's drawn: curve/ready.js; gone with the page)
   useEffect(() => () => markCurveReady(false), []);
 
-  // the HUD wears Rick and Morty's skin (the map's, universe/skins.css), as the Curve's pocket did
+  // the HUD wears Rick and Morty's skin (the map's, universe/skins.css), as the Curve's pocket did:
+  // their world's, which is the cruiser's (hudSkin.js's WORLD_SKIN; Curve.skin.test.js holds it so)
   useEffect(() => {
     const root = document.documentElement;
     const was = root.dataset.hudSkin;
-    root.dataset.hudSkin = 'rickmorty';
+    root.dataset.hudSkin = 'cruiser';
     return () => {
       if (was === undefined) delete root.dataset.hudSkin;
       else root.dataset.hudSkin = was;
@@ -118,7 +161,7 @@ export default function Curve() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="curve-stage">
-        {status !== 'on' && <p className="curve-loading">Through the portal, into the Curve…</p>}
+        <LoadingVeil className="universe-loading" shown={status !== 'on'} progress={progress.value} step={progress.step} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={CREW ? <ShipBrief ship="cruiser" flier={CREW} keys={BRIEF_KEYS} touch={BRIEF_TOUCH} /> : null} />
         <div className="curve-flash" aria-hidden="true" data-on={flash ? '' : undefined} />
         <CurveHud
           touch={touch}

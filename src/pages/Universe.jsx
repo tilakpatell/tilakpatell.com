@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
+import { arrivalOf } from '../components/universe/playAs';
 import { parseId } from '../components/universe/layout';
 import { beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
@@ -16,8 +17,9 @@ import { useAchievements } from '../components/Achievements';
 import { VIEW_EVENT, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
-import { JOIN, handJumpTill, holdFor, holdJump } from '../components/hyperspace3d/timeline';
-import { canRide } from '../components/hyperspace3d/load';
+import { handJumpTill, holdFor, holdJump, letHandedGo } from '../components/hyperspace3d/timeline';
+import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
+import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
@@ -145,6 +147,21 @@ export default function Universe({ ask = false }) {
     warmCrewJump(crew?.jump);
     warmCrewJump('portal');
   }, [crew?.jump]);
+  // The great portals' crossings (hyperspace3d/crossing.js): the ships that
+  // come out of them, loaded once the map is up and has had its moment (most
+  // are the map's own traffic's files, loaded once for both), and a crossing
+  // home from the galaxy or the Curve, held inside its portal till the map
+  // has come up under it (or given up on its scene)
+  useEffect(() => {
+    if (mapState === 'loading') return undefined;
+    letHandedGo();
+    if (mapState !== 'live') return undefined;
+    const t = setTimeout(() => {
+      warmCrossing('gate');
+      warmCrossing('rift');
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [mapState]);
   // the wallet (economy.js): what the scene pays for, a good standing
   // reached and an alliance made earn into it, with a note over the HUD
   const { pay, notes: earned } = usePay({ client: online.client });
@@ -397,20 +414,23 @@ export default function Universe({ ask = false }) {
       // not its loading line
       const galaxy = Boolean(to?.startsWith('/galaxy'));
       if (galaxy) prefetchGalaxy();
-      // The Star Wars gate picks its own crossing, whatever the ship: the
-      // films' hyperspace, the ship riding it (jumps/styles.js's `ride`),
-      // joined at its flash after the beam's run into the eye (the stars'
-      // stretch was the run), and held up to GATE_HOLD for the galaxy to draw
-      // (no crawl comes between: the portal takes you straight into it)
+      // The Star Wars gate picks its own crossing, whatever the ship: its
+      // mouth sucks the ship in and the camera after it, out into the dark
+      // between galaxies with ships coming out of it the other way
+      // (hyperspace3d/crossing.js's 'gate', the ship riding it:
+      // jumps/styles.js's `ride`), joined as the mouth begins to swell where
+      // the beam's shot has it framed (from its own start, the mouth opening
+      // ahead, flown in by hand), and held up to GATE_HOLD for the galaxy to
+      // draw (no crawl comes between: the portal takes you straight into it)
       const gate = u.id === 'starwars';
-      trip.current = jumpOut({ style: gate ? 'hyper' : crew?.jump, to, navigate: (page) => navigate(page, FROM_MAP), hold: galaxy, ...(galaxy ? { holdMost: GATE_HOLD } : {}), delay: plan.delay, ...(gate ? { ride: { look: 'hyper' }, from: beam ? JOIN : 0 } : {}) });
+      trip.current = jumpOut({ style: gate ? 'hyper' : crew?.jump, to, navigate: (page) => navigate(page, FROM_MAP), hold: galaxy, ...(galaxy ? { holdMost: GATE_HOLD } : {}), delay: plan.delay, ...(gate ? { ride: { look: 'gate' }, from: beam ? CROSS_JOIN : 0 } : {}) });
       return;
     }
     if (plan.mode === 'portal') portalSound();
     map.current.dive(u.id);
     timer.current = setTimeout(() => {
       asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
-      coverWay(fadeOf(leave)); // (and the next page comes up under its colour till its world has drawn)
+      coverWay(fadeOf(leave), to === u.to ? arrivalOf(u, { crew }) : null); // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
       navigate(to, FROM_MAP);
     }, plan.delay);
   };
@@ -482,7 +502,7 @@ export default function Universe({ ask = false }) {
     // (a wonder with a page of its own, the Citadel, goes there)
     timer.current = setTimeout(() => {
       asked.current = true;
-      coverWay(fadeOf(leave));
+      coverWay(fadeOf(leave), page ? null : arrivalOf(u, { crew })); // (a wonder's own page has no way in of its own)
       navigate(page ?? u.crashTo ?? u.to, FROM_MAP);
     }, plan.delay);
     return true;
@@ -602,12 +622,14 @@ export default function Universe({ ask = false }) {
       // under its flash (the scene goes anyway if this never says); quiet,
       // for the gun was heard as it fired and the portal's swirl is heard as
       // the ship comes out (Comms, on 'sector')
-      // The Curve Rift's crossing is the 3D jump in the show's green, the ship
-      // riding it, joined at its flash as the ship goes into the goo (where it
-      // can't play, no 3D or less motion, its 2D portal as before)
+      // The Curve Rift's crossing is its own (hyperspace3d/crossing.js's
+      // 'rift'): the goo swells over the view and gulps the ship and the camera
+      // down a flume through the Curve, Rick's saucers coming the other way,
+      // joined as the mouth begins to swell where the Rift's shot has it
+      // framed (where it can't play, no 3D or less motion, its 2D portal as before)
       const ride = e.ride && canRide() ? { look: e.ride } : null;
       prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'sector')
-      window.dispatchEvent(ride ? jumpEvent('hyper', { from: JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
+      window.dispatchEvent(ride ? jumpEvent('hyper', { from: CROSS_JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
     } else if (e.type === 'jumpShot') {
       warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {

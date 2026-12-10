@@ -27,6 +27,8 @@ import { FlightHud, GameIcon } from '../../runtime/hud';
 import { PowerBar } from '../universe/shared/powerBar';
 import { useWallet, useWalletValue } from '../universe/shared/wallet';
 import { tiersOf } from '../universe/shared/fit';
+import { ShipBrief, crewById } from '../universe/shared/loading';
+import { flightStages } from '../worlds/loadingSteps';
 
 // The galaxy's 3D view (scene.js, a world module on the world runtime:
 // ./module.js) and everything over it:
@@ -42,8 +44,18 @@ import { tiersOf } from '../universe/shared/fit';
 // fly until you do, the Shipyard's button beside the settings' (its yard is the
 // page's: Galaxy.jsx), and the war's battle on here in a line (WarHud.jsx) with
 // its end card when it's decided (BattleEnd.jsx).
-// While the 3D loads the box says so; without 3D, a note
+// While the 3D loads, the universe map's loading screen (its stages, and
+// your ship's brief beside them) till the ship's own model is in; without 3D, a note
 // that the galaxy needs it, and the panel and the map still work.
+
+// the loading screen's brief: the galaxy's keys after the throttle and the
+// stick, and its words for the thumbs (universe/LoadingChart.jsx's ShipBrief)
+const BRIEF_KEYS = [
+  [['F'], 'Fire'],
+  [['J'], 'Jump to a star'],
+  [['M'], 'Galaxy map'],
+];
+const BRIEF_TOUCH = 'Drag to fly · hold Boost and Fire · point at a star and tap Jump';
 
 export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, homeNew = false, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
   const labels = useRef({});
@@ -59,6 +71,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   const { economy } = useWallet({ ask: false });
   const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
   const tiers = useMemo(() => (ownedAt >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
+  const flier = ship ? crewById(ship) : null; // (who flies it, for the loading screen's brief)
   // (flown here before, on this device: the keys card and the line on how to fly wait to be asked for)
   const [flown, setFlownState] = useState(() => hasFlown(local.get(FLOWN_KEY)));
   const setFlown = useCallback(() => {
@@ -209,7 +222,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
     <WorldHost world={{ host }} className="universe-map galaxy-map" data-ship={ship || undefined}>
       {meant ? (
         <>
-          <LoadingVeil className="universe-loading" shown={!on} progress={progress.value} step={progress.step} title="Plotting a course to a galaxy far, far away" />
+          {/* (the universe map's veil, its stages and its brief, the ship's own model in before it lifts: scene.js's prepare) */}
+          <LoadingVeil className="universe-loading" shown={!on} progress={progress.value} step={progress.step} title="Plotting a course to a galaxy far, far away" stages={flightStages('The system', Boolean(flier))} brief={flier ? <ShipBrief ship={ship} flier={flier} keys={BRIEF_KEYS} touch={BRIEF_TOUCH} /> : null} />
           {on && oath && <BattleEnd front={warInfo} />}
           <ul className="universe-labels galaxy-labels" aria-label="In this system">
             {goals.map((g) => (

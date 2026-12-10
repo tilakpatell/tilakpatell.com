@@ -1,0 +1,126 @@
+/* The way in under the cover (WayCover.jsx, arrival.js); the cover's own colour and fade are in
+   styles/extras.css (.way-cover). Every number here is arrival.js's, set on the cover as a
+   variable, or says why it is its own. */
+
+/* the share the cloud has parted by: a number so it can be eased (a registered property) */
+@property --part {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: -0.18;
+}
+
+/* Into a world: the cloud parts from the middle, its edge soft (arrival.js's ARRIVAL.soft, 0.18),
+   held whole till then */
+.way-cover[data-how='world'] {
+  --part: var(--part-from);
+  mask-image: radial-gradient(circle farthest-corner at 50% 50%, transparent calc(var(--part) * 100%), #000 calc((var(--part) + 0.18) * 100%));
+}
+.way-cover[data-how='world'][data-part] {
+  --part: 1;
+  opacity: 1;
+  transition: --part var(--arrive-part) var(--ease-in);
+}
+
+/* the wisps falling by toward the eye: their depth linear in time, their size the browser's
+   perspective of it (arrival.js's eye, far and near: 900, −2700 and 600 px) */
+.way-wisps {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 900px;
+  perspective-origin: 50% 50%;
+  pointer-events: none;
+}
+.way-wisp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ws);
+  height: var(--ws);
+  margin: calc(var(--ws) / -2) 0 0 calc(var(--ws) / -2);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: way-wisp-fall var(--fall) linear var(--wd) infinite;
+}
+/* (into sight over its first fifth, out of it over its last tenth, as it goes by the eye) */
+@keyframes way-wisp-fall {
+  0% { transform: translate3d(var(--wx), var(--wy), -2700px) rotate(var(--wt)); opacity: 0; }
+  20% { opacity: var(--wo); }
+  90% { opacity: var(--wo); }
+  100% { transform: translate3d(var(--wx), var(--wy), 600px) rotate(var(--wt)); opacity: 0; }
+}
+/* breaking out of the cloud: what's left of it rushes by as it parts */
+.way-cover[data-part] .way-wisps {
+  transform: scale(1.6);
+  opacity: 0;
+  transition: transform var(--arrive-part) var(--ease-in), opacity var(--arrive-part) var(--ease-in);
+}
+
+/* the card: who you are there now, the crew's names giving way to theirs. Dark glass on the
+   cloud's colour, whatever it is (the worlds' loading card's ink, worlds/loadingVeil.css). The
+   change is timed to be read inside the cover's least hold (wayCover.js's COVER.read, 1.8 s):
+   the crew's names struck from 0.35 s, theirs up from 0.5 s and the place's from 0.6 s, the
+   card whole by 1.05 s and read till the cloud parts */
+.way-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.9rem 1.6rem 1rem;
+  border-radius: var(--r-card);
+  background: rgb(2 3 8 / 0.55);
+  color: #e9edf2;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: way-card-in var(--t-base) var(--ease-out) 100ms both;
+}
+.way-card[data-going] {
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease-in);
+}
+.way-card-was {
+  font-size: var(--fs-sm);
+  letter-spacing: 0.04em;
+  color: rgb(233 237 242 / 0.78);
+  text-decoration-line: line-through;
+  text-decoration-color: transparent;
+  animation: way-card-was 450ms var(--ease-smooth) 350ms both;
+}
+.way-card-as {
+  font-family: var(--font-display, inherit);
+  font-size: var(--fs-display-3);
+  line-height: 1.1;
+  animation: way-card-as 450ms var(--ease-out) 500ms both;
+}
+.way-card-in {
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  color: rgb(233 237 242 / 0.78);
+  animation: way-card-as 450ms var(--ease-out) 600ms both;
+}
+@keyframes way-card-in { from { opacity: 0; } }
+/* (the crew's names struck through as they go dim: who you were) */
+@keyframes way-card-was { to { text-decoration-color: currentColor; color: rgb(233 237 242 / 0.6); } }
+@keyframes way-card-as { from { opacity: 0; transform: translateY(0.4em); } }
+
+/* Into a page: it comes up out of the distance to the screen (arrival.js's from, −1800 px, a
+   third of its size at the eye's 900) as the colour goes */
+html[data-arrive='fly'] #main {
+  transform-origin: 50% 40vh;
+  animation: way-page-fly var(--arrive-fly, 700ms) var(--ease-out) both;
+}
+@keyframes way-page-fly {
+  from { transform: perspective(900px) translateZ(-1800px); opacity: 0; }
+  55% { opacity: 1; }
+  to { transform: perspective(900px) translateZ(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .way-wisps { display: none; }
+  .way-cover[data-how='world'][data-part] { transition: none; }
+  .way-card, .way-card-was, .way-card-as, .way-card-in { animation: none; }
+  html[data-arrive='fly'] #main { animation: none; }
+}

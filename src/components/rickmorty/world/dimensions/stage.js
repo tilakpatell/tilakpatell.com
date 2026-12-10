@@ -28,13 +28,14 @@ import { hardIn } from '../rules';
 import { attend } from '../living';
 import { TUNING as POWER, newPower, powerNews, powerReadout, stepPower } from '../games/power';
 import { curse, dealNews, dealReadout, newDeal, stepDeal } from '../games/deal';
+import { seeded } from '../../../../lib/seeded';
 import { freezeEyes, freezeNews, freezeReadout, jumpSplashes, moving, newFreeze, stepFreeze } from '../games/freeze';
-import { findNews, findReadout, newFind, pickOurs, stepFind } from '../games/find';
+import { findNews, findReadout, newFind, pickDecoys, pickOurs, stepFind } from '../games/find';
 import { TUNING as SEQUENCE, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showing, stepSequence } from '../games/sequence';
 import { climbNews, climbReadout, moods, newClimb, poseTime, stairPose, stepClimb } from '../games/climb';
 import { cheerTask, newCheer, stepCheer } from '../games/cheer';
 import { TRIS, WORLDS } from './worlds';
-import { endRun, newRun, parOf, rearms, recordLine, tallyRun, writeBest } from './records';
+import { REPLAY, endRun, newRun, parOf, rearms, recordLine, tallyRun, writeBest } from './records';
 import { BLOCKS } from './blocks';
 import { outskirtsOf } from './outskirts';
 import { groundSize, roomFog, surround, wallOpenings, watchOf } from './surround';
@@ -144,6 +145,17 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // the render state as `perks` by whoever owns the purse; none till then): each game's dealt with it
   let perks = null;
   let perksSeen = 'null';
+  // every game's deal drawn from a seeded random (../../../../lib/seeded.js, the cabinet's own): a run
+  // a seed, from `seedBase` (the clock's, or a day's: the Rift of the day) and how many it's dealt
+  let seedBase = Date.now() % 2147483647 | 0;
+  let dealtN = 0;
+  let seedNow = 0;
+  const rng = () => {
+    seedNow = (seedBase + Math.imul(dealtN++, 0x9e3779b1)) | 0;
+    return seeded(seedNow);
+  };
+  // (its task done: the game dealt as a replay, a step harder: ./records.js's REPLAY)
+  let replay = false;
 
   // ── a place run on power (../games/power.js, place.js's `power`): its run,
   // stepped in the place's own update; its spots tell it (`power-take`,
@@ -153,7 +165,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // again (below, `recorded`). The builder may hand it a glow to light with
   // the charge (`power({ glow })`). ──
   const pw = d.power;
-  const fresh = () => newPower({ need: pw.need, charge: pw.s, perks });
+  const fresh = () => newPower({ need: pw.need, charge: pw.s, perks, ...(replay && { ramp: REPLAY.ramp }) });
   let run = pw ? fresh() : null;
   let asked = {};
   let glow = null;
@@ -175,16 +187,29 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // are both kept), stepped in the place's own update and said as power's
   // run is. Dealt afresh, curses and all, whenever the place calms. ──
   const dl = d.deal;
-  const dealt = () => newDeal({ items: dl.items, need: dl.need, looks: dl.looks, bad: Array.isArray(dl.bad) ? dl.bad : curse(dl.items, dl.bad, Math.random), perks });
+  const dealt = () => newDeal({ items: dl.items, need: dl.need, looks: dl.looks, bad: Array.isArray(dl.bad) ? dl.bad : curse(dl.items, dl.bad, rng()), perks, ...(replay && { push: REPLAY.push }) });
   let deal = dl ? dealt() : null;
   let used = [];
-  const dealing = (state) => {
+  const dealing = (dt, state) => {
     const done = (state.done ?? []).includes(dl.task);
     if (state.fading) {
       used = [];
       return;
     }
-    for (const u of used.splice(0)) deal = stepDeal(deal, { use: u });
+    // (this frame's events, the presses' and the window's: the record reads them, `spared`)
+    const events = [];
+    for (const u of used.splice(0)) {
+      deal = stepDeal(deal, { use: u });
+      events.push(...deal.events);
+    }
+    // (a replay's window to push your luck: its clock, and what it came to said)
+    deal = stepDeal(deal, {}, dt);
+    events.push(...deal.events);
+    deal = { ...deal, events };
+    for (const e of events) {
+      if (e.type === 'bust') state.emit?.('note', { area: id, text: REPLAY.words.bust, bad: true });
+      if (e.type === 'banked' && e.extra > 0) state.emit?.('note', { area: id, text: REPLAY.words.banked(e.extra) });
+    }
     deal = told(dealNews(deal, { done, fading: false }), deal, dl, state);
   };
 
@@ -216,7 +241,11 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // place's own update, then the clock; said as power's run is, the win
   // with its achievement. Ours dealt afresh whenever the place calms. ──
   const fd = d.find;
-  const sought = () => newFind({ items: fd.items, ours: fd.ours ?? pickOurs(fd.items, Math.random), s: fd.s, cost: fd.cost, perks });
+  const sought = () => {
+    const r = rng();
+    const ours = fd.ours ?? pickOurs(fd.items, r);
+    return newFind({ items: fd.items, ours, s: fd.s, cost: fd.cost, perks, ...(replay && { decoys: pickDecoys(fd.items, ours, REPLAY.decoys, r) }) });
+  };
   let search = fd ? sought() : null;
   let asks = [];
   const finding = (dt, state) => {
@@ -254,7 +283,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   let sqWins = 0;
   const aired = () => {
     const n = sqDone ? memoryLength({ need: sq.need, items: sq.items.length, wins: sqWins }) : sq.need;
-    return newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, n, Math.random), s: sq.s, start: Boolean(sq.start), ready: !sq.before || sqDone, perks, ...(sqDone && { show: SEQUENCE.show }) });
+    return newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, n, rng()), s: sq.s, start: Boolean(sq.start), ready: !sq.before || sqDone, perks, ...(sqDone && { show: SEQUENCE.show }) });
   };
   let airing = sq ? aired() : null;
   let switched = [];
@@ -392,6 +421,14 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const seen = () => !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
   const keeping = (dt, state) => {
     let g = game();
+    // (its task done: dealt again as a replay, while it waits to start)
+    if (!replay && (state.done ?? []).includes(d[kind].task)) {
+      replay = true;
+      if (g.phase === 'idle') {
+        afresh();
+        g = game();
+      }
+    }
     // (perks bought since the game was dealt: dealt again with them, while it waits to start)
     const now = JSON.stringify(state.perks ?? null);
     if (now !== perksSeen) {
@@ -416,6 +453,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       recorded = true;
       const r = endRun(tally, par);
       const kept = writeBest(id, r);
+      state.emit?.('won', { area: id, again: done }); // (a replay's win pays its repeat and today's Encore contract: ../../adventure/purse.js's won)
       // (said for a replay's win; a first win's is the story's to say, and a note behind it would push it off the toast)
       if (done) {
         state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
@@ -530,7 +568,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
         if (airing && state) woundUp = (state.done ?? []).includes(sq.task);
         if (ascent && state) topped = (state.done ?? []).includes(cb.task);
         if (run && state && cast) powered(t, dt, state);
-        if (deal && state && cast) dealing(state);
+        if (deal && state && cast) dealing(dt, state);
         if (still && state && cast) freezing(dt, state);
         if (search && state && cast) finding(dt, state);
         if (airing && state && cast) sequencing(dt, state);
@@ -571,6 +609,8 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     // checks, its meter for the HUD, and, in development, a way for the
     // checks to set it)
     area.actions = { calm, npcs: N.list, people: N.posts, fire: N.fire, bodies: N.bodies, hit: N.hit };
+    // (a place run on a game: its run's seed, and in development a way for the checks to set the next ones)
+    if (kind) Object.assign(area.actions, { seed: () => seedNow, ...(import.meta.env.DEV && { setSeed: (n) => ((seedBase = n | 0), (dealtN = 0), afresh()) }) });
     // (a place run on a game: its run so far, for the checks)
     if (kind) area.actions.record = () => ({ ...tally, par, recorded });
     // (the sky the house look fogs it into: its own, not Blips and Chitz's; a room's outside's)
@@ -582,14 +622,14 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       Object.assign(area.actions, {
         'power-take': () => (asked.take = true),
         'power-give': () => (asked.give = true),
-        power: () => ({ phase: run.phase, charge: run.charge, max: run.max, need: run.need, delivered: run.delivered, carrying: run.carrying }),
+        power: () => ({ phase: run.phase, charge: run.charge, max: run.max, need: run.need, delivered: run.delivered, carrying: run.carrying, ramp: run.ramp ?? 0 }),
         meter: () => powerReadout(run),
         ...(import.meta.env.DEV && { setPower: (patch) => (run = { ...run, ...patch }) }),
       });
     if (deal)
       Object.assign(area.actions, {
         ...Object.fromEntries(dl.items.map((u) => [`deal-${u}`, () => used.push(u)])),
-        deal: () => ({ phase: deal.phase, need: deal.need, looks: deal.looks, left: deal.left, seen: { ...deal.seen }, taken: [...deal.taken], last: deal.last }),
+        deal: () => ({ phase: deal.phase, need: deal.need, looks: deal.looks, left: deal.left, seen: { ...deal.seen }, taken: [...deal.taken], last: deal.last, extra: deal.extra ?? null }),
         meter: () => dealReadout(deal, dl.words),
         ...(import.meta.env.DEV && { setDeal: (patch) => (deal = { ...deal, ...patch }) }),
       });
@@ -610,7 +650,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       Object.assign(area.actions, {
         ...Object.fromEntries(fd.items.map((u) => [`find-${u}`, () => asks.push(u)])),
         // (never ours: the checks set it, a player finds it)
-        find: () => ({ phase: search.phase, left: search.left, len: search.len, heard: [...search.heard], wrong: [...search.wrong], last: search.last }),
+        find: () => ({ phase: search.phase, left: search.left, len: search.len, heard: [...search.heard], wrong: [...search.wrong], last: search.last, clues: search.decoys ? 2 : 1 }),
         meter: () => findReadout(search, fd.tells),
         ...(import.meta.env.DEV && { setFind: (patch) => (search = { ...search, ...patch }) }),
       });

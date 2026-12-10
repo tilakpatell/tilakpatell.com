@@ -13,7 +13,7 @@
 // through it the ship comes out beside it. Near a place and slow, E lands
 // (the page goes to its address); U opens a portal home, out to the map.
 //
-// create(canvas, ctx) → { render(ms, now), resize(w, h), dispose(), …the page's calls }
+// create(canvas, ctx) → { render(ms, now), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
 // ctx.at: the place it opens beside (places.js's startOf); ctx.controls: the
 // visitor's flight settings (universe/useControls.js's); ctx.tiers: the crew's
 // tiers for the cruiser, Mk I to V (ships/tiers.js's tiersOf), both kept up
@@ -39,6 +39,7 @@ import { createFeel } from '../../lib/three/feel';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx } from '../../lib/three/speedFx';
 import { disposeTree } from '../../lib/three/renderer';
+import { setJumpShip } from '../../lib/jumpShip';
 import { PLACES, SUN, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
@@ -50,6 +51,9 @@ import { createWall } from './wall';
 import { createSun } from './sun';
 import { createPortalDraw } from './portalDraw';
 import { createKeys } from './keys';
+import { settle } from '../../lib/settle';
+import { prepareScene } from '../../lib/three/gpuWork';
+import { shareSteps } from '../worlds/loadingSteps';
 
 // the universe map's keys (universe/scene.js's KEYS), and the Curve's own
 const KEYS = { w: 'up', s: 'down', a: 'a', d: 'd', arrowleft: 'left', arrowright: 'right', arrowup: 'pitchUp', arrowdown: 'pitchDown', ' ': 'boost', shift: 'boost' };
@@ -118,18 +122,24 @@ export function create(canvas, ctx) {
   const citadel = new THREE.Group();
   scene.add(citadel);
   const owned = [];
-  citadelModel(citadel, placeById('citadel').r / 18, owned).then(() => ctx.invalidate());
+  const citadelIn = citadelModel(citadel, placeById('citadel').r / 18, owned).then(() => ctx.invalidate()); // (prepare waits on it)
 
   // the ship: Rick's cruiser, its stand-in until the model's made, its
   // exhaust and its engine's sound as on the map (shipExhaust.js, sounds.js)
   const model = buildShip(KIND, {});
   scene.add(model.group);
+  // (the ship the crossing home takes with it, through Rick's portal home: hyperspace3d/rideShip.js, lib/jumpShip.js)
+  // (and its portal, where it shows and on its clock, so Rick’s portal home takes it up there and swirls on from it:
+  // hyperspace3d/crossingScene.js)
+  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, portal: { t: state.t, frame: portalDraw.onScreen(camera) } }));
   const engines = createEngines({ parent: scene, max: 32, steps: small ? 8 : 18 });
   const exhaust = createShipExhaust({ parent: scene, engines, small });
   exhaust.mount(KIND, model);
   restat(ctx.tiers);
   let disposed = false;
-  takeShip(KIND)
+  // (prepare waits on it, the veil kept up till it's in: ten seconds at most, as the map waits on its own)
+  const shipBy = performance.now() + 10000;
+  const shipIn = takeShip(KIND)
     .then((c) => {
       if (!c?.group) return;
       if (disposed || !model.mount(c.group, { update: c.update, dispose: c.dispose, ownGlow: true, tint: c.tint })) c.dispose?.();
@@ -196,7 +206,8 @@ export function create(canvas, ctx) {
   const into = (to) => {
     if (state.crossing) return;
     state.crossing = { to, at: state.t + CROSS };
-    emit({ type: 'cross' });
+    // (home, the page's crossing takes the ship to the map itself: `home` where)
+    emit({ type: 'cross', to, ...(to === 'home' ? { home: HOME } : {}) });
   };
   const out = () => {
     const { to } = state.crossing;
@@ -279,6 +290,13 @@ export function create(canvas, ctx) {
   const IDLE = Object.freeze({ throttle: 0, turn: 0, climb: 0, boost: false });
 
   let saidReady = false;
+  // (straight to the screen, untoned: the runtime's renderer is shared, so
+  // each frame sets it so, and prepare before its shaders are made for it)
+  const toScreen = () => {
+    renderer.setRenderTarget(null);
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+  };
   let lastFrame = 0;
   const render = (ms, now = performance.now()) => {
     const dt = Math.max(ms, 0) / 1000;
@@ -323,9 +341,7 @@ export function create(canvas, ctx) {
     for (const w of worlds) w.update?.(t, camera);
     if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), t);
     else portalDraw.hide();
-    renderer.setRenderTarget(null);
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    toScreen();
     renderer.render(scene, camera);
     if (!saidReady) {
       saidReady = true;
@@ -387,6 +403,25 @@ export function create(canvas, ctx) {
       camera.updateProjectionMatrix();
     },
     render,
+    // The veil's stages, as the universe map's (worlds/loadingSteps'
+    // flightStages, Curve.jsx's veil): the Curve made, the Citadel's model
+    // in (the worlds are drawn on the spot); your ship, the cruiser's own
+    // model in; then first light, everything sent to the graphics chip a
+    // slice at a time (lib/three/gpuWork), so nothing's shown half made.
+    async prepare(onProgress, { alive = () => true } = {}) {
+      const step = shareSteps((v, s) => onProgress?.(v, s));
+      const live = () => alive() && !disposed;
+      step('world', 0, 'load');
+      await settle(citadelIn, 20000);
+      if (!live()) return;
+      step('world', 1, 'load');
+      step('ship', 0, 'ship');
+      await settle(shipIn, Math.max(0, shipBy - performance.now()));
+      if (!live()) return;
+      step('ship', 1, 'ship');
+      toScreen();
+      await prepareScene({ renderer, roots: [scene], scene, camera, render: () => renderer.render(scene, camera), onProgress: (v, s) => step('prepare', v, s), alive: live });
+    },
     // the page's props anew: the visitor's flight settings, read as they're used, and the crew's tiers
     update(next) {
       props = next;
@@ -394,6 +429,7 @@ export function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      unsetJumpShip();
       window.removeEventListener('keydown', heard);
       window.removeEventListener('pointerdown', heard);
       engine?.stop();

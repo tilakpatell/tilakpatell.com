@@ -18,12 +18,12 @@
 // before it was dark. From the click it runs only until that frame, for a
 // jump that never draws.
 //
-// jumpOut({ style, to, navigate, hold, holdMost, delay, wait, dispatch, from, ride }) → { cancel() }
+// jumpOut({ style, to, navigate, hold, holdMost, delay, wait, dispatch, from, ride, quiet }) → { cancel() }
 // (`delay`: when to go with no jump to say, its plan's; `cancel`: the page
 // has gone before its own change, so nothing more happens. `holdMost`: ms at
 // most the hold waits on the next page. `from` and `ride` go to the jump as
 // they are: where along its timeline it joins, and the ship that goes
-// through with it, jumps/styles.js.)
+// through with it, jumps/styles.js; `quiet`, without its own sound, too.)
 
 import { handJump, onJumpStart } from '../hyperspace3d/timeline';
 import { jumpEvent } from './styles';
@@ -34,7 +34,7 @@ import { jumpEvent } from './styles';
 // says waits it out
 export const JUMP_WAIT = 8000;
 
-export function jumpOut({ style, to, navigate, hold = false, holdMost = 8000, delay = 0, wait = JUMP_WAIT, dispatch = (e) => window.dispatchEvent(e), from = 0, ride = null }) {
+export function jumpOut({ style, to, navigate, hold = false, holdMost = 8000, delay = 0, wait = JUMP_WAIT, dispatch = (e) => window.dispatchEvent(e), from = 0, ride = null, quiet = false }) {
   let over = false;
   let timer = 0;
   let unhear = () => {};
@@ -49,7 +49,7 @@ export function jumpOut({ style, to, navigate, hold = false, holdMost = 8000, de
     if (hold) handJump(holdMost);
     navigate(to);
   };
-  const e = jumpEvent(style, { onPeak: go, from, ride });
+  const e = jumpEvent(style, { onPeak: go, from, ride, quiet });
   dispatch(e);
   if (over) return { cancel: end };
   timer = setTimeout(go, e.detail.taken ? wait : delay);

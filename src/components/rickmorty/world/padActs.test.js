@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { padActs, padFiring } from './padActs';
+import { padActs, padFiring, stickCurve } from './padActs';
 
 const up = { a: false, b: false, x: false, y: false, lt: false, rt: false, lx: 0, ly: 0, rx: 0, ry: 0 };
 const press = (k) => ({ ...up, [k]: true });
@@ -32,6 +32,41 @@ describe('C-137 on a controller', () => {
     expect(padActs(press('lt'), up, { duel: true, list: true })).toEqual([]);
   });
 
+  it('goes to the next thing in reach with right on the d-pad, on foot, not in Total Rickall nor under the list', () => {
+    expect(padActs(press('right'), up)).toEqual(['cycle']);
+    expect(padActs(press('right'), up, { rickall: true })).toEqual([]);
+    expect(padActs(press('right'), up, { flying: true })).toEqual(['weapon']); // (in the cruiser, its next weapon)
+    expect(padActs(press('right'), up, { list: true })).toEqual([]);
+    expect(padActs(press('right'), press('right'))).toEqual([]);
+  });
+  it('on foot: up turns the view, left the portal gun, down the last emote, Back the wardrobe', () => {
+    expect(padActs(press('up'), up)).toEqual(['view']);
+    expect(padActs(press('left'), up)).toEqual(['gun']);
+    expect(padActs(press('down'), up)).toEqual(['emote']);
+    expect(padActs(press('back'), up)).toEqual(['wardrobe']);
+    // (none under the list, nor the emote and wardrobe in a fight)
+    expect(padActs(press('left'), up, { list: true })).toEqual([]);
+    expect(padActs(press('down'), up, { duel: true })).toEqual([]);
+    expect(padActs(press('back'), up, { rickall: true })).toEqual([]);
+  });
+  it('in the cruiser: the bumpers are its powers, right its next weapon, up the seat’s view', () => {
+    expect(padActs(press('lb'), up, { flying: true })).toEqual(['power1']);
+    expect(padActs(press('rb'), up, { flying: true })).toEqual(['power2']);
+    expect(padActs(press('right'), up, { flying: true })).toEqual(['weapon']);
+    expect(padActs(press('up'), up, { flying: true })).toEqual(['view']);
+    expect(padActs(press('down'), up, { flying: true })).toEqual([]);
+    // (on foot the bumpers run: no act)
+    expect(padActs(press('lb'), up)).toEqual([]);
+  });
+  it('bends a stick by its square, its sign kept, never past it', () => {
+    expect(stickCurve(0)).toBe(0);
+    expect(stickCurve(1)).toBe(1);
+    expect(stickCurve(-1)).toBe(-1);
+    expect(stickCurve(0.5)).toBeCloseTo(0.25, 12);
+    expect(stickCurve(-0.5)).toBeCloseTo(-0.25, 12);
+    for (const v of [0.1, 0.3, 0.7, 0.9]) expect(Math.abs(stickCurve(v))).toBeLessThanOrEqual(v);
+    expect(stickCurve(2)).toBe(1);
+  });
   it('acts on a press, not a hold, and does nothing with no pad', () => {
     expect(padActs(press('a'), press('a'))).toEqual([]);
     expect(padActs(null, up)).toEqual([]);
