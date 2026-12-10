@@ -1,0 +1,18 @@
+{
+  "dk-cart": {
+    "image": "01a25b57-30fa-7248-a207-9ccbf050e9be",
+    "model": "01a25b57-ff49-7301-953f-8c0df2f20b01"
+  },
+  "dk-banana": {
+    "image": "01a25b57-325b-74c0-a484-934e820d898c",
+    "model": "01a25b58-05c3-721a-92a9-ee8d6196ad04"
+  },
+  "dk-mast": {
+    "image": "01a25b57-340d-7314-814c-bfc555b55776",
+    "model": "01a25b58-0da9-72a3-992e-ce8774d31c32"
+  },
+  "dk-bell": {
+    "image": "01a25b57-35e6-77ac-b7c0-079336e62a75",
+    "model": "01a25b58-14a1-75e7-9664-7b03769f8ab9"
+  }
+}

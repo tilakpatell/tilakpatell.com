@@ -47,7 +47,7 @@ import './flight.css'; // (its looks, under :where(.universe-hud): the map tints
 import './quiet.css'; // (the quiet HUD's: `quiet`)
 
 // the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
-const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 't', 'q']);
+const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 'b', 't', 'q']); // (B: the universe map's planet power, universe/cataclysm/)
 // (a touch screen's quiet: on foot the Switch button stays visible this long after a touch)
 const AWAKE_MS = 4000;
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));

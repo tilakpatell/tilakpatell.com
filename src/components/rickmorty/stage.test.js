@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { LADDER, rendererState } from './stage';
+import { GRADE, LADDER, isPlain, rendererState } from './stage';
+import { PLAIN } from './world/look';
 
 const fakeRenderer = () => {
   const clear = new THREE.Color(0x123456);
@@ -66,3 +67,22 @@ describe('the page’s frame as the world’s draw', async () => {
     expect(calls).toEqual([16, 20, -16]);
   });
 });
+
+describe('the grade', () => {
+  const uniforms = (o = {}) => ({
+    uContrast: { value: o.contrast ?? 0 },
+    uSat: { value: o.saturation ?? 1 },
+    uVignette: { value: o.vignette ?? 0 },
+    uGrain: { value: o.grain ?? 0 },
+    uShadow: { value: new THREE.Color(...(o.shadow ?? [0, 0, 0])) },
+    uHigh: { value: new THREE.Color(...(o.high ?? [0, 0, 0])) },
+  });
+  it('is plain at PLAIN’s values, so its pass can be left out (it would change no pixel)', () => {
+    expect(isPlain(uniforms(PLAIN))).toBe(true);
+  });
+  it('is not plain once any of it moves: the film grade, or the Citadel’s red alert', () => {
+    expect(isPlain(GRADE.uniforms)).toBe(false);
+    for (const o of [{ contrast: 0.1 }, { saturation: 0.9 }, { vignette: 0.2 }, { grain: 0.01 }, { shadow: [0, 0, 0.02] }, { high: [0.02, 0, 0] }]) expect(isPlain(uniforms(o)), JSON.stringify(o)).toBe(false);
+  });
+});
+

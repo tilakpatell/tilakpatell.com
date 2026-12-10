@@ -72,7 +72,7 @@
 // and, past the point of no return, take them (h.falling while it falls).
 // Events add { type: 'swallowed', id, kind, faction } (one gone into one).
 // Events: { type: 'hunted', faction, kinds, prey, interdict }, { type:
-// 'shot', faction } (one fired at you), { type: 'laser', damage, from, bomb, by }
+// 'shot', faction, kind } (one fired at you), { type: 'laser', damage, from, bomb, by }
 // (and hit: `by` the hunter's id), { type: 'spotlit', faction, id } (a spotlight on you),
 // { type: 'flank', faction, id } (one swinging round behind you), { type: 'escaped', faction,
 // why: 'lost' | 'broke' }, { type: 'cleared', faction, rescued }.
@@ -726,7 +726,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     m.r = missile ? MISSILE.burst : bomb ? BOMB.burst : null;
     m.damage = missile ? MISSILE.damage : bomb ? BOMB.damage : ion ? ION.damage : (type.damage ?? (sniper ? SNIPER.damage : null));
     m.by = h.id;
-    if (!toPrey) events.push({ type: missile ? 'missile' : 'shot', faction: h.pack.faction, id: h.id });
+    if (!toPrey) events.push({ type: missile ? 'missile' : 'shot', faction: h.pack.faction, kind: h.kind, id: h.id });
   };
 
   return {

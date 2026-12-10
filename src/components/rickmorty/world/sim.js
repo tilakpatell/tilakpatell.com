@@ -4,6 +4,7 @@ import { START, behindYaw, newCruiser, newMorty } from './rules';
 import { newChase } from './games/chase';
 import { createPress } from '../../../lib/press';
 import { newFedShip, newShipVoice } from './ship';
+import { newPresses } from './presses';
 
 // (hand: how far the lift goes, behind him and out of his eyes (V), where below its rest is a look up)
 export const LIFT = { low: -0.1, eyes: -1, high: 0.95 };
@@ -41,6 +42,7 @@ export const newSim = (at = START, portal = false) => ({
   lift: 0,
   jump: false, // asked to jump (Space, or the jump button), till the next step takes it
   press: createPress(), // the jump's: a moment early on landing, or a moment late off an edge, still jumps
+  presses: newPresses(), // E through a fade, F through a duel's gap (./presses.js)
   near: null,
   moved: false,
   fading: false,
@@ -83,3 +85,15 @@ export const crowdOf = (run) => {
   }
   return run.crowd;
 };
+
+// Out the other side of a link (`l`, rules.js's LINKS): in its area at its
+// arrival, the camera behind him; out of a portal, off to one side, so the
+// swirl is beside him rather than between him and the camera. The keys he's
+// holding stay held: he walks on.
+export function arrive(s, l) {
+  s.area = l.to;
+  s.m = newMorty(l.arrive);
+  s.yaw = behindYaw(l.arrive.face) + (l.kind === 'portal' ? 0.85 : 0);
+  s.pitch = PITCH;
+  s.dragAt = l.kind === 'portal' ? s.t : -1e9;
+}

@@ -6,6 +6,8 @@ import * as weather from './weather';
 import * as fx from './fx';
 import * as arms from './arms';
 import * as hud from './hud';
+import * as hunters from './hunters';
+import * as surface from './surface';
 
 // The galaxy's face: exactly these names and nothing else, so a world that
 // reads the galaxy through it knows what it may lean on
@@ -17,6 +19,8 @@ const FACE = [
   [fx, ['LASER', 'createBolts', 'createFlashes', 'createHandArms']],
   [arms, ['HAND_WEAPONS', 'HERO_KEY', 'HILTS', 'PICKABLE', 'SABER_COLORS', 'heroById', 'pickableWith', 'readCrewStyle', 'skinsOf']],
   [hud, ['WorldTab']],
+  [hunters, ['FACTIONS']],
+  [surface, ['STEP_TYPES', 'box', 'dome', 'part', 'passengerSeat', 'rockGeometry', 'spawnProblems', 'standable']],
 ];
 
 describe('galaxy/shared', () => {

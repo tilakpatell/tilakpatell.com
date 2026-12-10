@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import '../../../../lib/faces/luckiest-guy.css';
-import { useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
+import { local, useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
 import { readPad } from '../../../games/pad';
 import { createCooldownPress, pressGroups } from '../../../../lib/press';
 import { TUNING, laserOn, newRun, progress, stepRun } from './rules';
 import { sewerKey, sewerPad } from './sewerPad';
+import { keptSaid } from '../arcadeBests';
 import './sewer.css';
 
 // Pickle Rick's sewer run, the game under the agency's floor: roll down the
@@ -48,6 +49,7 @@ export default function Sewer({ onLeave, onWin }) {
   const [hud, setHud] = useState({ hp: TUNING.hp, screws: 0, laser: false, kills: 0, pct: 0 });
   const touch = useMediaQuery('(pointer: coarse)');
   const wonRef = useRef(false);
+  const [record, setRecord] = useState(''); // a won run's time and best (tp-c137-arcade, ../arcadeBests.js)
   const endAt = useRef(0); // when the end card came up: a key held through the end doesn't leave it (SETTLE_MS)
   const winRef = useRef(onWin);
   winRef.current = onWin;
@@ -160,6 +162,7 @@ export default function Sewer({ onLeave, onWin }) {
           if (r.hp !== hud.hp || r.screws !== hud.screws || r.laser !== hud.laser || r.kills !== hud.kills || pct !== hud.pct) setHud({ hp: r.hp, screws: r.screws, laser: r.laser, kills: r.kills, pct });
           if (r.phase === 'won') {
             if (!wonRef.current) winRef.current?.();
+            setRecord(keptSaid(local, 'sewer', r.t).line);
             wonRef.current = true;
             endAt.current = performance.now();
             setPhase('won');
@@ -307,6 +310,7 @@ export default function Sewer({ onLeave, onWin }) {
           <div>
             <h2>{phase === 'won' ? 'Made it' : 'Rat food'}</h2>
             <p>{phase === 'won' ? `Up through the agency’s drain with ${hud.kills} ${hud.kills === 1 ? 'rat' : 'rats'} behind you. Jaguar is waiting, and so is a therapist.` : `The rats got you ${hud.pct}% of the way there. Pickle Rick does not die, Morty. He is a pickle. Again.`}</p>
+            {phase === 'won' && record && <p className="sewer-best">{record}</p>}
             <button type="button" className="btn btn-primary" onClick={again}>
               Again
             </button>

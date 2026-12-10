@@ -14,8 +14,11 @@
 //   chartOf(song, { bpm, lead }) → [{ id, t, lane }]   the song's notes, in time
 //   inView(game) → [{ id, lane, y }]   the notes coming down, y 0 at the top and 1 on the line
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): every beat's window that
+// much wider (withWindow, great and good alike); none, or none owned, and
+// it's as it always was.
+
+import { withWindow } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   bpm: 120, // the beat: half a second
@@ -46,9 +49,10 @@ export function chartOf(song = SONG, { bpm = TUNING.bpm, lead = TUNING.lead } = 
   return notes;
 }
 
-// (the options may carry `perks`; none is read yet)
-export function newRhythm({ song = SONG } = {}) {
-  return { phase: 'play', t: 0, notes: chartOf(song).map((n) => ({ ...n, hit: null })), heads: TUNING.heads, streak: 0, hits: 0, misses: 0, beat: 0, last: null, events: [] };
+export function newRhythm({ song = SONG, perks = null } = {}) {
+  const great = withWindow(TUNING.great, perks);
+  const good = withWindow(TUNING.good, perks);
+  return { ...(good !== TUNING.good && { great, good }), phase: 'play', t: 0, notes: chartOf(song).map((n) => ({ ...n, hit: null })), heads: TUNING.heads, streak: 0, hits: 0, misses: 0, beat: 0, last: null, events: [] };
 }
 
 export function stepRhythm(prev, { hit = null } = {}, dt = 1 / 60) {
@@ -69,10 +73,10 @@ export function stepRhythm(prev, { hit = null } = {}, dt = 1 / 60) {
     let at = -1;
     g.notes.forEach((n, i) => {
       const off = Math.abs(n.t - g.t);
-      if (n.lane === hit && !n.hit && off <= TUNING.good && (at < 0 || off < Math.abs(g.notes[at].t - g.t))) at = i;
+      if (n.lane === hit && !n.hit && off <= (g.good ?? TUNING.good) && (at < 0 || off < Math.abs(g.notes[at].t - g.t))) at = i;
     });
     if (at >= 0) {
-      const grade = Math.abs(g.notes[at].t - g.t) <= TUNING.great ? 'great' : 'good';
+      const grade = Math.abs(g.notes[at].t - g.t) <= (g.great ?? TUNING.great) ? 'great' : 'good';
       g.notes[at] = { ...g.notes[at], hit: grade };
       heads(TUNING.gain[grade]);
       Object.assign(g, { hits: g.hits + 1, streak: g.streak + 1, last: grade });
@@ -85,7 +89,7 @@ export function stepRhythm(prev, { hit = null } = {}, dt = 1 / 60) {
   }
   // the notes let past
   g.notes.forEach((n, i) => {
-    if (n.hit || g.t - n.t <= TUNING.good) return;
+    if (n.hit || g.t - n.t <= (g.good ?? TUNING.good)) return;
     g.notes[i] = { ...n, hit: 'miss' };
     heads(-TUNING.cost.miss);
     Object.assign(g, { misses: g.misses + 1, streak: 0, last: 'miss' });
@@ -101,4 +105,4 @@ export function stepRhythm(prev, { hit = null } = {}, dt = 1 / 60) {
   return g;
 }
 
-export const inView = (g) => g.notes.filter((n) => !n.hit && n.t - g.t <= TUNING.fall && g.t - n.t <= TUNING.good).map((n) => ({ id: n.id, lane: n.lane, y: 1 - (n.t - g.t) / TUNING.fall }));
+export const inView = (g) => g.notes.filter((n) => !n.hit && n.t - g.t <= TUNING.fall && g.t - n.t <= (g.good ?? TUNING.good)).map((n) => ({ id: n.id, lane: n.lane, y: 1 - (n.t - g.t) / TUNING.fall }));

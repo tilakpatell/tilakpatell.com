@@ -19,7 +19,9 @@
 // party, swaying to the beat, ears out on every beat; on a drop each lifts its
 // trunk and a fore foot in salute and sprays marigold petals from the trunk.
 //
-// buildElephants(scene, { detail, fx, heroZ }) → { group, update(dt, t, cue, beat), dispose }
+// buildElephants(scene, { detail, fx, heroZ, models }) → { group, update(dt, t, cue, beat), drawn, dispose }
+//   (`models`: Meshy's elephant, ./herogen.js, in place of the one made in code once it's in;
+//   feetOf(positions) finds its feet for its legs' swing, tested)
 //   (`fx(spec)` is ./heroset.js's: it adds a spark system to its pool, ./herofx.js; `beat` is ./beatclock.js's clockAt, and may be missing)
 // (Made of ./heroshapes.js's pieces, rods, tapering tubes and cloth; on low
 // detail in about half the segments; the plain materials in a few draws on
@@ -29,7 +31,8 @@ import * as THREE from 'three';
 import { makeFx } from './herofx';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { packRows } from '../../lib/three/crowd';
-import { flatten } from './herokit';
+import { flatten, shadeMesh } from './herokit';
+import { loadModel } from './herogen';
 import { along, drapeGeometry, drapeProfile, onCloth, painted, pieces, rod, taperTube } from './heroshapes';
 import { LEG, LEGS, STRIDE, elephantAt, footAt, heroZ as HERO_Z, herd, legPose } from './elephantplan';
 
@@ -576,7 +579,50 @@ function hangOnNodes(mat, uNodes) {
   mat.customProgramCacheKey = () => 'elephant-nodes';
 }
 
-export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = {}) {
+// Meshy's elephant's legs, swung from the hips as the rig's are: below its hip and round each
+// foot (found from the model: ./herogen.js), a vertex turns about the hip with that leg's angle
+const SWING_PARS = /* glsl */ `
+attribute vec4 aSwing;
+uniform vec4 uFeet[4];
+uniform float uHip;
+vec3 swung(vec3 p) {
+  float below = clamp((uHip - p.y) / (uHip * 0.35), 0.0, 1.0);
+  for (int k = 0; k < 4; k++) {
+    vec4 f = uFeet[k];
+    float near = 1.0 - smoothstep(f.w * 0.75, f.w, length(p.xz - f.xz));
+    float a = aSwing[k] * below * near;
+    float dy = p.y - uHip;
+    float dz = p.z - f.z;
+    float c = cos(a);
+    float s = sin(a);
+    p.y = uHip + dy * c - dz * s;
+    p.z = f.z + dy * s + dz * c;
+  }
+  return p;
+}
+`;
+export const NEAR_MODEL = 16; // metres from the eye to an elephant past which it's drawn as the .lo cut
+export const ELEPHANT_HEIGHT = 3.1; // metres to the top of its back: the stand-in's
+
+// its four feet from its own vertices, in LEGS's order: the middle of the lowest of
+// them in each quarter, clear of the trunk (which may hang near the ground, down the middle)
+export function feetOf(positions, { height = ELEPHANT_HEIGHT, legs = LEGS } = {}) {
+  let wide = 0;
+  for (let i = 0; i < positions.length; i += 3) wide = Math.max(wide, Math.abs(positions[i]));
+  const sums = legs.map(() => [0, 0, 0]);
+  for (let i = 0; i < positions.length; i += 3) {
+    const [x, y, z] = [positions[i], positions[i + 1], positions[i + 2]];
+    if (y > height * 0.08 || Math.abs(x) < wide * 0.2) continue;
+    const k = legs.findIndex((l) => Math.sign(l.x) === Math.sign(x) && Math.sign(l.z) === Math.sign(z));
+    if (k < 0) continue;
+    sums[k][0] += x;
+    sums[k][1] += z;
+    sums[k][2] += 1;
+  }
+  return sums.map(([x, z, n], k) => (n ? [x / n, z / n] : [legs[k].x, legs[k].z]));
+}
+
+export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z, models = false } = {}) {
   const herdList = herd(detail);
   const n = herdList.length;
   const fxScale = detail === 'low' ? 0.4 : detail === 'mid' ? 0.7 : 1;
@@ -642,6 +688,51 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
     meshes.push(im);
   }
 
+  // (a soft shadow under each, on the ground, going where it goes: ./herokit.js shadeMesh)
+  const shades = shadeMesh(n, { opacity: 0.7 });
+  shades.frustumCulled = false;
+  group.add(shades);
+  const sm = new THREE.Matrix4();
+  const sq = new THREE.Quaternion();
+  const sp = new THREE.Vector3();
+  const ss = new THREE.Vector3(2.7, 1, 4.6);
+
+  // Meshy's elephant once it's in (`models`), the one made in code put away: each an instance
+  // on its rig's body, its legs swung from the hips as the rig's are (SWING_PARS)
+  // (the tier's cut within NEAR_MODEL metres of the eye, the .lo cut past it: one draw each)
+  const real = []; // [{ im, swing }]: near, then far
+  let gone = false;
+  const eye = new THREE.Vector3(0, 1e6, 0);
+  const make = (got, name) => {
+    const feet = feetOf(got.geometry.attributes.position.array);
+    const mat = got.material.clone();
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uFeet = { value: feet.map(([x, z]) => new THREE.Vector4(x, 0, z, 0.55)) };
+      shader.uniforms.uHip = { value: LEG.hip };
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${SWING_PARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = swung(transformed);');
+    };
+    mat.customProgramCacheKey = () => 'elephant-swing';
+    const swing = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    got.geometry.setAttribute('aSwing', swing);
+    const im = new THREE.InstancedMesh(got.geometry, mat, n);
+    im.name = name;
+    im.frustumCulled = false;
+    im.count = 0;
+    group.add(im);
+    return { im, swing };
+  };
+  if (models)
+    Promise.all([loadModel('party-elephant', { detail, height: ELEPHANT_HEIGHT }), low ? null : loadModel('party-elephant', { detail: 'low', height: ELEPHANT_HEIGHT })]).then(([near, far]) => {
+      if (!near || gone) {
+        near?.geometry.dispose();
+        far?.geometry.dispose();
+        return;
+      }
+      real.push(make(near, 'elephants (Meshy)'));
+      if (far) real.push(make(far, 'elephants (Meshy, far)'));
+      for (const im of meshes) im.visible = false;
+    });
+
   // the petals: a burst from each trunk on the drop, and a spray while it's up
   const own = [];
   const addFx = fx ?? ((spec) => {
@@ -685,6 +776,7 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
       const sway = party ? Math.sin(Math.PI * b.beat + i * 0.9) * (0.5 + 0.5 * level) : 0;
       R.root.position.set(p.x, 0, p.z);
       R.root.rotation.y = p.face;
+      shades.setMatrixAt(i, sm.compose(sp.set(p.x, 0.025, p.z), sq.setFromAxisAngle(UP, p.face), ss));
       const bob = 0.035 * Math.sin(TAU * 2 * ph) * go - 0.03 * hit * level;
       R.body.position.y = bob;
       R.body.rotation.set(-0.05 * lift, 0, 0.03 * Math.sin(TAU * ph) * go + 0.045 * sway);
@@ -730,6 +822,22 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
       }
     }
     rigs.forEach((r, e) => nodesOf(r).forEach((node, j) => packRows(node.matrixWorld, nodeData, (e * per + j) * 12)));
+    shades.instanceMatrix.needsUpdate = true;
+    if (real.length) {
+      const counts = real.map(() => 0);
+      rigs.forEach((r) => {
+        const w = real.length > 1 && r.root.position.distanceTo(eye) > NEAR_MODEL ? 1 : 0;
+        const { im, swing } = real[w];
+        const k = counts[w]++;
+        im.setMatrixAt(k, r.body.matrixWorld);
+        r.hips.forEach((h, j) => (swing.array[k * 4 + j] = h.rotation.x));
+      });
+      real.forEach(({ im, swing }, w) => {
+        im.count = counts[w];
+        im.instanceMatrix.needsUpdate = true;
+        swing.needsUpdate = true;
+      });
+    }
     nodeTex.needsUpdate = true;
     // the mirrors catch the light on the beat
     M.mirror.emissiveIntensity = 0.35 + (party ? 1.3 * hit : 0.2 * (1 + Math.sin(t * 3)));
@@ -740,6 +848,10 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
   return {
     group,
     update,
+    // (where the eye is: which cut each draws as, ./heroset.js near())
+    near(at) {
+      eye.copy(at);
+    },
     // (what's drawn of elephant `e`'s node `name` (its k-th), as the shader has it: for the tests)
     drawn(e, name, k = 0) {
       const at = (e * per + slot[name] + k) * 12;
@@ -747,8 +859,18 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
       return new THREE.Matrix4().set(r[at], r[at + 1], r[at + 2], r[at + 3], r[at + 4], r[at + 5], r[at + 6], r[at + 7], r[at + 8], r[at + 9], r[at + 10], r[at + 11], 0, 0, 0, 1);
     },
     dispose() {
+      gone = true;
       scene.remove(group);
       nodeTex.dispose();
+      for (const { im } of real) {
+        im.geometry.dispose();
+        im.material.dispose();
+        im.dispose();
+      }
+      shades.geometry.dispose();
+      shades.material.alphaMap.dispose();
+      shades.material.dispose();
+      shades.dispose();
       for (const im of meshes) {
         im.geometry.dispose();
         im.dispose();
