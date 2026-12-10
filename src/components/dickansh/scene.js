@@ -250,6 +250,12 @@ export async function create(canvas, ctx) {
   const goal = { yaw: view.yaw, pitch: view.pitch, dist: view.dist, target: view.target.clone() };
   let warp = null; // { t, from, fov }
   let arrive = 0;
+  // an arrival cut short (walking off, or a snap) takes its veil with it: only
+  // the arrival's own clock lowers the veil, so else its last frame stays up
+  const settle = () => {
+    arrive = 0;
+    over.set({});
+  };
   let focused = -1;
   // the hall's screen, as the page sees it (for a video laid over it)
   let onScreen = null;
@@ -309,7 +315,7 @@ export async function create(canvas, ctx) {
       // (the camera's own stop for that floor: where it is again when you step off)
       focus(to === 'island' ? -1 : to);
       walk.start(floors[to]);
-      arrive = 0;
+      settle();
     }
     uni.afoot(Boolean(to));
     camera.fov = to ? walk.fov : FOV;
@@ -689,7 +695,7 @@ export async function create(canvas, ctx) {
     snap() {
       Object.assign(cam, { yaw: goal.yaw, pitch: goal.pitch, dist: goal.dist });
       cam.target.copy(goal.target);
-      arrive = 0;
+      settle();
       camera.fov = walk.on ? walk.fov : FOV;
       camera.updateProjectionMatrix();
     },
