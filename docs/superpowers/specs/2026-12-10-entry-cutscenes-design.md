@@ -58,24 +58,25 @@ The whole of act 2 runs in one worker on an `OffscreenCanvas`. The page’s main
 - **The film.**
   - Decoded by the browser’s video decoder (WebCodecs’ `VideoDecoder`) from H.264 in Annex B (§6).
   - Drawn as the frame’s backdrop, covering the screen as the world’s canvas would.
+  - Copied out of each decoded frame (`VideoFrame.copyTo`) into three one-channel textures and turned to colour in a small shader, not handed to three as a `VideoFrameTexture`: uploading a video frame from a worker waits on a busy main thread, and copying it out does not (phase 0).
   - A clip is one file. A branch at a choice, the loop and the outro are each clips, and the thread chooses the next clip, so a cut lands on the frame it should.
   - It decodes a few frames ahead and starts decoding every clip that might follow before it is needed (both sides of a choice, the loop and the outro).
 - **Your ship.**
   - Dressed in the worker by the very function that dresses it on the map: `universe/shipDress.js`, taken out of `scene.js`’s `setShip`, which then calls it too, so the two can never differ.
   - That function makes the stand-in hull (`shipModels.js`), the ship’s own model mounted over it in its paint, the tier’s engines and parts (`ships/looks.js`, `modules.js`) and its plumes.
-  - The map posts what it dressed the ship from: its kind, garage build, fit, paint, tier and the cruiser crew’s looks. The worker reads nothing from the page’s storage.
+  - The map posts what it dressed the ship from: its kind, garage build, fit, paint, tier, the cruiser crew’s looks and the pictures’ detail level. The worker reads nothing from the page’s storage or `device()`, and never imports `heroShip.js`, whose imports reach the page.
   - Lit by the world’s own light at that moment (§2).
   - Posed from the clip’s shot data (§2), looked up by the decoded frame’s own timestamp, so the ship and the scenery never drift apart.
 
 **Renderer.** The map’s own (`lib/three/renderer.js`’s `WebGLRenderer`, the GLSL the map’s ship is drawn with), made on the offscreen canvas at the device tier’s pixel ratio.
 
-**Where the ship code touches the page.** It makes a drawing canvas through the page in six places known today, with `document.createElement('canvas')`:
-- `universe/kit.js`
-- `universe/hulls.js`
-- `lib/three/gltf.js`
-- `lib/three/textures.js` (three)
+**Where the ship code touches the page** (phase 0’s full list):
+- It makes a drawing canvas through the page with `document.createElement('canvas')` in `universe/hulls.js`, `universe/kit.js`, `lib/texture.js` (two), `lib/three/textures.js` (three), `rickmorty/cruiser3dCore.js`, `rickmorty/portal/toonCore.js` and `lib/three/gltf.js`’s KTX2 probe.
+- It skips work where there is no `document` in `universe/shipModelsCore.js`, `universe/modules.js` (two), `lib/three/textures.js` (two) and `lib/three/recolour.js`.
 
-They take a canvas from `lib/canvas.js`’s `makeCanvas(w, h)`: an `OffscreenCanvas` where there is no `document`, else the page’s own. On the page nothing changes. Phase 0 finds any others, and how the ship’s model files load in a worker.
+They take a canvas from `lib/canvas.js`’s `makeCanvas(w, h)` (an `OffscreenCanvas` where there is no `document`, else the page’s own) and ask `hasCanvas()` instead of looking for a `document`. On the page nothing changes. In a worker, all four ships then draw in their paint and parts, and the Falcon’s KTX2 loads as BC7 instead of quietly falling back to uncompressed pictures.
+
+**The graphics process is shared.** The worker and the page’s world draw through the same browser graphics process, so a world sending big pictures slows the cutscene whichever way its frames are drawn (phase 0: the worker’s p95 67 → 150 ms with 4096² uploads). While a scene plays, the world behind it prepares at half its usual slice per frame.
 
 **The main thread (`Cutscene.jsx`, mounted once by the shell beside `WayCover`):**
 - Hands the canvas to the worker.

@@ -96,16 +96,24 @@ Otherwise the way in is today’s (`coverWay`).
 
 **Files:**
 - Create: `src/lib/canvas.js`, `src/lib/canvas.test.js`
-- Modify: each place the ship’s code makes a canvas through the page. Today these are `src/components/universe/kit.js:33`, `src/components/universe/hulls.js:209`, `src/lib/three/gltf.js:156` and `src/lib/three/textures.js:271,328,474`. The spike’s findings (end of this plan) are the full list.
+- Modify (the spike’s full list, end of this plan; its 14-line trial is `.superpowers/sdd/2026-12-10-entry-cutscenes-hogwarts-dive/spike/worker-fixes.diff`):
+  - canvases made through the page: `src/components/universe/hulls.js:209`, `kit.js:33`, `src/lib/texture.js:44,206`, `src/lib/three/textures.js:271,328,474`, `src/components/rickmorty/cruiser3dCore.js:203`, `src/components/rickmorty/portal/toonCore.js:94`, and `src/lib/three/gltf.js:156` (`probeRenderer`);
+  - guards that skip the work with no `document`: `src/components/universe/shipModelsCore.js:235`, `modules.js:110,660`, `src/lib/three/textures.js:324,469`, `src/lib/three/recolour.js:79`.
 
 **Interfaces:**
-- Produces: `makeCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas`, a page canvas where there is a `document`, else an `OffscreenCanvas`.
+- Produces:
+  - `makeCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas`, a page canvas where there is a `document`, else an `OffscreenCanvas`;
+  - `hasCanvas(): boolean`, whether either can be made (false only under Node with no DOM, where the guards skip today).
 
 - [ ] **Step 1: Write the failing tests** in `src/lib/canvas.test.js`:
   - `'makes a page canvas where there is a document'`: under jsdom, `makeCanvas(4, 2)` is an `HTMLCanvasElement` with `width === 4`, `height === 2`.
   - `'makes an offscreen canvas where there is none'`: with `globalThis.document` deleted for the test and a stub `OffscreenCanvas` class, the result is an instance of the stub with the same size.
+  - `'has a canvas with either, and none with neither'`: `hasCanvas()` is true under jsdom, true with only the stub, false with neither.
 - [ ] **Step 2: Run** `npx vitest run src/lib/canvas.test.js`. Expected: FAIL (no module).
-- [ ] **Step 3: Implement `makeCanvas`**, then replace each `document.createElement('canvas')` (and `doc.createElement('canvas')` in `gltf.js`, which keeps its `doc` argument for its callers) with it, setting the size where the call site set it afterwards.
+- [ ] **Step 3: Implement `makeCanvas` and `hasCanvas`**, then:
+  - replace each `document.createElement('canvas')` with `makeCanvas`, setting the size where the call site set it afterwards;
+  - in `gltf.js`’s `probeRenderer`, which keeps its `doc` argument for its callers, use `doc.createElement('canvas')` when given a `doc`, else `makeCanvas(1, 1)`, so a worker’s KTX2 probe finds BC7 instead of quietly decoding to RGBA;
+  - replace each `typeof document === 'undefined'` guard in the list with `!hasCanvas()`.
 - [ ] **Step 4: Run** `npx vitest run src/lib src/components/universe`. Expected: PASS, with no other test changed.
 - [ ] **Step 5: Commit** with `Docs: none, a canvas maker with no behaviour of its own on the page`.
 
@@ -123,8 +131,10 @@ Otherwise the way in is today’s (`coverWay`).
     - `take` is `shipLoad.js`’s `takeShip`, passed in;
     - `prepare(root)` sends a model’s pictures and makes its shaders: the map’s `uploadTextures` and `warm`, the worker’s own;
     - `ready` settles once the model is mounted over the stand-in.
-  - Both are lent through `universe/shared/ship.js`.
+  - `shipMaps(level): Promise<T>`: `loadTextures({ level, only: HERO_MAPS })`, with `HERO_MAPS` moved here from `heroShip.js` (which then imports it), because the worker cannot import `heroShip.js` (its imports reach `Achievements.jsx` and the page).
+  - All three are lent through `universe/shared/ship.js`.
 - Consumes: Task 1’s `makeCanvas`, through the files it changed.
+- The worker has no `window` and no storage, so the page reads what `dressShip` needs and sends it: the kind, `heroFit`’s `{ build, loadout, paint }`, the crew’s `looks` and the detail level. Nothing in `shipDress.js` reads storage, `device()` or the page.
 
 - [ ] **Step 1: Write the failing tests** in `shipDress.test.js`, with `take` a stub resolving to a `THREE.Group` named `'model'`:
   - `'dresses the stand-in in the paint and the fit'`: `dressShip({ kind: 'xwing', … paint 'factory' })`. The model’s group holds the stand-in, `paint` was called with `paintById(loadout.paint)`, and `exhaust.fit` was called with what `model.outfit` returned.
@@ -313,7 +323,7 @@ Hogwarts’ dive, from the spec’s §8:
 - Produces:
   - **`protocol.js`: the messages.**
     - Page → worker:
-      - `start { canvas, width, height, ratio, world, way, firstVisit, dress, tier }`
+      - `start { canvas, width, height, ratio, world, way, firstVisit, dress: { kind, build, loadout, paint, looks }, level, tier }`
       - `size { width, height, ratio }`
       - `choose { option }`
       - `ready {}`
@@ -334,11 +344,11 @@ Hogwarts’ dive, from the spec’s §8:
     - A dropped clip closes every frame it holds.
   - **`stage.js`:** `createStage(canvas, { ratio, tier }) → { setSize(w, h, ratio), setLight(light, skyBitmap), setShip(group), draw(frame: VideoFrame | null, shipPose, fade, burn), dispose() }`.
     - It uses `src/lib/three/renderer.js`’s `createRenderer`.
-    - It draws the backdrop as a screen quad from a `THREE.VideoFrameTexture`, with no tone mapping, covering the screen as `object-fit: cover` would.
+    - It draws the backdrop as a screen quad, with no tone mapping, covering the screen as `object-fit: cover` would. Not from a `THREE.VideoFrameTexture`: uploading a `VideoFrame` from a worker waits on a busy main thread (the spike: p95 19 → 283 ms). Each frame is copied out with `frame.copyTo` (its `visibleRect`, so the decoder’s padding is left out) into an I420 buffer, uploaded as three single-channel `DataTexture`s (Y, U, V), and turned to colour in a small shader with the matrix and range of `frame.colorSpace` (BT.709, limited range, as the films are encoded). The frame is closed once copied.
     - It draws the ship with the clip’s light and tone mapping, and a contact shadow where the shot puts the ground within 6 m.
   - **`loop.js`:** `runLoop(step: (now) => boolean) → stop()`, the worker’s frame loop (`requestAnimationFrame` in the worker, `setTimeout` at 1000/60 where it has none).
   - **`worker.js`** wires them together:
-    - On `start`: it dresses the ship through `universe/shared/ship.js`’s `dressShip` and `createPlumes`, primes the path’s clips, and runs the loop.
+    - On `start`: it loads `shipMaps(level)`, dresses the ship through `universe/shared/ship.js`’s `dressShip` and `createPlumes` with the `dress` it was sent, primes the path’s clips, and runs the loop. It never imports `heroShip.js`, `yardPage` or anything that reaches a page.
     - Each frame: `sceneAt` (Task 4) with `ms` taken from the frames drawn, not the wall’s clock. Then `frameAt`, `shipInCamera`, `shipFade` and `burnAt` (Task 3), then `draw`.
     - It posts `beat` on a change, and `dissolve` and `done` as the clock says.
     - On `hide` it stops the loop and the clock. On `show` it starts both again.
@@ -468,10 +478,12 @@ Hogwarts’ dive, from the spec’s §8:
   - `arrival.release()`: starts it from there.
   - Props: `cue: 'held'` when `cutscene()?.to === '/hogwarts'`.
   - The page calls `api().release()` on the overlay’s `cutscene:dissolve` window event, `{ detail: { to } }`, which `Cutscene.jsx` dispatches as it starts the dissolve.
+  - While held, Hogwarts’ `prepare` sends its pictures and builds its shaders at half its usual slice per frame (`grounds.settle` and `warmUntilQuiet`’s budgets), because the page’s graphics work shares the graphics process with the worker (the spike’s (c): 4096² uploads took the worker’s p95 from 67 to 150 ms). Released, it goes back to its usual slice.
 
 - [ ] **Step 1: Write the failing tests:**
   - `'a held arrival stands at its first frame'`: after `start(null, { held: true })` and `step(1)`, the camera pose equals the pose at 0, and the beat’s fade is 1, not 0.
   - `'released, it rides from there without the fade'`
+  - `'held, it prepares at half its slice'`: the budgets `prepare` hands `settle` and `warmUntilQuiet` while held are half those it hands them otherwise.
 - [ ] **Step 2: Run** `npx vitest run src/components/hogwarts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Set `WORLD_MB['/hogwarts']` to 35 plus one path’s 1080p clips, rounded up: measure it with `du -cb` on `dive-in`, `dive-towers`, `dive-hold` and `dive-station`.
 - [ ] **Step 4: Run it again.** Expected: PASS.
@@ -519,9 +531,36 @@ Hogwarts’ dive, from the spec’s §8:
 
 ## Phase 0’s findings (the spike)
 
-To be filled in from the spike before Task 1 starts:
-- the full list of page-only calls in the ship’s code and loaders;
-- how the ship’s GLB loads in a worker;
-- which codecs decode in the test browser;
-- how a `VideoFrame` reaches a texture in three 0.186;
-- the frame times measured.
+Run in this container: Chrome for Testing 158 (`/opt/pw-browsers/chromium-1243/`), SwiftShader through ANGLE, three r186, 4 cores, the Vite dev server. The spike’s pages, driver, numbers and pictures are in `.superpowers/sdd/2026-12-10-entry-cutscenes-hogwarts-dive/spike/`.
+
+**Q1, three in a worker: yes.** `new THREE.WebGLRenderer({ canvas: offscreen })` gives WebGL 2 in 31 ms and draws a lit cube; the site’s `createRenderer` works there unchanged. A worker has no `document`, `window`, `localStorage`, `Image` or `requestIdleCallback`; it has `OffscreenCanvas`, `createImageBitmap`, `requestAnimationFrame`, `VideoDecoder`, `VideoFrame` and nested workers.
+
+**Q2, the map’s ship in a worker: yes, with Task 1.**
+- As it stands, the cruiser (with its crew) and the RV build, load and draw; the X-wing and the Falcon fail on `document` in `hulls.js:209`.
+- The Falcon’s KTX2: `gltf.js`’s probe fails on `document`, the failure is caught, and the texture is quietly decoded to RGBA instead of BC7, several times the graphics memory.
+- Quiet fallbacks: no `window`, so `device()` never sees the page’s quality; no storage, so the crew wear default looks; the `typeof document` guards skip the garage skins, the parts’ skins, the toon ink line and the texture fitting.
+- `heroShip.js` cannot be imported in a worker (it reaches `Achievements.jsx` and React’s refresh in dev).
+- With the 14-line trial (an `OffscreenCanvas` where there is no `document`): all four ships draw, the paint and all seven fitted parts work, and the Falcon’s KTX2 becomes BC7, loading in 200–217 ms in the worker against 239 ms on the page.
+- `xwing.glb` is not in this checkout (git-ignored), so the X-wing’s own model was not tried.
+
+**Q3, codecs: H.264 decodes here** (Chrome for Testing carries it; open Chromium would not). `isConfigSupported` is true for H.264, VP9 and AV1. 120 frames to I420, in fps:
+
+| codec | 1080p | 720p |
+|---|---|---|
+| H.264 | 218 | 452 |
+| VP9 | 193 | 292 |
+| AV1 | 181 | 267 |
+
+The first frame comes out in 7–40 ms. Decoded frames are padded (H.264 1920 × 1090), so the visible size is used. The films stay H.264.
+
+**Q4, the film behind the Falcon at 1280 × 720.** The worker’s frame intervals, p50 / p95 / max in ms (SwiftShader caps the rate; compare rows):
+
+| backdrop | idle | main thread busy | the page uploading 4096² pictures |
+|---|---|---|---|
+| `VideoFrameTexture`, antialias on | 117 / 150 / 717 | 117 / 367 / 1050 | 133 / 450 / 1333 |
+| `VideoFrameTexture`, antialias off | 83 / 100 / 433 | 83 / 350 / 1050 | 217 / 383 / 800 |
+| `copyTo`, antialias off | 67 / 67 / 333 | 67 / 67 / 700 | 67 / 150 / 683 |
+| `copyTo`, antialias on | 83 / 100 / 433 | 83 / 100 / 717 | – |
+
+- Uploading a `VideoFrame` from a worker waits on a busy main thread (`texImage2D`’s p95 19 → 283 ms; `createImageBitmap(frame)` the same). It is not the CPU: the same busy loops in another worker change nothing. Copying the frame out (`copyTo`, three one-channel textures, a YUV shader) costs about 1 ms and is immune. Task 7 uses it.
+- The page’s own graphics work still slows the worker, by either path, because both share the browser’s graphics process. Task 10 halves Hogwarts’ slices while the scene plays, and Task 11 measures it. A real GPU and a tablet are measured by the owner (the hand-off).
