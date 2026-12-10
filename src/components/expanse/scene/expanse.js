@@ -28,7 +28,7 @@
 //   which a world with no star shows by (rogues.js; none: the plain night sky's)
 //   disturb: where a world something has disturbed is, near.js's and discs.js's (universe/cataclysm/cosmos.js; null, none)
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
-//       nearestSystem(at), things(), stars(), solids(), bodies(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
+//       nearestSystem(at), things(), stars(), solids(), bodies(), rings(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 //   bodies() → near.js's: the built planets and moons, each with its body, row and system
 //   things() → [{ id, kind, at, size, row, … }]: the near things drawn this frame, the rows pickNear
 //     handed nearThings.js (the same array; empty while hidden), so a landing can read a rogue world
@@ -409,6 +409,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     stars: () => starList,
     solids: () => solidList,
     bodies: () => near.bodies(),
+    rings: () => near.rings(), // (the built systems' rings, for a ship to fly through: universe/ringScene.js)
     built: () => near.built(),
     // (the pace's quality step: the built bodies' ground; the floor is the scene's to apply)
     setStep(s) {

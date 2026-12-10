@@ -68,6 +68,12 @@ export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
 // label, and the prompt to get back in.
 export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
 
+// flying through a planet's rings (ringScene.js): its line on the HUD
+export const RING_WORDS = {
+  through: (name) => (name ? `Through the rings of ${name}` : 'Through the rings'),
+  strings: 'Through the strings: the sitar rings out',
+};
+
 // Landing: E's run in at a planet (slowly down into its air, or in too fast
 // for one), flying into a planet's air too fast, and the generated planets
 // that won't take you (a giant has no ground; nothing in a pocket universe
