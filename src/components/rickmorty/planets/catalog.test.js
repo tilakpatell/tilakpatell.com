@@ -10,7 +10,8 @@ describe('the planets’ models', () => {
   it('are every one a file the site already has', () => {
     expect(Object.keys(RM_MODELS).length).toBeGreaterThan(20);
     for (const [kind, m] of Object.entries(RM_MODELS)) {
-      expect(m.url, kind).toMatch(/^\/(models\/c137\/rm|games\/meshy)\/.+\.glb$/);
+      // (the set pieces, the cast, and lane R4's two static couriers)
+      expect(m.url, kind).toMatch(/^\/((models\/c137\/rm|games\/meshy)\/.+|models\/gen3d\/courier-(wheel|crate))\.glb$/);
       expect(existsSync(publicFile(m.url)), `${kind}: ${m.url}`).toBe(true);
     }
   });
