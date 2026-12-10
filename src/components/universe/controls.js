@@ -278,6 +278,58 @@ export function setThrottle(mem, keys, pad, boost, dt) {
 // the throttle set let go of: nothing set (the autopilot, a jump or the guns took the stick, or the window lost the keys)
 export const throttleOff = (mem) => Object.assign(mem, throttleMem());
 
+// The stick the pilot's hands make this frame, every map's alike (the
+// universe map's, the galaxy's, the Curve's: universe/flightRig.js): the keys
+// eased in (easeKeys), what a mouse drag has left to turn (pointInput, an
+// arrow key having its way back at once), the touch screen's climb button,
+// the throttle set if the settings say (setThrottle), a controller's sticks
+// (padAxes' reading, `pad`, while it's in use; `padRaw` its buttons) and a
+// drag on the touch stick (stickInput), each held to its throw, and a
+// power's hand on the turns (`mods`: { turn, agility }).
+// steerInput({ keys, ease, point, pointOut, ship, climb, pad, padRaw, throttle, boost, stick, mods, c, dt }) → input
+const NO_MODS = { turn: 1, agility: 1 };
+export function steerInput({ keys, ease, point = null, pointOut, ship = null, climb: climbBtn = 0, pad = null, padRaw = null, throttle: throttleSet, boost = false, stick = null, mods = NO_MODS, c, dt }) {
+  let { throttle, turn, climb, roll, strafe } = easeKeys(ease, keyAxes(keys, c), dt, c);
+  if (point) {
+    if (turn) point.yaw = 0;
+    if (climb) point.pitch = 0;
+    const p = pointInput(point, ship, pointOut);
+    turn += p.turn;
+    climb += p.climb;
+  }
+  climb += climbBtn;
+  // (W and S, and the left stick's up and back, set a speed it holds, if the settings say)
+  if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && padRaw, boost, dt);
+  else if (throttleSet.set) throttleOff(throttleSet);
+  if (pad) {
+    if (c.throttle !== 'set') throttle += pad.throttle;
+    turn += pad.turn;
+    climb += pad.climb;
+    roll += pad.roll;
+    strafe += pad.strafe;
+  }
+  if (stick?.on) {
+    const d = stickInput(stick.dx, stick.dy, c, stick.pointer);
+    throttle += d.throttle;
+    turn += d.turn;
+    climb += d.climb;
+    roll += d.roll;
+  }
+  return {
+    throttle: clamp(throttle, -1, 1),
+    turn: clamp(turn, -1, 1) * mods.turn,
+    climb: clamp(climb, -1, 1) * mods.turn,
+    roll: clamp(roll, -1, 1) * mods.turn,
+    strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
+    boost,
+    turnRate: c.turn * mods.agility,
+    pitchRate: c.pitch * mods.agility,
+    rollRate: c.roll * mods.agility,
+    level: c.level,
+    assist: c.flightAssist, // (the flight assist: handling.js)
+  };
+}
+
 // What a controller's other buttons do, each on its press (games/pad.js's
 // reading, its name there → what the scene does, as the key does): the
 // bumpers the targets (Q and T), Y the next weapon (R), B the crew's power

@@ -10,6 +10,9 @@ import { markCurveReady } from '../components/curve/ready';
 import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { jumpOut } from '../components/jumps/jumpOut';
+import { useControls } from '../components/universe/useControls';
+import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
+import { tiersOf } from '../components/universe/shared/fit';
 import '../components/curve/curve.css';
 
 // The Central Finite Curve (/curve), a universe of its own (components/curve):
@@ -19,7 +22,9 @@ import '../components/curve/curve.css';
 // in as events: a place near enough to land on, a line, a portal, the goo
 // flown into (the page's green flash), and the way out (`leave`: a place's
 // page, or the map), which the page takes. Its first frame tells the portal
-// ride in (curve/ready.js) that the far mouth can open onto it.
+// ride in (curve/ready.js) that the far mouth can open onto it. The scene
+// flies the cruiser as the universe map does, so it's handed what the map
+// is: the visitor's flight settings and the crew's tiers for the cruiser.
 //
 // Home, through Rick's portal, is a crossing of its own (hyperspace3d/
 // crossing.js's 'rifthome'): the goo gulps the ship and the camera after it,
@@ -42,7 +47,14 @@ export default function Curve() {
   const [picking, setPicking] = useState(false);
   const [flash, setFlash] = useState(0);
   const [here, setHere] = useState(at);
-  const [props] = useState(() => ({ at, reduced }));
+  const [first] = useState(() => ({ at, reduced })); // (where it opens, and the motion, as they were: the scene's made once)
+  // the flight settings (the map's, kept on this device) and the crew's tiers for the cruiser, Mk I to V, as
+  // the wallet owns them (UniverseMap.jsx's way: Mk I till it's loaded, and only what's owned re-rendering this)
+  const [controls] = useControls();
+  const { economy } = useWallet({ ask: false });
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const tiers = useMemo(() => (ownedAt >= 0 && economy ? tiersOf(economy.owns, 'cruiser') : null), [economy, ownedAt]);
+  const props = useMemo(() => ({ ...first, controls, tiers }), [first, controls, tiers]);
   const homeTrip = useRef(null); // (the crossing home, once it's begun: the page goes at its peak)
 
   const onEvent = useCallback(
