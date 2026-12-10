@@ -27,6 +27,8 @@ import EpisodeCard from '../adventure/EpisodeCard';
 import { listNext, listTab } from '../adventure/hud';
 import StoryList from '../adventure/StoryList';
 import { useAdventure } from '../adventure/useAdventure';
+import { usePurse } from '../adventure/purse';
+import PurseChip from '../adventure/PurseChip';
 import { homeLink } from '../adventure/ways';
 import '../adventure/adventure.css';
 
@@ -234,6 +236,7 @@ export default function RmHud({
               </span>
             </p>
           )}
+          <Purse />
           {duel && (
             <div className="rm-fight" aria-live="polite">
               <div className="rm-fight-row">
@@ -611,6 +614,12 @@ function EmoteWheel({ hover, touch, onPick, onClose }) {
 // (on a planet, its own and a line for the rest: ./planetMode.js's listOf;
 // on touch, the rows that name a key say their buttons); then the cruiser's
 // voice, and Free roam (every place on the dial open).
+// the purse: Schmeckles, the wallet's credits as these worlds show them (../adventure/purse.js)
+function Purse() {
+  const { balance, last } = usePurse();
+  return <PurseChip balance={balance} last={last} fresh />;
+}
+
 function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
   const [voice, setVoice] = useState(shipVoiceOn);
   const story = useAdventure();

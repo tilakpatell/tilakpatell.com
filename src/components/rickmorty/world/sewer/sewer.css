@@ -81,6 +81,11 @@
   line-height: 1.5;
   color: #dfeee4;
 }
+.sewer-card .sewer-best {
+  color: #ffd21a;
+  font-weight: 700;
+}
+
 .sewer-card .sewer-keys {
   font-size: 13px;
   color: #a8c8b0;

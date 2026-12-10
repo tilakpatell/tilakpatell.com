@@ -326,7 +326,9 @@ describe('a room heard by cell', () => {
     expect(b.got.some((m) => m.ns === 'pose')).toBe(false);
     a.setCell('hoth/1,0');
     await until(() => b.got.some((m) => m.ns === 'pose'), 1000);
-    const sent = net.relays[URLS[0]].log.find((ev) => ev.pubkey === a.selfId && ev.content.includes('"pose"'));
+    // (whichever relay checked it first passed it on: each logs it once its own check is done)
+    const logs = Object.values(net.relays).flatMap((r) => r.log);
+    const sent = logs.find((ev) => ev.pubkey === a.selfId && ev.content.includes('"pose"'));
     expect(gOf(sent)).toEqual(['hoth/1,0']);
     // straight back over the line: the bundle waits its turn
     a.action('pose').send([2, 0, 0]);

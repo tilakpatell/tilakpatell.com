@@ -12,13 +12,16 @@
 //   stepChase(game, input, dt) → game
 //     input: { at: { x, y, z } (the cruiser), flying, hit (the patrol's hits
 //     this step), down (the patrol shot down), grounded (the engines out) }
-//     events: start | ring { n } | hit { left } | won { t } | lost { grounded } | wait | off
+//     events: start | ring { n } | hit { left } | won { t, path } | lost { grounded } | wait | off
 //   shaken(game) → whether the patrol's keeping off after a win
 //   chaseReadout(game) → { on, vitals, line }   for the HUD's meter
 //   chaseGoal(game) → { x, z } of the next ring, for the map
 //   chaseStart(game) → { x, y, z, yaw } where a lost run starts again
+//   ghostAt(path, t) → { x, y, z, yaw } where a kept run's cruiser was t seconds in, or null past its end
+//     (a run's `path`: where it was every `sample` seconds from the first ring, the won event's too)
 //   chaseCalls(events, to) what C-137 does about them, through the calls it
-//     hands over: { fight, now, ship(kind), note(text), complete(id), tell(e), again() }
+//     hands over: { fight, now, ship(kind), note(text), complete(id), tell(e), again(), keep?(game, t, path) }
+//     (keep: a won run's time and path, for the arcade's board and the ghost, ../arcadeBests.js)
 //
 // `perks` (the shop's, P13) are taken and, until the shop decides what they
 // do here, none is read.
@@ -28,6 +31,8 @@ export const TUNING = Object.freeze({
   r: 5, // a ring's radius, metres (the cruiser's is 1.7)
   jump: 6, // a move longer than this in one step (a portal, a warp) isn't a pass
   rest: 10, // seconds the patrol keeps off after a win
+  sample: 0.1, // seconds between a run's recorded points (the ghost's)
+  keep: 240, // seconds of a run recorded, at most
 });
 
 const E = Math.PI / 2;
@@ -51,7 +56,7 @@ const BACK = 12; // metres before the first ring a lost run starts again
 
 // (the options may carry `perks`; none is read yet)
 export function newChase({ rings = COURSE, hits = TUNING.hits } = {}) {
-  return { phase: 'idle', rings, max: hits, next: 0, hits: 0, t: 0, rest: 0, at: null, events: [] };
+  return { phase: 'idle', rings, max: hits, next: 0, hits: 0, t: 0, rest: 0, at: null, path: [], events: [] };
 }
 
 // from a to b through the ring's plane, inside it, either way, and not a jump
@@ -66,7 +71,8 @@ function passes(ring, a, b) {
   return Math.hypot(a.x + (b.x - a.x) * k - ring.x, a.y + (b.y - a.y) * k - ring.y, a.z + (b.z - a.z) * k - ring.z) <= TUNING.r;
 }
 
-const afresh = (g) => Object.assign(g, { phase: 'idle', next: 0, hits: 0, t: 0 });
+const afresh = (g) => Object.assign(g, { phase: 'idle', next: 0, hits: 0, t: 0, path: [] });
+const point = (at) => [at.x, at.y, at.z].map((v) => Math.round(v * 10) / 10);
 
 export function stepChase(prev, input = {}, dt = 1 / 60) {
   const { flying = false, hit = 0, down = false, grounded = false } = input;
@@ -90,7 +96,7 @@ export function stepChase(prev, input = {}, dt = 1 / 60) {
       g.events.push({ type: 'wait' });
       return g;
     }
-    Object.assign(g, { phase: 'run', next: 1, rest: 0 });
+    Object.assign(g, { phase: 'run', next: 1, rest: 0, path: [point(g.at)] });
     g.events.push({ type: 'start' }, { type: 'ring', n: 0 });
     return g;
   }
@@ -101,6 +107,10 @@ export function stepChase(prev, input = {}, dt = 1 / 60) {
     return g;
   }
   g.t += dt;
+  // the ghost's path: a point a `sample`, as long as `keep`
+  const due = Math.min(Math.floor(g.t / TUNING.sample + 1e-9), Math.round(TUNING.keep / TUNING.sample));
+  const had = g.path?.length ?? 0;
+  if (had <= due) g.path = [...(g.path ?? []), ...Array.from({ length: due + 1 - had }, () => point(g.at))];
   for (let i = 0; i < hit && g.hits < g.max; i++) {
     g.hits += 1;
     g.events.push({ type: 'hit', left: g.max - g.hits });
@@ -115,13 +125,27 @@ export function stepChase(prev, input = {}, dt = 1 / 60) {
     g.next += 1;
     if (g.next >= g.rings.length) {
       Object.assign(g, { phase: 'won', rest: TUNING.rest });
-      g.events.push({ type: 'won', t: g.t });
+      g.events.push({ type: 'won', t: g.t, path: g.path });
     }
   }
   return g;
 }
 
 export const shaken = (g) => g.rest > 0;
+
+export function ghostAt(path, t) {
+  if (!Array.isArray(path) || !path.length) return null;
+  const u = t / TUNING.sample;
+  if (u < 0 || u > path.length - 1 + 1e-9) return null;
+  const i = Math.min(Math.floor(u), path.length - 1);
+  const a = path[i];
+  const b = path[Math.min(i + 1, path.length - 1)];
+  const k = Math.min(1, u - i);
+  // facing the way it goes: to the next point, or the way it last went
+  const [p, q] = b !== a ? [a, b] : [path[Math.max(0, i - 1)], a];
+  const yaw = Math.hypot(q[0] - p[0], q[2] - p[2]) > 1e-6 ? Math.atan2(q[0] - p[0], q[2] - p[2]) : 0;
+  return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, z: a[2] + (b[2] - a[2]) * k, yaw };
+}
 
 export function chaseReadout(g) {
   if (!g || g.phase !== 'run') return { on: false, vitals: null, line: '' };
@@ -157,6 +181,7 @@ export function chaseCalls(events, to) {
       to.ship('shaken');
       to.complete('fly');
       to.tell({ type: 'win', game: 'chase' });
+      to.keep?.('chase', e.t, e.path);
     } else if (e.type === 'lost') {
       to.fight.chase(false, to.now);
       to.fight.clear();
