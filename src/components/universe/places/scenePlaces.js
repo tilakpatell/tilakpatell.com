@@ -428,6 +428,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       },
       drawn: () => look3.drawn, // (the stations each model's cut drew last frame, by file)
       lit: () => look3.lit, // (the mouths lit last frame)
+      held: () => look3.held, // (the models' cuts held, and their maps' MB on the chip)
       // (every station drawn as one model, 'st-<family>-<archetype>'; 'built' as the built station; null as its own)
       lookAs(model) {
         dressed = model === 'built' ? null : model ? { model, family: model.split('-')[1], archetype: model.split('-').slice(2).join('-') } : undefined;

@@ -26,11 +26,11 @@
 //   drawn nor asked for in LINGER seconds of clock() is let go: its mesh, and
 //   the file through gltfCache's forgetGLTF (its pictures, on the chip and
 //   decoded), so what is held is the stations' near the ship, not every
-//   model passed (a full cut's maps are about 34 MB on the chip), and it is
+//   model passed (a full cut's maps are about 32 MB on the chip, with their mipmaps), and it is
 //   fetched again when a station of it is next in view.
 //   loader: a test's stand-in for the site's GLTF loader
 // A model's hangar mouth (stationKit.js's MOUTHS) is lit: a soft quad in it, its family's colour
-// (MOUTH_GLOW), a little over white at its middle, one instanced draw for every mouth in view,
+// (MOUTH_GLOW), a haze the bay's own floor and walls show through, one instanced draw for every mouth in view,
 // made only where the models are drawn. It is drawn before the rest of what is seen through (renderOrder
 // −1): a star's corona writes, beside the star, the depth of the line of sight's nearest pass by it
 // (lib/three/starSurface.js), and a station over the pole is often past that, so a light drawn after the
@@ -72,9 +72,9 @@ function lightGeometry() {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const GLOW = 1.2; // (a little over white at its middle: brighter, and the map's grade flattens it to a panel)
-// (a mouth's light: a quad brightest a little under its middle and falling off to nothing at its edges, as
-// a lit bay reads from outside: the bay's own rim and floor show through round it)
+const GLOW = 0.45; // (a haze the bay's own floor and walls show through: at 1.2 and over, the map's grade made it a lit panel)
+// (a mouth's light: a quad brightest a little under its middle and falling off softly all round, to nothing
+// well inside its corners, as a lit bay reads from outside)
 function mouthGlow() {
   const n = 32;
   const data = new Uint8Array(n * n * 4);
@@ -82,9 +82,7 @@ function mouthGlow() {
     for (let i = 0; i < n; i++) {
       const u = Math.abs((i + 0.5) / n - 0.5) * 2;
       const v = Math.abs((j + 0.5) / n - 0.45) * 2;
-      const edge = Math.max(0, 1 - Math.max(u, v));
-      const t = Math.min(1, edge / 0.7);
-      const a = t * t * (3 - 2 * t);
+      const a = Math.max(0, 1 - u * u - v * v) ** 2;
       data.set([255, 255, 255, Math.round(255 * a)], (j * n + i) * 4);
     }
   const map = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
@@ -255,6 +253,19 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
     // (how many mouths are lit: the tests')
     get lit() {
       return glow?.count ?? 0;
+    },
+    // (the cuts held, and about what their maps take on the chip, in MB, mipmaps counted: the checks')
+    get held() {
+      const maps = new Set();
+      let cut = 0;
+      for (const c of cuts.values()) {
+        if (!c.mesh) continue;
+        cut++;
+        for (const v of Object.values(c.mesh.material)) if (v?.isTexture) maps.add(v);
+      }
+      let mb = 0;
+      for (const t of maps) mb += ((t.image?.width ?? 0) * (t.image?.height ?? 0) * 4 * 4) / 3 / 1048576;
+      return { cuts: cut, mb: Math.round(mb * 10) / 10 };
     },
     dispose() {
       gone = true;
