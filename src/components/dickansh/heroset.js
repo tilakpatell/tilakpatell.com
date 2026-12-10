@@ -793,7 +793,10 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     fire,
     update,
     // (what's strung near the eye, rounder: herokit's near())
-    near: (eye) => kit.near(eye),
+    near: (eye) => {
+      kit.near(eye);
+      elephants.near(eye);
+    },
     setView(px) {
       fxPool.setView(px);
       lights.setView(px);

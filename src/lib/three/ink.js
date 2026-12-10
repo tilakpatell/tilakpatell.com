@@ -131,6 +131,7 @@ export function inkHull(root, width, { clipY = null, color = INK, near = 0, sink
       h.bindMode = o.bindMode;
     } else h = new THREE.Mesh(o.geometry, mat);
     h.userData.ink = true;
+    h.userData.inkWidth = width; // (for a scene that hides the line past inkReach)
     h.userData.noPaint = true;
     if (o.userData.shared) h.userData.shared = true; // (its geometry is its figure's: a kept cast's stays with the cast; its material's freed with the line)
     h.frustumCulled = false;
@@ -141,6 +142,14 @@ export function inkHull(root, width, { clipY = null, color = INK, near = 0, sink
     o.parent.add(h);
   }
   return mat;
+}
+
+// How far off a line `width` wide (scene units) through a lens `fov` degrees
+// high stays at least `minPx` pixels wide on a picture `heightPx` high:
+// width · H / (2 d tan(fov / 2)) is its width at d. Past it a hull can go
+// unseen (proofs/Proofs/Ink.lean proves the bound).
+export function inkReach(width, fov, heightPx, minPx = 1) {
+  return (width * heightPx) / (2 * Math.tan((fov * Math.PI) / 360) * minPx);
 }
 
 // A rim of light round a toon material's edges, where the surface turns away

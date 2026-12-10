@@ -559,7 +559,8 @@ function solidTop(world, x, z, y, rules) {
 
 // spec: { top (m/s), boost?, accel, brake, turn (rad/s at speed), hover
 // (m over the ground; 0 runs on it), fly? ({ alt, climb, floor }: it flies,
-// jump climbing it at climb m/s to alt over the ground, never under floor),
+// jump climbing it at climb m/s to alt over the ground, never under floor;
+// `water`: over the water, not the bed under it),
 // bank, radius, grip (0…1: how much it keeps going the way it's pointed) }
 // the rides' bank spring: about the old ease's pace (it settled in a fifth
 // of a second), damped to ring once (ζ ≈ 0.7, a few per cent over)
@@ -616,7 +617,8 @@ export function ride(s, input, dt, world, spec) {
   s.z = nz;
   // its height: held over the ground (or the water), eased
   let g = groundAt(world, s.x, s.z, s.y + 2, 2);
-  if (world.water != null && spec.hover > 0) g = Math.max(g, world.water);
+  // (a flyer only where its spec says `fly.water`: held over the water, not sunk to the bed)
+  if (world.water != null && (spec.hover > 0 || spec.fly?.water)) g = Math.max(g, world.water);
   const ahead = groundAt(world, s.x + Math.sin(s.yaw) * 3, s.z + Math.cos(s.yaw) * 3, s.y + 2, 2);
   s.pitch += (Math.atan2(ahead - g, 3) * 0.6 - s.pitch) * Math.min(1, dt * 6);
   const target = g + (spec.hover ?? 0);

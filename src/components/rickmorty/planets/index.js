@@ -33,7 +33,48 @@ export function planetSite(id) {
   return siteFrom({ ...raw, ...(out ? { lines: { ...raw.lines, out } } : {}), jobs: RM_JOBS }, id, { name: byId(id)?.label ?? id, accent: ACCENT });
 }
 
-// a planet's mission (the galaxy's mission shape: missions/index.js), by id;
-// none until the planet's own phase writes it
-const MISSIONS = {};
+// a planet's mission (the galaxy's mission shape: missions/index.js), by
+// planet; played at ?mission=<its id>, its best run kept in tp-rm-missions.
+// Gazorpazorp's: round the dry riverbed on the rock sled and back to the
+// cruiser before a wall of dust lands on it (a quest mission: the galaxy's
+// Lothal starmap is the pattern); its start told by nobody, its end in the
+// planet's own won and lost lines (./lines.js).
+const MISSIONS = {
+  gazorpazorp: {
+    id: 'dustwall',
+    system: 'gazorpazorp',
+    kind: 'quest',
+    name: 'The dust wall',
+    ride: 'rocksled',
+    start: [8, -4],
+    yaw: -0.46, // (toward the first gate, up the riverbed)
+    stars: [42, 52],
+    site: { weather: [{ kind: 'sand', count: 2400 }], fog: { color: '#d07a54', density: 0.0024 } },
+    ends: {
+      won: 'Out from under the dust',
+      lost: 'The dust wall caught the sled',
+      why: { time: 'The dust wall rolled over the sled before it got back to the cruiser.', down: 'Thrown from the sled, and the dust closed in.' },
+    },
+    lines: {
+      start: { cruiser: [[null, 'A wall of red dust is coming over the dunes. Round the riverbed and back to the cruiser before it lands.']] },
+      won: LINES.gazorpazorp.won,
+      lost: LINES.gazorpazorp.lost,
+    },
+    quest: {
+      id: 'mission-dustwall',
+      name: 'The dust wall',
+      steps: [
+        {
+          type: 'race',
+          ride: 'rocksled',
+          // up the riverbed north, round under the south mesa and back down to the cruiser
+          gates: [[30, 40], [70, 110], [40, 190], [-40, 220], [-90, 160], [-120, 60], [-80, -20], [-20, -30], [8, -4]],
+          r: 10,
+          time: 60,
+          text: 'Round the riverbed and back to the cruiser before the dust lands',
+        },
+      ],
+    },
+  },
+};
 export const planetMission = (id) => MISSIONS[id] ?? null;

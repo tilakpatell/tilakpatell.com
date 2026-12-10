@@ -15,6 +15,12 @@
 //     (shipShapes.js's planeAngle), `pitch` the chart's own (0 straight
 //     down), `bank` its lean, + to starboard, `driving` its engines up
 //   size: the canvas's side in px; the ship is SPAN of it long
+//   lost(): whether the browser has taken its context back
+// keptShipView() → { canvas, view } | null: the page's one ship view, made the
+//   first time the map asks and kept while the map is shut, so its context
+//   and the shaders its first frame compiled are there for the next opening
+//   (a new context compiles every program again: most of what the map's
+//   opening waited on). Made again when the browser took its context back.
 // SPAN: how much of the canvas's side the ship's length takes (the rest is
 //   room for its wings, its parts and a lean, turned any way)
 
@@ -97,6 +103,9 @@ export function createShipView(canvas) {
       renderer.setSize(s, s, false);
       draw();
     },
+    lost() {
+      return gone || renderer.getContext().isContextLost();
+    },
     dispose() {
       gone = true;
       model?.dispose();
@@ -105,4 +114,15 @@ export function createShipView(canvas) {
       releaseContext(renderer);
     },
   };
+}
+
+let kept = null;
+export function keptShipView(doc = document) {
+  if (kept && !kept.view.lost()) return kept;
+  kept?.view.dispose();
+  kept = null;
+  const canvas = doc.createElement('canvas');
+  const view = createShipView(canvas);
+  if (view) kept = { canvas, view };
+  return kept;
 }
