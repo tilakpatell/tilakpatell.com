@@ -5,9 +5,11 @@ import { SPAN, keptShipView } from './shipView';
 // you've fitted it), on a small canvas over the stage where NavChart.jsx
 // has its ring and its shadow. It rides a little over the chart's plane.
 // The canvas is the page's one ship view (shipView.js's keptShipView), put
-// in this box once the chart has painted its first frame and taken out
-// again as the map shuts, never let go: a context made for every opening
-// compiled every shader again, and the map waited on it.
+// in this box as the chart comes up and taken out again as the map shuts,
+// never let go: a context made for every opening compiled every shader
+// again, and the map waited on it. (Put in at once, not a frame later: put
+// off, the chart came up later, not sooner, the compile and the first
+// painting each a frame of their own.)
 //
 // <ShipModel look x y length angle pitch bank driving onFail />
 //   look: { kind, build, loadout }, whose ship and what's on it
@@ -18,19 +20,6 @@ import { SPAN, keptShipView } from './shipView';
 
 const STEP = Math.PI / 180; // (drawn again for a turn of a degree)
 const near = (v, step) => Math.round(v / step) * step;
-// (after the next paint: the stage, its names and the panel are up first, the ship a frame after them)
-const afterPaint = (fn) => {
-  let t = 0;
-  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(f, 16);
-  const unraf = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout;
-  const r = raf(() => {
-    t = setTimeout(fn, 0);
-  });
-  return () => {
-    unraf(r);
-    clearTimeout(t);
-  };
-};
 
 export default function ShipModel({ look, x, y, length, angle = 0, pitch = 0, bank = 0, driving = false, onFail = null }) {
   const ref = useRef(null);
@@ -46,25 +35,21 @@ export default function ShipModel({ look, x, y, length, angle = 0, pitch = 0, ba
   now.current = { box, pose: { angle: a, pitch: p, bank: b, driving }, look: { kind, build, loadout } };
   useEffect(() => {
     const host = ref.current;
-    let canvas = null;
-    const stop = afterPaint(() => {
-      const kept = keptShipView();
-      if (!kept || !host) {
-        if (!kept) failed.current?.();
-        return;
-      }
-      ({ canvas } = kept);
-      host.append(canvas);
-      view.current = kept.view;
-      kept.view.size(now.current.box);
-      kept.view.pose(now.current.pose);
-      kept.view.show(now.current.look);
-    });
+    const kept = host ? keptShipView() : null;
+    if (!kept) {
+      if (host) failed.current?.();
+      return undefined;
+    }
+    const { canvas } = kept;
+    host.append(canvas);
+    view.current = kept.view;
+    kept.view.size(now.current.box);
+    kept.view.pose(now.current.pose);
+    kept.view.show(now.current.look);
     return () => {
-      stop();
       view.current = null;
       // (kept for the next opening: only taken out of this box, and only if it's still in it)
-      if (canvas && canvas.parentElement === host) canvas.remove();
+      if (canvas.parentElement === host) canvas.remove();
     };
   }, []);
   useEffect(() => {

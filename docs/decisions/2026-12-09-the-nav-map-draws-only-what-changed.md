@@ -12,7 +12,7 @@ The map stays JavaScript and does less. where() is taken only when it says somet
 
 ## Consequences
 
-Held open, the map costs about half the main thread it did, and its own script about a third; a second opening skips the ship’s compile. The first opening is still mostly the flight menu’s still of the 3D view behind it and the ship view’s first compile, left for the menu’s lane (the hand-off’s “Left”). A layout input added to `NavChart.jsx` has to go in its memo’s list, or the chart keeps the old layout for it. A skin changed by anything but `data-hud-skin` or the menu’s `data-dress` is taken up at the next opening, not at once.
+Held open, the map costs about a third of the main thread it did, and its own script about a quarter; a second opening skips the ship’s compile, the chart up in under two seconds on the software GL, not two and a half to three and a half. The first opening is still mostly the flight menu’s still of the 3D view behind it and the ship view’s first compile, its own script halved, left for the menu’s lane (the hand-off’s “Left”). The 3D ship goes in with the chart: put in a frame later, the chart came up later, not sooner. A layout input added to `NavChart.jsx` has to go in its memo’s list, or the chart keeps the old layout for it. A skin changed by anything but `data-hud-skin` or the menu’s `data-dress` is taken up at the next opening, not at once.
 
 ## Revisit when
 

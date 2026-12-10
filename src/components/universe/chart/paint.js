@@ -229,11 +229,18 @@ function paintSky(g, frame, view) {
 // and zoom painted it again: a gradient, the haze drawn 1.7 times the stage's
 // size and three layers of tiled stars, in a blend, forty-odd big images a
 // painting. So it's kept on a sheet the stage's size, painted again only for
-// a new turn, tilt, size or ink; a painting copies it in once.
+// a new turn, tilt, size or ink; a painting copies it in once. And only kept
+// once the same sky is asked for twice: while the chart turns or tips, each
+// painting a new sky, a sheet would be a sky painted and then copied, more
+// than the sky painted straight on.
 let kept = null; // { key, doc, c }
+let asked = null; // (the last sky asked for, kept or not)
 function skyLayer(W, H, dpr, frame, view) {
   const key = `${W}x${H}@${dpr}|${view.yaw}|${view.pitch}|${INK.top}|${INK.foot}|${INK.haze}`;
   if (kept?.key === key && kept.doc === doc) return kept.c;
+  const again = asked === key;
+  asked = key;
+  if (!again) return null;
   const c = kept?.doc === doc && kept.c.width === W && kept.c.height === H ? kept.c : sheet(W, H);
   const g = c.getContext('2d');
   if (!g) return null;

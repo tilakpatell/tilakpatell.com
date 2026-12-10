@@ -25,7 +25,7 @@ const CSS = arg('css', null);
 const SHIP = arg('ship', 'falcon'); // (--ship cruiser: whose ship, so whose dress the menu wears)
 const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
 const URL = `${BASE}/?quality=${process.env.QUALITY ?? 'low'}#/universe`;
-const OPEN_MS = 4000;
+const OPEN_MS = Number(process.env.OPEN_MS) || 4000; // (OPEN_MS=8000: a window long enough for an opening to settle in, so its whole cost is counted)
 const HOLD_MS = 5000;
 // (the sandbox's own Chromium, where there is one, else a Chrome put where Google puts it)
 const sandbox = existsSync('/opt/pw-browsers') ? readdirSync('/opt/pw-browsers').filter((n) => /^chromium-\d+$/.test(n)).map((n) => `/opt/pw-browsers/${n}/chrome-linux64/chrome`) : [];

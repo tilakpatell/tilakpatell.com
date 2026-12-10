@@ -348,6 +348,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
   // the stage, painted again whenever anything on it has moved (never on a frame of its own: what moves by itself is
   // the SVG's), and only then: a layout the same as the last, in the same ink, is the same picture
   useLayoutEffect(() => {
+    if (!ink) return; // (till the skin's ink is read: useChartInk.js, a moment later in the same commit)
     const { level, quiet, regions, rings, captions, placed, shipBox, width, lightOf, tagBox } = laid;
     // (the names' boxes, as wide as they show, the ship's, and what floats over the stage: what's written on the plane keeps clear of them)
     const clear = [...clearOf(placed, shipBox, { width, height: NAME_H }), ...covers, ...(tagBox ? [tagBox] : [])];
