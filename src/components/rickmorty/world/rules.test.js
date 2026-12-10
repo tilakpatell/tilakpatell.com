@@ -2300,8 +2300,8 @@ describe('C-137: the cruiser', () => {
 });
 
 describe('C-137: what there is to do', () => {
-  it('lists the twenty things, in order, each with a name and a hint', () => {
-    expect(TASKS.filter((t) => !DESTINATIONS.some((d) => d.tasks.includes(t)) && !TOWN_TASKS.includes(t)).map((t) => t.id)).toEqual(['cable', 'butter', 'meeseeks', 'plumbus', 'portalpanic', 'quiz', 'fly', 'president', 'oval', 'diner', 'portal', 'basement', 'mindblowers', 'roy', 'roy55', 'rickall', 'wong', 'mortyball', 'crush', 'sauce']);
+  it('lists the twenty-one things, in order, each with a name and a hint', () => {
+    expect(TASKS.filter((t) => !DESTINATIONS.some((d) => d.tasks.includes(t)) && !TOWN_TASKS.includes(t)).map((t) => t.id)).toEqual(['cable', 'butter', 'meeseeks', 'plumbus', 'portalpanic', 'quiz', 'fly', 'president', 'oval', 'diner', 'portal', 'basement', 'mindblowers', 'roy', 'roy55', 'rickall', 'wong', 'mortyball', 'crush', 'cabinet', 'sauce']);
     // meeting the President comes before his office, which his portal needs
     expect(TASKS.findIndex((t) => t.id === 'president')).toBeLessThan(TASKS.findIndex((t) => t.id === 'oval'));
     expect(TASKS.find((t) => t.id === 'basement')).toEqual({ id: 'basement', name: 'Find Rick’s secret lab', hint: 'There’s a hatch in the garage floor.' });

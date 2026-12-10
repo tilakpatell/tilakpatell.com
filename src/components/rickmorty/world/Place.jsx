@@ -115,7 +115,7 @@ export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTa
       </GpuGate>
     ),
     cabinet1: <Arcade game="cabinet1" onWin={() => onTask('mortyball')} onLeave={onClose} />,
-    cabinet2: <Cabinet game="cabinet2" onWin={onWin} onLeave={onClose} />,
+    cabinet2: <Cabinet game="cabinet2" onWin={() => { onWin(); onTask('cabinet'); }} onLeave={onClose} />,
     cabinet3: <Arcade game="cabinet3" onWin={() => onTask('crush')} onLeave={onClose} />,
     mic: <Schwifty onWin={used} onLeave={onClose} />,
   }[id];

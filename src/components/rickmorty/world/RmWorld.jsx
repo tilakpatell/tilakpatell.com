@@ -107,7 +107,7 @@ const TownMap = lazy(() => import('./TownMap.jsx').catch(() => ({ default: () =>
 // what another tab's kept since; Roy's; the missing-cat posters read
 const POSTER_IDS = new Set(POSTERS.map((p) => p.id));
 const TASK_IDS = new Set(TASKS.map((t) => t.id));
-const { addDone, startDone, royDone, readBest, postersRead } = saved(local);
+const { addDone, startDone, royDone, readBest, postersRead, keepBest } = saved(local);
 
 // `start`: a planet of the universe map's Rick and Morty sector, played on its
 // own (./planetMode.js), its portal home calling `onLeave`; else C-137
@@ -1149,7 +1149,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       s.fed.down = fight.patrol.mode === 'down';
       // the cruiser's chase through the rings, on the patrol's hits (./games/chase.js)
       s.chase = stepChase(s.chase, { at: s.c, flying: s.flying && !s.landing, hit: hurt, down: s.fed.down, grounded: fight.grounded(s.t) }, dt);
-      if (s.chase.events.length) chaseCalls(s.chase.events, { fight, now: s.t, ship: shipTalk, note: (text) => say({ kind: 'note', bad: true, text }), complete, tell, again: chaseAgain });
+      if (s.chase.events.length) chaseCalls(s.chase.events, { fight, now: s.t, ship: shipTalk, note: (text) => say({ kind: 'note', bad: true, text }), complete, tell, again: chaseAgain, keep: keepBest });
       vitals.value = fight.shield;
       vitals.low = fight.shield < 25;
       cluster.place(clusterRef.current, { on: s.flying, vitals, arms: fight.view() });
