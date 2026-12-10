@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEAM, PULLS, RIFT, freshPull, pullStep, squashOf } from './pull';
+import { BEAM, PULLS, RIFT, WELL, freshPull, pullStep, squashOf, wellRadius, wellTurn } from './pull';
 import { POSITIONS } from './layout';
 import { exitSpot, portalById, portalHit } from './portals';
 import { noseOf } from './ship';
@@ -94,21 +94,23 @@ describe('the portals’ pulls', () => {
     let s = toward(p.at, BEAM.reach - 200);
     let st = flying(s);
     const dt = 1 / 60;
+    // (how far in it is: in the beam, its way to the gate; once gravity has it, its way along the well's axis, the swirl round it aside)
+    const along = (q, at) => (q.well ? q.well.a : dist(at, p.at));
     let lockedAt = null;
     let parkedAt = null;
     let throughAt = null;
     let was = null;
     let lurch = 0;
     for (let t = 0; t < 60 && st.phase !== 'through'; t += dt) {
-      const d0 = dist(s, p.at);
+      const d0 = along(st, s);
       const r = pullStep(st, s, { dt, now: t });
-      const v = (d0 - dist(r.ship, p.at)) / dt;
+      const v = (d0 - along(r.st, r.ship)) / dt;
       if (was !== null && r.st.phase === 'locked' && st.phase === 'locked') lurch = Math.max(lurch, Math.abs(v - was) / dt);
       was = v;
       st = r.st;
       s = r.ship;
       if (r.events.some((e) => e.type === 'locked')) lockedAt = t;
-      if (parkedAt === null && st.phase === 'locked' && dist(s, p.at) < p.park) parkedAt = t;
+      if (parkedAt === null && st.phase === 'locked' && st.well.a < p.park) parkedAt = t;
       if (r.events.some((e) => e.type === 'through')) throughAt = t;
     }
     // (a glide of a second or so into the park, and more than a second from there into the eye)
@@ -134,7 +136,7 @@ describe('the portals’ pulls', () => {
     expect(again.events).toEqual([]);
   });
 
-  it('brings a locked ship’s nose round onto the gate, never in a snap, so it goes into the mouth nose first', () => {
+  it('brings a locked ship’s nose round, never in a snap, onto the eye as it nears, so it goes into the mouth nose first', () => {
     const p = PULLS.find((q) => q.id === 'starwars');
     const dt = 1 / 60;
     // caught flying in, then turned tail first to the gate, fighting it, as the lock comes
@@ -143,23 +145,27 @@ describe('the portals’ pulls', () => {
     let st = r.st;
     let s = { ...r.ship, heading: r.ship.heading + Math.PI };
     expect(offNose(s, p.at)).toBeGreaterThan(3);
+    const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
     let most = 0;
     let lockedAt = null;
-    let onAt = null;
+    let round = null; // (how far its nose is off its way, a little after a half turn's time)
+    let last = null; // (and off the eye, the step before it goes through)
     for (let t = dt; t < 30 && st.phase !== 'through'; t += dt) {
       r = pullStep(st, s, { dt, now: t });
-      if (r.st.phase === 'locked' || r.st.phase === 'through') most = Math.max(most, Math.abs(Math.atan2(Math.sin(r.ship.heading - s.heading), Math.cos(r.ship.heading - s.heading))));
+      if (r.st.phase === 'locked' || r.st.phase === 'through') most = Math.max(most, turned(r.ship.heading, s.heading), turned(r.ship.pitch, s.pitch));
       if (lockedAt === null && r.events.some((e) => e.type === 'locked')) lockedAt = t;
+      if (r.st.phase === 'locked') {
+        const way = [r.ship.x - s.x, r.ship.y - s.y, r.ship.z - s.z];
+        if (round === null && t - lockedAt >= Math.PI / BEAM.turn + 0.5) round = offNose(r.ship, [r.ship.x + way[0], r.ship.y + way[1], r.ship.z + way[2]]);
+        last = offNose(r.ship, p.at);
+      }
       st = r.st;
       s = r.ship;
-      if (onAt === null && st.phase === 'locked' && offNose(s, p.at) < 0.01) onAt = t;
-      // (from the park in, the dive: the nose is on the eye by then)
-      if (st.phase === 'locked' && dist(s, p.at) < p.park) expect(offNose(s, p.at)).toBeLessThan(0.01);
     }
     expect(st.phase).toBe('through');
     expect(most).toBeLessThanOrEqual(BEAM.turn * dt + 1e-9); // (turned, not snapped)
-    expect(onAt - lockedAt).toBeGreaterThan(1); // (a half turn takes it a while)
-    expect(onAt - lockedAt).toBeLessThan(Math.PI / BEAM.turn + 0.1);
+    expect(round).toBeLessThan(Math.PI / 3); // (round off its tail by a little after a half turn's time: on its way, give or take the swirl)
+    expect(last).toBeLessThan(0.05); // (nose first into the mouth)
   });
 
   it('won’t let go once it’s locked', () => {
@@ -231,6 +237,120 @@ describe('the portals’ pulls', () => {
     expect(squashOf({ ...freshPull(), phase: 'caught', id: 'starwars', k: 1, t: 2 })).toEqual([1, 1]);
     const [across, along] = squashOf({ phase: 'grabbed', id: 'rmportal', k: 1, t: 0 });
     expect(across * across * along).toBeCloseTo(1, 6); // (its volume kept)
+  });
+});
+
+describe('the gate’s gravity, once its beam has hauled the ship in', () => {
+  const p = PULLS.find((q) => q.id === 'starwars');
+  const dt = 1 / 60;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // a ship flown into the beam, hauled in and through: each step's state and ship, from the step before the lock
+  function fall() {
+    let s = toward(p.at, BEAM.reach - 200);
+    let st = flying(s);
+    const steps = [];
+    for (let t = 0; t < 60 && st.phase !== 'through'; t += dt) {
+      const r = pullStep(st, s, { dt, now: t });
+      const step = { was: s, st: r.st, s: r.ship, events: r.events };
+      if (r.st.phase === 'caught') steps[0] = step; // (only the last step in the beam kept)
+      else if (r.st.phase !== 'free') steps.push(step);
+      st = r.st;
+      s = r.ship;
+    }
+    return steps;
+  }
+  const steps = fall();
+  const locked = steps.filter((q) => q.st.phase === 'locked');
+  const { o, e1, e2, a0 } = locked[0].st.well;
+  // where the ship is in the well: along its axis, and round it
+  const inWell = (s) => {
+    const q = [s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]];
+    const a = dot(q, o);
+    const off = [q[0] - o[0] * a, q[1] - o[1] * a, q[2] - o[2] * a];
+    return { a, r: Math.hypot(...off), phi: Math.atan2(dot(off, e2), dot(off, e1)) };
+  };
+
+  it('opens wide of its axis half way in, and on it at the lock and the eye', () => {
+    for (const gate of [1, p.gate]) {
+      expect(wellRadius(0, gate)).toBe(0);
+      expect(wellRadius(1, gate)).toBe(0);
+      expect(wellRadius(0.5, gate)).toBeCloseTo(WELL.wide * gate, 9);
+      for (let x = -0.2; x <= 1.2; x += 0.01) {
+        expect(wellRadius(x, gate)).toBeGreaterThanOrEqual(0);
+        expect(wellRadius(x, gate)).toBeLessThanOrEqual(WELL.wide * gate + 1e-9);
+      }
+    }
+    // (and the ship's where it says: as far off the axis as the well has it)
+    for (const q of locked) expect(inWell(q.s).r).toBeCloseTo(q.st.well.rho, 6);
+    expect(locked[0].st.well.rho).toBeLessThan(0.01 * p.gate);
+    expect(locked.at(-1).st.well.rho).toBeLessThan(0.05 * p.gate);
+    const widest = locked.reduce((m, q) => (q.st.well.rho > m.st.well.rho ? q : m));
+    expect(widest.st.well.rho / (WELL.wide * p.gate)).toBeGreaterThan(0.99);
+    expect(1 - widest.st.well.a / a0).toBeCloseTo(0.5, 1);
+  });
+
+  it('swirls it round one way, near two turns, as it falls', () => {
+    let turns = 0;
+    let was = null;
+    for (const q of locked) {
+      const w = inWell(q.s);
+      if (w.r < 1e-6 * p.gate) continue;
+      if (was !== null) {
+        const d = wrap(w.phi - was);
+        expect(d).toBeGreaterThanOrEqual(-1e-9); // (one way only)
+        turns += d / (2 * Math.PI);
+      }
+      was = w.phi;
+    }
+    expect(turns).toBeGreaterThan(1.5);
+    expect(turns).toBeLessThan(2.5);
+    // (and the well's own count agrees)
+    expect(locked.at(-1).st.well.phi / (2 * Math.PI)).toBeCloseTo(turns, 1);
+  });
+
+  it('never lets it climb back out along the axis', () => {
+    let a = a0;
+    for (const q of locked) {
+      expect(q.st.well.a).toBeLessThanOrEqual(a);
+      expect(inWell(q.s).a).toBeLessThanOrEqual(a0 + 1e-6);
+      expect(inWell(q.s).a).toBeCloseTo(q.st.well.a, 6);
+      a = q.st.well.a;
+    }
+  });
+
+  it('takes over from the beam without a kink: the same way and the same speed', () => {
+    const [before, at] = steps;
+    expect(before.st.phase).toBe('caught');
+    expect(at.events.map((e) => e.type)).toEqual(['locked']);
+    const way = (q) => [q.s.x - q.was.x, q.s.y - q.was.y, q.s.z - q.was.z];
+    const [u, v] = [way(before), way(at)];
+    const turn = Math.acos(Math.min(1, dot(u, v) / Math.hypot(...u) / Math.hypot(...v)));
+    expect(turn).toBeLessThan((3 * Math.PI) / 180);
+    expect(Math.abs(Math.hypot(...v) / Math.hypot(...u) - 1)).toBeLessThan(0.05);
+    // (and banks into the swirl gently, not at once)
+    expect(Math.abs(at.s.bank)).toBeLessThan(0.1);
+    expect(locked.at(-1).s.bank).toBeCloseTo(-WELL.bank, 9);
+  });
+
+  it('goes through at the eye, at the middle of the gate', () => {
+    const last = steps.at(-1);
+    expect(last.events.map((e) => e.type)).toEqual(['through']);
+    expect(dist(last.s, p.at)).toBeLessThan(1e-6);
+    // (a few seconds in the well: long enough to be swirled, not so long it drags)
+    expect(locked.length * dt).toBeGreaterThan(2);
+    expect(locked.length * dt).toBeLessThan(5);
+  });
+
+  it('turns it no faster than its most, from none as gravity takes it', () => {
+    for (const rho of [0, 0.1, 1, 10, 163, 500, 1e5])
+      for (const t of [-1, 0, 0.1, 0.3, WELL.ease, 2]) {
+        expect(wellTurn(rho, t)).toBeGreaterThanOrEqual(0);
+        expect(wellTurn(rho, t)).toBeLessThanOrEqual(WELL.turnIn);
+      }
+    expect(wellTurn(10, 0)).toBe(0);
+    expect(wellTurn(0, WELL.ease)).toBe(WELL.turnIn);
+    expect(wellTurn(WELL.wide * p.gate, 5)).toBeCloseTo(WELL.swirl / (WELL.wide * p.gate), 9);
   });
 });
 

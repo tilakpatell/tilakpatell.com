@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT, fitDistance, haulTarget, shotEye, standOff, toward, turnToward } from './portalShot';
+import { SHOT, fitDistance, haulTarget, shotEye, standOff, toward, turnToward, wellAhead } from './portalShot';
 import { FOV } from './flight';
-import { BEAM, PULLS, RIFT } from './pull';
+import { BEAM, PULLS, RIFT, WELL, wellRadius } from './pull';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -138,5 +138,27 @@ describe('the framing shot at the great portals', () => {
     expect(BEAM.dive).toBeGreaterThan(BEAM.glide);
     expect(RIFT.dive).toBeGreaterThan(RIFT.dip);
     for (const p of PULLS) expect(p.park).toBeGreaterThan(p.gate);
+  });
+
+  it('backs off as the ship swirls wide in the gate’s gravity, so it stays in view all the way to the eye', () => {
+    const p = PULLS.find((q) => q.id === 'starwars');
+    expect(wellAhead(900, 0, FOV, 16 / 9)).toBe(900); // (on the axis: as the haul had it)
+    expect(wellAhead(900, 200, FOV, 16 / 9)).toBeGreaterThan(wellAhead(900, 100, FOV, 16 / 9));
+    expect(wellAhead(900, 200, FOV, 3 / 4)).toBeGreaterThan(wellAhead(900, 200, FOV, 16 / 9)); // (a tall view, further)
+    // (the axis out along +x, the swirl round it in y and z)
+    const o = [1, 0, 0];
+    for (const aspect of [16 / 9, 4 / 3, 1, 3 / 4]) {
+      const fit = fitDistance(p.gate, FOV, aspect);
+      for (let x = 0; x <= 1; x += 0.05) {
+        const a = (1 - x) * BEAM.lock;
+        const rho = wellRadius(x, p.gate);
+        for (let phi = 0; phi < 2 * Math.PI; phi += Math.PI / 6) {
+          const ship = [p.at[0] + o[0] * a, p.at[1] + rho * Math.sin(phi), p.at[2] - rho * Math.cos(phi)];
+          const { eye, look } = shotEye({ at: p.at, out: o, d: wellAhead(a, rho, FOV, aspect), fit, aspect });
+          expect(inView(onScreen(eye, look, ship, FOV, aspect))).toBe(true);
+        }
+      }
+    }
+    expect(WELL.wide).toBeGreaterThan(1); // (a swirl wider than the mouth: what this is for)
   });
 });

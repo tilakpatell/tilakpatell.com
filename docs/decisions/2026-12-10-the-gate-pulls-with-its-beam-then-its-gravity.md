@@ -8,13 +8,13 @@ The gate’s pull (`universe/pull.js`) was a tractor beam only: a cone at 6% opa
 
 ## Decision
 
-- **Beam, then gravity.** The beam catches you as before and is now seen (`universe/gravityWell.js`): a cone of light from the gate’s mouth to the ship with rings running down it toward the gate. Where it used to lock you to the gate’s axis, the gate’s gravity takes over: the ship falls on a tightening spiral round the line from the gate through it, the way it was already turning, streaks of light falling into the eye round it, the camera shaking harder as it nears the eye.
+- **Beam, then gravity.** The beam catches you as before and is now seen (`universe/gravityWell.js`): a cone of light from the gate’s mouth to the ship with rings running down it toward the gate. Where it used to lock you to the gate’s axis, the gate’s gravity takes over: the ship falls on a spiral round the line from the gate through it, out past the mouth’s rim half way in and back on that line at the eye, about two turns always the one way, streaks of light falling into the eye round it, the camera standing back to keep the swirl in view and shaking harder as the ship nears the eye. The words on the HUD say so: “Caught in the gate’s gravity: it’s taking you down”.
 - **A trip to the gate stops out past its beam**, 1.25 of the beam’s reach from it (`nav.js`’s `GATE_OUT`), facing it, so you fly into the beam yourself. A trip that goes on through the gate (a galaxy system’s, `via: 'starwars'`) still parks at its mouth.
-- **The flyover’s galaxy is in depth** (`hyperspace3d/flyoverGalaxy.js`): clouds and stars of the miniature’s own arm rule, thick above and below the disc, fly past the ship as it skims; the painted gas is turned down to a third as it nears, so the disc is seen as a sheet only from far.
+- **The flyover’s galaxy is in depth** (`hyperspace3d/flyoverGalaxy.js`): clouds and stars of the miniature’s own arm rule, thick above and below the disc, fly past the ship as it skims; the painted gas is turned down to three tenths as it nears, so the disc is seen as a sheet only from far.
 
 ## Consequences
 
-- The gate’s pull takes a few seconds longer from the lock to the mouth (the spiral’s turns); the Rift’s squash is as it was.
+- The pull takes as long from the lock to the eye as it did (the spiral rides on the same haul along its axis); boosting still breaks free only while the beam has you, and the Rift’s grab is as it was.
 - 800 streaks and a beam are drawn only while the gate has you; nothing is added to the frame loop.
 - A jump to the gate stops about 5,600 units from it, 1,100 short of the beam’s reach: you fly the rest yourself, and the beam takes you from there.
 - The flyover draws about 11,600 more points through the crossing’s four seconds of galaxy, on the overlay’s own canvas.

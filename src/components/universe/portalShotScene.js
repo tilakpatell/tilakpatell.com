@@ -7,8 +7,11 @@
 // It starts as the Maelstrom’s beam locks on (no breaking free from there)
 // or as the Curve Rift grabs the ship (it never lets go), blending in from
 // the chase view over SHOT.blend seconds. At the beam the line out from the
-// gate through the ship stays where it locked; round the Rift it turns after
-// the ship, no faster than SHOT.turn. Through the mouth (through(id)), the
+// gate through the ship stays where it locked (the gate’s gravity well’s
+// axis, pull.js), the camera backing off as the ship swirls wide round the
+// eye and coming in again as it closes (portalShot.js’s wellAhead), so the
+// ship stays in view; round the Rift it turns after the ship, no faster than
+// SHOT.turn. Through the mouth (through(id)), the
 // ship is gone into it and the camera waits where it is for the page’s
 // jump; through to the far side (drop()), the chase view is back at once,
 // under the jump’s flash. Let go any other way, or kept waiting past
@@ -24,7 +27,7 @@
 
 import * as THREE from 'three';
 import { PULLS } from './pull';
-import { SHOT, fitDistance, shotEye, turnToward } from './portalShot';
+import { SHOT, fitDistance, shotEye, turnToward, wellAhead } from './portalShot';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -68,16 +71,19 @@ export function createPortalShot({ parent, blend, reduced = false }) {
   };
 
   // the shot’s view, as the scene’s views are ({ target, quat, dist }, in the map’s own space)
-  function frame(ship, aspect, fov) {
+  function frame(ship, aspect, fov, well) {
     const p = shot.p;
     const fit = fitDistance(p.frame, fov, aspect);
     const at = [ship.x, ship.y, ship.z];
     const d = len(at, p.at);
     shot.d = d;
+    // (in the gate’s gravity, stood off by how far along its axis the ship is and how wide it swirls)
+    shot.ahead = p.kind === 'beam' && well ? wellAhead(well.a, well.rho, fov, aspect) : d;
     if (!shot.after) {
       if (p.kind === 'beam') {
-        // (the line out from the gate through the ship, kept from the lock: it’s hauled straight in along it)
-        if (!shot.out && d > 1) shot.out = [(at[0] - p.at[0]) / d, (at[1] - p.at[1]) / d, (at[2] - p.at[2]) / d];
+        // (the line out from the gate through the ship as gravity took it: the well’s axis)
+        if (well) shot.out = well.o;
+        else if (!shot.out && d > 1) shot.out = [(at[0] - p.at[0]) / d, (at[1] - p.at[1]) / d, (at[2] - p.at[2]) / d];
       } else if (Math.hypot(at[0] - p.at[0], at[2] - p.at[2]) > 1) {
         const a = Math.atan2(at[2] - p.at[2], at[0] - p.at[0]);
         shot.bear = shot.bear === null ? a : turnToward(shot.bear, a, shot.dt, SHOT.turn);
@@ -85,7 +91,7 @@ export function createPortalShot({ parent, blend, reduced = false }) {
       }
     }
     if (!shot.out) return;
-    const { eye, look } = shotEye({ at: p.at, out: shot.out, d, fit, aspect });
+    const { eye, look } = shotEye({ at: p.at, out: shot.out, d: shot.ahead, fit, aspect });
     eyeV.set(...eye);
     lookV.set(...look);
     m.lookAt(eyeV, lookV, UP);
@@ -98,7 +104,7 @@ export function createPortalShot({ parent, blend, reduced = false }) {
 
   function step({ pull, ship, dt, aspect = 16 / 9, fov = 34, height = 1080 }) {
     if (!shot && pull && ship && holds(pull)) {
-      shot = { p: PULLS.find((q) => q.id === pull.id), out: null, bear: null, k: reduced ? 1 : 0, after: false, waited: 0, leaving: false, view: null, d: Infinity, dt };
+      shot = { p: PULLS.find((q) => q.id === pull.id), out: null, bear: null, k: reduced ? 1 : 0, after: false, waited: 0, leaving: false, view: null, d: Infinity, ahead: Infinity, dt };
       if (!spark) makeSpark();
     }
     if (!shot) return;
@@ -108,7 +114,7 @@ export function createPortalShot({ parent, blend, reduced = false }) {
       shot.after = false;
       shot.leaving = true;
     }
-    if (ship && !shot.leaving) frame(ship, aspect, fov);
+    if (ship && !shot.leaving) frame(ship, aspect, fov, pull?.id === 'starwars' ? pull.well : null);
     shot.k = reduced ? (shot.leaving ? 0 : 1) : Math.min(1, Math.max(0, shot.k + (shot.leaving ? -dt : dt) / SHOT.blend));
     if (shot.leaving && shot.k <= 0) shot = null;
     // the spark: at the ship’s tail, a fixed size on screen, fading into the mouth

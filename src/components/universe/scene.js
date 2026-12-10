@@ -4943,6 +4943,7 @@ export async function create(canvas, ctx) {
     if (drawn && (drawn[0] || drawn[1] || drawn[2])) state.ship = { ...state.ship, x: state.ship.x + drawn[0], y: state.ship.y + drawn[1], z: state.ship.z + drawn[2] };
     riftFrom = before;
     state.pull = pulls.k;
+    if (!reduced && pulls.shake) state.shake = Math.max(state.shake, pulls.shake * 0.6); // (the gate's gravity shaking the ship harder as it nears the eye: gravityWell.js)
     burning(pulls.heat, dt);
     // into a rock (rockHits.js): a bump at the boost or under, the shields
     // past it
