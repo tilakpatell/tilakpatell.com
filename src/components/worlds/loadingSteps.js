@@ -58,3 +58,33 @@ export function waitingLine(step, file = null) {
   const name = file ? fileName(file) : '';
   return name ? `Waiting for ${name}` : `Still ${(STEP_WORDS[step] ?? STEP_WORDS.load).toLowerCase()}`;
 }
+
+// A flying map's wait, told the universe map's way (universe/loadSteps.js):
+// the map itself made (its system, its models, its shaders), the ship you fly
+// brought in whole (its own model mounted, a while at most), then the
+// graphics chip's (prepareScene), each with its share of the bar, which never
+// goes back. The galaxy's star systems and the Curve tell theirs so; their
+// veils draw the same row of stages (flightStages), the map's own name first.
+//
+// FLIGHT_SHARES { world, ship, prepare }: each part's [from, to] on the bar
+// flightStages(world, flying) → [{ id, label, at }]: LoadingVeil's `stages`;
+//   with no ship flown, no stage for it (its share passes at once, the
+//   map's own stage drawn across it)
+// shareSteps(emit, shares) → (part, k, step): k 0…1 through that part; emit
+//   (value, step) hears it, never less than it last heard
+export const FLIGHT_SHARES = { world: [0, 0.45], ship: [0.45, 0.55], prepare: [0.55, 0.97] };
+
+export const flightStages = (world, flying = true) => [
+  { id: 'world', label: world, at: FLIGHT_SHARES.world[0] },
+  ...(flying ? [{ id: 'ship', label: 'Your ship', at: FLIGHT_SHARES.ship[0] }] : []),
+  { id: 'prepare', label: 'First light', at: FLIGHT_SHARES.prepare[0] },
+];
+
+export function shareSteps(emit, shares = FLIGHT_SHARES) {
+  let shown = 0;
+  return (part, k, step) => {
+    const [a, b] = shares[part];
+    shown = Math.max(shown, a + (b - a) * clamp01(k));
+    emit(shown, step);
+  };
+}

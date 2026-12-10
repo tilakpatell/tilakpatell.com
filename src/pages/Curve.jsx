@@ -10,7 +10,14 @@ import { markCurveReady } from '../components/curve/ready';
 import { useControls } from '../components/universe/useControls';
 import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
 import { tiersOf } from '../components/universe/shared/fit';
+import { ShipBrief, crewById } from '../components/universe/shared/loading';
+import LoadingVeil from '../components/worlds/LoadingVeil';
+import { flightStages } from '../components/worlds/loadingSteps';
 import '../components/curve/curve.css';
+// (Rick and Morty's skin, which the page puts on <html>: its colours and its frames, for a visit
+// straight to /curve as for one from the map, whose HudShift.jsx brings them)
+import '../components/universe/skins.css';
+import '../components/universe/frames.css';
 
 // The Central Finite Curve (/curve), a universe of its own (components/curve):
 // the world module on the runtime, and over it the HUD (CurveHud.jsx). The
@@ -22,7 +29,19 @@ import '../components/curve/curve.css';
 // ride in (curve/ready.js) that the far mouth can open onto it. The scene
 // flies the cruiser as the universe map does, so it's handed what the map
 // is: the visitor's flight settings and the crew's tiers for the cruiser.
+// While it loads it wears the map's loading screen (worlds/LoadingVeil.jsx,
+// as the universe map's and the galaxy's): the wait's stages and the
+// cruiser's brief beside them, up till the cruiser's own model is in and
+// everything is on the graphics chip (the scene's prepare).
 const FLASH_MS = 700;
+// the brief's keys after the throttle and the stick, and its words for the thumbs
+const BRIEF_KEYS = [
+  [['J'], 'Portal to a world'],
+  [['U'], 'Portal home'],
+  [['E'], 'Land'],
+];
+const BRIEF_TOUCH = 'Steer with the stick, hold Go · Portal to… opens Rick’s gun';
+const CREW = crewById('cruiser');
 
 export default function Curve() {
   useDocumentTitle('The Central Finite Curve');
@@ -56,17 +75,18 @@ export default function Curve() {
     },
     [navigate],
   );
-  const { host, status, rt } = useWorld(curveModule, { props, onEvent });
+  const { host, status, progress, rt } = useWorld(curveModule, { props, onEvent });
   const scene = useCallback(() => (rt?.current?.module === curveModule ? rt.current.world.scene : null), [rt]);
 
   // (the portal ride into the Curve holds until it's drawn: curve/ready.js; gone with the page)
   useEffect(() => () => markCurveReady(false), []);
 
-  // the HUD wears Rick and Morty's skin (the map's, universe/skins.css), as the Curve's pocket did
+  // the HUD wears Rick and Morty's skin (the map's, universe/skins.css), as the Curve's pocket did:
+  // their world's, which is the cruiser's (hudSkin.js's WORLD_SKIN; Curve.skin.test.js holds it so)
   useEffect(() => {
     const root = document.documentElement;
     const was = root.dataset.hudSkin;
-    root.dataset.hudSkin = 'rickmorty';
+    root.dataset.hudSkin = 'cruiser';
     return () => {
       if (was === undefined) delete root.dataset.hudSkin;
       else root.dataset.hudSkin = was;
@@ -118,7 +138,7 @@ export default function Curve() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="curve-stage">
-        {status !== 'on' && <p className="curve-loading">Through the portal, into the Curve…</p>}
+        <LoadingVeil className="universe-loading" shown={status !== 'on'} progress={progress.value} step={progress.step} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={CREW ? <ShipBrief ship="cruiser" flier={CREW} keys={BRIEF_KEYS} touch={BRIEF_TOUCH} /> : null} />
         <div className="curve-flash" aria-hidden="true" data-on={flash ? '' : undefined} />
         <CurveHud
           touch={touch}

@@ -19,7 +19,7 @@ What a map shares with the universe map is one module, `src/components/universe/
 - One change to the chase camera, the speed’s feel, the model’s pose or the steering reaches every map at once, and the face’s test (`shared/shared.test.js`) holds its names.
 - The galaxy’s camera now sits where the map’s does: closer than it did. Its drive now ramps on its own top speed, its knocks shake as the map’s (`mapFeel.js` re-exports the rig’s numbers), and its own drag stick’s dead zone is gone for the map’s per-axis one.
 - The Curve flies the cruiser at the crew’s tiers for it, on the visitor’s settings, with the map’s exhaust and engine sound.
-- Ship loading before the reveal and one loading screen for the galaxy and the Curve are the next piece of the same ask, a pull request of their own.
+- They load as the map does too, the same ask’s next pull request: the universe map’s loading screen (`worlds/LoadingVeil.jsx` with `worlds/loadingSteps.js`’s `flightStages` and the ship’s brief, `universe/shared/loading.js`), up till the ship’s own model is in, ten seconds at most, so no map shows its stand-in hull. A map keeps its own title and keys on it, and its skin.
 
 ## Revisit when
 

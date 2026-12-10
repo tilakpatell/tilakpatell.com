@@ -137,8 +137,16 @@ export function ChartedCount({ k = 0 }) {
 // The brief beside the chart, with a ship (LoadingVeil's `brief`): the ship
 // you fly, pictured (the flight menu's portrait, on black: universe.css), who
 // flies it, and the keys for the first minute, read while there's nothing
-// else to do; on a touch screen, the words for the thumbs instead
-export function ShipBrief({ ship, flier }) {
+// else to do; on a touch screen, the words for the thumbs instead. Every map
+// a ship flies wears it (the galaxy's and the Curve's veils too), each with
+// its own keys after the throttle and the stick (`keys`: [[caps], what], the
+// map's by default) and its own words for the thumbs (`touch`).
+const MAP_KEYS = [
+  [['M'], 'Nav map'],
+  [['Esc'], 'Menu'],
+];
+const MAP_TOUCH = 'Drag to fly · the map and the rest are in the menu, top left';
+export function ShipBrief({ ship, flier, keys = MAP_KEYS, touch = MAP_TOUCH }) {
   return (
     <>
       <p className="universe-brief-kicker">Your ship</p>
@@ -152,14 +160,18 @@ export function ShipBrief({ ship, flier }) {
         <li>
           <span><kbd className="hud-cap">←</kbd><kbd className="hud-cap">→</kbd><kbd className="hud-cap">↑</kbd><kbd className="hud-cap">↓</kbd></span>Steer
         </li>
-        <li>
-          <span><kbd className="hud-cap">M</kbd></span>Nav map
-        </li>
-        <li>
-          <span><kbd className="hud-cap">Esc</kbd></span>Menu
-        </li>
+        {keys.map(([caps, what]) => (
+          <li key={what}>
+            <span>
+              {caps.map((c) => (
+                <kbd key={c} className="hud-cap">{c}</kbd>
+              ))}
+            </span>
+            {what}
+          </li>
+        ))}
       </ul>
-      <p className="universe-loading-touch">Drag to fly · the map and the rest are in the menu, top left</p>
+      <p className="universe-loading-touch">{touch}</p>
     </>
   );
 }
