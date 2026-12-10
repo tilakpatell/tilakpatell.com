@@ -11,8 +11,9 @@
 //   `object` is the ship’s pivot (nose along −z, its parts in the units
 //   they’re built at, the pivot itself scaled), `engines` the places its
 //   exhaust leaves, [[x, y, z], …] in that pivot’s own frame, and `portal`,
-//   where the page draws the portal it’s leaving by, that portal’s clock in
-//   seconds (the Curve’s, for its crossing home to swirl on). undo() clears
+//   where the page draws the portal it’s leaving by, `{ t, frame }`: its
+//   clock in seconds and where it shows (the Curve’s, curve/portalDraw.js’s
+//   onScreen), for its crossing home to take it up. undo() clears
 //   it only while it is still the one set, so a map gone after another has
 //   come takes nothing of the newer one’s.
 // jumpShip() → { object, engines, portal? } | null   (a getter that throws is none)

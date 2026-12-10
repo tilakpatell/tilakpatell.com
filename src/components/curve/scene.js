@@ -126,8 +126,9 @@ export function create(canvas, ctx) {
   const model = buildShip(KIND, {});
   scene.add(model.group);
   // (the ship the crossing home takes with it, through Rick's portal home: hyperspace3d/rideShip.js, lib/jumpShip.js)
-  // (and its portal’s clock, so Rick’s portal home swirls on from this one: hyperspace3d/crossingScene.js)
-  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, portal: state.t }));
+  // (and its portal, where it shows and on its clock, so Rick’s portal home takes it up there and swirls on from it:
+  // hyperspace3d/crossingScene.js)
+  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, portal: { t: state.t, frame: portalDraw.onScreen(camera) } }));
   const engines = createEngines({ parent: scene, max: 32, steps: small ? 8 : 18 });
   const exhaust = createShipExhaust({ parent: scene, engines, small });
   exhaust.mount(KIND, model);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, CROSSINGS, CROSS_JOIN, END, EYE_TAN, FAR, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, eyeAt, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, shipFrom, sideOf, trafficAt } from './crossing';
+import { BODY, CROSSINGS, CROSS_JOIN, END, EYE_TAN, FAR, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, eyeAt, frameOf, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, shipFrom, sideOf, trafficAt } from './crossing';
 import { HOLD_AT, RIDE, T, atPeak } from './timeline';
 
 const ASPECTS = [0.46, 0.75, 1, 4 / 3, 16 / 10, 16 / 9, 21 / 9, 32 / 9];
@@ -102,6 +102,50 @@ describe('the pull: the mouth swells past the corners', () => {
     expect(joinIn(CROSS_JOIN + 80, CROSS_JOIN)).toBeCloseTo(0.5, 6);
     expect(joinIn(CROSS_JOIN + 400, CROSS_JOIN)).toBe(1);
     expect(joinIn(0, 0)).toBe(1);
+  });
+});
+
+describe('a mouth the page hands over', () => {
+  const at = [0.02, 0.22];
+  it('is taken up where it shows, as big as its narrower half-axis, and drawn in its own frame', () => {
+    // (a disc at a slant, seen from behind: an ellipse, turned and mirrored)
+    const c = Math.cos(0.4);
+    const n = Math.sin(0.4);
+    const x = [1.9 * c, 1.9 * n];
+    const y = [1.6 * n, -1.6 * c];
+    const m = frameOf('rifthome', { at, x, y });
+    expect(m.shot).toBeCloseTo(1.6, 9);
+    expect(m.eye).toEqual(at);
+    expect(m.fit).toBe(false);
+    expect(m.ship).toEqual(MOUTH.rifthome.ship);
+    // (its own x and y, at the join, are the edge along its own axes)
+    const into = ([vx, vy]) => [(m.inv[0] * vx + m.inv[1] * vy) / m.shot, (m.inv[2] * vx + m.inv[3] * vy) / m.shot];
+    expect(into(x).map((v) => +v.toFixed(9) + 0)).toEqual([1, 0]);
+    expect(into(y).map((v) => +v.toFixed(9) + 0)).toEqual([0, 1]);
+    const round = frameOf('rifthome', { at, x: [1.2, 0], y: [0, 1.2] });
+    expect(round.inv.map((v) => +v.toFixed(9) + 0)).toEqual([1, 0, 0, 1]);
+  });
+
+  it('is none for a frame that isn’t one, and the look’s measured mouth plays', () => {
+    for (const f of [null, undefined, {}, { at }, { at, x: [1, 0], y: [2, 0] }, { at, x: [1, NaN], y: [0, 1] }, { at: [0], x: [1, 0], y: [0, 1] }]) expect(frameOf('rifthome', f)).toBeNull();
+  });
+
+  it('starts where and as big as it shows on any screen, and only ever grows, past the corners when the page changes', () => {
+    for (const shot of [0.3, 1.6, 3]) {
+      const m = frameOf('rifthome', { at, x: [shot, 0], y: [0, shot] });
+      for (const a of ASPECTS) {
+        expect(mouthAt(CROSS_JOIN, a, m)).toBeCloseTo(shot, 9);
+        expect(eyeAt(CROSS_JOIN, m, a, CROSS_JOIN)).toEqual(at);
+        expect(eyeAt(T.jump, m, a, CROSS_JOIN)).toEqual([0, 0]);
+        let last = 0;
+        for (let ms = CROSS_JOIN; ms < T.tunnel; ms += 5) {
+          const r = mouthAt(ms, a, m);
+          expect(r).toBeGreaterThanOrEqual(last - 1e-9);
+          last = r;
+        }
+        expect(crossCovered(HOLD_AT, a, m, CROSS_JOIN)).toBe(true);
+      }
+    }
   });
 });
 

@@ -52,6 +52,9 @@ uniform vec2 uView;
 uniform float uTime;
 uniform float uMouth;
 uniform vec2 uEye;
+uniform float uShot;
+uniform vec2 uFrameX;
+uniform vec2 uFrameY;
 uniform float uJoin;
 uniform float uIn;
 uniform float uOut;
@@ -237,8 +240,10 @@ void main() {
   float s = max(uIn, 0.0);
 
   // the portal swelling over the screen: the show's goo, opaque
-  // (going home, the Curve’s own portal, round and uninked, as it draws it)
-  vec4 goo = uHome > 0.5 ? curvePortal(p / uMouth, uTime) : portal(p / (uMouth * vec2(0.86, 1.0)), uTime * 1.2, 1.0, uSeed);
+  // (going home, the Curve’s own portal, uninked, as it draws it and where
+  // it shows: uFrameX and uFrameY the screen into its own frame, crossing.js’s frameOf)
+  vec2 qh = p / uMouth;
+  vec4 goo = uHome > 0.5 ? curvePortal(vec2(dot(uFrameX, qh), dot(uFrameY, qh)), uTime) : portal(p / (uMouth * vec2(0.86, 1.0)), uTime * 1.2, 1.0, uSeed);
   // ink round its lip
   float lipD = length(p / (uMouth * vec2(0.86, 1.0)));
   goo.rgb = mix(goo.rgb, INK, smoothstep(0.03, 0.0, abs(lipD - 1.0)) * goo.a * (1.0 - uHome));
@@ -268,8 +273,10 @@ void main() {
   // before you're in, only the goo: round it the page
   col = uIn < 0.0 ? goo : col;
 
-  // round the portal while it swells: dark green over the page, and lines of suction drawn in toward it
-  float pull = clamp((uMouth - 0.6) / 1.4, 0.0, 1.0);
+  // round the portal while it swells: dark green over the page, and lines of
+  // suction drawn in toward it, coming on as it swells from where it joined
+  // (uShot), so none are there that the page’s own portal hadn’t
+  float pull = clamp((uMouth - max(0.6, uShot)) / 1.4, 0.0, 1.0);
   float outside = 1.0 - goo.a;
   float K = 46.0;
   float ang = (a / (2.0 * PI) + 0.5) * K;

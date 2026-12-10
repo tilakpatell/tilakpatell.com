@@ -65,9 +65,34 @@ export const MOUTH = Object.freeze({
   rift: Object.freeze({ shot: 0.66, eye: Object.freeze([0.02, 0]), spark: true, ship: null }),
   rifthome: Object.freeze({ shot: 1.5, eye: Object.freeze([0, -0.05]), spark: false, ship: Object.freeze([0, -0.47, 1.1]) }),
 });
-const mouthOf = (look) => MOUTH[look] ?? MOUTH.gate;
+// (a look’s, or a mouth of its own: frameOf’s, below)
+const mouthOf = (look) => (look && typeof look === 'object' ? look : (MOUTH[look] ?? MOUTH.gate));
 const narrow = (aspect) => Math.min(1, Math.max(aspect, 1e-3));
-export const shotOf = (aspect, look) => mouthOf(look).shot * narrow(aspect);
+// (MOUTH’s are measured at 16:9 and fitted to a narrower screen as the map’s shot is; a frame handed over is this screen’s own)
+const fitOf = (m, aspect) => (m.fit === false ? 1 : narrow(aspect));
+export const shotOf = (aspect, look) => mouthOf(look).shot * fitOf(mouthOf(look), aspect);
+
+// The mouth a page hands over (lib/jumpShip.js’s `portal.frame`: the Curve’s,
+// curve/portalDraw.js’s onScreen), for `look`: where its portal shows, its
+// middle (`at`) and its own x and y out to its edge as the screen has them
+// (`x`, `y`, half-heights), which a disc at a slant has as an ellipse and
+// one seen from behind mirrored. The mouth is taken up there exactly: its
+// eye at the middle, its size the narrower half-axis (so the mouth’s circle
+// is inside it), and `inv` the screen into the portal’s own frame, in
+// mouths (rows: q = inv · p / mouth, its edge at |q| 1 as the join comes).
+// null for a frame that isn’t one, and the look’s own measured MOUTH then.
+export function frameOf(look, frame) {
+  const { at, x, y } = frame ?? {};
+  const n = [at, x, y].flatMap((v) => (Array.isArray(v) && v.length === 2 ? v : [NaN]));
+  if (n.length !== 6 || !n.every(Number.isFinite)) return null;
+  const det = x[0] * y[1] - y[0] * x[1];
+  if (!(Math.abs(det) > 1e-6)) return null;
+  // the smaller of the two half-axes: [x y]’s smaller singular value
+  const sq = x[0] ** 2 + x[1] ** 2 + y[0] ** 2 + y[1] ** 2;
+  const minor = Math.sqrt(Math.max(0, (sq - Math.sqrt(Math.max(0, sq * sq - 4 * det * det))) / 2));
+  const k = minor / det;
+  return Object.freeze({ ...mouthOf(look), shot: minor, eye: Object.freeze([...at]), fit: false, inv: Object.freeze([y[1] * k, -y[0] * k, -x[1] * k, x[0] * k]) });
+}
 // how far past the view’s corners the mouth has swollen when the page changes under it
 export const COVER_PAST = 1.12;
 // the pull’s zoom: how it gathers (the share of the pull, to this power, is the share of the zoom’s logarithm)
@@ -90,9 +115,10 @@ const settle = (k) => Math.max(0, 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2);
 // The mouth’s radius, ms along the jump, in half-heights: opening in the
 // middle (a crossing played from the start: no shot framed it), then the
 // pull’s zoom, exponential so it feels like being drawn in, from the shot’s
-// size to COVER_PAST of the corners at T.jump, and on past them after.
+// size to COVER_PAST of the corners at T.jump, and on past them after (a
+// mouth handed over already past them only ever grows from there).
 export function mouthAt(ms, aspect, look) {
-  const cover = cornerOf(aspect) * COVER_PAST;
+  const cover = Math.max(cornerOf(aspect) * COVER_PAST, shotOf(aspect, look));
   const shot = shotOf(aspect, look);
   if (ms < T.drift) return shot * settle(clamp(ms / T.drift));
   if (ms <= T.jump) return shot * (cover / shot) ** (clamp((ms - T.drift) / (T.jump - T.drift)) ** PULL_POW);
@@ -106,8 +132,9 @@ export function mouthAt(ms, aspect, look) {
 export function eyeAt(ms, look, aspect = 16 / 9, from = 0) {
   if (!(from > 0)) return [0, 0];
   const k = 1 - ease(clamp((ms - Math.max(from, T.drift)) / Math.max(1, T.jump - Math.max(from, T.drift))));
-  const [x, y] = mouthOf(look).eye;
-  return [x * narrow(aspect) * k, y * narrow(aspect) * k];
+  const m = mouthOf(look);
+  const [x, y] = m.eye;
+  return [x * fitOf(m, aspect) * k, y * fitOf(m, aspect) * k];
 }
 
 // Whether the page is under the crossing, ms along it: the mouth past every

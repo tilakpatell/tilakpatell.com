@@ -3,7 +3,7 @@ import { REALITIES, RIFT_FRAG } from './crossingRift';
 import { BUBBLE_PALETTES } from '../curve/bubbles';
 import PORTAL_DRAW from '../curve/portalDraw.js?raw';
 
-const UNIFORMS = ['uView', 'uTime', 'uMouth', 'uEye', 'uJoin', 'uIn', 'uOut', 'uHome', 'uSeed'];
+const UNIFORMS = ['uView', 'uTime', 'uMouth', 'uEye', 'uShot', 'uFrameX', 'uFrameY', 'uJoin', 'uIn', 'uOut', 'uHome', 'uSeed'];
 const vec3 = (hex) => [16, 8, 0].map((b) => ((parseInt(hex.slice(1), 16) >> b) & 255) / 255);
 
 describe('the Rick and Morty crossings’ picture', () => {
@@ -25,6 +25,6 @@ describe('the Rick and Morty crossings’ picture', () => {
     const greens = [...PORTAL_DRAW.matchAll(/new THREE\.Color\('(#[0-9a-f]{6})'\)/g)].map((m) => m[1]);
     expect(greens).toHaveLength(3);
     for (const hex of greens) expect(RIFT_FRAG).toContain(`vec3(${vec3(hex).map((v) => v.toFixed(3)).join(', ')})`);
-    expect(RIFT_FRAG).toMatch(/uHome > 0\.5 \? curvePortal\(/);
+    expect(RIFT_FRAG).toMatch(/uHome > 0\.5 \? curvePortal\(vec2\(dot\(uFrameX, qh\), dot\(uFrameY, qh\)\)/);
   });
 });

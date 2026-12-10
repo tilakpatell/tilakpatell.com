@@ -15,7 +15,7 @@ import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { crossingTraffic } from './crossingTraffic';
 import { mapLights } from './rideShip';
-import { crossCovered, eyeAt, homeward, joinIn, mouthAt, outAt, sideOf } from './crossing';
+import { crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, shotOf, sideOf } from './crossing';
 import { T, clamp } from './timeline';
 
 // each side’s ship’s engines, and the rim of light from the portal ahead
@@ -46,19 +46,27 @@ const over = {
   blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
 };
 
-// The page’s own portal’s swirl, carried on (a page that draws the portal it
-// leaves by hands its clock over with its ship: the Curve’s, lib/jumpShip.js),
-// so the mouth that takes it up turns on in step rather than jumping. Its
-// swirl and wobble (crossingRift.js’s curvePortal) all come round in 2π s.
+// The page’s own portal, taken up (a page that draws the portal it leaves
+// by hands it over with its ship, `{ t, frame }`: the Curve’s,
+// lib/jumpShip.js): the mouth where and as it shows (crossing.js’s
+// frameOf), and its swirl carried on from its clock, so it turns on in step
+// rather than jumping. Its swirl and wobble (crossingRift.js’s curvePortal)
+// all come round in 2π s.
 const TURN = 2 * Math.PI;
 
 export function crossingScene(look, { from = 0, view, aspect, portal }) {
-  const since = Number.isFinite(portal) ? portal % TURN : 0;
+  const since = Number.isFinite(portal?.t) ? portal.t % TURN : 0;
+  // (only where it joins the page’s own: played from its start, it opens in the middle)
+  const mouth = (from > 0 && frameOf(look, portal?.frame)) || look;
+  const inv = mouth.inv ?? [1, 0, 0, 1];
   const u = {
     uView: { value: view },
     uTime: { value: 0 },
     uMouth: { value: 0 },
     uEye: { value: new THREE.Vector2() },
+    uShot: { value: shotOf(aspect(), mouth) },
+    uFrameX: { value: new THREE.Vector2(inv[0], inv[1]) },
+    uFrameY: { value: new THREE.Vector2(inv[2], inv[3]) },
     uJoin: { value: 0 },
     uIn: { value: -1 },
     uOut: { value: 0 },
@@ -91,14 +99,15 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
     // how much of the ride’s ship shows: as the overlay comes up over the map’s
     // own mouth, or brought in at its place when nothing framed it
     shipAmount: (t) => (from > 0 ? joinIn(t, from) : clamp(t / SHIP_IN)),
-    covered: (t) => crossCovered(t, aspect(), look, from),
+    covered: (t) => crossCovered(t, aspect(), mouth, from),
     update(t, clock) {
       if (pullAt === null && t >= Math.max(from, T.drift)) pullAt = clock;
       if (inAt === null && t >= T.jump) inAt = clock;
       const out = outAt(t);
       u.uTime.value = since + clock; // (the overlay’s clock starts as the page hands over)
-      u.uMouth.value = mouthAt(t, aspect(), look);
-      u.uEye.value.set(...eyeAt(t, look, aspect(), from));
+      u.uMouth.value = mouthAt(t, aspect(), mouth);
+      u.uShot.value = shotOf(aspect(), mouth);
+      u.uEye.value.set(...eyeAt(t, mouth, aspect(), from));
       u.uJoin.value = joinIn(t, from);
       u.uIn.value = inAt === null ? -1 : clock - inAt;
       u.uOut.value = out;
