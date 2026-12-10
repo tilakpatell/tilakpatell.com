@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STEP_TYPES, spawnProblems, standable } from '../../../galaxy/shared/surface';
 import { planetMission, planetSite } from '..';
 import { PROPS } from '../props';
 import { RM_RIDES } from '../rides';
+import { RM_MODELS } from '../catalog';
 import { LINES } from '../lines';
 
 const site = planetSite('gazorpazorp');
@@ -38,14 +39,13 @@ describe('Gazorpazorp, finished', () => {
     expect(room.floors.length).toBeGreaterThan(0);
   });
 
-  it('has three quests, a sled race, a collect and a ride, each started by finding a place and run by the scene’s steps', () => {
+  it('has three quests, a sled race, a collect and a ride, each given by a courier and run by the scene’s steps', () => {
     expect(site.quests.map((q) => q.id).sort()).toEqual(['burrowrun', 'glassbeads', 'sledrace'].sort());
     const types = (id) => site.quests.find((q) => q.id === id).steps.map((s) => s.type);
     expect(types('sledrace')).toEqual(['ride', 'reach', 'race']);
     expect(types('glassbeads')).toContain('collect');
     expect(types('burrowrun')[0]).toBe('ride');
     for (const q of site.quests) {
-      expect(site.places.some((p) => p.id === q.place), q.id).toBe(true);
       for (const s of q.steps) {
         expect(STEP_TYPES, `${q.id} ${s.type}`).toContain(s.type);
         expect(s.text, q.id).toBeTruthy();
@@ -55,10 +55,28 @@ describe('Gazorpazorp, finished', () => {
     }
   });
 
-  it('gives its quests no givers from the show: they start at their places, said by nobody', () => {
+  it('has its quests given by the site’s own couriers, R4’s models as they are, in words of their own', () => {
+    const COURIER = { pim: '/models/gen3d/courier-wheel.glb', odalie: '/games/meshy/courier-moth.glb', forty: '/models/gen3d/courier-crate.glb' };
     for (const q of site.quests) {
-      expect(q.giver, q.id).toBeUndefined();
-      for (const l of [...(q.intro ?? []), ...(q.done ?? [])]) expect(l[0], q.id).toBeNull();
+      const giver = site.life.find((a) => a.id === q.giver);
+      expect(giver, q.id).toBeTruthy();
+      expect(giver.quest, q.id).toBe(q.id);
+      expect(RM_MODELS[giver.kind].url, q.id).toBe(COURIER[giver.id]);
+      expect(existsSync(new URL(`../../../../../public${RM_MODELS[giver.kind].url}`, import.meta.url)), giver.kind).toBe(true);
+      expect(ok(giver.at), q.id).toBe(true);
+      // (their lines theirs, by name; none of the show's cast says anything new)
+      for (const l of [...(q.intro ?? []), ...(q.done ?? [])]) expect(l[0], q.id).toBe(giver.name);
+    }
+    expect(new Set(site.quests.map((q) => q.giver)).size).toBe(3);
+    const men = site.life.filter((a) => a.kind === 'gazorpian');
+    expect(men).toHaveLength(1);
+    expect(men[0].says).toEqual(['RAAARGH.', '(He throws a rock at a rock.)', '(He beats his chest at you, then at the sky, to be safe.)']);
+  });
+
+  it('keeps the couriers doing something: each wanders a little about its stand', () => {
+    for (const a of site.life.filter((x) => ['pim', 'odalie', 'forty'].includes(x.id))) {
+      expect(a.still, a.id).toBeFalsy();
+      expect(a.roam, a.id).toBeGreaterThan(0);
     }
   });
 

@@ -146,50 +146,59 @@ export const SITE = {
       },
     },
   ],
-  // things to do: each starts as its place is found (or from the list, M), told by nobody
+  // things to do: each given by one of the site's own couriers (R4's, standing
+  // about the place it's done at), or taken from the list (M)
   quests: [
     {
       id: 'sledrace',
       name: 'Beat the scratched time',
-      place: 'sledrun',
+      giver: 'pim',
       about: 'Once round the sled run on the rock sled, under the time scratched on the flat rock.',
-      intro: [[null, 'The time on the flat rock is thirty seconds, and it looks recent.']],
+      intro: [['Pim', 'Thirty seconds round, says the flat rock. I did it in twenty-nine on one wheel, so no excuses.']],
       steps: [
         { type: 'ride', kind: 'rocksled', at: [16, -10], text: 'Get on the rock sled by the cruiser' },
         { type: 'reach', at: RUN[0], r: 10, text: 'Take the sled to the start of the run' },
         { type: 'race', ride: 'rocksled', gates: RUN.slice(1), r: 10, time: 30, text: 'Once round the run before the time’s up' },
       ],
-      done: [[null, 'Under the scratched time. Somebody will scratch a new one by tomorrow.']],
+      done: [['Pim', 'Under thirty! I’ll scratch your time in myself. Neatly, for once.']],
       reward: 'The run is yours, for today.',
     },
     {
       id: 'glassbeads',
       name: 'Green glass beads',
-      place: 'glass',
+      giver: 'odalie',
       about: 'Beads of green glass lie about the flats where the sand fused. Six of them make a string.',
-      intro: [[null, 'Beads of green glass, rolled smooth by the wind, half buried in the flats.']],
+      intro: [['Odalie', 'Somebody ordered a string of these glass beads and paid the postage. Six, please, before the wind buries them again.']],
       steps: [{ type: 'collect', item: 'glassbead', n: BEADS.length, spots: BEADS, at: GLASS, color: '#8dff5a', text: 'Pick up the glass beads in the flats' }],
-      done: [[null, 'Six beads, warm from the sand. They catch the low sun like bottle glass.']],
+      done: [['Odalie', 'Six, warm from the sand and only a little dusty. I’ll string them on the flight home.']],
       reward: 'A string of glass beads.',
     },
     {
       id: 'burrowrun',
       name: 'Before the sand closes it',
-      place: 'pit',
+      giver: 'forty',
       about: 'The wind is filling in the burrow under the south mesa. Get there on the sled while its mouth is still open.',
-      intro: [[null, 'Sand is drifting over the burrow’s mouth under the south mesa. It won’t be open long.']],
+      intro: [['Unit Forty', 'Parcel for the burrow under the south mesa. The drift will close its mouth within the minute. Take the sled. Your hand is stamped.']],
       steps: [
         { type: 'ride', kind: 'rocksled', at: [16, -10], text: 'Get on the rock sled' },
         { type: 'reach', at: BURROW, r: 10, time: 60, text: 'Ride to the burrow under the south mesa before its mouth fills' },
         { type: 'enter', zone: 'burrow', text: 'Go down into the burrow' },
       ],
-      done: [[null, 'Inside, out of the wind. The glass in the walls lights the way.']],
+      done: [['Unit Forty', 'Delivery logged: inside, before the sand. Your hand is stamped again. It means well done.']],
       reward: 'The burrow, found in time.',
     },
   ],
   // the men: a band of Gazorpians loitering on the flat outside the women's
   // gate, shut out and shouting at rocks
-  life: [{ kind: 'gazorpian', n: 3, at: [14, 262], spread: 6, roam: 14, speed: 1.1, group: true, name: 'A Gazorpian', says: ['RAAARGH.', '(He throws a rock at a rock.)', '(He beats his chest at you, then at the sky, to be safe.)'] }],
+  life: [
+    { kind: 'courier-wheel', id: 'pim', quest: 'sledrace', at: [150, -124], roam: 4, speed: 0.9, name: 'Pim', named: true, says: ['One wheel, four more stops, and somebody always wants a signature.', '(A slow circle round you on the one wheel, checking your shoes for sand.)', 'The run’s smoother than the roads at home. Don’t tell the roads.'] },
+    { kind: 'courier-moth', id: 'odalie', quest: 'glassbeads', at: [-186, -160], roam: 3, speed: 0.6, name: 'Odalie', named: true, says: ['The light off this glass is lovely. Terrible for navigation.', '(A shake of the wings, and the dust comes off them and the satchel both.)', 'Post goes everywhere. Even here. Especially here.'] },
+    { kind: 'courier-crate', id: 'forty', quest: 'burrowrun', at: [-108, 114], roam: 3, speed: 0.7, name: 'Unit Forty', named: true, says: ['Route logged. Sand logged. Complaint logged.', '(It stamps a rock, considers it, and stamps it again.)', 'Delivery window: brief. Recipient: a hole. Proceed.'] },
+    { kind: 'gazorpian', n: 3, at: [14, 262], spread: 6, roam: 14, speed: 1.1, group: true, name: 'A Gazorpian', says: ['RAAARGH.', '(He throws a rock at a rock.)', '(He beats his chest at you, then at the sky, to be safe.)'] },
+  ],
+  // the couriers, the site's own (their models lane R4's, ../catalog.js),
+  // each about the place its job is done at: Pim on one wheel at the sled
+  // run, Odalie the moth at the glass flats, Unit Forty on its treads by the pit
   // the men's rock sled, parked by the cruiser
   rides: [{ kind: 'rocksled', at: [16, -10], yaw: 2.2 }],
 };
