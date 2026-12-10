@@ -380,7 +380,7 @@ describe('the scene’s landings in the scene', () => {
     expect(start).toMatch(/\(gen\?\.giant \? 'giant' : null\)/);
     expect(start).toMatch(/surface: planetOf\[e\.id\]\?\.surface \?\? gen\?\.surface \?\? null,/);
     const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
-    expect(crashing).toMatch(/crashFx\.hit\(\{ point: hitAt, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant' \}\);/);
+    expect(crashing).toMatch(/crashFx\.hit\(\{ point: hitAt, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant', flavour: c\.ship \? null : c\.flavour \}\);/);
     expect(crashing).toMatch(/SOLIDS\.find\(\(o\) => o\.id === c\.id\) \?\? \(c\.gen \? landing\.ball\(c\.id\) : null\) \?\? c\.solid \?\? \{ at: SUN\.at, r: SUN\.r \}/);
     expect(crashing).toMatch(/const edge = c\.sun \? hotEdge\(solid\.r\) : solid\.r;/);
     expect(crashing).toMatch(/const r = c\.gen \? Math\.max\(edge \+ 12, airTop\(solid\) \+ ENTRY\.clear\) : edge \+ 12;/);

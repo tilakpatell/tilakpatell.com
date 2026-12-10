@@ -6402,5 +6402,55 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/note": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-a3c1-73d7-862e-72604cd69a55",
+    "file": "public/models/universe/props/note.glb",
+    "name": "A musical note in brass, what the music planet throws up in a crash and what its sitar ring sprays, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/doubloon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-abe9-73c2-8a69-cc24d14eba7b",
+    "file": "public/models/universe/props/doubloon.glb",
+    "name": "A gold doubloon, what the Caribbean throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/energon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-b6c7-77a8-b52c-cc9f5f7fa2b7",
+    "file": "public/models/universe/props/energon.glb",
+    "name": "A shard of energon, what Cybertron throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/blueshard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-bef0-7384-b500-6108c091e315",
+    "file": "public/models/universe/props/blueshard.glb",
+    "name": "A shard of blue crystal, what Albuquerque throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/concrete": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-cfbd-7048-ba74-a2c952b397a5",
+    "file": "public/models/universe/props/concrete.glb",
+    "name": "A chunk of city concrete, what Invincible’s city throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }
