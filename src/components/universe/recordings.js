@@ -1,7 +1,8 @@
 // Which of the films’ recordings plays for what (public/audio/clips, credited
 // in the README there): Artoo’s own phrases for his lines on the comms, and
-// the guns, each ship’s cannon and the hunters’ by the ships their faction
-// flies. Pure: sounds.js and fightSounds.js play them.
+// the guns, each ship’s cannon, the hunters’ by their ship or the ships
+// their faction flies, and a capital ship’s turbolasers; a TIE’s scream going
+// past. Pure: sounds.js and fightSounds.js play them.
 
 // Artoo’s phrases, all in one file (r2-phrases.mp3), each [where it starts,
 // how long it runs] in seconds, sorted by the sound they make. Each has 0.4 s
@@ -72,9 +73,13 @@ export function artooPhrase(text = '') {
 // keep theirs: the portal gun, the cork)
 export const CANNON = { xwing: 'xwingCannon', falcon: 'falconCannon' };
 
-// A hunter’s shot: the cannon of the ships its faction flies, TIEs’ or
-// X-wings’; null for the rest (another show’s, a bounty hunter’s, the
-// capital ship’s volley, a trooper on foot), who keep the made zap
+// A hunter’s shot: its own ship’s cannon where the films give it one, else
+// the cannon of the ships its faction flies; null for the rest (another
+// show’s, a bounty hunter’s, a trooper on foot), who keep the made zap. Each
+// a cut from the Star Wars SFX Archive’s file for that ship (the clips’
+// README says where). Every TIE fires the one cannon: the archive’s TIE
+// Interceptor, TIE Advanced and TIE Bomber files hold the TIE Fighter’s very
+// take, so an interceptor’s own is its scream going past (FLYBY), not its gun.
 const FIRE = {
   empire: 'tieCannon',
   navy: 'tieCannon',
@@ -82,5 +87,26 @@ const FIRE = {
   rebellion: 'xwingCannon',
   rebelnavy: 'xwingCannon',
   newrepublic: 'xwingCannon',
+  separatists: 'vultureCannon',
+  republic: 'arcCannon',
+  republicnavy: 'arcCannon',
 };
-export const hunterFire = (faction) => FIRE[faction] ?? null;
+const GUN = {
+  ywing: 'ywingCannon',
+  vulture: 'vultureCannon',
+  trifighter: 'vultureCannon', // (the droid starfighters’ one gun)
+  arc170: 'arcCannon',
+};
+// (a kind’s own gun only for a side that fires the films’ guns at all)
+export const hunterFire = (faction, kind) => {
+  const theirs = FIRE[faction];
+  return theirs ? (GUN[kind] ?? theirs) : null;
+};
+
+// A capital ship’s volley at you: a Star Destroyer’s turbolasers, for any of
+// the Star Wars sides’ big ships; the others’ keep the made zap
+const VOLLEY = { navy: 'turbolaser', rebelnavy: 'turbolaser', republicnavy: 'turbolaser' };
+export const capitalFire = (faction) => VOLLEY[faction] ?? null;
+
+// Something going past you, its own scream where the films give it one
+export const FLYBY = { tie: 'tieScream', interceptor: 'interceptorScream' };
