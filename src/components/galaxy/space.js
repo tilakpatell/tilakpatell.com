@@ -28,7 +28,7 @@
 // took twelve seconds at the boost, like glue.
 //
 // EDGE, CEILING, PULSE, WIDE; FAR (the camera's far plane, for all of it in view)
-// makeSpace(solids) → { edge, ceilingAt, openness, driveAt, driveAlong, wideAlong, overdriveAt, homeAt, boostAt, brakeAt, coastAt, solids, goals }
+// makeSpace(solids) → { edge, pulse, ceilingAt, openness, driveAt, driveAlong, wideAlong, overdriveAt, homeAt, boostAt, brakeAt, coastAt, solids, goals }
 // solids: [{ id, at: [x, y, z], r, reach, band?, swallow?, drive? }]: what the
 // ship bumps into (the planet, its moons, the Death Star, the big rocks, a
 // black hole…); the ones with `goal` are somewhere the autopilot can take
@@ -80,6 +80,7 @@ export function makeSpace(solids, { edge = EDGE, ceiling = CEILING } = {}) {
   const overdriveAt = (x, y, z, f = null) => 1 + (OVERDRIVE - 1) * wideAlong(x, y, z, f);
   return {
     edge,
+    pulse: PULSE, // (the drive's top out in the open: step()'s pulse drive gets up to it, and drops out of super speed past it, as the universe map's does to its own; a tier's pulse drive is times this, ship.js's pulsedSpace)
     ceilingAt: () => ceiling,
     openness,
     driveAt: openness, // (how far the sublight drive's open: all of how open it is)

@@ -59,7 +59,7 @@ describe('C-137’s map', () => {
     expect(marks.find((m) => m.id === 'crush').done).toBe(false);
     // (Plumbus Smash has no thing to do of its own: never ticked)
     expect(gameMarks('arcade', ['cabinet']).find((m) => m.id === 'plumbus').done).toBe(false);
-    expect(gameMarks('street').map((m) => m.id)).toEqual(['seedrush', 'pond', 'posters']);
+    expect(gameMarks('street').map((m) => m.id)).toEqual(['seedrush', 'errands', 'pond', 'posters']);
     expect(gameMarks('nowhere')).toEqual([]);
   });
 

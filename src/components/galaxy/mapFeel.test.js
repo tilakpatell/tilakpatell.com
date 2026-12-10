@@ -1,33 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { HITSTOP, KNOCK_MASS, atLeast, deadZone, knockForce } from './mapFeel';
+import { HITSTOP, KNOCK_MASS, MAP_FEEL, atLeast, knockForce } from './mapFeel';
+import { FLIGHT_FEEL } from '../universe/shared/rig';
 import { createFeel } from '../../lib/three/feel';
 import { createImpacts } from '../../lib/impact';
 
-describe('the drag stick’s dead zone', () => {
-  const full = 70;
-  it('reads a drag inside a tenth of the throw as no drag', () => {
-    expect(deadZone(3, -4, full)).toEqual([0, 0]);
-    expect(deadZone(6.9, 0, full)).toEqual([0, 0]);
-  });
-  it('rescales past it, so the full throw is still the full throw', () => {
-    const [x, y] = deadZone(full, 0, full);
-    expect(x).toBeCloseTo(full, 9);
-    expect(y).toBe(0);
-    const [a, b] = deadZone(0, -full, full);
-    expect(a).toBeCloseTo(0, 9);
-    expect(b).toBeCloseTo(-full, 9);
-  });
-  it('keeps the drag’s direction, and grows from nothing at the edge', () => {
-    const [x, y] = deadZone(30, 40, full);
-    expect(y / x).toBeCloseTo(40 / 30, 9);
-    const [e] = deadZone(7.01, 0, full);
-    expect(e).toBeGreaterThan(0);
-    expect(e).toBeLessThan(0.1);
-  });
-  it('a bigger drag setting (a shorter throw) shrinks the dead zone with it', () => {
-    expect(deadZone(5, 0, 70)).toEqual([0, 0]);
-    expect(deadZone(3, 0, 35)).toEqual([0, 0]);
-    expect(deadZone(5, 0, 35)[0]).toBeGreaterThan(0);
+// (the stick's dead zone is the universe map's now, controls.js's stickInput: tested there)
+describe('the shake', () => {
+  it('is the universe map’s', () => {
+    expect(MAP_FEEL).toBe(FLIGHT_FEEL);
+    expect(MAP_FEEL).toMatchObject({ offset: 0.09, decay: 1.4, roll: 0 });
   });
 });
 

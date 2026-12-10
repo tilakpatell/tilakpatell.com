@@ -4,8 +4,8 @@ import { RM_EARN, earnOf } from '../earn';
 import { EARN } from '../../universe/economy';
 
 describe('the Citadel’s shifts, again', () => {
-  it('are the day care, the wafer line and the Locos, kept under their own key', () => {
-    expect(SHIFTS).toEqual(['daycare', 'wafers', 'locos']);
+  it('are the day care, the wafer line, the Locos and Mortytown’s two doors, kept under their own key', () => {
+    expect(SHIFTS).toEqual(['daycare', 'wafers', 'locos', 'restock', 'cards']);
     expect(BESTS).toBe('tp-citadel-bests');
   });
 
@@ -68,6 +68,8 @@ describe('the Citadel’s shifts, again', () => {
     expect(againLine('daycare', 41.26, { best: true, was: 52 })).toBe('All six Mortys back in the pen, in 41.3 s. A new best.');
     expect(againLine('wafers', 75, { best: false, was: 61 })).toBe('Three good wafers off the line, in 1:15. Your best is 1:01.');
     expect(againLine('locos', 125, { best: true, was: null })).toBe('All three Locos handed over again, in 2:05.');
+    expect(againLine('restock', 21.04, { best: false, was: 19.5 })).toBe('Morty Mart’s shelves stocked, in 21.0 s. Your best is 19.5 s.');
+    expect(againLine('cards', 64, { best: true, was: null })).toBe('The back table cleared, in 1:04.');
     expect(againLine('council', 3, { best: false, was: null })).toBe('');
   });
 });
