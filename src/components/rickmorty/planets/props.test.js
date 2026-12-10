@@ -34,7 +34,7 @@ const meshes = (o) => {
   });
   return n;
 };
-const KINDS = ['rocksled', 'gearbike', 'purgeskiff', 'birdglider', 'womenswall', 'womenstower', 'fightpit', 'cogtower', 'oilcanal', 'minemouth', 'rallystage', 'snakedome', 'snaketunnel', 'launchgantry', 'hut', 'lighthouse', 'brokenhouse', 'deadtree', 'shelling'];
+const KINDS = ['rocksled', 'gearbike', 'purgeskiff', 'birdglider', 'womenswall', 'womenstower', 'fightpit', 'cogtower', 'oilcanal', 'minemouth', 'rallystage', 'snakedome', 'snaketunnel', 'launchgantry', 'hut', 'lighthouse', 'brokenhouse', 'deadtree', 'shelling', 'sandburrow'];
 
 describe('the planets’ props', () => {
   it('has every kind the planets build, none of them the galaxy’s', () => {
