@@ -1,0 +1,110 @@
+{
+  "in-own-wall": {
+    "image": "01a25fbd-e676-7475-a7c1-bbfeca8a3aa7"
+  },
+  "in-own-panel": {
+    "image": "01a25fbd-e7c4-71ca-b601-e3ebd87fb6ee"
+  },
+  "in-own-doorway": {
+    "image": "01a25fbd-e904-70d4-9e79-722e5bb79147"
+  },
+  "in-own-leaf": {
+    "image": "01a25fbd-ea83-72c9-a6d4-39b2db4ee86f"
+  },
+  "in-own-pillar": {
+    "image": "01a25fbd-ebbd-70d8-8a43-3e7d3806bc7a"
+  },
+  "in-own-rail": {
+    "image": "01a25fbd-efff-7711-8af1-5ca860b8a2da"
+  },
+  "in-own-window": {
+    "image": "01a25fbd-f16a-7594-9d80-4dab5edb708b"
+  },
+  "in-own-pad": {
+    "image": "01a25fbd-f2c5-729c-bfb9-2eab9b9af584"
+  },
+  "in-own-stall": {
+    "image": "01a25fbd-f432-7069-b286-801d63e495c5"
+  },
+  "in-own-bar": {
+    "image": "01a25fbd-f54b-7739-9ec0-c5a2651d5184"
+  },
+  "in-own-terminal": {
+    "image": "01a25fbd-f6d8-779d-82b8-88f45c6704e0"
+  },
+  "in-own-crates": {
+    "image": "01a25fbd-f815-7692-adac-883cf23f8e24"
+  },
+  "in-rm-wall": {
+    "image": "01a25fbd-f98a-70ca-9745-a4220071665b"
+  },
+  "in-rm-panel": {
+    "image": "01a25fbd-fabf-751d-8e94-3a2716a0e4d3"
+  },
+  "in-rm-doorway": {
+    "image": "01a25fbd-fc74-74c5-ac93-89c42dfb80ec"
+  },
+  "in-rm-leaf": {
+    "image": "01a25fbd-fe0a-71ad-ab82-d8be9ec1144f"
+  },
+  "in-rm-pillar": {
+    "image": "01a25fbd-ff63-7142-a4de-e5a901729205"
+  },
+  "in-rm-rail": {
+    "image": "01a25fbe-00a4-7437-bf62-f95df43e53f0"
+  },
+  "in-rm-window": {
+    "image": "01a25fbe-01fb-738d-978f-76379fbdc49d"
+  },
+  "in-rm-pad": {
+    "image": "01a25fbe-031a-74a4-9082-2a6775065e1a"
+  },
+  "in-rm-stall": {
+    "image": "01a25fbe-047e-70e3-8f51-5be3674b699b"
+  },
+  "in-rm-bar": {
+    "image": "01a25fbe-05a2-72c3-9941-28c56d55f9e3"
+  },
+  "in-rm-terminal": {
+    "image": "01a25fbe-0749-7751-b8a0-e894b94ee3f9"
+  },
+  "in-rm-crates": {
+    "image": "01a25fbe-08a6-75ce-a28d-a4d679a3d2f8"
+  },
+  "in-sw-wall": {
+    "image": "01a25fbe-09d8-757d-9097-82b4442357ae"
+  },
+  "in-sw-panel": {
+    "image": "01a25fbe-0b39-758d-a365-cfe470a47279"
+  },
+  "in-sw-doorway": {
+    "image": "01a25fbe-0c7f-770b-af49-7f04201de202"
+  },
+  "in-sw-leaf": {
+    "image": "01a25fbe-0dd9-74ba-afb2-a7d9431150ef"
+  },
+  "in-sw-pillar": {
+    "image": "01a25fbe-0f66-742a-a29b-8936fc6204e8"
+  },
+  "in-sw-rail": {
+    "image": "01a25fbe-1109-76ca-b88c-f278051472b3"
+  },
+  "in-sw-window": {
+    "image": "01a25fbe-126a-71c7-87a8-375ff151f79c"
+  },
+  "in-sw-pad": {
+    "image": "01a25fbe-13ce-73a5-8f83-a62f90c7843e"
+  },
+  "in-sw-stall": {
+    "image": "01a25fbe-1553-75ea-8ce6-ffa57e99cfb1"
+  },
+  "in-sw-bar": {
+    "image": "01a25fbe-1689-7245-a275-7d0abb81630d"
+  },
+  "in-sw-terminal": {
+    "image": "01a25fbe-17b1-7494-bab2-a0b107ce82f2"
+  },
+  "in-sw-crates": {
+    "image": "01a25fbe-1938-7061-8fe0-1fd38491ace0"
+  }
+}
