@@ -6,10 +6,15 @@
 // stationFor(dest) → { stationId, sector, pocket, area, type }: a generated
 //   station's trade from its place row (its id seeds its type); HOME the Core's
 //   exchange, on the Home station
-// boardOf({ market, economy, station, crew, room, t }) → [{ id, name, have,
-//   sell, buy, canSell, canBuy }]: what it sells, and whatever's in the hold
-// buyGood({ market, economy, station, crew, room, good, n, t }) → { ok, why, n, paid }
-// sellGood({ market, economy, station, crew, room, good, n, t }) → { ok, why, n, got }
+// boardOf({ market, economy, station, crew, room, t, deals? }) → [{ id, name, have,
+//   sell, buy, quote, canSell, canBuy }]: what it sells, and whatever's in the hold; quote, the
+//   board's own prices for a stall's vendor to work from ({ buy: { buy, sell, base } | null, sell:
+//   { sell, buy } }, haggle.js); given deals (good → { kind, level, k } | null), a stall's: sell and
+//   buy are its vendor's after the counters so far
+// buyGood({ market, economy, station, crew, room, good, n, t, deal? }) → { ok, why, n, paid }
+// sellGood({ market, economy, station, crew, room, good, n, t, deal? }) → { ok, why, n, got }
+//   deal: a stall's, { kind, level, k }: each unit at its vendor's price after k counters, from the
+//   board's for that unit (haggle.js's stallBuy and stallSell), so a deal holds as the prices move
 // jettison({ market, crew, room, good, n }) → the units dumped
 // KIND_SALE: the families sold all at once (the bulk ones: a rare, a made good and a hauled
 //   specialty are sold a good at a time, on purpose)
@@ -37,6 +42,7 @@
 
 import { areaOf } from './areas';
 import { GOODS } from './goods';
+import { stallBuy, stallSell } from './haggle';
 import { priceOf, yoursAt } from './prices';
 import { stationTypeOf, tradesOf } from './stations';
 import { goalAt } from '../ship';
@@ -53,7 +59,7 @@ const where = (station) => ({ sector: station.sector, pocket: station.pocket ?? 
 export const priceAt = (market, station, good, from, t) =>
   priceOf({ stationId: station.stationId, type: station.type, area: station.area, good, from, at: where(station), t, shock: market.shockOf(station.stationId, good, t), yours: market.yours(station.stationId, good, t) });
 
-export function boardOf({ market, economy, station, crew, room, t }) {
+export function boardOf({ market, economy, station, crew, room, t, deals = null }) {
   if (!market || !station) return [];
   const hold = market.hold(crew, room);
   const { sells } = tradesOf(station.type, station.area);
@@ -64,11 +70,17 @@ export function boardOf({ market, economy, station, crew, room, t }) {
     const next = hold.lots.find((l) => l.good === id);
     const p = priceAt(market, station, id, next?.from ?? where(station), t);
     const sold = sells.includes(id);
-    return { id, name: GOODS[id].name, have, sell: p.sell, buy: sold ? p.buy : null, canSell: Boolean(economy) && have > 0, canBuy: Boolean(economy) && sold && hold.free > 0 && economy.credits >= p.buy };
+    // (the board's prices for a stall's vendor: buying, its own here, as buyGood's; selling, the held lot's, as a sale's)
+    const here = next ? priceAt(market, station, id, where(station), t) : p;
+    const quote = { buy: sold ? { buy: here.buy, sell: here.sell, base: GOODS[id].base } : null, sell: { sell: p.sell, buy: p.buy } };
+    const deal = deals?.(id) ?? null;
+    const buy = sold ? (deal ? stallBuy(quote.buy, deal) : p.buy) : null;
+    const sell = deal ? stallSell(quote.sell, deal) : p.sell;
+    return { id, name: GOODS[id].name, have, sell, buy, quote, canSell: Boolean(economy) && have > 0, canBuy: Boolean(economy) && sold && hold.free > 0 && economy.credits >= buy };
   });
 }
 
-export function buyGood({ market, economy, station, crew, room, good, n = 1, t }) {
+export function buyGood({ market, economy, station, crew, room, good, n = 1, t, deal = null }) {
   if (!market || !economy || !station) return { ok: false, why: 'shop', n: 0, paid: 0 };
   if (!tradesOf(station.type, station.area).sells.includes(good)) return { ok: false, why: 'unsold', n: 0, paid: 0 };
   const hold = market.hold(crew, room);
@@ -79,8 +91,9 @@ export function buyGood({ market, economy, station, crew, room, good, n = 1, t }
   let got = 0;
   for (; got < want; got++) {
     const p = priceAt(market, station, good, where(station), t);
-    if (economy.credits - paid < p.buy) break;
-    paid += p.buy;
+    const at = deal ? stallBuy({ buy: p.buy, sell: p.sell, base: GOODS[good].base }, deal) : p.buy;
+    if (economy.credits - paid < at) break;
+    paid += at;
     market.note(station.stationId, good, -1, t);
   }
   if (!got) return { ok: false, why: 'credits', n: 0, paid: 0 };
@@ -91,12 +104,13 @@ export function buyGood({ market, economy, station, crew, room, good, n = 1, t }
 
 // (a sale's pay, unit by unit: each one noted, which puts the next one down; the market given is the store, or
 // for a quote a dry ledger over it, dryOf, so a quote is worked out by the very loop a sale is)
-function payOf(market, station, good, lots, t) {
+function payOf(market, station, good, lots, t, deal = null) {
   let got = 0;
   let count = 0;
   for (const lot of lots)
     for (let i = 0; i < lot.n; i++) {
-      got += priceAt(market, station, good, lot.from, t).sell;
+      const p = priceAt(market, station, good, lot.from, t);
+      got += deal ? stallSell(p, deal) : p.sell;
       market.note(station.stationId, good, 1, t);
       count++;
     }
@@ -135,12 +149,12 @@ const lotsOf = (lots, good, n) => {
   return out;
 };
 
-export function sellGood({ market, economy, station, crew, room, good, n = 1, t }) {
+export function sellGood({ market, economy, station, crew, room, good, n = 1, t, deal = null }) {
   if (!market || !economy || !station) return { ok: false, why: 'shop', n: 0, got: 0 };
   const hold = market.hold(crew, room);
   const lots = hold.remove(good, Math.floor(n));
   if (!lots.length) return { ok: false, why: 'none', n: 0, got: 0 };
-  const { got, count } = payOf(market, station, good, lots, t);
+  const { got, count } = payOf(market, station, good, lots, t, deal);
   economy.credit(got, good);
   return { ok: true, why: null, n: count, got };
 }

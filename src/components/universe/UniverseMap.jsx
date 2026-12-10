@@ -106,7 +106,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [landable, setLandable] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone out past the belt (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
-  const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest })
+  const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
   const closeStall = useCallback(() => setStall(null), []);
   const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller in use: the hint on foot names its buttons)
   // the place's name as you come down on a planet (landings.js)
@@ -209,7 +209,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setArrive(null);
         setStall(null);
       }
-      if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest });
+      if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null });
       events.current?.(e);
     },
   });
