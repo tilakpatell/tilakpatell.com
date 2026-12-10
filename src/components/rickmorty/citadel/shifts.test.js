@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BESTS, SHIFTS, SHIFT_PAY, againLine, createShifts, freshSeed, keepBest, readBests, timeOf } from './shifts';
+import { BESTS, SHIFTS, SHIFT_PAY, againLine, createShifts, payShift, freshSeed, keepBest, readBests, timeOf } from './shifts';
 import { RM_EARN, earnOf } from '../earn';
 import { EARN } from '../../universe/economy';
+import { contractsFor, createEncore } from '../adventure/encore';
 
 describe('the Citadel’s shifts, again', () => {
   it('are the day care, the wafer line, the Locos, Mortytown’s two doors and the traders’ parcels, kept under their own key', () => {
@@ -71,5 +72,45 @@ describe('the Citadel’s shifts, again', () => {
     expect(againLine('restock', 21.04, { best: false, was: 19.5 })).toBe('Morty Mart’s shelves stocked, in 21.0 s. Your best is 19.5 s.');
     expect(againLine('cards', 64, { best: true, was: null })).toBe('The back table cleared, in 1:04.');
     expect(againLine('council', 3, { best: false, was: null })).toBe('');
+  });
+
+  // a day whose Citadel contract is the given shift (the contracts are seeded by the day)
+  const dayFor = (shift) => {
+    for (let d = 1; d <= 28; d++) {
+      const day = `2026-12-${String(d).padStart(2, '0')}`;
+      if (contractsFor(day).some((c) => c.area === 'citadel' && c.place === shift)) return day;
+    }
+    return null;
+  };
+  const paying = (day) => {
+    const encore = createEncore({ day });
+    const earned = [];
+    const credited = [];
+    const deps = { shifts: createShifts(), earn: (deed, id) => earned.push([deed, id]) || true, contract: (id) => (credited.push(encore.won(id)), credited.at(-1)) };
+    return { earned, credited, pay: (id, again) => payShift(id, again, deps) };
+  };
+
+  it('pays today’s Encore contract once when its shift is won, beside the repeat’s own pay', () => {
+    const day = dayFor('wafers');
+    expect(day).not.toBe(null);
+    const { earned, pay } = paying(day);
+    expect(pay('wafers', true)).toEqual({ repeat: true, contract: 60 });
+    expect(pay('wafers', true)).toEqual({ repeat: true, contract: 0 });
+    expect(earned).toEqual([
+      ['shift', 'wafers'],
+      ['shift', 'wafers'],
+    ]);
+  });
+
+  it('leaves a shift that isn’t today’s contract paid as it was, and a first win unpaid but for a contract', () => {
+    const day = dayFor('wafers');
+    const { earned, pay } = paying(day);
+    expect(pay('daycare', true)).toEqual({ repeat: true, contract: 0 });
+    expect(pay('restock', true)).toEqual({ repeat: true, contract: 0 });
+    expect(pay('locos', false)).toEqual({ repeat: false, contract: 0 });
+    expect(earned).toEqual([
+      ['shift', 'daycare'],
+      ['shift', 'restock'],
+    ]);
   });
 });
