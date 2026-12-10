@@ -34,9 +34,10 @@ import { createRenderer, precompile } from '../../lib/three/renderer';
 import { uploadSlices } from '../../lib/three/gpuWork';
 import { setScreenCover } from '../../lib/screenCover';
 import { jumpShip } from '../../lib/jumpShip';
+import { emerge, expectEmerge } from '../../lib/emerge';
 import { rideShip } from './rideShip';
 import { crossingScene } from './crossingScene';
-import { END, isCrossing } from './crossing';
+import { isCrossing } from './crossing';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
 import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, speedAt, swirlOn } from './timeline';
 
@@ -460,20 +461,28 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   const flash = screenPass(FLASH_FRAG, flashU, over, 2);
   scene.add(tunnel, glow, stars, flash);
   // through a great portal: its own picture, traffic and lights in their
-  // place (hidden, they’re neither linked nor drawn), and the ship’s
-  // materials tone-mapped as the map’s are (the passes’ shaders write their
-  // colours as they are, as before)
+  // place (hidden, they’re neither linked nor drawn), or, through the Star
+  // Wars gates, hyperspace’s own tunnel once the gate has swallowed the view
+  // (crossingScene.js’s `hyper`). Nothing is tone-mapped: no page a crossing
+  // joins maps any (each world’s look.js), and the ship is drawn as its page
+  // drew it (rideShip.js)
   const cross = crossing ? crossingScene(crossing, { from, view, aspect: () => camera.aspect, portal: jumpShip()?.portal }) : null;
   if (cross) {
-    for (const o of [tunnel, glow, stars, flash]) o.visible = false;
+    if (!cross.hyper) for (const o of [tunnel, glow, stars, flash]) o.visible = false;
     scene.add(...cross.objects);
-    renderer.toneMapping = THREE.NeutralToneMapping;
   }
+  // the page this crossing opens on plays its end, the ship out of its
+  // portal, once the overlay’s way out has begun (lib/emerge.js): told now,
+  // before the page changes, and given its word however the overlay ends
+  const unexpect = cross ? expectEmerge(crossing) : () => {};
   // the ship that rides it (none, if the map has none to give or it won’t
   // copy: it rides without), added now so its shaders link with the rest
   // before the first frame
   const ship = riding ? shipFor(cross ? cross.look : look, cross ? { from, name: crossing, aspect: () => camera.aspect } : null) : null;
-  if (ship) scene.add(ship.holder, ...ship.lights);
+  // (a crossing’s in a scene of its own, through the chase view’s lens, drawn over the rest;
+  // held where that view has it while the galaxy is flown over round it)
+  if (ship && !ship.scene) scene.add(ship.holder, ...ship.lights);
+  if (ship?.fly && cross) ship.fly(cross.shipAt);
 
   const fit = () => {
     const w = window.innerWidth;
@@ -482,6 +491,10 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     renderer.getDrawingBufferSize(view);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (ship?.camera) {
+      ship.camera.aspect = w / h;
+      ship.camera.updateProjectionMatrix();
+    }
     starU.uPx.value = gl.ratio;
     // the field's cross-section fills the view at its far end (and the corners)
     const r = (NEAR + DEPTH) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 1.2;
@@ -504,6 +517,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   starU.uFade.value = 0;
   if (renderer.debug.checkShaderErrors) renderer.render(scene, camera);
   if (broken) {
+    unexpect(); // (the 2D jump plays instead: the page waits on nothing)
     ship?.dispose(); // (its geometries and pictures wrap the map’s: not freed with the rest)
     cross?.dispose();
     scene.traverse((o) => {
@@ -575,7 +589,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     starU.uTunnel.value = t < T.tunnel ? clamp((t - (T.jump - 80)) / 200) : 1 - ease(clamp((t - T.tunnel) / 260));
     starU.uFade.value = t > T.tunnel ? dark : join;
     glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
-    flashU.uFlash.value = flashAt(t);
+    flashU.uFlash.value = Math.max(flashAt(t), cross ? cross.whiteAt(t) : 0); // (and the galaxy’s white, as it’s flown into)
     // the tunnel, in under the flash; and out of it through its far end,
     // which opens to past the view's corners (so the dark under it goes at
     // once there: the tunnel is what's still covering the page)
@@ -583,13 +597,30 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     const out = clamp((t - T.tunnel) / (T.end - T.tunnel));
     tunnelU.uTime.value = clock;
     tunnelU.uAmount.value = clamp((t - (T.jump - 40)) / 140);
+    // (inside a Star Wars gate: the streaks and the glow only once its mouth has the view)
+    if (cross?.hyper) {
+      const h = cross.hyperAt(t);
+      starU.uFade.value *= h;
+      glowU.uGlow.value *= h;
+    }
     tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
     // (through a portal, its picture covers what it covers: the canvas under it clear)
     cross?.update(t, clock);
     ship?.update(t, clock, cross ? cross.shipAmount(t) : tunnelU.uAmount.value);
     line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
     renderer.setClearAlpha(cross || out > 0 ? 0 : dark);
+    // (what the tunnel’s far end opens onto first, the galaxy flown over; the ship last, over all)
+    const below = cross?.below(t);
+    if (below) renderer.render(below.scene, below.camera);
+    renderer.autoClear = !below;
+    if (below) renderer.clearDepth();
     renderer.render(scene, camera);
+    if (ship?.scene) {
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(ship.scene, ship.camera);
+    }
+    renderer.autoClear = true;
     setScreenCover(cover, cross ? cross.covered(t) : coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
     if (covered) {
       covered = false;
@@ -599,9 +630,11 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     if (t >= T.tunnel && !exited) {
       exited = true;
       onExit?.();
+      if (!cross?.emergesLate) emerge();
     }
+    if (cross?.emergesLate && cross.emerged(t)) emerge();
 
-    if (t < (cross ? END : T.end)) raf = requestAnimationFrame(frame);
+    if (t < (cross ? cross.end : T.end)) raf = requestAnimationFrame(frame);
     else {
       peak();
       done = true;
@@ -613,7 +646,9 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // pictures to be sent to this renderer’s chip a slice at a time
   const pictures = [...(ship?.pictures() ?? []), ...(cross?.pictures() ?? [])];
   const sent = pictures.length ? uploadSlices(renderer, pictures, { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
-  Promise.all([precompile(renderer, scene, camera), sent]).then(() => {
+  const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => precompile(renderer, ship.scene, ship.camera)) : null;
+  const apart = (cross?.scenes ?? []).map((b) => precompile(renderer, b.scene, b.camera));
+  Promise.all([precompile(renderer, scene, camera), shipReady, ...apart, sent]).then(() => {
     if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
   });
 
@@ -624,6 +659,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
     letRideGo?.();
+    unexpect();
     line.dispose();
     ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
     cross?.dispose(); // (and its traffic’s, the models’)

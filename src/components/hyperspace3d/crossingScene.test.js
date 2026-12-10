@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { crossingScene } from './crossingScene';
+import { FLYOVER } from './crossingFlyover';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { CROSS_JOIN, END, crossCovered, eyeAt, frameOf, joinIn, mouthAt, outAt } from './crossing';
@@ -98,5 +99,35 @@ describe('a crossing’s scene', () => {
     expect([v.uEye.value.x, v.uEye.value.y]).toEqual([0, 0]);
     expect([v.uFrameX.value.x, v.uFrameY.value.y]).toEqual([1, 1]);
     expect(v.uMouth.value).toBeCloseTo(mouthAt(T.drift, 16 / 9, 'rifthome'), 9);
+  });
+  it('rides hyperspace’s own tunnel inside the Star Wars gates, and only there', () => {
+    for (const look of ['gate', 'gatehome']) {
+      const c = make(look);
+      expect(c.hyper).toBe(true);
+      expect(c.hyperAt(T.drift)).toBe(0);
+      expect(c.hyperAt(T.flash)).toBe(1);
+      c.update(T.tunnel, 2);
+      expect(passOf(c).visible).toBe(false); // (the gate’s own picture gone under it)
+      c.dispose();
+    }
+    for (const look of ['rift', 'rifthome']) expect(make(look).hyperAt(T.flash)).toBe(0);
+  });
+
+  it('flies over the galaxy into it, out of the gate’s tunnel, and tells the page as the white peaks', () => {
+    const c = make('gate');
+    expect(c.emergesLate).toBe(true);
+    expect(c.scenes).toHaveLength(1);
+    expect(c.end).toBeGreaterThan(T.tunnel + FLYOVER.fly);
+    expect(c.below(T.tunnel)).not.toBeNull();
+    expect(c.covered(T.tunnel + 2000)).toBe(true); // (the galaxy flown over hides the page whole)
+    expect(c.emerged(T.tunnel + FLYOVER.fly - 1)).toBe(false);
+    expect(c.emerged(T.tunnel + FLYOVER.fly)).toBe(true);
+    expect(c.covered(T.tunnel + FLYOVER.fly)).toBe(false);
+    expect(c.whiteAt(T.tunnel + FLYOVER.fly)).toBeCloseTo(1, 6);
+    c.dispose();
+    // the other three tell it as their tunnel opens
+    const home = make('gatehome');
+    expect([home.emergesLate, home.end, home.below(T.tunnel), home.emerged(T.tunnel), home.whiteAt(T.tunnel)]).toEqual([false, END, null, true, 0]);
+    expect(home.shipAt(T.tunnel)).toBeNull();
   });
 });

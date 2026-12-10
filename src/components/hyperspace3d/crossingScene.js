@@ -2,11 +2,19 @@
 // place of hyperspace’s streaks, glow, flash and tunnel: the portal’s
 // picture full screen (crossingGate.js’s for the gates, crossingRift.js’s
 // for the Rift and Rick’s portal home), the traffic coming out of it
-// (crossingTraffic.js), and the map’s lights for that and the ship riding
-// in. scene.js runs it on its own frame, on the jump’s timeline.
+// (crossingTraffic.js), and the map’s lights for that. Through the Star
+// Wars gates, once the gate’s mouth has swallowed the view, it is
+// hyperspace’s own tunnel inside (scene.js’s, the films’: `hyper`, and how
+// much of its streaks show, `hyperAt`), the gate’s picture gone under it;
+// and into the galaxy, the tunnel’s far end opens onto the galaxy itself,
+// flown over (crossingFlyover.js: drawn `below` the rest, its white
+// `whiteAt` the flash’s, the page told it may begin as the white peaks,
+// `emerged`, and the overlay done at `end`). scene.js runs it on its own
+// frame, on the jump’s timeline.
 //
-// crossingScene(look, { from, view, aspect }) → { objects, look, pictures(),
-//   shipAmount(t), covered(t), update(t, clock), dispose() }
+// crossingScene(look, { from, view, aspect }) → { objects, look, hyper, end,
+//   pictures(), shipAmount(t), covered(t), hyperAt(t), below(t), whiteAt(t),
+//   emergesLate, emerged(t), shipAt(t), update(t, clock), dispose() }
 //   `look` the ride ship’s (its engines’ colour), `view` the drawing
 //   buffer’s size (scene.js keeps it), `aspect()` the camera’s now.
 
@@ -14,8 +22,9 @@ import * as THREE from 'three';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { crossingTraffic } from './crossingTraffic';
+import { crossingFlyover } from './crossingFlyover';
 import { mapLights } from './rideShip';
-import { crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, shotOf, sideOf } from './crossing';
+import { END, crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, shotOf, sideOf } from './crossing';
 import { T, clamp } from './timeline';
 
 // each side’s ship’s engines, and the rim of light from the portal ahead
@@ -88,6 +97,16 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
   } catch (err) {
     if (import.meta.env.DEV) console.warn('[hyperspace] the traffic would not copy', err);
   }
+  // through a Star Wars gate, hyperspace inside it; into the galaxy, the galaxy after
+  const hyper = sideOf(look) === 'starwars';
+  let flyover = null;
+  if (look === 'gate') {
+    try {
+      flyover = crossingFlyover({ view });
+    } catch (err) {
+      if (import.meta.env.DEV) console.warn('[hyperspace] the galaxy would not build', err);
+    }
+  }
   // the crossing’s own seconds from its pull (its traffic’s), and inside (its picture’s)
   let pullAt = null;
   let inAt = null;
@@ -95,11 +114,23 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
   return {
     objects: [pass, ...lights, ...(traffic ? [traffic.holder] : [])],
     look: own,
+    hyper,
+    end: flyover ? flyover.end : END,
     pictures: () => traffic?.pictures() ?? [],
+    // hyperspace’s streaks and glow: none over the page, all once the gate’s mouth has the view
+    hyperAt: (t) => (hyper ? clamp((t - (T.jump - 200)) / 250) : 0),
+    below: (t) => flyover?.below(t) ?? null,
+    // (every scene it draws apart from the rest, for their shaders to be made before its first frame)
+    scenes: flyover ? [{ scene: flyover.scene, camera: flyover.camera }] : [],
+    whiteAt: (t) => flyover?.whiteAt(t) ?? 0,
+    // (the page’s end begins with the way out, or, through the galaxy, as its white peaks)
+    emergesLate: Boolean(flyover),
+    emerged: (t) => flyover?.emerged(t) ?? t >= T.tunnel,
+    shipAt: (t) => flyover?.shipAt(t) ?? null,
     // how much of the ride’s ship shows: as the overlay comes up over the map’s
     // own mouth, or brought in at its place when nothing framed it
     shipAmount: (t) => (from > 0 ? joinIn(t, from) : clamp(t / SHIP_IN)),
-    covered: (t) => crossCovered(t, aspect(), mouth, from),
+    covered: (t) => crossCovered(t, aspect(), mouth, from) || Boolean(flyover?.below(t)), // (and while the galaxy flown over hides the page whole)
     update(t, clock) {
       if (pullAt === null && t >= Math.max(from, T.drift)) pullAt = clock;
       if (inAt === null && t >= T.jump) inAt = clock;
@@ -112,8 +143,13 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       u.uIn.value = inAt === null ? -1 : clock - inAt;
       u.uOut.value = out;
       traffic?.update(pullAt === null ? -1 : clock - pullAt, out);
+      // (the gate’s picture under hyperspace’s tunnel once it’s all there; the traffic stays in the tunnel)
+      pass.visible = !(hyper && t > T.jump + 120);
+      if (traffic && flyover) traffic.holder.visible = t < T.tunnel;
+      flyover?.update(t);
     },
     dispose() {
+      flyover?.dispose();
       traffic?.dispose(); // (first: its copies wrap the models’, not freed with the rest)
       for (const l of lights) {
         l.removeFromParent();

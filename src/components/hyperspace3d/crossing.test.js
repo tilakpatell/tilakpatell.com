@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, CROSSINGS, CROSS_JOIN, END, EYE_TAN, FAR, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, eyeAt, frameOf, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, shipFrom, sideOf, trafficAt } from './crossing';
+import { CHASE, FOV } from '../universe/flight';
+import { BODY, CHASE_VIEW, CROSSINGS, CROSS_JOIN, END, EYE_TAN, FAR, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, chasePlace, clearOf, cornerOf, crossCovered, eyeAt, frameOf, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, shipFrom, sideOf, trafficAt } from './crossing';
 import { HOLD_AT, RIDE, T, atPeak } from './timeline';
 
 const ASPECTS = [0.46, 0.75, 1, 4 / 3, 16 / 10, 16 / 9, 21 / 9, 32 / 9];
@@ -117,7 +118,7 @@ describe('a mouth the page hands over', () => {
     expect(m.shot).toBeCloseTo(1.6, 9);
     expect(m.eye).toEqual(at);
     expect(m.fit).toBe(false);
-    expect(m.ship).toEqual(MOUTH.rifthome.ship);
+    expect(m.spark).toBe(false);
     // (its own x and y, at the join, are the edge along its own axes)
     const into = ([vx, vy]) => [(m.inv[0] * vx + m.inv[1] * vy) / m.shot, (m.inv[2] * vx + m.inv[3] * vy) / m.shot];
     expect(into(x).map((v) => +v.toFixed(9) + 0)).toEqual([1, 0]);
@@ -171,26 +172,35 @@ describe('the ship, caught up with', () => {
     }
   });
 
-  it('on the ways home, comes from where and as big as the page’s chase view has its ship, to its place by the flash', () => {
+  it('on the ways home, is where the page’s chase view had it from the first frame', () => {
     for (const look of ['gatehome', 'rifthome']) {
       expect(MOUTH[look].spark).toBe(false);
-      const [x, y, size] = MOUTH[look].ship;
-      const a = chaseAt(CROSS_JOIN, CROSS_JOIN, look);
-      expect(a.side).toBe(0);
-      expect(a.depth).toBeCloseTo(SHIP_NEAR / size, 6);
-      expect(shipFrom(CROSS_JOIN, look, 16 / 9, CROSS_JOIN)).toEqual([x, y]);
-      // (a chase camera’s height of view is fixed: the same place on any screen)
-      expect(shipFrom(CROSS_JOIN, look, 0.75, CROSS_JOIN)).toEqual([x, y]);
-      const b = chaseAt(T.flash, CROSS_JOIN, look);
-      expect(b.side).toBe(1);
-      expect(b.depth).toBeCloseTo(SHIP_NEAR, 6);
+      for (const ms of [CROSS_JOIN, T.jump, T.flash]) expect(chaseAt(ms, CROSS_JOIN, look)).toEqual({ k: 1, side: 1, depth: SHIP_NEAR });
+      expect(shipFrom(CROSS_JOIN, look, 16 / 9, CROSS_JOIN)).toEqual([0, 0]);
       expect(chaseAt(T.drift, 0, look)).toEqual({ k: 1, side: 1, depth: SHIP_NEAR });
     }
     for (const look of ['gate', 'rift']) {
-      expect(MOUTH[look].ship).toBeNull();
+      expect(MOUTH[look].spark).toBe(true);
       expect(shipFrom(CROSS_JOIN, look, 16 / 9, CROSS_JOIN)).toEqual(eyeAt(CROSS_JOIN, look, 16 / 9, CROSS_JOIN));
     }
     expect(shipFrom(CROSS_JOIN, 'gate', 16 / 9, 0)).toEqual([0, 0]);
+  });
+
+  it('sees the ship where the pages’ chase camera does, through its lens', () => {
+    expect(CHASE_VIEW).toMatchObject({ fov: FOV, ahead: CHASE.ahead, up: CHASE.up, tilt: CHASE.tilt });
+    expect(CHASE_VIEW.dist).toBeGreaterThanOrEqual(CHASE.dist);
+    const p = chasePlace();
+    // (a camera at the chase view’s own place, as flightRig.js puts it, the ship at the origin nose along −z)
+    const t = CHASE.tilt;
+    const eye = [0, CHASE.up + CHASE_VIEW.dist * Math.sin(t), -CHASE.ahead + CHASE_VIEW.dist * Math.cos(t)];
+    const fwd = [0, -Math.sin(t), -Math.cos(t)];
+    const up = [0, Math.cos(t), -Math.sin(t)];
+    const v = eye.map((e) => -e);
+    expect(p.depth).toBeCloseTo(v[1] * fwd[1] + v[2] * fwd[2], 9);
+    expect(p.y).toBeCloseTo(v[1] * up[1] + v[2] * up[2], 9);
+    expect(p.eye).toBeCloseTo(p.y / p.depth / Math.tan((FOV * Math.PI) / 360), 9);
+    expect(p.eye).toBeLessThan(-0.3); // (low in the frame, as the hero ship flies)
+    expect(p.eye).toBeGreaterThan(-0.5);
   });
 
   it('only ever comes nearer, and never passes its place', () => {

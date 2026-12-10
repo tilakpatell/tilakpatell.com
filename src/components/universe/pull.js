@@ -7,7 +7,8 @@
 // harder the nearer. Holding the boost for BEAM.breakFree seconds while it
 // only has you breaks free (the beam rests BEAM.rest seconds before it will
 // catch again); inside BEAM.lock it's locked: no breaking free, the nose
-// turned onto the gate, the haul slowed to a glide while the camera stands
+// come round onto the gate (BEAM.turn a second at most, so it goes into the
+// mouth nose first however it was caught), the haul slowed to a glide while the camera stands
 // back to take in the whole gate (portalShot.js), then quicker and quicker
 // into the eye, and through at its middle (the gate's own way through to
 // /galaxy: the scene's 'portal').
@@ -43,7 +44,7 @@
 
 import { FOV } from './flight';
 import { POSITIONS, REACH } from './layout';
-import { SHOT, fitDistance, haulTarget, toward } from './portalShot';
+import { SHOT, fitDistance, haulTarget, toward, turnToward } from './portalShot';
 import { portalById } from './portals';
 
 export const BEAM = Object.freeze({
@@ -58,6 +59,7 @@ export const BEAM = Object.freeze({
   breakFree: 1.6, // seconds of boost to break free
   rest: 20, // seconds after that before it'll catch again
   closing: 0.5, // the least the ship's way must be onto it (a cosine), moving, to be caught
+  turn: 2.4, // locked, radians a second at most the nose comes round onto the gate (a half turn in 1.3 s, well inside the glide)
 });
 
 export const RIFT = Object.freeze({
@@ -192,9 +194,11 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip =
     const step = there || phase === 'locked' ? Math.min(v * dt, d) : Math.min(v * dt, Math.max(0, d - p.gate * 0.5));
     let moved = there ? { ...ship, x: p.at[0], y: p.at[1], z: p.at[2] } : { ...ship, x: ship.x + u[0] * step, y: ship.y + u[1] * step, z: ship.z + u[2] * step };
     if (phase === 'locked') {
-      // the nose onto the gate, its own drive cut
+      // the nose come round onto the gate, its own drive cut: turned, not
+      // snapped, for a ship caught fighting the beam may be side on to it or
+      // tail first, and it goes into the mouth nose first
       const n = aim(to);
-      moved = { ...moved, heading: n.heading, pitch: n.pitch, speed: Math.min(Math.abs(moved.speed ?? 0), 5), bank: (moved.bank ?? 0) * 0.9 };
+      moved = { ...moved, heading: turnToward(ship.heading ?? 0, n.heading, dt, BEAM.turn), pitch: turnToward(ship.pitch ?? 0, n.pitch, dt, BEAM.turn), speed: Math.min(Math.abs(moved.speed ?? 0), 5), bank: (moved.bank ?? 0) * 0.9 };
     }
     if (there) {
       events.push({ type: 'through', id: p.id });

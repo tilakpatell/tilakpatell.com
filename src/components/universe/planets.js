@@ -19,7 +19,7 @@
 // loadTextures({ small }) → the textures (any that fail are just missing)
 // mapFile(name, level) → the file for a planet map at lib/detail's level
 // mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near (nearMaps.js)
-// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null }
+// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null, flare(k) | null (the gate's) }
 // orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids (heldSolids.js)
 
 import * as THREE from 'three';
@@ -260,10 +260,11 @@ const BUILDERS = {
     const gate = buildGateway(r, { small: T.small, face });
     const fleet = buildGateFleet(r, { small: T.small });
     p.group.add(gate.group, stand(fleet.group, face));
-    // (the mouth flares for each ship that drops out of it; both on the portals' clock, `flow`, which the floor never parks)
+    // (the mouth flares for each ship that drops out of it, and for yours home through it, `flare`: emergeOutScene.js; on the portals' clock, `flow`, which the floor never parks)
+    p.flare = (k) => (p.flared = k);
     p.tick.push((t, camera, flow = t) => {
       fleet.update(flow);
-      gate.update(flow, camera, fleet.flash());
+      gate.update(flow, camera, Math.max(fleet.flash(), p.flared ?? 0));
     });
 
     // a Republic attack cruiser further out (the site owner's Meshy model,
@@ -1321,6 +1322,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
         }
       : null,
     rockRing: p.rockRing ?? null, // (a debris ring's rocks, for the scene's rock fields: rockHits.js's worldRing)
+    flare: p.flare ?? null, // (the gate's: flare(k), 0 … 1, its mouth lit as a ship comes out of it, on top of its own fleet's)
     body,
     swapMaps,
     nearSet: (level) => (core ? [] : nearSet(u.id, level)),

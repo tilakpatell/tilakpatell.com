@@ -231,6 +231,7 @@ import { TRACE, traceDisk, traceTake } from './holeTrace';
 import { farSide } from './farSide';
 import { createPulls } from './pullScene';
 import { createPortalShot } from './portalShotScene';
+import { createEmergeShot } from './emergeOutScene';
 import { HEAT_WORDS, STAR_HEAT, burnOf, hotEdge } from './starHeat';
 import { TYPES as TRAFFIC_TYPES, createTraffic } from './traffic';
 import { createWingmen } from './wingmen';
@@ -573,9 +574,12 @@ export async function create(canvas, ctx) {
   const portalShot = createPortalShot({ parent: map, blend: (a, b, k) => blendView(a, b, k), reduced });
   const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => (e.type === 'portal' && portalShot.through(e.id), emit(e)), through: (id) => (portalShot.through(id), cross(() => portalThrough(id), id)), reduced, tide: (s) => events.pull(s), wells: () => farWells(), stars: () => expanse.stars(), companions: () => expanse.solids() });
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines } : null));
+  // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] } } : null));
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
+  // (and the way out of a great portal, home from the galaxy or the Curve: the ship out of its mouth, the camera round it: emergeOutScene.js)
+  const emergeShot = createEmergeShot({ parent: map, reduced, invalidate: () => ctx.invalidate() });
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
   const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship’s launch before the page’s flash, and its drop out (jumpRun.js)
   const arrival = createArrivalHold();
@@ -1767,7 +1771,11 @@ export async function create(canvas, ctx) {
   // turns with the way it looks, as far as it looks along the disc (so the
   // light stays where it was on the screen, and the whole map comes up the
   // way the ship was going)
+  // (a great portal's jump fired, through the gate's mouth or the Rift's, or the gate flown into: the camera holds
+  // where it is from that frame, its way round and the map's turn with it, under the overlay's opening mouth)
+  const portalGone = () => flying() && (portalShot.hides || Boolean(state.through));
   const follow = (frameDt) => {
+    if (portalGone()) return;
     const dt = frameDt * state.catchUp; // (after the ship, on its clock: a slow device's the wall clock's, handling.js)
     const s = state.ship;
     orientOf(s, shipQ);
@@ -1835,7 +1843,7 @@ export async function create(canvas, ctx) {
     // ship at speed takes the camera with it; lib/flight/seatSwap.js)
     // (the great portals' framing shot over either seat: portalShotScene.js)
     const k = state.cabK;
-    if (k <= 0) return portalShot.view(chaseView());
+    if (k <= 0) return portalShot.view(emergeShot.view(chaseView(), state.ship)); // (and out of one, coming home: emergeOutScene.js)
     if (k >= 1) return portalShot.view(cockpitView());
     return portalShot.view(blendView(chaseView(), cockpitView(), state.cabWant ? seatTravel(k, 'cockpit') : 1 - seatTravel(1 - k, 'chase')));
   };
@@ -2616,6 +2624,8 @@ export async function create(canvas, ctx) {
     }
     if (!state.ship) {
       state.ship = spawn(state.sel, first.start({ sel: state.sel, link: props.startAt })); // (a pick, a link, where you left off, the arrival: arrival/start.js)
+      const out = emergeShot.begin(state.sel); // (come home through a great portal: in its mouth, nose out, emergeOutScene.js)
+      if (out) state.ship = { ...state.ship, ...out };
       camQOn = false;
       state.at = state.sel && orbiting(state.ship, null) === state.sel ? state.sel : null;
       state.yaw = -state.ship.heading;
@@ -2694,6 +2704,8 @@ export async function create(canvas, ctx) {
   };
 
   const takeover = () => {
+    const cut = emergeShot.take(); // (the way out of a great portal cut short: on to the chase view)
+    if (cut) retarget(cut);
     stopHops();
     approach = null; // (E's run in: the pilot has the stick again)
     if (dock.owns()) dock.stick(); // (and a dock's run in, before its field: dockStates.js)
@@ -4789,7 +4801,7 @@ export async function create(canvas, ctx) {
     if (state.crash) return (gunTake = null), dock.abort(), crashing(dt);
     if (gunTake && state.jump) gunTake = null; // (a jump asked for while it drew the ship in has it)
     // (a station's dock flying the ship in through its mouth, or out of it: dockRun.js; it owns the motion as the portal's pull does)
-    const docking = Boolean(dock.owns());
+    const docking = Boolean(dock.owns()) || emergeShot.on; // (and the way out of a great portal, emergeOutScene.js: flown out as the dock's launch is)
     if (approach && (state.jump || state.auto)) approach = null; // (and of E's run in, a jump or a trip asked for since)
     if (first.portalDue(state)) gunThrough(); // (out of the cockpit through Rick's portal: in his dimension, once it flies)
     let input;
@@ -4867,6 +4879,7 @@ export async function create(canvas, ctx) {
     if (state.jump?.phase === 'align') input = { ...alignInput({ speed: state.ship.speed, cruise: SHIP.cruise, aligned: aligned(state.ship, state.jump.dir) }), ...steerToward(state.ship, state.jump.dir) }; // (coming round onto it: a fast ship near the line keeps its way, lib/flight/jump.js)
     else if (state.jump) input = { throttle: 1, boost: true }; // (spooling up: straight on, flat out)
     else if (approach) input = { throttle: approach.mode === 'crash' ? 1 : 0.6, boost: approach.mode === 'crash' }; // (E's run in: the engines as it flies them, flat out going in hard)
+    else if (emergeShot.on) input = emergeShot.input; // (out of a great portal's mouth: lit coming out, cold held in it)
     else if (state.auto) {
       const od = state.interdicted ? 1 : (state.auto.od ?? 1);
       const a = autopilot(state.ship, state.auto.id, state.auto.park, state.auto.space ?? state.flySpace, od, null, moving);
@@ -4911,7 +4924,7 @@ export async function create(canvas, ctx) {
       : ran
       ? ran
       : docking
-      ? { ship: dock.shipStep(dt) ?? state.ship, events: [] }
+      ? { ship: emergeShot.on ? emergeShot.ship(state.ship, dt * state.catchUp) : (dock.shipStep(dt) ?? state.ship), events: [] }
       : gunTake
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : portalShot.owns
@@ -5921,9 +5934,10 @@ export async function create(canvas, ctx) {
         const o = state.overview;
         state.blend = { from: viewOfPose({ target: [...o.target], dist: o.dist * 1.35, pitch: o.pitch + 0.12 }), start: now, dur: 1800 };
       }
-      const to = jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
+      const kept = portalGone() ? state.cam : null; // (held as it was the frame before)
+      const to = kept ?? jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
       let view = to;
-      if (state.blend) {
+      if (state.blend && !kept) {
         const k = clamp01((now - state.blend.start) / state.blend.dur);
         if (k >= 1) state.blend = null;
         else view = blendView(state.blend.from, to, (state.blend.ease ?? easeOut)(k));
@@ -5948,7 +5962,7 @@ export async function create(canvas, ctx) {
     // somewhere else, the map, gets there first)
     // (and a cockpit still being built is waited for behind the ship a moment, so the swap plays whole and
     // the build's long frame is not in the middle of it)
-    const seatAsked = flying() && !onFoot() && state.view === 'cockpit' && !state.crash && !state.dive && !portalShot.on && (state.cabK > 0 || !state.blend); // (out behind the ship for a great portal's shot)
+    const seatAsked = flying() && !onFoot() && state.view === 'cockpit' && !state.crash && !state.dive && !portalShot.on && !emergeShot.on && (state.cabK > 0 || !state.blend); // (out behind the ship for a great portal's shot, going in or coming out)
     if (!seatAsked || state.cabK > 0) state.boardAt = null;
     else if (state.boardAt === null) state.boardAt = now;
     const cabWant = seatAsked && (state.cabK > 0 || boardNow({ ready: cabReady(), waitedMs: now - state.boardAt, reduced })) ? 1 : 0;
@@ -6014,7 +6028,9 @@ export async function create(canvas, ctx) {
     powerFlashes.update(dt, camera);
     blasts.update(dt);
     const gunBusy = gunPortal.update(dt);
-    const fxBusy = crashBusy || popBusy || gunBusy || Boolean(state.crash?.swallow);
+    const emergeBusy = emergeShot.frame(dt); // (Rick's portal home shutting, the gate's mouth flaring: emergeOutScene.js)
+    if (GATE_ID) planetOf[GATE_ID]?.flare?.(emergeShot.flash);
+    const fxBusy = crashBusy || popBusy || gunBusy || emergeBusy || Boolean(state.crash?.swallow);
     if (traffic) {
       for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow, camera, px: size.h })) {
         if (e.type === 'spotted') {
@@ -6350,7 +6366,7 @@ export async function create(canvas, ctx) {
     if (!k || e.defaultPrevented) return;
     e.preventDefault();
     heard();
-    if (k !== 'boost') takeover();
+    if (k !== 'boost' && !(e.repeat && emergeShot.on)) takeover(); // (a key held through a crossing home, repeating, doesn't cut its way out short)
     held.add(key);
     state.keys[k] = true;
     ctx.invalidate();
@@ -7319,6 +7335,7 @@ export async function create(canvas, ctx) {
       setScreenCover(arrivalCover, false);
       unsetJumpShip();
       portalShot.dispose();
+      emergeShot.dispose();
       scanner.dispose();
       releaseWorlds();
       state.pending = null; // a destination lookup may finish after the scene is gone
