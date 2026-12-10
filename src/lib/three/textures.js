@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import { budget } from '../device';
 import { modelTexCap, texScale } from '../detail';
 import { loadBytes } from '../assetLoad';
+import { hasCanvas, makeCanvas } from '../canvas';
 
 export { setMipBias } from './mipBias';
 
@@ -268,9 +269,7 @@ export function warm(renderer, what, { idle = false, perSlice = 2 } = {}) {
 // smaller. A painter that works on pixels itself (getImageData) reads `k`.
 export function detailCanvas(w, h = w, { level, max } = {}) {
   const k = texScale(Math.max(w, h), { level, max });
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(w * k));
-  canvas.height = Math.max(1, Math.round(h * k));
+  const canvas = makeCanvas(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
   const ctx = canvas.getContext('2d');
   ctx.scale(k, k);
   return { canvas, ctx, k };
@@ -321,13 +320,11 @@ export function fitTexture(texture, cap) {
     texture.needsUpdate = true;
     return true;
   }
-  if (texture.isDataTexture || texture.isVideoTexture || texture.isRenderTargetTexture || typeof document === 'undefined') return false;
+  if (texture.isDataTexture || texture.isVideoTexture || texture.isRenderTargetTexture || !hasCanvas()) return false;
   const img = texture.source?.data ?? texture.image;
   const size = fitSize(img?.width, img?.height, cap);
   if (!size || !drawable(img)) return false;
-  const c = document.createElement('canvas');
-  c.width = size.width;
-  c.height = size.height;
+  const c = makeCanvas(size.width, size.height);
   const ctx = c.getContext('2d');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -466,16 +463,11 @@ export function coverageMips(image, { cut = 0.3 } = {}) {
 // pixels a canvas won't give up (a tainted one), is left to make its own.
 // Returns the texture.
 export function coverageTexture(texture, { cut = 0.3 } = {}) {
-  if (!texture?.isTexture || texture.isDataTexture || texture.isCompressedTexture || texture.isVideoTexture || typeof document === 'undefined') return texture;
+  if (!texture?.isTexture || texture.isDataTexture || texture.isCompressedTexture || texture.isVideoTexture || !hasCanvas()) return texture;
   const img = texture.image;
   if (!(img?.width > 0 && img?.height > 0) || !(drawable(img) || typeof img.getContext === 'function')) return texture;
   const { width, height } = img;
-  const canvas = (w, h) => {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    return c;
-  };
+  const canvas = (w, h) => makeCanvas(w, h);
   let data;
   let first = img;
   try {

@@ -2,6 +2,8 @@
 // a seeded random source, and a normal map made from a height field so
 // painted relief catches the light.
 
+import { makeCanvas } from './canvas';
+
 // A tangent-space normal map from a height field in the red channel (RGBA
 // bytes). It wraps at the edges, so a tiled texture shows no seams.
 export function heightToNormal(src, w, h, strength = 2) {
@@ -41,9 +43,7 @@ export function normalCanvas(height, strength = 3) {
   const w = height.width;
   const h = height.height;
   const src = height.getContext('2d').getImageData(0, 0, w, h).data;
-  const out = document.createElement('canvas');
-  out.width = w;
-  out.height = h;
+  const out = makeCanvas(w, h);
   const ctx = out.getContext('2d');
   const img = ctx.createImageData(w, h);
   img.data.set(heightToNormal(src, w, h, strength));
@@ -203,8 +203,7 @@ export function surfaceMaps(size, surface, { strength = 3 } = {}) {
 
 // An RGBA buffer as a canvas.
 export function bufferCanvas(data, size) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
+  const c = makeCanvas(size, size);
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(size, size);
   img.data.set(data);

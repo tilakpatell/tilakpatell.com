@@ -25,6 +25,7 @@ import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
 import { seeded } from '../../lib/seeded';
 import { domeOf, fitScale } from './seatFit';
+import { makeCanvas } from '../../lib/canvas';
 
 const INK = 0x1b1424;
 // (the saucer's measurements are shared with the C-137 world, which draws it bigger: scale them by its height over TALL)
@@ -200,8 +201,7 @@ const LINE = 0.036; // the hull's line, in the saucer's units (it's 2.7 across)
 
 // a soft round glow, for the thruster
 function glowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
+  const c = makeCanvas(64, 64);
   const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(235, 255, 200, 1)');

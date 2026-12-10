@@ -12,6 +12,7 @@
 //   releaf(color, leaf), releafMap(map, leaf)
 
 import * as THREE from 'three';
+import { makeCanvas } from '../../../lib/canvas';
 
 let steps = null;
 export function gradient() {
@@ -91,9 +92,7 @@ export function releaf(color, leaf) {
 export function releafMap(map, leaf) {
   const img = map?.image;
   if (!img?.width) return map;
-  const c = document.createElement('canvas');
-  c.width = img.width;
-  c.height = img.height;
+  const c = makeCanvas(img.width, img.height);
   const x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(img, 0, 0);
   const px = x.getImageData(0, 0, c.width, c.height);
