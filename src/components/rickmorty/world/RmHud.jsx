@@ -624,9 +624,9 @@ function Purse() {
 function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
   const [voice, setVoice] = useState(shipVoiceOn);
   const story = useAdventure();
-  // (the Story tab while there's a story to follow; once it's over, that tab is Encore, and the list opens on it)
+  // (the Story tab while there's a story to follow, the Checklist once it's over; then the Story tab is Encore, the story told under it)
+  const [tab, setTab] = useState(() => listTab(story.state));
   const over = listTab(story.state) === 'checklist';
-  const [tab, setTab] = useState('story');
   // (the Citadel's scenes made, to tick its step if made before it came up)
   const [citadel] = useState(() => local.get('tp-citadel-done', []));
   const { label, rows, rest } = listOf(planet, done, { touch });
@@ -652,7 +652,12 @@ function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
         ))}
       </div>
       <div className="rm-list-panel" id="rm-list-panel" role="tabpanel" aria-labelledby={`rm-tab-${tab}`}>
-        {tab === 'story' ? over ? <EncoreTab /> : <StoryList state={story.state} tasks={done} citadel={citadel} /> : <Checklist rows={rows} rest={rest} next={planet ? prog.next : listNext(story.state, prog.next, rows, { here })} />}
+        {tab === 'story' ? (
+          <>
+            {over && <EncoreTab />}
+            <StoryList state={story.state} tasks={done} citadel={citadel} />
+          </>
+        ) : <Checklist rows={rows} rest={rest} next={planet ? prog.next : listNext(story.state, prog.next, rows, { here })} />}
       </div>
       <label className="rm-list-switch">
         <input
