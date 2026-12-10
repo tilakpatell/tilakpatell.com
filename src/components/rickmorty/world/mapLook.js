@@ -63,6 +63,7 @@ export function streetWindow(street, at, aspect, wide) {
 // a screen (2D) or in the world (3D).
 export const MAP_GAMES = [
   { id: 'seedrush', name: 'Mega Seed rush', kind: '3D', spot: 'seedrush', task: 'seedrush', icon: 'seed' },
+  { id: 'errands', name: 'Errands', kind: '3D', spot: 'courier1', task: 'errands', icon: 'parcel' },
   { id: 'pond', name: 'Skip a stone', kind: '3D', spot: 'pond', task: 'pond', icon: 'stone' },
   { id: 'posters', name: 'The missing-cat posters', kind: '3D', spot: 'poster1', task: 'posters', icon: 'poster' },
   { id: 'sauce', name: 'The Szechuan sauce rush', kind: '3D', spot: 'sz-guard', task: 'sauce', icon: 'sauce' },

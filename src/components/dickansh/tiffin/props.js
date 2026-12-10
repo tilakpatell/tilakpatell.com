@@ -65,7 +65,7 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     });
   }
   if (!low) {
-    const names = ['shelves', 'cylinder', 'brasspot', 'brasspot2', 'brasspan', 'enamelpot', 'steeljug', 'jug', 'clock', 'crate', 'basket', 'chalkboard', 'bananas', 'lemon', 'board', 'teaset'];
+    const names = ['shelves', 'cylinder', 'brasspot', 'brasspot2', 'brasspan', 'enamelpot', 'steeljug', 'jug', 'clock', 'crate', 'basket', 'chalkboard', 'bananas', 'lemon', 'board', 'teaset', 'ricesack', 'onions', 'tomatoes'];
     const m = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await get(n)])));
     const t = WALL / 2;
     const [sx0, sx1, sz0, sz1] = TIFFIN.shelves;
@@ -92,6 +92,17 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     const [kx0, , kz0] = TIFFIN.sink;
     const board = put(m.board, 0.4, 'max', [kx0 + 0.3, FLOOR + 0.9, kz0 + 0.3], 0.4);
     if (board) for (let i = 0; i < 3; i++) put(m.lemon, 0.065, 'max', [kx0 + 0.24 + i * 0.07, FLOOR + 0.93, kz0 + 0.28 + (i % 2) * 0.05]);
+    // the dry store (TIFFIN.store): two crates heaped with onions and tomatoes, each heap crowning a
+    // little over its crate's rim, then three sacks of rice and dal (on `low`, ./house.js's shapes)
+    const [x0, x1, z0] = TIFFIN.store;
+    const x = (x0 + x1) / 2;
+    for (const [i, heap] of [m.onions, m.tomatoes].entries()) {
+      const z = z0 + 0.25 + i * 0.48;
+      const crate = put(m.crate, 0.41, 'max', [x, FLOOR, z], Math.PI / 2);
+      const h = crate ? new THREE.Box3().setFromObject(crate).getSize(new THREE.Vector3()).y : 0.26;
+      put(heap, 0.4, 'max', [x, FLOOR + h - 0.08, z], Math.PI / 2);
+    }
+    for (let i = 0; i < 3; i++) put(m.ricesack, 0.75, 'y', [x, FLOOR, z0 + 1.35 + i * 0.6], Math.PI / 2 + (i - 1) * 0.35);
     const cf = STATIONS.coffee.box;
     put(m.teaset, 0.35, 'max', [cf[1] - 0.3, FLOOR + 0.92, (cf[2] + cf[3]) / 2]);
   }
