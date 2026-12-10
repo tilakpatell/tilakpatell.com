@@ -475,11 +475,6 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // (a hold's hunters are the game's own: no part of being seen)
   const seen = () => kind !== 'hold' && !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
   const keeping = (dt, state) => {
-    // (today's Rift here: said once a visit, as the place is reached)
-    if (!riftSaid && riftOn()) {
-      riftSaid = true;
-      state.emit?.('note', { area: id, text: rift.modifier.line, after: true });
-    }
     let g = game();
     // (its task done: dealt again as a replay, while it waits to start)
     if (!replay && (state.done ?? []).includes(d[kind].task)) {
@@ -488,6 +483,12 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
         afresh();
         g = game();
       }
+    }
+    // (today's Rift here: said as the place is reached, its first frame deciding, and never later in
+    // the visit: a story's win that makes it a replay has its own closing line to say)
+    if (!riftSaid) {
+      riftSaid = true;
+      if (riftOn()) state.emit?.('note', { area: id, text: rift.modifier.line, after: true });
     }
     // (perks bought since the game was dealt: dealt again with them, while it waits to start)
     const now = JSON.stringify(state.perks ?? null);
