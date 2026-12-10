@@ -102,6 +102,7 @@ import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
 import { HALF, placeById } from './rules/places';
+import { ANCHORS_C, SPAWN } from './rules/anchors';
 import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
@@ -129,35 +130,10 @@ import { frameYaw, fromRoom } from './rules/paths';
 import { warmUntilQuiet } from '../../lib/three/warmNodes';
 import { nextFrame } from '../../lib/three/gpuWork';
 
-export { KEYS, solidsOf };
+export { ANCHORS_C, KEYS, SPAWN, solidsOf };
 
-// where you stand when the world opens: the lawn below the castle’s east
-// front, the castle up the slope to the west with the lake beyond it
-export const SPAWN = { at: [196, -14], yaw: 1.36 };
 const BOUNDS = { x0: -HALF + 12, x1: HALF - 12, z0: -HALF + 12, z1: HALF - 12 };
 
-// The arrival's lake on the grounds (world/arrival/shots.js's anchors, in
-// this world's frame): the boats from the south shore's strand straight
-// across the Black Lake toward the castle's cliff, in to the boathouse at
-// its foot; the castle on its crag, its middle and the Astronomy Tower's
-// tip (castle/plan.js), the cave mouth beside the boathouse, the lake at 0.
-export const ANCHORS_C = {
-  route: [
-    [38, 440],
-    [34, 404],
-    [26, 336],
-    [14, 254],
-    [0, 172],
-    [-12, 112],
-    [-20, 76],
-  ],
-  castle: [0, -40],
-  crown: [-82, 152, -86],
-  cave: [-8, 52],
-  middle: [-10, 96, -30],
-  shore: { jetty: [38, 446], bank: [46, 470] },
-  water: 0,
-};
 // (the night the arrival puts the world's clock on to: the first night, the windows all lit)
 const ARRIVAL_NIGHT = 21.5;
 
