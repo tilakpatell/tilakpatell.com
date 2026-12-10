@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANCHORS_C as WORLD_ANCHORS, SPAWN as WORLD_SPAWN } from '../module';
 import { BEHIND } from '../rules/behind';
 import { placeById } from '../rules/places';
-import { SAVE as WORLD_SAVE, landsInArrival as worldLands } from '../rules/save';
+import { SAVE as WORLD_SAVE, landsInArrival as worldLands, migrate as worldMigrate } from '../rules/save';
 import { WALK } from '../rules/walk';
 import { heightAt } from '../world/terrain';
 import { shotFor } from '../world/arrival/shots';
@@ -14,7 +14,7 @@ import * as duel from './duel';
 // reads Hogwarts through it knows what it may lean on
 const FACE = [
   [castle, ['CASTLE_SIZE', 'castleParts']],
-  [cutscene, ['ANCHORS_C', 'SAVE', 'SPAWN', 'arrivalShot', 'groundAt', 'landsInArrival', 'openingPose', 'stationAt']],
+  [cutscene, ['ANCHORS_C', 'SAVE', 'SPAWN', 'arrivalShot', 'groundAt', 'landsInArrival', 'migrate', 'openingPose', 'stationAt']],
   [duel, ['BASE', 'CARRY', 'DUEL', 'NEUTRAL', 'artOf', 'backfires', 'castArt', 'foundById', 'lands', 'modsOf', 'reach', 'side', 'why']],
 ];
 
@@ -32,6 +32,7 @@ describe('hogwarts/shared/cutscene', () => {
     expect(cutscene.SPAWN).toBe(WORLD_SPAWN);
     expect(cutscene.SAVE).toBe(WORLD_SAVE);
     expect(cutscene.landsInArrival).toBe(worldLands);
+    expect(cutscene.migrate).toBe(worldMigrate);
     expect(cutscene.groundAt).toBe(heightAt);
   });
 

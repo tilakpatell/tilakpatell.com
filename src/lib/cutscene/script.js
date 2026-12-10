@@ -19,12 +19,14 @@
 //   validateScript(script) → string[]  the problems, empty when the script is sound:
 //     every clip it names is in `clips`; a choice’s window is at least CHOICE_LEAST and ends by
 //     the first clip’s end; its fallback is one of its options; both outros are named; every
-//     branch begins on the pose the first clip ends on (camera and ship keys equal); the hold’s
-//     last keys are its first (a seamless loop); each outro begins on the hold’s keys and ends on
-//     the world’s opening pose for its visit; and the first clip with the longest branch is over
+//     branch begins on the pose the first clip ends on and ends on the pose the hold begins on
+//     (camera and ship keys equal); the hold’s last keys are its first (a seamless loop); each outro begins on the hold’s keys and ends on
+//     the world’s opening pose for its visit; the ship is faded out at every camera cut (`cut: true`
+//     keys, ./shot.js) and every cut is at least SCENE.dissolve before its clip’s end; and the first clip with the longest branch is over
 //     within SCENE.most, before the hold is ever needed
 
 import { SCENE } from './clock';
+import { shipFade } from './shot';
 
 export const CHOICE_LEAST = 1.5;
 export const SAME = 1e-6;
@@ -82,6 +84,7 @@ function checkWay(name, way, clips, outroEnds) {
     for (const o of options) {
       const branch = clips[o.clip];
       if (branch && !sameEnds(finish(first), ends(branch))) problems.push(at(`branch “${o.clip}” does not begin where “${way.first}” ends`));
+      if (branch && clips[way.hold] && !sameEnds(finish(branch), ends(clips[way.hold]))) problems.push(at(`branch “${o.clip}” does not end where the hold “${way.hold}” begins`));
     }
     const longest = Math.max(0, ...options.map((o) => (clips[o.clip] ? Math.round(clips[o.clip].seconds * 1000) : 0)));
     if (Math.round(first.seconds * 1000) + longest > SCENE.most) problems.push(at(`its first clip and its longest branch last past ${SCENE.most / 1000} s`));
@@ -111,5 +114,11 @@ export function validateScript(script) {
   const clips = script.clips || {};
   const ways = Object.entries(script.ways || {});
   if (!ways.length) return ['the script has no ways'];
-  return ways.flatMap(([name, way]) => checkWay(name, way, clips, script.outroEnds));
+  const cuts = Object.entries(clips).flatMap(([id, clip]) =>
+    (clip.camera || []).filter((k) => k.cut).flatMap((key) => [
+      ...(shipFade(clip, key.t) !== 0 ? [`“${id}” cuts at ${key.t} s with its ship still showing`] : []),
+      ...(Math.round((clip.seconds - key.t) * 1000) < SCENE.dissolve ? [`“${id}” cuts at ${key.t} s, less than ${SCENE.dissolve} ms before its end`] : []),
+    ]),
+  );
+  return [...ways.flatMap(([name, way]) => checkWay(name, way, clips, script.outroEnds)), ...cuts];
 }

@@ -7,10 +7,10 @@
 // middle, the boat route and the ground.
 //
 // Where the clips meet, they share a pose, written once and used by both: a branch begins where
-// `dive-in` ends, the hold ends where it begins, and each outro begins where the hold does. The two
+// `dive-in` ends and ends where the hold begins, the hold ends where it begins, and each outro begins where the hold does. The two
 // outros end on the world’s own first frames: `dive-lawn` on the opening pose (a later visit), and
 // `dive-station` on the arrival’s first shot (the first), which is in the station set’s own frame,
-// so its last half second is a cut under the steam that fills the screen.
+// so it is reached by a cut (a camera key with `cut: true`) under the steam that fills the screen.
 //
 // Exports:
 //   CLIPS: { [id]: clip } for dive-in, dive-towers, dive-water, dive-hold, dive-station, dive-lawn
@@ -47,21 +47,27 @@ const diveIn = {
   ],
 };
 
-// over the roofs, along the west side, past the Astronomy Tower
+// over the roofs and along the west side to the Astronomy Tower, then a wide turn back out over the
+// lake, the camera swinging round to wait where the hold’s does, so the hold is entered without a
+// cut; the ship, slowing, turns to face the castle again as it settles
 const diveTowers = {
   id: 'dive-towers',
   seconds: 3,
   camera: [
     FORK.camera,
-    { t: 1, at: [5.38, 126.5, 214.61], look: [-4.77, 123.78, 170.78], fov: 52, ease: L },
-    { t: 2, at: [-27.17, 124.5, 74.73], look: [-35.66, 123.07, 30.55], fov: 52, ease: L },
-    { t: 3, at: [-45.77, 131.5, -45.17], look: [-52.44, 131.23, -89.62], fov: 52, ease: L },
+    { t: 1, at: [-26.06, 127.5, 134.47], look: [-37.89, 125.5, 91.06], fov: 52, ease: L },
+    { t: 1.8, at: [-60.94, 131.5, 14.71], look: [-62, 128, -20], fov: 52, ease: L },
+    { t: 2.3, at: [-22, 98, 75], look: [-40, 90, 30], fov: 52, ease: L },
+    { t: 2.65, at: [8, 34, 128], look: [-5, 40, 90], fov: 52, ease: L },
+    { ...settled(3).camera, ease: 'out' },
   ],
   ship: [
     FORK.ship,
-    { t: 1, at: [2, 123, 200], heading: 0.23, bank: 0.2, pitch: -0.02, throttle: 0.9, ease: L },
-    { t: 2, at: [-30, 121, 60], heading: 0.19, bank: 0.3, pitch: 0.02, throttle: 0.9, ease: L },
-    { t: 3, at: [-48, 128, -60], heading: 0.15, bank: 0.15, pitch: 0.06, throttle: 0.8, ease: L },
+    { t: 1, at: [-30, 124, 120], heading: 0.27, bank: 0.3, pitch: 0, throttle: 0.9, ease: L },
+    { t: 1.8, at: [-58, 128, 0], heading: 0.05, bank: 0.5, pitch: -0.2, throttle: 0.8, ease: L },
+    { t: 2.3, at: [-40, 90, 30], heading: -2.6, bank: -0.3, pitch: -0.6, throttle: 0.7, ease: L },
+    { t: 2.65, at: [-5, 40, 90], heading: -2.6, bank: -0.2, pitch: -0.5, throttle: 0.6, ease: L },
+    { ...settled(3).ship, ease: 'out' },
   ],
 };
 
@@ -103,31 +109,34 @@ const diveHold = {
   ],
 };
 
-// Up the lake’s arm to Hogsmeade. The key at 3 s stands where the arrival’s first shot does, but at
-// Hogsmeade’s platform; the last is the shot itself, the arrival’s station set far below the grounds.
+// Up the lake’s arm to Hogsmeade. At 2.8 s the camera stands on Hogsmeade’s platform as the arrival’s
+// first shot does in its station set, the ship by it; by 3.0 s the ship has faded out in the
+// Express’s steam. The key at 3.0 s is a cut to the shot itself, in the station set far below the
+// grounds, held to the end. The steam that fills the frame from 2.8 to 3.0 s is what hides the
+// cut; the film renderer draws it (scripts/cutscene-film.mjs), not these keys.
 const diveStation = {
   id: 'dive-station',
   seconds: 3.5,
   camera: [
     settled(0).camera,
-    { t: 0.8, at: [117.15, 83.5, 25.32], look: [146.41, 86.59, -8.3], fov: 52, ease: 'in' },
-    { t: 1.6, at: [260.11, 73.5, -138.72], look: [289.74, 69.48, -172.5], fov: 52, ease: L },
-    { t: 2.4, at: [410.11, 53.5, -308.73], look: [439.59, 47.24, -342.32], fov: 52, ease: L },
-    { t: 3, at: [529, 6.22, -465.4], look: [556, 6.8, -470.8], fov: 36, ease: L },
-    { t: 3.5, at: [-17, 1.62, 4.6], look: [10, 2.2, -0.8], fov: 36, ease: L },
+    { t: 0.9, at: [117.28, 83.5, 25.42], look: [146.19, 86.3, -8.56], fov: 52, ease: 'in' },
+    { t: 1.8, at: [280.12, 75.5, -168.72], look: [309.64, 70.21, -202.43], fov: 52, ease: L },
+    { t: 2.8, at: [529, 6.22, -465.4], look: [556, 6.8, -470.8], fov: 36, ease: L },
+    { t: 3, at: [-17, 1.62, 4.6], look: [10, 2.2, -0.8], fov: 36, cut: true },
+    { t: 3.5, at: [-17, 1.62, 4.6], look: [10, 2.2, -0.8], fov: 36 },
   ],
   ship: [
     settled(0).ship,
-    { t: 0.8, at: [127, 80, 14], heading: -0.72, bank: -0.15, pitch: 0.17, throttle: 1, ease: 'in' },
-    { t: 1.6, at: [270, 70, -150], heading: -0.72, bank: -0.25, pitch: -0.07, throttle: 1, ease: L },
-    { t: 2.4, at: [420, 50, -320], heading: -0.72, bank: -0.3, pitch: -0.14, throttle: 1, ease: L },
-    { t: 3, at: [550.57, 8.98, -469.71], heading: -1.37, bank: 0, pitch: 0, throttle: 0.3, ease: L },
-    { t: 3.5, at: [4.57, 4.38, 0.29], heading: -1.37, bank: 0, pitch: 0, throttle: 0.3, ease: L },
+    { t: 0.9, at: [127, 80, 14], heading: -0.7, bank: -0.15, pitch: 0.16, throttle: 1, ease: 'in' },
+    { t: 1.8, at: [290, 72, -180], heading: -0.72, bank: -0.25, pitch: -0.11, throttle: 1, ease: L },
+    { t: 2.8, at: [550.57, 8.98, -469.71], heading: -1.37, bank: 0, pitch: 0, throttle: 0.3, ease: L },
+    // (it stays by the platform: it is gone in the steam before the cut, and not drawn after it)
+    { t: 3.5, at: [550.57, 8.98, -469.71], heading: -1.37, bank: 0, pitch: 0, throttle: 0.3, ease: L },
   ],
-  // into the Express’s steam, its engines’ glow going out in it
+  // into the Express’s steam, its engines’ glow going out in it: gone, over 0.8 s, by the cut
   fade: [
-    [2.7, 1],
-    [3.5, 0],
+    [2.2, 1],
+    [3, 0],
   ],
 };
 

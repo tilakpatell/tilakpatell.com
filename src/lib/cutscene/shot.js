@@ -6,16 +6,18 @@
 // quaternions by hand, so the thread’s Quaternion.set reads them as they are. Tested.
 //
 // A clip is { id, seconds, camera: Key[], ship: ShipKey[], fade?: [t, a][], burn?: [t, k][] }:
-//   Key     = { t, at: [x, y, z], look: [x, y, z], fov, ease? }
+//   Key     = { t, at: [x, y, z], look: [x, y, z], fov, ease?, cut? }
 //   ShipKey = { t, at: [x, y, z], heading, bank, pitch, throttle, ease? }
 // Keys are in time order. The ease named on the later key of a pair is the one that segment
 // uses: 'gently' (the default), 'linear', 'in' or 'out'. Angles are in radians, authored without
-// wraps, so they are blended straight.
+// wraps, so they are blended straight. A camera key with `cut: true` is a cut, not a move: the
+// camera holds the earlier key’s pose until the cut key’s time, and is at the cut key from then on
+// (the film hides it, as in steam; the ship’s keys have no cuts).
 //
 // Exports:
 //   cameraAt(clip, t)            → { at, look, fov }
 //   shipAt(clip, t)              → { at, heading, bank, pitch, throttle }   (the world’s frame)
-//   shipInCamera(clip, t, aspect)→ { position: [x, y, z], quaternion: [x, y, z, w] }
+//   shipInCamera(clip, t)        → { position: [x, y, z], quaternion: [x, y, z, w] }
 //   shipFade(clip, t)            → 0 … 1 (1 with no fade keys)
 //   burnAt(clip, t)              → 0 … 1 (0 with no burn keys)
 // Times are held to [0, clip.seconds]. The camera looks down its own −z, as three’s does, and a
@@ -45,6 +47,7 @@ function segment(keys, t) {
   while (keys[i].t < t) i++;
   const a = keys[i - 1];
   const b = keys[i];
+  if (b.cut) return t >= b.t ? [b, b, 0] : [a, a, 0];
   const ease = EASES[b.ease] || gently;
   return [a, b, ease((t - a.t) / (b.t - a.t))];
 }

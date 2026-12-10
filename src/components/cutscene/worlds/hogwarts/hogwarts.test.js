@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cameraAt, shipAt, shipFade, shipInCamera } from '../../../../lib/cutscene/shot';
 import { pathOf } from '../../../../lib/cutscene/clock';
 import { validateScript } from '../../../../lib/cutscene/script';
-import { ANCHORS_C, SPAWN, arrivalShot, groundAt, openingPose, stationAt } from '../../../hogwarts/shared/cutscene';
+import { ANCHORS_C, SPAWN, arrivalShot, groundAt, landsInArrival, migrate, openingPose, stationAt } from '../../../hogwarts/shared/cutscene';
 import script from './script';
 import { CLIPS } from './shots';
 import { firstVisitOf, scriptFor } from '../index';
@@ -102,8 +102,8 @@ describe('Hogwarts’ dive script', () => {
   it('keeps the ship and the camera above the ground and the water, but for the landing and the cut', () => {
     for (const clip of Object.values(CLIPS)) {
       for (const t of times(clip)) {
-        // (the last half second of the station clip is in the arrival’s own set, far below the grounds)
-        if (clip.id === 'dive-station' && t > 3) continue;
+        // (the station clip’s camera from its cut on is in the arrival’s own set, far below the grounds)
+        if (clip.id === 'dive-station' && t >= 3) continue;
         const floor = (p) => Math.max(groundAt(p[0], p[2]), ANCHORS_C.water);
         const { at } = shipAt(clip, t);
         const landing = clip.id === 'dive-lawn' && t > 3;
@@ -114,20 +114,44 @@ describe('Hogwarts’ dive script', () => {
     }
   });
 
-  it('brings the ship to Hogsmeade’s platform before the arrival’s cut, and sets it down on the lawn', () => {
+  it('stands the camera on Hogsmeade’s platform as the arrival’s first shot does, with the ship by it, before the cut', () => {
     const station = stationAt();
     const clip = CLIPS['dive-station'];
-    expect(dist(shipAt(clip, 3).at, station)).toBeLessThan(15);
+    const shot = arrivalShot();
+    const key = clip.camera.find((k) => k.t === 2.8);
+    near(key.at, shot.at.map((v, i) => v + station[i]));
+    near(key.look, shot.look.map((v, i) => v + station[i]));
+    expect(key.fov).toBe(shot.fov);
+    expect(dist(shipAt(clip, 2.8).at, station)).toBeLessThan(15);
+  });
+
+  it('cuts the station clip to the arrival’s first shot by 3.1 s and holds it to the end', () => {
+    const clip = CLIPS['dive-station'];
+    const cut = clip.camera.find((k) => k.cut);
+    expect(cut.t).toBeLessThanOrEqual(3.1);
+    near(cameraAt(clip, cut.t - 0.01).at, clip.camera.find((k) => k.t === 2.8).at);
+    for (const t of [cut.t, 3.3, clip.seconds]) near(cameraAt(clip, t).at, arrivalShot().at);
+  });
+
+  it('sets the ship down on the lawn beyond the camera', () => {
     const lawn = CLIPS['dive-lawn'];
     const end = shipAt(lawn, lawn.seconds).at;
     expect(Math.hypot(end[0] - SPAWN.at[0], end[2] - SPAWN.at[1])).toBeLessThan(12);
     expect(end[1] - groundAt(end[0], end[2])).toBeLessThan(2);
   });
 
-  it('fades the ship into the steam over the station clip’s last 0.8 s, and off the lawn', () => {
+  it('ends the towers and the water on the pose the hold begins on', () => {
+    for (const id of ['dive-towers', 'dive-water']) {
+      near(CLIPS[id].camera.at(-1).at, CLIPS['dive-hold'].camera[0].at);
+      near(CLIPS[id].ship.at(-1).at, CLIPS['dive-hold'].ship[0].at);
+    }
+  });
+
+  it('fades the ship into the steam over 0.8 s, gone by the cut, and off the lawn', () => {
     const station = CLIPS['dive-station'];
-    expect(shipFade(station, 2.7)).toBe(1);
-    expect(shipFade(station, 3.5)).toBe(0);
+    const cut = station.camera.find((k) => k.cut);
+    expect(shipFade(station, cut.t - 0.8)).toBe(1);
+    expect(shipFade(station, cut.t)).toBe(0);
     const lawn = CLIPS['dive-lawn'];
     expect(shipFade(lawn, 0)).toBe(1);
     expect(shipFade(lawn, lawn.seconds)).toBe(0);
@@ -157,5 +181,17 @@ describe('the registry', () => {
     expect(firstVisitOf('hogwarts')()).toBe(false);
     store({ v: 1, data: { house: 'ravenclaw' } });
     expect(firstVisitOf('hogwarts')()).toBe(false);
+  });
+
+  it('decides as the world does: an old save is migrated first, a wrapped one is its data', () => {
+    // (raw saves as they may be stored: version 0, missing the fields the blank fills, or null)
+    for (const old of [undefined, null, {}, { house: null }, { arrived: 1 }, { landed: 1 }, { house: 'ravenclaw' }, { wand: { wood: 'elm' } }]) {
+      store(old);
+      expect(firstVisitOf('hogwarts')()).toBe(landsInArrival(migrate(old ?? null)));
+    }
+    for (const data of [{}, { arrived: 2 }, { landed: 5, house: null }, { house: 'gryffindor' }]) {
+      store({ v: 1, data });
+      expect(firstVisitOf('hogwarts')()).toBe(landsInArrival(data));
+    }
   });
 });

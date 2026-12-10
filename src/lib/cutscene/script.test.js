@@ -114,6 +114,30 @@ describe('validateScript', () => {
     expect(bad((s) => (s.clips.left.camera[0].fov = 50.01)).join('\n')).toMatch(/branch “left”/);
   });
 
+  it('flags a branch that does not end where the hold begins', () => {
+    const problems = bad((s) => (s.clips.left.camera.at(-1).at = [11, 0, 0]));
+    expect(problems.join('\n')).toMatch(/branch “left” does not end where the hold “hold” begins/);
+    expect(bad((s) => (s.clips.right.ship.at(-1).throttle = 0.5)).join('\n')).toMatch(/branch “right” does not end/);
+  });
+
+  it('flags a cut with the ship still showing', () => {
+    const cutIn = (s, fade) => {
+      Object.assign(s.clips.station, { fade });
+      s.clips.station.camera.splice(1, 0, { ...s.clips.station.camera[0], t: 2, cut: true });
+    };
+    expect(bad((s) => cutIn(s, undefined)).join('\n')).toMatch(/“station” cuts at 2 s with its ship still showing/);
+    expect(bad((s) => cutIn(s, [[1, 1], [2, 0]]))).toEqual([]);
+  });
+
+  it('flags a cut under 400 ms before its clip’s end', () => {
+    const cutAt = (s, t) => {
+      s.clips.station.fade = [[0, 0]];
+      s.clips.station.camera.splice(1, 0, { ...s.clips.station.camera[0], t, cut: true });
+    };
+    expect(bad((s) => cutAt(s, 3.2)).join('\n')).toMatch(/cuts at 3.2 s, less than 400 ms before its end/);
+    expect(bad((s) => cutAt(s, 3.1))).toEqual([]);
+  });
+
   it('flags a hold that does not loop', () => {
     const problems = bad((s) => (s.clips.hold.ship.at(-1).heading = 0.3));
     expect(problems.join('\n')).toMatch(/hold “hold” does not end where it begins/);

@@ -89,4 +89,25 @@ describe('cutscene shots', () => {
     expect(burnAt(k, 2)).toBeCloseTo(0.5, 12);
     expect(burnAt(k, 4)).toBe(1);
   });
+
+  it('holds the camera at the earlier key before a cut, and is at the cut key from its time on', () => {
+    const cut = {
+      seconds: 4,
+      camera: [
+        { t: 0, at: [0, 0, 0], look: [0, 0, -1], fov: 40 },
+        { t: 2, at: [10, 0, 0], look: [10, 0, -1], fov: 40, ease: 'linear' },
+        { t: 3, at: [500, 5, 9], look: [501, 5, 9], fov: 30, cut: true },
+        { t: 4, at: [500, 5, 9], look: [501, 5, 9], fov: 30 },
+      ],
+      ship: [{ t: 0, at: [0, 0, 0], heading: 0, bank: 0, pitch: 0, throttle: 0 }],
+    };
+    near(cameraAt(cut, 1).at, [5, 0, 0]);
+    // (the move before the cut is untouched; between the keys either side of it the camera stays put)
+    near(cameraAt(cut, 2).at, [10, 0, 0]);
+    near(cameraAt(cut, 2.99).at, [10, 0, 0]);
+    expect(cameraAt(cut, 2.99).fov).toBe(40);
+    near(cameraAt(cut, 3).at, [500, 5, 9]);
+    near(cameraAt(cut, 3.5).at, [500, 5, 9]);
+    expect(cameraAt(cut, 4).fov).toBe(30);
+  });
 });

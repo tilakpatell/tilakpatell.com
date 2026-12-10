@@ -4,11 +4,11 @@
 //   scriptFor(to) → Promise<script> | null   the script for a path (`/hogwarts`), or null for a
 //     place with none; the promise is the script module’s default export
 //   firstVisitOf(world) → () => boolean   asks the world’s own save whether this visit is its
-//     first: Hogwarts’ is `landsInArrival`, read through hogwarts/shared/cutscene.js, from the
-//     browser’s store (rt.saves keeps it as { v, data }, or bare before the key is registered)
+//     first: Hogwarts’ is `landsInArrival(migrate(save))`, as module.js decides it, read through
+//     hogwarts/shared/cutscene.js, from the browser’s store (rt.saves keeps it as { v, data }, or bare before the key is registered)
 
 import { local } from '../../../lib/hooks';
-import { SAVE, landsInArrival } from '../../hogwarts/shared/cutscene';
+import { SAVE, landsInArrival, migrate } from '../../hogwarts/shared/cutscene';
 
 const SCRIPTS = {
   '/hogwarts': () => import('./hogwarts/script').then((m) => m.default),
@@ -19,7 +19,7 @@ export const scriptFor = (to) => (SCRIPTS[to] ? SCRIPTS[to]() : null);
 const unwrap = (raw) => (raw && typeof raw === 'object' && 'v' in raw && 'data' in raw ? raw.data : raw);
 
 const FIRST = {
-  hogwarts: () => landsInArrival(unwrap(local.get(SAVE.key, null))),
+  hogwarts: () => landsInArrival(migrate(unwrap(local.get(SAVE.key, null)))),
 };
 
 // (a world with no way of telling is taken to be visited before: the later outro never skips a world’s own opening)

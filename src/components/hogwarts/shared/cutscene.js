@@ -4,7 +4,8 @@
 // the arrival’s first shot; a later one on the lawn, in the behind-view every world opens in. Pure.
 //
 //   ANCHORS_C, SPAWN: the arrival’s places and the lawn you open on (rules/anchors.js)
-//   SAVE, landsInArrival(save): the world’s save, and whether a visit with it opens on the arrival
+//   SAVE, migrate(old), landsInArrival(save): the world’s save, the save at its version (fields the
+//     blank fills, as the world reads it), and whether a visit with it opens on the arrival
 //   groundAt(x, z) → the land’s height there (the lake’s water is at 0)
 //   stationAt() → [x, y, z]: Hogsmeade’s platform, up the lake’s arm
 //   openingPose() → { at, look, fov }: the camera as a later visit’s first frame has it: the
@@ -13,14 +14,14 @@
 //     station set’s own frame
 
 import { BEHIND, behindOf } from '../rules/behind';
-import { SAVE, landsInArrival } from '../rules/save';
+import { SAVE, landsInArrival, migrate } from '../rules/save';
 import { WALK } from '../rules/walk';
 import { ANCHORS_C, SPAWN } from '../rules/anchors';
 import { placeById } from '../rules/places';
 import { heightAt } from '../world/terrain';
 import { shotFor } from '../world/arrival/shots';
 
-export { ANCHORS_C, SAVE, SPAWN, landsInArrival };
+export { ANCHORS_C, SAVE, SPAWN, landsInArrival, migrate };
 export const groundAt = heightAt;
 
 // the camera of module.js’s PerspectiveCamera(55, …)
