@@ -3,7 +3,8 @@
 // (as Chewie is: ./crew.js's loadGameCrew, its light cut only), seen out of
 // its own eyes. Its head is folded away to nothing (the bone scaled down:
 // the game's people come with the head joined into the body, so it can't be
-// hidden by its parts, lib/three/firstPerson's way), it's moved so its eyes
+// hidden by its parts, lib/three/firstPerson's way; a part that is all head,
+// a helmet or its visor, isn't drawn at all), it's moved so its eyes
 // are where the vehicle's eye is, and from then on the camera rides its eyes
 // (scene.js's `eyeAt`), so its back bending in towards the console takes the
 // view in with it. Its hands go where the vehicle says each frame, by
@@ -31,6 +32,8 @@
 //     way the knee goes, toe: the way the foot points }), null leaving the
 //     legs to the clip
 //   pilot.update(dt); pilot.eyeAt(out) → out, the eyes now; pilot.dispose()
+//   headOnly(mesh, under) → whether every vertex of a skinned part is on
+//     the bones of `under` (a Set: the head and all below it)
 
 import * as THREE from 'three';
 import { loadCrew, loadGameCrew, nudgeWorld } from './crew';
@@ -118,6 +121,15 @@ function measureGrip(b, S) {
   return { at, across, back, fore, rolls, fingers };
 }
 
+export function headOnly(mesh, under) {
+  const idx = mesh.geometry?.attributes.skinIndex;
+  const w = mesh.geometry?.attributes.skinWeight;
+  const on = mesh.skeleton?.bones;
+  if (!idx || !w || !on || !idx.count) return false;
+  for (let i = 0; i < idx.count; i++) for (let k = 0; k < 4; k++) if (w.getComponent(i, k) > 0.01 && !under.has(on[idx.getComponent(i, k)])) return false;
+  return true;
+}
+
 export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'ride.landspeeder', meshy = null }) {
   const want = { lean: 0, left: null, right: null, feet: null };
   const head = new THREE.Vector3();
@@ -194,6 +206,21 @@ export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'r
     crew.dispose();
     return null;
   }
+  // the parts that are all head, folded with it to nothing, not drawn (nor
+  // in the shadow's pass); and so those of a fuller cut when it's swapped in
+  // (lib/three/walrus.js's swapBody: its parts go in beside the first's)
+  const under = new Set();
+  bones.Head.traverse((o) => under.add(o));
+  const hide = (o) => {
+    if (o.isSkinnedMesh && headOnly(o, under)) o.visible = false;
+  };
+  let home = null;
+  group.traverse((o) => {
+    hide(o);
+    if (!home && o.isSkinnedMesh) home = o.parent;
+  });
+  const added = (e) => hide(e.child);
+  home?.addEventListener('childadded', added);
   const eyesNow = (out) => {
     group.updateMatrixWorld(true);
     bones.Head.getWorldPosition(head);
@@ -217,6 +244,7 @@ export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'r
     },
     eyeAt: eyesNow,
     dispose() {
+      home?.removeEventListener('childadded', added);
       crew.dispose();
     },
   };
