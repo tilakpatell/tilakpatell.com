@@ -92,6 +92,36 @@ describe('dressShip, the ship the map and the cutscene both draw', () => {
     expect(exhaust.mounted).toHaveBeenCalledWith(made.engines); // (its cans, where its plumes go)
   });
 
+  // (the worker hands the page’s looks in: the crew it shows are the ones warmed, not the take’s)
+  it('readies the cruiser only once the looks handed in are worn', async () => {
+    const looks = { rick: { body: 'rick' }, morty: { body: 'morty', hat: 'cap' } };
+    const made = cruiserFile();
+    let worn;
+    made.setLooks = vi.fn(() => new Promise((resolve) => (worn = resolve)));
+    const prepare = vi.fn(async () => {});
+    const { ship } = dress({ kind: 'cruiser', looks, take: async () => made, prepare });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(made.setLooks).toHaveBeenCalledWith(looks);
+    expect(prepare).not.toHaveBeenCalled();
+    worn();
+    await expect(ship.ready).resolves.toEqual({ made });
+    expect(prepare).toHaveBeenCalledWith(made.group);
+  });
+
+  it('a ship let go while its looks are put on is never readied', async () => {
+    const made = cruiserFile();
+    let worn;
+    made.setLooks = vi.fn(() => new Promise((resolve) => (worn = resolve)));
+    const prepare = vi.fn(async () => {});
+    const { ship } = dress({ kind: 'cruiser', looks: {}, take: async () => made, prepare });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    ship.dispose();
+    worn();
+    await expect(ship.ready).resolves.toBeNull();
+    expect(prepare).not.toHaveBeenCalled();
+    expect(made.dispose).toHaveBeenCalled();
+  });
+
   it('with no looks given, the crew keep the ones the take gave them', async () => {
     const made = cruiserFile();
     const { ship } = dress({ kind: 'cruiser', take: async () => made });

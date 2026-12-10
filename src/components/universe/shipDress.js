@@ -25,12 +25,14 @@
 //     dispose() }
 //     take(kind): shipLoad.js’s takeShip, or the worker’s own
 //     prepare(root): the model’s pictures sent and its shaders made (a promise)
-//     looks: the crew’s, for the cruiser to wear (none: those the take gave it)
+//     looks: the crew’s, for the cruiser to wear, put on before it is readied (none: those the take gave it)
 //     ahead: { model, made }, a stand-in built and readied ahead (the map’s, as the
 //       cockpit seats you: scene.js’s onBoard), worn instead of a new one
 //     place(model): the stand-in put where it flies, before its plumes go on
 //     ready settles once the model is mounted over the stand-in; dispose() lets
 //     the ship go (its tree is the caller’s to free, as the map does)
+//   A caller done with a ship takes its plumes off it too, exhaust.mount(null, null),
+//   as well as dispose(): the map’s setShip does, and so does the cutscene’s worker.
 
 import { disposeTree } from '../../lib/three/renderer';
 import { createEngines } from './engines';
@@ -69,11 +71,21 @@ export const readyShip = ({ kind, model, take, prepare, wanted, looks }) =>
         goneShip(made);
         return null;
       }
-      // (the page’s looks, handed in: a worker’s take finds no wardrobe in storage; the map’s,
-      // shipLoad.js’s, puts the wardrobe’s on itself and hands in none)
-      if (looks !== undefined) Promise.resolve(made.setLooks?.(looks)).catch(() => {});
-      const root = model.dress(shipRoot(kind, made));
-      return Promise.resolve(prepare(root)).then(() => ({ made }));
+      const ready = () => {
+        const root = model.dress(shipRoot(kind, made));
+        return Promise.resolve(prepare(root)).then(() => ({ made }));
+      };
+      // (the map’s take, shipLoad.js’s, puts the wardrobe’s looks on itself and hands in none, and
+      // goes straight on; a worker’s finds no wardrobe in storage, so the page’s are handed in, and
+      // worn before the model is dressed and readied, so the crew it shows are the ones warmed)
+      if (looks === undefined) return ready();
+      return Promise.resolve(made.setLooks?.(looks))
+        .catch(() => {})
+        .then(() => {
+          if (wanted()) return ready();
+          goneShip(made);
+          return null;
+        });
     })
     .catch(() => null);
 
