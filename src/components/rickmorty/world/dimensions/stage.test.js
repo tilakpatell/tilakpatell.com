@@ -385,4 +385,34 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     v.step();
     expect(v.area.actions.freeze().phase).toBe('idle');
   });
+
+  it('plays a won sequence again as a memory game: its order shown, then hidden, a set longer each win', async () => {
+    withStore();
+    const v = visit('cablestudio');
+    v.state.done = ['cablestudio'];
+    await settle();
+    v.step();
+    const len = v.area.actions.sequence().order.length;
+    expect(len).toBe(v.S.d.sequence.need);
+    v.area.actions['sequence-start']();
+    v.step(1, 0.05);
+    const first = v.area.actions.sequence();
+    expect(first.showing).toBe(first.order[0]);
+    expect(v.area.actions.meter().line).toMatch(/^Watch the order: 1 of /);
+    v.step(Math.ceil((len * 0.8 + 0.7) / 0.05), 0.05);
+    expect(v.area.actions.sequence()).toMatchObject({ showing: null, hidden: true });
+    expect(v.area.actions.meter().line).toMatch(/which is next\?/);
+    for (const u of v.area.actions.sequence().order) {
+      v.area.actions[`sequence-${u}`]();
+      v.step(1, 0.05);
+    }
+    v.step(2, 0.05);
+    expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
+    const next = v.area.actions.sequence();
+    expect(next).toMatchObject({ phase: 'idle' });
+    expect(next.order).toHaveLength(len + 1);
+    // (the record's time is the run's alone, not the showing)
+    expect(v.area.actions.record().t).toBe(0);
+  });
 });
+

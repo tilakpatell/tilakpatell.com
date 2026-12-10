@@ -77,6 +77,7 @@ import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_D
 import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
 import { useRmHands } from './hands';
 import { canAct, canFire, footInput, stepPresses } from './presses';
+import { moveGroups } from './move';
 import { installDevHook } from './devHook';
 import { rmKeys } from './keys';
 import Place from './Place';
@@ -107,7 +108,7 @@ const TownMap = lazy(() => import('./TownMap.jsx').catch(() => ({ default: () =>
 // what another tab's kept since; Roy's; the missing-cat posters read
 const POSTER_IDS = new Set(POSTERS.map((p) => p.id));
 const TASK_IDS = new Set(TASKS.map((t) => t.id));
-const { addDone, startDone, royDone, readBest, postersRead } = saved(local);
+const { addDone, startDone, royDone, readBest, postersRead, keepBest } = saved(local);
 
 // `start`: a planet of the universe map's Rick and Morty sector, played on its
 // own (./planetMode.js), its portal home calling `onLeave`; else C-137
@@ -401,9 +402,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       if (!dialOpen(id)) return say({ kind: 'note', text: lockNote(id) });
       writeDial(id);
       dialRef.current = portalTarget(id, dialOpen);
+      api.current?.setDial?.(dialRef.current, { fetch: true }); // (its place fetched now: ./boot.js)
       say({ kind: 'note', text: dialledNote(dialRef.current, sim.current.area) });
     },
-    [say, dialOpen, lockNote],
+    [say, dialOpen, lockNote, api],
   );
   const closeTrial = useCallback(() => setTrial(null), []);
   const pickTrial = useCallback(
@@ -927,9 +929,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const rt = view.rt;
     if (!a || status !== 'on' || api.current === a || rt?.current?.world !== made || rt.current.module !== rmWorldModule(planet)) return;
     api.current = a;
-    a.tune?.(pressGroups(sim.current.press)); // (behind ?debug: the feel's numbers and the jump's)
+    a.tune?.([...pressGroups(sim.current.press), ...moveGroups()]); // (behind ?debug: the feel's numbers, the jump's and Morty's feet's, ./move.js)
     a.act?.('arcade', 'setBoard', readBest());
     a.setLooks?.(looksRef.current); // (a look picked while it loaded)
+    a.setDial?.(dialRef.current); // (the garage portal's place, fetched as he nears it)
     if (import.meta.env.DEV) installDevHook({ a, s: sim.current, api, fns, complete, boardRef, fightRef, shots, rkRules, dialRef, dialOpen });
     // a planet's portal, opened behind him as the world was made (./module.js)
     if (planet) sound('portalHop');
@@ -1147,7 +1150,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       s.fed.down = fight.patrol.mode === 'down';
       // the cruiser's chase through the rings, on the patrol's hits (./games/chase.js)
       s.chase = stepChase(s.chase, { at: s.c, flying: s.flying && !s.landing, hit: hurt, down: s.fed.down, grounded: fight.grounded(s.t) }, dt);
-      if (s.chase.events.length) chaseCalls(s.chase.events, { fight, now: s.t, ship: shipTalk, note: (text) => say({ kind: 'note', bad: true, text }), complete, tell, again: chaseAgain });
+      if (s.chase.events.length) chaseCalls(s.chase.events, { fight, now: s.t, ship: shipTalk, note: (text) => say({ kind: 'note', bad: true, text }), complete, tell, again: chaseAgain, keep: keepBest });
       vitals.value = fight.shield;
       vitals.low = fight.shield < 25;
       cluster.place(clusterRef.current, { on: s.flying, vitals, arms: fight.view() });

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import '../../../../lib/faces/luckiest-guy.css';
-import { useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
+import { local, useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
 import { readPad } from '../../../games/pad';
 import { SAY } from '../say';
-import { CABINETS, TUNING, newCabinet, stepCabinet } from './cabinet';
+import { CABINETS, TUNING, comboOf, endless, newCabinet, stepCabinet } from './cabinet';
+import { keptSaid } from '../arcadeBests';
 import { drawn, keyFor, padChutes, padEdges, padFor } from './cabinetPlay';
 import './cabinet.css';
 
@@ -15,7 +16,10 @@ import './cabinet.css';
 //
 // <Cabinet game="cabinet2" onWin={() => …} onLeave={() => …} /> fills its
 // parent (the world's overlay): onWin once a run, the moment the target's
-// beaten; onLeave from every way out. It owns Esc: a pause while playing,
+// beaten; onLeave from every way out. Won, Keep smashing plays on past the
+// target (./cabinet.js's endless run, combos and all) till the lives go; a
+// win's score and an endless run's are kept on the arcade's board
+// (tp-c137-arcade, ../arcadeBests.js). It owns Esc: a pause while playing,
 // the way out otherwise (./cabinetPlay.js). Each frame moves the plumbuses'
 // own elements; React draws again only when what it draws changes.
 
@@ -47,7 +51,8 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
   const run = useRef(null);
   run.current ??= newCabinet({ game, seed: seed() });
   const [view, setView] = useState(run.current);
-  const [phase, setPhase] = useState('intro'); // intro | play | paused | won | lost
+  const [phase, setPhase] = useState('intro'); // intro | play | paused | won | lost | over (an endless run's end)
+  const [record, setRecord] = useState(''); // the score kept, said on the end card
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const presses = useRef([]);
@@ -71,8 +76,17 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
     told.current = false;
     shown.current = drawn(run.current);
     setView(run.current);
+    setRecord('');
     setPhase('play');
   }, [game]);
+  // won: on past the target, the chutes as they were
+  const goOn = useCallback(() => {
+    run.current = endless(run.current);
+    shown.current = drawn(run.current);
+    setView(run.current);
+    setRecord('');
+    setPhase('play');
+  }, []);
 
   // where each plumbus is, straight to its element; the rest only when it changes
   const draw = useCallback((g) => {
@@ -96,7 +110,9 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
         if (e.type === 'smash') play('coin');
         else if (e.type === 'whiff') play('knock');
         else if (e.type === 'miss') play('clang');
+        else if (e.type === 'over') setRecord(keptSaid(local, 'plumbus', e.score).line);
         else if (e.type === 'won') {
+          setRecord(keptSaid(local, 'plumbus', g.score).line);
           cheer();
           if (!told.current) {
             told.current = true;
@@ -206,7 +222,13 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
           <span>
             Score <b>{score(view.score)}</b>
           </span>
-          <span>High score {score(view.target - 1)}</span>
+          {view.endless ? (
+            <span className="cabinet-combo" data-hot={comboOf(view.combo) > 1 || undefined}>
+              Combo ×{comboOf(view.combo)}
+            </span>
+          ) : (
+            <span>High score {score(view.target - 1)}</span>
+          )}
           <span className="cabinet-lives" aria-label={`${view.lives} of ${TUNING.lives} lives`}>
             {lives.map((on, i) => (
               <span key={i} data-off={!on || undefined}>
@@ -275,15 +297,34 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
           </div>
         </div>
       )}
+      {phase === 'over' && (
+        <div className="cabinet-card" data-settling={!settled || undefined}>
+          <div>
+            <h2>Out of plumbuses</h2>
+            <p>{`${score(view.score)}, past the all-nines and on till the last life went.`}</p>
+            {record && <p className="cabinet-best">{record}</p>}
+            <button type="button" className="btn btn-primary" onClick={again} autoFocus>
+              Again
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={leave}>
+              Leave
+            </button>
+          </div>
+        </div>
+      )}
       {(phase === 'won' || phase === 'lost') && (
         <div className="cabinet-card" data-settling={!settled || undefined}>
           <div>
             <h2>{phase === 'won' ? 'High score' : cab.name}</h2>
             <p>{phase === 'won' ? `${score(view.score)}. Rick’s bet is good.` : `Game over at ${score(view.score)}.`}</p>
+            {record && <p className="cabinet-best">{record}</p>}
             {phase === 'won' ? (
               <>
                 <button type="button" className="btn btn-primary" onClick={leave} autoFocus>
                   Leave
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={goOn}>
+                  Keep smashing
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={again}>
                   Again

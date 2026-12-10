@@ -20,6 +20,12 @@
 // cloneScene(gltf) → Object3D
 // gltfStats() → { requests, parses }: loadGLTF calls and loads actually started
 //   (counted in dev builds only; nought in a production one)
+// forgetGLTF(url): a file let go of by the one part of the page that asks for
+//   it (the universe map's stations, places/stationLook.js), for a model too
+//   big to keep for the page's life: the cache forgets it, so the next
+//   loadGLTF fetches and parses it again, and once it is in its pictures are
+//   freed, on the chip and their decoded copies (an ImageBitmap closed). A
+//   copy still out keeps its materials but loses those pictures with it.
 // clearGLTFCache(): forgets everything, and the counts. For tests only: a
 //   page keeps what it loaded.
 
@@ -100,6 +106,22 @@ export function cloneScene(gltf) {
     if (o.material) o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
   });
   return copy;
+}
+
+export function forgetGLTF(url) {
+  const p = cache.get(url);
+  if (!p) return;
+  cache.delete(url);
+  p.then((gltf) =>
+    gltf?.scene?.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])
+        for (const v of Object.values(m))
+          if (v?.isTexture) {
+            v.dispose();
+            v.image?.close?.();
+          }
+    }),
+  );
 }
 
 export function gltfStats() {
