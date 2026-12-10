@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { stage } from './stage';
+import { REPLAY } from './records';
 
 // A place built through stage() in Node, as a builder builds it, on a fake
 // room kit: the mats painted and toon as plain materials, the portal's swirl
@@ -413,6 +414,64 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     expect(next.order).toHaveLength(len + 1);
     // (the record's time is the run's alone, not the showing)
     expect(v.area.actions.record().t).toBe(0);
+  });
+
+  it('deals a replay a step harder: power’s ramp, the deal’s window, the find’s two clues; the first as ever', async () => {
+    withStore();
+    const fresh = visit('microverse');
+    await settle();
+    fresh.step();
+    expect(fresh.area.actions.power().ramp).toBe(0);
+    const again = visit('microverse');
+    again.state.done = ['microverse'];
+    await settle();
+    again.step();
+    expect(again.area.actions.power().ramp).toBe(REPLAY.ramp);
+    const jerrys = visit('jerryboree');
+    jerrys.state.done = ['jerryboree'];
+    await settle();
+    jerrys.step();
+    expect(jerrys.area.actions.find().clues).toBe(2);
+  });
+
+  it('pushes its luck on a replayed deal: one more in the window, then banked and said', async () => {
+    withStore();
+    const v = visit('needful');
+    v.state.done = ['needful'];
+    await settle();
+    v.step();
+    const dl = v.S.d.deal;
+    const [clean, more] = dl.items;
+    v.area.actions.setDeal({ bad: dl.items.slice(2), left: 5 });
+    for (const u of [clean, clean]) {
+      v.area.actions[`deal-${u}`]();
+      v.step();
+    }
+    expect(v.area.actions.deal().phase).toBe('more');
+    for (const u of [more, more]) {
+      v.area.actions[`deal-${u}`]();
+      v.step();
+    }
+    expect(v.area.actions.deal()).toMatchObject({ phase: 'more', extra: 1 });
+    v.step(Math.ceil(REPLAY.push / 0.05) + 2, 0.05);
+    expect(v.heard('note').map((e) => e.text)).toContain(REPLAY.words.banked(1));
+    expect(v.heard('caught')).toEqual([]);
+  });
+
+  it('deals the same run from the same seed', async () => {
+    const order = async (seed) => {
+      const v = visit('cablestudio');
+      await settle();
+      v.step();
+      v.area.actions.setSeed(seed);
+      return [v.area.actions.sequence().order, v.area.actions.seed()];
+    };
+    const [a, sa] = await order(42);
+    const [b, sb] = await order(42);
+    expect(a).toEqual(b);
+    expect(sa).toBe(sb);
+    const [c] = await order(43);
+    expect(c).not.toEqual(a);
   });
 
   it('runs a place’s ring to hold: pressed, filled with him in it, the hunters on him, and its run kept with no task done', async () => {

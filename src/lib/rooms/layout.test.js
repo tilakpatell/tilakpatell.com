@@ -93,6 +93,13 @@ describe('validating a station', () => {
     expect(validateStation(s)).toEqual([expect.stringContaining('north')]);
   });
 
+  it('takes a station’s own kinds in place of the list when it gives them', () => {
+    const s = PAIR();
+    s.rooms[1].kind = 'ballroom';
+    expect(validateStation({ ...s, kinds: ['corridor', 'ballroom'] })).toEqual([]);
+    expect(validateStation({ ...s, kinds: ['ballroom'] })).toEqual([expect.stringContaining('south')]);
+  });
+
   it('counts a lift as a way in', () => {
     const s = station([room('low', 0, 0, 10, 10), room('high', 0, 0, 10, 10, { y: 3 }), room('car-low', 6.5, 0, 3, 3, { kind: 'lift' }), room('car-high', 6.5, 0, 3, 3, { kind: 'lift', y: 3 })]);
     s.doors = [
