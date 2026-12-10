@@ -4,8 +4,8 @@ import { RM_EARN, earnOf } from '../earn';
 import { EARN } from '../../universe/economy';
 
 describe('the Citadel’s shifts, again', () => {
-  it('are the day care, the wafer line, the Locos and Mortytown’s two doors, kept under their own key', () => {
-    expect(SHIFTS).toEqual(['daycare', 'wafers', 'locos', 'restock', 'cards']);
+  it('are the day care, the wafer line, the Locos, Mortytown’s two doors and the traders’ parcels, kept under their own key', () => {
+    expect(SHIFTS).toEqual(['daycare', 'wafers', 'locos', 'restock', 'cards', 'errand']);
     expect(BESTS).toBe('tp-citadel-bests');
   });
 

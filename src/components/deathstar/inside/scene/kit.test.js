@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildLayout } from '../rules/layout';
+import { buildLayout } from '../../../../lib/rooms/layout';
 import { DS1 } from '../rules/stations/ds1';
 import { flights, gridCells, groupByMaterial, mergeParts, panelLayout, roomWalls, solidRects, windowsOf } from './kit';
 

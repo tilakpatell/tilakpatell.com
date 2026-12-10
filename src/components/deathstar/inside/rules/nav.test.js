@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout } from './layout';
-import { createNav, route } from './nav';
+import { buildLayout } from '../../../../lib/rooms/layout';
+import { createNav, route } from '../../../../lib/rooms/nav';
 import { DS1 } from './stations/ds1';
 
 // A tiny station round whatever rooms, doors and lifts a test needs. Nav
