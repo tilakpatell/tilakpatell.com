@@ -51,7 +51,7 @@ import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
 import { vehicleById } from '../vehicles';
 import { painted, rng, roundedBox } from '../kitNodes';
-import { EYE, POLE_GAP, POST_GAP, REST, SUN_BEARING, SUN_EL, V3, WHEEL_R, calmly, driveAt, loadClip, loadEnv, loadSet, loadTex } from './rvNodesKit';
+import { EYE, POLE_GAP, POST_GAP, REST, REST_SHARE, SUN_BEARING, SUN_EL, V3, WHEEL_R, calmly, driveAt, loadClip, loadEnv, loadSet, loadTex } from './rvNodesKit';
 import { DIALS } from './rvNodesDials';
 import { buildCab } from './rvNodesCab';
 import { buildCoach } from './rvNodesCoach';
@@ -302,6 +302,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     environment: env,
     eye: EYE,
     rest: REST,
+    restShare: REST_SHARE,
     range: [1.95, 0.5],
     hfov: 92,
     vmin: 58,

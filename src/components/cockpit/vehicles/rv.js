@@ -43,6 +43,9 @@ const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
 const EYE = [-0.6, 1.22, 0.22];
 const REST = [-0.2, -0.14]; // where you look, at rest: a little right and down
+// flying, more of a look down than at rest (lib/flight/seatControls.js): the
+// wheel and your hands on it above the HUD's panel
+const REST_SHARE = 1.7;
 
 // the road: under the cab's floor, its centre line to your left (you keep
 // to the right-hand lane), and how its textures repeat (metres)
@@ -2788,6 +2791,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     environment: env,
     eye: EYE,
     rest: REST,
+    restShare: REST_SHARE,
     range: [1.95, 0.5],
     hfov: 92,
     vmin: 58,

@@ -2289,9 +2289,10 @@ export async function create(canvas, ctx) {
     wantYaw += ty + glance;
     const k = 1 - Math.exp(-dt * 4);
     look.yaw += (wantYaw - look.yaw) * k;
-    // (the cockpit's own resting look down, a share of it flying (its own `restShare`, or REST_PITCH) and all of it looking about: lib/flight/seatControls.js)
+    // (the cockpit's own resting look down, a share of it flying (its own `restShare`, or REST_PITCH) and all of it, or that share where it's more, looking about: lib/flight/seatControls.js)
     const rest = cab.built.rest?.[1] ?? 0;
-    look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + rest * (ty || glance ? 1 : (cab.built.restShare ?? REST_PITCH)) - look.pitch) * k;
+    const share = cab.built.restShare ?? REST_PITCH;
+    look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + rest * (ty || glance ? Math.max(1, share) : share) - look.pitch) * k;
     camIn.projectionMatrix.copy(camera.projectionMatrix);
     camIn.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     camIn.rotation.set(look.pitch + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);

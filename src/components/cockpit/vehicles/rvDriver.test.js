@@ -33,13 +33,14 @@ function rig() {
 // how far a point (in the wheel’s turning space) is from the rim’s core
 const offRim = (p) => Math.hypot(Math.hypot(p.x, p.y) - R, p.z);
 
-// every vertex of the skinned arms where it’s drawn, in the cab’s space
-function skinned(mesh) {
+// the vertices of a skinned mesh (every `step`th) where they’re drawn, in
+// its parent’s space (the arms’: the cab’s; the hands’: the wheel’s turning space)
+function skinned(mesh, step = 3) {
   mesh.updateMatrixWorld(true);
   mesh.skeleton.update();
   const out = [];
   const p = mesh.geometry.attributes.position;
-  for (let i = 0; i < p.count; i += 3) out.push(mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld));
+  for (let i = 0; i < p.count; i += step) out.push(mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrix));
   return out;
 }
 
@@ -56,22 +57,24 @@ describe('the RV’s driver', () => {
 
   it('closes each hand round the rim, its fingers never in it, wherever the wheel turns', () => {
     const { spin, driver } = rig();
+    // (both hands one mesh, one draw: the left on bone 0, the right on bone 1)
     const hands = spin.children.filter((o) => o.isMesh);
-    expect(hands).toHaveLength(2);
+    expect(hands).toHaveLength(1);
+    expect(hands[0].isSkinnedMesh).toBe(true);
+    expect(hands[0].morphTargetInfluences).toHaveLength(3);
     for (const turn of [-0.7, 0, 0.7]) {
       spin.rotation.z = turn;
       driver.update(1 / 60, 1, { grip: 1 });
-      for (const h of hands) {
-        const p = h.geometry.attributes.position;
-        const v = new THREE.Vector3();
-        let near = Infinity;
-        for (let i = 0; i < p.count; i++) near = Math.min(near, offRim(v.fromBufferAttribute(p, i).applyMatrix4(h.matrix)));
-        // (the palm rests on it: a millimetre or two into its soft side at most)
-        expect(near).toBeGreaterThan(GRIP.r - 0.003);
-        // and the hand is at the rim, not off in the air
+      spin.updateMatrixWorld(true);
+      const pts = skinned(hands[0], 1);
+      expect(pts.every((p) => Number.isFinite(p.x + p.y + p.z))).toBe(true);
+      // (the palm rests on it: a millimetre or two into its soft side at most)
+      expect(Math.min(...pts.map(offRim))).toBeGreaterThan(GRIP.r - 0.003);
+      // and each hand is at the rim, not off in the air
+      for (const [k, bone] of hands[0].skeleton.bones.entries()) {
         const grip = GRIP.at.clone();
-        if (h === hands[0]) grip.x = -grip.x;
-        expect(offRim(grip.applyMatrix4(h.matrix))).toBeLessThan(0.002);
+        if (k === 0) grip.x = -grip.x;
+        expect(offRim(grip.applyMatrix4(bone.matrix))).toBeLessThan(0.002);
       }
     }
   });
@@ -91,7 +94,7 @@ describe('the RV’s driver', () => {
       for (const p of pts) near = Math.min(near, offRim(p.clone().applyMatrix4(toSpin)));
       expect(near).toBeGreaterThan(GRIP.r + 0.004);
       // each forearm’s bone reaches its hand’s wrist
-      for (const [k, h] of spin.children.filter((o) => o.isMesh).entries()) {
+      for (const [k, h] of spin.children.find((o) => o.isSkinnedMesh).skeleton.bones.entries()) {
         const wrist = new THREE.Vector3().applyMatrix4(h.matrixWorld);
         const fore = arms.skeleton.bones[k * 3 + 1];
         const end = new THREE.Vector3(0, driver.len.b, 0).applyMatrix4(fore.matrixWorld);

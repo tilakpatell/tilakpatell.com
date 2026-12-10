@@ -20,6 +20,10 @@
 //     finger lifted off it); the same shape for either hand, mirrored for the
 //     left; `curve` { R, toward }: the bar bent round a wheel’s rim, `R`
 //     away `toward` (a direction in the hand’s frame)
+//   bothHands(left, right) → the two as one geometry, one draw: skinned,
+//     the left whole on bone 0 and the right on bone 1, each in its own
+//     frame; three morphs: [0] the left’s squeeze, [1] the right’s, [2] the
+//     right’s tap
 //   loft(rings, { around }) → an indexed tube through rings
 //     ({ c, x, z, w, d, p, below? } each: a centre, its two axes, the half
 //     width and depth, how square), uv round and along; the driver’s
@@ -325,4 +329,26 @@ export function handGeometry({ left = false, r = GRIP.r, curve = null } = {}) {
   base.morphTargetsRelative = false;
   base.computeBoundingSphere();
   return base;
+}
+
+export function bothHands(left, right) {
+  // (each hand’s shapes in the three slots: its own where it has one, else as it rests)
+  const slots = (g, own) => {
+    for (const key of ['position', 'normal']) g.morphAttributes[key] = own.map((i) => (i < 0 ? g.attributes[key] : g.morphAttributes[key][i]).clone());
+  };
+  slots(left, [0, -1, -1]);
+  slots(right, [-1, 0, 1]);
+  const g = mergeGeometries([left, right]);
+  const n = left.attributes.position.count;
+  const index = new Uint16Array(g.attributes.position.count * 4);
+  const weight = new Float32Array(g.attributes.position.count * 4);
+  for (let i = 0; i < g.attributes.position.count; i++) {
+    index[i * 4] = i < n ? 0 : 1;
+    weight[i * 4] = 1;
+  }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+  left.dispose();
+  right.dispose();
+  return g;
 }

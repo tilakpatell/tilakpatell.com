@@ -16,7 +16,6 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 - **Two browsers seated on the real relays.** The crew pack is tested on one bus with two links (`crew/rules.test.js`), and the seat is seen through the dev preview (`__universeDebug.gunner`); no two browsers have yet seated each other over Nostr. Do it as `scripts/online-check.mjs` does for the party, with the pilot flying a circle and the gunner firing at a hunter: the hit should land as the pilot’s (`hhit`), the pilot should see the bracket on it, and a swap should leave the ship flying on.
 - **On a supported tablet**, by the owner: drag to aim, the Fire, Zoom and Target buttons, and the swap.
 - **The cabin probe (A1, the fill).** The flight still lights a cockpit that brings no environment with the RoomEnvironment probe; `cockpit/cabin.js`’s `cabinEnvironment`, made once per cockpit from its look and tinted by the region’s sky, should replace it.
-- **The cockpits’ detail pass (A2, A3),** a lane each: within an arm, the cabin, through the glass; the screens reading the flight. The X-wing’s Artoo is still not drawn behind the pilot’s head.
 
 ## Checks
 

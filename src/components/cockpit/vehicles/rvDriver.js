@@ -5,8 +5,8 @@
 // own geometry and the IK’s plain maths (lib/three/ik), the materials and
 // the painted textures made by the caller’s kit (`std`, `painted`).
 //
-// The hands (./rvHands.js) are children of the wheel’s turning part, laid
-// on the rim at ten to two, so they turn with it exactly and stay on it,
+// The hands (./rvHands.js), one mesh on a bone each, are children of the
+// wheel’s turning part, laid on the rim at ten to two, so they turn with it exactly and stay on it,
 // whatever the wheel does; each is rolled round the rim so its forearm
 // comes away toward its elbow, and the wrist rolls with the wheel as a
 // driver’s does. The arms are one skinned mesh, a bone a length: the
@@ -24,7 +24,7 @@
 
 import * as THREE from 'three';
 import { elbowFor } from '../../../lib/three/ik';
-import { GRIP, handGeometry, loft } from './rvHands';
+import { GRIP, bothHands, handGeometry, loft } from './rvHands';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -304,7 +304,8 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
     left: new V3(SEAT_X - SHOULDER.half, SHOULDER.y, SHOULDER.z),
     right: new V3(SEAT_X + SHOULDER.half, SHOULDER.y, SHOULDER.z),
   };
-  const hands = {};
+  const grips = {}; // each hand’s bone, in the wheel’s turning space: on the rim, or off it
+  const shapes = {};
   const seen = new V3(...eye).applyMatrix4(fromCab); // (your eyes, in the wheel’s turning space at rest)
   const pose = {}; // each hand’s place on the rim: { q, p } in the wheel’s turning space
   const q = new THREE.Quaternion();
@@ -360,17 +361,23 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
     }
     // (made round the rim’s curve: the hub’s way, in the hand’s own frame)
     const toward = c.clone().negate().normalize().applyQuaternion(pose[side].q.clone().invert());
-    const mesh = new THREE.Mesh(handGeometry({ left, curve: { R: wheelR, toward } }), skin);
-    mesh.matrixAutoUpdate = false;
-    mesh.matrix.compose(pose[side].p, pose[side].q, new V3(1, 1, 1));
-    mesh.morphTargetInfluences = [0, 0];
-    mesh.castShadow = cast;
-    mesh.receiveShadow = cast;
-    mesh.frustumCulled = false;
-    spin.add(mesh);
-    hands[side] = mesh;
-    owned.push(mesh.geometry);
+    shapes[side] = handGeometry({ left, curve: { R: wheelR, toward } });
+    const bone = new THREE.Bone();
+    bone.matrixAutoUpdate = false;
+    bone.matrix.compose(pose[side].p, pose[side].q, new V3(1, 1, 1));
+    spin.add(bone);
+    grips[side] = bone;
   }
+  // (the two as one mesh, a draw in each of the frame’s passes, not two:
+  // each hand rigid on its bone, the bones placed in the wheel’s turning
+  // space, so with no bind’s offsets the mesh draws each hand where it is)
+  const hands = new THREE.SkinnedMesh(bothHands(shapes.left, shapes.right), skin);
+  spin.add(hands);
+  hands.bind(new THREE.Skeleton([grips.left, grips.right], [new THREE.Matrix4(), new THREE.Matrix4()]), new THREE.Matrix4());
+  hands.castShadow = cast;
+  hands.receiveShadow = cast;
+  hands.frustumCulled = false;
+  owned.push(hands.geometry, hands.skeleton);
   // (the furthest either wrist gets from its shoulder as the wheel turns,
   // over by a little: the arms are that long, the elbows never locked)
   {
@@ -500,9 +507,9 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
       const beat = (t % 9.5) / 9.5;
       const tap = still * (1 - squeeze) * (beat > 0.82 ? Math.max(0, Math.sin(((beat - 0.82) / 0.18) * Math.PI * 2)) : 0);
       tapK += (tap - tapK) * Math.min(1, dt * 14);
-      hands.left.morphTargetInfluences[0] = squeeze;
-      hands.right.morphTargetInfluences[0] = squeeze * (1 - reach);
-      hands.right.morphTargetInfluences[1] = tapK * (1 - reach);
+      hands.morphTargetInfluences[0] = squeeze;
+      hands.morphTargetInfluences[1] = squeeze * (1 - reach);
+      hands.morphTargetInfluences[2] = tapK * (1 - reach);
       // the right hand: on the rim, or off it to the shifter’s knob and back,
       // out round the rim’s edge on the way
       if (reach > 0 && knob && shifter) {
@@ -521,12 +528,12 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
         // (out past the rim and up off it, most at the middle of the move)
         lift.set(Math.cos(AT.right), Math.sin(AT.right), 0.9).multiplyScalar(0.07 * Math.sin(Math.PI * k));
         reachP.add(lift);
-        hands.right.matrix.compose(reachP, reachQ, ONE);
-      } else hands.right.matrix.compose(pose.right.p, pose.right.q, ONE);
+        grips.right.matrix.compose(reachP, reachQ, ONE);
+      } else grips.right.matrix.compose(pose.right.p, pose.right.q, ONE);
       // the arms: a breath, pressed back as it pulls away
       const breath = still * Math.sin(t * 1.25);
       for (const side of sides) {
-        const h = hands[side];
+        const h = grips[side];
         S.copy(shoulder[side]);
         S.y += 0.004 * breath;
         S.z += 0.003 * breath + 0.022 * push;
@@ -544,7 +551,8 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
       }
     },
     dispose() {
-      for (const side of sides) hands[side].removeFromParent();
+      hands.removeFromParent();
+      for (const side of sides) grips[side].removeFromParent();
       arms.removeFromParent();
       legs.removeFromParent();
       for (const o of owned) o?.dispose?.();
