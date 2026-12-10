@@ -39,6 +39,7 @@ import { createFeel } from '../../lib/three/feel';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx } from '../../lib/three/speedFx';
 import { disposeTree } from '../../lib/three/renderer';
+import { setJumpShip } from '../../lib/jumpShip';
 import { PLACES, SUN, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
@@ -127,6 +128,10 @@ export function create(canvas, ctx) {
   // exhaust and its engine's sound as on the map (shipExhaust.js, sounds.js)
   const model = buildShip(KIND, {});
   scene.add(model.group);
+  // (the ship the crossing home takes with it, through Rick's portal home: hyperspace3d/rideShip.js, lib/jumpShip.js)
+  // (and its portal, where it shows and on its clock, so Rick’s portal home takes it up there and swirls on from it:
+  // hyperspace3d/crossingScene.js)
+  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, portal: { t: state.t, frame: portalDraw.onScreen(camera) } }));
   const engines = createEngines({ parent: scene, max: 32, steps: small ? 8 : 18 });
   const exhaust = createShipExhaust({ parent: scene, engines, small });
   exhaust.mount(KIND, model);
@@ -201,7 +206,8 @@ export function create(canvas, ctx) {
   const into = (to) => {
     if (state.crossing) return;
     state.crossing = { to, at: state.t + CROSS };
-    emit({ type: 'cross' });
+    // (home, the page's crossing takes the ship to the map itself: `home` where)
+    emit({ type: 'cross', to, ...(to === 'home' ? { home: HOME } : {}) });
   };
   const out = () => {
     const { to } = state.crossing;
@@ -423,6 +429,7 @@ export function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      unsetJumpShip();
       window.removeEventListener('keydown', heard);
       window.removeEventListener('pointerdown', heard);
       engine?.stop();

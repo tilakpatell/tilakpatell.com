@@ -22,6 +22,16 @@ export const jumpFailed = () => {
 // sends the crossing it had before (the Rift’s 2D portal, jumps/PortalJump.jsx).
 export const canRide = () => Boolean(jumpScene()) && resolve3D(mode3D(), gpu()) && !prefersReducedMotion();
 
+// A page warms the ships a crossing of its great portal flies out of it
+// (crossing.js’s TRAFFIC, crossingTraffic.js): the jump’s scene fetched and
+// its models loaded ahead, so they’re here when the crossing starts (one
+// that isn’t is left out). Nothing where the jump would be drawn in 2D.
+export function warmCrossing(look) {
+  return Promise.resolve(preloadJump())
+    .then((m) => m?.warmCrossing?.(look))
+    .catch(() => {});
+}
+
 export function preloadJump() {
   if (mod || pending) return pending;
   if (typeof window === 'undefined' || prefersReducedMotion() || !resolve3D(mode3D(), gpu())) return null;
