@@ -3,15 +3,15 @@
 // frame, never past it and never faster than the faster of the two; the
 // rate is his acceleration, his braking when he's asked for less (or the
 // other way: then he turns on the spot, facing the new way at once), and a
-// share of it in the air. Turning to face where he's going eases by frame,
+// share of it in the air. Turning to face where he's going eases by dt,
 // never past it. Middle-earth's walkers keep their own easing
 // (middleearth/towns/walker.js). The curves are proved in
 // proofs/Proofs/RmMove.lean; the numbers are on ?debug (moveGroups).
-import { byFrame } from '../../middleearth/ease';
+import { damp } from '../../../lib/ease';
 
 // m/s² speeding up and slowing down, the share of it in the air, the
-// turn's rate (per s, by frame), and how far round a reversal is (rad)
-export const MOVE = { accel: 40, decel: 200, air: 0.6, turn: 14, spin: 2.4 };
+// turn's rate (per s, lib/ease.js's damp), and how far round a reversal is (rad)
+export const MOVE = { accel: 40, decel: 200, air: 0.6, turn: 16, spin: 2.4 };
 const DEAD = 0.05;
 
 // (vx, vz) moved towards (tx, tz) by at most `most`
@@ -47,7 +47,7 @@ export function steerMorty(h, { x = 0, z = 0, top = 0, air = false }, dt, M = MO
   if (len > DEAD) {
     let d = Math.atan2(-z, x) - face;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    face += spin ? d : d * byFrame(M.turn, dt);
+    face += spin ? d : d * damp(M.turn, dt);
   }
   return { vx, vz, face };
 }
