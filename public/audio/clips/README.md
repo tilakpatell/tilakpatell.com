@@ -60,6 +60,8 @@ remove it.
 | youre-goddamn-right.mp3 (raised to the others' loudness), we-need-to-cook.mp3 | Breaking Bad, from [Myinstants](https://www.myinstants.com), fetched with `npm run clips:fetch` (scripts/clips/wanted.json) |
 | xwing-cannon.mp3, falcon-cannon.mp3, tie-cannon.mp3, blaster-hit.mp3, ship-explosion.mp3, explosion-big.mp3, r2-phrases.mp3 | Star Wars (Lucasfilm), the fight in space and Artoo, from the [Star Wars SFX Archive](https://www.youtube.com/@starwarssfx)’s free WAV files ([on the Internet Archive](https://archive.org/details/swsfx-free-.wav-files-from-star-wars-sfx-archive)) |
 | vulture-cannon.mp3, arc170-cannon.mp3, ywing-cannon.mp3, turbolaser.mp3, interceptor-scream.mp3 | Star Wars (Lucasfilm), each hunter its own gun and the TIE Interceptor’s scream, from the same archive’s files |
+| portal-open.mp3 | Rick and Morty (Adult Swim), a portal opening: the portal gun’s sound past its shot, from [Myinstants](https://www.myinstants.com) (`portal-gun-sound-effect.mp3`, the recording `portal-gun.mp3` is cut from) |
+| rv-start.mp3 | Breaking Bad (AMC), the RV’s engine turning over and catching, from the show’s own “The RV” compilation on YouTube ([on the Internet Archive](https://archive.org/details/youtube-pEoE9bkVdjk)) |
 
 The lines in the five rows that start with one-does-not-simply.mp3 were
 trimmed of the silence around them and levelled to the others’ loudness (about
@@ -93,6 +95,19 @@ the TIE Fighter’s very take (correlation 0.99 and up), so every TIE keeps
 I’s file holds its seismic charges (at 28.7 s and 33.8 s, where labelled
 clips land) but no cannon that could be told apart, so Fett keeps the made
 zap, as do the A-wing (the X-wing’s) and the Jedi starfighter (the ARC-170’s).
+
+The shows’ two are cut the same way. `portal-open.mp3` is Myinstants’
+`portal-gun-sound-effect.mp3` from 0.60 s, 1.62 s, faded in over 30 ms: the
+gun’s shot is its first 0.4 s, and what follows, the swirl, is the portal (the
+site’s `portal-gun.mp3` is the same recording from 0.19 s, at a correlation
+of 0.99). `rv-start.mp3` is “4 Days Out”, Walt at the RV’s wheel as its
+engine catches at last: the compilation from 136.22 s, 5 s, before the next
+line is spoken (no voice in it, by a voice detector and a transcript), its
+end faded over 0.8 s. Both levelled to about −16 LUFS. Rick’s cruiser has no
+recording of the show’s anywhere this was looked for (Myinstants, 101
+Soundboards’ boards of the show, the Internet Archive), and the official
+Breaking Bad clips have no stretch of the RV running steadily without score
+or a voice over it, so the cruiser’s and the RV’s engines stay as they were.
 
 The rest of the site's sounds are original (`src/lib/sfx.js`), or freely
 licensed recordings credited on the music page.
