@@ -14,6 +14,8 @@
 //     lock-on on, a fight button held, or one pressed in the last FIGHT_MS
 //   labelsFor({ saber, power, second }) → { id: word } for the buttons
 //     (`power`, `second`: the hero's two abilities' words)
+//   setsOf(buttons, words) → { core, fight, words }: a page's own `buttons`
+//     ({ core, fight, labels }, SurfaceView's) over these, or these as they are
 
 export const FIGHT_MS = 8000;
 export const CORE = ['fire', 'jump'];
@@ -30,3 +32,5 @@ export const labelsFor = ({ saber = false, power = 'Power', second = 'Second' } 
   second,
   throw: saber ? 'Throw' : 'Vent',
 });
+
+export const setsOf = (buttons = null, words = {}) => ({ core: buttons?.core ?? CORE, fight: buttons?.fight ?? FIGHT, words: { ...words, ...buttons?.labels } });
