@@ -20,7 +20,7 @@
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
 //   arrived, held, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
-//   docked(), resolve(id), fetch(id), find(id), missing(id), park(id, from),
+//   docked(), berth(id) → { station, mouth } | null, resolve(id), fetch(id), find(id), missing(id), park(id, from),
 //   look, mark(id, dest), name(id), nearby(max), aimTargets(sector, at),
 //   sector(key), handle, debug, dispose() }
 // handle is { place: find, fetchPlace: fetch, nearby, look }: the page's
@@ -66,6 +66,13 @@ import { resolvePlace } from './resolve';
 import { createStationLook } from './stationLook';
 import { mouthOf, stationKindOf } from './stationKit';
 import { areaOf } from '../regionOf';
+
+// (a station's interior seed from its id: FNV-1a, a whole number, the same on every visit)
+const seedOf = (id) => {
+  let h = 2166136261;
+  for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h;
+};
 
 const REFRESH = 0.25; // (seconds of the wall clock between lists of what's near)
 const MOVED = 500; // (or the camera this far since the last)
@@ -119,6 +126,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   let lastT = null;
   let here = null;
   let docked = null;
+  let berthed = null; // ({ id, value }: the last station's berth asked for)
   let frames = [];
   let drawn = []; // ({ id, at, size, grow }: the stations in view)
   let solidList = [];
@@ -383,6 +391,19 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     solids: () => solidList,
     here: () => (here ? { id: here, place: rowOf(here)?.place ?? null } : null),
     docked: () => docked,
+    // a station's berth (lane 3's dock, dockScene.js): its name, size, seed, family and type, and
+    // the mouth its bay opens at, in the map's space; null for anything without a mouth (kept a
+    // station: it's asked every frame you're parked by one)
+    berth(id) {
+      if (berthed?.id === id) return berthed.value;
+      let st = null;
+      for (const s of sectors().values()) for (const x of s.stations ?? []) if (x.id === id) st = x;
+      const kind = st ? kindOf(id) : null;
+      const mouth = kind?.model ? mouthOf(kind, st.at, st.size) : null;
+      const value = mouth ? { station: { id, name: st.name, size: st.size, seed: seedOf(id), type: kind.type, family: kind.family }, mouth } : null;
+      berthed = { id, value };
+      return value;
+    },
     resolve,
     fetch,
     find,

@@ -49,6 +49,10 @@ const LANDMARKS = [
 // a view: metres to canvas pixels for an area, and the painters' helpers on it
 function viewOf(g, area, W, H, pad, u) {
   const { k, ox, oz } = fitWindow(area, W, H, pad);
+  return viewAt(g, area, W, H, u, k, ox, oz);
+}
+// (a view at a given scale and offset: the still layer's, drawn off the page)
+function viewAt(g, area, W, H, u, k, ox, oz) {
   const X = (x) => ox + x * k;
   const Z = (z) => oz + z * k;
   const rect = (x0, x1, z0, z1) => g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k);
@@ -70,7 +74,7 @@ function viewOf(g, area, W, H, pad, u) {
       g.stroke();
     }
   };
-  return { g, A: area, W, H, u, k, X, Z, rect, edge, foot, disc };
+  return { g, A: area, W, H, u, k, ox, oz, X, Z, rect, edge, foot, disc };
 }
 
 // the field and the grid over it, its lines on the ground's own metres
@@ -425,6 +429,28 @@ export function drawMap(c, s, goal, t, done) {
   const v = viewOf(g, A, W, H, 8 * u, u);
   g.setLineDash([]);
   g.lineJoin = 'round';
+  still(v, s, done, c);
+  doors(v, s.area, t);
+  for (const m of gameMarks(s.area, done)) mark(v, m, t);
+  if (s.area === 'street') seeds(v, s.seeds, t);
+  people(v, s.npcs, t);
+  if (!s.flying) sweep(v, s.m, t);
+  goalRing(v, goal, t);
+  players(v, s);
+  frame(v);
+}
+
+// What doesn't move on the map, drawn once to a canvas off the page and copied
+// in each frame: the rooms indoors, and outside the whole street at the
+// window's scale (it follows Morty at a fixed width), copied at its offset.
+// Drawn again only when stillKey changes; where no canvas can be made off
+// the page, drawn straight on as before.
+export const stillKey = (s, W, H, k, done) => `${s.area}|${W}x${H}|${k.toFixed(4)}|${s.area === 'street' ? Boolean(s.motorcade) : done.join(',')}`;
+const STILL = { key: null, c: null, ox: 0, oz: 0 };
+function paintStill(v, s, done) {
+  const { g, A, u } = v;
+  g.setLineDash([]);
+  g.lineJoin = 'round';
   if (s.area === 'street') paintStreet(v, s);
   else if (s.area === 'annex') {
     field(v);
@@ -434,14 +460,24 @@ export function drawMap(c, s, goal, t, done) {
     g.lineWidth = 1 * u;
     v.foot(ARCADE, '#ff7ac8');
   } else paintRooms(v, s, done);
-  doors(v, s.area, t);
-  for (const m of gameMarks(s.area, done)) mark(v, m, t);
-  if (s.area === 'street') seeds(v, s.seeds, t);
-  people(v, s.npcs, t);
-  if (!s.flying) sweep(v, s.m, t);
-  goalRing(v, goal, t);
-  players(v, s);
-  frame(v);
+}
+function still(v, s, done, page) {
+  const key = stillKey(s, v.W, v.H, v.k, done);
+  if (STILL.key !== key) {
+    const street = s.area === 'street';
+    // (the street with the 40 m its lawn and road run past its ends)
+    const A = street ? { x0: AREAS.street.x0 - 40, x1: AREAS.street.x1 + 40, z0: AREAS.street.z0 - 40, z1: AREAS.street.z1 + 40 } : v.A;
+    const w = street ? Math.ceil((A.x1 - A.x0) * v.k) : v.W;
+    const h = street ? Math.ceil((A.z1 - A.z0) * v.k) : v.H;
+    const c = page?.ownerDocument?.createElement?.('canvas') ?? null;
+    const g = c && ((c.width = w), (c.height = h), c.getContext('2d'));
+    if (!g) return paintStill(v, s, done);
+    const ox = street ? -A.x0 * v.k : v.ox;
+    const oz = street ? -A.z0 * v.k : v.oz;
+    paintStill(viewAt(g, street ? AREAS.street : v.A, w, h, v.u, v.k, ox, oz), s, done);
+    Object.assign(STILL, { key, c, ox, oz });
+  }
+  v.g.drawImage(STILL.c, v.ox - STILL.ox, v.oz - STILL.oz);
 }
 
 // the town map: the whole town, named, every game on it, Morty where he is

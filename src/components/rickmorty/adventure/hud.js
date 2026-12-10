@@ -129,3 +129,25 @@ export const dialLead = (state, total) => `Coordinates on the gun: ${coordinates
 // pressed, not one held down from before it showed (its auto-repeat), or a
 // walking player never reads the next episode's first line
 export const passesCard = (e) => !e?.repeat;
+
+// How long a card stays up unread, and its clock (./EpisodeCard.jsx): the
+// seven seconds count from when the world behind it is shown (`ready(true)`),
+// and start again if it goes back to loading before they're up (a place's
+// models still coming), so a card put up over a loading world isn't gone
+// before anyone could read it. A key or a tap still passes it at any time.
+// `set` and `clear` are the timers (the window's, else a test's).
+export const CARD_MS = 7000;
+export function cardClock(onDone, { set = (fn, ms) => setTimeout(fn, ms), clear = (id) => clearTimeout(id) } = {}) {
+  let t = null;
+  const stop = () => {
+    if (t != null) clear(t);
+    t = null;
+  };
+  return {
+    ready(on) {
+      stop();
+      if (on) t = set(onDone, CARD_MS);
+    },
+    stop,
+  };
+}

@@ -540,6 +540,11 @@ describe('a place’s game run again once won, every win a run kept (./records.j
       await settle();
       first.step(2);
       expect(first.area.actions.power().max).toBe(25);
+      // (and its story win, which makes it a replay, says nothing of the Rift over the story's own line)
+      carry(first);
+      first.state.done = ['microverse'];
+      first.step(3);
+      expect(first.heard('note').map((e) => e.text)).not.toContain('Rift of the day: the clock’s short here today');
     } finally {
       vi.useRealTimers();
     }
