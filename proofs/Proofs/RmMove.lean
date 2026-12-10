@@ -9,8 +9,8 @@ public import Mathlib
 asked for, `t`, by at most `most = rate · dt` (`approach`), so `v' = v + s • (t − v)` with
 `s = min 1 (most / ‖t − v‖)`. The rate (`rateFor`) is his acceleration, his braking when he's
 asked for less or turns on the spot, and either times the air share off the ground; his facing
-turns a share `e ∈ [0, 1]` of the way round a frame (`lib/ease.js`’s `damp`). Stated in any real normed space
-(the ground's plane is one) with `move.js`'s constants, and proved:
+turns a share `e ∈ [0, 1]` of the way round a frame (`lib/ease.js`’s `damp`). Stated in any
+real normed space (the ground's plane is one) with `move.js`'s constants, and proved:
 
 * `between`: the step lies between where he was and where he's asked to go, so he is never
   faster than the faster of the two (`never_faster`);
