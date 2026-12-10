@@ -23,220 +23,308 @@
       "model": "built",
       "in": true,
       "calls": 41,
-      "triangles": 270661,
+      "triangles": 270675,
       "lit": 0,
-      "textures": 233,
+      "held": {
+        "cuts": 1,
+        "mb": 32
+      },
+      "textures": 234,
       "geometries": 487,
       "shot": "E_0_3_w10219-built.jpg"
     },
     {
       "model": "st-own-mining",
       "in": true,
-      "calls": 43,
-      "triangles": 285892,
+      "calls": 47,
+      "triangles": 289120,
       "lit": 1,
-      "textures": 236,
-      "geometries": 488,
+      "held": {
+        "cuts": 2,
+        "mb": 64
+      },
+      "textures": 239,
+      "geometries": 492,
       "shot": "E_0_3_w10219-own-mining.jpg"
     },
     {
       "model": "st-own-industry",
       "in": true,
-      "calls": 43,
-      "triangles": 285618,
+      "calls": 47,
+      "triangles": 288804,
       "lit": 1,
-      "textures": 240,
-      "geometries": 489,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 242,
+      "geometries": 493,
       "shot": "E_0_3_w10219-own-industry.jpg"
     },
     {
       "model": "st-own-farming",
       "in": true,
-      "calls": 42,
-      "triangles": 285738,
+      "calls": 50,
+      "triangles": 289842,
       "lit": 1,
-      "textures": 240,
-      "geometries": 489,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 244,
+      "geometries": 497,
       "shot": "E_0_3_w10219-own-farming.jpg"
     },
     {
       "model": "st-own-research",
       "in": true,
-      "calls": 42,
-      "triangles": 285929,
+      "calls": 50,
+      "triangles": 290033,
       "lit": 1,
-      "textures": 240,
-      "geometries": 489,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 244,
+      "geometries": 497,
       "shot": "E_0_3_w10219-own-research.jpg"
     },
     {
       "model": "st-own-military",
       "in": true,
-      "calls": 45,
-      "triangles": 288665,
+      "calls": 50,
+      "triangles": 290033,
       "lit": 1,
-      "textures": 240,
-      "geometries": 492,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 244,
+      "geometries": 497,
       "shot": "E_0_3_w10219-own-military.jpg"
     },
     {
       "model": "st-own-frontier",
       "in": true,
-      "calls": 46,
-      "triangles": 288642,
+      "calls": 47,
+      "triangles": 289106,
       "lit": 1,
-      "textures": 240,
-      "geometries": 492,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 244,
+      "geometries": 506,
       "shot": "E_0_3_w10219-own-frontier.jpg"
     },
     {
       "model": "st-own-haven",
       "in": true,
-      "calls": 47,
-      "triangles": 291009,
+      "calls": 55,
+      "triangles": 297421,
       "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
       "textures": 244,
-      "geometries": 494,
+      "geometries": 506,
       "shot": "E_0_3_w10219-own-haven.jpg"
     },
     {
       "model": "st-own-grave",
       "in": true,
-      "calls": 44,
-      "triangles": 288273,
+      "calls": 50,
+      "triangles": 290117,
       "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
       "textures": 244,
-      "geometries": 494,
+      "geometries": 506,
       "shot": "E_0_3_w10219-own-grave.jpg"
     },
     {
       "model": "st-rm-mining",
       "in": true,
-      "calls": 50,
-      "triangles": 293745,
+      "calls": 55,
+      "triangles": 297449,
       "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
       "textures": 244,
-      "geometries": 497,
+      "geometries": 506,
       "shot": "E_0_3_w10219-rm-mining.jpg"
     },
     {
       "model": "st-rm-industry",
       "in": true,
-      "calls": 48,
-      "triangles": 291497,
+      "calls": 55,
+      "triangles": 297207,
       "lit": 1,
-      "textures": 247,
-      "geometries": 498,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 244,
+      "geometries": 506,
       "shot": "E_0_3_w10219-rm-industry.jpg"
     },
     {
       "model": "st-rm-farming",
       "in": true,
-      "calls": 48,
-      "triangles": 291739,
+      "calls": 56,
+      "triangles": 297761,
       "lit": 1,
-      "textures": 247,
-      "geometries": 498,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 249,
+      "geometries": 526,
       "shot": "E_0_3_w10219-rm-farming.jpg"
     },
     {
       "model": "st-rm-research",
       "in": true,
-      "calls": 51,
-      "triangles": 294475,
+      "calls": 58,
+      "triangles": 301105,
       "lit": 1,
-      "textures": 247,
-      "geometries": 498,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 255,
+      "geometries": 529,
       "shot": "E_0_3_w10219-rm-research.jpg"
     },
     {
       "model": "st-rm-military",
       "in": true,
-      "calls": 51,
-      "triangles": 294489,
+      "calls": 58,
+      "triangles": 301105,
       "lit": 1,
-      "textures": 249,
-      "geometries": 498,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 255,
+      "geometries": 529,
       "shot": "E_0_3_w10219-rm-military.jpg"
     },
     {
       "model": "st-rm-frontier",
       "in": true,
-      "calls": 48,
-      "triangles": 291753,
+      "calls": 58,
+      "triangles": 301189,
       "lit": 1,
-      "textures": 249,
-      "geometries": 498,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 255,
+      "geometries": 529,
       "shot": "E_0_3_w10219-rm-frontier.jpg"
     },
     {
       "model": "st-sw-mining",
       "in": true,
-      "calls": 51,
-      "triangles": 294489,
+      "calls": 69,
+      "triangles": 305829,
       "lit": 1,
-      "textures": 249,
-      "geometries": 498,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 258,
+      "geometries": 540,
       "shot": "E_0_3_w10219-sw-mining.jpg"
     },
     {
       "model": "st-sw-industry",
       "in": true,
-      "calls": 57,
-      "triangles": 297711,
+      "calls": 63,
+      "triangles": 349409,
       "lit": 1,
-      "textures": 251,
-      "geometries": 506,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 258,
+      "geometries": 543,
       "shot": "E_0_3_w10219-sw-industry.jpg"
     },
     {
       "model": "st-sw-farming",
       "in": true,
-      "calls": 60,
-      "triangles": 301717,
+      "calls": 63,
+      "triangles": 349899,
       "lit": 1,
-      "textures": 255,
-      "geometries": 509,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 258,
+      "geometries": 543,
       "shot": "E_0_3_w10219-sw-farming.jpg"
     },
     {
       "model": "st-sw-research",
       "in": true,
-      "calls": 55,
-      "triangles": 298553,
+      "calls": 59,
+      "triangles": 302417,
       "lit": 1,
-      "textures": 257,
-      "geometries": 509,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 258,
+      "geometries": 543,
       "shot": "E_0_3_w10219-sw-research.jpg"
     },
     {
       "model": "st-sw-military",
       "in": true,
-      "calls": 56,
-      "triangles": 299683,
+      "calls": 50,
+      "triangles": 294209,
       "lit": 1,
-      "textures": 257,
-      "geometries": 510,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 258,
+      "geometries": 543,
       "shot": "E_0_3_w10219-sw-military.jpg"
     },
     {
       "model": "st-sw-frontier",
       "in": true,
-      "calls": 67,
-      "triangles": 308931,
+      "calls": 73,
+      "triangles": 352837,
       "lit": 1,
-      "textures": 258,
-      "geometries": 514,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 272,
+      "geometries": 552,
       "shot": "E_0_3_w10219-sw-frontier.jpg"
     },
     {
       "model": "away",
       "in": true,
-      "calls": 44,
-      "triangles": 119019,
+      "calls": 46,
+      "triangles": 76439,
       "lit": 0,
-      "textures": 256,
-      "geometries": 512,
+      "held": {
+        "cuts": 0,
+        "mb": 0
+      },
+      "textures": 266,
+      "geometries": 550,
       "shot": null
     }
   ]
