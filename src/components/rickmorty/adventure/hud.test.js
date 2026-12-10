@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { progress } from '../world/rules';
 import { EPISODES } from './episodes';
 import { fresh } from './story';
 import { DIAL } from '../world/dimensions/destinations';
 import { createToastSlot, readMs } from '../world/toastSlot';
-import { SAID_MS, STORY_DONE, caughtNote, dialItems, dialLead, leaveHold, listNext, listTab, markedTask, newsOf, objectiveLine, passesCard, showNews } from './hud';
+import { SAID_MS, STORY_DONE, caughtNote, dialItems, dialLead, leaveHold, listNext, listTab, markedTask, newsOf, objectiveLine, passesCard, showNews, cardClock, CARD_MS } from './hud';
 import { listOf } from '../world/planetMode';
 
 describe('what the HUD shows of the story', () => {
@@ -354,5 +354,66 @@ describe('an episode’s card, passed', () => {
     expect(passesCard({ key: 'w', repeat: false })).toBe(true);
     expect(passesCard({ key: 'w', repeat: true })).toBe(false);
     expect(passesCard({ type: 'pointerdown' })).toBe(true);
+  });
+});
+
+describe('an episode’s card, timed', () => {
+  // a clock with fake timers: what's set, and when it fires
+  const fake = () => {
+    let now = 0;
+    let next = 1;
+    const timers = new Map();
+    return {
+      set: (fn, ms) => (timers.set(next, { fn, at: now + ms }), next++),
+      clear: (id) => timers.delete(id),
+      pass(ms) {
+        now += ms;
+        for (const [id, t] of [...timers]) if (t.at <= now) (timers.delete(id), t.fn());
+      },
+    };
+  };
+
+  it('counts its seven seconds from when the world behind it is shown, not from when it went up', () => {
+    const t = fake();
+    const done = vi.fn();
+    const clock = cardClock(done, t);
+    clock.ready(false); // (up while the world's still loading behind it)
+    t.pass(30000);
+    expect(done).not.toHaveBeenCalled();
+    clock.ready(true);
+    t.pass(CARD_MS - 1);
+    expect(done).not.toHaveBeenCalled();
+    t.pass(1);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts again if the world goes back to loading before it’s read, and stops when it goes', () => {
+    const t = fake();
+    const done = vi.fn();
+    const clock = cardClock(done, t);
+    clock.ready(true);
+    t.pass(400);
+    clock.ready(false); // (a place's models still coming)
+    t.pass(6000);
+    clock.ready(true);
+    t.pass(CARD_MS - 1);
+    expect(done).not.toHaveBeenCalled();
+    t.pass(1);
+    expect(done).toHaveBeenCalledTimes(1);
+    const gone = vi.fn();
+    const c2 = cardClock(gone, t);
+    c2.ready(true);
+    c2.stop();
+    t.pass(CARD_MS * 2);
+    expect(gone).not.toHaveBeenCalled();
+  });
+
+  it('is seven seconds, as it always was, where the world is shown from the start', () => {
+    expect(CARD_MS).toBe(7000);
+    const t = fake();
+    const done = vi.fn();
+    cardClock(done, t).ready(true);
+    t.pass(7000);
+    expect(done).toHaveBeenCalledTimes(1);
   });
 });

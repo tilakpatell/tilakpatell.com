@@ -1322,10 +1322,11 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const kmh = s.flying ? Math.round((Math.abs(s.c.speed) * 3.6) / 2) * 2 : 0;
     // (and, at a game's thing, its game as the prompt reads it: a look over, then a take, ./planetMode.js)
     const play = playOf(s.near, (area, name) => api.current?.act(area, name));
-    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}|${(s.targets?.length ?? 0) > 1}`;
+    const shown = !s.fading && Boolean(a.hasArea?.(s.area)) && (a.loading?.() ?? 0) === 0; // (the world behind an episode's card: its clock waits for it, ../adventure/hud.js)
+    const key = `${s.area}|${room}|${s.flying}|${s.landing}|${near}|${s.moved}|${alt}|${kmh}|${relabel(s.near, { done: doneRef.current, ...play })?.verb}|${s.meterKind}|${(s.targets?.length ?? 0) > 1}|${shown}`;
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play, meter: s.meterKind, more: (s.targets?.length ?? 0) > 1 });
+      setHud({ area: s.area, room, flying: s.flying, landing: s.landing, near, moved: s.moved, alt, kmh, play, meter: s.meterKind, more: (s.targets?.length ?? 0) > 1, shown });
     }
     if (++s.frame % 3 === 0) {
       // the place's people, for the map (stage.js's NPC layer says where they are)
