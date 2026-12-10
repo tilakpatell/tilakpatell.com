@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildDriver } from './rvDriver';
 import { GRIP, handGeometry } from './rvHands';
 
-// the RV's wheel as rv.js makes it: its hub, its tilt, its rim
+// the RV’s wheel as rv.js makes it: its hub, its tilt, its rim
 const AT = [-0.6, 0.8, -0.36];
 const TILT = 0.73;
 const R = 0.225;
@@ -30,10 +30,10 @@ function rig() {
   return { inside, wheel, spin, shifter, driver };
 }
 
-// how far a point (in the wheel's turning space) is from the rim's core
+// how far a point (in the wheel’s turning space) is from the rim’s core
 const offRim = (p) => Math.hypot(Math.hypot(p.x, p.y) - R, p.z);
 
-// every vertex of the skinned arms where it's drawn, in the cab's space
+// every vertex of the skinned arms where it’s drawn, in the cab’s space
 function skinned(mesh) {
   mesh.updateMatrixWorld(true);
   mesh.skeleton.update();
@@ -90,7 +90,7 @@ describe('the RV’s driver', () => {
       let near = Infinity;
       for (const p of pts) near = Math.min(near, offRim(p.clone().applyMatrix4(toSpin)));
       expect(near).toBeGreaterThan(GRIP.r + 0.004);
-      // each forearm's bone reaches its hand's wrist
+      // each forearm’s bone reaches its hand’s wrist
       for (const [k, h] of spin.children.filter((o) => o.isMesh).entries()) {
         const wrist = new THREE.Vector3().applyMatrix4(h.matrixWorld);
         const fore = arms.skeleton.bones[k * 3 + 1];

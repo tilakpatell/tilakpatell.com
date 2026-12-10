@@ -1,26 +1,26 @@
-// You at the RV's wheel: a driver in plain clothes (a faded flannel shirt,
+// You at the RV’s wheel: a driver in plain clothes (a faded flannel shirt,
 // jeans), built from code and seen as a driver sees himself, hands and
 // forearms and a lap. Jesse is beside you and Walt behind; this is no one
-// of theirs. Shared by ./rv.js and its node twin (./rvNodes.js): three's
-// own geometry and the IK's plain maths (lib/three/ik), the materials and
-// the painted textures made by the caller's kit (`std`, `painted`).
+// of theirs. Shared by ./rv.js and its node twin (./rvNodes.js): three’s
+// own geometry and the IK’s plain maths (lib/three/ik), the materials and
+// the painted textures made by the caller’s kit (`std`, `painted`).
 //
-// The hands (./rvHands.js) are children of the wheel's turning part, laid
+// The hands (./rvHands.js) are children of the wheel’s turning part, laid
 // on the rim at ten to two, so they turn with it exactly and stay on it,
 // whatever the wheel does; each is rolled round the rim so its forearm
 // comes away toward its elbow, and the wrist rolls with the wheel as a
-// driver's does. The arms are one skinned mesh, a bone a length: the
+// driver’s does. The arms are one skinned mesh, a bone a length: the
 // shoulders fixed in the seat (a breath, pressed back as it pulls away),
 // each elbow found by two-bone IK from the shoulder to where its wrist is
 // that frame, so the sleeve always ends at the hand. Body and legs are still.
 //
 //   buildDriver({ inside, wheel, spin, wheelR, eye, shifter, knob, std, painted, rng, cast, bin, M, roundedBox })
 //     → { update(dt, t, { grip, push, reach, reduced }), dispose() }; called
-//     before the cab's parts are merged (`bin`: its shoes and belt go in
-//     with the cab's own materials, `M`)
+//     before the cab’s parts are merged (`bin`: its shoes and belt go in
+//     with the cab’s own materials, `M`)
 //   grip 0…1: the squeeze (on the boost, on the pull away); push 0…1: pressed
 //   back into the seat; reach 0…1: the right hand off the rim to the
-//   shifter's knob and back (the intro's into-drive); reduced: no idle life
+//   shifter’s knob and back (the intro’s into-drive); reduced: no idle life
 
 import * as THREE from 'three';
 import { elbowFor } from '../../../lib/three/ik';
@@ -29,21 +29,21 @@ import { GRIP, handGeometry, loft } from './rvHands';
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
 
-// the seat's: where you sit (the wheel's hub is straight ahead of you)
+// the seat’s: where you sit (the wheel’s hub is straight ahead of you)
 const SEAT_X = -0.6;
 const SHOULDER = { y: 1.0, z: 0.2, half: 0.185 }; // (sat a little in to the wheel, as a big one has you)
 const HIPS = { y: 0.53, z: 0.38 };
-// where each hand holds the rim (radians round from 3 o'clock), and which
+// where each hand holds the rim (radians round from 3 o’clock), and which
 // way its elbow goes (out from you and down)
 const AT = { left: (5 * Math.PI) / 6, right: Math.PI / 6 };
 const POLE = { left: new V3(-0.55, -1, 0.2).normalize(), right: new V3(0.55, -1, 0.2).normalize() };
-const TILE = 0.08; // the flannel's check, metres
-const FACE = 0.6; // how much the back of a hand turns up to you, against its forearm's line
+const TILE = 0.08; // the flannel’s check, metres
+const FACE = 0.6; // how much the back of a hand turns up to you, against its forearm’s line
 
 // ── the cloth ──
 
 // A faded flannel check, slate and ink with a rust and a mustard line,
-// woven (each band's colour over the other's) and washed out in places.
+// woven (each band’s colour over the other’s) and washed out in places.
 function flannel(painted, r) {
   return painted(
     256,
@@ -74,7 +74,7 @@ function flannel(painted, r) {
   );
 }
 
-// the weave's relief and a crease or two, for any cloth
+// the weave’s relief and a crease or two, for any cloth
 function weave(painted, r, { creases = 0 } = {}) {
   return painted(
     256,
@@ -109,7 +109,7 @@ function weave(painted, r, { creases = 0 } = {}) {
   );
 }
 
-// denim, worn paler at the knee and along the thigh's top
+// denim, worn paler at the knee and along the thigh’s top
 function denim(painted, r) {
   return painted(
     256,
@@ -131,7 +131,7 @@ function denim(painted, r) {
   );
 }
 
-// skin's fine relief: pores and the creases across the knuckles
+// skin’s fine relief: pores and the creases across the knuckles
 function skinBump(painted, r) {
   return painted(
     128,
@@ -161,8 +161,8 @@ function skinBump(painted, r) {
 // a ring for loft: centred at `c`, across `x` and out along `z`
 const ring = (c, x, z, w, d, o = {}) => ({ c, x, z, w, d, p: 2.2, ...o });
 
-// a sleeve's rings along +y from 0 to `len`: [y, half width, half depth]
-// (an upper arm's or a forearm's), the cuff's lip turned back inside
+// a sleeve’s rings along +y from 0 to `len`: [y, half width, half depth]
+// (an upper arm’s or a forearm’s), the cuff’s lip turned back inside
 function sleeve(len, profile, { cuff = false } = {}) {
   const X = new V3(1, 0, 0);
   const Z = new V3(0, 0, 1);
@@ -174,16 +174,16 @@ function sleeve(len, profile, { cuff = false } = {}) {
   return loft(rings, { around: 20 });
 }
 
-// the cloth's uv in metres round as well as along (so the check is square
-// whichever part it's on)
+// the cloth’s uv in metres round as well as along (so the check is square
+// whichever part it’s on)
 function metric(g, around) {
   const uv = g.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * around);
   return g;
 }
 
-// the bones' weights: every vertex of `g` on bone `i`, or handed over to
-// bone `to` along it (all `i`'s short of y = `from`, all `to`'s past `at`)
+// the bones’ weights: every vertex of `g` on bone `i`, or handed over to
+// bone `to` along it (all `i`’s short of y = `from`, all `to`’s past `at`)
 function weigh(g, i, { to = -1, from = 0, at = 0 } = {}) {
   const n = g.attributes.position.count;
   const y = g.attributes.position;
@@ -234,7 +234,7 @@ function merge(list) {
   return out;
 }
 
-// the body in the seat, under the arms: a shirt's front over the chest and
+// the body in the seat, under the arms: a shirt’s front over the chest and
 // belly, tucked in, still (no one sees more of himself than that)
 function torso() {
   const X = new V3(1, 0, 0);
@@ -251,7 +251,7 @@ function torso() {
   return metric(loft(rings, { around: 24 }), 1.05);
 }
 
-// a leg from the hip to the ankle, the thigh flat on the seat's cushion
+// a leg from the hip to the ankle, the thigh flat on the seat’s cushion
 function leg(sx) {
   const X = new V3(1, 0, 0);
   const x = SEAT_X + sx * 0.095;
@@ -287,7 +287,7 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
   const jeans = own(std({ map: denim(painted, r), bumpMap: weave(painted, r, { creases: 5 }), bumpScale: 1.4, roughness: 0.96 }));
   for (const m of [skin, shirt, jeans]) for (const t of [m.map, m.bumpMap]) if (t) owned.push(t);
 
-  // the wheel's turning part, in the cab's space (each frame: it turns)
+  // the wheel’s turning part, in the cab’s space (each frame: it turns)
   const toCab = new THREE.Matrix4();
   const fromCab = new THREE.Matrix4();
   const frame = () => {
@@ -305,15 +305,15 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
     right: new V3(SEAT_X + SHOULDER.half, SHOULDER.y, SHOULDER.z),
   };
   const hands = {};
-  const seen = new V3(...eye).applyMatrix4(fromCab); // (your eyes, in the wheel's turning space at rest)
-  const pose = {}; // each hand's place on the rim: { q, p } in the wheel's turning space
+  const seen = new V3(...eye).applyMatrix4(fromCab); // (your eyes, in the wheel’s turning space at rest)
+  const pose = {}; // each hand’s place on the rim: { q, p } in the wheel’s turning space
   const q = new THREE.Quaternion();
   const qa = new THREE.Quaternion();
   const m4 = new THREE.Matrix4();
-  // The hand's frame put round a bar: `along` the bar (its thumb's way),
+  // The hand’s frame put round a bar: `along` the bar (its thumb’s way),
   // centred at `c`; rolled about it so the forearm leaves toward `elbow`
-  // and its back is toward `eye` (all in one space). → { q, p }: the hand's
-  // turn and where its wrist's origin goes.
+  // and its back is toward `eye` (all in one space). → { q, p }: the hand’s
+  // turn and where its wrist’s origin goes.
   const holdBar = (left, c, along, elbow, eye) => {
     const dir = GRIP.dir.clone();
     if (left) dir.x = -dir.x;
@@ -328,8 +328,8 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
       q.setFromAxisAngle(along, (i / 180) * TAU).multiply(qa);
       back.set(0, -1, 0).applyQuaternion(q);
       out.set(0, 0, 1).applyQuaternion(q);
-      // (the forearm's way, and the back of the hand turned up to you a
-      // little more than that alone would: the wrist bends, as a driver's does)
+      // (the forearm’s way, and the back of the hand turned up to you a
+      // little more than that alone would: the wrist bends, as a driver’s does)
       const k = back.dot(toElbow) + FACE * out.dot(toEye);
       if (k > best) {
         best = k;
@@ -340,7 +340,7 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
     if (left) at.x = -at.x;
     return { q: bestQ, p: c.clone().sub(at.applyQuaternion(bestQ)) };
   };
-  // the arm's lengths: set once the wrists are found, so each reaches with
+  // the arm’s lengths: set once the wrists are found, so each reaches with
   // its elbow a little bent wherever the wheel turns
   const len = { a: 0.32, b: 0.29 };
   const wristAt = (side, out) => out.set(0, 0, 0).applyQuaternion(pose[side].q).add(pose[side].p);
@@ -348,7 +348,7 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
     const left = side === 'left';
     const a = AT[side];
     const c = new V3(Math.cos(a) * wheelR, Math.sin(a) * wheelR, 0);
-    // (toward 12 o'clock, either hand)
+    // (toward 12 o’clock, either hand)
     const along = new V3(-Math.sin(a), Math.cos(a), 0).multiplyScalar(left ? -1 : 1);
     // the elbow, roughly: twice, the hand rolled to the forearm each time
     const S = shoulder[side].clone().applyMatrix4(fromCab);
@@ -358,7 +358,7 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
       const W = wristAt(side, new V3());
       elbow = elbowFor(S, W, len.a, len.b, POLE[side].clone().transformDirection(fromCab), new V3());
     }
-    // (made round the rim's curve: the hub's way, in the hand's own frame)
+    // (made round the rim’s curve: the hub’s way, in the hand’s own frame)
     const toward = c.clone().negate().normalize().applyQuaternion(pose[side].q.clone().invert());
     const mesh = new THREE.Mesh(handGeometry({ left, curve: { R: wheelR, toward } }), skin);
     mesh.matrixAutoUpdate = false;
@@ -389,8 +389,8 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
   }
 
   // ── the arms, a bone a length, and the shirt over the chest ──
-  // (each arm's upper, fore and cuff; the cuff's is at the wrist, turned
-  // with the hand, so the sleeve's end bends with the wrist round the hand)
+  // (each arm’s upper, fore and cuff; the cuff’s is at the wrist, turned
+  // with the hand, so the sleeve’s end bends with the wrist round the hand)
   const bones = [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Bone());
   const upper = { left: bones[0], right: bones[3] };
   const fore = { left: bones[1], right: bones[4] };
@@ -398,7 +398,12 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
   const parts = [];
   const around = (w, d) => Math.max(1, Math.round((Math.PI * (w + d)) / TILE)) * TILE;
   for (let i = 0; i < 2; i++) {
+    // (from the round of the shoulder, closed: a look aside sees it)
     const up = sleeve(len.a, [
+      [-0.24, 0.003, 0.003],
+      [-0.234, 0.0145, 0.0135],
+      [-0.208, 0.032, 0.03],
+      [-0.15, 0.0485, 0.045],
       [-0.06, 0.056, 0.052],
       [0.08, 0.055, 0.051],
       [0.5, 0.049, 0.046],
@@ -435,12 +440,13 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
   owned.push(arms.geometry, arms.skeleton);
 
   // ── the legs, still, in jeans ──
+  // (under the dash, nothing they’d shade shows: they take shadows, cast none,
+  // and so cost no draw in the light’s passes)
   const legs = new THREE.Mesh(merge([leg(-1), leg(1)]), jeans);
-  legs.castShadow = cast;
   legs.receiveShadow = cast;
   inside.add(legs);
   owned.push(legs.geometry);
-  // the shoes on the floor under the dash, and the belt, in the cab's own
+  // the shoes on the floor under the dash, and the belt, in the cab’s own
   // materials (merged with it: no draw of their own)
   if (bin && M && roundedBox) {
     for (const sx of [-1, 1]) {
@@ -474,7 +480,7 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
     b.quaternion.setFromRotationMatrix(basis);
     b.position.copy(from);
   };
-  // the knob, as the right hand takes it (in the wheel's turning space)
+  // the knob, as the right hand takes it (in the wheel’s turning space)
   const knobAt = new V3();
   const knobAlong = new V3();
   const reachQ = new THREE.Quaternion();
@@ -488,8 +494,8 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
     update(dt, t, { grip = 0, push = 0, reach = 0, reduced = false } = {}) {
       frame();
       const still = reduced ? 0 : 1;
-      // the squeeze, eased in; and now and then, the right hand's first
-      // finger taps the rim twice (not while it's squeezing)
+      // the squeeze, eased in; and now and then, the right hand’s first
+      // finger taps the rim twice (not while it’s squeezing)
       squeeze += (grip - squeeze) * Math.min(1, dt * 6);
       const beat = (t % 9.5) / 9.5;
       const tap = still * (1 - squeeze) * (beat > 0.82 ? Math.max(0, Math.sin(((beat - 0.82) / 0.18) * Math.PI * 2)) : 0);
@@ -497,12 +503,12 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
       hands.left.morphTargetInfluences[0] = squeeze;
       hands.right.morphTargetInfluences[0] = squeeze * (1 - reach);
       hands.right.morphTargetInfluences[1] = tapK * (1 - reach);
-      // the right hand: on the rim, or off it to the shifter's knob and back,
-      // out round the rim's edge on the way
+      // the right hand: on the rim, or off it to the shifter’s knob and back,
+      // out round the rim’s edge on the way
       if (reach > 0 && knob && shifter) {
         knob.updateMatrix();
         shifter.updateMatrix();
-        // (the knob in the wheel's turning space: the wheel's own frame, then back through the turn)
+        // (the knob in the wheel’s turning space: the wheel’s own frame, then back through the turn)
         m4.multiplyMatrices(wheel.matrix, shifter.matrix).multiply(knob.matrix).premultiply(fromCab);
         knobAt.setFromMatrixPosition(m4);
         knobAlong.set(-1, 0, 0).transformDirection(m4);
@@ -528,11 +534,11 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
         pole.copy(POLE[side]);
         elbowFor(S, W, len.a, len.b, pole, E);
         lay(upper[side], S, E, pole);
-        // (the forearm turned halfway with the wrist: the back of the hand's way, and the elbow's)
+        // (the forearm turned halfway with the wrist: the back of the hand’s way, and the elbow’s)
         back.set(0, 0, 1).transformDirection(h.matrix).transformDirection(toCab);
         ref.copy(pole).lerp(back, 0.5);
         lay(fore[side], E, W, ref);
-        // (the cuff on the wrist, as the hand's turned)
+        // (the cuff on the wrist, as the hand’s turned)
         m4.multiplyMatrices(toCab, h.matrix);
         m4.decompose(cuff[side].position, cuff[side].quaternion, X);
       }

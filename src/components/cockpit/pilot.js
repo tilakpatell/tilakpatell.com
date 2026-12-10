@@ -68,8 +68,8 @@ const LEGS = {
 // grip's line runs, in the hand's frame, is the circle its finger joints lie
 // on: { at (from the wrist to the line's middle), across (forefinger to
 // little finger), back (from the line to the wrist), fore (the forearm's
-// line into the wrist), rolls (the forearm's twist bones, as they rest) },
-// or null
+// line into the wrist), rolls (the forearm's twist bones, as they rest),
+// fingers (their first three joints, as the clip closed them) }, or null
 const CURLED = ['Index', 'Middle', 'Ring', 'Pinky'];
 const ROLLS = [
   ['ForeArmRoll', 0.25],
@@ -112,9 +112,10 @@ function measureGrip(b, S) {
   const at = e1.clone().multiplyScalar(-D / 2).addScaledVector(e2, -E / 2).addScaledVector(across, mid);
   const back = at.clone().projectOnPlane(across).negate().normalize();
   const rolls = ROLLS.map(([n, k]) => b[`${S}${n}`] && [b[`${S}${n}`], b[`${S}${n}`].quaternion.clone(), k]).filter(Boolean);
+  const fingers = chains.flatMap((c) => c.slice(0, 3)).map((x) => [x, x.quaternion.clone()]);
   // (and the forearm's line into the wrist, as the clip holds it: the hand kept at that angle to it)
   const fore = origin.clone().sub(hand.parent.getWorldPosition(new THREE.Vector3())).applyQuaternion(unturn).projectOnPlane(across).normalize();
-  return { at, across, back, fore, rolls };
+  return { at, across, back, fore, rolls, fingers };
 }
 
 export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'ride.landspeeder', meshy = null }) {
@@ -167,7 +168,9 @@ export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'r
         setWorldQuaternion(b[h], gq, hold.w);
         const spread = wrapped(twistOf(b[h].quaternion) - clip);
         for (const [bone, rest, k] of g.rolls) bone.quaternion.copy(rest).multiply(tw.setFromAxisAngle(BONE_X, spread * k));
-        if (hold.grip.curl) for (const n of CURLED) for (const i of [1, 2, 3]) b[`${S}Hand${n}${i}`].quaternion.multiply(tw.setFromAxisAngle(BONE_Z, hold.grip.curl));
+        // (the fingers from the clip's grip as it was measured, so a squeeze never gathers)
+        tw.setFromAxisAngle(BONE_Z, hold.grip.curl ?? 0);
+        for (const [bone, rest] of g.fingers) bone.quaternion.copy(rest).multiply(tw);
         continue;
       }
       wrist.copy(shoulder).sub(hold.at).setLength(PALM).add(hold.at);

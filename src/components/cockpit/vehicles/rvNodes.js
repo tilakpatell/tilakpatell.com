@@ -50,10 +50,12 @@ import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
 import { vehicleById } from '../vehicles';
-import { EYE, POLE_GAP, POST_GAP, REST, SUN_BEARING, SUN_EL, V3, calmly, driveAt, loadClip, loadEnv, loadSet, loadTex } from './rvNodesKit';
+import { painted, rng, roundedBox } from '../kitNodes';
+import { EYE, POLE_GAP, POST_GAP, REST, SUN_BEARING, SUN_EL, V3, WHEEL_R, calmly, driveAt, loadClip, loadEnv, loadSet, loadTex } from './rvNodesKit';
 import { DIALS } from './rvNodesDials';
 import { buildCab } from './rvNodesCab';
 import { buildCoach } from './rvNodesCoach';
+import { buildDriver } from './rvDriver';
 import { FENCE_PERIOD, PERIOD } from './rvNodesLand';
 import { buildOutside } from './rvNodesOutside';
 import { CRYSTALS, DOOR, FLYER_URL, LATE, SUV_URL, WING_URL, chaseAt, chaserOf, crystals, flightAt, flyerOf, loadModel, wingPair } from './rvNodesWings';
@@ -63,7 +65,7 @@ export function prefetch() {
   for (const url of [WING_URL, FLYER_URL, SUV_URL]) fetch(url).catch(() => {});
 }
 
-export async function build({ rich, coarse, renderer, pmrem, say, added }) {
+export async function build({ rich, coarse, renderer, pmrem, say, added, level, reduced = false, pilot = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const small = coarse || Math.min(window.innerWidth, window.innerHeight) < 600;
@@ -108,6 +110,9 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
   ]);
 
   const { std, M, glassM, bin, glassParts, radioM, faceM, needleM, needles, lamps, wheel, spin, wbin, sbin, gearPointer, shifter, stalk, knob, shifterHit, wheelHit } = buildCab({ inside, bench, panelling, lino });
+  // you at the wheel (./rvDriver.js), where the seat’s taken (not at low): before the coach
+  // merges the cab’s parts, as your shoes and belt go in with them
+  const driver = pilot && level?.id !== 'low' ? buildDriver({ inside, wheel, spin, wheelR: WHEEL_R, shifter, knob, std, painted, rng, cast: rich, bin, M, roundedBox }) : null;
   const { rearGlass, tree, sideGlass } = buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spin, wbin, sbin });
 
   // ── the crew ──
@@ -320,7 +325,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       const side = smooth((lt - p.wings + 300) / 700) - smooth((lt - p.jets - 500) / 900);
       return [1.42 * side, -0.12 * side];
     },
-    update(dt, t, { launching, t: lt, plan }) {
+    update(dt, t, { launching, t: lt, plan, fly = null }) {
       const dr = launching ? driveAt(plan, lt) : { d: 0, v: 0, k: 0 };
       const { d, v, k } = dr;
       const p = plan;
@@ -462,25 +467,28 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       rearGlass.material.color.copy(mirrorDay).lerp(mirrorNight, Math.max(dusk * 0.8, night) * 0.8);
 
       // the gauges: the speedometer follows the drive, the rest settle in
-      const mph = 85 * (1 - Math.exp(-v / 42));
-      point('speed', (mph + (v > 1 ? Math.sin(t * 23) * 0.4 : 0)) / 85);
+      // (flown from the seat, the map’s `fly`: the needle on the ship’s own speed, 55 at the cruise)
+      const mph = fly ? 55 * Math.abs(fly.throttle) + 30 * fly.boost : 85 * (1 - Math.exp(-v / 42));
+      point('speed', (mph + (v > 1 || (fly && mph > 1) ? Math.sin(t * 23) * 0.4 : 0)) / 85);
       point('fuel', 0.62 - 0.05 * k);
       point('temp', 0.47 + 0.06 * smooth(k * 2));
       point('oil', (launching ? 0.45 + 0.2 * clamp01(v / 30) : 0.34) + Math.sin(t * 9) * 0.008);
       point('volts', 0.56 + Math.sin(t * 3.1) * 0.006);
       // lamps: the parking brake's goes out as you go; the high beams come on with the dark
-      lampLevel.brake = launching && lt > 260 ? 0 : 1;
+      lampLevel.brake = (launching && lt > 260) || fly ? 0 : 1;
       lampLevel.beam = lights;
       for (const [id, m] of Object.entries(lamps)) m.material.color.copy(m.userData.col).multiplyScalar(0.05 + 2.2 * lampLevel[id]);
 
       // into drive: the shifter comes down through the gate
-      const wantShift = launching ? smooth((lt - 120) / 280) : 0;
+      // (your hand on it first, where you’re at the wheel)
+      const wantShift = launching ? smooth((lt - (driver ? 300 : 120)) / 280) : fly ? 1 : 0;
       shiftK += (wantShift - shiftK) * Math.min(1, dt * 20);
       shifter.rotation.z = 0.22 - 0.5 * shiftK;
       gearPointer.position.x = -0.0285 + 0.0475 * shiftK * 0.67;
       // small corrections at the wheel while the road goes by
-      const steer = launching ? (0.05 * Math.sin(t * 0.8) + 0.025 * Math.sin(t * 2.1 + 1)) * clamp01(v / 15) * (1 - lift) : 0;
-      spin.rotation.z += (steer - spin.rotation.z) * Math.min(1, dt * 3);
+      // (and flown from the seat, over with the turn and the roll: the ship’s rates are eased already)
+      const steer = launching ? (0.05 * Math.sin(t * 0.8) + 0.025 * Math.sin(t * 2.1 + 1)) * clamp01(v / 15) * (1 - lift) : fly ? -Math.min(1, Math.max(-1, fly.turn * 0.7 + fly.roll * 0.6)) * 0.7 : 0;
+      spin.rotation.z += (steer - spin.rotation.z) * Math.min(1, dt * (fly ? 14 : 3));
 
       // the little tree: thrown back as you speed up, set swinging by the road
       const accel = dt > 0 ? (v - lastV) / Math.max(dt, 0.016) : 0;
@@ -506,12 +514,15 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       }
       jesseMove?.(t);
       waltMove?.(t);
+      // your hands: a squeeze on the boost (or as it pulls away and lifts), the right to the shifter and back
+      driver?.update(dt, t, { grip: fly ? fly.boost : launching ? 0.5 * clamp01((v - 2) / 30) + 0.5 * lift : 0, push: ride.push, reach: launching ? smooth(lt / 260) - smooth((lt - 720) / 380) : 0, reduced });
     },
     dispose() {
       gone = true;
       for (const off of undress) off();
       jesse?.dispose();
       walt?.dispose();
+      driver?.dispose();
       models.dispose();
       renderer.shadowMap.enabled = false;
       env?.dispose();

@@ -1,35 +1,35 @@
-// Your hands, closed round the RV's wheel: built from code, a right hand
+// Your hands, closed round the RV’s wheel: built from code, a right hand
 // shaped round a bar in its own frame and mirrored for the left, so the
 // driver (./rvDriver.js) can lay one on the rim at ten to two and the other
-// on the shifter's knob. Shared by ./rv.js and its node twin (./rvNodes.js):
-// three's own geometry only, the material handed in.
+// on the shifter’s knob. Shared by ./rv.js and its node twin (./rvNodes.js):
+// three’s own geometry only, the material handed in.
 //
-// The hand's frame: the wrist at the origin, +y toward the fingers, +z the
+// The hand’s frame: the wrist at the origin, +y toward the fingers, +z the
 // back of the hand, the thumb toward −x (a right hand; the left is the
 // mirror). The bar it holds lies under the palm across it, a little skewed
 // as a held rod is (from the heel of the hand up to between the thumb and
 // the first finger): BAR. Each finger curls round it joint by joint, each
 // bone laid along the line that just clears the bar (`wrap`), the thumb
-// along its near side; so whatever the bar's radius, nothing passes into it.
+// along its near side; so whatever the bar’s radius, nothing passes into it.
 //
-//   GRIP: { at, dir, r } the bar in the hand's frame (dir from the heel to
-//     the thumb's side)
+//   GRIP: { at, dir, r } the bar in the hand’s frame (dir from the heel to
+//     the thumb’s side)
 //   handGeometry({ left, r, curve }) → BufferGeometry (position, normal,
 //     uv, color), with two morphs: [0] a squeeze (the fingers in tight, the
 //     hand rolled over the bar, the thumb pressed), [1] a tap (the first
 //     finger lifted off it); the same shape for either hand, mirrored for the
-//     left; `curve` { R, toward }: the bar bent round a wheel's rim, `R`
-//     away `toward` (a direction in the hand's frame)
+//     left; `curve` { R, toward }: the bar bent round a wheel’s rim, `R`
+//     away `toward` (a direction in the hand’s frame)
 //   loft(rings, { around }) → an indexed tube through rings
 //     ({ c, x, z, w, d, p, below? } each: a centre, its two axes, the half
-//     width and depth, how square), uv round and along; the driver's
+//     width and depth, how square), uv round and along; the driver’s
 //     sleeves, body and legs are lofted the same way
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V3 = THREE.Vector3;
-const SKEW = 0.42; // the bar's skew across the palm (radians)
+const SKEW = 0.42; // the bar’s skew across the palm (radians)
 export const GRIP = { at: new V3(0, 0.072, -0.03), dir: new V3(-Math.cos(SKEW), Math.sin(SKEW), 0), r: 0.0135 };
 
 // skin, in the working (linear) space: the back of the hand, the knuckles a
@@ -39,8 +39,8 @@ const KNUCKLE = new THREE.Color(0xb27f68);
 const PALM = new THREE.Color(0xd3aa90);
 const NAIL = new THREE.Color(0xe6cbc0);
 
-// the fingers, first to little: across the palm (x), the knuckle's reach
-// (y), each bone's length, its thickness, how far it's turned in toward
+// the fingers, first to little: across the palm (x), the knuckle’s reach
+// (y), each bone’s length, its thickness, how far it’s turned in toward
 // the middle finger
 const FINGERS = [
   { x: -0.0262, y: 0.087, len: [0.042, 0.025, 0.02], r: 0.0086, splay: 0.05 },
@@ -48,7 +48,7 @@ const FINGERS = [
   { x: 0.0106, y: 0.086, len: [0.043, 0.027, 0.02], r: 0.0084, splay: -0.04 },
   { x: 0.0272, y: 0.077, len: [0.034, 0.02, 0.018], r: 0.0074, splay: -0.09 },
 ];
-// the joints' furthest bend (knuckle, middle, last)
+// the joints’ furthest bend (knuckle, middle, last)
 const BEND = [1.75, 1.95, 1.3];
 
 // A bone: a pill from `a` to `b`, `r0` thick at a and `r1` at b, flattened
@@ -96,14 +96,14 @@ function paint(g, at) {
 }
 
 const _c = new THREE.Color();
-// a finger's skin: the back of it, darker in the creases over each joint
+// a finger’s skin: the back of it, darker in the creases over each joint
 const fingerTint = (dorsal, along) => _c.copy(dorsal > 0.2 ? SKIN : PALM).lerp(KNUCKLE, dorsal > 0.2 ? 0.55 * Math.max(0, 1 - Math.min(along, 1 - along) * 5) : 0);
 
-// A finger's joints, closed round a bar: in its own plane (y along the
-// hand, z out of its back; `c` the bar's centre there), each bone laid
+// A finger’s joints, closed round a bar: in its own plane (y along the
+// hand, z out of its back; `c` the bar’s centre there), each bone laid
 // along the line from its joint that just clears the bar (its tangent, on
 // the side the finger curls), so the bones hug it and none passes in.
-// `clear` is the bar's radius and the gap; `lift`, a turn up off it.
+// `clear` is the bar’s radius and the gap; `lift`, a turn up off it.
 function wrap(start, lens, radii, c, clear, lift = 0) {
   const joints = [start.clone()];
   let dir = new THREE.Vector2(1, 0); // (y, z): straight out along the hand
@@ -131,24 +131,24 @@ function wrap(start, lens, radii, c, clear, lift = 0) {
 }
 
 // The hand round the bar: the palm lofted from the wrist to the knuckles,
-// the fingers wrapped, the thumb along the bar's near side, the knuckles'
+// the fingers wrapped, the thumb along the bar’s near side, the knuckles’
 // heads and the nails. `gap` is how far the fingers stand off the bar,
 // `roll` turns the whole hand over it, `lift` raises the first finger.
 function rightHand({ r = GRIP.r, gap = 0.0026, roll = 0, lift = 0, press = 0 } = {}) {
   const parts = [];
-  // the bar where each finger's plane cuts it (x = the finger's)
+  // the bar where each finger’s plane cuts it (x = the finger’s)
   const barAt = (x) => {
     const s = x / GRIP.dir.x;
     return new V3().copy(GRIP.at).addScaledVector(GRIP.dir, s);
   };
-  // (the skew stretches the bar's cut a little along the finger)
+  // (the skew stretches the bar’s cut a little along the finger)
   const clear = r / Math.cos(SKEW) ** 0.5 + gap;
   for (const [k, f] of FINGERS.entries()) {
     const c3 = barAt(f.x);
     const c = new THREE.Vector2(c3.y, c3.z);
     const radii = [f.r, f.r * 0.93, f.r * 0.86];
     const pts = wrap(new THREE.Vector2(f.y, -0.003), f.len, radii, c, clear, k === 0 ? lift : 0);
-    // back into the hand's frame, the finger turned in a little toward the middle
+    // back into the hand’s frame, the finger turned in a little toward the middle
     const j = pts.map((p) => new V3(f.x + Math.sin(f.splay) * (p.x - f.y), p.x, p.y));
     for (let i = 0; i < 3; i++) parts.push(bone(j[i], j[i + 1], radii[i] * (i ? 0.98 : 1.05), radii[i] * 0.92, new V3(1, 0, 0), fingerTint));
     // the nail, on the back of the last bone toward its tip
@@ -156,22 +156,22 @@ function rightHand({ r = GRIP.r, gap = 0.0026, roll = 0, lift = 0, press = 0 } =
     const along = new V3().subVectors(j[3], j[2]).normalize();
     const out = new V3(1, 0, 0).cross(along).normalize();
     parts.push(nail(tip.addScaledVector(out, radii[2] * 0.78), along, out, radii[2]));
-    // the knuckle's head, over the joint on the back of the hand
-    parts.push(paint(new THREE.SphereGeometry(f.r * 0.95, 10, 8).scale(1.1, 0.9, 0.7).translate(j[0].x, j[0].y - 0.006, j[0].z + 0.0085), (p, n) => _c.copy(SKIN).lerp(KNUCKLE, 0.35 * Math.max(0, n.z))));
+    // the knuckle’s head, over the joint on the back of the hand
+    parts.push(paint(new THREE.SphereGeometry(f.r * 0.95, 10, 8).scale(1.1, 0.9, 0.7).translate(j[0].x, j[0].y - 0.006, j[0].z + 0.007), (p, n) => _c.copy(SKIN).lerp(KNUCKLE, 0.15 * Math.max(0, n.z))));
   }
-  // the thumb: from its root by the wrist, along the bar's near side, its
+  // the thumb: from its root by the wrist, along the bar’s near side, its
   // tip curled a little round it (pressed in on the squeeze)
   {
     const near = new V3(0, -0.9, -0.35).normalize(); // (off the bar toward the wrist, a little under)
     const side = new V3().crossVectors(GRIP.dir, near).normalize();
-    const curls = [0.05, 0.3 + press * 0.12, 0.75 + press * 0.2];
+    const curls = [0.12, 0.55 + press * 0.12, 1.05 + press * 0.2];
     const lie = (s, k, curl) => {
       const off = near.clone().applyAxisAngle(GRIP.dir, -curl).multiplyScalar(r + gap + k);
       return new V3().copy(GRIP.at).addScaledVector(GRIP.dir, s).add(off);
     };
     const root = new V3(-0.019, 0.02, -0.012);
     const rr = [0.0118, 0.0106, 0.0098];
-    const j = [root, lie(0.03, rr[0] - press * 0.002, curls[0]), lie(0.056, rr[1] - press * 0.002, curls[1]), lie(0.078, rr[2] - press * 0.002, curls[2])];
+    const j = [root, lie(0.028, rr[0] - press * 0.002, curls[0]), lie(0.05, rr[1] - press * 0.002, curls[1]), lie(0.068, rr[2] - press * 0.002, curls[2])];
     for (let i = 0; i < 3; i++) parts.push(bone(j[i], j[i + 1], rr[i], rr[i] * 0.94, side, fingerTint));
     const along = new V3().subVectors(j[3], j[2]).normalize();
     const out = near.clone().applyAxisAngle(GRIP.dir, -curls[2]);
@@ -182,7 +182,7 @@ function rightHand({ r = GRIP.r, gap = 0.0026, roll = 0, lift = 0, press = 0 } =
   // bar, the ball of the thumb full on its side
   const rings = [];
   for (const [y, w, d0, d1, cx] of [
-    [-0.05, 0.026, 0.017, 0.017, 0.001],
+    [-0.024, 0.021, 0.013, 0.013, 0.001],
     [-0.012, 0.028, 0.018, 0.017, 0.001],
     [0.012, 0.033, 0.017, 0.02, 0.0],
     [0.035, 0.039, 0.016, 0.021, -0.001],
@@ -190,7 +190,7 @@ function rightHand({ r = GRIP.r, gap = 0.0026, roll = 0, lift = 0, press = 0 } =
     [0.08, 0.043, 0.0135, 0.014, 0.0005],
     [0.092, 0.04, 0.008, 0.008, 0.001],
   ]) {
-    // (its end slanted with the knuckles: the first finger's furthest out)
+    // (its end slanted with the knuckles: the first finger’s furthest out)
     rings.push({ c: new V3(cx, y, 0), x: new V3(1, 0, 0), z: new V3(0, 0, 1), w, d: d0, below: d1, p: 2.6, cup: y > 0 ? 0.25 : 0, thenar: y > 0 && y < 0.07 ? Math.sin((y / 0.07) * Math.PI) : 0, slant: new V3(0, -0.19 * Math.max(0, Math.min(1, (y - 0.035) / 0.045)), 0) });
   }
   const palm = loft(rings, { around: 18 });
@@ -198,12 +198,12 @@ function rightHand({ r = GRIP.r, gap = 0.0026, roll = 0, lift = 0, press = 0 } =
   parts.push(palm);
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
   parts.forEach((p) => p.dispose());
-  // the whole hand rolled over the bar (the squeeze's knuckles forward)
+  // the whole hand rolled over the bar (the squeeze’s knuckles forward)
   if (roll) g.applyMatrix4(new THREE.Matrix4().makeTranslation(GRIP.at.x, GRIP.at.y, GRIP.at.z).multiply(new THREE.Matrix4().makeRotationAxis(GRIP.dir, roll)).multiply(new THREE.Matrix4().makeTranslation(-GRIP.at.x, -GRIP.at.y, -GRIP.at.z)));
   return g;
 }
 
-// a nail: a thin shell on a fingertip's back, `along` the finger, facing `out`
+// a nail: a thin shell on a fingertip’s back, `along` the finger, facing `out`
 function nail(at, along, out, r) {
   const g = new THREE.SphereGeometry(r * 0.78, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   g.scale(1, 0.24, 1.25);
@@ -214,7 +214,7 @@ function nail(at, along, out, r) {
 
 // A loft through rings: each { c, x, z, w, d, below, p, cup, thenar, slant }
 // (the centre, the across and out axes, the half width, the half depth out
-// and in, a superellipse's power; a palm's cupping, its thumb's ball, and a
+// and in, a superellipse’s power; a palm’s cupping, its thumb’s ball, and a
 // lean along the loft by how far across). An
 // indexed grid, `around` columns, closed round; uv u round and v along
 // (by distance), normals smooth.
@@ -233,7 +233,7 @@ export function loft(rings, { around = 16 } = {}) {
       const k = 2 / (R.p ?? 2);
       let px = Math.sign(ca) * Math.abs(ca) ** k * R.w;
       let pz = Math.sign(sa) * Math.abs(sa) ** k * (sa < 0 ? (R.below ?? R.d) : R.d);
-      // (a palm's edges curl under, round what it holds; its thumb's ball bulges under the thumb's side)
+      // (a palm’s edges curl under, round what it holds; its thumb’s ball bulges under the thumb’s side)
       if (R.cup) pz -= R.cup * (px / R.w) ** 2 * R.w * 0.35;
       if (R.thenar && sa < 0 && ca < 0) pz -= R.thenar * 0.009 * (-ca) * -sa;
       P.copy(R.c).addScaledVector(R.x, px).addScaledVector(R.z, pz);
@@ -254,7 +254,7 @@ export function loft(rings, { around = 16 } = {}) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  // (the seam round each ring shares one normal, so it doesn't show)
+  // (the seam round each ring shares one normal, so it doesn’t show)
   const n = g.attributes.normal;
   for (let i = 0; i < rings.length; i++) {
     const a = i * cols;
@@ -287,9 +287,9 @@ function mirrorX(g) {
 }
 
 // Bend a hand made round a straight bar round a curved one (the rim): what
-// holds the bar drawn in toward the curve's centre (`R` away `toward`, in
-// the hand's frame) by as far as the curve falls from the straight there,
-// so the thumb's tip and the little finger lie on the rim as the middle
+// holds the bar drawn in toward the curve’s centre (`R` away `toward`, in
+// the hand’s frame) by as far as the curve falls from the straight there,
+// so the thumb’s tip and the little finger lie on the rim as the middle
 // does; the back of the hand and the wrist, off the bar, left as they are.
 function bendRound(g, dir, R, toward) {
   const p = g.attributes.position;

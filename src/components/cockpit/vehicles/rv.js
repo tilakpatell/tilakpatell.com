@@ -36,6 +36,7 @@ import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
 import { vehicleById } from '../vehicles';
+import { cabDetail, captainChair } from './rvCabDetail';
 import { buildDriver } from './rvDriver';
 
 const TAU = Math.PI * 2;
@@ -1483,28 +1484,6 @@ function fences(postMat, wireMat) {
   return group;
 }
 
-// ── the cab ──
-
-// a captain's chair: pedestal, cushion, high back and fold-down armrests
-function captainChair(bin, M, x, z, { head = true } = {}) {
-  bin.add(M.black, roundedBox(0.36, 0.24, 0.36, 0.03), [x, 0.12, z + 0.04]);
-  bin.add(M.brown, roundedBox(0.58, 0.07, 0.54, 0.025), [x, 0.28, z]);
-  bin.add(M.velour, roundedBox(0.54, 0.16, 0.52, 0.065), [x, 0.4, z - 0.01]);
-  // the cushion's front roll and its side bolsters
-  bin.add(M.velour, rod(0.05, 0.05, 0.52, 14), [x, 0.42, z - 0.25], [0, Math.PI / 2, 0]);
-  for (const s of [-1, 1]) bin.add(M.velour, roundedBox(0.08, 0.1, 0.48, 0.035), [x + s * 0.24, 0.5, z]);
-  // the back, leaning back, in its shell, and the head roll
-  const lean = 0.15;
-  bin.add(M.velour, roundedBox(0.52, 0.82, 0.15, 0.07), [x, 0.9, z + 0.28], [lean, 0, 0]);
-  if (head) for (const s of [-1, 1]) bin.add(M.velour, roundedBox(0.08, 0.78, 0.17, 0.035), [x + s * 0.235, 0.9, z + 0.27], [lean, 0, s * 0.06]);
-  bin.add(M.tanDeep, roundedBox(0.56, 0.9, 0.05, 0.02), [x, 0.92, z + 0.37], [lean, 0, 0]);
-  if (head) bin.add(M.velour, roundedBox(0.4, 0.2, 0.14, 0.065), [x, 1.42, z + 0.36], [lean, 0, 0]);
-  for (const s of [-1, 1]) {
-    bin.add(M.brown, roundedBox(0.075, 0.075, 0.38, 0.03), [x + s * 0.33, 0.68, z - 0.02]);
-    bin.add(M.black, new THREE.CylinderGeometry(0.015, 0.015, 0.03, 10), [x + s * 0.33, 0.68, z + 0.19], [0, 0, Math.PI / 2]);
-  }
-}
-
 // ── the wings ──
 // Walt's home-made wings, the site owner's Meshy models (scripts/meshy-rv.mjs):
 // one wing as it came, a right one (its root at +z, its tip at −z, its
@@ -2288,8 +2267,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   }
 
   // ── the seats ──
-  captainChair(bin, M, -0.6, 0.21, { head: false });
-  captainChair(bin, M, 0.6, 0.1);
+  // (their piping, the door's card and the pillars' trim: ./rvCabDetail.js)
+  const kit = { roundedBox, rod, beam, WS };
+  captainChair(bin, M, kit, -0.6, 0.21, { head: false });
+  captainChair(bin, M, kit, 0.6, 0.1);
+  cabDetail(bin, M, kit);
 
   // ── the coach behind: the door, the dinette, the galley, cabinets ──
   bin.add(M.lino, new THREE.BoxGeometry(2.36, 0.04, 2.9), [0, -0.02, 2.0]);

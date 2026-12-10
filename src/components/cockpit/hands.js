@@ -47,7 +47,7 @@ const clamp1 = (x) => Math.max(-1, Math.min(1, x || 0));
 
 export function falconYoke(fly, { reduced = false } = {}) {
   if (!fly) return { over: 0, pull: 0, squeeze: 0 };
-  const over = -clamp1(fly.turn * 0.7 + fly.roll * 0.6) * OVER;
+  const over = clamp1(-(fly.turn || 0) * 0.7 - (fly.roll || 0) * 0.6) * OVER;
   const pull = clamp1(fly.climb) * PULL;
   const squeeze = reduced ? 0 : clamp01(fly.boost || 0);
   return { over, pull, squeeze };

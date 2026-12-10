@@ -6,13 +6,14 @@
 // a label under each row; the screens sit in hoods behind a bezel and a
 // sheen of glass; the seats are rolls of quilted leather on their frames;
 // the tube behind is ribbed by frames, inset panels between them, bolted on
-// a pitch. One draw a material, however many there are: the parts are
-// merged where they stand still, the bolts are one draw.
+// a pitch, its lamps in their cages. One draw a material, however many there
+// are: the parts are merged where they stand still, the bolts are one draw.
 //
 //   consoles(segs, mats) → { group, faces: [{ face, shelf, w }], onFace(k, u, v, lift), faceQuat(k) }
 //   seats(mats) → { group, bolts } (Chewie's and yours; yours has no headrest: it's behind your eyes)
-//   trimmings({ onFace, faceQuat, rows, screens, overhead, walls, mats, r0, z0, axisY }) →
-//     { group, bolts }: the rails, covers, labels, bezels, sheen, ribs and wall panels
+//   trimmings({ onFace, faceQuat, rows, screens, overhead, walls, mats, r0, z0, axisY, lite }) →
+//     { group, bolts }: the rails, covers, labels, bezels, sheen, ribs, wall panels and
+//     lamps (`lite`, the lowest level: no labels, sheen, panels or ribs)
 //   bolts: [{ at, n, s }] for ./falconParts.js's boltField
 
 import * as THREE from 'three';
@@ -49,8 +50,8 @@ export function consoles(segs, { faces, body, trim, black }) {
     // the body behind and below, and the lip along its edge
     parts.body.push(at(placed(roundedBox(w + 0.02, y0 - 0.1, 0.42, 0.02), [0, 0.05 + (y0 - 0.1) / 2, z - 0.17])));
     parts.body.push(at(placed(new THREE.BoxGeometry(w + 0.02, rise + 0.06, run + 0.1), [0, y0 + rise / 2 - 0.04, z - run / 2 - 0.14], new THREE.Euler(-tilt, 0, 0), [1, 1, 0.5])));
-    parts.trim.push(at(placed(roundedBox(w + 0.03, 0.035, 0.05, 0.01), [0, y0 + 0.005, z + 0.01])));
-    parts.trim.push(at(placed(roundedBox(w + 0.03, 0.03, 0.16, 0.01), [0, y0 + rise + 0.01, z - run - 0.05])));
+    parts.trim.push(at(placed(roundedBox(w + 0.03, 0.035, 0.05, 0.01, 2), [0, y0 + 0.005, z + 0.01])));
+    parts.trim.push(at(placed(roundedBox(w + 0.03, 0.03, 0.16, 0.01, 2), [0, y0 + rise + 0.01, z - run - 0.05])));
     // (the shelf's place, for the status lights along it)
     const shelf = new THREE.Object3D();
     shelf.position.set(0, y0 + rise + 0.01, z - run - 0.05);
@@ -138,19 +139,19 @@ export function seats({ trim, black }) {
   const parts = { leather: [], trim: [], black: [] };
   const bolts = [];
   // a roll of the quilting: a capsule lying along x
-  const roll = (len, rad) => new THREE.CapsuleGeometry(rad, len, 3, 12).rotateZ(Math.PI / 2);
+  const roll = (len, rad) => new THREE.CapsuleGeometry(rad, len, 2, 8).rotateZ(Math.PI / 2);
   const seat = (x, z, headrest) => {
     const m = new THREE.Matrix4().makeTranslation(x, 0, z);
     const put = (list, geo) => list.push(geo.applyMatrix4(m));
     // the pan: a firm base and four rolls front to back on it
-    put(parts.leather, placed(roundedBox(0.54, 0.1, 0.5, 0.04), [0, 0.46, 0.04]));
+    put(parts.leather, placed(roundedBox(0.54, 0.1, 0.5, 0.04, 2), [0, 0.46, 0.04]));
     for (let i = 0; i < 4; i++) put(parts.leather, placed(roll(0.4, 0.038), [0, 0.525, -0.15 + i * 0.105]));
     // the back: a board, six rolls up it, bolsters at its sides; all leaning back
     const lean = new THREE.Euler(-0.12, 0, 0);
     const backAt = (bx, by, bz) => new THREE.Vector3(bx, by, bz).applyEuler(lean).add(new THREE.Vector3(0, 0.95, 0.31));
-    put(parts.leather, placed(roundedBox(0.54, 0.78, 0.1, 0.04), backAt(0, 0, 0.02), lean));
+    put(parts.leather, placed(roundedBox(0.54, 0.78, 0.1, 0.04, 2), backAt(0, 0, 0.02), lean));
     for (let i = 0; i < 6; i++) put(parts.leather, placed(roll(0.34, 0.042), backAt(0, -0.3 + i * 0.12, -0.045), lean));
-    for (const s of [-1, 1]) put(parts.leather, placed(roundedBox(0.08, 0.7, 0.13, 0.035), backAt(s * 0.235, 0, -0.03), lean));
+    for (const s of [-1, 1]) put(parts.leather, placed(roundedBox(0.08, 0.7, 0.13, 0.035, 2), backAt(s * 0.235, 0, -0.03), lean));
     if (headrest) {
       put(parts.leather, placed(roundedBox(0.34, 0.2, 0.1, 0.045), [0, 1.44, 0.37]));
       for (let i = 0; i < 2; i++) put(parts.leather, placed(roll(0.24, 0.035), [0, 1.4 + i * 0.075, 0.32]));
@@ -236,9 +237,9 @@ function sheenMap() {
   });
 }
 
-export function trimmings({ onFace, faceQuat, rows, screens, overhead, walls, mats, r0, z0, axisY }) {
+export function trimmings({ onFace, faceQuat, rows, screens, overhead, walls, mats, r0, z0, axisY, lite = false }) {
   const group = new THREE.Group();
-  const parts = { trim: [], red: [], black: [], label: [], sheen: [], frame: [], panel: [] };
+  const parts = { trim: [], red: [], black: [], label: [], sheen: [], frame: [], panel: [], lamp: [] };
   const bolts = [];
   const r = rng(5);
   const m = new THREE.Matrix4();
@@ -267,7 +268,7 @@ export function trimmings({ onFace, faceQuat, rows, screens, overhead, walls, ma
       parts.trim.push(onIt(k, creasedBox(0.009, h, 0.004, 0.0015), u + (s * (w + 0.009)) / 2, v, lift));
       for (const t of [-1, 1]) bolts.push({ at: onFace(k, u + (s * (w + 0.009)) / 2, v + (t * (h + 0.009)) / 2, lift + 0.002), n: new THREE.Vector3(0, 0, 1).applyQuaternion(faceQuat(k)), s: 0.45 });
     }
-    parts.sheen.push(onIt(k, new THREE.PlaneGeometry(w, h), u, v, lift - 0.0005));
+    parts.sheen.push(onIt(k, new THREE.PlaneGeometry(w, h), u, v, lift + 0.0015));
     parts.label.push(onIt(k, labelQuad(w * 0.6, 0.008, strip++ % STRIPS), u, v + h / 2 + 0.016, 0.0012));
   }
   // the overhead banks: framed, a label under each row of switches (./falconDetail.js's rows)
@@ -291,8 +292,8 @@ export function trimmings({ onFace, faceQuat, rows, screens, overhead, walls, ma
     s.absarc(0, 0, r0 - 0.05, Math.PI / 2 + reachA, Math.PI / 2 - reachA, true);
     const rib = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 40 });
     parts.frame.push(rib.translate(0, axisY, z - 0.03));
-    for (let i = 0; i <= 22; i++) {
-      const a = Math.PI / 2 - reachA + 0.08 + (i / 22) * (reachA * 2 - 0.16);
+    for (let i = 0; i <= 14; i++) {
+      const a = Math.PI / 2 - reachA + 0.08 + (i / 14) * (reachA * 2 - 0.16);
       const n = new THREE.Vector3(-Math.cos(a), -Math.sin(a), 0);
       bolts.push({ at: new THREE.Vector3(Math.cos(a) * (r0 - 0.05), axisY + Math.sin(a) * (r0 - 0.05), z + 0.018), n, s: 0.9 });
       bolts.push({ at: new THREE.Vector3(Math.cos(a) * (r0 - 0.05), axisY + Math.sin(a) * (r0 - 0.05), z - 0.018), n, s: 0.9 });
@@ -308,11 +309,28 @@ export function trimmings({ onFace, faceQuat, rows, screens, overhead, walls, ma
       parts.panel.push(inward(g).rotateX(-Math.PI / 2).translate(0, axisY, (za + zb) / 2));
     }
   }
+  // the cabin's lamps: the dome's over the seats in its cage, and one either
+  // side over the canopy's back ring, the console's glow (./falcon.js's lights)
+  for (const [x, z, w] of [
+    [0, 0.6, 0.2],
+    [-0.62, -0.2, 0.12],
+    [0.62, -0.2, 0.12],
+  ]) {
+    const a = Math.asin(x / (r0 - 0.02));
+    const at = new THREE.Vector3(x, axisY + Math.cos(a) * (r0 - 0.02), z);
+    const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -a);
+    parts.trim.push(placed(lathe([[0, 0], [w / 2, 0], [w / 2 + 0.012, 0.02], [w / 2 + 0.012, 0.035], [0, 0.035]], 12), at.clone().add(new THREE.Vector3(0, -0.035, 0).applyQuaternion(turn)), turn));
+    parts.lamp.push(placed(new THREE.CircleGeometry(w / 2 - 0.006, 12).rotateX(Math.PI / 2), at.clone().add(new THREE.Vector3(0, -0.036, 0).applyQuaternion(turn)), turn));
+    for (let b = 0; b < 4; b++) parts.trim.push(placed(new THREE.BoxGeometry(0.006, 0.006, w + 0.01), at.clone().add(new THREE.Vector3(((b - 1.5) * w) / 4, -0.04, 0).applyQuaternion(turn)), turn));
+  }
+  // (the lowest level: none of the labels, glass, panels or ribs)
+  if (lite) for (const k of ['label', 'sheen', 'panel', 'frame']) parts[k].length = 0;
   const atlas = labelAtlas();
   const labelMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.55, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const sheenMat = new THREE.MeshBasicMaterial({ map: sheenMap(), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const sheenMat = new THREE.MeshBasicMaterial({ map: sheenMap(), transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const panelMat = mats.panel;
-  const matOf = { trim: mats.trim, red: mats.red, black: mats.black, label: labelMat, sheen: sheenMat, frame: mats.frame, panel: panelMat };
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0x222018, emissive: 0xffe2c0, emissiveIntensity: 2.2, roughness: 0.4 });
+  const matOf = { trim: mats.trim, red: mats.red, black: mats.black, label: labelMat, sheen: sheenMat, frame: mats.frame, panel: panelMat, lamp: lampMat };
   for (const [k, list] of Object.entries(parts)) {
     if (!list.length) continue;
     const mesh = new THREE.Mesh(merged(list), matOf[k]);
@@ -325,6 +343,7 @@ export function trimmings({ onFace, faceQuat, rows, screens, overhead, walls, ma
     dispose() {
       labelMat.dispose();
       sheenMat.dispose();
+      lampMat.dispose();
     },
   };
 }

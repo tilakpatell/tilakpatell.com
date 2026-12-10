@@ -23,6 +23,9 @@ import { falconHands, falconYoke } from '../hands';
 import { falconDetail } from './falconDetail';
 import { controls } from './falconYoke';
 import { grid, numbers, scope } from './falconScreens';
+import { consoles, seats, trimmings } from './falconCabin';
+import { falconHull } from './falconHull';
+import { boltField, merged, placed } from './falconParts';
 import { reach } from '../../../lib/three/ik';
 import { shadowRadius } from '../levels';
 import { dimmer } from '../dim';
@@ -146,37 +149,6 @@ function coneShell(u0, u1, a0, a1, inset = 0, segs = 64) {
   return g;
 }
 
-// one stretch of the console: a sloped face of switches towards you over a
-// body, `w` wide, centred at x, turned `yaw` to face the seats
-function consoleSegment({ x, w, yaw, faceMat, bodyMat, trimMat, z = -0.62, y0 = 0.68, rise = 0.28, run = 0.3 }) {
-  const g = new THREE.Group();
-  const slope = Math.hypot(rise, run);
-  const tilt = Math.atan2(run, rise); // from upright
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, slope), faceMat);
-  face.rotation.x = -tilt;
-  face.position.set(0, y0 + rise / 2, z - run / 2);
-  g.add(face);
-  // the body behind and below, and the lip along its edge
-  const body = new THREE.Mesh(roundedBox(w + 0.02, y0 - 0.1, 0.42, 0.02), bodyMat);
-  body.position.set(0, 0.05 + (y0 - 0.1) / 2, z - 0.17);
-  g.add(body);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, rise + 0.06, run + 0.1), bodyMat);
-  back.position.set(0, y0 + rise / 2 - 0.04, z - run / 2 - 0.05 - 0.04);
-  back.rotation.x = -tilt;
-  back.scale.z = 0.5;
-  back.position.z -= 0.05;
-  g.add(back);
-  const lip = new THREE.Mesh(roundedBox(w + 0.03, 0.035, 0.05, 0.01), trimMat);
-  lip.position.set(0, y0 + 0.005, z + 0.01);
-  g.add(lip);
-  const shelf = new THREE.Mesh(roundedBox(w + 0.03, 0.03, 0.16, 0.01), trimMat);
-  shelf.position.set(0, y0 + rise + 0.01, z - run - 0.05);
-  g.add(shelf);
-  g.position.x = x;
-  g.rotation.y = yaw;
-  return { group: g, face, shelf };
-}
-
 export async function build({ rich, level, coarse, renderer, reduced = false, pilot: seated = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
@@ -197,7 +169,6 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9, metalness: 0 });
   const redPlastic = new THREE.MeshStandardMaterial({ color: 0x9c2219, roughness: 0.35, metalness: 0 });
-  const leather = new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.72, metalness: 0 });
   const faces = [0, 1, 2, 3, 4].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 30 + k, base: k % 2 ? '#2c2d30' : '#34322e', lit: 0.3 + k * 0.04 }), { glow: 1.25 }));
 
   // ── the canopy ──
@@ -226,6 +197,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.02, 0.2);
   inside.add(floor);
+  // and the ship round it, out of the glass: the saucer, the starboard mandible (./falconHull.js)
+  inside.add(falconHull({ mat: plated(hullMaps, { metalness: 0.3, color: 0xd6d2ca }), greeble: darkHull, lite: level?.id === 'low' }).group);
 
   // ── overhead: switch banks arcing over your head, behind the canopy ──
   const over = new THREE.Group();
@@ -247,35 +220,29 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     { x: 0.5, w: 0.6, yaw: -0.16, z: -0.6 },
     { x: 0.98, w: 0.46, yaw: -0.66, z: -0.36, y0: 0.74, rise: 0.32, run: 0.16 },
   ];
-  const consoleFaces = segs.map((sg, i) => {
-    const seg = consoleSegment({ ...sg, faceMat: faces[i], bodyMat: darkHull, trimMat: trim });
-    inside.add(seg.group);
-    return { face: seg.face, shelf: seg.shelf, w: sg.w };
-  });
-  inside.updateMatrixWorld(true);
-  // a place on a console's face: (u, v) from its middle, in metres, lifted off it by `lift`
-  const onFace = (k, u, v, lift = 0) => {
-    const f = consoleFaces[k].face;
-    return new THREE.Vector3(u, v, lift).applyMatrix4(f.matrixWorld);
-  };
-  const faceQuat = (k) => new THREE.Quaternion().setFromRotationMatrix(consoleFaces[k].face.matrixWorld);
+  // (framed, plated and vented: ./falconCabin.js; onFace(k, u, v, lift) a place on
+  // face k, (u, v) from its middle in metres, lifted off it by `lift`)
+  const desk = consoles(segs, { faces, body: darkHull, trim, black });
+  inside.add(desk.group);
+  const { onFace, faceQuat, faces: consoleFaces } = desk;
 
-  // screens on the console, raised in little hoods
+  // screens on the console, raised in little hoods (the hoods one draw)
   const screens = [];
-  const addScreen = (draw, w, h, k, u, v, fps) => {
+  const SCREENS = [
+    { draw: scope, w: 0.13, h: 0.105, k: 1, u: 0.12, v: 0.04, fps: 24 },
+    { draw: grid, w: 0.13, h: 0.1, k: 2, u: 0, v: 0.03, fps: 20 },
+    { draw: numbers, w: 0.12, h: 0.1, k: 3, u: -0.12, v: 0.04, fps: 4 },
+    { draw: scope, w: 0.1, h: 0.08, k: 0, u: 0.06, v: 0.06, fps: 24 },
+  ];
+  const hoods = SCREENS.map(({ draw, w, h, k, u, v, fps }) => {
     const s = screen(w, h, draw, { px: 256, fps });
-    const hood = new THREE.Mesh(roundedBox(w + 0.03, h + 0.03, 0.04, 0.008), black);
-    hood.add(s.mesh);
-    s.mesh.position.z = 0.021;
-    hood.position.copy(onFace(k, u, v, 0.02));
-    hood.quaternion.copy(faceQuat(k));
-    inside.add(hood);
+    s.mesh.position.copy(onFace(k, u, v, 0.041));
+    s.mesh.quaternion.copy(faceQuat(k));
+    inside.add(s.mesh);
     screens.push(s);
-  };
-  addScreen(scope, 0.13, 0.105, 1, 0.12, 0.04, 24);
-  addScreen(grid, 0.13, 0.1, 2, 0, 0.03, 20);
-  addScreen(numbers, 0.12, 0.1, 3, -0.12, 0.04, 4);
-  addScreen(scope, 0.1, 0.08, 0, 0.06, 0.06, 24);
+    return placed(roundedBox(w + 0.03, h + 0.03, 0.04, 0.008), onFace(k, u, v, 0.02), faceQuat(k));
+  });
+  inside.add(new THREE.Mesh(merged(hoods), black));
 
   // rows of toggles on the faces: one draw for all of them
   const togGeo = mergeGeometries([new THREE.CylinderGeometry(0.0028, 0.0028, 0.026, 6).translate(0, 0.013, 0), new THREE.SphereGeometry(0.005, 8, 6).translate(0, 0.027, 0)]);
@@ -337,39 +304,28 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   pedTop.position.set(0, 0.8735, LEVER_Z);
   inside.add(pedTop);
 
-  // ── the seats: Chewie's beside you, the edge of your own ──
-  const seat = (x, z) => {
-    const g = new THREE.Group();
-    const back = new THREE.Mesh(roundedBox(0.54, 0.78, 0.14, 0.05), leather);
-    back.position.set(0, 0.95, 0.3);
-    back.rotation.x = -0.12;
-    const head = new THREE.Mesh(roundedBox(0.34, 0.22, 0.12, 0.05), leather);
-    head.position.set(0, 1.44, 0.36);
-    const base = new THREE.Mesh(roundedBox(0.54, 0.14, 0.52, 0.05), leather);
-    base.position.set(0, 0.46, 0.04);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.4, 12), trim);
-    post.position.set(0, 0.2, 0.06);
-    const armL = new THREE.Mesh(roundedBox(0.07, 0.06, 0.42, 0.02), black);
-    armL.position.set(-0.3, 0.68, 0.04);
-    const armR = armL.clone();
-    armR.position.x = 0.3;
-    g.add(back, head, base, post, armL, armR);
-    g.position.set(x, 0, z);
-    return { group: g, head };
-  };
-  inside.add(seat(0.52, 0.0).group);
-  const mine = seat(-0.42, 0.28);
-  mine.head.visible = false; // behind your eyes
-  inside.add(mine.group);
+  // ── the seats: Chewie's beside you, the edge of your own (./falconCabin.js) ──
+  const chairs = seats({ trim, black });
+  inside.add(chairs.group);
 
   // side walls: switch banks beside each seat
-  for (const sx of [-1, 1]) {
+  const walls = [-1, 1].map((sx) => {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.4), faces[sx < 0 ? 0 : 4]);
     wall.position.set(sx * 1.0, 0.95, 0.12);
     wall.rotation.y = -sx * (Math.PI / 2 - 0.4);
     wall.rotation.x = -0.12;
     inside.add(wall);
-  }
+    return wall;
+  });
+
+  // what the cabin's crowded with: rails, covers and labels on the rows, bezels
+  // on the screens, frames on the banks, ribs and panels down the tube; and
+  // every bolt in it, one draw (./falconCabin.js)
+  const panelMat = plated(hullMaps, { rx: 1, ry: 1, metalness: 0.35, color: 0xc4c0b8 });
+  const lite = level?.id === 'low';
+  const trims = trimmings({ onFace, faceQuat, rows, screens: SCREENS, overhead: over.children, walls, mats: { trim, red: redPlastic, black, frame: frameMat, panel: panelMat }, r0: R0, z0: Z0, axisY: AXIS_Y, lite });
+  inside.add(trims.group);
+  if (!lite) inside.add(boltField([...desk.bolts, ...chairs.bolts, ...trims.bolts], trim));
 
   // ── Chewie ──
   // (sat up, head turned a little towards the window; as the launch comes
@@ -437,11 +393,12 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // ── light ──
   const hemi = new THREE.HemisphereLight(0x8fa4c8, 0x2a2018, 0.35);
   inside.add(hemi);
+  // the key: the brighter sun, in through the glass from where it hangs (the
+  // same way, four metres off: the flight's cabin rig turns it about that reach)
   const sunDir = new THREE.Vector3(...SUNS[0]).normalize();
   const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
-  key.position.copy(sunDir).multiplyScalar(-4).add(new THREE.Vector3(0, 1.2, 0));
-  key.position.set(-1.6, 3.2, -3.2);
   key.target.position.set(0, 0.9, -0.3);
+  key.position.copy(sunDir).multiplyScalar(4).add(key.target.position);
   inside.add(key, key.target);
   if (rich) {
     renderer.shadowMap.enabled = true;
@@ -621,6 +578,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       tex?.dispose();
       togGeo.dispose();
       ctl.dispose();
+      chairs.dispose();
+      trims.dispose();
     },
   };
 }
