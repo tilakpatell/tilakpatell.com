@@ -17,6 +17,10 @@
 //   freshSeed(rand?)            → a whole number, 1 … 2^31 - 1
 //   timeOf(t)                   → '41.3 s', '1:15', or '—'
 //   againLine(id, t, kept)      → what's said when one's won again (kept: keepBest's)
+//   payShift(id, again, { shifts, earn, contract }) → { repeat, contract }: a shift won,
+//     paid: its repeat through earn('shift', id) within the visit's three, as ever,
+//     and today's Encore contract if it's one (contract(id) → Schmeckles: the
+//     purse paying ../adventure/encore.js's, never a place's own pay as well)
 
 export const SHIFTS = ['daycare', 'wafers', 'locos', 'restock', 'cards', 'errand'];
 export const BESTS = 'tp-citadel-bests';
@@ -71,4 +75,9 @@ export function againLine(id, t, { best, was }) {
   if (!AGAIN[id]) return '';
   const after = best ? (was != null ? ' A new best.' : '') : was != null ? ` Your best is ${timeOf(was)}.` : '';
   return `${AGAIN[id]}, in ${timeOf(t)}.${after}`;
+}
+
+export function payShift(id, again, { shifts, earn, contract }) {
+  const repeat = Boolean(again && shifts.again(id) && earn('shift', id));
+  return { repeat, contract: contract(id) || 0 };
 }
