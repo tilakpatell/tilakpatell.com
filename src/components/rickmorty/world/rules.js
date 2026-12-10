@@ -872,6 +872,36 @@ export const HOTSPOTS = [
 export const hotspotsIn = (area, done, gone = null) => HOTSPOTS.filter((h) => h.area === area && (!done || present(h, done)) && !gone?.(h.id));
 export const nearHotspot = (area, x, z, done, gone = null) => nearest(done || gone ? hotspotsIn(area, done, gone) : HOTSPOTS, area, x, z);
 
+// What E would use, best first: every door and thing in reach, scored by how
+// far it is as a share of its reach, plus what turning to it costs (nothing
+// straight ahead, FACING right behind him), so between two seats it's the one
+// he faces. His forward is (cos face, −sin face), as the walker turns him.
+// (`done` and `gone` as nearLink's and nearHotspot's.) Proved in
+// proofs/Proofs/RmTarget.lean.
+export const FACING = 0.6;
+export function targetScore(o, m) {
+  const dx = o.x - m.x;
+  const dz = o.z - m.z;
+  const d = Math.hypot(dx, dz);
+  const ahead = d > 1e-6 ? (dx * Math.cos(m.face) - dz * Math.sin(m.face)) / d : 1;
+  return d / o.r + (FACING * (1 - ahead)) / 2;
+}
+export function targets(area, m, done, gone = null) {
+  const links = (done ? LINKS.filter((l) => linkOpen(l, done)) : LINKS).filter((l) => l.area === area);
+  const spots = done || gone ? hotspotsIn(area, done, gone) : HOTSPOTS.filter((h) => h.area === area);
+  return [...links.map((o) => [`link:${o.id}`, o]), ...spots.map((o) => [`spot:${o.id}`, o])]
+    .filter(([, o]) => Math.hypot(o.x - m.x, o.z - m.z) <= o.r)
+    .map(([key, o]) => [key, targetScore(o, m)])
+    .sort((a, b) => a[1] - b[1])
+    .map(([key]) => key);
+}
+// the one after `now` in the list, round to the first; null with nothing else to go to
+export function nextTarget(list, now) {
+  if (list.length < 2) return list.length === 1 && list[0] !== now ? list[0] : null;
+  const i = list.indexOf(now);
+  return list[(i + 1) % list.length];
+}
+
 // ── walking ──
 
 // `step`: as high as he walks up without jumping; `jump`, how fast he leaves
