@@ -307,7 +307,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       dive: (id) => view.current?.dive?.(id) ?? 0,
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
-      travel: (id, d) => view.current?.travel?.(id, d) ?? false,
+      travel: (id, d, o) => view.current?.travel?.(id, d, o) ?? false,
       useAid: (good) => view.current?.useAid?.(good) ?? null, // (a fight's aid from the hold: the Cargo tab's, scene.js's handle)
       moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,

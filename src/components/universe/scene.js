@@ -7271,8 +7271,8 @@ export async function create(canvas, ctx) {
     stopHops,
     scan,
     // the nav map's: off to a place by a drive (travel above; false if it can't go)
-    travel(id, drive) {
-      return travel(id, drive);
+    travel(id, drive, o) {
+      return travel(id, drive, o);
     },
     // the way home from where the ship is (the HUD's mark and U: wayHome above), or null in the universe's own space
     wayHome,
