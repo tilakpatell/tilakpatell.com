@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { clearGLTFCache, cloneScene, gltfStats, loadGLTF } from './gltfCache';
+import { clearGLTFCache, cloneScene, forgetGLTF, gltfStats, loadGLTF } from './gltfCache';
 import { disposeTree } from './renderer';
 
 // a parsed model: one textured mesh (and, for the skinned case, one with bones)
@@ -72,6 +72,25 @@ describe('loadGLTF', () => {
     expect(loader.loadAsync).toHaveBeenCalledTimes(2);
     expect(await loadGLTF('/a.glb', { loader })).toBe(gltf);
     expect(loader.loadAsync).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('forgetGLTF', () => {
+  it('forgets a file, so it is fetched again, and frees its pictures, a decoded one closed', async () => {
+    const gltf = model();
+    const close = vi.fn();
+    gltf.map.image = { width: 4, height: 4, close };
+    const freed = vi.fn();
+    gltf.map.addEventListener('dispose', freed);
+    const loader = { loadAsync: vi.fn(async () => gltf) };
+    await loadGLTF('/f.glb', { loader });
+    forgetGLTF('/f.glb');
+    await Promise.resolve();
+    expect(freed).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    await loadGLTF('/f.glb', { loader });
+    expect(loader.loadAsync).toHaveBeenCalledTimes(2);
+    forgetGLTF('/never.glb'); // (one never asked for: nothing)
   });
 });
 

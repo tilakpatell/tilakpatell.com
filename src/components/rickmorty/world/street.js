@@ -29,8 +29,11 @@ import { createChaseRings } from './chaseRings';
 import { GAPS, SKIP_AT, TOWN_HOUSES, TOWN_TREES } from './town/plan';
 import { buildTown } from './town/scene';
 import { landed, newSkip, skipReadout, stepSkip } from './town/skip';
+import { keepBest } from './arcadeBests';
 import { WORDS as RUSH_WORDS, nearestSeed, newRush, rushReadout, seedsLeft, stepRush } from './town/seeds';
 import { buildSeeds } from './town/seedsScene';
+import { COURIERS, WORDS as ERRAND_WORDS, addressOf, errandGoal, errandReadout, newErrands, stepErrands } from './town/errands';
+import { buildCouriers } from './town/couriersScene';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const FAR = 1200; // how far the ground and the road go on
@@ -403,6 +406,7 @@ export async function buildStreet(kit) {
         state.emit?.('throw', { area: 'street' });
       } else if (e.type === 'land') {
         const r = landed(e.n, { power: e.power });
+        keepBest?.('pond', e.n);
         state.emit?.('note', { area: 'street', text: r.text, sound: r.done ? 'seed' : 'splat' });
         if (r.done && !(state.done ?? []).includes('pond')) state.emit?.('done', { area: 'street', task: 'pond' });
       }
@@ -441,6 +445,26 @@ export async function buildStreet(kit) {
     }
   };
 
+  // the errands (./town/errands.js): a courier asked (the street's
+  // `courier1` to `courier3` actions) hands Morty a parcel for a house, on
+  // the meter's clock, its doorstep the map's goal; what happened is said
+  let errands = newErrands(1 + Math.floor(Math.random() * 1e6));
+  let askedCourier = null;
+  const couriers = buildCouriers({ gradientMap: gentleRamp(), aniso: kit.fit?.aniso, tier, track: kit.track });
+  group.add(couriers.group);
+  const erranding = (dt, state) => {
+    errands = stepErrands(errands, { ask: askedCourier, at: rushAt }, dt);
+    askedCourier = null;
+    const to = (id) => addressOf(TOWN_HOUSES.find((h) => h.id === id));
+    for (const e of errands.events) {
+      if (e.type === 'start') state.emit?.('note', { area: 'street', text: COURIERS[e.courier].give(to(e.house)), sound: 'pickup', after: true });
+      else if (e.type === 'busy') state.emit?.('note', { area: 'street', text: ERRAND_WORDS.busy(to(errands.house)) });
+      else if (e.type === 'delivered') state.emit?.('note', { area: 'street', text: ERRAND_WORDS.delivered(to(errands.last), e.spare), sound: 'seed' });
+      else if (e.type === 'done' && !(state.done ?? []).includes('errands')) state.emit?.('done', { area: 'street', task: 'errands' });
+      else if (e.type === 'late') state.emit?.('note', { area: 'street', text: ERRAND_WORDS.late(to(e.house), COURIERS[e.courier].name), bad: true, sound: 'timeUp' });
+    }
+  };
+
   b.build(group);
   const ground = flat.build(group, { cast: false });
   return {
@@ -457,12 +481,15 @@ export async function buildStreet(kit) {
         loadRides();
         loadSeed();
         town.load();
+        couriers.load();
       }
       town.update(t);
       if (state) {
         skipping(t, dt, state);
         rushing(dt, state);
+        erranding(dt, state);
       }
+      couriers.update(t, dt);
       megaSeeds.update(t, seedsLeft(rush));
       sky.update(t, camera);
       flag.update(t);
@@ -474,6 +501,7 @@ export async function buildStreet(kit) {
       rings.dispose();
       town.dispose();
       megaSeeds.dispose();
+      couriers.dispose();
     },
     // (the stone's: E at the pond, and the bar for the HUD's meter)
     actions: {
@@ -483,10 +511,15 @@ export async function buildStreet(kit) {
       // (the Meeseeks asked: a rush starts, unless one's running)
       seeds: () => (asked = true),
       // (the HUD's meter: the rush's clock while one runs, else the stone's bar)
-      meter: () => (rush.phase === 'run' ? rushReadout(rush) : skipReadout(skip)),
+      meter: () => (rush.phase === 'run' ? rushReadout(rush) : errands.phase === 'run' ? errandReadout(errands) : skipReadout(skip)),
       // (the seeds still out, for the map; the nearest, for its marker)
       seedsLeft: () => seedsLeft(rush),
-      rushGoal: () => nearestSeed(rush, rushAt),
+      rushGoal: () => (rush.phase === 'run' ? nearestSeed(rush, rushAt) : errandGoal(errands)),
+      // (a courier asked for a parcel: an errand starts, unless one's running)
+      courier1: () => (askedCourier = 0),
+      courier2: () => (askedCourier = 1),
+      courier3: () => (askedCourier = 2),
+      errand: () => ({ phase: errands.phase, house: errands.house, t: errands.t, s: errands.s, n: errands.n }),
       // (where the stone's got to, for the checks; and in development, a way for them to set it)
       stone: () => ({ phase: skip.phase, power: skip.power, n: skip.n, best: skip.best }),
       rush: () => ({ phase: rush.phase, t: rush.t, got: rush.got, left: [...rush.left] }),

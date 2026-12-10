@@ -17,6 +17,7 @@ export const PLACES = {
   plumbus: { title: 'The plumbus factory', where: 'Rick’s garage', task: 'plumbus' },
   portalpanic: { title: 'Portal panic', where: 'The cabinet in Rick’s garage', task: 'portalpanic' },
   quiz: { title: 'Mr. Goldenfold’s pop quiz', where: 'Harry Herpson High' },
+  bench: { title: 'Rick’s bench', where: 'Rick’s garage', wait: 'Clearing a space on the bench…' },
   roy: { title: 'Roy: A Life Well Lived', where: 'Blips and Chitz', full: true },
   sewer: { title: 'Pickle Rick’s sewer run', where: 'The agency', full: true, wait: 'Down the drain…' },
   cabinet1: { title: 'Space Mortyball', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
@@ -54,7 +55,7 @@ export const ESCAPES = Object.fromEntries(DESTINATIONS.filter((d) => d.escape).m
 // and what using a hotspot tells its place's builder
 // (and the town's own: the Meeseeks at the park's gate starts the Mega Seed rush, ./town/seeds.js;
 // Szechuan Palace's guard, the sauce rush, ./town/sauce.js)
-export const ACTS = Object.assign({ seedrush: ['street', 'seeds'], 'sz-guard': ['szechuan', 'sauce'] }, ...DESTINATIONS.map((d) => Object.fromEntries(Object.entries(d.acts).map(([spot, name]) => [spot, [d.id, name]]))));
+export const ACTS = Object.assign({ seedrush: ['street', 'seeds'], 'sz-guard': ['szechuan', 'sauce'], courier1: ['street', 'courier1'], courier2: ['street', 'courier2'], courier3: ['street', 'courier3'] }, ...DESTINATIONS.map((d) => Object.fromEntries(Object.entries(d.acts).map(([spot, name]) => [spot, [d.id, name]]))));
 // and the things done by using every one of a set of hotspots (the simulation's slips), by each hotspot
 export const COLLECT = Object.assign({}, ...DESTINATIONS.filter((d) => d.collect).map((d) => Object.fromEntries(d.collect.spots.map((spot) => [spot, { ...d.collect, area: d.id }]))));
 
@@ -70,7 +71,7 @@ export const PROMPT = {
 
 // Where the next thing to do is, for the map's marker: the area and the spot
 // in it, and from anywhere else, the way towards it.
-export const GOAL = { cable: ['house', 'spot:cable'], butter: ['house', 'spot:butter'], meeseeks: ['garage', 'spot:meeseeks'], plumbus: ['garage', 'spot:plumbus'], portalpanic: ['garage', 'spot:portalpanic'], quiz: ['school', 'spot:quiz'], fly: ['street', 'cruiser'], portal: ['garage', 'link:garage-portal'], dial: ['garage', 'spot:dial'], basement: ['garage', 'link:garage-hatch'], roy: ['arcade', 'spot:roy'], roy55: ['arcade', 'spot:roy'], president: ['street', 'spot:president'], oval: ['garage', 'link:garage-oval'], diner: ['diner', 'spot:dineragent'], mindblowers: ['mindblowers', 'spot:chair'], rickall: ['house', 'spot:egg'], wong: ['wong', 'spot:therapy'], ...Object.fromEntries(DESTINATIONS.flatMap((d) => d.tasks.map((t) => [t.id, [d.id, `spot:${Object.keys(d.done).find((k) => d.done[k] === t.id) ?? d.escape?.after ?? d.escape?.spot ?? d.goal}`]]))), sewer: ['agency', 'spot:sewer'], cabinet: ['arcade', 'spot:cabinet2'], chase: ['street', 'cruiser'], pond: ['street', 'spot:pond'], posters: ['street', 'spot:poster1'], mortyball: ['arcade', 'spot:cabinet1'], crush: ['arcade', 'spot:cabinet3'], seedrush: ['street', 'spot:seedrush'], sauce: ['szechuan', 'spot:sz-guard'] };
+export const GOAL = { cable: ['house', 'spot:cable'], butter: ['house', 'spot:butter'], meeseeks: ['garage', 'spot:meeseeks'], plumbus: ['garage', 'spot:plumbus'], portalpanic: ['garage', 'spot:portalpanic'], quiz: ['school', 'spot:quiz'], fly: ['street', 'cruiser'], portal: ['garage', 'link:garage-portal'], dial: ['garage', 'spot:dial'], basement: ['garage', 'link:garage-hatch'], roy: ['arcade', 'spot:roy'], roy55: ['arcade', 'spot:roy'], president: ['street', 'spot:president'], oval: ['garage', 'link:garage-oval'], diner: ['diner', 'spot:dineragent'], mindblowers: ['mindblowers', 'spot:chair'], rickall: ['house', 'spot:egg'], wong: ['wong', 'spot:therapy'], ...Object.fromEntries(DESTINATIONS.flatMap((d) => d.tasks.map((t) => [t.id, [d.id, `spot:${Object.keys(d.done).find((k) => d.done[k] === t.id) ?? d.escape?.after ?? d.escape?.spot ?? d.goal}`]]))), sewer: ['agency', 'spot:sewer'], cabinet: ['arcade', 'spot:cabinet2'], chase: ['street', 'cruiser'], pond: ['street', 'spot:pond'], posters: ['street', 'spot:poster1'], mortyball: ['arcade', 'spot:cabinet1'], crush: ['arcade', 'spot:cabinet3'], seedrush: ['street', 'spot:seedrush'], sauce: ['szechuan', 'spot:sz-guard'], errands: ['street', 'spot:courier1'] };
 // (every destination on the dial is through the garage's portal; the other planets are landed on from the universe map)
 export const DIALLED = new Set(DIAL.map((d) => d.id));
 export const toDest = (via) => Object.fromEntries(DESTINATIONS.filter((d) => !isPlanet(d.id) || DIALLED.has(d.id)).map((d) => [d.id, via]));

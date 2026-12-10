@@ -32,7 +32,7 @@ export const latheOf = (pts, seg = 64) =>
     seg,
   );
 
-const soft = (kit) =>
+export const soft = (kit) =>
   kit.get('tex:soft', () =>
     paint(64, 64, (g, w) => {
       const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);

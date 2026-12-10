@@ -11,7 +11,7 @@
 
 const SLOTS = ['primary', 'ultimate'];
 const PHASE_WORDS = { ready: 'ready', active: 'on', cooling: 'cooling down', charging: 'charging' };
-export const WHY_WORDS = { held: 'Held', solid: 'No room', shield: 'Shielded', empty: 'Nobody near', cooling: 'Cooling', charging: 'Charging', active: 'On', none: '' };
+export const WHY_WORDS = { held: 'Held', solid: 'No room', shield: 'Shielded', empty: 'Nobody near', crewed: 'Gunner aboard', cooling: 'Cooling', charging: 'Charging', active: 'On', none: '' };
 export const DENIED_FOR = 2000;
 
 export function createPowerTiles() {

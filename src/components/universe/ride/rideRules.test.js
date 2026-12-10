@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toShip } from '../../cockpit/rig';
 import { MOUNTS, dirOf } from '../../../lib/flight/turret';
-import { BACK, TURRET_WEAPON, ZOOM, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, toWorld, zoomed } from './rideRules';
+import { BACK, BEHIND, TURRET_WEAPON, ZOOM, behindLine, behindOf, gunnerLine, heldBySeat, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, takenLine, targetOf, toWorld, zoomed } from './rideRules';
 import { pairOf } from './pairs';
 import { WEAPONS } from '../../../lib/arms/ship';
 
@@ -24,6 +24,7 @@ describe('the seat, from the pack', () => {
     expect(gunnerLine(seat('gunner', 'cruiser'))).toBe('You’re Morty, on Rick’s guns');
     expect(gunnerLine(seat('gunner', 'falcon'))).toBe('You’re Chewie, on Han’s guns');
     expect(pilotLine(seat('pilot', 'rv'))).toBe('Gunner: Jesse');
+    expect(takenLine(seat('pilot', 'falcon'))).toBe('You’ve the controls · Gunner: Chewie');
     expect(BACK).toMatch(/own ship/);
   });
 });
@@ -63,6 +64,8 @@ describe('the guns’ target', () => {
     const targets = [t('wide', 20, 0, -20), t('near', 1, 0, -30), t('far', 0, 0, -500), t('behind', 0, 0, 30)];
     expect(pickTarget(targets, [0, 0, 0], [0, 0, -1])?.id).toBe('near');
     expect(pickTarget([t('behind', 0, 0, 30)], [0, 0, 0], [0, 0, -1])).toBeNull();
+    // (never the pilot's own ship, to their gunner)
+    expect(pickTarget([...targets, t('next', 4, 0, -30)], [0, 0, 0], [0, 0, -1], undefined, 'near')?.id).toBe('next');
   });
   it('leads one crossing the sight', () => {
     const target = { at: { x: 0, y: 0, z: -30 }, vel: { x: 10, y: 0, z: 0 } };
@@ -70,6 +73,57 @@ describe('the guns’ target', () => {
     expect(lead.x).toBeGreaterThan(0);
     expect(Math.hypot(lead.x, lead.y, lead.z)).toBeCloseTo(60 * lead.t, 6);
     expect(leadOf([0, 0, 0], 60, null)).toBeNull();
+  });
+});
+
+describe('closing from behind', () => {
+  // the ship at the origin, nose down −z at 10 a second
+  const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 10, vy: 0 };
+  const t = (id, at, vel) => ({ id, at: { x: at[0], y: at[1], z: at[2] }, vel: { x: vel[0], y: vel[1], z: vel[2] } });
+  it('warns of one on the tail coming on faster than the ship flies', () => {
+    const b = behindOf([t('tail', [0, 0, 20], [0, 0, -18])], ship);
+    expect(b.target.id).toBe('tail');
+    expect(b.clock).toBe(6);
+    expect(b.high).toBeNull();
+    expect(b.closing).toBeCloseTo(8, 9);
+    expect(behindLine(b)).toBe('Closing from behind · 6 o’clock');
+  });
+  it('says which side, and high or low, the ship’s own way round', () => {
+    expect(behindOf([t('r', [17, 0, 10], [0, 0, -30])], ship).clock).toBe(4);
+    expect(behindOf([t('l', [-17, 0, 10], [0, 0, -30])], ship).clock).toBe(8);
+    expect(behindOf([t('hi', [0, 14, 14], [0, 0, -30])], ship).high).toBe('high');
+    // turned half round, its tail is the other way
+    const back = { ...ship, heading: Math.PI };
+    expect(behindOf([t('tail', [0, 0, -20], [0, 0, 18])], back)?.clock).toBe(6);
+    expect(behindOf([t('tail', [0, 0, 20], [0, 0, -18])], back)).toBeNull();
+  });
+  it('lets alone one ahead, one falling back, one out of reach and the ship skipped', () => {
+    expect(behindOf([t('ahead', [0, 0, -20], [0, 0, 0])], ship)).toBeNull();
+    expect(behindOf([t('slower', [0, 0, 20], [0, 0, -9])], ship)).toBeNull();
+    expect(behindOf([t('far', [0, 0, BEHIND.reach + 1], [0, 0, -40])], ship)).toBeNull();
+    expect(behindOf([t('p:pilot', [0, 0, 1], [0, 0, -40])], ship, 'p:pilot')).toBeNull();
+    expect(behindOf([t('far', [0, 0, 40], [0, 0, -40]), t('near', [0, 0, 10], [0, 0, -40])], ship).target.id).toBe('near');
+    expect(behindOf([], ship)).toBeNull();
+    expect(behindLine(null)).toBe('');
+  });
+});
+
+describe('the gunner’s target, on the pilot’s screen', () => {
+  const own = [{ id: 7 }, { id: 'x9' }];
+  const others = [{ id: 'p:cy' }, { id: 'h:cy:3' }];
+  it('finds the pilot’s own hunter by the gunner’s name for it, and anyone else’s as it is', () => {
+    expect(targetOf('h:ann:7', 'ann', own, others)).toBe(own[0]);
+    expect(targetOf('h:ann:x9', 'ann', own, others)).toBe(own[1]);
+    expect(targetOf('h:cy:3', 'ann', own, others)).toBe(others[1]);
+    expect(targetOf('p:cy', 'ann', own, others)).toBe(others[0]);
+    expect(targetOf('h:ann:8', 'ann', own, others)).toBeNull();
+    expect(targetOf(null, 'ann', own, others)).toBeNull();
+  });
+  it('keeps the Falcon’s quad guns from the pilot while a player is on them', () => {
+    expect(heldBySeat('quad', 'pilot')).toBe('crewed');
+    expect(heldBySeat('quad', 'gunner')).toBeNull();
+    expect(heldBySeat('quad', null)).toBeNull();
+    expect(heldBySeat('shield', 'pilot')).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, CRUISER, floorAt } from '../rules';
-import { COURSE, SAYS, TUNING, chaseCalls, chaseGoal, chaseReadout, chaseStart, newChase, shaken, stepChase } from './chase';
+import { COURSE, SAYS, TUNING, chaseCalls, chaseGoal, chaseReadout, chaseStart, ghostAt, newChase, shaken, stepChase } from './chase';
 
 const DT = 1 / 60;
 const types = (g) => g.events.map((e) => e.type);
@@ -66,7 +66,7 @@ describe('the chase kind: shake the Federation ship through the rings', () => {
     for (let i = 1; i < COURSE.length - 1; i++) g = through(g, i).g;
     const last = through(g, COURSE.length - 1);
     expect(last.g.phase).toBe('won');
-    expect(last.seen.at(-1)).toEqual({ type: 'won', t: last.g.t });
+    expect(last.seen.at(-1)).toEqual({ type: 'won', t: last.g.t, path: last.g.path });
     expect(last.g.t).toBeGreaterThan(0);
     expect(shaken(last.g)).toBe(true);
     // the next step: the first ring again; the rest runs out in its seconds
@@ -184,6 +184,12 @@ describe('what the chase’s events have C-137 do (RmWorld hands it the calls)',
     chaseCalls([{ type: 'ring', n: 5 }, { type: 'won', t: 20 }], to);
     expect(did).toEqual([['chase', false, 7, TUNING.rest], ['ship', 'shaken'], ['complete', 'fly'], ['tell', { type: 'win', game: 'chase' }]]);
   });
+  it('hands a won run’s time and its path to be kept on the arcade’s board, where C-137 keeps one (tp-c137-arcade)', () => {
+    const { did, to } = record();
+    to.keep = (game, t, path) => did.push(['keep', game, t, path]);
+    chaseCalls([{ type: 'won', t: 31.4, path: [[1, 2, 3]] }], to);
+    expect(did.at(-1)).toEqual(['keep', 'chase', 31.4, [[1, 2, 3]]]);
+  });
   it('lets the patrol go at a loss, its shots cleared, a word said, and the run started again', () => {
     const { did, to } = record();
     chaseCalls([{ type: 'hit', left: 0 }, { type: 'lost', grounded: false }], to);
@@ -236,5 +242,43 @@ describe('the chase’s course over the street', () => {
       expect(d, `leg ${i}`).toBeGreaterThan(40);
       expect(d, `leg ${i}`).toBeLessThan(100);
     }
+  });
+});
+
+describe('the chase’s ghost: the best run, flown again', () => {
+  it('records where the cruiser was a run’s every tenth of a second, from the first ring, and forgets it when the run ends', () => {
+    let { g } = through(newChase(), 0);
+    expect(g.path.length).toBe(1);
+    expect(Math.hypot(g.path[0][0] - COURSE[0].x, g.path[0][1] - COURSE[0].y, g.path[0][2] - COURSE[0].z)).toBeLessThan(0.6);
+    const a = before(COURSE[1], 60);
+    for (let i = 0; i < 60; i++) g = stepChase(g, { flying: true, at: { ...a, x: a.x + i * 0.2 } }, DT);
+    // (a second: ten more)
+    expect(g.path.length).toBe(11);
+    expect(g.path[10][0]).toBeCloseTo(a.x + 59 * 0.2, 0);
+    g = stepChase(g, { flying: false, at: a }, DT);
+    expect(g.path).toEqual([]);
+  });
+
+  it('flies the ghost along a kept path: between its points at a run’s time, facing the way it goes, gone past its end', () => {
+    const path = [
+      [0, 10, 0],
+      [0, 10, 1],
+      [2, 10, 1],
+    ];
+    expect(ghostAt(path, 0)).toEqual({ x: 0, y: 10, z: 0, yaw: 0 });
+    const mid = ghostAt(path, TUNING.sample * 0.5);
+    expect(mid).toMatchObject({ x: 0, y: 10, z: 0.5, yaw: 0 });
+    expect(ghostAt(path, TUNING.sample * 1.5).yaw).toBeCloseTo(Math.PI / 2, 9);
+    expect(ghostAt(path, TUNING.sample * 2)).toMatchObject({ x: 2, z: 1 });
+    expect(ghostAt(path, TUNING.sample * 2.01)).toBe(null);
+    expect(ghostAt([], 0)).toBe(null);
+    expect(ghostAt(null, 0)).toBe(null);
+  });
+
+  it('keeps a path no longer than its cap, so a slow run is not a long save', () => {
+    let { g } = through(newChase(), 0);
+    const a = before(COURSE[1], 60);
+    for (let i = 0; i < (TUNING.keep + 5) * 60; i++) g = stepChase(g, { flying: true, at: a }, DT);
+    expect(g.path.length).toBeLessThanOrEqual(Math.round(TUNING.keep / TUNING.sample) + 1);
   });
 });

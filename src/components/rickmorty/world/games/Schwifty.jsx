@@ -6,7 +6,8 @@ import { readPad } from '../../../games/pad';
 import { SAY } from '../say';
 import { usePurse } from '../../adventure/purse';
 import { perksOf } from '../../adventure/perks';
-import { LANES, inView, newRhythm, stepRhythm } from './rhythm';
+import { CHARTS, LANES, chartById, gradeOf, inView, newRhythm, stepRhythm } from './rhythm';
+import { readSongs, writeSong } from '../dimensions/records';
 import { drawn, keyFor, padEdges, padFor, padLanes } from './schwiftyPlay';
 import './schwifty.css';
 
@@ -52,11 +53,31 @@ export function Corner({ phase, touch, onPause, onLeave }) {
   );
 }
 
+// once the song's been won, its charts to pick from (./rhythm.js's CHARTS), each with its best
+export function Charts({ songs, chart, onPick }) {
+  return (
+    <div className="schwifty-charts" role="group" aria-label="Pick a chart">
+      {CHARTS.map((c) => (
+        <button key={c.id} type="button" className="btn btn-ghost btn-sm" data-on={c.id === chart || undefined} aria-pressed={c.id === chart} onClick={() => onPick(c.id)}>
+          {c.name}
+          {songs[c.id] && <small>{` ${songs[c.id].score}, ${songs[c.id].grade}`}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Schwifty({ onWin, onLeave }) {
   const line = SAY.mic?.text;
   const touch = useMediaQuery('(pointer: coarse)');
   const calm = useReducedMotion();
   const { owns } = usePurse(); // (the Steady Fork widens every beat: ../../adventure/perks.js)
+  // (the chart: the show's till the song's been won, then any of ./rhythm.js's CHARTS; its best by chart, ../dimensions/records.js)
+  const [songs, setSongs] = useState(readSongs);
+  const [chart, setChart] = useState('show');
+  const chartRef = useRef(chart);
+  chartRef.current = chart;
+  const [best, setBest] = useState(null); // (this run's end: { grade, kept, best })
   const run = useRef(null);
   run.current ??= newRhythm({ perks: perksOf(owns) });
   const [view, setView] = useState(run.current);
@@ -85,8 +106,10 @@ export default function Schwifty({ onWin, onLeave }) {
     if (phaseRef.current === 'intro') clip('showMe');
     setPhase('play');
   }, []);
-  const again = useCallback(() => {
-    run.current = newRhythm({ perks: perksOf(owns) });
+  const again = useCallback((id = chartRef.current) => {
+    setChart(id);
+    setBest(null);
+    run.current = newRhythm({ song: chartById(id).song, perks: perksOf(owns) });
     presses.current = [];
     acc.current = 0;
     told.current = false;
@@ -147,6 +170,9 @@ export default function Schwifty({ onWin, onLeave }) {
             flash(e.lane, 'miss');
           } else if (e.type === 'won') {
             clip('likeWhatYouGot');
+            const graded = gradeOf(g);
+            setBest({ grade: graded, ...writeSong(chartRef.current, { score: g.score, grade: graded }) });
+            setSongs(readSongs());
             if (!told.current) {
               told.current = true;
               won.current?.();
@@ -257,6 +283,10 @@ export default function Schwifty({ onWin, onLeave }) {
             <span ref={fill} className="schwifty-heads-fill" style={{ width: `${(view.heads * 100).toFixed(1)}%` }} />
           </span>
           <span ref={grade} className="schwifty-grade" aria-live="polite" />
+          <span className="schwifty-score">
+            {view.score ?? 0}
+            {view.mult > 1 && <b> ×{view.mult}</b>}
+          </span>
         </div>
         <div className="schwifty-lanes">
           {Array.from({ length: LANES }, (_, lane) => (
@@ -334,18 +364,22 @@ export default function Schwifty({ onWin, onLeave }) {
           <div>
             <h2 className="schwifty-shout">{phase === 'won' ? 'I LIKE WHAT YOU GOT. GOOD JOB.' : 'DISQUALIFIED.'}</h2>
             <p>{phase === 'won' ? line : 'The heads lost interest before the end of the song.'}</p>
+            <p className="schwifty-result">
+              {phase === 'won' && best ? `Grade ${best.grade}, ${view.score} points${best.kept ? ': a new best' : `. Best ${best.best.score}, grade ${best.best.grade}`}` : `${view.score ?? 0} points`}
+            </p>
+            {Object.keys(songs).length > 0 && <Charts songs={songs} chart={chart} onPick={again} />}
             {phase === 'won' ? (
               <>
                 <button type="button" className="btn btn-primary" onClick={leave} autoFocus>
                   Leave
                 </button>
-                <button type="button" className="btn btn-ghost" onClick={again}>
+                <button type="button" className="btn btn-ghost" onClick={() => again()}>
                   Again
                 </button>
               </>
             ) : (
               <>
-                <button type="button" className="btn btn-primary" onClick={again} autoFocus>
+                <button type="button" className="btn btn-primary" onClick={() => again()} autoFocus>
                   Again
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={leave}>

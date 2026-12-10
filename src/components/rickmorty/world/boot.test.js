@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOT_AREA, NEAR_DOOR, STREET_MODELS, bootModels, doorsNear } from './boot';
+import { BOOT_AREA, KEEP_ON_TABLET, NEAR_DOOR, STREET_MODELS, bootModels, doorsNear, keepPlaces, toFree } from './boot';
 
 const links = [
   { id: 'a', area: 'street', x: 0, z: 0, r: 1.6, to: 'house' },
@@ -31,5 +31,35 @@ describe('boot', () => {
   it('gives each room once, however many of its doors are near', () => {
     const two = [...links, { id: 'e', area: 'street', x: 0.5, z: 0, r: 1.6, to: 'house' }];
     expect(doorsNear(two, { area: 'street', x: 0, z: 0 }, new Set())).toEqual(['house']);
+  });
+});
+
+describe('freeing on a tablet', () => {
+  it('keeps every place built on a device with room, and three on a tablet or a low one', () => {
+    expect(keepPlaces({ phone: false, tier: 'high' })).toBe(Infinity);
+    expect(keepPlaces({ phone: true, tier: 'mid' })).toBe(KEEP_ON_TABLET);
+    expect(keepPlaces({ phone: false, tier: 'low' })).toBe(KEEP_ON_TABLET);
+    expect(KEEP_ON_TABLET).toBe(3);
+  });
+
+  it('frees the least recently seen past the budget, never the street, the place he’s in or one asked for', () => {
+    const seen = { street: 0, garage: 50, squanch: 10, pluto: 20, purge: 30, fantasy: 40 };
+    expect(toFree(seen, 3, { current: 'garage', pinned: ['squanch'] })).toEqual(['pluto', 'purge']);
+    expect(toFree(seen, 10, { current: 'garage' })).toEqual([]);
+    expect(toFree(seen, 0, { current: 'street' })).toEqual(['squanch', 'pluto', 'purge', 'fantasy', 'garage']);
+  });
+
+  it('frees nothing while no more are built than it keeps', () => {
+    expect(toFree({ street: 0, squanch: 5, pluto: 6 }, 3, { current: 'street' })).toEqual([]);
+  });
+});
+
+describe('the dial', () => {
+  it('is the place the garage portal opens on, or nothing when the dial is on a page of its own', () => {
+    const portal = { id: 'garage-portal', area: 'garage', x: 0, z: 0, r: 1.1, to: 'annex' };
+    const resolve = (l) => (l.id === 'garage-portal' ? { ...l, to: 'squanch' } : l);
+    expect(doorsNear([portal], { area: 'garage', x: 0, z: 0 }, new Set(), NEAR_DOOR, resolve)).toEqual(['squanch']);
+    const toPage = (l) => ({ ...l, page: '/c-137/citadel' });
+    expect(doorsNear([portal], { area: 'garage', x: 0, z: 0 }, new Set(), NEAR_DOOR, toPage)).toEqual([]);
   });
 });

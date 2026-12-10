@@ -39,14 +39,16 @@
 // session (KEPT_KEY) so a landing neither loses the one nor ends the other;
 // another crew starts from nothing.
 //
-// createGalaxyPowers({ parent, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, strike, scored, teleport, controls })
+// createGalaxyPowers({ parent, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, strike, scored, teleport, controls, refuse })
 //   → { setCrew(kind, { fx, picks }), press(slot) → { ok, id } or { ok: false, why }, gain(what, key), pickup(), mods, aim(own),
 //       shipFor(live), warOpts, hold, afterStep(ship, dt) → ship, roll, hidden, frame(dt, live),
 //       cancel(), place(el, on), view, info, busy, keep(), fill(), dispose() }
 // state: the scene's (its ship, lock, world, space, keys and stick, and the
 // shake and flare it plays); strike(from, to, punch, opts) and scored(hit,
 // opts): the scene's hit test and what a hit does; teleport(pose): the ship
-// put there, the camera with it.
+// put there, the camera with it. refuse(id) → a why or null: a power the
+// scene won't have played now (the map's: the Falcon's quad guns with a
+// player on them, ride/rideRules.js's heldBySeat).
 
 import * as THREE from 'three';
 import { KEPT_KEY, POWERS, aimHelp, beamOf, blastPunch, cancel as cancelAll, clearOfSolids, createPowers, crossesShell, finish, firstAlong, gain as charge, hasten, isObjective, isOn, jinkStep, mods as modsOf, pickTargets, portalExit, press as pressSlot, readCooling, readKept, retune, shotAt, step, turretPick, view as viewOf, writeKept } from './shipPowers';
@@ -91,7 +93,7 @@ const session = {
   },
 };
 
-export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, strike, scored, teleport, controls, laser = REBEL_LASER }) {
+export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, strike, scored, teleport, controls, laser = REBEL_LASER, refuse = null }) {
   // (with motion reduced there are no hunters or battles to use them on: no powers)
   const fx = reduced || !hunters ? null : createPowerFx(parent);
   // the salvo's torpedoes and Walt's crystal, as the crews' own rounds: a
@@ -484,6 +486,8 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
     press(slot) {
       const id = st?.[slot]?.id;
       if (!id) return { ok: false, why: 'none' };
+      const refused = refuse?.(id) ?? null;
+      if (refused) return this.deny(slot, id, refused);
       const s = state;
       let exit = null;
       let target = null;
