@@ -27,7 +27,7 @@ import { paintTag, tagCanvas } from './hud/foodtag';
 import { metal } from './foodkit';
 import { DISHES, SIDES } from './menu';
 import { piece } from './pieces';
-import { BASES, BELL, at, counterAt, frameOf, sideAt, sideOf, toolRows } from './spots';
+import { BASES, BELL, at, counterAt, frameOf, lieOf, sideAt, sideOf, toolRows } from './spots';
 import { INGREDIENTS } from './stations/stove';
 
 const CARRY = 0.12; // how high what's carried goes over the worktop
@@ -243,6 +243,8 @@ export function createWorktop(food, kind) {
       tip = 1.2;
     } else if (look === 'oil') {
       carried = oilBottle();
+      // (at the tawa, a little smaller: standing in its cell, not over the batters behind)
+      if (kind === 'tawa') carried.scale.setScalar(0.8);
       tip = 2;
       hit = [0.1, 0.24, 0.1];
     } else if (look === 'sugar') {
@@ -251,8 +253,8 @@ export function createWorktop(food, kind) {
       carried.position.set(0, 0.04, 0);
       carried.rotation.z = 0.3;
     } else if (look === 'spreader' || look === 'ladle') {
-      // (the tawa's ladle a little smaller than the stove's)
-      const k = look === 'spreader' ? 0.82 : 1;
+      // (the tawa's ladle smaller than the stove's: it lies in its cell)
+      const k = look === 'spreader' ? 0.64 : 1;
       carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, k);
       // (lying as a ladle's put down: the grip's end on the tray, the bowl tipped up on its back)
       carried.position.set(0, LADLE.r * k + 0.002, 0);
@@ -380,8 +382,9 @@ export function createWorktop(food, kind) {
           const p = t.look.startsWith('board') ? null : placeOf(t, i, 0, list);
           // (in a row it stands on the shelf or the board)
           if (p) m.group.position.set(p[0], kind !== 'plating' && inRow(t) ? MAT : 0, p[1]);
-          // (on the work's left, turned round: handles out to the left, not over the work)
-          m.group.rotation.y = frame.yaw + (sideOf(kind) < 0 && inRow(t) ? Math.PI : 0);
+          // (on the work's left, turned round: handles out to the left, not over the work; or as it lies in its cell)
+          const lie = lieOf(kind, t.look);
+          m.group.rotation.y = frame.yaw + (lie ? lie.turn : sideOf(kind) < 0 && inRow(t) ? Math.PI : 0);
           root.add(m.group);
           items.push(m);
         }

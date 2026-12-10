@@ -119,30 +119,35 @@ const FROM = 0.27; // (each row's near end, from the work's middle, to the cook'
 // handle out to the left); rows: each row's u; from: their near end, out from
 // the work; room: each thing's; most: in a row, then another behind it
 // (pitch behind); order: the looks' order, from the work out (else the
-// station's); over: how far a row's tray reaches on past its last thing,
-// for that thing's handle; hand: the hand row's mat; bins: binsAt's (its front row);
+// station's); one: everything in one row; cols: how many columns wide every row's tray is (all flush);
+// deep: each row's tray's depth; lie: a thing laid in its cell its own way
+// (turn: its turn from the side's, back: how far back its middle's set, for
+// a handle reaching to the cook), lieOf; hand: the hand row's mat; bins: binsAt's (its front row);
 // meter: meterAt's; hands: handsAt's (the camera looks to keep it all in from
 // the screen's edges: ./plan.js)
 const COLUMN = (0.15 + 0.014) * 0.854; // (a bin and the gap beside it, at the tawa's bins' size: ./bins.js)
 const LAYOUT = {
   tawa: {
     side: -1,
-    rows: { hand: 0.33, pour: 0.15 },
+    rows: { hand: 0.325, pour: 0.125 },
     from: 0.4 - COLUMN / 2,
     room: COLUMN,
-    order: ['oil', 'turner', 'spreader'], // (the ladle outermost, its handle out past the grid)
-    over: { spreader: 0.13 }, // (its tray reaching on under that handle)
+    cols: 3,
+    deep: { hand: 0.2, pour: 0.15 },
+    order: ['oil', 'turner', 'spreader'],
+    // (the turner and the ladle lying in their cells, handles to the cook: the ladle's bowl at the cell's back)
+    lie: { spreader: { turn: -Math.PI / 2, back: 0.08 }, turner: { turn: -Math.PI / 2, back: 0.035 } },
     hand: 'tray',
-    bins: { u: -0.04, l: -0.4 - COLUMN, scale: 0.854 },
+    bins: { u: -0.06, l: -0.4 - COLUMN, scale: 0.854 },
     meter: { u: -0.05, l: 0.42 },
     hands: { u: 0.25, l: 0.42 },
   },
   // the batter behind, the lid in front, in one column
-  steamer: { side: -1, rows: { hand: 0.3, pour: 0.02 }, from: 0.36, room: 0.3, hand: 'tray', meter: { u: -0.05, l: 0.45 }, hands: { u: 0.25, l: 0.45 } },
+  steamer: { side: -1, rows: { hand: 0.3, pour: 0.02 }, from: 0.36, room: 0.3, cols: 1, hand: 'tray', meter: { u: -0.05, l: 0.45 }, hands: { u: 0.25, l: 0.45 } },
   // what's fried, two across, more in a row behind: a block
-  fryer: { side: -1, rows: { hand: 0.3 }, from: 0.36, room: 0.155, most: 2, pitch: 0.18, hand: 'tray', meter: { u: -0.05, l: 0.45 }, hands: { u: 0.25, l: 0.45 } },
-  // the jugs behind, the sugar in front of the first (the filter's to the work's left, so further out)
-  coffee: { side: -1, rows: { hand: 0.3, pour: 0.05 }, from: 0.36, room: 0.17, hand: 'tray', meter: { u: -0.05, l: 0.45 }, hands: { u: 0.25, l: 0.45 } },
+  fryer: { side: -1, rows: { hand: 0.3 }, from: 0.36, room: 0.155, cols: 2, most: 2, pitch: 0.18, hand: 'tray', meter: { u: -0.05, l: 0.45 }, hands: { u: 0.25, l: 0.45 } },
+  // the jugs and the sugar in one row on one tray (the filter's to the work's left, so further out)
+  coffee: { side: -1, rows: { hand: 0.12, pour: 0.12 }, one: true, from: 0.36, room: 0.17, hand: 'tray', meter: { u: -0.05, l: 0.45 }, hands: { u: 0.25, l: 0.45 } },
   // the bins in front (there are many), the ladle, the dough and the lid behind them
   stove: { side: -1, rows: { hand: -0.22 }, from: 0.36, order: ['ladle', 'dough', 'lid'], hand: 'tray', bins: { u: 0.45, l: -0.6, scale: 0.48 }, meter: { u: -0.05, l: 0.45 }, hands: { u: 0.25, l: 0.45 } },
 };
@@ -161,7 +166,7 @@ export function toolRows(kind, looks) {
   const by = looks.map((_, i) => i).sort((a, b) => rank(a) - rank(b));
   for (const i of by) {
     const look = looks[i];
-    const group = pours(look) ? 'pour' : 'hand';
+    const group = lay.one || pours(look) ? 'pour' : 'hand';
     const k = count[group]++;
     const most = lay.most ?? MOST;
     const r = k < most ? 0 : 1 + Math.floor((k - most) / most);
@@ -173,15 +178,16 @@ export function toolRows(kind, looks) {
     const room = lay.room ?? roomOf(look, kind);
     const l = row.to + room / 2;
     row.to += room;
-    row.over = Math.max(row.over ?? 0, lay.over?.[look] ?? 0);
     // (a lid wider than the row is deep: its tray deeper, to hold it)
     if (look === 'lid') row.deep = Math.max(row.deep ?? 0, room);
-    places[i] = at(kind, row.u, side * l);
+    places[i] = at(kind, row.u - (lay.lie?.[look]?.back ?? 0), side * l);
   }
   const mats = Object.values(rows).map((r) => {
-    const to = r.to + (r.over ?? 0);
+    // (with a station's columns set, every row's tray the same width, flush: as many columns as it has)
+    const to = lay.cols ? r.from + lay.cols * (lay.room ?? 0) : r.to;
     const [x, z] = at(kind, r.u, (side * (r.from + to)) / 2);
-    return { kind: r.kind, x, z, long: to - r.from + 0.03, deep: Math.max(r.kind === 'board' ? 0.16 : 0.17, r.deep ?? 0) };
+    const group = r.kind === 'shelf' ? 'pour' : 'hand';
+    return { kind: r.kind, x, z, long: to - r.from + 0.02, deep: Math.max(lay.deep?.[group] ?? (r.kind === 'board' ? 0.16 : 0.17), r.deep ?? 0) };
   });
   return { places, mats };
 }
@@ -193,6 +199,8 @@ export function toolRows(kind, looks) {
 export const binsAt = (kind) => LAYOUT[kind]?.bins ?? { u: 0.45, l: -0.44 };
 // the station's meter (./stationmeter.js): behind the bins at the cook's left, or the layout's
 export const meterAt = (kind) => LAYOUT[kind]?.meter ?? { u: -0.1, l: -0.42 };
+// how a thing lies in its cell (./worktop.js): { turn, back }, or null
+export const lieOf = (kind, look) => LAYOUT[kind]?.lie?.[look] ?? null;
 // which side of the work a station's tools stand (1 the cook's right, −1 the left)
 export const sideOf = (kind) => LAYOUT[kind]?.side ?? 1;
 export function binGrid(n) {

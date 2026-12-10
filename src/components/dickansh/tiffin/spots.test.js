@@ -66,9 +66,10 @@ describe('where things are on a station’s worktop', () => {
         const ls = line.map((r) => r.at[1]).sort((a, b) => b - a);
         for (let i = 1; i < ls.length; i++) expect(ls[i - 1] - ls[i], `${kind}`).toBeGreaterThan(0.14);
       }
-      // (the pourers behind the hand tools; each row's first thing in the same column)
-      const back = rows.filter((r) => pour(r.look));
-      const front = rows.filter((r) => !pour(r.look));
+      // (the pourers behind the hand tools; each row's first thing in the same column; the coffee's all in one row)
+      const one = kind === 'coffee';
+      const back = rows.filter((r) => one || pour(r.look));
+      const front = rows.filter((r) => !one && !pour(r.look));
       if (back.length && front.length) {
         expect(Math.max(...back.map((r) => r.at[0]))).toBeLessThan(Math.min(...front.map((r) => r.at[0])));
         const near = (rs) => Math.max(...rs.map((r) => r.at[1]));
