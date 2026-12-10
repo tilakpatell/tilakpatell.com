@@ -15,8 +15,8 @@
     {
       "name": "1-parked",
       "calls": 45,
-      "triangles": 442966,
-      "textures": 224,
+      "triangles": 443110,
+      "textures": 226,
       "geometries": 494,
       "draws": {
         "Mesh · ShaderMaterial": {
@@ -75,8 +75,8 @@
     {
       "name": "2-running-in",
       "calls": 45,
-      "triangles": 442964,
-      "textures": 224,
+      "triangles": 443104,
+      "textures": 226,
       "geometries": 494,
       "draws": {
         "Mesh · ShaderMaterial": {
@@ -135,7 +135,7 @@
       "name": "3-lift",
       "calls": 27,
       "triangles": 197366,
-      "textures": 263,
+      "textures": 267,
       "geometries": 499,
       "draws": {
         "Mesh · ShaderMaterial": {
@@ -192,9 +192,9 @@
     },
     {
       "name": "4-bay",
-      "calls": 21,
-      "triangles": 237980,
-      "textures": 252,
+      "calls": 22,
+      "triangles": 279055,
+      "textures": 257,
       "geometries": 518,
       "draws": {
         "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
@@ -254,7 +254,7 @@
       "name": "5-lobby",
       "calls": 20,
       "triangles": 314169,
-      "textures": 256,
+      "textures": 259,
       "geometries": 518,
       "draws": {
         "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
@@ -313,7 +313,7 @@
       "name": "6-concourse",
       "calls": 17,
       "triangles": 253633,
-      "textures": 256,
+      "textures": 259,
       "geometries": 519,
       "draws": {
         "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
@@ -373,7 +373,7 @@
       "name": "7-first-person",
       "calls": 16,
       "triangles": 212558,
-      "textures": 256,
+      "textures": 259,
       "geometries": 519,
       "draws": {
         "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
@@ -432,7 +432,7 @@
       "name": "7b-at-the-stall",
       "calls": 17,
       "triangles": 218515,
-      "textures": 256,
+      "textures": 259,
       "geometries": 519,
       "draws": {
         "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
@@ -497,7 +497,7 @@
       "name": "7c-stall",
       "calls": 17,
       "triangles": 218515,
-      "textures": 256,
+      "textures": 259,
       "geometries": 519,
       "draws": {
         "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
@@ -557,7 +557,7 @@
       "name": "8-by-the-ship",
       "calls": 21,
       "triangles": 278911,
-      "textures": 256,
+      "textures": 259,
       "geometries": 519,
       "draws": {
         "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
@@ -617,7 +617,7 @@
       "name": "9-rise",
       "calls": 14,
       "triangles": 197353,
-      "textures": 256,
+      "textures": 259,
       "geometries": 519,
       "draws": {
         "Group / Scene / Armature / char1 · MeshToonMaterial": {
@@ -671,8 +671,8 @@
     {
       "name": "10-launch",
       "calls": 34,
-      "triangles": 443155,
-      "textures": 256,
+      "triangles": 443097,
+      "textures": 259,
       "geometries": 519,
       "draws": {
         "Scene / Group / Group / Mesh · ShaderMaterial": {
@@ -729,11 +729,15 @@
     },
     {
       "name": "11-flying",
-      "calls": 35,
-      "triangles": 444401,
-      "textures": 228,
-      "geometries": 498,
+      "calls": 43,
+      "triangles": 449143,
+      "textures": 229,
+      "geometries": 504,
       "draws": {
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 4,
+          "triangles": 2018
+        },
         "Scene / Group / Group / Mesh · ShaderMaterial": {
           "calls": 3,
           "triangles": 3972
@@ -754,13 +758,17 @@
           "calls": 2,
           "triangles": 82222
         },
+        "Group / traffic-saucer / Group / crew · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 2232
+        },
+        "traffic-birdperson / Group / Group / wings · MeshStandardMaterial": {
+          "calls": 2,
+          "triangles": 288
+        },
         "Group / Group / Group / Sprite · SpriteMaterial": {
           "calls": 2,
           "triangles": 4
-        },
-        "Scene / Group / Mesh · MeshBasicMaterial": {
-          "calls": 2,
-          "triangles": 2
         },
         "Scene / Group / expanse / things:icefield:shards · MeshStandardMaterial": {
           "calls": 1,
@@ -773,14 +781,6 @@
         "Scene / Group / Mesh · MeshStandardMaterial": {
           "calls": 1,
           "triangles": 16000
-        },
-        "Group / Group / Group / Mesh · MeshBasicMaterial": {
-          "calls": 1,
-          "triangles": 15844
-        },
-        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
-          "calls": 1,
-          "triangles": 15844
         }
       },
       "phase": null,
@@ -798,7 +798,7 @@
         4
       ],
       "room": "bay",
-      "secs": 92
+      "secs": 90
     },
     {
       "to": [
@@ -807,7 +807,7 @@
       ],
       "at": [
         0.1,
-        -1.9
+        -1.8
       ],
       "room": "lobby",
       "secs": 20
@@ -822,7 +822,7 @@
         -8.8
       ],
       "room": "lobby",
-      "secs": 20
+      "secs": 22
     },
     {
       "to": [
@@ -831,10 +831,10 @@
       ],
       "at": [
         0,
-        -13.9
+        -13.8
       ],
       "room": "concourse",
-      "secs": 17
+      "secs": 16
     },
     {
       "to": [
@@ -846,7 +846,7 @@
         -23.6
       ],
       "room": "concourse",
-      "secs": 46
+      "secs": 42
     },
     {
       "to": [
@@ -858,7 +858,7 @@
         -11
       ],
       "room": "lobby",
-      "secs": 50
+      "secs": 49
     },
     {
       "to": [
@@ -870,7 +870,7 @@
         -3.1
       ],
       "room": "lobby",
-      "secs": 23
+      "secs": 24
     },
     {
       "to": [
@@ -890,7 +890,7 @@
         27
       ],
       "at": [
-        5.3,
+        5.4,
         15.3
       ],
       "room": "bay",
