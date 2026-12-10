@@ -22,7 +22,7 @@ import { CORE, loadCore } from '../../lib/three/core';
 import { loadGltf } from '../../lib/three/gltf';
 import { bazaar, flutter } from './bazaar';
 import { cutouts } from './cutouts';
-import { build as buildFestival } from './festival';
+import { CART, MAST, PLANTS, build as buildFestival } from './festival';
 import { flowers } from './garlands';
 import { PILLARS, flicker } from './gateplan';
 import { kolam } from './kolam';
@@ -37,13 +37,19 @@ const MODELS = {
   nandi: '/models/dickansh/nandi.glb',
   ganesha: '/models/dickansh/ganesha.glb',
   diya: '/models/dickansh/diya.glb',
+  // Meshy's, in place of the shapes that stood for them (scripts/meshy-gate.mjs)
+  cart: '/models/dickansh/gate/cart.glb',
+  banana: '/models/dickansh/gate/banana.glb',
+  mast: '/models/dickansh/gate/mast.glb',
+  bell: '/models/dickansh/gate/bell.glb',
 };
 // the tiers that load a model's lighter copy (scripts/dickansh-lods.mjs:
 // public/models/dickansh/lod/): the statues and the palms on low and mid, the
 // diyas on every tier (a clay lamp a hand across is worth 500 triangles,
-// not 3,000)
-const LO = { ganesha: ['low', 'mid'], nandi: ['low', 'mid'], palm: ['low', 'mid'], diya: ['low', 'mid', 'high', 'ultra'] };
-const modelUrl = (name, tier) => (LO[name]?.includes(tier) ? MODELS[name].replace('/dickansh/', '/dickansh/lod/') : MODELS[name]);
+// not 3,000), and Meshy's props with smaller maps on low and mid
+const LO = { ganesha: ['low', 'mid'], nandi: ['low', 'mid'], palm: ['low', 'mid'], diya: ['low', 'mid', 'high', 'ultra'], cart: ['low', 'mid'], banana: ['low', 'mid'], mast: ['low', 'mid'], bell: ['low', 'mid'] };
+// (the copy sits in a lod/ folder beside its original)
+const modelUrl = (name, tier) => (LO[name]?.includes(tier) ? MODELS[name].replace(/([^/]+)$/, 'lod/$1') : MODELS[name]);
 // the sun, just set behind the gopuram's shoulder
 const SUN = new THREE.Vector3(-0.1, 0.075, -1).normalize();
 
@@ -439,8 +445,9 @@ export function build({ renderer, still }) {
       [6.2, 5.6, 3.6, 3.6, 0, 0.55], // Ganesha's
       [-3.7, 2.6, 1.3, 1.3, 0, 0.5], // the tall lamps
       [3.7, 2.6, 1.3, 1.3, 0, 0.5],
-      [-4.9, 1.0, 1.1, 1.1, 0, 0.45], // the banana plants
-      [4.9, 1.0, 1.1, 1.1, 0, 0.45],
+      ...PLANTS.map(([x, z]) => [x, z, 1.4, 1.4, 0, 0.45]), // the banana plants
+      [MAST.x, MAST.z, 2.4, 2.4, 0, 0.5], // the flag mast's base
+      [CART.x, CART.z, 3.4, 2.0, CART.turn, 0.45], // the tiffin cart
       ...(tier === 'low' ? PALMS.slice(0, 8) : PALMS).map(([x, z, k]) => [x, z, 2.6 * k, 2.6 * k, 0, 0.3]), // under each palm's crown
     ];
     const blob = new THREE.InstancedMesh(
@@ -491,6 +498,19 @@ export function build({ renderer, still }) {
       scene.add(m);
     }),
     place('diya', (m) => scene.add(instanced(m, diyaSpots.map(([x, z]) => at(x, 0, z, 1.6, r() * 6)), keep))),
+    // (the banana plants, one model drawn twice, a little different in size and turn)
+    place('banana', (m) => scene.add(instanced(m, PLANTS.map(([x, z], i) => at(x, 0, z, 1 - i * 0.06, i * 2.4 + 0.5)), keep))),
+    place('mast', (m) => {
+      m.position.set(MAST.x, 0, MAST.z);
+      scene.add(m);
+    }),
+    place('cart', (m) => {
+      m.position.set(CART.x, 0, CART.z);
+      m.rotation.y = CART.turn;
+      scene.add(m);
+    }),
+    // (the bell on the porch's swing, in place of the turned one, once it's here)
+    place('bell', (m) => gate.hang(m)),
   ]);
 
   return {

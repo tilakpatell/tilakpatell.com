@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { makeFx } from './herofx';
-import { buildElephants } from './heroelephants';
+import { ELEPHANT_HEIGHT, buildElephants, feetOf } from './heroelephants';
 import { LEG, herd } from './elephantplan';
 
 // a canvas that takes every stroke and draws nothing (there's none under node)
@@ -104,5 +104,24 @@ describe('the temple elephants', () => {
     expect(maps.size).toBeGreaterThanOrEqual(4);
     h.update(0.016, 3, undefined, undefined);
     h.dispose();
+  });
+
+  it('finds a model’s four feet in its own vertices, clear of a trunk hanging down the middle', () => {
+    const pts = [];
+    const leg = (x, z) => {
+      for (let a = 0; a < 6; a++) pts.push(x + Math.cos(a) * 0.2, 0.05, z + Math.sin(a) * 0.2, x, 1.2, z);
+    };
+    leg(0.6, 1.1); // (left fore)
+    leg(-0.6, -1.0); // (right hind)
+    leg(-0.6, 1.1); // (right fore)
+    leg(0.6, -1.0); // (left hind)
+    pts.push(0, 0.1, 1.9, 0.02, 0.12, 1.95); // (the trunk's tip, near the ground in front)
+    pts.push(1.0, 2.5, 0, -1.0, 2.5, 0); // (the body, wide)
+    const feet = feetOf(new Float32Array(pts), { height: ELEPHANT_HEIGHT });
+    const want = [[0.6, 1.1], [-0.6, -1.0], [-0.6, 1.1], [0.6, -1.0]];
+    feet.forEach(([x, z], k) => {
+      expect(x).toBeCloseTo(want[k][0], 1);
+      expect(z).toBeCloseTo(want[k][1], 1);
+    });
   });
 });

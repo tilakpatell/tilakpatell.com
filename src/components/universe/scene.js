@@ -4233,7 +4233,7 @@ export async function create(canvas, ctx) {
       if (live && !state.crash && side) hunters.pack(pickFaction(side, 'capital') ?? 'empire', live, { from: new THREE.Vector3(...e.from), size: e.wave > 1 ? 4 : 3, ace: Math.random() < 0.35, interdict: Boolean(capFight?.interdict) });
       if (e.wave > 1) capitalSay('wave');
     } else if (e.type === 'volley') {
-      emit({ type: 'shot' });
+      emit({ type: 'shot', volley: true, faction: side ? pickFaction(side, 'capital') : null }); // (its turbolasers, if it's a Star Wars side's: recordings.js's capitalFire)
       capitalSay('fired');
     } else if (e.type === 'hit') {
       if (!live) return;
@@ -6064,9 +6064,9 @@ export async function create(canvas, ctx) {
     const gunSeat = ride.gunner() && state.view !== 'map' ? ride.frame(dt, t, camera, { key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }) : null;
     post.overlay(gunSeat ? gunSeat.scene : showCab ? cabScene : null, gunSeat ? gunSeat.cam : camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
-    exhaust.update(dt, t, camera);
-    hazeFrom(post, exhaust.plume, { camera, space: map, t, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
-    engines.update(t, camera, size.h * drawnAt);
+    exhaust.update(dt, plasmaTime, camera);
+    hazeFrom(post, exhaust.plume, { camera, space: map, t: plasmaTime, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
+    engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
     drawn(() => post.render(size.w, size.h));

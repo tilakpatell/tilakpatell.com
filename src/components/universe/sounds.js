@@ -12,7 +12,7 @@
 import { audioContext, loadBuffer, output, voiceOutput, voicesOn } from '../../lib/audio';
 import { playClip } from '../../lib/clips';
 import { speech } from '../../lib/speech';
-import { CANNON, artooPhrase } from './recordings';
+import { CANNON, FLYBY, artooPhrase } from './recordings';
 import { blip, burst, noise, tones, whoosh } from './synth';
 import { handShowSound, handSound, isUniqueGun } from './uniqueSounds';
 
@@ -22,10 +22,13 @@ import { handShowSound, handSound, isUniqueGun } from './uniqueSounds';
 // holds three identical periods of its loop and plays the middle one over
 // and over, so the encoder's padding at either end never lands in it. The
 // pitch rises a little with the speed (`rate`, slowest to flat out), the
-// tone opens up (`tone`, a lowpass in Hz) and it gets louder.
+// tone opens up (`tone`, a lowpass in Hz) and it gets louder. The X-wing's
+// and the Falcon's are long runs of the films' engines (6 and 7 s, from the
+// Star Wars SFX Archive), each with the short loop it had before as `was`,
+// which plays if the long one won't.
 const ENGINES = {
-  xwing: { src: '/audio/engines/xwing.mp3', period: 0.85, gain: 0.55, rate: [0.86, 1.18], tone: [2200, 12000] },
-  falcon: { src: '/audio/engines/falcon.mp3', period: 3.45, gain: 0.7, rate: [0.84, 1.1], tone: [900, 5500] },
+  xwing: { src: '/audio/engines/xwing-run.mp3', period: 6, was: { src: '/audio/engines/xwing.mp3', period: 0.85 }, gain: 0.55, rate: [0.86, 1.18], tone: [2200, 12000] },
+  falcon: { src: '/audio/engines/falcon-run.mp3', period: 7, was: { src: '/audio/engines/falcon.mp3', period: 3.45 }, gain: 0.7, rate: [0.84, 1.1], tone: [900, 5500] },
   cruiser: { src: '/audio/engines/cruiser.mp3', period: 4.1, gain: 0.4, rate: [0.88, 1.22], tone: [1400, 7000] },
   rv: { src: '/audio/engines/rv.mp3', period: 6.4, gain: 0.5, rate: [0.8, 1.45], tone: [800, 5000] },
 };
@@ -56,16 +59,19 @@ export function shipEngine(kind) {
     // a low idle when parked, louder as she goes
     master.gain.setTargetAtTime(on ? spec.gain * (0.35 + 0.65 * Math.min(1, Math.abs(speed) / 3)) * (boost ? 1.15 : 1) : 0, now, 0.2);
   };
-  loadBuffer(spec.src)
-    .then((buf) => {
-      if (!alive || !buf) return;
+  // (its recording with its period, or the one it had before)
+  const load = (rec) => loadBuffer(rec.src).then((buf) => buf && { buf, period: rec.period });
+  load(spec)
+    .catch(() => (spec.was ? load(spec.was) : null))
+    .then((got) => {
+      if (!alive || !got) return;
       src = ac.createBufferSource();
-      src.buffer = buf;
+      src.buffer = got.buf;
       src.loop = true;
-      src.loopStart = spec.period;
-      src.loopEnd = spec.period * 2;
+      src.loopStart = got.period;
+      src.loopEnd = got.period * 2;
       src.connect(tone);
-      src.start(ac.currentTime, spec.period);
+      src.start(ac.currentTime, got.period);
       apply(last, 0.01);
     })
     .catch(() => {});
@@ -463,15 +469,18 @@ export function fallSound() {
 }
 
 // Something going past you: a TIE fighter's scream (falling as it passes),
-// or the rush of anything else
+// a TIE Interceptor's own (recordings.js's FLYBY), or the rush of anything
+// else
 export function flybySound(kind) {
   if (kind === 'meeseeks') return; // he says it himself
-  if (kind !== 'tie' && kind !== 'interceptor') {
+  if (!FLYBY[kind]) {
     whoosh(1.1, 400, 1400, 0.12);
     return;
   }
-  // a TIE's own scream, or one made like it
-  playClip('tieScream', { duration: 2.4, gain: 0.7 }).then((h) => h || tieScream());
+  // its own scream, a TIE's if that won't play, or one made like it
+  const tie = () => playClip('tieScream', { duration: 2.4, gain: 0.7 }).then((h) => h || tieScream());
+  if (kind === 'tie') tie();
+  else playClip(FLYBY[kind], { duration: 3.2, gain: 0.42 }).then((h) => h || tie()); // (at the TIE’s level, each over its whole pass)
 }
 
 function tieScream() {
