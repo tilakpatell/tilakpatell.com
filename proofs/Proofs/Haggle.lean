@@ -16,7 +16,8 @@ the top `t = s + ⌊(p − s)/3⌋`, a third of the way across. Off the ask come
 standing with the ordinary ships, 0 to 9; the `k`th counter has taken `⌊cut · step k / 10⌋` of it,
 the steps 0, 5, 8 and 10 tenths (`k = 0` the ask itself), and at least `k` credits while the cut
 lasts, so a counter moves the price wherever there's room (`taken`; the third takes it all,
-`taken_last`). Selling, the same from the bid up toward the top. Whole credits throughout, as the code's `Math.floor` of whole numbers is ℕ's division. Stated
+`taken_last`). Selling, the same from the bid up toward the top. Whole credits throughout, as the
+code's `Math.floor` of whole numbers is ℕ's division. Stated
 and proved:
 
 * `buy_le_ask`, `floor_le_buy`, `stall_buy_le_ask`, `floor_le_stall_buy`: whatever's agreed lies
@@ -49,8 +50,8 @@ theorem step_le_ten (k : ℕ) : step k ≤ 10 := by
 theorem step_mono {k j : ℕ} (h : k ≤ j) : step k ≤ step j := by
   rcases k with _ | _ | _ | k <;> rcases j with _ | _ | _ | j <;> simp [step] <;> omega
 
-/-- `takenOf` in `haggle.js`: the `k`th counter's share of a cut, `⌊cut · STEP[k] / 10⌋`, and at least
-a credit a counter while the cut has any left, `min c (max ⌊c · step k / 10⌋ k)`. -/
+/-- `takenOf` in `haggle.js`: the `k`th counter's share of a cut, `⌊cut · STEP[k] / 10⌋`, and at
+least a credit a counter while the cut has any left, `min c (max ⌊c · step k / 10⌋ k)`. -/
 def taken (c k : ℕ) : ℕ := min c (max (c * step k / 10) k)
 
 theorem taken_le (c k : ℕ) : taken c k ≤ c := min_le_left _ _
