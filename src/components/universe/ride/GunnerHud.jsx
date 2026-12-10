@@ -41,7 +41,7 @@ function Faces({ of }) {
 function SwapButton({ className, ask, take }) {
   return (
     <button type="button" className={className} onClick={() => say('swap')}>
-      <kbd>C</kbd>
+      <kbd>C</kbd>{' '}
       <span data-when="none">{ask}</span>
       <span data-when="asking">Asked…</span>
       <span data-when="asked">{take}</span>
