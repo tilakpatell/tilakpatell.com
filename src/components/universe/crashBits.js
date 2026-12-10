@@ -16,9 +16,12 @@
 // createPuffs(mesh, { kind }) → { emit({ point, normal, scale, colour, hot }), step(dt, faceQ) → busy, shift(d), clear() }
 //   mesh: an InstancedMesh of a unit quad (the side's own material, additive, its colour the instance's)
 // createPlates(mesh) → { emit({ point, normal, scale }), step(dt) → busy, shift(d), clear(), heat }
+// createFlakes({ flat, light, chunks, ready }) and flakeMeshes(parent, …): what a crash throws up that
+//   is its planet's own, and a ring's spray (crashFlavour.js), at the end of this file
 
 import * as THREE from 'three';
 import { sharpen } from '../../lib/three/textures';
+import { CHUNK_PROPS, COUNT, MOTION, cellRect, drift } from './crashFlavour';
 
 // (a seeded stream: the same billow every time, made once)
 function rng(seed) {
@@ -262,4 +265,275 @@ export function createPlates(mesh) {
     mesh.visible = false;
   };
   return { emit, step, shift, clear };
+}
+
+// ── what a crash throws up that is its planet's own, and a ring's spray (crashFlavour.js) ──
+//
+// createFlakes({ flat, light, chunks, ready }) → { emit({ point, normal, scale, flavour, share, velocity }), step(dt, faceQ) → busy, shift(d), clear() }
+//   flat: an InstancedMesh of a unit quad of its own (a lit material, flakeAtlas.js's sheet its
+//     map), the flat things and every kind's stand-in till its model comes; light: the same, drawn
+//     as light (added, over the bloom) and faced to the camera; chunks: { [prop]: InstancedMesh }, a
+//     lit material each, the prop's Meshy model once it's come (ready(prop)). Each pool is its
+//     mesh's count; a flat or a light pool draws one cell of the sheet at a time (its quad's uvs).
+// Each flake flies by its kind's MOTION, solved exactly (crashFlavour.js's drift): thrown out,
+// dragged, pulled back toward the body (fall) or lifted off it (rise), and swaying (flutter, its
+// sway's own integral). `velocity` (a Vector3, map units a second) is the hull's that knocked them
+// off (a ring's spray, ringScene.js): a grain struck by something far heavier than itself leaves
+// off the point it hit at (1 + e)(V·m) along that point's normal m, e its bounce, so ahead of the
+// ship and out to its sides at up to twice its speed. The points a blunt nose meets have their
+// normals cosine-weighted about the way it goes (more grains meet it square on), which is what a
+// unit vector plus a random point on the sphere draws (KNOCK).
+
+const GLOW = 2.6; // a light flake's brightness at its brightest, over the bloom
+const flakeV = new THREE.Vector3();
+const flakeQ = new THREE.Quaternion();
+const flakeS = new THREE.Vector3();
+const flakeM = new THREE.Matrix4();
+const flakeC = new THREE.Color();
+const flakeN = new THREE.Vector3();
+const SWAY = 3.2; // a flutter's sway, radians a second
+const KNOCK = [0.3, 1]; // a grain's bounce off a hull, e: ice and grit are not quite elastic
+const knockV = new THREE.Vector3();
+const knockM = new THREE.Vector3();
+
+// the quad's uvs, onto one cell of the sheet
+function toCell(mesh, kind) {
+  const r = cellRect(kind);
+  const uv = mesh.geometry.attributes.uv;
+  // (PlaneGeometry's corners: top left, top right, bottom left, bottom right)
+  uv.setXY(0, r.u0, r.v1);
+  uv.setXY(1, r.u1, r.v1);
+  uv.setXY(2, r.u0, r.v0);
+  uv.setXY(3, r.u1, r.v0);
+  uv.needsUpdate = true;
+}
+
+function flakePool(mesh, { faced = false } = {}) {
+  const n = mesh.count;
+  const all = Array.from({ length: n }, () => ({ live: false, p: new THREE.Vector3(), v: new THREE.Vector3(), up: new THREE.Vector3(), side: new THREE.Vector3(), axis: new THREE.Vector3(1, 0, 0), q: new THREE.Quaternion(), spin: 0, size: 0, age: 0, max: 1, phase: 0, mo: null, scale: 1, colour: new THREE.Color(), flicker: 0 }));
+  for (let i = 0; i < n; i++) {
+    mesh.setMatrixAt(i, ZERO);
+    mesh.setColorAt(i, flakeC.setRGB(0, 0, 0)); // (its colour made before its first draw: the program needs it)
+  }
+  let next = 0;
+  const take = () => {
+    for (let k = 0; k < n; k++) {
+      const f = all[(next + k) % n];
+      if (!f.live) {
+        next = (next + k + 1) % n;
+        return f;
+      }
+    }
+    const f = all[next];
+    next = (next + 1) % n;
+    return f;
+  };
+  return { mesh, all, take, faced, cell: null };
+}
+
+export function createFlakes({ flat = null, light = null, chunks = {}, ready = () => false } = {}) {
+  const flats = flat ? flakePool(flat) : null;
+  const lights = light ? flakePool(light, { faced: true }) : null;
+  const props = Object.fromEntries(Object.entries(chunks).map(([k, m]) => [k, flakePool(m)]));
+  const pools = [flats, lights, ...Object.values(props)].filter(Boolean);
+
+  // which pool a kind is drawn in now, its sheet's cell turned to where it's flat
+  const poolOf = (kind) => {
+    const mo = MOTION[kind];
+    if (!mo) return null;
+    if (mo.prop && props[mo.prop] && ready(mo.prop)) return props[mo.prop];
+    const pool = mo.glow ? lights : flats;
+    if (!pool) return null;
+    const cell = mo.cell ?? kind;
+    if (pool.cell !== cell) {
+      toCell(pool.mesh, cell);
+      pool.cell = cell;
+    }
+    return pool;
+  };
+
+  const throwOut = (pool, kind, tints, many, { point, normal, scale, velocity }) => {
+    const mo = MOTION[kind];
+    for (let i = 0; i < many; i++) {
+      const f = pool.take();
+      f.live = true;
+      f.mo = mo;
+      f.scale = scale;
+      f.age = -rand(0, 0.08); // (not all on one frame)
+      f.max = rand(mo.life[0], mo.life[1]);
+      f.up.copy(normal);
+      // (out of the surface in a cone, most of it up, some along the ground)
+      randomDir(f.v)
+        .addScaledVector(normal, 1.25)
+        .normalize()
+        .multiplyScalar(scale * rand(mo.speed[0], mo.speed[1]));
+      if (velocity) {
+        const speed = velocity.length();
+        if (speed > 0) {
+          knockV.copy(velocity).divideScalar(speed);
+          knockM.copy(knockV).add(randomDir(flakeV)).normalize();
+          f.v.addScaledVector(knockM, (1 + rand(KNOCK[0], KNOCK[1])) * speed * Math.max(0, knockM.dot(knockV)));
+        }
+      }
+      f.p.copy(point).addScaledVector(normal, scale * 0.15);
+      randomDir(f.side).addScaledVector(normal, -f.side.dot(normal)).normalize();
+      randomDir(f.axis);
+      f.q.setFromAxisAngle(randomDir(flakeV), rand(0, Math.PI * 2));
+      f.spin = rand(mo.spin[0], mo.spin[1]) * (Math.random() < 0.5 ? -1 : 1);
+      f.size = scale * rand(mo.size[0], mo.size[1]);
+      f.phase = rand(0, Math.PI * 2);
+      f.flicker = rand(5, 11);
+      f.colour.set(tints[Math.floor(Math.random() * tints.length) % tints.length]);
+      const i0 = pool.all.indexOf(f);
+      pool.mesh.setColorAt(i0, pool.faced ? flakeC.setRGB(0, 0, 0) : f.colour);
+    }
+    if (pool.mesh.instanceColor) pool.mesh.instanceColor.needsUpdate = true;
+    pool.mesh.visible = true;
+  };
+
+  const emit = ({ point, normal, scale = 1, flavour, share = 1, velocity = null }) => {
+    if (!flavour) return;
+    flakeN.copy(normal).normalize();
+    for (const [kind, tints, count] of [
+      [flavour.solid, flavour.tints.solid, flavour.count.solid],
+      [flavour.glow, flavour.tints.glow, flavour.count.glow],
+    ]) {
+      if (!kind || !count) continue;
+      const pool = poolOf(kind);
+      if (!pool) continue;
+      const many = Math.max(1, Math.min(pool.all.length, Math.round(count * share)));
+      throwOut(pool, kind, tints.length ? tints : ['#ffffff'], many, { point, normal: flakeN, scale, velocity });
+    }
+  };
+
+  const stepPool = (pool, dt, faceQ) => {
+    const { mesh, all, faced } = pool;
+    if (!mesh.visible) return false;
+    let any = false;
+    for (let i = 0; i < all.length; i++) {
+      const f = all[i];
+      if (!f.live) continue;
+      f.age += dt;
+      if (f.age < 0) {
+        mesh.setMatrixAt(i, ZERO);
+        any = true;
+        continue;
+      }
+      const t = f.age / f.max;
+      if (t >= 1) {
+        f.live = false;
+        mesh.setMatrixAt(i, ZERO);
+        continue;
+      }
+      any = true;
+      const mo = f.mo;
+      // (only as long as it's been out: one thrown out partway through the step flies the rest of it)
+      const h = Math.min(dt, f.age);
+      // (each axis solved, so the frame rate doesn't change where it lands: drift)
+      const g = (mo.rise - mo.fall) * f.scale;
+      for (const ax of ['x', 'y', 'z']) {
+        const [x, v] = drift(f.p[ax], f.v[ax], f.up[ax] * g, mo.drag, h);
+        f.p[ax] = x;
+        f.v[ax] = v;
+      }
+      // (its sway, cos(SWAY·age + phase) at a speed of flutter·scale·SWAY, integrated over the step)
+      if (mo.flutter) f.p.addScaledVector(f.side, (Math.sin(f.age * SWAY + f.phase) - Math.sin((f.age - h) * SWAY + f.phase)) * mo.flutter * f.scale);
+      const grow = Math.min(1, f.age / 0.06) * Math.min(1, (1 - t) * 5);
+      if (faced) {
+        flakeQ.copy(faceQ).multiply(qz.setFromAxisAngle(zAxis, f.phase + f.spin * f.age));
+        // (light: in fast, burning down; an ember's flickers)
+        const k = (1 - t) ** 1.3 * (mo === MOTION.ember ? 0.75 + 0.25 * Math.sin(f.age * f.flicker) : 1);
+        mesh.setColorAt(i, flakeC.copy(f.colour).multiplyScalar(GLOW * k));
+      } else flakeQ.copy(f.q.multiply(qz.setFromAxisAngle(f.axis, f.spin * h)));
+      mesh.setMatrixAt(i, flakeM.compose(f.p, flakeQ, flakeS.setScalar(f.size * grow)));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (faced && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.visible = any;
+    return any;
+  };
+
+  return {
+    emit,
+    step(dt, faceQ) {
+      let busy = false;
+      for (const pool of pools) busy = stepPool(pool, dt, faceQ) || busy;
+      return busy;
+    },
+    shift(d) {
+      for (const pool of pools) for (const f of pool.all) if (f.live) f.p.add(d);
+    },
+    clear() {
+      for (const pool of pools) {
+        for (const f of pool.all) f.live = false;
+        pool.mesh.visible = false;
+      }
+    },
+  };
+}
+
+// The meshes for createFlakes, made the same on both renderers but for their materials:
+// make.flat(map), make.light(map), make.chunk() → a material each. The chunks get their Meshy
+// models from mid up (meshyProps.js's upgrade, a moment after they're made, `prime`), each readied
+// as it comes (`warm`), and a prop that glows (its PROPS look's emissive) glows its own map. → { flat, light, chunks, ready,
+// meshes, prime(), dispose() }
+export function flakeMeshes(parent, { make, tier = 'mid', upgrade = null, props = {}, map, warm = null }) {
+  const quad = (material, n, name) => {
+    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, n);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    parent.add(mesh);
+    return mesh;
+  };
+  const flat = quad(make.flat(map), COUNT.solid, 'crash-flakes');
+  const light = quad(make.light(map), COUNT.glow, 'crash-glints');
+  const chunks = {};
+  for (const prop of CHUNK_PROPS) {
+    const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), make.chunk(), COUNT.solid);
+    mesh.name = `crash-chunk:${prop}`;
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    parent.add(mesh);
+    chunks[prop] = mesh;
+  }
+  const have = new Set();
+  let primed = false;
+  const meshes = [flat, light, ...Object.values(chunks)];
+  return {
+    flat,
+    light,
+    chunks,
+    meshes,
+    ready: (prop) => have.has(prop),
+    // (the models fetched once, after the map has come: none on the low tier)
+    prime() {
+      if (primed || !upgrade || tier === 'low') return;
+      primed = true;
+      for (const [prop, mesh] of Object.entries(chunks)) {
+        upgrade(mesh, prop, { tier, adopt: true, free: true }).then((ok) => {
+          if (!ok || mesh.userData.propGone) return;
+          const glow = props[prop]?.look?.emissive;
+          const m = mesh.material;
+          if (glow && m) {
+            m.emissive?.set?.('#ffffff');
+            m.emissiveMap = m.map ?? null;
+            m.emissiveIntensity = glow;
+            m.needsUpdate = true;
+          }
+          warm?.(mesh); // (its maps sent and its shader made now, not on the frame it's first thrown)
+          have.add(prop);
+        });
+      }
+    },
+    dispose() {
+      for (const mesh of meshes) {
+        mesh.userData.propGone = true;
+        mesh.removeFromParent();
+        mesh.geometry.dispose();
+        for (const m of [mesh.material].flat()) m.dispose();
+        mesh.dispose();
+      }
+    },
+  };
 }

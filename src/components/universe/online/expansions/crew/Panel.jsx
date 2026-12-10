@@ -1,6 +1,7 @@
 import { pairOf } from '../../../ride/pairs';
 
-// The crew’s panel (../PlayTab.jsx): seated, who is where and the way out;
+// The crew’s panel (../PlayTab.jsx): seated, who is where, the swap (Hand
+// over the controls, Ask for the controls; Asked once you have) and the way out;
 // waiting, who for; otherwise the mates flying near, each with Offer my guns
 // (you fly, they shoot) and Ride with them (they fly, you shoot). What the
 // buttons may do is the rules’ to say (./rules.js): a press that can’t be
@@ -15,6 +16,9 @@ export default function Panel({ view, act }) {
       <>
         <p className="party-fine">{line}</p>
         <div className="party-buttons">
+          <button type="button" className="btn btn-ghost btn-sm" disabled={s.swap === 'asking'} onClick={() => act('swap')}>
+            {s.swap === 'asking' ? 'Asked' : s.role === 'pilot' ? 'Hand over the controls' : 'Ask for the controls'}
+          </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => act('leave')}>
             {s.role === 'pilot' ? 'Let them off the guns' : 'Leave the guns'}
           </button>

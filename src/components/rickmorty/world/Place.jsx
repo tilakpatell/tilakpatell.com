@@ -12,12 +12,14 @@ import PlumbusFactory from '../PlumbusFactory';
 import PortalPanic from '../portal/PortalPanic'; // (the page has it already, so not lazy)
 import Quiz from './Quiz';
 import { PLACES } from './goals';
+import { useAchievements } from '../../Achievements';
 
 // (each says what didn't load, and its way back to the room it was opened from)
 const Roy = lazy(() => import('./roy/Roy').catch(() => ({ default: placeDown('Roy’s headset', 'Back to the arcade') })));
 const Sewer = lazy(() => import('./sewer/Sewer').catch(() => ({ default: placeDown('The sewer', 'Back to the agency') })));
 const Cabinet = lazy(() => import('./games/Cabinet.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
 const Arcade = lazy(() => import('./games/Arcade.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
+const Bench = lazy(() => import('../adventure/Bench.jsx').catch(() => ({ default: placeDown('Rick’s bench', 'Back to the garage') })));
 const Schwifty = lazy(() => import('./games/Schwifty.jsx').catch(() => ({ default: placeDown('The show', 'Back to the stage') })));
 
 // An overlay, if its code won't load (offline, or a deploy since the page opened)
@@ -38,6 +40,7 @@ function placeDown(what, back) {
 // Its component, and the way back to the room (Esc, the button, or B on a
 // controller). Roy, the sewer, the cabinet and the show fill the screen and have their own ways out.
 export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTask }) {
+  const { unlock } = useAchievements();
   const p = PLACES[id];
   const used = () => p.task && onTask(p.task);
   const back = useRef(null);
@@ -80,6 +83,7 @@ export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTa
     plumbus: <PlumbusFactory onUsed={used} />,
     portalpanic: <PortalPanic onUsed={used} />,
     quiz: <Quiz onDone={onQuiz} />,
+    bench: <Bench />,
     // (behind the site's 3D gate, as Portal panic is, with a way back from its cards)
     roy: (
       <GpuGate
@@ -102,11 +106,18 @@ export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTa
           </button>
         }
       >
-        {() => <Sewer onLeave={onSewer} onWin={() => onTask('sewer')} />}
+        {() => <Sewer
+            onLeave={onSewer}
+            onWin={() => {
+              onTask('sewer');
+              // (the run's own achievement, from the win: whoever made the far drain)
+              unlock('sewerrun');
+            }}
+          />}
       </GpuGate>
     ),
     cabinet1: <Arcade game="cabinet1" onWin={() => onTask('mortyball')} onLeave={onClose} />,
-    cabinet2: <Cabinet game="cabinet2" onWin={onWin} onLeave={onClose} />,
+    cabinet2: <Cabinet game="cabinet2" onWin={() => { onWin(); onTask('cabinet'); }} onLeave={onClose} />,
     cabinet3: <Arcade game="cabinet3" onWin={() => onTask('crush')} onLeave={onClose} />,
     mic: <Schwifty onWin={used} onLeave={onClose} />,
   }[id];

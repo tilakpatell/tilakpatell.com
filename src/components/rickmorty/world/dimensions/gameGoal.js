@@ -45,6 +45,8 @@ export function gameGoal(d, { used = new Set(), done = [], task = null, power = 
   if (sq && sequence && mine(sq.task) && sequence.phase !== 'lost') {
     // (the countdown first, where it has one; then the next set in the running order)
     if (sequence.phase === 'idle' && sq.start) return sq.start;
+    // (a memory game's order, showing or hidden, is his to remember: the map points at none of it)
+    if (sequence.showing || sequence.hidden) return null;
     return sequence.order[sequence.on] ?? null;
   }
   const cl = d.climb;

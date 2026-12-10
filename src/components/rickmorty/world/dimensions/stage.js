@@ -30,7 +30,7 @@ import { TUNING as POWER, newPower, powerNews, powerReadout, stepPower } from '.
 import { curse, dealNews, dealReadout, newDeal, stepDeal } from '../games/deal';
 import { freezeEyes, freezeNews, freezeReadout, jumpSplashes, moving, newFreeze, stepFreeze } from '../games/freeze';
 import { findNews, findReadout, newFind, pickOurs, stepFind } from '../games/find';
-import { litSets, newSequence, runningOrder, sequenceNews, sequenceReadout, stepSequence } from '../games/sequence';
+import { TUNING as SEQUENCE, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showing, stepSequence } from '../games/sequence';
 import { climbNews, climbReadout, moods, newClimb, poseTime, stairPose, stepClimb } from '../games/climb';
 import { cheerTask, newCheer, stepCheer } from '../games/cheer';
 import { TRIS, WORLDS } from './worlds';
@@ -137,8 +137,13 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     state.emit?.('done', { area: id, task, unlock });
   };
 
-  // (something gone wrong in the run under way: a wrong Jerry, a set gone dark, a fall; the record's, below)
+  // (something gone wrong in the run under way: a wrong Jerry, a set gone dark, a fall, a catch a spare
+  // heart forgave; the record's, below)
   let hurt = false;
+  // what's owned at Rick's bench, as the games take it (../../adventure/perks.js's perksOf, handed in on
+  // the render state as `perks` by whoever owns the purse; none till then): each game's dealt with it
+  let perks = null;
+  let perksSeen = 'null';
 
   // ── a place run on power (../games/power.js, place.js's `power`): its run,
   // stepped in the place's own update; its spots tell it (`power-take`,
@@ -148,7 +153,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // again (below, `recorded`). The builder may hand it a glow to light with
   // the charge (`power({ glow })`). ──
   const pw = d.power;
-  const fresh = () => newPower({ need: pw.need, charge: pw.s });
+  const fresh = () => newPower({ need: pw.need, charge: pw.s, perks });
   let run = pw ? fresh() : null;
   let asked = {};
   let glow = null;
@@ -170,7 +175,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // are both kept), stepped in the place's own update and said as power's
   // run is. Dealt afresh, curses and all, whenever the place calms. ──
   const dl = d.deal;
-  const dealt = () => newDeal({ items: dl.items, need: dl.need, looks: dl.looks, bad: Array.isArray(dl.bad) ? dl.bad : curse(dl.items, dl.bad, Math.random) });
+  const dealt = () => newDeal({ items: dl.items, need: dl.need, looks: dl.looks, bad: Array.isArray(dl.bad) ? dl.bad : curse(dl.items, dl.bad, Math.random), perks });
   let deal = dl ? dealt() : null;
   let used = [];
   const dealing = (state) => {
@@ -190,7 +195,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // lookouts turned where the game says the buyers' eyes are. (Its task done
   // before the game was built, its achievement is handed over on the visit.) ──
   const fz = d.freeze;
-  let still = fz ? newFreeze() : null;
+  let still = fz ? newFreeze({ perks }) : null;
   let jumped = false;
   let splash = null;
   let finished = false; // (its task done and no run under way: the vat's just a vat to jump in)
@@ -211,7 +216,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // place's own update, then the clock; said as power's run is, the win
   // with its achievement. Ours dealt afresh whenever the place calms. ──
   const fd = d.find;
-  const sought = () => newFind({ items: fd.items, ours: fd.ours ?? pickOurs(fd.items, Math.random), s: fd.s, cost: fd.cost });
+  const sought = () => newFind({ items: fd.items, ours: fd.ours ?? pickOurs(fd.items, Math.random), s: fd.s, cost: fd.cost, perks });
   let search = fd ? sought() : null;
   let asks = [];
   const finding = (dt, state) => {
@@ -243,9 +248,14 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // and every one once its task's done. With `before`, its countdown waits
   // for the place's collect (the `collected` it's told: Heist-Con's crew). ──
   const sq = d.sequence;
-  // (once its task's done, the place's collect needn't come again: the crew's been in)
+  // (once its task's done, the place's collect needn't come again: the crew's been in; and
+  // it's a memory game, its order shown and then hidden, a set longer for each win this visit)
   let sqDone = false;
-  const aired = () => newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, sq.need, Math.random), s: sq.s, start: Boolean(sq.start), ready: !sq.before || sqDone });
+  let sqWins = 0;
+  const aired = () => {
+    const n = sqDone ? memoryLength({ need: sq.need, items: sq.items.length, wins: sqWins }) : sq.need;
+    return newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, n, Math.random), s: sq.s, start: Boolean(sq.start), ready: !sq.before || sqDone, perks, ...(sqDone && { show: SEQUENCE.show }) });
+  };
   let airing = sq ? aired() : null;
   let switched = [];
   let lamps = null;
@@ -256,11 +266,11 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     grant(sq, done, state);
     if (done && !sqDone) {
       sqDone = true;
-      if (!airing.ready && airing.phase === 'idle') airing = { ...airing, ready: true };
+      if (airing.phase === 'idle') airing = aired();
     }
     // (`hunt`: the place's hunters after him while the clock runs, home when it stops: Gear World's police)
     if (sq.hunt) {
-      const on = airing.phase === 'run';
+      const on = airing.phase === 'run' && !showing(airing); // (not while it shows its order: he's watching)
       if (N.hunting !== on) N.hunt(on);
     }
     if (lamps) {
@@ -298,7 +308,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const cb = d.climb;
   const ledges = cb ? d.solids.filter((s) => s.ledge).map((s) => ({ ...s, kind: s.r != null ? 'circle' : 'box' })) : [];
   const foot = cb ? (d.hotspots.find((h) => h.id === cb.foot) ?? null) : null;
-  const climbed = () => newClimb({ ledges, stairs: cb.stairs, top: cb.top, foot: foot && { x: foot.x, z: foot.z }, picks: cb.picks ?? [] });
+  const climbed = () => newClimb({ ledges, stairs: cb.stairs, top: cb.top, foot: foot && { x: foot.x, z: foot.z }, picks: cb.picks ?? [], perks });
   let ascent = cb ? climbed() : null;
   let picking = []; // (things picked up at their spots, `climb-pick-<id>`, taken one a frame)
   let stairs = null;
@@ -381,8 +391,25 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const game = () => run ?? deal ?? still ?? search ?? airing ?? ascent;
   const seen = () => !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
   const keeping = (dt, state) => {
-    const g = game();
-    tally = tallyRun(tally, { phase: g.phase, dt, seen: seen(), hurt });
+    let g = game();
+    // (perks bought since the game was dealt: dealt again with them, while it waits to start)
+    const now = JSON.stringify(state.perks ?? null);
+    if (now !== perksSeen) {
+      perksSeen = now;
+      perks = state.perks ?? null;
+      if (g.phase === 'idle') {
+        afresh();
+        g = game();
+      }
+    }
+    // (a catch a spare heart forgave: heard as a miss, and the run's not clean)
+    if (g.events?.some((e) => e.type === 'spared')) {
+      state.emit?.('miss', { area: id });
+      hurt = true;
+    }
+    // (a memory game's showing is no part of the run's time: the clock's still)
+    const watching = g === airing && airing.show && airing.phase === 'run' && !hidden(airing);
+    tally = tallyRun(tally, { phase: watching ? 'idle' : g.phase, dt, seen: seen(), hurt });
     hurt = false;
     const done = (state.done ?? []).includes(d[kind].task);
     if (g.phase === 'won' && !recorded && !state.fading) {
@@ -390,7 +417,10 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       const r = endRun(tally, par);
       const kept = writeBest(id, r);
       // (said for a replay's win; a first win's is the story's to say, and a note behind it would push it off the toast)
-      if (done) state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
+      if (done) {
+        state.emit?.('note', { area: id, text: recordLine(r, kept, par), after: true });
+        if (sq) sqWins += 1; // (a replay's memory game a set longer next time)
+      }
     }
     if (recorded && done && rearms(kind, { morty: state.morty })) afresh();
   };
@@ -406,7 +436,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       used = [];
     }
     if (fz) {
-      still = newFreeze();
+      still = newFreeze({ perks });
       jumped = false;
     }
     if (fd) {
@@ -429,6 +459,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const calm = () => {
     N.calm();
     called = false;
+    sqWins = 0;
     afresh();
     cheer = newCheer();
   };
@@ -588,7 +619,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
         ...Object.fromEntries(sq.items.map((u) => [`sequence-${u}`, () => switched.push({ use: u })])),
         'sequence-start': () => switched.push({ start: true }),
         ...(sq.before && { collected: () => switched.push({ ready: true }) }),
-        sequence: () => ({ phase: airing.phase, order: [...airing.order], on: airing.on, left: airing.left, len: airing.len, last: airing.last, ready: airing.ready }),
+        sequence: () => ({ phase: airing.phase, order: [...airing.order], on: airing.on, left: airing.left, len: airing.len, last: airing.last, ready: airing.ready, showing: showing(airing), hidden: hidden(airing) }),
         meter: () => sequenceReadout(woundUp && airing.phase !== 'run' ? null : airing, labels, sq.words),
         // (in development, the builder's lamps by set too: lit 1, dark 0.15)
         ...(import.meta.env.DEV && { setSequence: (patch) => (airing = { ...airing, ...patch }), lamps: () => Object.fromEntries(Object.entries(lamps ?? {}).map(([u, l]) => [u, l.material.color.r])) }),

@@ -71,3 +71,41 @@ The first frame waits for the street, its five models (`boot.js`’s `STREET_MOD
 
 The frame is the same (the street 63 calls and 282,835 triangles at low, 76 and 338,468 at mid; the garage 27 and 40; Squanch 57 and 71), and the pictures are the same scene, Morty’s pose and the clock aside. The garage is now built on the way in: sent there by the hook (which teleports, so the walk-up fetch isn’t tried) it was ready in 2 s at low and 4 and 10 s at mid, against 2 to 5 s when it was built at the boot; walking up, its room is fetched and made from 8 m out, at least 1.4 s before the fade ends (`proofs/Proofs/Doors.lean`), and only its shaders are left for the fade. Squanch, lazy before and after, was ready in 2 to 3 s at low and 7 to 9 at mid, against 5 and 8 to 10.
 
+## The Citadel’s load and lamps (task 3)
+
+The rooms, the people (once the rooms are up), the crowd’s copies and the saucer are fetched beside the font wait (`citadel/boot.js`); only the concourse, whose Central Finite Curve is painted in Orbitron, waits for it, and the people and crowd are made into groups of their own, put on the concourse once it’s built. Mid lends two lamps round Rick, not four (`POOL`). Measured 2026-12-09 on `main` (5197) and the branch (5199), dev servers side by side, with a scratch script that times the address to the dev hook (`window.__CITADEL__.api`) and counts the bytes, the same as `c137-shots.mjs`’s boot line, then the renderer’s counts 8 s later.
+
+| quality | boot, s (before) | boot, s (after) | assets, MB | calls | triangles |
+| --- | --- | --- | --- | --- | --- |
+| low | 6.0, 7.3 | 6.2, 6.8 | 10.6 | 86 | 662,205 |
+| mid | 8.8, 7.7 | 6.9, 6.5 | 11.2 | 137 | 1,364,359 |
+
+Low’s boot is the same within the noise: there the font comes before the models anyway. Mid’s is one to two seconds shorter. The frame is the same scene (`citadel-shots.mjs lift club` at mid: 58 and 76 calls before and after, 3.3 % and 1.7 % of pixels moved, the crowd’s and Rick’s poses). Two lamps fewer is per-pixel work, which software GL doesn’t show: perf-probe’s idle at mid was 1,700 ms a frame before and 1,784 after, its triangles the cost there. It wants reading on a tablet’s chip.
+
+## Passes that pay (task 4)
+
+Three changes, measured with `INFO=1 c137-shots.mjs garage living street` (20 frames each) on one dev server, started fresh with the change stashed for the before (Vite kept serving its cached modules across a stash otherwise), 2026-12-09.
+
+- **No grade pass while the grade is `PLAIN`** (`rickmorty/stage.js`’s `isPlain`): the output pass draws to the screen, and both ways round are compiled before the first frame, so the Citadel’s red alert, which turns the grade on, compiles nothing mid-frame. The pixel gate drew the same frame twice in one task, the grade pass on and then off, and read the screen back (street, garage and living room at mid, 1280 × 718): every pixel opaque both ways, and no channel apart by more than 1 of 255, in 3 to 10 % of the pixels, the rounding of one quantisation fewer (the output pass now writes the screen directly, where it wrote a half-float buffer the grade then rounded).
+- **The ink hull left out past a pixel** (`lib/three/ink.js`’s `inkReach`, proved in `proofs/Proofs/Ink.lean`; `world/scene.js`’s `hideFarInk`): C-137’s 1 cm line through its 55° lens is a pixel wide 6.9 m off on a 720-pixel picture, 10.4 m on 1080. The walker by the Smiths’ mailbox, about 10 m off, loses its line at 720; the near cast keeps theirs.
+- **One pace**: the scene’s own `createPace`, which scaled the stage’s buffers on the same late frames the runtime’s governor walks its ladder on, is gone; the module asks the runtime’s pace to hold 60 frames a second (`pace: { target: 1000 / 60, strikes: 2, climb: true }`, the universe’s).
+
+| view | quality | calls before | calls after | triangles before | triangles after |
+| --- | --- | --- | --- | --- | --- |
+| garage | low | 27 | 25 | 282,162 | 241,086 |
+| living room | low | 44 | 41 | 297,553 | 284,784 |
+| street | low | 86 | 79 | 507,023 | 444,854 |
+| garage | mid | 40 | 38 | 282,175 | 241,099 |
+| living room | mid | 57 | 55 | 297,566 | 285,149 |
+| street | mid | 99 | 91 | 570,411 | 499,886 |
+
+At low the stage draws straight to the canvas with no grade, so the calls saved there are the ink’s; at mid one of each view’s is the grade’s full-screen pass. The pace’s effect is frames that don’t step down twice; it wants reading on a tablet.
+
+## Prefetch and free (task 5)
+
+The dial’s place is fetched and made when the dial is set (RmWorld’s `pickDial` calls the scene’s `setDial`), and near the garage portal the scene fetches where the dial points, not the portal’s fixed annex. On a tablet or a low device (`boot.js`’s `keepPlaces`: three) the least recently seen place is let go as another is made, never the street, the place Morty is in or the dial’s (`toFree`, proved in `proofs/Proofs/Keep.lean`); of it, only what nothing else in the scene still uses is freed. Measured 2026-12-10 on the branch’s dev server, software GL at low, with scratch probes through the dev hook:
+
+- **The dial.** Squanch sent to cold was ready in 6.5 s; with the dial set to it first (5.0 s of fetching and building, while Morty is elsewhere), in 1.0 s.
+- **Freeing at low.** Squanch, Pluto, the Purge, Fantasy World, Customs and Squanch again: the area groups in the scene stop growing at 9, and Squanch is built anew when he goes back (4.1 s), with no page error. Textures still rose from 84 to 156 over the walk: what the places share, the figures above all, stays.
+- **The arcade’s board.** Since the boot stopped building the rooms (task 2), the visitor’s best as Roy sent at the start went nowhere, and the board showed none until Roy was played again. The scene now keeps a setting asked of a room not built yet (`KEPT_ACTS`): with `tp-c137-roy` at 77, the board reads the same as `setBoard(77)` once the arcade is built.
+

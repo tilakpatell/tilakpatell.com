@@ -224,7 +224,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     leaf.position.set(0, 1.15, -s * 0.575);
     const rim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.32, 0.06), frame);
     rim.position.set(0, 1.16, -s * 1.13);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 8), steel);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 16), steel);
     handle.position.set(-0.06, 1.05, -s * 1.02);
     g.add(leaf, rim, handle);
     group.add(g);
@@ -377,7 +377,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   group.add(chairs);
   const chairGeo = keep(new THREE.BoxGeometry(0.44, 0.04, 0.42));
   const chairBack = keep(new THREE.BoxGeometry(0.44, 0.42, 0.04));
-  const chairLeg = keep(new THREE.CylinderGeometry(0.018, 0.022, 0.45, 6));
+  const chairLeg = keep(new THREE.CylinderGeometry(0.018, 0.022, 0.45, 12));
   const fallback = [];
   for (const g of chairs.children) {
     const seat = new THREE.Mesh(chairGeo, plastic);
@@ -519,12 +519,20 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     boxAt(counter, [x0 - 0.02, x1 + 0.02, z0 - 0.02, z1 + 0.02], F + 0.88, F + 0.92, 0.6);
   }
   // the burners: a ring of blue flame under each station on the back worktop and the steamer
+  // (each burner's cast-iron base turned round, its top edge eased: it fills the station's close-up,
+  // where the kit's eighteen-sided cylinder showed every side)
+  const burnerGeo = keep(
+    new THREE.LatheGeometry(
+      [[0, 0], [0.17, 0], [0.18, 0.006], [0.181, 0.03], [0.176, 0.038], [0.165, 0.04], [0, 0.04]].map(([r, y]) => new THREE.Vector2(r, y)),
+      low ? 32 : 64,
+    ),
+  );
   for (const kind of ['tawa', 'stove', 'fryer', 'steamer']) {
     const [x0, x1, z0, z1] = STATIONS[kind].box;
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
     // (the ring, its short flames, and the iron stand over them that the pan sits on: all under BURNER, ./closeups.js)
-    k.add('cyl', iron, { p: [cx, F + 0.94, cz], s: [0.36, 0.04, 0.36] });
+    k.addGeo(burnerGeo, iron, { p: [cx, F + 0.92, cz] });
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
       k.add('cone', flame, { p: [cx + Math.cos(a) * 0.09, F + 0.9725, cz + Math.sin(a) * 0.09], s: [0.02, 0.025, 0.02] });
@@ -539,14 +547,20 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     for (let i = 0; i < 6; i++) k.add('cyl', steel, { p: [x0 + 0.2, F + 1.05, z0 + 0.25 + i * 0.12], r: [Math.PI / 2, 0, 0], s: [0.26, 0.01, 0.26] });
   }
   // sacks of rice and dal against the back wall, crates of onions and tomatoes, a row of steel drums
-  const sack = k.mat('tf-sack', { color: 0xd8c39a, roughness: 1 });
-  for (let i = 0; i < 3; i++) k.add('sphere', sack, { p: [back - 0.4, F + 0.35, 83.4 + i * 0.6], s: [0.55, 0.75, 0.5] });
-  const onion = k.mat('tf-onion', { color: 0x9a3a4a, roughness: 0.6 });
-  const tomato = k.mat('tf-tomato', { color: 0xd8301e, roughness: 0.4 });
-  for (let i = 0; i < 2; i++) {
-    const z = 71.2 + i * 0.8;
-    boxAt(wood, [back - 0.55, back - 0.05, z - 0.3, z + 0.3], F, F + 0.3, 1);
-    for (let j = 0; j < 9; j++) k.add('sphere', i ? tomato : onion, { p: [back - 0.45 + (j % 3) * 0.15, F + 0.33, z - 0.2 + Math.floor(j / 3) * 0.17], s: 0.09 });
+  // the dry store's sacks and crates, on `low` only: elsewhere they're models (./props.js)
+  if (low) {
+    const sack = k.mat('tf-sack', { color: 0xd8c39a, roughness: 1 });
+    // (in the dry store, TIFFIN.store, where ./props.js stands the models on the other tiers)
+    const [sx0, sx1, sz0] = TIFFIN.store;
+    const sx = (sx0 + sx1) / 2;
+    for (let i = 0; i < 3; i++) k.add('sphere', sack, { p: [sx, F + 0.35, sz0 + 1.35 + i * 0.6], s: [0.4, 0.75, 0.5] });
+    const onion = k.mat('tf-onion', { color: 0x9a3a4a, roughness: 0.6 });
+    const tomato = k.mat('tf-tomato', { color: 0xd8301e, roughness: 0.4 });
+    for (let i = 0; i < 2; i++) {
+      const z = sz0 + 0.25 + i * 0.48;
+      boxAt(wood, [sx - 0.2, sx + 0.2, z - 0.15, z + 0.15], F, F + 0.26, 1);
+      for (let j = 0; j < 6; j++) k.add('sphere', i ? tomato : onion, { p: [sx - 0.12 + (j % 3) * 0.12, F + 0.28, z - 0.06 + Math.floor(j / 3) * 0.12], s: 0.09 });
+    }
   }
   // the rest of a working kitchen: the cupboards, the hood, the utensil rail, the spice shelf, the masala dabba, the mats… (./kitchen.js)
   dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE });

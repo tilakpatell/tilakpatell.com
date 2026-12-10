@@ -14,6 +14,8 @@
 //   rearms(kind, { morty }) → whether a won game is dealt again now
 //   readBests() → { [place]: { t, stars } };  writeBest(id, run) → { kept, best }
 //   recordLine(run, { kept, best }, par) → what the HUD says of it
+//   readSongs() → { [chart]: { score, grade } };  writeSong(chart, { score, grade }) → { kept, best }
+//     the song's best on each chart (../games/rhythm.js's CHARTS), kept in `tp-rm-songs` when it scores more
 
 import { local } from '../../../../lib/hooks';
 import { better } from '../../planets/saves';
@@ -21,6 +23,7 @@ import { better } from '../../planets/saves';
 export { better };
 
 export const BESTS_KEY = 'tp-rm-bests'; // { [place]: { t, stars } }
+export const SONGS_KEY = 'tp-rm-songs'; // { [chart]: { score, grade } }
 
 // a clocked game's par, as a share of its clock (power's charge, a find's or a sequence's clock)
 export const PAR_SHARE = 0.6;
@@ -91,4 +94,19 @@ const secs = (t) => `${(Math.round(t * 10) / 10).toFixed(1)} s`;
 export function recordLine(run, { kept, best }, par) {
   const head = `Run: ${secs(run.t)}, ${starLine(run.stars)}${par != null ? ` (par ${par} s)` : ''}.`;
   return kept || !best ? `${head} A new best.` : `${head} Best: ${secs(best.t)}, ${starLine(best.stars)}.`;
+}
+
+export function readSongs() {
+  const all = local.get(SONGS_KEY);
+  return all && typeof all === 'object' && !Array.isArray(all) ? all : {};
+}
+
+// (more points beat the best; as many is no new best)
+export function writeSong(chart, { score, grade }) {
+  const all = readSongs();
+  const was = all[chart];
+  if (!Number.isFinite(score) || (was && !(score > was.score))) return { kept: false, best: was ?? null };
+  const best = { score, grade };
+  local.set(SONGS_KEY, { ...all, [chart]: best });
+  return { kept: true, best };
 }

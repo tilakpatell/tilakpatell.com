@@ -261,12 +261,12 @@ export default function Comms({ crew, reduced, control }) {
         } else if (e.type === 'hunted') {
           // a pack after you: an ace (Vader, Hank, Gus, Evil Morty) gets its own line, the first time
           if (e.faction === 'council') portalSound();
-          warmFight(crew?.id, e.faction);
+          warmFight(crew?.id, e.faction, e.kinds);
           const ace = e.ace && !said.current.has(`ace:${e.ace}`);
           if (ace) said.current.add(`ace:${e.ace}`);
           if (ace || often('hunted', now)) say((ace && (linesFor(crew, 'hunted', e.ace) ?? linesFor(crew, 'hunted', 'ace'))) || linesFor(crew, 'hunted', e.faction), { urgent: true });
         } else if (e.type === 'shot') {
-          if (soundOnce('shot', 90, now)) hunterShotSound(e.faction); // (a TIE's cannon, an X-wing's, or the zap)
+          if (soundOnce('shot', 90, now)) hunterShotSound(e.faction, e.kind, e.volley); // (its ship's cannon, its side's, a capital's turbolasers, or the zap)
         } else if (e.type === 'laser') {
           if (soundOnce('hit', 120, now)) shieldHitSound();
           if (often('hit', now)) say(linesFor(crew, 'hit'));

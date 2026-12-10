@@ -226,6 +226,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   for (let z = CARPET_END + 1; z < GATE_Z - 1; z += 2.4)
     for (const s of [-1, 1]) {
       kit.add('cyl', gold, { p: [s * 2.1, 0.5, z], s: [0.08, 1, 0.08] });
+      kit.shade(s * 2.1, z, 0.42);
       kit.add('sphere', gold, { p: [s * 2.1, 1.02, z], s: 0.16 });
       kit.add('cyl', rope, { p: [s * 2.1, 0.88, z + 1.2], r: [Math.PI / 2, 0, 0], s: [0.05, 2.3, 0.05] });
     }
@@ -243,7 +244,11 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     // (the marigolds swag between the arch's shoulders, over a walker's head: nothing across the carpet to walk into)
     if (i % 2 === 0) scene.add(garland(kit, new THREE.Vector3(-ARCH_SWAG.x, ARCH_SWAG.y, z + 0.05), new THREE.Vector3(ARCH_SWAG.x, ARCH_SWAG.y, z + 0.05), ARCH_SWAG.sag));
   }
-  for (let z = 21.8; z < GATE_Z - 2; z += 7.2) for (const s of [-1, 1]) lamp(kit, s * 4.4, z, 0.9);
+  for (let z = 21.8; z < GATE_Z - 2; z += 7.2)
+    for (const s of [-1, 1]) {
+      lamp(kit, s * 4.4, z, 0.9);
+      kit.shade(s * 4.4, z, 0.9);
+    }
 
   await slice();
   // the cutouts at the gate: the Rebel Star, and the birthday boy
@@ -257,6 +262,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   scene.add(his);
   for (const s of [-1, 1]) {
     kit.add('box', kit.mat('scaffold', { color: 0x333333, metalness: 0.6 }), { p: [s * 9.5 + s * 0.6, 6, GATE_Z - 3.8], s: [0.2, 12, 0.2] });
+    kit.shade(s * 9.5, GATE_Z - 3.2, 6.8, 2.2, -s * 0.25);
     scene.add(garland(kit, new THREE.Vector3(s * 9.5 - 3, 12.3, GATE_Z - 2.95 + s * 0.6), new THREE.Vector3(s * 9.5 + 3, 12.3, GATE_Z - 2.95 - s * 0.6), 2.2));
   }
 
@@ -365,12 +371,25 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const food = foodStalls(kit, scene);
   P.bananaLeafTable(kit, [-22, 38], 0, 8);
   move(P.windMachine(kit, scene, WIND, -Math.PI / 2)); // (to the carpet's side, blowing across it: not in front of the floor)
+  // (and where each stands, a soft shadow on the lawn: ./herokit.js shade)
+  for (const [x, z, k] of [[-30, -42, 1.3], [32, -36, 1.2], [46, -10, 1.4], [-46, 6, 1.4], [-40, 30, 1.1], [42, 34, 1.2], [-18, -26, 0.9], [20, 40, 1]]) kit.shade(x, z, 2.2 * k);
+  for (const [x, z] of [[-8, 50], [8, 50], [-13, 53], [13, 53], [-18, 48], [18, 48]]) kit.shade(x, z, 1.5);
+  kit.shade(-15, 32, 2.8, 1.4);
+  kit.shade(17, -16, 2.4);
+  kit.shade(-14, 22, 1.6, 3.2);
+  kit.shade(-40, -12, 1.4, 2.6);
+  kit.shade(38, 10, 7.5);
+  kit.shade(-22, 38, 9.4, 2.2);
+  kit.shade(WIND[0], WIND[2], 1.8);
   // the couple’s spotlight
   const coupleAt = [13, 31];
   beam(coupleAt[0], 14, coupleAt[1], 0xffd9b8, 0.55, false).scale.set(0.7, 0.36, 0.7); // (straight down on them, not swept)
   // the statues’ plinths on the lawn
   const statueSpots = [[13, 2], [13, 14], [-13, 2], [-13, 14]];
-  for (const [x, z] of statueSpots) kit.add('cyl', kit.mat('plinthWhite'), { p: [x, 0.6, z], s: [1.3, 1.2, 1.3] });
+  for (const [x, z] of statueSpots) {
+    kit.add('cyl', kit.mat('plinthWhite'), { p: [x, 0.6, z], s: [1.3, 1.2, 1.3] });
+    kit.shade(x, z, 2.1);
+  }
 
   await slice();
   // the people
@@ -475,9 +494,9 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), light: wants.want, time: beamTime });
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
   await slice();
-  const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
+  const elephants = move(buildElephants(scene, { detail, fx: fxOf, models: true })); // (Meshy's, once in: ./herogen.js)
   await slice();
-  const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
+  const desi = move(buildDesi(kit, scene, { detail, fx: fxOf, models: true }));
   await slice();
   const mela = move(buildMela(kit, scene, { detail, fx: fxOf })); // (the fair at the end of the street: ./granbymela.js)
   await slice();
@@ -774,7 +793,10 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     fire,
     update,
     // (what's strung near the eye, rounder: herokit's near())
-    near: (eye) => kit.near(eye),
+    near: (eye) => {
+      kit.near(eye);
+      elephants.near(eye);
+    },
     setView(px) {
       fxPool.setView(px);
       lights.setView(px);

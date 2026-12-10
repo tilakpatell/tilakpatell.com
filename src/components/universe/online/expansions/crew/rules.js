@@ -20,17 +20,27 @@
 //   ask { n, to }        a mate asks the pilot `to` to come aboard
 //   yes { n } / no { n } the answer, from whoever was asked
 //   seat { n, g, k, j }  the pilot’s beacon, to everyone: gunner g, ship k, j 1 in a jump
-//   aim { n, y, p, f }   the gunner’s: the turret’s yaw and pitch in hundredths of a
-//                        radian, f 1 while the trigger is held
+//   aim { n, y, p, f, x } the gunner’s: the turret’s yaw and pitch in hundredths of a
+//                        radian, f 1 while the trigger is held, x the target it has
+//                        taken (the scene’s target key), if any, so the pilot sees it
+//   swap { n }           either asks the other to change seats; the other’s swap back
+//                        is a yes (a gunner’s yes to its pilot’s ask)
+//   hand { n, m }        the pilot hands over: the gunner, who asked or said yes, flies
+//                        its own ship where this one is and seats the pilot as its
+//                        gunner under m (the trust is the seat’s, as ever: m counts
+//                        only from the one the pilot handed to)
 //   bye { n }            either leaves
 //
 // State: { kit: { flying, kind, jump } | null (the scene says: no kit, no
 // seat), invite: { n, from, role, k, at } | null (role: what you’d be),
 // pending: { n, pilot, at } | null (you said yes, or asked: waiting for the
 // seat), seat: { n, role, pilot, gunner, kind, jump, aim, since, heard, said,
-// aimSaid } | null, crews: { [pilot id]: { g, at } } (others’ seatings, for
-// their labels), result } . Acts: kit({ flying, kind, jump }), offer(id),
-// ask(id), answer(yes), aim({ y, p, f }), leave().
+// aimSaid } | null, swap: { n, mine, at } | null (a change of seats asked:
+// mine, by me), crews: { [pilot id]: { g, at } } (others’ seatings, for their
+// labels), result } . Acts: kit({ flying, kind, jump }), offer(id), ask(id),
+// answer(yes), aim({ y, p, f, x }), swap() (ask) or swap(yes) (answer one),
+// leave(). The view's seat says swap: 'asking' (you asked), 'asked' (the
+// other has) or null.
 
 import { still } from '../define';
 import { isFlight } from '../../where';
@@ -45,10 +55,11 @@ export const AIM_MOVED = 0.01; // radians: less than this isn’t worth saying
 export const LABEL_MS = 8000; // someone else’s seating, kept for its labels
 export const BOARD_REACH = 2000; // map units: no further apart to take a seat (they see each other)
 const PILOT = /^[a-z0-9]{1,64}$/i;
+const TARGET = /^[a-z0-9:_-]{1,80}$/i;
 const N = (v) => (Number.isInteger(v) && v >= 1 && v <= 2 ** 31 ? v : null);
 const hundredths = (v, lim) => (Number.isInteger(v) && Math.abs(v) <= lim ? v / 100 : null);
 
-export const init = () => ({ kit: null, invite: null, pending: null, seat: null, crews: {}, result: null });
+export const init = () => ({ kit: null, invite: null, pending: null, seat: null, swap: null, crews: {}, result: null });
 
 export function read(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
@@ -72,7 +83,14 @@ export function read(data) {
     case 'aim': {
       const y = hundredths(data.y, 315);
       const p = hundredths(data.p, 158);
-      return y === null || p === null ? null : { t: 'aim', n, y, p, f: data.f === 1 };
+      if (y === null || p === null) return null;
+      return { t: 'aim', n, y, p, f: data.f === 1, x: typeof data.x === 'string' && TARGET.test(data.x) ? data.x : null };
+    }
+    case 'swap':
+      return { t: 'swap', n };
+    case 'hand': {
+      const m = N(data.m);
+      return m && m !== n ? { t: 'hand', n, m } : null;
     }
     default:
       return null;
@@ -95,19 +113,42 @@ const beacon = (seat) => ({ data: { t: 'seat', n: seat.n, g: seat.gunner.id, k: 
 
 function seatAsPilot(state, n, gunner, ctx) {
   const seat = { n, role: 'pilot', pilot: { id: ctx.me.id, name: ctx.me.name }, gunner, kind: state.kit.kind, jump: Boolean(state.kit.jump), aim: null, since: ctx.now, heard: ctx.now, said: ctx.now, aimSaid: -Infinity };
-  return { state: { ...state, invite: null, pending: null, seat, result: null }, send: [beacon(seat)], feed: [{ text: `${gunner.name} is on your guns as ${pairOf(seat.kind)?.gunner ?? 'the gunner'}`, tone: 'ally' }] };
+  return { state: { ...state, invite: null, pending: null, seat, swap: null, result: null }, send: [beacon(seat)], feed: [{ text: `${gunner.name} is on your guns as ${pairOf(seat.kind)?.gunner ?? 'the gunner'}`, tone: 'ally' }] };
 }
 
 function seatAsGunner(state, n, pilot, kind, jump, ctx) {
   const seat = { n, role: 'gunner', pilot, gunner: { id: ctx.me.id, name: ctx.me.name }, kind, jump, aim: { y: 0, p: 0, f: false }, since: ctx.now, heard: ctx.now, said: ctx.now, aimSaid: -Infinity };
-  return { state: { ...state, invite: null, pending: null, seat, result: null }, feed: [{ text: `You’re ${pairOf(kind)?.gunner ?? 'the gunner'}, on ${pilot.name}’s guns`, tone: 'ally' }] };
+  return { state: { ...state, invite: null, pending: null, seat, swap: null, result: null }, feed: [{ text: `You’re ${pairOf(kind)?.gunner ?? 'the gunner'}, on ${pilot.name}’s guns`, tone: 'ally' }] };
 }
 
 // the seating off, with why (null: no line), and a bye to the other if they should hear one
 function end(state, why, ctx, sayBye = true) {
   const s = state.seat;
   const other = s && (s.role === 'pilot' ? s.gunner : s.pilot);
-  return { state: { ...state, seat: null, result: s ? { n: s.n, role: s.role, why: why ?? null, at: ctx.now } : state.result }, send: s && sayBye ? [{ data: { t: 'bye', n: s.n }, to: other.id }] : [], feed: why ? [{ text: why, tone: 'info' }] : [] };
+  return { state: { ...state, seat: null, swap: null, result: s ? { n: s.n, role: s.role, why: why ?? null, at: ctx.now } : state.result }, send: s && sayBye ? [{ data: { t: 'bye', n: s.n }, to: other.id }] : [], feed: why ? [{ text: why, tone: 'info' }] : [] };
+}
+
+// the gunner’s aim as the wire has it
+const aimData = (seat) => {
+  const a = seat.aim ?? { y: 0, p: 0, f: false, x: null };
+  return { t: 'aim', n: seat.n, y: Math.round(a.y * 100), p: Math.round(a.p * 100), f: a.f ? 1 : 0, ...(a.x ? { x: a.x } : {}) };
+};
+
+// the pilot hands over: out of the pilot’s seat, waiting to be seated by the one it handed to
+function handOver(state, ctx) {
+  const s = state.seat;
+  let m = fresh(ctx);
+  if (m === s.n) m = (m % (2 ** 31)) + 1; // (a new seating, never the old one's number)
+  return { state: { ...state, seat: null, swap: null, pending: { n: m, pilot: s.gunner, at: ctx.now, swap: true }, result: { n: s.n, role: 'pilot', why: 'swap', at: ctx.now } }, send: [{ data: { t: 'hand', n: s.n, m }, to: s.gunner.id }], feed: [{ text: `${s.gunner.name} has the controls: you’re on their guns`, tone: 'ally' }] };
+}
+
+// an ask to change seats, answered: a pilot’s yes hands over at once; a gunner’s says yes with a swap of its own
+function answerSwap(state, yes, ctx) {
+  const s = state.seat;
+  const other = s.role === 'pilot' ? s.gunner : s.pilot;
+  if (!yes) return { state: { ...state, swap: null }, send: [{ data: { t: 'no', n: s.n }, to: other.id }] };
+  if (s.role === 'pilot') return handOver(state, ctx);
+  return { state: { ...state, swap: { n: s.n, mine: true, at: ctx.now } }, send: [{ data: { t: 'swap', n: s.n }, to: other.id }] };
 }
 
 export function step(state, event, ctx) {
@@ -154,11 +195,26 @@ export function step(state, event, ctx) {
         const y = Math.round(Math.max(-3.15, Math.min(3.15, Number(a0.y) || 0)) * 100);
         const p = Math.round(Math.max(-1.58, Math.min(1.58, Number(a0.p) || 0)) * 100);
         const f = Boolean(a0.f);
-        const moved = !s.aim || Math.abs(y / 100 - s.aim.y) >= AIM_MOVED || Math.abs(p / 100 - s.aim.p) >= AIM_MOVED || f !== s.aim.f;
-        const due = ctx.now - s.aimSaid >= (moved ? (f !== s.aim?.f ? 0 : AIM_MS) : BEACON_MS);
+        const x = typeof a0.x === 'string' && TARGET.test(a0.x) ? a0.x : null;
+        const took = x !== (s.aim?.x ?? null);
+        const moved = !s.aim || Math.abs(y / 100 - s.aim.y) >= AIM_MOVED || Math.abs(p / 100 - s.aim.p) >= AIM_MOVED || f !== s.aim.f || took;
+        const due = ctx.now - s.aimSaid >= (moved ? (f !== s.aim?.f || took ? 0 : AIM_MS) : BEACON_MS);
         if (!due) return still(state);
-        const seat = { ...s, aim: { y: y / 100, p: p / 100, f }, aimSaid: ctx.now, said: ctx.now };
-        return { state: { ...state, seat }, send: [{ data: { t: 'aim', n: s.n, y, p, f: f ? 1 : 0 }, to: s.pilot.id }] };
+        const seat = { ...s, aim: { y: y / 100, p: p / 100, f, x }, aimSaid: ctx.now, said: ctx.now };
+        return { state: { ...state, seat }, send: [{ data: aimData(seat), to: s.pilot.id }] };
+      }
+      case 'swap': {
+        if (!s || !flying(state)) return still(state);
+        const other = s.role === 'pilot' ? s.gunner : s.pilot;
+        const asked = state.swap && !state.swap.mine ? state.swap : null;
+        // (no answer to give: an ask of my own, once)
+        if (a0 === undefined || a0 === null) {
+          if (state.swap?.mine) return still(state);
+          if (asked) return answerSwap(state, true, ctx);
+          return { state: { ...state, swap: { n: s.n, mine: true, at: ctx.now } }, send: [{ data: { t: 'swap', n: s.n }, to: other.id }], feed: [{ text: s.role === 'pilot' ? `You offered ${other.name} the controls` : `You asked ${other.name} for the controls`, tone: 'info' }] };
+        }
+        if (!asked) return still(state);
+        return answerSwap(state, Boolean(a0), ctx);
       }
       case 'leave': {
         if (state.invite && !s) return { state: { ...state, invite: null }, send: [{ data: { t: 'no', n: state.invite.n }, to: state.invite.from.id }] };
@@ -187,6 +243,7 @@ export function step(state, event, ctx) {
         return seatAsPilot(state, msg.n, who(from), ctx);
       }
       case 'no': {
+        if (s && state.swap?.mine && msg.n === s.n && from.id === (s.role === 'pilot' ? s.gunner.id : s.pilot.id)) return { state: { ...state, swap: null }, feed: [{ text: `${from.name} would rather stay where they are`, tone: 'info' }] };
         const p = state.pending;
         if (p && p.n === msg.n && (p.offered ? p.gunner.id : p.pilot.id) === from.id) return { state: { ...state, pending: null }, feed: [{ text: `${from.name} said no`, tone: 'info' }] };
         if (state.invite && state.invite.n === msg.n && state.invite.from.id === from.id) return { state: { ...state, invite: null } };
@@ -209,7 +266,21 @@ export function step(state, event, ctx) {
       }
       case 'aim': {
         if (!s || s.role !== 'pilot' || s.n !== msg.n || s.gunner.id !== from.id) return still(state);
-        return { state: { ...state, seat: { ...s, aim: { y: msg.y, p: msg.p, f: msg.f, at: ctx.now }, heard: ctx.now } } };
+        return { state: { ...state, seat: { ...s, aim: { y: msg.y, p: msg.p, f: msg.f, x: msg.x ?? null, at: ctx.now }, heard: ctx.now } } };
+      }
+      case 'swap': {
+        // (from the other of my seating, under it)
+        if (!s || s.n !== msg.n || from.id !== (s.role === 'pilot' ? s.gunner.id : s.pilot.id)) return still(state);
+        // my own ask, answered yes by my gunner: the pilot hands over
+        if (state.swap?.mine && s.role === 'pilot') return handOver(state, ctx);
+        if (state.swap?.mine) return still(state);
+        return { state: { ...state, swap: { n: s.n, mine: false, at: ctx.now } } };
+      }
+      case 'hand': {
+        // my pilot, handing me the controls I asked for or said yes to: I fly my own ship where theirs is, and seat them
+        if (!s || s.role !== 'gunner' || s.n !== msg.n || s.pilot.id !== from.id || !state.swap?.mine || !flying(state)) return still(state);
+        const r = seatAsPilot({ ...state, seat: null }, msg.m, s.pilot, ctx);
+        return { ...r, state: { ...r.state, result: { n: s.n, role: 'gunner', why: 'swap', at: ctx.now } }, feed: [{ text: `You’ve the controls: ${s.pilot.name} is on your guns as ${pairOf(state.kit.kind)?.gunner ?? 'the gunner'}`, tone: 'ally' }] };
       }
       case 'bye': {
         if (state.invite && state.invite.n === msg.n && state.invite.from.id === from.id) return { state: { ...state, invite: null } };
@@ -229,6 +300,7 @@ export function step(state, event, ctx) {
   if (next.invite && (ctx.now - next.invite.at > ANSWER_MS || (event.type === 'gone' && event.id === next.invite.from.id))) next = { ...next, invite: null };
   const p = next.pending;
   if (p && (ctx.now - p.at > ANSWER_MS || (event.type === 'gone' && event.id === (p.offered ? p.gunner.id : p.pilot.id)))) next = { ...next, pending: null };
+  if (next.swap && ctx.now - next.swap.at > ANSWER_MS) next = { ...next, swap: null };
   if (Object.values(next.crews).some((c) => ctx.now - c.at > LABEL_MS) || (event.type === 'gone' && next.crews[event.id])) {
     next = { ...next, crews: Object.fromEntries(Object.entries(next.crews).filter(([id, c]) => ctx.now - c.at <= LABEL_MS && !(event.type === 'gone' && id === event.id))) };
   }
@@ -243,9 +315,8 @@ export function step(state, event, ctx) {
       const seat = { ...s, said: ctx.now };
       return { state: { ...next, seat }, send: [beacon(seat)] };
     }
-    const a = s.aim ?? { y: 0, p: 0, f: false };
     const seat = { ...s, said: ctx.now, aimSaid: ctx.now };
-    return { state: { ...next, seat }, send: [{ data: { t: 'aim', n: s.n, y: Math.round(a.y * 100), p: Math.round(a.p * 100), f: a.f ? 1 : 0 }, to: s.pilot.id }] };
+    return { state: { ...next, seat }, send: [{ data: aimData(seat), to: s.pilot.id }] };
   }
   return next === state ? still(state) : { state: next };
 }
@@ -278,6 +349,13 @@ export function view(state, ctx) {
     const text = inv.role === 'gunner' ? `${inv.from.name} offers you ${pair?.gunner ?? 'the gunner'}’s seat in ${pair?.ship ?? 'their ship'}` : `${inv.from.name} asks to ride with you as ${pair?.gunner ?? 'your gunner'}`;
     call = { key: `crew:${inv.n}`, text, acts: [{ label: inv.role === 'gunner' ? 'Take it' : 'Yes', name: 'answer', args: [true], primary: true }, { label: 'No', name: 'answer', args: [false] }] };
   }
+  // an ask to change seats, from the other of my seating
+  const sw = s && state.swap && !state.swap.mine ? state.swap : null;
+  if (sw && !call) {
+    const other = s.role === 'pilot' ? s.gunner : s.pilot;
+    const text = s.role === 'pilot' ? `${other.name} asks to take the controls` : `${other.name} offers you the controls`;
+    call = { key: `crew-swap:${sw.n}:${sw.at}`, text, acts: [{ label: s.role === 'pilot' ? 'Hand over' : 'Take them', name: 'swap', args: [true], primary: true }, { label: 'No', name: 'swap', args: [false] }] };
+  }
   const pair = s ? pairOf(s.kind) : null;
   const mates = ctx.peers.some(isMateRow);
   return {
@@ -285,7 +363,7 @@ export function view(state, ctx) {
     chip: s ? (s.role === 'pilot' ? `Gunner: ${s.gunner.name}` : `On ${s.pilot.name}’s guns`) : null,
     call,
     labels,
-    seat: s ? { role: s.role, n: s.n, pilot: s.pilot, gunner: s.gunner, kind: s.kind, jump: s.jump, aim: s.aim, pair } : null,
+    seat: s ? { role: s.role, n: s.n, pilot: s.pilot, gunner: s.gunner, kind: s.kind, jump: s.jump, aim: s.aim, pair, swap: state.swap ? (state.swap.mine ? 'asking' : 'asked') : null } : null,
     pending: state.pending ? { n: state.pending.n, with: state.pending.offered ? state.pending.gunner : state.pending.pilot, offered: Boolean(state.pending.offered) } : null,
     candidates: crewmates(state, ctx),
     result: state.result,

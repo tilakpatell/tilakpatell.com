@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { local } from '../../../lib/hooks';
 import { QUIZ, grade } from './rules';
+import { arcadeBests, bestLine } from './arcadeBests';
 
 // Mr. Goldenfold's pop quiz, on the chalkboard at Harry Herpson High: the ten
 // questions in ./rules.js, one at a time, four answers each, marked as soon as
@@ -15,6 +17,7 @@ export default function Quiz({ onDone }) {
   const next = useRef(null);
   const first = useRef(null);
   const told = useRef(-1);
+  const [record, setRecord] = useState(''); // the sitting's best (tp-c137-arcade, ./arcadeBests.js)
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
@@ -51,7 +54,9 @@ export default function Quiz({ onDone }) {
   useEffect(() => {
     if (!over || told.current === go) return;
     told.current = go;
-    doneRef.current?.(grade(answers).pass);
+    const g = grade(answers);
+    setRecord(bestLine('quiz', arcadeBests(local).keep('quiz', g.right)));
+    doneRef.current?.(g.pass);
   }, [over, go, answers]);
 
   // 1 to 4 (or A to D) answer
@@ -85,6 +90,7 @@ export default function Quiz({ onDone }) {
                 : 'A pass. Mr. Goldenfold puts a gold star on it.'
               : `See me after class. It takes seven to pass, and that was ${result.right}.`}
           </p>
+          {record && <p className="rm-quiz-best">{record}</p>}
           <Pips answers={answers} at={at} />
           <div className="rm-quiz-row">
             <button ref={next} type="button" className="rm-quiz-next" onClick={again}>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RIDES } from '../../galaxy/surface/rides';
 import { ride, rider, tooDeep } from '../../galaxy/surface/walker';
 import { PROPS, RIDE_RADIUS } from './props';
+import { passengerSeat } from '../../galaxy/shared/surface';
 import { RM_RIDES } from './rides';
 
 // walker.test.js's harness: flat ground, sixty steps a second
@@ -25,7 +26,7 @@ describe('the planets’ rides', () => {
     expect(RM_RIDES.gearbike).toMatchObject({ ...RIDES.speederbike, name: 'the gear bike', trail: true });
     expect(RM_RIDES.purgeskiff.top).toBe(18);
     expect(RM_RIDES.purgeskiff.turn).toBe(RIDES.landspeeder.turn);
-    expect(RM_RIDES.birdglider.fly).toEqual({ alt: 14, climb: 7, floor: 0 });
+    expect(RM_RIDES.birdglider.fly).toEqual({ alt: 14, climb: 7, floor: 0, water: true });
   });
 
   it('holds the rock sled at its hover over the sand', () => {
@@ -64,5 +65,25 @@ describe('the planets’ rides', () => {
       expect(s.x, kind).toBeGreaterThan(40);
       expect(s.y, kind).toBeGreaterThan(0);
     }
+  });
+
+  it('glides over Bird World’s deep water held at the water, never sunk to the bed', () => {
+    const lake = { ...flat(-30), water: 2 };
+    const s = rider(0, 0, 10);
+    for (let t = 0; t < 20; t += 1 / 60) ride(s, { x: 0, y: 1 }, 1 / 60, lake, RM_RIDES.birdglider);
+    expect(s.y).toBeGreaterThanOrEqual(2 - 1e-6);
+  });
+
+  it('seats the crewmate beside you on the sled and the skiff, inside the ride, apart from your seat', () => {
+    for (const kind of ['rocksled', 'purgeskiff']) {
+      const spec = RM_RIDES[kind];
+      expect(passengerSeat(spec), kind).toBeTruthy();
+      const [x, , z] = passengerSeat(spec);
+      expect(Math.hypot(x, z), kind).toBeLessThan(spec.radius);
+      expect(Math.hypot(x - spec.seat[0], z - spec.seat[2]), kind).toBeGreaterThan(0.5);
+    }
+    // (one seat on the bike and the glider: the mate waits)
+    expect(passengerSeat(RM_RIDES.gearbike)).toBeNull();
+    expect(passengerSeat(RM_RIDES.birdglider)).toBeNull();
   });
 });

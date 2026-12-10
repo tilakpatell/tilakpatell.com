@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import TouchButton from '../../../runtime/hud/TouchButton.jsx';
 import { MOUNTS } from '../../../lib/flight/turret';
 import { blockedWedge, say } from './hudBits';
+import { PAIRS } from './pairs';
+import Face from '../Faces.jsx';
 import './ride.css';
 
 // The gunner's first-person HUD (the design's B6,
@@ -11,13 +13,41 @@ import './ride.css';
 // is written: data-on (seated as a gunner), data-pilot (flying with one),
 // data-kind (the ship: which sight), data-state (ready, target, blocked,
 // locked), data-zoom, data-locked (the pointer's taken), data-jump, data-hit,
-// data-kill, and --heat, --yaw (where the guns point round the ship) and
-// --shield. Its buttons say what they want as a `tp:gunner` window event
-// ({ what: 'fire' | 'zoom' | 'pick' | 'leave', on }), which ride.js hears.
+// data-kill, data-behind (something closing from behind), data-swap (none,
+// asking: you've asked to change seats; asked: the other has), data-firing
+// (to the pilot: their gunner's firing), and --heat, --yaw (where the guns
+// point round the ship), --behind (the closing one's bearing, clockwise
+// from the nose) and --shield. Its buttons say what they want as a
+// `tp:gunner` window event ({ what: 'fire' | 'zoom' | 'pick' | 'swap' |
+// 'leave', on }), which ride.js hears.
+//
+// Each of the four crews' faces is drawn once and the ship's shown: the
+// pilot's to the gunner, the gunner's to the pilot (pairs.js, Faces.jsx).
 //
 // The sight is each station's own: the Falcon's square crosshair, Artoo's
 // round scope, the cruiser's green ring, the RV's iron sight.
 
+const KINDS = Object.entries(PAIRS);
+
+function Faces({ of }) {
+  return KINDS.map(([kind, pair]) => (
+    <span key={kind} className="gunner-face" data-for={kind}>
+      <Face who={pair[of]} />
+    </span>
+  ));
+}
+
+// the swap's button: what it does depends on who's asked (data-swap)
+function SwapButton({ className, ask, take }) {
+  return (
+    <button type="button" className={className} onClick={() => say('swap')}>
+      <kbd>C</kbd>{' '}
+      <span data-when="none">{ask}</span>
+      <span data-when="asking">Asked…</span>
+      <span data-when="asked">{take}</span>
+    </button>
+  );
+}
 
 export default function GunnerHud({ hudRef }) {
   const [touch, setTouch] = useState(false);
@@ -27,11 +57,24 @@ export default function GunnerHud({ hudRef }) {
   }, []);
   return (
     <div ref={hudRef} className="gunner-hud" data-on="false" data-pilot="false" data-state="ready">
-      <p className="gunner-crew" data-g="crew" />
+      <div className="gunner-crew">
+        <Faces of="face" />
+        <span data-g="crew" />
+        <SwapButton className="gunner-swap" ask="Hand over the controls" take="Hand them over" />
+      </div>
+      <div className="gunner-mark" data-g="mark" hidden>
+        <b data-g="markName" />
+      </div>
       <div className="gunner-view">
-        <p className="gunner-who">
-          <b data-g="who" />
-          <span data-g="pilot" />
+        <div className="gunner-who">
+          <Faces of="pilotFace" />
+          <p>
+            <b data-g="who" />
+            <span data-g="pilot" />
+          </p>
+        </div>
+        <p className="gunner-behind" role="status">
+          <b data-g="behind" />
         </p>
         <div className="gunner-sight" aria-hidden="true">
           <svg viewBox="-60 -60 120 120" focusable="false">
@@ -74,6 +117,7 @@ export default function GunnerHud({ hudRef }) {
             })}
             <path className="gunner-arc-ship" d="M0 -9 L5 7 L0 4 L-5 7 Z" />
             <path className="gunner-arc-needle" d="M0 0 V-24" />
+            <path className="gunner-arc-behind" d="M0 -29 L4 -21 L-4 -21 Z" />
           </svg>
         </div>
         <div className="gunner-shield">
@@ -82,10 +126,13 @@ export default function GunnerHud({ hudRef }) {
         </div>
         <p className="gunner-kill">Kill</p>
         <p className="gunner-jumping">Jumping</p>
-        <p className="gunner-hint">{touch ? 'Drag to aim' : 'Click to take the guns · right button to zoom · T target'}</p>
-        <button type="button" className="gunner-leave" onClick={() => say('leave')}>
-          <kbd>Esc</kbd> Leave the seat
-        </button>
+        <p className="gunner-hint">{touch ? 'Drag to aim' : 'Click to take the guns · right button to zoom · T target · C swap seats'}</p>
+        <div className="gunner-seat">
+          <button type="button" className="gunner-leave" onClick={() => say('leave')}>
+            <kbd>Esc</kbd> Leave the seat
+          </button>
+          <SwapButton className="gunner-leave gunner-swap" ask="Ask for the controls" take="Take the controls" />
+        </div>
         {touch && (
           <div className="gunner-touch">
             <TouchButton size={52} onPress={() => say('pick')}>Target</TouchButton>

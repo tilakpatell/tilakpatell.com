@@ -32,7 +32,7 @@ describe('what Rick and Morty say on the planets', () => {
 describe('the planets’ lines for the voices job', () => {
   it('keys every line said, and only lines that are said', () => {
     const all = new Set(Object.values(LINES).flatMap((by) => linesOf(by).map(([, text]) => text)));
-    const quests = Object.values(PLANET_SITES).flatMap((s) => (s.quests ?? []).flatMap((q) => [...(q.intro ?? []), ...(q.done ?? [])].map(([, text]) => text)));
+    const quests = Object.values(PLANET_SITES).flatMap((s) => (s.quests ?? []).flatMap((q) => [...(q.intro ?? []), ...(q.done ?? [])].filter(([who]) => typeof who === 'string').map(([, text]) => text)));
     for (const [key, { who, text }] of Object.entries(VOICED)) {
       expect(key).toMatch(/^[a-z0-9]+\.[a-z0-9-]+(\.[a-z]+)?\.\d+$/);
       expect(typeof who, key).toBe('string');
@@ -46,5 +46,9 @@ describe('the planets’ lines for the voices job', () => {
   it('keys a quest’s opening and closing lines by the quest', () => {
     const v = voicedLines({}, { here: { quests: [{ id: 'gate', intro: [['rick', 'In we go.']], done: [['morty', 'We did it!']] }] } });
     expect(v).toEqual({ 'here.gate.intro.0': { who: 'rick', text: 'In we go.' }, 'here.gate.done.0': { who: 'morty', text: 'We did it!' } });
+  });
+
+  it('keys nothing a narrator says: nobody records a line said by nobody', () => {
+    expect(voicedLines({}, { here: { quests: [{ id: 'q', intro: [[null, 'Sand drifts.']], done: [[null, 'Done.']] }] } })).toEqual({});
   });
 });

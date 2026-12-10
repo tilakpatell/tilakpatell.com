@@ -690,6 +690,7 @@ export async function create(canvas, ctx) {
     aim(yaw) {
       goal.yaw = cam.yaw = yaw;
       idle = 0;
+      stage.aim(yaw); // (and the party's orbit, ./herostage.js)
     },
     // the camera straight to where it's easing to (for the QA scripts' screenshots)
     snap() {

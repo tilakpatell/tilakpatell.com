@@ -18,6 +18,8 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-merged-low.json`: the branch with `main` merged in after the gate was rebuilt in code, low only (below).
 - `cost-rerun-low.json`: `main` at `c2762c92`, later the same day, low only (“The re-run”).
 - `loading.md`, `cost-loading-before.json`, `cost-loading-after.json`: the loading screen (2026-12-09), its stages as seen on a desktop and a tablet both ways up, and the cost before and after at the gate and the island.
+- A `party` or `party-foot` row measured between pull request #1844 (the loading screen, whose party is the frame’s only once its shaders are compiled) and #1862 is the hero’s entry’s numbers, not the party’s: the script read the frame before the party was drawn. From #1862 it waits for the party’s own scene and its overlay gone.
+- `tiffin.md`, `cost-tiffin-before.json`, `cost-tiffin-after.json`: the Tiffin House (2026-12-09), its hall and the tawa before and after, the first station visit, and the look pass (`cost-tiffin-look-before.json`, `cost-tiffin-look-after.json`).
 - `cost-props-main.json`, `cost-props.json`: the gate at low, mid and high, `main` at `080658af` and the gate with Meshy’s props (“The gate’s props, Meshy’s”, 2026-12-09).
 - `cost-gate-main.json`, `cost-gate.json`: the gate and the island at low, mid and high, `main` at `2b9209bc` and the gate’s lighter pass (“The gate, lighter”, 2026-12-09).
 - `frames-2026-12-09.md`: how sharp and how steady each place draws, before and after the image-quality lane (`scripts/dickansh-frames.mjs`).

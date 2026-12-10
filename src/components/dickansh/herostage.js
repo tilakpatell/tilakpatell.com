@@ -26,7 +26,8 @@
 //   none), walking, walker (its stick, jump, first and state), music({ id,
 //   synth, time, playing }) (where the music is: the page says, from
 //   YouTube's player or the synth beat), beat (./beatclock.js's clock now),
-//   calm(on) (no flashing: reduced motion's, or the party menu's switch),
+//   calm(on) (no flashing: reduced motion's, or the party menu's switch), aim(yaw)
+//   (the party's orbit held there, for the frame measures),
 //   tiffin (the Tiffin House at work, or null), dispose }
 // `pace` is the frame's own seconds (to 0.25), which the walk keeps to.
 // The party keeps one clock (./beatclock.js): the song playing's beats from
@@ -44,6 +45,7 @@ import { FOOT_FOV } from '../universe/shared/foot';
 import { CLIP_AT, ENTRY, PARTY_VIEW, advance, cueAt, titleAt } from './hero';
 import { precompile } from '../../lib/three/renderer';
 import { nextFrame } from '../../lib/three/gpuWork';
+import { binLamp } from './tiffin/lamp';
 import { clockAt, readMap, synthMap } from './beatclock';
 import BEATS from './beats.json';
 
@@ -83,6 +85,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   const corner = new THREE.Vector3();
   const from = new THREE.Vector3();
   let idle = 0;
+  let aimed = false; // (held where aim() put it: no idle turn until a drag)
   let walker = null;
   let walkerLoading = null;
   let tiffin = null; // the Tiffin House at work (./tiffin/run.js), fetched as you walk near it
@@ -115,6 +118,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         }
         v.scene.environment = env;
         v.scene.environmentIntensity = 0.18; // (deep night: the party's own lights show it off, the house its washes)
+        // (the Tiffin House's lamp over its bins, dark, in from the start: its lights never change after)
+        if (v.tiffin) v.scene.add(binLamp({ shadows: detail !== 'low' }));
         loading('shaders');
         await precompile(renderer, v.scene, camera, v.scene, target(), { onStep: (k) => loading('shaders', k) });
         if (stale()) {
@@ -175,7 +180,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       .then((m) => {
         if (gone || venue !== v) return;
         loading('build');
-        tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, earn: (id) => tell({ type: 'earn', id }) });
+        tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, target, earn: (id) => tell({ type: 'earn', id }) });
       })
       .catch(() => {
         tiffinLoading = null;
@@ -338,7 +343,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         if (Math.hypot(at.x - venue.portalAt.x, at.z - venue.portalAt.z) < SWIRL) stage.through();
       } else {
         idle += dt;
-        if (idle > 5 && !reduced) goal.yaw += dt * 0.05;
+        if (idle > 5 && !reduced && !aimed) goal.yaw += dt * 0.05;
         goal.pitch = Math.max(0.04, Math.min(1.3, goal.pitch));
         goal.dist = Math.max(4, Math.min(95, goal.dist));
         const k = 1 - Math.exp(-dt * 2.8);
@@ -371,6 +376,13 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       goal.yaw -= dx * 0.0055;
       goal.pitch += dy * 0.004;
       idle = 0;
+      aimed = false;
+    },
+    // the party's orbit held at this yaw (radians), its idle turn stopped till a drag: the same view before and after a change
+    aim(yaw) {
+      goal.yaw = cam.yaw = yaw;
+      idle = 0;
+      aimed = true;
     },
     zoom(k) {
       if (entering || warp || walker?.on) return;

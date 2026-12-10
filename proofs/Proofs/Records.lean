@@ -16,7 +16,14 @@ The stars, par and best of the Rick and Morty places' games
 * `better_irrefl`, `better_trans`, `better_total`: `better` is a strict order, and of two runs
   that differ in stars or time one beats the other, so a kept best is never swapped for its equal;
 * `tally_step`: a frame adds between nothing and a tenth of a second to a run (`tallyRun`'s
-  `FRAME`), so a hidden tab or a slow frame is never a long run.
+  `FRAME`), so a hidden tab or a slow frame is never a long run;
+* `memory_bounds`, `memory_mono`, `memory_step`: a replayed sequence's running order
+  (`games/sequence.js`'s `memoryLength`) is never shorter than the place's own nor longer than its
+  sets, grows with each win, and by at most one set a win;
+* `mult_bounds`, `mult_mono`: the song's multiplier (`games/rhythm.js`'s `multOf`) is between one
+  and its cap, and never falls as a streak grows; `points_le`: so a hit scores at most a great's
+  points times the cap;
+* `grade_order`: the grades' thresholds stand in order, so a better share never grades lower.
 -/
 
 namespace Records
@@ -93,6 +100,57 @@ noncomputable def step (dt : ℝ) : ℝ := min (max dt 0) (1 / 10)
 theorem tally_step (dt : ℝ) : 0 ≤ step dt ∧ step dt ≤ 1 / 10 := by
   unfold step
   exact ⟨le_min (le_max_right _ _) (by norm_num), min_le_right _ _⟩
+
+/-! ## A replayed sequence's length -/
+
+/-- `memoryLength`: the place's `need` and a set a win, never past its `items`. -/
+def memory (need items wins : ℕ) : ℕ := min items (need + wins)
+
+theorem memory_bounds {need items : ℕ} (h : need ≤ items) (wins : ℕ) :
+    need ≤ memory need items wins ∧ memory need items wins ≤ items := by
+  unfold memory
+  exact ⟨le_min h (Nat.le_add_right _ _), min_le_left _ _⟩
+
+theorem memory_mono (need items : ℕ) {w v : ℕ} (h : w ≤ v) :
+    memory need items w ≤ memory need items v := by
+  unfold memory
+  exact min_le_min (le_refl _) (by omega)
+
+theorem memory_step (need items wins : ℕ) :
+    memory need items (wins + 1) ≤ memory need items wins + 1 := by
+  unfold memory
+  omega
+
+/-! ## The song's multiplier and grades -/
+
+/-- `multOf`: one more for every `every` hits in a row, held to `cap`. -/
+def mult (every cap streak : ℕ) : ℕ := min cap (1 + streak / every)
+
+theorem mult_bounds {every cap : ℕ} (hc : 1 ≤ cap) (streak : ℕ) :
+    1 ≤ mult every cap streak ∧ mult every cap streak ≤ cap := by
+  unfold mult
+  exact ⟨le_min hc (Nat.le_add_right _ _), min_le_left _ _⟩
+
+theorem mult_mono (every cap : ℕ) {s t : ℕ} (h : s ≤ t) :
+    mult every cap s ≤ mult every cap t := by
+  unfold mult
+  exact min_le_min (le_refl _) (Nat.add_le_add_left (Nat.div_le_div_right h) _)
+
+/-- A hit's points: its grade's (a good's no more than a great's) times the multiplier. -/
+theorem points_le {good great every cap streak : ℕ} (hg : good ≤ great) (p : ℕ)
+    (hp : p = good ∨ p = great) :
+    p * mult every cap streak ≤ great * cap := by
+  have hm := min_le_left cap (1 + streak / every)
+  have : p ≤ great := by rcases hp with rfl | rfl <;> omega
+  exact Nat.mul_le_mul this hm
+
+/-- The grades' thresholds: S at 0.95, A at 0.85, B at 0.7, C below. -/
+noncomputable def gradeRank (share : ℝ) : ℕ :=
+  if 0.95 ≤ share then 3 else if 0.85 ≤ share then 2 else if 0.7 ≤ share then 1 else 0
+
+theorem grade_order {a b : ℝ} (h : a ≤ b) : gradeRank a ≤ gradeRank b := by
+  unfold gradeRank
+  split_ifs <;> first | omega | linarith
 
 end
 

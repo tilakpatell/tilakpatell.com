@@ -96,7 +96,10 @@ export function pushOut(x, z, rad, colliders = [], walls = []) {
 // A town's walker. `radius` is the disc you can walk in (round `centre`),
 // `blocked(x, z)` anywhere else you can't stand (water). The body is the
 // Shire's hobbit unless told otherwise.
-export function makeWalker({ radius, centre = [0, 0], colliders = [], walls = [], blocked = null, body = HOBBIT }) {
+// `steer`, if given, is the body's own feet: (h, { x, z, top, air }, dt) →
+// { vx, vz, face }, in place of the easing below (C-137's Morty,
+// rickmorty/world/move.js); without it, a walker eases as it always has.
+export function makeWalker({ radius, centre = [0, 0], colliders = [], walls = [], blocked = null, body = HOBBIT, steer = null }) {
   const push = (x, z, rad = body.radius, closed = []) => {
     const all = closed.length ? [...walls, ...closed] : walls;
     // twice, so a push out of one thing into the next is caught
@@ -107,17 +110,23 @@ export function makeWalker({ radius, centre = [0, 0], colliders = [], walls = []
   // One step. `move` is where the visitor wants to go, already turned to the
   // world (the camera does that): { x, z } up to length 1, and `run`.
   // `closed` adds walls for this step only (a shut gate).
-  const step = (h, { x: mx = 0, z: mz = 0, run = false } = {}, dt, { closed = [] } = {}) => {
+  const step = (h, { x: mx = 0, z: mz = 0, run = false, air = false } = {}, dt, { closed = [] } = {}) => {
     const len = Math.hypot(mx, mz);
     const k = len > 1 ? 1 / len : 1;
     const top = run ? body.run : body.walk;
-    // by dt, as the old `min(1, accel·dt/top·2.2)` was at 60 Hz (../ease.js)
-    const ease = byFrame((body.accel * 2.2) / Math.max(1, top), dt);
-    let vx = h.vx + (mx * k * top - h.vx) * ease;
-    let vz = h.vz + (mz * k * top - h.vz) * ease;
-    if (len < 0.05 && Math.hypot(vx, vz) < 0.05) {
-      vx = 0;
-      vz = 0;
+    const own = steer?.(h, { x: mx * k, z: mz * k, top, air }, dt);
+    let vx;
+    let vz;
+    if (own) ({ vx, vz } = own);
+    else {
+      // by dt, as the old `min(1, accel·dt/top·2.2)` was at 60 Hz (../ease.js)
+      const ease = byFrame((body.accel * 2.2) / Math.max(1, top), dt);
+      vx = h.vx + (mx * k * top - h.vx) * ease;
+      vz = h.vz + (mz * k * top - h.vz) * ease;
+      if (len < 0.05 && Math.hypot(vx, vz) < 0.05) {
+        vx = 0;
+        vz = 0;
+      }
     }
     let x = h.x + vx * dt;
     let z = h.z + vz * dt;
@@ -146,8 +155,8 @@ export function makeWalker({ radius, centre = [0, 0], colliders = [], walls = []
       edge = len > 0.05;
     }
     const moved = Math.hypot(x - h.x, z - h.z) / Math.max(dt, 1e-6);
-    let face = h.face;
-    if (len > 0.05) {
+    let face = own ? own.face : h.face;
+    if (!own && len > 0.05) {
       let d = Math.atan2(-mz, mx) - face;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       face += d * byFrame(body.turn, dt);

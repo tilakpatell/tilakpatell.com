@@ -60,7 +60,9 @@ describe('the sparks out of an exhaust', () => {
     expect(z).toBeLessThan(0.17);
     const wide = new THREE.Vector3().fromBufferAttribute(geo.attributes.iU, 0).length();
     const tall = new THREE.Vector3().fromBufferAttribute(geo.attributes.iV, 0).length();
-    expect(wide / tall).toBeCloseTo(7, 6);
+    // A short horizontal highlight at the nozzle, even at full boost.
+    expect(wide / tall).toBeGreaterThan(1);
+    expect(wide / tall).toBeLessThanOrEqual(3);
     // (out the moment it isn't burning, and unseen from ahead)
     sparks.update(1 / 60, 3, camera);
     expect(sparks.census().flare).toBe(0);
@@ -130,16 +132,83 @@ describe('the sparks out of an exhaust', () => {
       let seed = 7;
       vi.spyOn(Math, 'random').mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
       const f = fixture();
-      f.run(f.sparks.bank(pair, ['embers', 'embers']), 4, { velocity });
+      const bank = f.sparks.bank(pair, ['embers', 'embers']);
+      f.run(bank, 4, { velocity });
       expect(f.sparks.mesh.geometry.instanceCount).toBeGreaterThan(0);
       const before = middle(f.sparks);
-      for (let i = 0; i < 15; i++) f.sparks.update(1 / 60, (4 + i) / 60, f.camera);
+      for (let i = 1; i <= 15; i++) {
+        f.local.makeTranslation(0, 0, velocity.z * i / 60);
+        f.sparks.shed(bank, 1 / 60, f.burn({ velocity, power: 0 }));
+        f.sparks.update(1 / 60, (4 + i) / 60, f.camera);
+      }
       vi.restoreAllMocks();
       return middle(f.sparks) - before;
     };
     const still = drift(new THREE.Vector3());
     const flying = drift(new THREE.Vector3(0, 0, -3));
     expect(flying - still).toBeCloseTo(-3 * (15 / 60), 2);
+  });
+
+  it.each(['embers', 'portal'])('draws the same %s in a moving chase view as at rest', (theme) => {
+    const draw = (speed) => {
+      let seed = 17;
+      vi.spyOn(Math, 'random').mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      const { sparks, camera, burn, local } = fixture();
+      const bank = sparks.bank(pair, [theme, theme]);
+      const dt = 1 / 30;
+      const velocity = new THREE.Vector3(speed, 0, 0);
+      for (let i = 0; i < 8; i++) {
+        const x = i * dt * speed;
+        local.makeTranslation(x, 0, 0);
+        camera.position.x = x;
+        camera.updateMatrixWorld();
+        sparks.shed(bank, dt, burn({ velocity, boost: 1 }));
+        sparks.update(dt, i * dt, camera);
+      }
+      const geo = sparks.mesh.geometry;
+      const read = (attribute) => [...geo.attributes[attribute].array.slice(0, geo.instanceCount * 3)];
+      expect(sparks.census().spark).toBeGreaterThan(0);
+      const result = [read('iU'), read('iPos')];
+      sparks.dispose();
+      vi.restoreAllMocks();
+      return result;
+    };
+    const still = draw(0);
+    // An oblique view of fast travel makes an incorrect streak easy to measure.
+    for (const speed of [12, -300]) {
+      const moving = draw(speed);
+      for (let a = 0; a < moving.length; a++) {
+        expect(moving[a]).toHaveLength(still[a].length);
+        const maxError = Math.max(...moving[a].map((x, i) => Math.abs(x - still[a][i])));
+        expect(maxError).toBeLessThan(1e-5);
+      }
+    }
+  });
+
+  it.each(['embers', 'portal'])('retires detached %s on acceleration and braking', (theme) => {
+    const { sparks, camera, burn, local } = fixture();
+    const bank = sparks.bank(pair, [theme, theme]);
+    const dt = 1 / 30;
+    const velocity = new THREE.Vector3();
+    const { attributes } = sparks.mesh.geometry;
+    const centre = new THREE.Vector3();
+    const mouth = new THREE.Vector3();
+    let x = 0;
+    for (const speed of [0, 0, 12, 34, 120, 180, 96, 48, 16, 0, 0]) {
+      x += speed * dt;
+      local.makeTranslation(x, 0, 0);
+      camera.position.x = x;
+      camera.updateMatrixWorld();
+      sparks.shed(bank, dt, burn({ velocity: velocity.set(speed, 0, 0), boost: 1 }));
+      sparks.update(dt, 0, camera);
+      expect(sparks.mesh.geometry.instanceCount).toBeGreaterThan(0);
+      for (let i = 0; i < sparks.mesh.geometry.instanceCount; i++) {
+        centre.fromBufferAttribute(attributes.iPos, i).add(sparks.mesh.position);
+        // Two 0.2-unit flame lengths from the nearest nozzle, plus the spark's drawn tail.
+        const nearest = Math.min(...pair.map((e) => centre.distanceTo(mouth.fromArray(e.at).applyMatrix4(local))));
+        expect(nearest).toBeLessThan(0.43);
+      }
+    }
   });
 
   it('writes its quads round the camera, small numbers even far out on the map', () => {

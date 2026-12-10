@@ -92,6 +92,12 @@ export const CLIPS = {
   shipExplosion: { src: '/audio/clips/ship-explosion.mp3' },
   explosionBig: { src: '/audio/clips/explosion-big.mp3' },
   r2Phrases: { src: '/audio/clips/r2-phrases.mp3', by: 'R2-D2' }, // (all his phrases in one: universe/recordings.js’s ARTOO)
+  // each hunter its own (universe/recordings.js’s GUN, VOLLEY and FLYBY)
+  vultureCannon: { src: '/audio/clips/vulture-cannon.mp3' },
+  arcCannon: { src: '/audio/clips/arc170-cannon.mp3' },
+  ywingCannon: { src: '/audio/clips/ywing-cannon.mp3' },
+  turbolaser: { src: '/audio/clips/turbolaser.mp3' },
+  interceptorScream: { src: '/audio/clips/interceptor-scream.mp3' },
   imperialMarch: { src: '/audio/clips/imperial-march.mp3', line: 'The Imperial March', by: 'John Williams' },
   // Dimension C-137
   canDo: { src: '/audio/clips/can-do.mp3', line: 'Ooh, yeah! Can do!', by: 'Mr. Meeseeks' },

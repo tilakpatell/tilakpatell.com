@@ -11,7 +11,7 @@ import { hazy, landMaterial, skyMaterial } from './rvNodesLand';
 
 const FLAGS = ['transparent', 'blending', 'side', 'depthWrite', 'depthTest', 'toneMapped', 'premultipliedAlpha', 'forceSinglePass', 'fog'];
 const flags = (m) => Object.fromEntries(FLAGS.map((k) => [k, m[k]]));
-const PARTS = ['rvNodes', 'rvNodesKit', 'rvNodesPaint', 'rvNodesDials', 'rvNodesLand', 'rvNodesWings', 'rvNodesCab', 'rvNodesCoach', 'rvNodesOutside'];
+const PARTS = ['rvNodes', 'rvNodesKit', 'rvNodesPaint', 'rvNodesDials', 'rvNodesLand', 'rvNodesWings', 'rvNodesCab', 'rvNodesCoach', 'rvNodesOutside', 'rvCabDetail', 'rvDriver', 'rvHands'];
 const here = (name) => fileURLToPath(new URL(`./${name}.js`, import.meta.url));
 
 // the uniforms rv.js’s sky dome takes, by name, as the twin’s build makes them
