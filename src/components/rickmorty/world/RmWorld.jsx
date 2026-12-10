@@ -267,7 +267,7 @@ export default function RmWorld({ start = null, onLeave = null, frozen = false, 
 const ROOM = { bound: boundOf(AREAS), motion: true };
 
 function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
-  const { owns } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js)
+  const { owns, won } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js; won: a replay's pay)
   // (the cruiser's numbers, read by the frame loop)
   const fitted = useMemo(() => cruiserOf(cruiser), [cruiser]);
   const fittedRef = useRef(fitted);
@@ -804,6 +804,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         s.barkAt = s.t;
         say({ kind: 'say', who: e.name ?? SAY[e.who]?.who ?? null, text: e.text });
       } else if (name === 'miss') sound('ouch');
+      else if (name === 'won') e.again && won(e.area);
       else if (name === 'note') {
         // what the street's stone said as it landed, and Morty's throw (`after`: behind the line that's up, a duellist who didn't load)
         say({ kind: 'note', text: e.text, bad: e.bad }, { after: e.after });
@@ -856,7 +857,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         } else api.current?.play('hit', { layer: 'auto' });
       }
     },
-    [api, say, reading, complete, unlock, later, loadShots],
+    [api, say, reading, complete, unlock, later, loadShots, won],
   );
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
