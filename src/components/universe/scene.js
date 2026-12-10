@@ -98,7 +98,7 @@ import { plan as cockpitPlan } from '../cockpit/timeline';
 import { freeKit } from '../cockpit/kit';
 import { bindRig, shipLight } from '../cockpit/rigLights';
 import { audioContext } from '../../lib/audio';
-import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, uploadTextures } from '../../lib/three/renderer';
+import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, texturesUnder, uploadTextures } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
 import { calibrate, calibrationKey, recall, remember } from '../../lib/three/calibrate';
 import { prepFrame, readingIn } from './prepFrame';
@@ -696,7 +696,7 @@ export async function create(canvas, ctx) {
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
-  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
+  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => sendSlicedAndWarm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
   // the signatures and the pod (signatures/): the RV's lab, a military station's check, the cargo pod
   const crewHold = () => (props.market && state.kind ? props.market.hold(state.kind, state.core.hold) : null);
@@ -1216,6 +1216,9 @@ export async function create(canvas, ctx) {
     return warm(o);
   };
   fleet.prepare = sendAndWarm; // (the fleet's models too: none is made before the first frame)
+  // (the places' meshes: a station's model is drawn only once this has settled, places/stationLook.js, and
+  // its full cut's maps are about 34 MB on the chip, so they go a slice a frame, 8 MB at most, then its shaders)
+  const sendSlicedAndWarm = (o) => uploadSlices(renderer, texturesUnder(o), { sliceMB: 8, alive: () => !disposed }).then(() => warm(o));
   cargo.warm(warm); // (loose cargo's shaders, made before the first spill: cargo/draw.js)
   // a landing (footScene's), readied before it's shown: the look on, its
   // pictures sent and its shaders made, a slice at a time behind the frames

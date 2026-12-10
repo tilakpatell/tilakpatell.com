@@ -14,7 +14,12 @@
 // counts as paid. Pure: no React, no wallet (./purse.js credits the sums).
 //
 // createPay({ saves, won, episodes }) → { episode(n) → Schmeckles,
-//   win(place) → Schmeckles, repeatsLeft }
+//   win(place) → Schmeckles, seen(place) (won, and paid elsewhere: a place's
+//   task pays through ../earn.js, so its first win here pays nothing),
+//   repeatsLeft }
+// payFeed(pay, event, out, placeOf) → Schmeckles: what the adventure's feed
+//   pays (./useAdventure.js): an episode ended in `out`, and a task done in
+//   `event` marks its place (placeOf(taskId)) as won
 // repeatPay(first, share) → whole Schmeckles; visitCap() → the most a
 // visit's repeats pay
 
@@ -62,8 +67,18 @@ export function createPay({ saves = null, won = [], episodes = [] } = {}) {
       repeats += 1;
       return repeatPay();
     },
+    seen(place) {
+      if (!isPlace(place) || placesWon.has(place)) return;
+      placesWon.add(place);
+      save();
+    },
     get repeatsLeft() {
       return PAY.repeats - repeats;
     },
   };
+}
+
+export function payFeed(pay, event, out, placeOf = () => null) {
+  if (event?.type === 'task') pay.seen(placeOf(event.id));
+  return (Array.isArray(out) ? out : []).reduce((n, o) => n + (o?.type === 'done' ? pay.episode(o.episode) : 0), 0);
 }

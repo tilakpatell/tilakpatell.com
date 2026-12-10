@@ -17,14 +17,19 @@
 //   whole Schmeckles or null (no wallet yet), pay(n, why) → n paid,
 //   canBuy(item) → { ok, why }, buy(item) → boolean, owns(key) → boolean,
 //   last ({ n, why, k } | null: the newest pay, k counting them), on(fn) → off }
-// usePurse() → { balance, last, pay, canBuy, buy, owns, episode(n), win(place) }:
-//   the visit's one purse and its one pay (./pay.js), on the wallet's context
+// usePurse() → { balance, last, pay, canBuy, buy, owns, win(place), fed(event, out) }:
+//   the visit's one purse and its one pay (./pay.js), on the wallet's context;
+//   win(place) pays a place's game won (a first win, or a tenth again), and
+//   fed(event, out) what the adventure's feed brings (./pay.js's payFeed: an
+//   episode ended; ./useAdventure.js calls it). Each is the same function
+//   every render.
 // schmeckles(n) → '300 Schmeckles'; isRmItem(item) → boolean
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { localSaves } from '../../../runtime/local';
 import { useWallet } from '../../universe/shared/wallet';
-import { createPay } from './pay';
+import { placeOfTask } from './adventure';
+import { createPay, payFeed } from './pay';
 
 export const RM_PREFIX = 'rm:';
 const whole = (n) => Number.isInteger(n) && n > 0;
@@ -86,24 +91,27 @@ export function createPurse({ wallet = null } = {}) {
 
 // One purse and one pay a page visit, as the adventure's store is one
 let visit = null;
-const visitOf = () => (visit ??= { purse: createPurse(), pay: createPay({ saves: localSaves() }) });
+const visitOf = () => {
+  if (visit) return visit;
+  const purse = createPurse();
+  const pay = createPay({ saves: localSaves() });
+  visit = {
+    purse,
+    win: (place) => purse.pay(pay.win(place), 'win'),
+    fed: (event, out) => purse.pay(payFeed(pay, event, out, placeOfTask), 'episode'),
+    last: () => purse.last,
+  };
+  return visit;
+};
 
 export function usePurse() {
-  const { purse, pay } = visitOf();
+  const v = visitOf();
+  const { purse } = v;
   const { economy } = useWallet();
   useEffect(() => {
     if (economy) purse.attach(economy);
   }, [economy, purse]);
   const balance = useSyncExternalStore(purse.on, purse.balance, purse.balance);
-  const last = useSyncExternalStore(purse.on, () => purse.last, () => purse.last);
-  return {
-    balance,
-    last,
-    pay: purse.pay,
-    canBuy: purse.canBuy,
-    buy: purse.buy,
-    owns: purse.owns,
-    episode: (n) => purse.pay(pay.episode(n), 'episode'),
-    win: (place) => purse.pay(pay.win(place), 'win'),
-  };
+  const last = useSyncExternalStore(purse.on, v.last, v.last);
+  return { balance, last, pay: purse.pay, canBuy: purse.canBuy, buy: purse.buy, owns: purse.owns, win: v.win, fed: v.fed };
 }

@@ -1361,6 +1361,7 @@ describe('C-137: the things to touch', () => {
       'plumbus',
       'portalpanic',
       'dial',
+      'bench',
       'quiz',
       'principal',
       'jessica',
