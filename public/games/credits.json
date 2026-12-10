@@ -6132,5 +6132,32 @@
       "Meshy, on the site owner’s account"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/courier-moth": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25d6b-d39b-7323-962f-4fc2b1700040",
+    "name": "courier-moth, a moth-like postal courier, an original design generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/courier-wheel": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25d6a-c5c0-7337-bf6b-18015cf1ff00",
+    "name": "courier-wheel, a one-wheeled parcel courier, an original design generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/courier-crate": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25d6d-09ca-72f6-9057-0491543f3532",
+    "name": "courier-crate, a crate-bodied courier robot on treads, an original design generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

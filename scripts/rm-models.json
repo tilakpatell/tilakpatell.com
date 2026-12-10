@@ -660,15 +660,15 @@
     "by": "local"
   },
   "courier-wheel": {
-    "status": "claimed",
+    "status": "done",
     "by": "cloud"
   },
   "courier-moth": {
-    "status": "claimed",
+    "status": "done",
     "by": "cloud"
   },
   "courier-crate": {
-    "status": "claimed",
+    "status": "done",
     "by": "cloud"
   }
 }
