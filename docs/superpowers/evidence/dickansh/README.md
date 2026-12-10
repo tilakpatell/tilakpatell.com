@@ -18,6 +18,10 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-merged-low.json`: the branch with `main` merged in after the gate was rebuilt in code, low only (below).
 - `cost-rerun-low.json`: `main` at `c2762c92`, later the same day, low only (“The re-run”).
 - `loading.md`, `cost-loading-before.json`, `cost-loading-after.json`: the loading screen (2026-12-09), its stages as seen on a desktop and a tablet both ways up, and the cost before and after at the gate and the island.
+- A `party` or `party-foot` row measured between pull request #1844 (the loading screen, whose party is the frame’s only once its shaders are compiled) and #1862 is the hero’s entry’s numbers, not the party’s: the script read the frame before the party was drawn. From #1862 it waits for the party’s own scene and its overlay gone.
+- `tiffin.md`, `cost-tiffin-before.json`, `cost-tiffin-after.json`: the Tiffin House (2026-12-09), its hall and the tawa before and after, and the first station visit.
+- `cost-props-main.json`, `cost-props.json`: the gate at low, mid and high, `main` at `080658af` and the gate with Meshy’s props (“The gate’s props, Meshy’s”, 2026-12-09).
+- `cost-gate-main.json`, `cost-gate.json`: the gate and the island at low, mid and high, `main` at `2b9209bc` and the gate’s lighter pass (“The gate, lighter”, 2026-12-09).
 - `frames-2026-12-09.md`: how sharp and how steady each place draws, before and after the image-quality lane (`scripts/dickansh-frames.mjs`).
 
 ## Before and after
@@ -87,3 +91,41 @@ Memory: after the party and back to the island the chip still holds the party’
 
 - The gate (the crossing lane): the palms are ten clones of a five-part model (50 draws) and the diyas and their flames about fifty more, none instanced; the sun casts a 2048 shadow on every tier where low’s budget has none; the gopuram is 3 MB for one building 40 m off.
 - The party (the hero-entry lane): the garden’s trees (169k triangles at low), a twenty-mesh group of 142k and two instanced icosahedra of 41k and 33k; the venue kept after leaving; the island’s party drawn in every island view (20 to 47 draws); the black rectangle above (since found to be headless SwiftShader’s, not the party’s).
+
+## The gate, lighter (2026-12-09)
+
+`node scripts/dickansh-cost.mjs --tiers low,mid,high --places gate,island`, `main` at `2b9209bc` against the branch, 1280 × 800, software GL. Each mesh’s triangles were read too (the scene traversed at the gate: a mesh’s triangles times its instances), which is how the heaviest were found.
+
+| place | low | mid | high |
+| --- | --- | --- | --- |
+| the gate, draws | 69 → 64 | 82 → 77 | 82 → 83 |
+| the gate, triangles | 373k → 227k | 526k → 327k | 526k → 414k |
+| the gate, first load | 7.6 → 6.6 MB | 9.3 → 8.3 MB | 9.3 MB |
+| the island, point lights | 5 | 5 and a spot | 18 → 9 |
+
+The island’s draws and triangles are the same (229 and 372k at low, 331 and 561k at mid and high): it is now heavier than the gate at every tier.
+
+Where the gate’s 373k triangles at low went, and what was done:
+
+- Ganesha, seven parts of one material, 55k: joined into one draw and simplified to 16k (`public/models/dickansh/lod/ganesha.glb`, 1.2 MB → 0.5 MB).
+- The palms, 6,600 a tree, eight on low: 3,600 (`lod/palm.glb`).
+- Sixteen diyas, a clay lamp a hand across, 3,000 triangles each (48k): 520 each, on every tier (`lod/diya.glb`).
+- Nandi, 20k: 8k (`lod/nandi.glb`). The four copies are made by `scripts/dickansh-lods.mjs`; the originals stay for `high` and up.
+- The cutouts’ bamboo scaffolds, 43k: a node every 1.6 to 2.2 m in place of 0.7 to 0.9: 17k. They stand behind the pictures.
+- The gopuram’s figures, 43k: fewer segments with smooth normals (they stand 60 m off, a few pixels each): 38k at low, a quarter less at mid and high.
+- The temple’s, the bazaar’s and the cutouts’ merged surfaces were 3 corners a triangle; indexed, about 1 (the cutouts’ 129k corners → 11k).
+
+What is left at low: the garlands’ 1,450 heads (29k), the gopuram’s stucco (16k) and brass (15k), the palms (28k), Ganesha (16k). Pictures from the same camera (eye height at Ganesha, Nandi and the porch, and the default view) were compared by eye: the copies read the same; the marigolds read round, the banana leaves as leaves, and the plinths, lamps and palms sit on the ground.
+
+## The gate’s props, Meshy’s (2026-12-09)
+
+The tiffin cart, the banana plants, the flag mast and the porch’s bell, made with Meshy (`scripts/meshy-gate.mjs`) in place of the shapes built in code. `node scripts/dickansh-cost.mjs --tiers low,mid,high --places gate`, `main` at `080658af` against the branch, 1280 × 800, software GL.
+
+| the gate | low | mid | high |
+| --- | --- | --- | --- |
+| draws | 65 → 67 | 77 → 79 | 83 → 85 |
+| triangles | 227k → 258k | 327k → 358k | 414k → 452k |
+| textures | 62 → 74 | 83 → 95 | 83 → 95 |
+| first load | 6.6 → 8.1 MB | 8.3 → 9.8 MB | 9.3 → 12.0 MB |
+
+On low and mid each loads a lighter copy (`public/models/dickansh/gate/lod/`, `scripts/dickansh-lods.mjs`): the cart’s maps at 1K (1.3 → 0.7 MB), the plants’, the mast’s and the bell’s at 512 and their shapes a quarter lighter. The gate stays well under the island (372k at low). Pictures at eye height by the cart, the plants, the mast and the bell were looked at, at low: the copies read as the models do.

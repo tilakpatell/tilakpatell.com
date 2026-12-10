@@ -22,7 +22,8 @@
 // Sat down or at a station the house has the camera (`holds`): the walk is
 // stood still and the camera eases to the seat's eye or over the station.
 //
-// createTiffin({ house, scene, camera, detail, renderer, reduced, earn })
+// createTiffin({ house, scene, camera, detail, renderer, reduced, target, earn })
+//   (`target()`: the buffer the party is drawn into, what a day's things are compiled for)
 //   → { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
 //   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, peek() → the
@@ -46,6 +47,9 @@ import { createStationSigns } from './stationsigns';
 import { createStationMeters } from './stationmeter';
 import { DISHES, LAST_RANK, RANKS, billOf, dishesFor, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, asOwner, load } from './day';
+import { createWalled } from './walled';
+import { LAMP_NAME } from './lamp';
+import { precompile } from '../../../lib/three/renderer';
 import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, nearTo, route } from './plan';
 import { WALK, blocked } from '../granbyplan';
 
@@ -92,7 +96,7 @@ function showing(made, anchors) {
   };
 }
 
-export function createTiffin({ house, scene, camera, detail = 'high', renderer = null, reduced = false, earn = () => {} }) {
+export function createTiffin({ house, scene, camera, detail = 'high', renderer = null, reduced = false, target = () => null, earn = () => {} }) {
   const staff = createStaff(scene, { detail });
   const sfx = createSfx();
   const food = createFood();
@@ -100,7 +104,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   const thumbs = createThumbs(renderer, food);
   const closeups = showing(createCloseups(food), house.anchors.stations);
   // (every station's things out on its worktop, your tray, and your hands at the one you're at: ./worksets.js)
-  const worksets = createWorksets(food, { shadows: detail !== 'low', renderer });
+  const worksets = createWorksets(food, { shadows: detail !== 'low', renderer, lamp: scene.getObjectByName(LAMP_NAME) ?? null });
   let hovered = null; // (the name of what's under the pointer, at a station)
   // (a sign over each station, lit with the dish wanted or at it, and a meter on each with a dish to watch: ./stationsigns.js, ./stationmeter.js)
   const signs = typeof document === 'undefined' ? null : createStationSigns(house.anchors.stations, { thumb: (id) => thumbs.url(id) });
@@ -285,6 +289,12 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     fresh = true;
   };
   let walker = null;
+  // a day begun lays out every station's things at once (the worktops, the bins, the food): their
+  // shaders compiled in the background straight after, against the buffer they're drawn into, so
+  // the first station's close-up has them ready rather than waiting a few frames for each
+  let warm = false;
+  // (on foot or sat in here with no door or window in view, the party outside isn't drawn: ./walled.js)
+  const walls = createWalled({ scene, keep: (o) => o.name.startsWith('tiffin') });
   const getUp = (at) => {
     mode = 'walk';
     hovered = null;
@@ -489,6 +499,11 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       const p = camera.position;
       const dHall = Math.hypot(p.x - HALL[0], p.z - HALL[1]);
       const inn = inside(p.x, p.z);
+      walls.update(camera, mode !== 'station');
+      if (warm && renderer) {
+        warm = false;
+        precompile(renderer, house.group, camera, scene, target() ?? undefined);
+      }
       house.lit(dHall < LIGHTS);
       sfx.level('murmur', inn ? 0.32 : Math.max(0, 1 - dHall / 22) * 0.18);
       sfx.level('fan', inn ? 0.1 : 0);
@@ -566,6 +581,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
           return true;
         }
         job.start();
+        warm = true;
         rev++;
         return true;
       }
@@ -575,6 +591,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
         save.set(asOwner(save.get()));
         decor(LAST_RANK);
         job.start();
+        warm = true;
         rev++;
         return true;
       }
@@ -623,6 +640,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     },
     dispose() {
       gone = true;
+      walls.dispose();
       job.dispose();
       closeups.dispose();
       signs?.dispose();

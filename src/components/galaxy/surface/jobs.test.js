@@ -4,6 +4,7 @@ import { STEP_TYPES, feed, start } from './quests';
 import { LANDABLE, siteOf } from './sites/index';
 import { standable } from './sites/validity';
 import { seeded } from '../../../lib/seeded';
+import { RIDES } from './rides';
 
 const okOn = (site) => (p) => standable(site, p) && Math.hypot(p[0] - site.land.at[0], p[1] - site.land.at[1]) < (site.reach ?? 590) - 40;
 const boardOf = (id, o = {}) => {
@@ -200,5 +201,55 @@ describe('free roam’s jobs', () => {
     for (const j of jobs.filter((x) => x.war)) expect(['bounty', 'patrol', 'raid']).toContain(j.job);
     // (unsworn: nobody's war)
     expect(boardOf('hoth', { n: 5 }).board.some((j) => j.war)).toBe(false);
+  });
+});
+
+describe('a site’s own work (site.jobs)', () => {
+  const far = (site) => [{ key: 'w', kind: 'wreck', at: [site.land.at[0] + 900, site.land.at[1]], found: false }];
+  const board = (site, seed = 11) => jobBoard(site, { from: site.land.at, ok: okOn(site), rand: seeded(seed), waysides: far(site) });
+
+  it('leaves every galaxy world’s board as it was: none sets one, and one offering everything is the same board', () => {
+    // (pinned from the board before site.jobs was read: Tatooine, seed 11, a wreck 900 m east)
+    expect(board(siteOf('tatooine')).map((j) => j.job)).toEqual(['race', 'patrol', 'salvage', 'survey']);
+    for (const id of LANDABLE) {
+      const site = siteOf(id);
+      if (!jobsOn(site, null)) continue;
+      expect(site.jobs, id).toBeUndefined();
+      expect(board({ ...site, jobs: { kinds: [...KINDS, ...FAR_KINDS] } }), id).toEqual(board(site));
+      expect(board({ ...site, jobs: {} }), id).toEqual(board(site));
+    }
+  });
+
+  it('offers only its kinds, near and far', () => {
+    const site = siteOf('tatooine');
+    for (let seed = 1; seed <= 10; seed++) {
+      const jobs = board({ ...site, jobs: { kinds: ['courier', 'strip'] } }, seed);
+      expect(jobs.every((j) => j.job === 'courier' || j.job === 'strip'), String(seed)).toBe(true);
+    }
+  });
+
+  it('dresses each job in its own words, and leaves out one its dress turns down', () => {
+    const site = siteOf('tatooine');
+    const seen = [];
+    const dress = (job, ctx) => (seen.push(ctx), job.job === 'patrol' ? null : { ...job, name: `Ours: ${job.job}` });
+    const jobs = board({ ...site, jobs: { dress } });
+    expect(jobs.length).toBe(4);
+    expect(jobs.some((j) => j.job === 'patrol')).toBe(false);
+    expect(jobs.every((j) => j.name === `Ours: ${j.job}` && j.to)).toBe(true);
+    // (the speeder run is told its ride's name; the far job, out on open ground, neither)
+    expect(seen.some((c) => c.ride === RIDES.speederbike.name || c.ride === RIDES.landspeeder.name)).toBe(true);
+    expect(seen.at(-1)).toEqual({ where: null, ride: null });
+  });
+
+  it('runs a speeder run on a ride of its own', () => {
+    const site = siteOf('tatooine');
+    const own = { ...site, rides: [{ kind: 'sledge', at: [site.land.at[0] + 12, site.land.at[1]] }], jobs: { racers: { sledge: { name: 'the sledge', top: 20 } } } };
+    const runs = [];
+    for (let seed = 1; seed <= 20; seed++) runs.push(...board(own, seed).filter((j) => j.job === 'race'));
+    expect(runs.length).toBeGreaterThan(0);
+    for (const j of runs) {
+      expect(j.steps[0]).toMatchObject({ type: 'ride', kind: 'sledge' });
+      expect(j.about).toContain('the sledge');
+    }
   });
 });

@@ -15,8 +15,10 @@
 //   findNews(game, { done, fading }) → 'done' | 'caught' | null   what the place says
 //   findReadout(snapshot, tells, words) → { on, vitals, line }   for the HUD's meter
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): the clock that much longer
+// (withClock); none, or none owned, and it's as it always was.
+
+import { withClock } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   s: 45, // seconds on the clock, from the first talk
@@ -34,8 +36,8 @@ export const WORDS = Object.freeze({
   other: 'He does what any of them would',
 });
 
-// (the options may carry `perks`; none is read yet)
-export function newFind({ items, ours, s = TUNING.s, cost = TUNING.cost } = {}) {
+export function newFind({ items, ours, s = TUNING.s, cost = TUNING.cost, perks = null } = {}) {
+  s = withClock(s, perks);
   return { phase: 'idle', items, ours, left: s, len: s, cost, heard: [], wrong: [], last: null, lastId: null, told: false, events: [] };
 }
 

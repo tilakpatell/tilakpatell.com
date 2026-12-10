@@ -11,7 +11,7 @@
 // hand ('fold-move', then 'fold-end': ./stations/tawa.js foldGesture), a
 // press in its middle still taking it off. Each act goes to the job (./job.js act(id, value, how)).
 //
-// createWorksets(food, { shadows }) → { update(dt, t, at), hover(ray) →
+// createWorksets(food, { shadows, renderer, lamp }) → { update(dt, t, at), hover(ray) →
 //   the name of what's under the pointer, or null, grab(ray) → bool,
 //   carry(ray) → bool, drop(ray) → bool, dispose() }
 // at: { stations ({ kind: station } for the day, or {}), open (the kind
@@ -22,6 +22,7 @@
 
 import * as THREE from 'three';
 import { createBins } from './bins';
+import { binLamp } from './lamp';
 import { createSaid } from './said';
 import { createWorktop } from './worktop';
 import { boardAt, frameOf, handsAt, handsTarget, targets } from './spots';
@@ -33,10 +34,13 @@ import { STATIONS } from './plan';
 const CLICK = 0.008; // metres moved before a press on the board is a drag, not a cut
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createWorksets(food, { shadows = true, renderer = null } = {}) {
+export function createWorksets(food, { shadows = true, renderer = null, lamp: given = null } = {}) {
   const sets = Object.fromEntries(STATION_KINDS.map((kind) => [kind, { kind, worktop: createWorktop(food, kind), bins: null }]));
   const hands = createHands(food);
   const said = createSaid();
+  // (the bins' one lamp, in the scene and dark from the first frame, so no station's first
+  // visit brings a light into the scene: the venue's own when it was made with it, ./lamp.js)
+  const lamp = given ?? binLamp({ shadows });
   let now = null; // the last update's `at`
   let held = null; // { kind, tool, bin?, targets, over, angle, from, moved }
   let tools = {}; // kind → its tools, as last shown
@@ -66,6 +70,7 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
   const api = {
     update(dt, t, at) {
       now = at;
+      if (!lamp.parent && at.holder) at.holder.add(lamp, lamp.target);
       for (const kind of STATION_KINDS) {
         const set = sets[kind];
         const st = at.stations[kind];
@@ -78,7 +83,7 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
         const b = boardAt();
         for (const x of list) if (x.look?.startsWith('board')) set.worktop.placeAt(x.id, b.x, b.z);
         const binned = list.filter((x) => x.bin).map((x) => ({ id: x.id, look: x.look }));
-        if (binned.length && !set.bins) set.bins = createBins(food, { shadows, renderer });
+        if (binned.length && !set.bins) set.bins = createBins(food, { shadows, renderer, lamp });
         set.bins?.show(binned.length ? { kind, anchor, items: binned, picked: pickedOf(kind, view, list), lit: at.open === kind, eye: STATIONS[kind]?.eye } : null);
         set.bins?.update(dt);
         set.worktop.update(dt, t);
@@ -180,6 +185,12 @@ export function createWorksets(food, { shadows = true, renderer = null } = {}) {
       for (const s of Object.values(sets)) {
         s.worktop.dispose();
         s.bins?.dispose();
+      }
+      lamp.intensity = 0;
+      if (!given) {
+        lamp.removeFromParent();
+        lamp.target.removeFromParent();
+        lamp.dispose();
       }
       hands.dispose();
       said.dispose();

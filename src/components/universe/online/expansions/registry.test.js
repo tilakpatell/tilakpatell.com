@@ -37,8 +37,8 @@ describe('defining an expansion', () => {
 });
 
 describe('the registry', () => {
-  it('lists the five packs, each once', () => {
-    expect(EXPANSIONS.map((x) => x.id)).toEqual(['hunt', 'tag', 'ready', 'ping', 'duel']);
+  it('lists the six packs, each once', () => {
+    expect(EXPANSIONS.map((x) => x.id)).toEqual(['hunt', 'tag', 'ready', 'ping', 'duel', 'crew']);
     expect(new Set(EXPANSIONS.map((x) => x.name)).size).toBe(EXPANSIONS.length);
     for (const x of EXPANSIONS) expect(byId(x.id)).toBe(x);
     expect(byId('nope')).toBeNull();

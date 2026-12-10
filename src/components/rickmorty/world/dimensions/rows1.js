@@ -205,6 +205,8 @@ export const ROWS = [
     goal: 'bcrystal-path',
     // (the achievement stays on the knock)
     unlock: { door: 'birdworld' },
+    // (and on the game's win, or on the visit once it's done: the talk's achievement isn't the only way to it)
+    achieve: 'birdworld',
     kinds: ['birdperson', 'phoenixperson', 'unity', 'birdperson-house'],
   }),
   place(4, {
@@ -286,6 +288,8 @@ export const ROWS = [
       zeepcells: { who: null, text: 'Charged cells from Zeep’s console. One at a time: they’re heavier than they look.' },
     },
     unlock: { zeep: 'microverse' },
+    // (and on the game's win, or on the visit once it's done: the talk's achievement isn't the only way to it)
+    achieve: 'microverse',
     power: { task: 'microverse', from: 'zeepcells', to: 'gooble', need: 4, s: 25, who: 'zeep', lost: 'The world’s gone dark. Back to my console, and we start again.' },
     goal: 'zeepcells',
     kinds: ['zeep', 'kyle'],
@@ -395,6 +399,8 @@ export const ROWS = [
     deal: { task: 'needful', items: ['typewriter', 'aftershave', 'cream', 'shopclock', 'shopmirror'], bad: 4, need: 1, looks: 3, who: 'needful', lost: 'Cursed, I’m afraid: back to the door with you, and choose again.', take: 'Take', words: { good: 'No curse on that one, whatever it says: once more to take it', bad: 'That one’s cursed: leave it be', blind: 'No looks left: once more to chance it', taken: (n, need) => `Taken ${n} of ${need}` } },
     goal: 'needful',
     unlock: { needful: 'needful' },
+    // (and on the game's win, or on the visit once it's done: the talk's achievement isn't the only way to it)
+    achieve: 'needful',
     kinds: ['needful'],
   }),
   place(8, {
@@ -562,6 +568,8 @@ export const ROWS = [
     goal: 'flippynips',
     // (the achievement stays on the podium)
     unlock: { podium: 'pluto' },
+    // (and on the game's win, or on the visit once it's done: the talk's achievement isn't the only way to it)
+    achieve: 'pluto',
     kinds: ['flippynips', 'scroopy', 'plutonian-a', 'plutonian-b'],
   }),
   place(11, {
@@ -620,6 +628,8 @@ export const ROWS = [
     goal: 'cogs',
     // (the achievement stays on Gearhead's hello)
     unlock: { gearhead: 'gearworld' },
+    // (and on the game's win, or on the visit once it's done: the talk's achievement isn't the only way to it)
+    achieve: 'gearworld',
     kinds: ['gearhead', 'gearperson-a', 'gearperson-b', 'gromflomite'],
   }),
   place(12, {
