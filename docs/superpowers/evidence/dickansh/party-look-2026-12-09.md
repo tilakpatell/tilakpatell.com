@@ -31,3 +31,9 @@ From the same camera on `main` and the branch at mid: the elephants at the floor
 
 - The Meshy elephants don’t lift their trunks on a drop (no trunk in a rig they haven’t got); the petals still spray from where the trunk’s tip would be. Their mahouts and umbrellas are gone with the code-built ones.
 - Read it on a supported tablet: frame time and the 2.6 MB more.
+
+## The follow-up (2026-12-10)
+
+- An elephant past 16 m from the eye (`NEAR_MODEL`) is drawn as the `.lo` cut: 20k triangles instead of 30k above `low`, 0.45 MB more to fetch on mid and high. At the overview all four are far; on foot at the floor’s side they are near, and that view’s count is unchanged (1,955k triangles at mid either way).
+- The mansion’s marble floors stand 8 mm proud of the slab instead of 4 (inlays 13 mm, thresholds 16): at near 0.15 and 80 m from the overview one depth step is about 2.5 mm, so 4 mm was under two steps. The dais’s discs were already 10 mm proud.
+- `aim(yaw)` holds the party’s overview: aimed at 0.6, its eye stays at (30.7, 32.7, 46.9) across 8 s, so a frame measure sees the same view before and after a change.
