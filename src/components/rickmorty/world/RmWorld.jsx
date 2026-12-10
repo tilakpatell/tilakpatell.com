@@ -83,6 +83,7 @@ import { rmKeys } from './keys';
 import Place from './Place';
 import { useRickall } from './useRickall';
 import { sound } from './sound';
+import { footsteps, rmFeedback } from './feedback';
 
 // Dimension C-137, the world: walk about the Smiths' street as Morty, go into
 // the house, Rick's garage and Harry Herpson High, fly Rick's space cruiser
@@ -572,6 +573,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       setFade(l.kind === 'portal' ? 'portal' : climb ? (l.to === 'basement' ? 'down' : 'up') : 'door');
       if (l.kind === 'portal') sound('portalOpen');
       else if (climb) sound('splat');
+      else rmFeedback('door', api.current, touchRef.current);
       const w = api.current;
       const loading = w && !w.hasArea(l.to) ? w.ensureArea(l.to) : null;
       // home from a place left in a hurry, inside the time it gave him: judged at the press (its clock stops under the swirl)
@@ -667,6 +669,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       s.presses.act.press();
       return;
     }
+    rmFeedback('use', api.current, touchRef.current);
     audioContext();
     s.acted = true; // (an emote's over: he's doing something)
     // (in Total Rickall, E is a memory of whoever's in the sights)
@@ -994,7 +997,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     // or an episode's card is open over it: it's drawn, but no clock runs
     // (an escape's, a game's, the chase's), no hunter moves and nor does he
     const held = Boolean(listRef.current || wardrobeRef.current || cardRef.current != null);
-    const dt = held ? 0 : Math.min(DT_CAP, ms / 1000);
+    const dt0 = held ? 0 : Math.min(DT_CAP, ms / 1000);
+    const dt = dt0 * (api.current?.timeScale?.(dt0) ?? 1); // (a hitstop slows the sim: lib/three/feel.js)
     s.t += dt;
     const k = s.keys;
     const raw = readPad();
@@ -1091,6 +1095,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       const around = s.area === 'street' ? { cruiser: { x: s.c.x, z: s.c.z }, motorcade: !doneRef.current.includes('president') } : s.rickall?.game ? { crowd: crowdOf(s.rickall) } : {};
       // (and whoever's walking about there: into them, not through them)
       s.m = stepMorty(s.m, { x: mv.x, z: mv.z, run }, dt, s.area, { ...around, people: api.current?.act?.(s.area, 'people'), press: s.press });
+      if (!s.m.air && !s.fading) footsteps(s, (s.m.speed ?? 0) * dt);
       s.jump = false;
       // a landing harder than his own jump's (off a roof, a counter, the
       // stoop): a knock by the hit law, and the shake it says. His own jump
@@ -1155,14 +1160,19 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         if (e.type === 'hit') (fightHits ??= []).push(e.at);
         else if (e.type === 'down') {
           earn('patrol');
+          rmFeedback('down', api.current, touchRef.current);
           say({ kind: 'say', who: 'Rick', text: FIGHT_SAYS.down });
         } else if (e.type === 'provoked') say({ kind: 'say', who: 'Rick', text: FIGHT_SAYS.provoked });
         else if (e.type === 'grounded') say({ kind: 'note', bad: true, text: FIGHT_SAYS.grounded });
-        else if (e.type === 'hurt') hurt += 1;
+        else if (e.type === 'hurt') {
+          hurt += 1;
+          rmFeedback('hit', api.current, touchRef.current);
+        }
       }
       s.fed.down = fight.patrol.mode === 'down';
       // the cruiser's chase through the rings, on the patrol's hits (./games/chase.js)
       s.chase = stepChase(s.chase, { at: s.c, flying: s.flying && !s.landing, hit: hurt, down: s.fed.down, grounded: fight.grounded(s.t) }, dt);
+      for (const e of s.chase.events) if (e.type === 'ring' && e.n > 0) rmFeedback('ring', api.current, touchRef.current);
       if (s.chase.events.length) chaseCalls(s.chase.events, { fight, now: s.t, ship: shipTalk, note: (text) => say({ kind: 'note', bad: true, text }), complete, tell, again: chaseAgain, keep: keepBest });
       vitals.value = fight.shield;
       vitals.low = fight.shield < 25;
