@@ -1,12 +1,13 @@
 // The keys the Curve flies by, held while they're down: as the universe
-// map's, never while typing in a field (controls.js's keyFlies), and all let
+// map's, never while typing in a field (controls.js's keyFlies, through the
+// universe's flight rig, universe/shared/rig.js), and all let
 // go when the window loses focus or the tab is hidden, since the key's lift
 // is never heard there and the ship would fly on by itself.
 //
 // createKeys(map, { win, doc }) → { keys, set(name, on), dispose() }
 // map: { [key, lower case]: name } (scene.js's KEYS)
 
-import { keyFlies } from '../universe/controls';
+import { keyFlies } from '../universe/shared/rig';
 
 export function createKeys(map, { win = window, doc = document } = {}) {
   const keys = {};
