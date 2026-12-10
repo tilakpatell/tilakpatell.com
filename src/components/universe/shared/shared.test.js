@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
+import { EXEMPT as NOT_A_RAMP } from '../../../../scripts/health/art-mix.mjs';
 import * as online from './online';
 import * as flying from './flying';
 import * as jump from './jump';
@@ -60,8 +61,8 @@ const LANDING = [
   [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadCrewFigure', 'parseShip']],
   // (the crews as the landing draws them, in the visitor's own looks: heavy, and a toon ramp)
   [cast, ['PARTY', 'SHIP_KEY', 'builtFigure', 'crewCast', 'loadCrewFigure', 'lookFor', 'parseShip']],
-  // (the ship you fly, whole: heavy too)
-  [ship, ['heroKind', 'loadHeroShip']],
+  // (the ship you fly, whole: heavy too; and dressed as the map dresses it, for the cutscene’s worker)
+  [ship, ['createPlumes', 'dressShip', 'heroKind', 'loadHeroShip', 'shipMaps']],
 ];
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -110,12 +111,14 @@ describe('universe/shared, for a landing', () => {
     expect(files.filter((f) => TOON.test(f))).toEqual([]);
   });
 
-  // (its cruiser a chunk of its own, import(): followed here too, as art-mix follows it)
+  // (its cruiser a chunk of its own, import(): followed here too, as art-mix follows it; and as art-mix
+  // reads one, lib/three/frameGuard names a ramp’s slot to guard a material’s textures, not to draw with
+  // one: the face reaches it through lib/three/renderer’s disposeTree, which shipDress.js lets a model go with)
   it('the ship face reaches no toon ramp, nor the map’s scene', async () => {
     const files = [...new Set([...(await reach('src/components/universe/shared/ship.js')), ...(await reach('src/components/rickmorty/shared/plain.js'))])];
     expect(files).toContain('src/components/universe/shipModels.js');
     expect(files).toContain('src/components/rickmorty/cruiser3dCore.js');
-    expect(files.filter((f) => RAMP.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
+    expect(files.filter((f) => !NOT_A_RAMP.includes(f) && RAMP.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
     expect(files.filter((f) => TOON.test(f) || /universe\/(scene|footScene|shipLoad)\.js$/.test(f))).toEqual([]);
   });
 

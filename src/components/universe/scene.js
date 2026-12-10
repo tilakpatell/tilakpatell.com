@@ -236,11 +236,10 @@ import { TYPES as TRAFFIC_TYPES, createTraffic } from './traffic';
 import { createWingmen } from './wingmen';
 import { createSkirmishes } from './skirmishes';
 import { createBelt, createDust } from './belt';
-import { createShipExhaust } from './shipExhaust';
-import { LENGTH, SHIP_MODELS, buildShip } from './shipModels';
+import { LENGTH, buildShip } from './shipModels';
 import { takeShip } from './shipLoad';
 import { swapFlare } from './shipSwap';
-import { createEngines } from './engines';
+import { createPlumes, dressShip, goneShip, hasModel, readyShip } from './shipDress';
 import { paintById } from './paint';
 import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, readLoadout, statsOf } from './outfit';
 import { createNpcs } from './npcs';
@@ -1104,8 +1103,7 @@ export async function create(canvas, ctx) {
   const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH, build: hullBuilds.build });
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
-  const engines = createEngines({ parent: map, steps: small ? 8 : 18 }); // (a flame's samples along each line of sight: fewer on a weak device)
-  const exhaust = createShipExhaust({ parent: map, engines, small });
+  const { engines, exhaust } = createPlumes({ parent: map, small }); // (the cutscene’s ship wears the same: ./shipDress.js)
   const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls });
   const pops = createCrash(map, { tier });
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
@@ -2355,14 +2353,13 @@ export async function create(canvas, ctx) {
   // (paint.js), on its hull, in its engines' glow and exhaust and in its
   // shots (the factory's is each ship's own); and the parts bolted on, with
   // what they do to how it flies and fights (state.stats).
+  let dressed = null; // (the ship as ./shipDress.js dressed it, which paints it and fits it again)
   const coat = () => paintById(state.loadout.paint);
   const dress = () => {
     if (!state.kind) return;
-    const paint = coat();
-    state.model?.paint(paint);
+    dressed?.paint(state.loadout, state.tiers); // (on the hull and in the exhaust: ./shipDress.js)
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
-    exhaust.paint(paint.glow, state.tiers.engines);
   };
   // What the ship does, from what's fitted, the tune, the skills and its
   // tiers: the core (its tiers on its own Mk I) and the space it flies at
@@ -2387,9 +2384,8 @@ export async function create(canvas, ctx) {
   const refit = () => {
     restat();
     if (!state.kind || !state.model) return;
-    const mods = state.model.outfit(state.loadout, state.tiers); // (and the tiers that show: ships/looks.js)
+    dressed.outfit(state.loadout, state.tiers); // (the parts and their plumes: ./shipDress.js)
     state.barrel = 0;
-    exhaust.fit(mods);
   };
   const setLoadout = (raw) => {
     const next = readLoadout(raw);
@@ -2448,31 +2444,11 @@ export async function create(canvas, ctx) {
   // the ship's own model on its way, mounted once it's in (what the first
   // frame waits on, a while: prepare, below)
   let shipIn = null;
-  const hasModel = (kind) => Boolean(SHIP_MODELS[kind] || kind === 'cruiser');
-  // (the X-wing's, the Falcon's or the RV's a copy of the file, the cruiser the C-137 page's, crew aboard)
-  const shipRoot = (kind, made) => (kind === 'cruiser' ? made.group : made);
-  const goneShip = (made) => {
-    made.dispose?.();
-    disposeTree(made.group ?? made, { keepShared: true });
-  };
-  // a ship's model taken from ./shipLoad.js, dressed in `model`'s paint (the
-  // stand-in it's for), its pictures sent and its shaders made, while
-  // `wanted()`: { made }, { none } (no model to come), or null (gone)
-  const readyModel = (kind, model, wanted) =>
-    takeShip(kind)
-      .then((made) => {
-        if (!made) return { none: true };
-        if (disposed || !wanted()) return void goneShip(made);
-        const root = model.dress(shipRoot(kind, made));
-        uploadTextures(renderer, root);
-        return warm(root).then(() => ({ made }));
-      })
-      .catch(() => null);
-  // a readied model mounted over its stand-in, if that's still the ship
+  // a readied model mounted over its stand-in (./shipDress.js mounts it, if
+  // that’s still the ship), and the map’s own as it comes in
   const putOn = (kind, model, made, standInAt) => {
     const cruiser = kind === 'cruiser';
-    const extra = cruiser ? { update: made.update, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
-    if (disposed || state.model !== model || !model.mount(shipRoot(kind, made), extra)) return void goneShip(made);
+    if (disposed || state.model !== model) return; // (let go since ./shipDress.js mounted it, a promise ago)
     performance.mark?.('universe:ship-full', { detail: kind });
     shipMounted(kind);
     // (and its cockpit's code asked for in an idle moment, now the ship's in: the first V then waits on the
@@ -2489,7 +2465,6 @@ export async function create(canvas, ctx) {
     });
     if (flare) state.flare = Math.max(state.flare, flare);
     if (cruiser) seatCrew = made.seated;
-    exhaust.mounted(cruiser ? made.engines : undefined);
     ctx.invalidate();
   };
   // The ship the cockpit seats you in on a replay (tp:board; the map flies
@@ -2514,7 +2489,7 @@ export async function create(canvas, ctx) {
     precompile(renderer, model.group, camera, scene, post.on ? post.composer.readBuffer : undefined);
     const a = { kind, model, made: null };
     ahead = a;
-    a.made = readyModel(kind, model, () => ahead === a || state.model === model);
+    a.made = readyShip({ kind, model, take: takeShip, prepare: sendAndWarm, wanted: () => !disposed && (ahead === a || state.model === model) });
   };
   window.addEventListener('tp:board', onBoard);
   const cancelJump = () => {
@@ -2549,9 +2524,10 @@ export async function create(canvas, ctx) {
       exhaust.mount(null, null);
       hullScars?.clear(state.model.pivot); // (the marks on it go with it, before its tree is disposed of: their plate and paint are the marks' own)
       map.remove(state.model.group);
-      state.model.dispose();
+      dressed.dispose(); // (and its model, if it’s still to come, never mounted)
       disposeTree(state.model.group, { keepShared: true }); // (not what it shares with the kept cast: the cruiser's next return would send it all again)
       state.model = null;
+      dressed = null;
     }
     const was = state.kind;
     state.kind = kind;
@@ -2587,13 +2563,30 @@ export async function create(canvas, ctx) {
     const readied = !state.build && ahead?.kind === kind ? ahead : null;
     if (!readied) dropAhead();
     ahead = null;
-    state.model = readied?.model ?? buildShip(kind, T, { build: state.build });
-    map.add(state.model.group);
-    performance.mark?.('universe:ship-stand-in', { detail: kind }); // (scripts/ship-load-check.mjs: how long the stand-in was seen)
-    const standInAt = performance.now();
-    exhaust.mount(kind, state.model);
-    refit();
-    dress();
+    // the ship dressed as the cutscene’s is (./shipDress.js): its stand-in
+    // (or the one readied), put in the map as it’s built, its plumes, its
+    // parts and its paint; then the map’s own, from what’s fitted
+    let standInAt = 0;
+    dressed = dressShip({
+      kind,
+      T,
+      build: state.build,
+      loadout: state.loadout,
+      tiers: state.tiers,
+      exhaust,
+      take: takeShip,
+      prepare: sendAndWarm,
+      ahead: readied,
+      place: (model) => {
+        map.add(model.group);
+        performance.mark?.('universe:ship-stand-in', { detail: kind }); // (scripts/ship-load-check.mjs: how long the stand-in was seen)
+        standInAt = performance.now();
+      },
+    });
+    state.model = dressed.model;
+    restat();
+    state.barrel = 0;
+    rounds.setColor(arsenalOf(kind).heavy);
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
     // flash (pages/Universe's tp:board)
@@ -2605,9 +2598,9 @@ export async function create(canvas, ctx) {
       // its model, made ahead (./shipLoad.js: the page asked for it as soon
       // as it knew the ship), or made now: in its paint, its pictures sent
       // and its shaders made before it's mounted, never on the frame it's
-      // first seen (readyModel); then put on (putOn)
+      // first seen (dressShip’s ready, which mounts it); then put on (putOn)
       const model = state.model;
-      shipIn = (readied?.made ?? readyModel(kind, model, () => state.model === model)).then((r) => {
+      shipIn = dressed.ready.then((r) => {
         if (r?.none) return void (state.model === model && shipMounted(kind)); // (none to come: the stand-in is the ship)
         if (r?.made) putOn(kind, model, r.made, standInAt);
       });
@@ -7327,7 +7320,7 @@ export async function create(canvas, ctx) {
       footCode.dispose(); // (and one still on its way, when it comes)
       dropCab();
       roomEnv?.dispose();
-      state.model?.dispose();
+      dressed?.dispose();
       exhaust.dispose();
       panelRO?.disconnect();
       labelObserver?.disconnect();
