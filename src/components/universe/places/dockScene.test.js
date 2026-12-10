@@ -107,6 +107,35 @@ describe('docking, played', () => {
     expect(dock.phase).toBe('rise');
   });
 
+  it('jumps once a press, held or not, and keeps a press made just before landing', async () => {
+    const { dock, model } = rig();
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    const dt = 1 / 60;
+    // (takeoffs: off the floor after a step on it)
+    let ups = 0;
+    let down = true;
+    const step = (input) => {
+      dock.frame(dt, input);
+      const y = dock.debug().y;
+      if (down && y > 0.02) ups++;
+      down = y <= 1e-6;
+    };
+    for (let i = 0; i < 240; i++) step({ jump: true }); // (four seconds held: one jump, not a hop each landing)
+    expect(ups).toBe(1);
+    for (let i = 0; i < 10; i++) step({});
+    // pressed on the way down, a moment before the feet touch: it jumps as they do
+    step({ jump: true });
+    while (dock.debug().y < 0.25) step({});
+    while (dock.debug().y > 0.15) step({}); // (falling, about 0.04 s off the floor)
+    step({ jump: true });
+    for (let i = 0; i < 60 && dock.debug().y > 1e-6; i++) step({});
+    for (let i = 0; i < 30; i++) step({});
+    expect(ups).toBe(3);
+  });
+
   it('gives the ship back when the stick takes it before the field, and not after', async () => {
     const { dock, model, map, scene } = rig();
     dock.start({ station, mouth, ship, model, kind: 'falcon' });

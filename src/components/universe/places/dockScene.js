@@ -41,6 +41,7 @@
 // }
 
 import * as THREE from 'three';
+import { createPress } from '../../../lib/press';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker';
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
@@ -72,6 +73,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let built = null; // { layout, inside, doors, ship: { r, y } }
   let wanted = 0; // (a build asked for, so one that comes after an abort is thrown away)
   let body = null;
+  // (a jump on the key's edge, kept a moment for the landing and given a moment off a ledge: a press that
+  // lands, lib/press.js; held, the key jumps once)
+  const jumpPress = createPress();
+  let jumpHeld = false;
   let yaw = 0;
   let pitch = PITCH;
   let eyes = false;
@@ -194,6 +199,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const pad = built.inside.pieces.pad ?? { x: 0, z: 0, yaw: 0 };
     const x = pad.x + STEP_OUT;
     body = createBody({ x, y: 0, z: pad.z, yaw: 0, room: built.layout.roomAt(x, 0, pad.z) ?? 'bay' });
+    jumpPress.reset();
+    jumpHeld = false;
     yaw = 0; // (north: toward the lobby)
     pitch = PITCH;
     room = body.room;
@@ -221,7 +228,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }] });
     clearDoorway(doors, layout, [{ x: body.x, z: body.z, r: body.r, y: body.y, h: body.h }]);
     const was = { x: body.x, z: body.z };
-    const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: Boolean(input.jump) }, dt, { layout, open, solids: [shipSolid()] });
+    if (input.jump && !jumpHeld) jumpPress.press();
+    jumpHeld = Boolean(input.jump);
+    jumpPress.ground(Boolean(body.ground), dt);
+    const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: jumpPress.take() }, dt, { layout, open, solids: [shipSolid()] });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
     built.inside.doors(doors);
     holder.position.set(body.x, body.y, body.z);
