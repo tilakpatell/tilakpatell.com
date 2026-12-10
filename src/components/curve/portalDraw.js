@@ -2,13 +2,17 @@
 // greens with a bright lip, its edge wobbling, grown from nothing as it
 // opens (travel.js's portalOpen) and turned to face the way it was shot (its normal, the ship's nose).
 //
-// createPortalDraw(parent) → { show(portal, k, t), hide(), dispose() }
+// createPortalDraw(parent) → { show(portal, k, t), hide(), onScreen(camera), dispose() }
 
 import * as THREE from 'three';
 import { PORTAL } from './travel';
 
 const FACE = new THREE.Vector3(0, 0, 1);
 const AXIS = new THREE.Vector3();
+const AT = new THREE.Vector3();
+// its edge out from its middle, in the disc’s own units (FRAG’s 0.9 of the
+// plane’s half-width, PORTAL.r * 1.2)
+const EDGE = 0.9 * 1.2 * PORTAL.r;
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const FRAG = `
@@ -58,6 +62,25 @@ export function createPortalDraw(parent) {
     },
     hide() {
       disc.visible = false;
+    },
+    // Where it shows as `camera` sees it, for the crossing home to take it up
+    // there (hyperspace3d/crossing.js’s frameOf): its middle, and the screen’s
+    // pictures of its own x and y out to its edge (which a disc seen from
+    // behind has mirrored), in half-heights of the view, x right and y up;
+    // null while it’s not shown, or not all before the camera.
+    onScreen(camera) {
+      if (!disc.visible) return null;
+      disc.updateMatrixWorld();
+      camera.updateMatrixWorld();
+      const seen = (x, y) => {
+        AT.set(x, y, 0).applyMatrix4(disc.matrixWorld).project(camera);
+        return Math.abs(AT.z) <= 1 ? [AT.x * camera.aspect, AT.y] : null;
+      };
+      const at = seen(0, 0);
+      const x = seen(EDGE, 0);
+      const y = seen(0, EDGE);
+      if (!at || !x || !y) return null;
+      return { at, x: [x[0] - at[0], x[1] - at[1]], y: [y[0] - at[0], y[1] - at[1]] };
     },
     dispose() {
       parent.remove(disc);

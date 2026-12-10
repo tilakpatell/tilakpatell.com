@@ -1,7 +1,7 @@
 // C-137's hands besides the keys (./RmWorld.jsx's): the pointer (a mouse
 // or trackpad through runtime/look.js, a finger's drag), and the touch kit's
 // stick, jump and lift. Moved out of RmWorld.jsx unchanged.
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { audioContext } from '../../../lib/audio';
 import { FRICTION } from '../../../lib/combat/aim';
 import { createLook } from '../../../runtime/look';
@@ -69,7 +69,7 @@ export function useRmHands({ sim, canvas, looker, fns, frozen, setLooking }) {
       // (slower over someone in Total Rickall's sights: aim.js's friction)
       const k = s.rickall?.aim ? FRICTION : 1;
       s.yaw -= (e.clientX - d.x) * 0.0065 * k;
-      s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' || s.rickall || s.eyes ? 0.004 : 0) * k));
+      s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + (e.clientY - d.y) * 0.004 * k));
       d.x = e.clientX;
       d.y = e.clientY;
       s.dragAt = s.t;
@@ -97,6 +97,23 @@ export function useRmHands({ sim, canvas, looker, fns, frozen, setLooking }) {
     if (dir) audioContext();
   };
   return { onPointer, onStick, onStickStart, onJump, onLift };
+}
+
+// the pad's down (B's tap: the last emote again) and Back (C's: the
+// wardrobe, or the page's Hangar where it has one), for padActs.js's acts
+export function usePadHands({ sim, wheel, strike, onHangar, setWardrobe }) {
+  const padEmote = useCallback(() => {
+    const s = sim.current;
+    if (s.flying || s.rickall) return;
+    wheel.current.down(s.t);
+    strike(wheel.current.up(s.t));
+  }, [sim, wheel, strike]);
+  const padWardrobe = useCallback(() => {
+    if (onHangar) return onHangar();
+    sim.current.keys.clear();
+    setWardrobe(true);
+  }, [sim, onHangar, setWardrobe]);
+  return { padEmote, padWardrobe };
 }
 
 // the cruiser's height (m) and speed (km/h, to the nearest 2), written

@@ -11,6 +11,10 @@ import { damp } from '../../../lib/ease';
 
 // m/s² speeding up and slowing down, the share of it in the air, the
 // turn's rate (per s, lib/ease.js's damp), and how far round a reversal is (rad)
+// the longest frame the sim or the scene steps by (s): a slower one is slowed, not skipped
+export const DT_CAP = 0.05;
+// the right stick: yaw and pitch at full tilt (rad/s), bent by padActs.js's stickCurve
+export const STICK = { yaw: 2.4, pitch: 1.6 };
 export const MOVE = { accel: 40, decel: 200, air: 0.6, turn: 16, spin: 2.4 };
 const DEAD = 0.05;
 

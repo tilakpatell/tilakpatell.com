@@ -68,16 +68,16 @@ import { SEAT_WORDS, VIEW_WORDS } from '../../../lib/viewMode';
 import { stepRmLockOn } from './rmLockOn';
 import { MORTY_BEST } from './roy/rules';
 import { POSTERS_READ, saved } from './saved';
-import { padActs, padFiring } from './padActs';
+import { padActs, padFiring, stickCurve } from './padActs';
 import { dialPad } from './dimensions/dialKey';
 import { madeIt } from './escape';
 import { newsHeard } from './news';
 import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_DONE, TALK_TO, TALK_UNLOCK, CANT_LAND, FIGHT_SAYS, LATE, goalOf, roomAt } from './goals';
 import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
-import { showFlight, useRmHands } from './hands';
+import { showFlight, usePadHands, useRmHands } from './hands';
 import { canAct, canFire, footInput, stepPresses } from './presses';
-import { moveGroups } from './move';
+import { DT_CAP, STICK, moveGroups } from './move';
 import { installDevHook } from './devHook';
 import { rmKeys } from './keys';
 import Place from './Place';
@@ -519,7 +519,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
 
   // ── Total Rickall (./useRickall.js) ──
   const looker = useRef(null); // (the look: ./hands.js sets it up; the shot reads its mode)
-  const { rkRules, shots, lockOn, locked, setLocked, toggleLock, loadShots, game, setGame, gameKey, recall, stopRickall, startRickall, shootRickall, landRickall, tellRickall, endRickall } = useRickall({ sim, api, say, complete, unlock, earn, touchRef, looker });
+  const { showRickall, rkRules, shots, lockOn, locked, setLocked, toggleLock, loadShots, game, recall, stopRickall, startRickall, shootRickall, landRickall, tellRickall, endRickall } = useRickall({ sim, api, say, complete, unlock, earn, touchRef, looker });
 
   // ── what E does ──
   // through a door, up the stairs or through the portal: a fade to black (or
@@ -915,8 +915,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const next = nextTarget(s.targets ?? [], s.near ? `${s.near.kind}:${s.near.id}` : null);
     if (next) s.picked = next;
   }, []);
+  const { padEmote, padWardrobe } = usePadHands({ sim, wheel, strike, onHangar, setWardrobe });
   const fns = useRef({});
-  fns.current = { act, cycle, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial, view: turnView };
+  fns.current = { act, cycle, emote: padEmote, wardrobe: padWardrobe, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial, view: turnView };
 
   // ── the world: made by the runtime, kept while something's open over it ──
   const status = view.status;
@@ -992,7 +993,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     // or an episode's card is open over it: it's drawn, but no clock runs
     // (an escape's, a game's, the chase's), no hunter moves and nor does he
     const held = Boolean(listRef.current || wardrobeRef.current || cardRef.current != null);
-    const dt = held ? 0 : Math.min(0.05, ms / 1000);
+    const dt = held ? 0 : Math.min(DT_CAP, ms / 1000);
     s.t += dt;
     const k = s.keys;
     const raw = readPad();
@@ -1006,7 +1007,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       if (a === 'jump') {
         s.jump = true;
         s.press.press();
-      } else ({ closeCard, act: () => fns.current.act(), cycle: () => fns.current.cycle(), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
+      } else ({ closeCard, act: () => fns.current.act(), cycle: () => fns.current.cycle(), view: () => fns.current.view(), gun: () => !planet && fns.current.gun(), emote: () => fns.current.emote(), wardrobe: () => fns.current.wardrobe(), power1: () => playPowerRef.current('primary'), power2: () => playPowerRef.current('ultimate'), weapon: () => fightRef.current?.cycle(1), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
     }
     s.padFiring = padFiring(pad, { flying: Boolean(s.flying) });
     stepPresses(s, dt, { act: () => fns.current.act(), fire: () => fns.current.fire() });
@@ -1077,8 +1078,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       }
     } else {
       const { fwd, side, run } = footInput(k, s.stick, pad, s.fading);
-      if (pad?.rx) {
-        s.yaw -= pad.rx * dt * 2.4;
+      // (the right stick, bent by its curve: yaw, and pitch within the lift's reach)
+      if (pad?.rx || pad?.ry) {
+        s.yaw -= stickCurve(pad.rx) * dt * STICK.yaw;
+        s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + stickCurve(pad.ry) * dt * STICK.pitch));
         s.dragAt = s.t;
       }
       const mv = cameraMove(s.yaw, clamp1(fwd), clamp1(side));
@@ -1283,36 +1286,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       for (const [name, e] of evs) fns.current.npc?.(name, e);
     }
 
-    // its HUD, when what it shows changes, and the memory card over whoever it's about
-    if (run || gameKey.current) {
-      const R = rkRules.current; // (there once there's a game)
-      const left = run?.game ? R.parasitesLeft(run.game) : 0;
-      const secs = run?.game ? Math.max(0, Math.ceil(R.RICKALL.time - run.game.t)) : 0;
-      const aim = run?.aim ? run.game.people.find((p) => p.id === run.aim) : null;
-      const gkey = run ? `${run.phase}|${left}|${secs}|${aim?.id}|${run.told?.n}|${run.end?.kind}` : '';
-      if (gkey !== gameKey.current) {
-        gameKey.current = gkey;
-        setGame(run ? { phase: run.phase, left, secs, aim: aim ? { id: aim.id, name: aim.name } : null, told: run.told, end: run.end } : null);
-      }
-      const el = recall.current;
-      const p = run?.told && run.game.people.find((o) => o.id === run.told.id);
-      const at = p ? a.project(p.x, p.h + 0.3, p.z) : null;
-      if (el) {
-        el.style.visibility = at ? 'visible' : 'hidden';
-        if (at) {
-          // (kept on screen, and below the title and the map if it'd be over them)
-          const c = canvas.current.getBoundingClientRect();
-          const half = el.offsetWidth / 2;
-          const x = Math.max(half + 12, Math.min(c.width - half - 12, at.x));
-          let top = Math.max(12, at.y - el.offsetHeight);
-          for (const box of [brand.current, map.current?.parentElement]) {
-            const r = box?.getBoundingClientRect();
-            if (r && x - half < r.right - c.left && x + half > r.left - c.left && top < r.bottom - c.top) top = r.bottom - c.top + 10;
-          }
-          el.style.transform = `translate(${x.toFixed(1)}px, ${(top + el.offsetHeight).toFixed(1)}px) translate(-50%, -100%)`;
-        }
-      }
-    }
+    // its HUD, when what it shows changes, and the memory card over whoever it's about (./useRickall.js)
+    showRickall(run, a, canvas.current, [brand.current, map.current?.parentElement]);
 
     // the HUD, when what it shows changes
     const room = s.flying ? null : roomAt(s.area, s.m.x, s.m.z);
