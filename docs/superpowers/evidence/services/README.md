@@ -15,9 +15,9 @@
 What each service said, by the keys (the controller's the same at its minute, the prices the board's then):
 
 - **The outfitter** (the lobby's terminal, “Refit · The outfitter”): the flight menu on its Ship tab's Shipyard page, its foot “Back to the station” and “Leave the station”; Esc, Start or the tablet's Back shut it, the walk inside where it was.
-- **The job board** (the concourse's terminal, “Find work · The job board”): three contracts, “4 fuel cells to The Core’s exchange, 3 sectors off”, “7 medicine to Smugglers’ post” and “7 electronics to Smugglers’ post”, each with its pay, its time and its deposit, no load offered twice.
+- **The job board** (the concourse's terminal, “Find work · The job board”): three contracts, “5 food to The Core’s exchange, 3 sectors off”, “8 electronics to Smugglers’ post” and “6 fuel cells to The Core’s exchange”, each with its pay, its time and its deposit, no load offered twice.
 - **The bar** (the bar room's counter, “Talk · The bar”): the barkeep, “The Rime can’t get enough food, right here in this sector.” No tip: a tip is a station you’ve docked at paying a tenth more (`tips.js`), and the check’s new pilot has docked only here.
-- **The workshop** (the workshop's terminal, “Work · The workshop”): the refinery and workshop's recipes (“2 gas → 1 fuel cell, sells for 50 Sch here”), each with what it still needs.
+- **The workshop** (the workshop's terminal, “Work · The workshop”): the refinery and workshop's recipes (“2 gas → 1 fuel cell, sells for 49 Sch here”), each with what it still needs.
 
 `outfitter-keys.jpg`, `job-board-keys.jpg`, `bar-keys.jpg` and `workshop-keys.jpg` are each service open by the keys; `outfitter-touch.jpg` is the Shipyard on the tablet, the foot’s “Back to the station” its way back, and `bar-touch.jpg` the barkeep there.
 
