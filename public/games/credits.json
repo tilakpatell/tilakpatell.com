@@ -5807,6 +5807,332 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "size": "1K, and 512 (-sm)"
   },
+  "meshy/dickansh/gate/cart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b57-ff49-7301-953f-8c0df2f20b01",
+    "file": "public/models/dickansh/gate/cart.glb",
+    "name": "A South Indian street-food pushcart with a striped awning, its tawa and steel tins, in the temple gate's courtyard, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the tiffin cart in the courtyard (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/banana": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-05c3-721a-92a9-ee8d6196ad04",
+    "file": "public/models/dickansh/gate/banana.glb",
+    "name": "A young banana plant with its bunch and flower, either side of the temple gate's door, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the banana plants at the gate's door (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/mast": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-0da9-72a3-992e-ce8774d31c32",
+    "file": "public/models/dickansh/gate/mast.glb",
+    "name": "A brass temple flag mast (dhwajastambham) on a carved granite base, by the temple gate's path, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the flag mast by the gate's path (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/bell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-14a1-75e7-9664-7b03769f8ab9",
+    "file": "public/models/dickansh/gate/bell.glb",
+    "name": "A cast-brass temple bell on its chain, hung in the temple gate's porch, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the bell in the porch (src/components/dickansh/mandapam.js)"
+  },
+  "meshy/universe/stations/own-mining": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c57-e8ae-749e-9484-9e7d37cb9066",
+    "files": [
+      "public/models/universe/stations/own-mining.glb",
+      "public/models/universe/stations/own-mininglo.glb"
+    ],
+    "name": "A space mining station bolted into the side of a large asteroid, one of the generated stations of the Expanse on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-industry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c57-f184-76b0-81a3-87064145dc37",
+    "files": [
+      "public/models/universe/stations/own-industry.glb",
+      "public/models/universe/stations/own-industrylo.glb"
+    ],
+    "name": "A space foundry station, one of the generated stations of the Expanse on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-farming": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c57-f94c-746f-a210-62b054b327ec",
+    "files": [
+      "public/models/universe/stations/own-farming.glb",
+      "public/models/universe/stations/own-farminglo.glb"
+    ],
+    "name": "An agricultural space station, one of the generated stations of the Expanse on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-research": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-02d5-7126-bb00-03e2a1ab7f50",
+    "files": [
+      "public/models/universe/stations/own-research.glb",
+      "public/models/universe/stations/own-researchlo.glb"
+    ],
+    "name": "A scientific research space station, one of the generated stations of the Expanse on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-military": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-09d2-779e-8b0e-b54c5a11b7e0",
+    "files": [
+      "public/models/universe/stations/own-military.glb",
+      "public/models/universe/stations/own-militarylo.glb"
+    ],
+    "name": "A military space bastion, one of the generated stations of the Expanse on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-frontier": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-1236-7520-94d6-d1c83598ea42",
+    "files": [
+      "public/models/universe/stations/own-frontier.glb",
+      "public/models/universe/stations/own-frontierlo.glb"
+    ],
+    "name": "A frontier trading post, one of the generated stations of the Expanse on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-haven": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-1aa5-72a0-b61c-55fd6b5e9026",
+    "files": [
+      "public/models/universe/stations/own-haven.glb",
+      "public/models/universe/stations/own-havenlo.glb"
+    ],
+    "name": "A pirate hideout hollowed out of a dark asteroid, one of the generated stations of the Expanse on the universe map (its haven kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-grave": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-22e2-735d-ba54-f040b0936d30",
+    "files": [
+      "public/models/universe/stations/own-grave.glb",
+      "public/models/universe/stations/own-gravelo.glb"
+    ],
+    "name": "A space station grown out of the wrecks of old ships, one of the generated stations of the Expanse on the universe map (its grave kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-mining": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-2c16-758b-bc99-ed0152431ea1",
+    "files": [
+      "public/models/universe/stations/rm-mining.glb",
+      "public/models/universe/stations/rm-mininglo.glb"
+    ],
+    "name": "A small cartoon mining outpost on a lumpy grey space rock, one of the generated stations by the Curve Rift on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-industry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-34c4-77da-80d7-b703b1f338eb",
+    "files": [
+      "public/models/universe/stations/rm-industry.glb",
+      "public/models/universe/stations/rm-industrylo.glb"
+    ],
+    "name": "A cartoon space station built like a huge mechanical cog, one of the generated stations by the Curve Rift on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-farming": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-3de1-75d8-80b9-e9d6eac96c53",
+    "files": [
+      "public/models/universe/stations/rm-farming.glb",
+      "public/models/universe/stations/rm-farminglo.glb"
+    ],
+    "name": "A cartoon space farm, one of the generated stations by the Curve Rift on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-research": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-478c-70e7-9f98-402944aaa3c3",
+    "files": [
+      "public/models/universe/stations/rm-research.glb",
+      "public/models/universe/stations/rm-researchlo.glb"
+    ],
+    "name": "A cartoon scientist’s space outpost, one of the generated stations by the Curve Rift on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-military": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-52fb-7284-acab-9da112c9dfa7",
+    "files": [
+      "public/models/universe/stations/rm-military.glb",
+      "public/models/universe/stations/rm-militarylo.glb"
+    ],
+    "name": "A cartoon galactic government military outpost, one of the generated stations by the Curve Rift on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-frontier": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-5bde-7566-81dd-5d2c713b8863",
+    "files": [
+      "public/models/universe/stations/rm-frontier.glb",
+      "public/models/universe/stations/rm-frontierlo.glb"
+    ],
+    "name": "A cartoon shopping hub on an asteroid, one of the generated stations by the Curve Rift on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-mining": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-63a3-77c7-9401-1c061ada1ef6",
+    "files": [
+      "public/models/universe/stations/sw-mining.glb",
+      "public/models/universe/stations/sw-mininglo.glb"
+    ],
+    "name": "A grimy mining trading post in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-industry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-6c77-74aa-9078-4e59f231dd5b",
+    "files": [
+      "public/models/universe/stations/sw-industry.glb",
+      "public/models/universe/stations/sw-industrylo.glb"
+    ],
+    "name": "An orbital shipyard station, one of the generated stations by the Maelstrom’s mouth on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-farming": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-7484-7688-816c-f80ce6b66686",
+    "files": [
+      "public/models/universe/stations/sw-farming.glb",
+      "public/models/universe/stations/sw-farminglo.glb"
+    ],
+    "name": "A hydroponic farming barge in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-research": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-7c0d-7203-8eab-ce1b73e7c094",
+    "files": [
+      "public/models/universe/stations/sw-research.glb",
+      "public/models/universe/stations/sw-researchlo.glb"
+    ],
+    "name": "A remote observatory station in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-military": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-8546-75b3-b787-cb79debfe4e3",
+    "files": [
+      "public/models/universe/stations/sw-military.glb",
+      "public/models/universe/stations/sw-militarylo.glb"
+    ],
+    "name": "An imperial checkpoint station, one of the generated stations by the Maelstrom’s mouth on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-frontier": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-8dcf-71ba-afcd-d1bce81a57ea",
+    "files": [
+      "public/models/universe/stations/sw-frontier.glb",
+      "public/models/universe/stations/sw-frontierlo.glb"
+    ],
+    "name": "A salvage station ring built from stripped starships, one of the generated stations by the Maelstrom’s mouth on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/party-elephant": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b5b-c603-777e-ab58-a80e08603b4f",
+    "name": "a decorated South Indian temple elephant, for the party at Granby Ct, made for this site with Meshy (scripts/meshy-party.mjs) and cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Meshy, on the site owner’s account"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/party-bull": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b5c-97f1-7567-af05-8c06b7813ff4",
+    "name": "a decorated gangireddu festival bull, for the party at Granby Ct, made for this site with Meshy (scripts/meshy-party.mjs) and cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Meshy, on the site owner’s account"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/rm/curiobarometer": {
     "source": "https://www.meshy.ai",
     "id": "01a25b84-51f5-7496-8f0f-cf1dfdc812e2",
