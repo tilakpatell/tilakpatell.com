@@ -1,7 +1,12 @@
 // The Central Finite Curve, a universe of its own (the design:
 // docs/superpowers/specs/2026-12-09-the-curve-its-own-universe-design.md):
-// Rick's cruiser flown as the universe map flies it (universe/ship.js's
-// step, in the Curve's own space: space.js), inside the Curve's wall, under
+// Rick's cruiser flown as the universe map flies it (the universe's flight
+// rig, universe/shared/rig.js: ship.js's step in the Curve's own space,
+// space.js, at the crew's tiers for the cruiser; the visitor's flight
+// settings on the keys and the stick, controls.js's steerInput; the chase
+// camera eased after the ship, the speed's feel, its lens, streaks and
+// shake, the model's pose, its exhaust and its engine's sound, all the
+// map's), inside the Curve's wall, under
 // the show's sky, round the Citadel, the Curve's sun and the ten worlds
 // (drawn by the map's own builders, as the map draws them). Travel is by
 // Rick's portal gun (travel.js): J opens a portal to a place, flown
@@ -9,7 +14,10 @@
 // (the page goes to its address); U opens a portal home, out to the map.
 //
 // create(canvas, ctx) → { render(ms, now), resize(w, h), dispose(), …the page's calls }
-// ctx.at: the place it opens beside (places.js's startOf).
+// ctx.at: the place it opens beside (places.js's startOf); ctx.controls: the
+// visitor's flight settings (universe/useControls.js's); ctx.tiers: the crew's
+// tiers for the cruiser, Mk I to V (ships/tiers.js's tiersOf), both kept up
+// to date by update(next).
 // the page's calls (runtime's world.scene): jump(id), home(), land(), stick(x, y), press(key, on), where()
 // What it tells the page (ctx.onEvent): { type: 'ready' }, { type: 'near',
 // id, label } (id null when it's left), { type: 'line', who, text },
@@ -17,16 +25,19 @@
 // flash), { type: 'arrived', id }, { type: 'leave', to } (the page goes).
 
 import * as THREE from 'three';
-import { FOV, chaseDist } from '../universe/flight';
-import { SHIP, noseOf, spawn, step } from '../universe/ship';
-import { DEFAULTS, easeKeys, keyAxes } from '../universe/controls';
+import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createShipFollow, driveShip, feelSpeed, lensOf, newView, noseOf, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
+import { createEngines, createShipExhaust } from '../universe/shared/flying';
+import { statsOf } from '../universe/shared/fit';
 import { buildPlanet } from '../universe/planets';
 import { citadelModel } from '../universe/citadelModel';
 import { buildShip } from '../universe/shipModels';
 import { takeShip } from '../universe/shipLoad';
 import { byId } from '../universe/universes';
-import { fromAngles } from '../../lib/flight/orient';
 import { device } from '../../lib/device';
+import { audioContext } from '../../lib/audio';
+import { createFeel } from '../../lib/three/feel';
+import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
+import { createSpeedFx } from '../../lib/three/speedFx';
 import { disposeTree } from '../../lib/three/renderer';
 import { PLACES, SUN, placeById, startOf } from './places';
 import { curveSpace } from './space';
@@ -46,16 +57,37 @@ const FAR = 30000; // the camera's far plane: the sky is drawn just inside it
 const LAND_AT = 3; // how near a place's middle it offers a landing, in its radii
 const HOME = '/universe/rickmorty'; // out of the Curve: beside Rick and Morty's world on the map
 const CROSS = 0.35; // seconds from into the goo to out the other side (the page's flash covers it)
+const KIND = 'cruiser'; // Rick's, whoever's crew is flying it
+const PLAIN = readControls(null); // (the flight settings as they come, till the page's are in)
 
 export function create(canvas, ctx) {
   const { renderer } = ctx.rt.gfx;
   // (the device's detail: a lighter sky and lighter worlds under 'high', the map's own tiers)
   const detail = device().detail ?? device().tier;
   const small = detail === 'low' || detail === 'mid';
+  const reduced = Boolean(ctx.reduced);
+  let props = ctx;
   const emit = (e) => ctx.onEvent?.(e);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, FAR);
-  const space = curveSpace();
+  scene.add(camera); // (it carries the speed's streaks)
+  // what the cruiser flies like: its own Mk I made over by the crew's tiers
+  // for it (ships/profiles.js's coreStats), stock otherwise, as on the map; and
+  // the Curve's space at its pulse drive's tier (ship.js's pulsedSpace)
+  const plain = curveSpace();
+  let tiersAt = null;
+  let stats = null;
+  let space = plain;
+  const restat = (tiers) => {
+    const key = JSON.stringify(tiers ?? {});
+    if (key === tiersAt) return;
+    tiersAt = key;
+    const core = coreStats(KIND, tiers ?? {});
+    stats = statsOf(KIND, undefined, null, null, undefined, core);
+    space = pulsedSpace(plain, core.pulse);
+    exhaust.paint(null, tiers?.engines ?? 1);
+  };
+  const controls = () => props.controls ?? PLAIN;
 
   // the light: the Curve's sun, from where it stands onto wherever the ship is (a
   // directional light, as the map's key is: the ships' liveries read one), and a
@@ -88,24 +120,42 @@ export function create(canvas, ctx) {
   const owned = [];
   citadelModel(citadel, placeById('citadel').r / 18, owned).then(() => ctx.invalidate());
 
-  // the ship: Rick's cruiser, its stand-in until the model's made
-  const model = buildShip('cruiser', {});
+  // the ship: Rick's cruiser, its stand-in until the model's made, its
+  // exhaust and its engine's sound as on the map (shipExhaust.js, sounds.js)
+  const model = buildShip(KIND, {});
   scene.add(model.group);
+  const engines = createEngines({ parent: scene, max: 32, steps: small ? 8 : 18 });
+  const exhaust = createShipExhaust({ parent: scene, engines, small });
+  exhaust.mount(KIND, model);
+  restat(ctx.tiers);
   let disposed = false;
-  takeShip('cruiser')
+  takeShip(KIND)
     .then((c) => {
       if (!c?.group) return;
       if (disposed || !model.mount(c.group, { update: c.update, dispose: c.dispose, ownGlow: true, tint: c.tint })) c.dispose?.();
+      else exhaust.mounted(c.engines);
       ctx.invalidate();
     })
     .catch(() => {});
+  // (the engine's heard from the visitor's first key or touch: a browser lets no sound start before one)
+  let engine = null;
+  const heard = () => {
+    audioContext();
+    if (!engine && !disposed) engine = shipEngine(KIND);
+  };
+  window.addEventListener('keydown', heard);
+  window.addEventListener('pointerdown', heard);
 
   const start = startOf(ctx.at);
   const state = {
     ship: spawn(null, arrival(start)),
     t: 0,
-    eased: {},
     stick: null,
+    shake: 0, // the shake asked for this frame (the speed's jolt and rumble: speedFeel.js's feltBy)
+    flare: 1,
+    streak: 0,
+    surge: 0,
+    catchUp: 1, // the ship's step kept on the wall clock on a slow device (handling.js's catchUp)
     portal: null,
     crossing: null, // { to, at }: into the goo, out the other side at `at`
     flareAt: null,
@@ -123,8 +173,25 @@ export function create(canvas, ctx) {
   const held = createKeys(KEYS);
 
   const size = { w: 1, h: 1 };
-  const shipQ = new THREE.Quaternion();
-  const aim = new THREE.Vector3();
+  // the camera, the speed's feel and the shake, the map's (flightRig.js,
+  // lib/flight/speedFeel.js, lib/three/speedFx.js, lib/three/feel.js)
+  const camQ = new THREE.Quaternion();
+  const followShip = createShipFollow(camQ);
+  let camQOn = false; // (off: put straight onto the ship's way round, next frame)
+  const view = newView();
+  const back = new THREE.Vector3();
+  const speedFeel = createSpeedFeel();
+  const speedFx = createSpeedFx({ small });
+  camera.add(speedFx.group);
+  const travelVelocity = [0, 0, 0];
+  const feel = createFeel({ calm: reduced, offset: FLIGHT_FEEL.offset });
+  feel.set({ decay: FLIGHT_FEEL.decay, roll: FLIGHT_FEEL.roll });
+  // the hands on the stick, the map's (controls.js's steerInput): the keys
+  // eased in, the throttle the settings may set, and the touch stick as a
+  // controller's (its x the turn, its y the nose, inverted if the settings say)
+  const ease = { turn: 0, climb: 0 };
+  const throttleSet = throttleMem();
+  const thumbs = { throttle: 0, turn: 0, climb: 0, roll: 0, strafe: 0 };
 
   const into = (to) => {
     if (state.crossing) return;
@@ -141,23 +208,31 @@ export function create(canvas, ctx) {
     }
     const place = startOf(to);
     state.ship = { ...spawn(null, arrival(place)), speed: SHIP.cruise };
+    camQOn = false;
     emit({ type: 'arrived', id: place.id });
   };
 
-  const fly = (dt) => {
-    const input = keyAxes(held.keys, DEFAULTS);
-    easeKeys(state.eased, input, dt, DEFAULTS);
+  const steering = (dt) => {
+    const c = controls();
+    let pad = null;
     if (state.stick) {
-      input.turn = Math.max(-1, Math.min(1, (input.turn || 0) + state.stick.x));
-      input.climb = Math.max(-1, Math.min(1, (input.climb || 0) - state.stick.y));
+      thumbs.turn = state.stick.x;
+      thumbs.climb = -state.stick.y * (c.invert ? -1 : 1);
+      pad = thumbs;
     }
-    if (held.keys.boost) input.boost = true;
+    const input = steerInput({ keys: held.keys, ease, throttle: throttleSet, boost: Boolean(held.keys.boost), pad, c, dt });
+    input.tune = stats;
     if (input.boost && input.throttle > 0) {
       const n = noseOf(state.ship);
       input.overdrive = space.overdriveAt(state.ship.x, state.ship.y, state.ship.z, n);
     }
+    return input;
+  };
+
+  const fly = (dt) => {
+    const input = steering(dt);
     const before = state.ship;
-    const moved = step(state.ship, input, dt, space.solids, space).ship;
+    const moved = step(state.ship, input, dt * state.catchUp, space.solids, space).ship; // (the wall clock's time on a slow device)
     const kept = keepInside(moved);
     state.ship = kept.ship;
     if (kept.hit) {
@@ -175,6 +250,9 @@ export function create(canvas, ctx) {
         emit({ type: 'portal', to: null, open: false });
       }
     }
+    // a burst of speed, super speed and the drop back out, as on the map
+    feltBy(feelSpeed(speedFeel, state.ship, input, { pulse: space.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity }), state);
+    return input;
   };
 
   // within a few radii of a place and slow enough: its landing is offered
@@ -185,34 +263,59 @@ export function create(canvas, ctx) {
     return null;
   };
 
-  const place = () => {
+  // behind the ship, its way round eased after the ship's (flight.js's
+  // camFollowK, the settings' Camera), further back the faster it goes
+  const place = (input, dt) => {
     const s = state.ship;
-    const n = noseOf(s);
-    const d = chaseDist({ speed: s.speed, boost: SHIP.boost });
-    camera.position.set(s.x - n[0] * d, s.y - n[1] * d + d * 0.22, s.z - n[2] * d);
-    aim.set(s.x + n[0] * 2, s.y + n[1] * 2, s.z + n[2] * 2);
-    camera.lookAt(aim);
-    model.group.position.set(s.x, s.y, s.z);
-    shipQ.set(...fromAngles(s.heading, s.pitch || 0, s.bank || 0));
-    model.group.quaternion.copy(shipQ);
+    followShip(s, camFollowK(controls().camera, false), dt * state.catchUp, !camQOn || reduced);
+    camQOn = true;
+    chaseViewOf(s, camQ, { pace: speedFeel.look.pace, streak: state.streak, surge: state.surge }, view);
+    camera.quaternion.copy(view.quat);
+    camera.position.copy(view.target).addScaledVector(back.set(0, 0, 1).applyQuaternion(view.quat), view.dist);
+    poseShip(model, s, input, { t: state.t, reduced });
+    driveShip(model, exhaust, engine, s, input, { dt, boosting: state.streak > 0.3, on: !state.crossing && !document.hidden });
     sunLight.target.position.set(s.x, s.y, s.z);
   };
+  const IDLE = Object.freeze({ throttle: 0, turn: 0, climb: 0, boost: false });
 
   let saidReady = false;
-  const render = (ms) => {
-    const dt = Math.min(Math.max(ms / 1000, 0), 0.1);
+  let lastFrame = 0;
+  const render = (ms, now = performance.now()) => {
+    const dt = Math.max(ms, 0) / 1000;
+    state.catchUp = catchUp(ms, lastFrame ? now - lastFrame : ms);
+    lastFrame = now;
     state.t += dt;
     const t = state.t;
+    let input = IDLE;
     if (state.crossing) {
       if (t >= state.crossing.at) out();
-    } else fly(dt);
+    } else input = fly(dt);
     const near = nearPlace();
     if ((near?.id ?? null) !== (state.near?.id ?? null)) {
       state.near = near;
       emit({ type: 'near', id: near?.id ?? null, label: near?.label ?? null });
       if (near) say('land');
     }
-    place();
+    place(input, dt);
+    // the lens widening with the speed, and the speed's shake on top (none with reduced motion: the feel's calm)
+    const fov = FOV + (reduced ? 0 : lensOf({ look: speedFeel.look }));
+    if (Math.abs(camera.fov - fov) > 0.005) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    if (state.shake > 0) {
+      const left = feel.state().trauma;
+      if (state.shake > left) feel.trauma(state.shake - left);
+      state.shake = 0;
+    }
+    if (feel.state().trauma > 0) {
+      feel.setBaseFov(camera.fov);
+      feel.update(dt, camera);
+    }
+    camera.updateMatrixWorld();
+    speedFx.update(dt, speedFeel.look, { shown: !state.crossing, velocity: travelVelocity, space: scene, camera });
+    exhaust.update(dt, t, camera);
+    engines.update(t, camera, size.h * renderer.getPixelRatio());
     const s = state.ship;
     sky.update(camera, t);
     wall.update(t, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
@@ -220,7 +323,6 @@ export function create(canvas, ctx) {
     for (const w of worlds) w.update?.(t, camera);
     if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), t);
     else portalDraw.hide();
-    model.update?.(t);
     renderer.setRenderTarget(null);
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -267,7 +369,10 @@ export function create(canvas, ctx) {
       ...api,
       state,
       keys: held.keys,
-      teleport: (x, y, z, heading = 0, pitch = 0) => (state.ship = { ...spawn(null, { x, y, z, heading }), pitch }),
+      teleport: (x, y, z, heading = 0, pitch = 0) => {
+        state.ship = { ...spawn(null, { x, y, z, heading }), pitch };
+        camQOn = false;
+      },
       scene,
       renderer,
     };
@@ -282,9 +387,21 @@ export function create(canvas, ctx) {
       camera.updateProjectionMatrix();
     },
     render,
+    // the page's props anew: the visitor's flight settings, read as they're used, and the crew's tiers
+    update(next) {
+      props = next;
+      restat(next.tiers);
+    },
     dispose() {
       disposed = true;
+      window.removeEventListener('keydown', heard);
+      window.removeEventListener('pointerdown', heard);
+      engine?.stop();
+      engine = null;
       held.dispose();
+      speedFx.dispose();
+      exhaust.dispose();
+      engines.dispose();
       sky.dispose();
       wall.dispose();
       sun.dispose();

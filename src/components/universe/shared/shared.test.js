@@ -39,7 +39,7 @@ const FACE = [
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'galaxyPort']],
-  [rig, ['FLIGHT_FEEL', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createShipFollow', 'driveShip', 'feelSpeed', 'glanceShip', 'lensOf', 'newView', 'poseShip', 'pulsedSpace', 'rushOf', 'scrapeK', 'scrapeSound', 'steerInput']],
+  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createShipFollow', 'driveShip', 'feelSpeed', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
   [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 
