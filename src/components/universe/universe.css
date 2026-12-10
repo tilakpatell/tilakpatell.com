@@ -915,6 +915,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
   pointer-events: none;
 }
 /* (the hint's key caps are hud.css's .hud-kbd) */
+/* in a station's inside there's no gun in the hand (places/dockScene.js): the arms line, left as flight had it, goes */
+.universe-map[data-station] .hud-arms { display: none; }
 .universe-hint-touch,
 .universe-loading-touch,
 .universe-keys-touch { display: none; }

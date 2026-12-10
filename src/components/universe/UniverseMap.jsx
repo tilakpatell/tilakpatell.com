@@ -91,6 +91,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const enterBtn = useRef(null); // into the world you're down on (landings/wayin.js): the scene shows it
   // out of the ship on a planet (the controls change), and where you could land
   const [onFoot, setOnFoot] = useState(false);
+  const [inStation, setInStation] = useState(false); // (on foot in a station's inside, places/dockScene.js: no gun, no abilities)
   const [looking, setLooking] = useState(null); // the look on foot: its mode, and whether the pointer's locked (scene.js's 'look')
   const [reticle, setReticle] = useState(null); // the crosshair on foot (runtime/hud's reticleState, scene.js's 'reticle')
   const [landable, setLandable] = useState(null);
@@ -187,10 +188,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'foot' && e.id === 'arrive') setArrive({ title: e.title, sub: e.sub, at: Date.now() });
       if (e.type === 'foot' && e.id === 'out') {
         setOnFoot(true);
+        setInStation(e.where === 'station');
         setFootHint(true);
       }
       if (e.type === 'foot' && (e.id === 'off' || e.id === 'in')) {
         setOnFoot(false);
+        setInStation(false);
         setArrive(null);
       }
       events.current?.(e);
@@ -337,7 +340,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const refit = () => view.current?.refit?.(); // (the grid's size changed: the scene measures the open map again)
 
   return (
-    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined}>
+    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined}>
       {meant ? (
         <>
           {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame) */}
@@ -427,7 +430,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 // (a touch screen's powers and abilities are round buttons in the thumbs' grid)
                 powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} planet />}
                 // (on foot: your crew member's two abilities, G and V; the scene writes their names and cooldowns)
-                row={onFoot && !touch && <Abilities slots={FOOT_ABILITIES} />}
+                row={onFoot && !inStation && !touch && <Abilities slots={FOOT_ABILITIES} />}
                 overlay={
                   <div ref={siegeEl} className="universe-siege" role="status">
                     <b>The Citadel</b>
@@ -464,7 +467,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 thumbs={
                   <>
                     {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} planet />}
-                    {onFoot && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
+                    {onFoot && !inStation && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>
                         Board
@@ -509,7 +512,16 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </div>
               )}
               {onFoot && looking?.mode === 'lock' && !looking.locked && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
-              {onFoot && footHint && (
+              {onFoot && footHint && inStation && (
+                <p className="universe-hint">
+                  <span className="universe-hint-keys">
+                    <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Shift</kbd> run, <kbd>P</kbd> first person, <kbd>E</kbd> at the ship, back in
+                    <GuideCue />
+                  </span>
+                  <span className="universe-hint-touch">Drag to walk, Board by the ship to get back in<GuideCue touch /></span>
+                </p>
+              )}
+              {onFoot && footHint && !inStation && (
                 <p className="universe-hint">
                   <span className="universe-hint-keys">
                     {/* the four that matter on foot; the guide has the rest */}

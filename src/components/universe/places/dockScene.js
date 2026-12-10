@@ -6,7 +6,7 @@
 // the ship while it flies it in or out, and for a frame and a view while
 // you're in. Its clock is the frames' own time (dt), so a held frame holds it.
 //
-// Where the inside runs (docs/decisions/2026-12-10-where-an-interior-runs.md):
+// Where the inside runs (docs/decisions/2026-12-10-a-station-interior-runs-in-the-universe-page.md):
 // in the universe page's own scene, at the origin, in metres; the map hidden
 // while you're in (the lift, the inside and the rise), and the ship lent
 // from it, scaled to metres, to stand on the lift and the pad. Nothing new
