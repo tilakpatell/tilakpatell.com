@@ -36,3 +36,4 @@ public import Proofs.Crossing
 public import Proofs.Traders
 public import Proofs.Rings
 public import Proofs.Way
+public import Proofs.Emerge

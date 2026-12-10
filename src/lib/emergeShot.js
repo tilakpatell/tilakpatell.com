@@ -15,6 +15,9 @@
 //
 // emergeAt(s, { side }) → { yaw, pitch, dist, look, done }   (`s` seconds since the way out began)
 // shipOut(s) → the ship’s speed as a share of its cruise: out at a rush, easing to cruise
+// coastAt(u) → the throttle the ship keeps `u` seconds after the pilot has it
+//   back, while the pilot sets none: all of it, easing to none, so it glides
+//   to a stop from its cruise rather than braking hard the moment the shot ends
 
 export const EMERGE_SHOT = Object.freeze({
   hold: 0.45, // s the camera waits, ahead, as the ship comes at it
@@ -24,6 +27,7 @@ export const EMERGE_SHOT = Object.freeze({
   dist: 2.6, // chase distances away it starts, the portal behind the ship in the frame
   rush: 2.2, // the ship’s speed coming out, as a share of its cruise
   settle: 1.4, // s it takes to ease to cruise
+  coast: 2.4, // s it then glides on, its throttle easing off, till the pilot sets one
 });
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -49,3 +53,7 @@ export function shipOut(s, shot = EMERGE_SHOT) {
 }
 
 export const EMERGE_LENGTH = EMERGE_SHOT.hold + EMERGE_SHOT.swing;
+
+export function coastAt(u, shot = EMERGE_SHOT) {
+  return u < 0 ? 1 : 1 - smoother(clamp01(u / shot.coast));
+}
