@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Encore from './EncoreList';
-import { contractsFor } from './encore';
+import { contractsFor, riftShown } from './encore';
 
 const contracts = contractsFor('2026-12-10');
 
@@ -32,5 +32,23 @@ describe('Encore', () => {
   });
   it('says how to earn a medal when there are none', () => {
     expect(renderToStaticMarkup(<Encore contracts={contracts} />)).toContain('No medals yet');
+  });
+  it('shows the Rift’s streak and best when it has them', () => {
+    const html = renderToStaticMarkup(<Encore contracts={contracts} rift={{ name: 'The Microverse', says: 'Short clock: the battery’s half flat.', done: true, streak: 3, best: 5 }} />);
+    expect(html).toContain('The Microverse');
+    expect(html).toContain('3 days in a row, best 5.');
+  });
+});
+
+describe('riftShown', () => {
+  const rift = { day: '2026-12-10', place: 'microverse', modifier: { id: 'short', name: 'Short clock', line: 'Less time than usual.' }, seed: 1 };
+  const nameOf = (id) => ({ microverse: 'The Microverse' })[id] ?? null;
+  it('names today’s place and its twist, and whether it’s won today', () => {
+    expect(riftShown(rift, { last: '2026-12-10', streak: 2, best: 4 }, nameOf)).toEqual({ name: 'The Microverse', says: 'Short clock', done: true, streak: 2, best: 4 });
+    expect(riftShown(rift, { last: '2026-12-09', streak: 2, best: 4 }, nameOf).done).toBe(false);
+  });
+  it('is nothing for a place it can’t name, or no Rift', () => {
+    expect(riftShown({ ...rift, place: 'nowhere' }, { last: null, streak: 0, best: 0 }, nameOf)).toBe(null);
+    expect(riftShown(null, null, nameOf)).toBe(null);
   });
 });
