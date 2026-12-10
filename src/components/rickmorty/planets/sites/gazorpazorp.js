@@ -2,15 +2,24 @@
 // the north, the women's walled city behind its gate. (The galaxy's
 // sites/index.js has what a site is; this one is made whole by its siteFrom.)
 //
-// Bare for now: the land, the sky, the cruiser's landing, the gate to find,
-// a band of the men outside it and the rock sled by the cruiser. The city's
-// walls, the men's camp, the rest of the people, the quests and the chase
-// come with the planet's own phase. Its kinds are the planets' kit's
-// (../catalog.js, ../props, ../rides.js), which the page hands the scene.
+// The gate in its walls, the men's pit, the sled run, the shade under the
+// east mesa and the glass flats to find; the sand-burrow under the south
+// mesa to go into; three things to do (a race on the rock sled, the glass
+// beads, a ride to the burrow); and the mission, ./index.js's, outrunning
+// the dust wall. Its kinds are the planets' kit's (../catalog.js, ../props,
+// ../rides.js), which the page hands the scene. The men already here keep
+// their lines: the new words are the site's own, said by nobody.
 
 // the women's city: on its own flat to the north, the gate on its south side
 // facing the wasteland the cruiser comes down in
 const GATE = { at: [0, 300], yaw: Math.PI };
+// the burrow's mouth, at the foot of the south mesa's east cliff
+const BURROW = [-121, 206];
+// the sled run's loop of cairns on the hardpan south-east of the cruiser
+const RUN = [[150, -90], [189, -102], [205, -130], [189, -158], [150, -170], [111, -158], [95, -130], [111, -102], [150, -90]];
+// the glass flats, and the beads lying about them
+const GLASS = [-190, -170];
+const BEADS = [[-178, -158], [-203, -182], [-184, -189], [-199, -151], [-170, -175], [-212, -166]];
 
 export const SITE = {
   place: 'The men’s wasteland',
@@ -77,7 +86,105 @@ export const SITE = {
           ['rick', 'The women’s gate, Morty. Knock nice. They’ve got lasers and opinions.'],
         ],
       },
-      things: [{ kind: 'gazorpgate', at: [0, 0] }],
+      things: [
+        { kind: 'gazorpgate', at: [0, 0] },
+        // the city's wall either side of the gate, a tower at each end of its lengths
+        ...[-1, 1].flatMap((side) => [
+          { kind: 'womenstower', at: [side * 10, 1], opts: { h: 15 } },
+          { kind: 'womenswall', at: [side * 22.5, 1], yaw: Math.PI, opts: { len: 21, h: 9 } },
+          { kind: 'womenstower', at: [side * 35, 1], opts: { h: 18 } },
+        ]),
+      ],
+    },
+    {
+      id: 'pit',
+      name: 'The men’s pit',
+      at: [-130, 110],
+      r: 24,
+      flat: { r: 20 },
+      about: 'A ring of boulders round a hollow of trampled sand. The men come here to shout at each other, and sometimes at the sand.',
+      things: [{ kind: 'fightpit', at: [0, 0], opts: { r: 12 } }],
+    },
+    {
+      id: 'sledrun',
+      name: 'The sled run',
+      at: [150, -130],
+      r: 40,
+      about: 'A loop of hardpan worn smooth by bone runners. The best time is scratched on a flat rock, and somebody scratches it out again most days.',
+    },
+    {
+      id: 'mesa',
+      name: 'Under the east mesa',
+      at: [150, 60],
+      r: 26,
+      about: 'The east mesa’s cliff throws the only shade for a mile. The sand under it is cool enough to stand on barefoot.',
+    },
+    {
+      id: 'glass',
+      name: 'The glass flats',
+      at: GLASS,
+      r: 30,
+      about: 'Something fell out of the sky here long ago and fused the sand to green glass. It still crunches underfoot.',
+    },
+  ],
+  // the sand-burrow: a cave the wind dug under the south mesa (../props/inside.js builds it)
+  zones: [
+    {
+      id: 'burrow',
+      name: 'the sand-burrow',
+      door: { at: BURROW, r: 4, prompt: 'Go down into the burrow' },
+      back: [BURROW[0] + 7, BURROW[1]],
+      inside: {
+        build: 'sandburrow',
+        spawn: [0, 10.5],
+        yaw: Math.PI,
+        exit: { at: [0, 12.6], r: 1.6 },
+        bounds: [11, 15, 6],
+        rooms: [[0, 9.5, 1.6, 3.4, 0, 3.2], [0, -2, 8.4, 8.4, 0, 5, true]],
+        light: { sky: '#ffb890', ground: '#3a1a12', ambient: 0.5, fog: '#2a1410', density: 0.02 },
+        lamps: [[0, 4, -2, '#ffb070', 26, 18], [-6, 1.5, -6, '#8dff5a', 10, 9], [6, 1.5, -5, '#ffb84a', 10, 9]],
+      },
+    },
+  ],
+  // things to do: each starts as its place is found (or from the list, M), told by nobody
+  quests: [
+    {
+      id: 'sledrace',
+      name: 'Beat the scratched time',
+      place: 'sledrun',
+      about: 'Once round the sled run on the rock sled, under the time scratched on the flat rock.',
+      intro: [[null, 'The time on the flat rock is thirty seconds, and it looks recent.']],
+      steps: [
+        { type: 'ride', kind: 'rocksled', at: [16, -10], text: 'Get on the rock sled by the cruiser' },
+        { type: 'reach', at: RUN[0], r: 10, text: 'Take the sled to the start of the run' },
+        { type: 'race', ride: 'rocksled', gates: RUN.slice(1), r: 10, time: 30, text: 'Once round the run before the time’s up' },
+      ],
+      done: [[null, 'Under the scratched time. Somebody will scratch a new one by tomorrow.']],
+      reward: 'The run is yours, for today.',
+    },
+    {
+      id: 'glassbeads',
+      name: 'Green glass beads',
+      place: 'glass',
+      about: 'Beads of green glass lie about the flats where the sand fused. Six of them make a string.',
+      intro: [[null, 'Beads of green glass, rolled smooth by the wind, half buried in the flats.']],
+      steps: [{ type: 'collect', item: 'glassbead', n: BEADS.length, spots: BEADS, at: GLASS, color: '#8dff5a', text: 'Pick up the glass beads in the flats' }],
+      done: [[null, 'Six beads, warm from the sand. They catch the low sun like bottle glass.']],
+      reward: 'A string of glass beads.',
+    },
+    {
+      id: 'burrowrun',
+      name: 'Before the sand closes it',
+      place: 'pit',
+      about: 'The wind is filling in the burrow under the south mesa. Get there on the sled while its mouth is still open.',
+      intro: [[null, 'Sand is drifting over the burrow’s mouth under the south mesa. It won’t be open long.']],
+      steps: [
+        { type: 'ride', kind: 'rocksled', at: [16, -10], text: 'Get on the rock sled' },
+        { type: 'reach', at: BURROW, r: 10, time: 60, text: 'Ride to the burrow under the south mesa before its mouth fills' },
+        { type: 'enter', zone: 'burrow', text: 'Go down into the burrow' },
+      ],
+      done: [[null, 'Inside, out of the wind. The glass in the walls lights the way.']],
+      reward: 'The burrow, found in time.',
     },
   ],
   // the men: a band of Gazorpians loitering on the flat outside the women's

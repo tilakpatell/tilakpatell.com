@@ -184,6 +184,12 @@ describe('what the chase’s events have C-137 do (RmWorld hands it the calls)',
     chaseCalls([{ type: 'ring', n: 5 }, { type: 'won', t: 20 }], to);
     expect(did).toEqual([['chase', false, 7, TUNING.rest], ['ship', 'shaken'], ['complete', 'fly'], ['tell', { type: 'win', game: 'chase' }]]);
   });
+  it('hands a won run’s time to be kept on the arcade’s board, where C-137 keeps one (tp-c137-arcade)', () => {
+    const { did, to } = record();
+    to.keep = (game, t) => did.push(['keep', game, t]);
+    chaseCalls([{ type: 'won', t: 31.4 }], to);
+    expect(did.at(-1)).toEqual(['keep', 'chase', 31.4]);
+  });
   it('lets the patrol go at a loss, its shots cleared, a word said, and the run started again', () => {
     const { did, to } = record();
     chaseCalls([{ type: 'hit', left: 0 }, { type: 'lost', grounded: false }], to);

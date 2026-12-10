@@ -74,8 +74,9 @@ import { madeIt } from './escape';
 import { newsHeard } from './news';
 import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_DONE, TALK_TO, TALK_UNLOCK, CANT_LAND, FIGHT_SAYS, LATE, goalOf, roomAt } from './goals';
-import { BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
+import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
 import { useRmHands } from './hands';
+import { canAct, canFire, footInput, stepPresses } from './presses';
 import { installDevHook } from './devHook';
 import { rmKeys } from './keys';
 import Place from './Place';
@@ -106,7 +107,7 @@ const TownMap = lazy(() => import('./TownMap.jsx').catch(() => ({ default: () =>
 // what another tab's kept since; Roy's; the missing-cat posters read
 const POSTER_IDS = new Set(POSTERS.map((p) => p.id));
 const TASK_IDS = new Set(TASKS.map((t) => t.id));
-const { addDone, startDone, royDone, readBest, postersRead } = saved(local);
+const { addDone, startDone, royDone, readBest, postersRead, keepBest } = saved(local);
 
 // `start`: a planet of the universe map's Rick and Morty sector, played on its
 // own (./planetMode.js), its portal home calling `onLeave`; else C-137
@@ -532,7 +533,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       // episode it ends, its closing line read before the fade covers it)
       if (planet && onLeave && isWayHome(via, planet.id)) {
         s.fading = true;
-        s.keys.clear();
         const e = s.escape;
         const made = madeIt(e, via.id, s.t);
         s.escape = null; // (through the portal: its clock stops, under any line it holds for)
@@ -556,7 +556,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       dialRef.current = portalTarget(readDial(), dialOpen);
       const l = linkTarget(via, dialRef.current);
       s.fading = true;
-      s.keys.clear();
       // a place that's a page of its own (the Citadel): through the portal to it
       if (l.page) {
         setFade('portal');
@@ -588,15 +587,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         }
         stopRickall(); // (a trip anywhere is the end of Total Rickall)
         if (DUEL_PLACES.has(l.to)) loadShots(); // (the bolts, ready before the fight's first F)
-        s.area = l.to;
+        // (out the other side, the keys he's holding still held: ./sim.js)
+        arrive(s, l);
         tell({ type: 'enter', area: s.area });
-        s.m = newMorty(l.arrive);
-        // out of a portal, the camera stands off to one side, so the swirl
-        // is beside him rather than between him and the camera
-        s.yaw = behindYaw(l.arrive.face) + (l.kind === 'portal' ? 0.85 : 0);
-        s.pitch = PITCH;
-        s.dragAt = l.kind === 'portal' ? s.t : -1e9;
-        s.keys.clear();
         s.fading = false;
         if (l.kind === 'portal') {
           // the portal on this side, swirling open behind him
@@ -631,7 +624,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     s.tookOff = false;
     s.fastT = 0;
     s.leftFrom = null;
-    s.keys.clear();
     api.current?.fx('board');
     sound('boost');
     shipTalk('board');
@@ -646,7 +638,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     s.yaw = behindYaw(out.face);
     s.pitch = PITCH;
     s.dragAt = -1e9;
-    s.keys.clear();
     api.current?.fx('land');
     sound('powerDown');
     s.landedAt = s.t;
@@ -666,7 +657,12 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   }, [later]);
   const act = useCallback(() => {
     const s = sim.current;
-    if (!api.current || s.fading || s.landing) return;
+    if (!api.current) return;
+    // (mid-fade or setting down: E waits for it to end, ./presses.js)
+    if (!canAct(s)) {
+      s.presses.act.press();
+      return;
+    }
     audioContext();
     s.acted = true; // (an emote's over: he's doing something)
     // (in Total Rickall, E is a memory of whoever's in the sights)
@@ -680,7 +676,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         s.landing = true;
         s.landT = 0;
         s.c = { ...s.c, speed: 0 };
-        s.keys.clear();
       } else {
         say({ kind: 'note', bad: true, text: CANT_LAND });
         shipTalk('refuse');
@@ -784,7 +779,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         api.current?.play('scared', { hold: 0.4, layer: 'auto' });
         // a blink, and he's back at the way in
         s.fading = true;
-        s.keys.clear();
         setFade('door');
         later(() => {
           s.m = newMorty(d.arrive);
@@ -837,7 +831,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
           say({ kind: 'say', who: e.name ?? SAY[e.who]?.who ?? null, text: e.text ?? 'Beaten.' });
           const d = destinationById(e.area);
           s.fading = true;
-          s.keys.clear();
           later(() => {
             setFade('door');
             later(() => {
@@ -867,7 +860,12 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   // it, and landDuel hears what it did if it gets to him
   const fire = useCallback(() => {
     const s = sim.current;
-    if (!s?.duel || s.fading || s.t - (s.firedAt ?? -1e9) < 0.5 || !shots.current) return;
+    if (!s?.duel || s.fading || !shots.current) return;
+    // (too soon after the last: it fires as the gap ends, ./presses.js)
+    if (!canFire(s)) {
+      s.presses.fire.press();
+      return;
+    }
     s.firedAt = s.t;
     s.acted = true;
     // (his arm comes up with the shot; his feet keep doing what they were)
@@ -1000,6 +998,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       } else ({ closeCard, act: () => fns.current.act(), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
     }
     s.padFiring = padFiring(pad, { flying: Boolean(s.flying) });
+    stepPresses(s, dt, { act: () => fns.current.act(), fire: () => fns.current.fire() });
 
     // the emote wheel's look, when it changes; Morty's emote, over once its
     // clip is, once he walks off (but for a wave), or once he does anything
@@ -1066,18 +1065,11 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         if (onTail(s.fed, s.c)) shipTalk('tail');
       }
     } else {
-      let fwd = (k.has('up') ? 1 : 0) - (k.has('down') ? 1 : 0) - s.stick.y;
-      let side = (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0) + s.stick.x;
-      if (pad) {
-        fwd -= pad.ly;
-        side += pad.lx;
-        if (pad.rx) {
-          s.yaw -= pad.rx * dt * 2.4;
-          s.dragAt = s.t;
-        }
+      const { fwd, side, run } = footInput(k, s.stick, pad, s.fading);
+      if (pad?.rx) {
+        s.yaw -= pad.rx * dt * 2.4;
+        s.dragAt = s.t;
       }
-      if (s.fading) fwd = side = 0;
-      const run = k.has('run') || Math.hypot(s.stick.x, s.stick.y) > 0.92 || Boolean(pad?.rb || pad?.lb);
       const mv = cameraMove(s.yaw, clamp1(fwd), clamp1(side));
       // (a press made while the screen's fading is let go: he's being put somewhere else)
       if (s.fading) s.press.reset();
@@ -1155,7 +1147,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       s.fed.down = fight.patrol.mode === 'down';
       // the cruiser's chase through the rings, on the patrol's hits (./games/chase.js)
       s.chase = stepChase(s.chase, { at: s.c, flying: s.flying && !s.landing, hit: hurt, down: s.fed.down, grounded: fight.grounded(s.t) }, dt);
-      if (s.chase.events.length) chaseCalls(s.chase.events, { fight, now: s.t, ship: shipTalk, note: (text) => say({ kind: 'note', bad: true, text }), complete, tell, again: chaseAgain });
+      if (s.chase.events.length) chaseCalls(s.chase.events, { fight, now: s.t, ship: shipTalk, note: (text) => say({ kind: 'note', bad: true, text }), complete, tell, again: chaseAgain, keep: keepBest });
       vitals.value = fight.shield;
       vitals.low = fight.shield < 25;
       cluster.place(clusterRef.current, { on: s.flying, vitals, arms: fight.view() });
