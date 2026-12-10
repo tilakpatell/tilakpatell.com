@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createDoors } from '../rules/doors';
-import { ROOM_KINDS, buildLayout, validateStation } from '../rules/layout';
+import { createDoors } from '../../../../lib/rooms/doors';
+import { ROOM_KINDS, buildLayout, validateStation } from '../../../../lib/rooms/layout';
 import { DS1 } from '../rules/stations/ds1';
 import { createStream, plan } from './stream';
 

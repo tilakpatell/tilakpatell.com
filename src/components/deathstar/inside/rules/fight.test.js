@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seeded } from '../../../../lib/seeded';
-import { buildLayout } from './layout';
-import { createNav, route } from './nav';
-import { lineClear } from './walker';
+import { buildLayout } from '../../../../lib/rooms/layout';
+import { createNav, route } from '../../../../lib/rooms/nav';
+import { lineClear } from '../../../../lib/rooms/walker';
 import { chooseTactic, coverFrom, createFights, fallbackFrom, fightStep, flankRoute, searchOf, sectionSpots, standOff, TACTICS } from './fight';
 
 const room = (id, x, z, w, d, o = {}) => ({ id, kind: 'corridor', name: id, section: 's', x, z, w, d, y: 0, h: 3, ...o });
@@ -26,7 +26,7 @@ const loop = () =>
   );
 
 // nav.route as it is, counted, so a test can tell a way remembered from one worked out anew
-vi.mock('./nav', async (real) => {
+vi.mock('../../../../lib/rooms/nav', async (real) => {
   const nav = await real();
   return { ...nav, route: vi.fn((...args) => nav.route(...args)) };
 });
