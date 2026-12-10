@@ -8,7 +8,12 @@
 // never comes in two minutes, says so and fails.
 //
 //   node scripts/stations-look.mjs [--sectors 0,0,3;-3,0,0;3,0,0] [--back 3.5]
-//     [--out docs/superpowers/evidence/stations-of-every-kind] [--port 5297]
+//     [--models all | st-own-mining,…] [--out docs/superpowers/evidence/stations-of-every-kind] [--port 5297]
+//
+// --models: then, at the first sector's station, every station dressed as each
+// model in turn (__universeDebug.places.lookAs), the built one first, a shot
+// of each once its full cut is in, with the frame's draw calls and triangles
+// (renderer.info, the whole frame) and the mouths lit; `all` is the twenty.
 //
 // --back: how far off the ship sits, in the station's sizes (the full cut is
 // drawn within stationLook's NEAR of them). Shots and <out>/report.json.
@@ -30,6 +35,8 @@ const sectors = String(args.sectors ?? '0,0,3;-3,0,0;3,0,0;-3,0,3')
 const back = Number(args.back ?? 3.5);
 const out = resolve(ROOT, args.out ?? 'docs/superpowers/evidence/stations-of-every-kind');
 const port = Number(args.port ?? 5297);
+const { STATION_MODELS } = await import('./meshy-stations.mjs');
+const models = !args.models ? [] : args.models === 'all' || args.models === true ? Object.keys(STATION_MODELS) : String(args.models).split(',');
 await mkdir(out, { recursive: true });
 
 const { createServer } = await import('vite');
@@ -60,6 +67,39 @@ const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { tim
 );
 
 const report = { sectors: [], errors };
+// (the frame's draw calls and triangles, and the mouths lit, two frames after `wait` says it's ready)
+const frame = () =>
+  page.evaluate(() => {
+    const d = window.__universeDebug;
+    const r = d.renderer.info.render;
+    return { calls: r.calls, triangles: r.triangles, lit: d.places.lit() };
+  });
+// every station dressed as each model in turn, the ship where it is: the built one first, as `main` draws them
+async function dress(st) {
+  const rows = [];
+  for (const model of ['built', ...models]) {
+    await page.evaluate((m) => window.__universeDebug.places.lookAs(m), model);
+    // (the ship out in front of its mouth, `back` sizes off it and a little up and aside, nose on the station)
+    const mouth = await page.evaluate((id) => window.__universeDebug.places.stations().find((s) => s.id === id)?.mouth, st.id);
+    if (mouth) {
+      const k = back * st.size;
+      const aside = [mouth.face[2], 0, -mouth.face[0]]; // (square to the mouth's facing, level)
+      const at = [0, 1, 2].map((i) => mouth.at[i] + mouth.face[i] * k + (aside[i] * 0.35 + (i === 1 ? 0.3 : 0)) * st.size);
+      const heading = Math.atan2(-(st.at[0] - at[0]), -(st.at[2] - at[2]));
+      await page.evaluate(([x, y, z, h]) => window.__universeDebug.teleport(x, y, z, h, 0), [...at, heading]);
+    }
+    const file = `/models/universe/stations/${model.replace(/^st-/, '')}.glb`;
+    const ok = model === 'built' || (await until((f) => Boolean(window.__universeDebug.places.drawn()[f]), file, 120000));
+    await page.waitForTimeout(2500);
+    const row = { model, in: ok, ...(await frame()), shot: `${st.id.replace(/[:,]/g, '_')}-${model.replace(/^st-/, '')}.jpg` };
+    await page.screenshot({ path: join(out, row.shot), quality: 80 });
+    if (!ok) failed = true;
+    console.log(JSON.stringify(row));
+    rows.push(row);
+  }
+  await page.evaluate(() => window.__universeDebug.places.lookAs(null));
+  return rows;
+}
 let failed = false;
 try {
   await page.goto(`http://127.0.0.1:${port}/?quality=high#/universe`, { waitUntil: 'domcontentloaded' });
@@ -89,6 +129,7 @@ try {
     await page.screenshot({ path: join(out, row.shot), quality: 80 });
     if (row.inAfter !== 'in') failed = true;
     console.log(JSON.stringify(row));
+    if (models.length && report.sectors.length === 1) report.models = await dress(st);
   }
 } catch (e) {
   report.error = String(e);

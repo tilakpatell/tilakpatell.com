@@ -23,7 +23,7 @@
          fromScene: centred on its box, its longest side 1), each line 0.1,
          for reading where its hangar mouth is and which way it faces
          (scripts/station-views.mjs, through the dev server):
-         ?url=/models/universe/stations/own-mining.glb&s=320 -->
+         ?url=/models/universe/stations/own-mining.glb&s=320[&mouth=x,y,z,fx,fy,fz,r] -->
     <script type="module">
       import * as THREE from 'three';
       import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -65,6 +65,21 @@
       holder.scale.setScalar(k);
       scene.add(holder);
       const half = size.clone().multiplyScalar(k / 2);
+      // &mouth=x,y,z,fx,fy,fz,r: the hangar mouth stationKit.js's MOUTHS gives it, drawn as a magenta frame a
+      // hair out of it, facing out, as wide as stationLook.js's light in it (2r across, 1.4r high)
+      if (q.get('mouth')) {
+        const [x, y, z, fx, fy, fz, r] = q.get('mouth').split(',').map(Number);
+        const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(2 * r, 1.4 * r)), new THREE.LineBasicMaterial({ color: '#ff3cf0', depthTest: false }));
+        frame.position.set(x + fx * 0.004, y + fy * 0.004, z + fz * 0.004);
+        frame.rotation.y = Math.atan2(fx, fz);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff3cf0', depthTest: false }));
+        dot.position.copy(frame.position);
+        // (and the light itself where the hull lets it be seen: a fill that, unlike the frame, reads depth)
+        const fill = new THREE.Mesh(new THREE.PlaneGeometry(2 * r, 1.4 * r), new THREE.MeshBasicMaterial({ color: '#ff3cf0', transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
+        fill.position.copy(frame.position);
+        fill.rotation.y = frame.rotation.y;
+        scene.add(fill, frame, dot);
+      }
       document.title = JSON.stringify({ half: half.toArray().map((v) => +v.toFixed(3)) });
       const cam = new THREE.OrthographicCamera(-R, R, R, -R, 0.01, 10);
       VIEWS.forEach((v, i) => {
