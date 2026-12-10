@@ -133,6 +133,7 @@ export default function Universe({ ask = false }) {
   const [mapState, setMapState] = useState('loading'); // ('live', 'loading' or 'flat': whether a scene runs to find it)
   const [found, setFound] = useState(null); // ({ id, dest }: what the scene found for a place, dest null for nothing there)
   const [docked, setDocked] = useState(null); // (the station the ship's docked at)
+  const [inStation, setInStation] = useState(false); // (on foot in a station's inside: the menu's Leave the station)
   const [at, setAt] = useState(null); // (and the hand-made place it's at)
   const reduced = useReducedMotion();
   const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, useAid: () => null, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
@@ -550,6 +551,7 @@ export default function Universe({ ask = false }) {
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
     if (e.type === 'land') return landed(e);
+    if (e.type === 'foot' && ['out', 'off', 'in'].includes(e.id)) setInStation(e.id === 'out' && e.where === 'station');
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);
     else if (e.type === 'depart') setAt((was) => (was === e.id ? null : was));
@@ -929,6 +931,7 @@ export default function Universe({ ask = false }) {
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
           onAid={(good) => map.current.useAid?.(good) ?? null}
+          leave={inStation ? { label: 'Leave the station', back: 'Back to the station', run: () => map.current?.leave?.() } : null}
           here={() => map.current.where?.()?.ship ?? null}
           mapKey
           paused={!online.on}

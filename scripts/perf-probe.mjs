@@ -30,6 +30,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { late, mdRow, playOf, summarise } from './lib/perf-stats.mjs';
 import { HEAVY } from './lib/perf-routes.mjs';
 import { hot, recorder } from './lib/perf-recorder.mjs';
+import { dockNow, doorOf, handsFor, parkAtStation, walkTo } from './lib/dock-walk.mjs';
 
 const argv = process.argv.slice(2);
 const profile = Boolean(process.env.PROFILE);
@@ -360,6 +361,49 @@ const JOURNEYS = {
       mark(`space:${id}`);
       await wait(page, 6000);
     }
+    mark('end');
+  },
+  // a dock at a generated station (the docks plan's lane 3e): parked by the
+  // mouth of the nearest station in DOCK_SECTOR (0,0,3 by default: Dykry
+  // Dock, the universe's own), E, the run in and the lift (the inside built
+  // under it), out on foot through the lobby into the concourse and back by
+  // the ship, E, the lift up and the launch, flying again
+  async dock(page, mark) {
+    const sector = (process.env.DOCK_SECTOR ?? '0,0,3').split(',').map(Number);
+    const until = (fn, arg, timeout) => page.waitForFunction(fn, arg, { timeout, polling: 250 }).then(() => true, () => false);
+    const phase = (want, timeout = 300000) => page.waitForFunction((w) => window.__universeDebug.dock.now().phase === w, want, { timeout, polling: 100 });
+    const hands = handsFor(page, 'keys');
+    mark('load');
+    await page.goto(`${this.base}/${this.q}#/universe`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && document.querySelector('.universe-map')?.dataset.gl === 'on', null, { timeout: 300000 });
+    await parkAtStation(page, sector, until);
+    mark('parked');
+    await wait(page, 4000);
+    mark('runIn');
+    await page.keyboard.press('e');
+    await phase('lift');
+    mark('lift');
+    await phase('inside');
+    mark('walk');
+    let me = (await dockNow(page)).me;
+    const toLobby = doorOf(me, 'bay', 'lobby');
+    await walkTo(page, hands, { x: toLobby.x, z: toLobby.z + 3 }, 30);
+    await walkTo(page, hands, { x: toLobby.x, z: toLobby.z - 3 }, 30);
+    me = (await dockNow(page)).me;
+    const toConcourse = doorOf(me, 'lobby', 'concourse');
+    await walkTo(page, hands, { x: toConcourse.x, z: toConcourse.z + 2 }, 30);
+    await walkTo(page, hands, { x: toConcourse.x, z: toConcourse.z - 6 }, 30);
+    await walkTo(page, hands, { x: toConcourse.x, z: toConcourse.z + 2 }, 30);
+    await walkTo(page, hands, { x: toLobby.x, z: toLobby.z - 2 }, 30);
+    await walkTo(page, hands, { x: toLobby.x, z: toLobby.z + 3 }, 30);
+    await walkTo(page, hands, { x: me.pad.x + 10, z: me.pad.z }, 40, 2, (now) => now.info?.near);
+    mark('rise');
+    await hands.press('board');
+    await phase('launch');
+    mark('launch');
+    await phase(null);
+    mark('flying');
+    await wait(page, 5000);
     mark('end');
   },
   surface: worldPage('/galaxy/tatooine/surface', { ready: (p) => p.waitForFunction(() => document.querySelector('.surface-page')?.dataset.phase === 'walk' || document.querySelector('.surface-page')?.dataset.phase === 'landing', null, { timeout: 240000 }) }),

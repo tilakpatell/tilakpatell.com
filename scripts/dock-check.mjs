@@ -1,15 +1,23 @@
 /* global window, document */
 // Docking at a generated station, played in a browser (lane 3c of the docks
-// plan; lane 3e adds the pad and touch): the ship put in front of the
-// nearest station's mouth, parked; E; the run in, the lift, out on foot in
-// the bay, walked through the lobby into the concourse, back to the ship,
-// E to board; the lift up and the launch, flying again. A shot at each, with
-// the frame's draw calls and triangles (renderer.info, the whole frame) and
-// the chip's textures and geometries, held against half the quality level's
-// row of src/lib/budgets.js inside; any page error fails it.
+// plan; lane 3e the pad and touch): the ship put in front of the nearest
+// station's mouth, parked; E; the run in, the lift, out on foot in the bay,
+// walked through the lobby into the concourse, back to the ship, E to board;
+// the lift up and the launch, flying again. A shot at each, with the frame's
+// draw calls and triangles (renderer.info, the whole frame) and the chip's
+// textures and geometries, held against half the quality level's row of
+// src/lib/budgets.js inside; any page error fails it.
 //
-//   node scripts/dock-check.mjs [--sector 0,0,3] [--quality high] [--out docs/superpowers/evidence/docking]
-//     [--ship falcon] [--port 5298] [--scale 1]
+// --input says whose hands: the keys (E, W, P, E by the ship), a controller
+// (X docks, the left stick walks, Y the view, X by the ship), or a finger on a
+// tablet held on its side (1180 × 820, scripts/lib/devices.mjs's, its quality
+// the device's own unless --quality says: the dock line tapped, the touch
+// stick, the View button, and the menu's Leave the station from the
+// concourse, in place of the walk back). Every room is walked in Node
+// (places/insideWalk.test.js); this walks the main way.
+//
+//   node scripts/dock-check.mjs [--input keys|pad|touch] [--sector 0,0,3] [--quality high|auto]
+//     [--out docs/superpowers/evidence/docking] [--ship falcon] [--port 5298] [--scale 1]
 //
 // Headless Chromium draws in software: a run takes some minutes, and its frame
 // times say nothing of a real chip's.
@@ -18,28 +26,33 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
-import { budget } from '../src/lib/budgets.js';
+import { BUDGET_ROWS, budget } from '../src/lib/budgets.js';
+import { DEVICES } from './lib/devices.mjs';
+import { PAD_SCRIPT, dockNow as dockOf, doorOf, handsFor, parkAtStation, walkTo as walk } from './lib/dock-walk.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1]?.startsWith('--') ? true : argv[++i];
-const SECTOR = 120000; // (lib/space/address.js's)
+const input = String(args.input ?? 'keys');
+if (!['keys', 'pad', 'touch'].includes(input)) throw new Error(`--input is keys, pad or touch, not ${input}`);
 const sector = String(args.sector ?? '0,0,3').split(',').map(Number);
-const quality = String(args.quality ?? 'high');
+let quality = String(args.quality ?? (input === 'touch' ? 'auto' : 'high'));
 const ship = String(args.ship ?? 'falcon'); // (the Falcon's people are the game's, not in a checkout: the cruiser's Rick is the site's own)
 const out = resolve(ROOT, args.out ?? 'docs/superpowers/evidence/docking');
 const port = Number(args.port ?? 5298);
 const scale = Number(args.scale ?? 1);
-const half = { tris: budget(quality).tris / 2, calls: budget(quality).calls / 2 };
+let half = null;
 await mkdir(out, { recursive: true });
+const tablet = DEVICES.find((d) => d.id === 'tablet-landscape');
 
 const { createServer } = await import('vite');
 process.chdir(ROOT);
 const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: scale });
+const screen = input === 'touch' ? { width: tablet.width, height: tablet.height } : { width: 1280, height: 800 };
+const ctx = await browser.newContext({ viewport: screen, screen, deviceScaleFactor: scale, ...(input === 'touch' ? { hasTouch: true, userAgent: tablet.ua } : {}) });
 ctx.setDefaultNavigationTimeout(300000);
 await ctx.addInitScript((ship) => {
   const set = (k, v) => window.localStorage.setItem(k, v);
@@ -53,6 +66,7 @@ await ctx.addInitScript((ship) => {
   set('tp-universe-ship', JSON.stringify(ship));
   window.__tpNoShaderChecks = true;
 }, ship);
+if (input === 'pad') await ctx.addInitScript(PAD_SCRIPT);
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -60,7 +74,19 @@ const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { tim
   () => true,
   () => false,
 );
-const dock = () => page.evaluate(() => window.__universeDebug.dock.now());
+const dock = () => dockOf(page);
+const hands = handsFor(page, input);
+// (each leg's end, how long it took and where it stopped, in the report: a leg cut off by the wall's
+// clock is told from one stopped by the station)
+const legs = [];
+const walkTo = async (to, secs, near, done) => {
+  const t0 = Date.now();
+  const me = await walk(page, hands, to, secs, near, done);
+  const leg = { to: [to.x, to.z].map((v) => Math.round(v * 10) / 10), at: me && [me.x, me.z].map((v) => Math.round(v * 10) / 10), room: me?.room ?? null, secs: Math.round((Date.now() - t0) / 1000) };
+  legs.push(leg);
+  console.log('leg', JSON.stringify(leg));
+  return me;
+};
 // one whole frame's count, every pass in it (the renderer otherwise resets at
 // each render()), and its draws by object path, the most first, to say what
 // the calls are (universe-check.mjs --draws's way)
@@ -110,51 +136,24 @@ const shot = async (name, extra = {}) => {
   console.log(JSON.stringify({ ...row, draws: undefined }));
   return row;
 };
-// walks toward a point in the station's metres for up to `secs` (the wall's: a frame drawn in software
-// is slow, and a heavier crew slower), W held, turned onto it each poll; till within `near` of it, or `done`
-async function walkTo(to, secs, near = 1.2, done = null) {
-  await page.keyboard.down('w');
-  const t0 = Date.now();
-  try {
-    while (Date.now() - t0 < secs * 1000) {
-      const now = await dock();
-      const me = now.me;
-      if (!me) break;
-      if (Math.hypot(to.x - me.x, to.z - me.z) < near || done?.(now)) break;
-      const want = Math.atan2(-(to.x - me.x), -(to.z - me.z));
-      await page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me.yaw - want), Math.cos(me.yaw - want)));
-      await page.waitForTimeout(150);
-    }
-  } finally {
-    await page.keyboard.up('w');
-  }
-  return (await dock()).me;
-}
-// a door between two rooms, and a step through it into `into`
-const doorOf = (me, a, b) => {
-  const d = me.layout.doors.find((x) => [x.a, x.b].includes(a) && [x.a, x.b].includes(b));
-  return d;
-};
-
 try {
-  await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`http://127.0.0.1:${port}/${quality === 'auto' ? '' : `?quality=${quality}`}#/universe`, { waitUntil: 'domcontentloaded' });
   if (!(await until(() => window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, 600000))) throw new Error('the map never came');
-  console.log('the map is in');
-  await page.evaluate(([x, y, z]) => window.__universeDebug.teleport(x, y, z, 0, 0), sector.map((v) => v * SECTOR));
-  if (!(await until(() => window.__universeDebug.places.stations().length > 0, null, 120000))) throw new Error('no station loaded');
-  const st = (await page.evaluate(() => window.__universeDebug.places.stations()))[0];
+  // (the level drawn: the one asked for, or the device's own, lib/device's, asked of the page's dev server)
+  if (quality === 'auto') quality = await page.evaluate(async () => (await import('/src/lib/device.js')).device().detail);
+  if (!BUDGET_ROWS[quality]) throw new Error(`the page's quality level is ${quality}, not a row of budgets.js`);
+  half = { tris: budget(quality).tris / 2, calls: budget(quality).calls / 2 };
+  const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
+  console.log('the map is in', JSON.stringify({ input, quality, coarse }));
+  if (input === 'touch' && !coarse) throw new Error('a touch screen was asked for, and the page is not on one');
+  const st = await parkAtStation(page, sector, until);
   console.log('station', st.id, st.name, st.model, st.size);
-  // parked in front of its mouth, inside where docking holds (reach 1.5 × size, + 4 + 2), nose on the mouth
-  const off = 1.5 * st.size + 5;
-  const at = [0, 1, 2].map((i) => st.at[i] + st.mouth.face[i] * off);
-  const heading = Math.atan2(st.mouth.face[0], st.mouth.face[2]);
-  await page.evaluate(([x, y, z, h]) => window.__universeDebug.teleport(x, y, z, h, 0), [...at, heading]);
-  await page.evaluate(() => window.__universeDebug.dock.want());
-  if (!(await until(() => Boolean(window.__universeDebug.dock.able()), null, 60000))) throw new Error('never parked by a station with a bay');
   await until((f) => Boolean(window.__universeDebug.places.drawn()[f]), `/models/universe/stations/${st.model.replace(/^st-/, '')}.glb`, 120000);
-  await shot('1-parked', { prompt: await page.evaluate(() => document.querySelector('.hud-prompt, [data-key]')?.textContent ?? null) });
-  await page.keyboard.press('e');
-  if (!(await until(() => window.__universeDebug.dock.now().phase === 'runIn', null, 10000))) throw new Error('E did not dock');
+  await shot('1-parked', { prompt: await page.evaluate(() => document.querySelector('.universe-prompt')?.textContent ?? null) });
+  // E: the key, the controller's X, or the dock line tapped (a touch screen's E)
+  if (input === 'touch') await page.tap('.universe-prompt[data-key="E"]');
+  else await hands.press('board');
+  if (!(await until(() => window.__universeDebug.dock.now().phase === 'runIn', null, 10000))) throw new Error(`${input}: the press did not dock`);
   await page.waitForTimeout(1500);
   await shot('2-running-in');
   if (!(await until(() => window.__universeDebug.dock.now().phase === 'lift', null, 120000))) throw new Error('never reached the lift');
@@ -166,31 +165,47 @@ try {
   let me = (await dock()).me;
   // through the lobby into the concourse
   const toLobby = doorOf(me, 'bay', 'lobby');
-  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 90);
-  await walkTo({ x: toLobby.x, z: toLobby.z - 3 }, 90);
+  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 300); // (across the bay, the ship in view: the longest leg, near three minutes drawn in software)
+  await walkTo({ x: toLobby.x, z: toLobby.z - 3 }, 180);
   await shot('5-lobby');
   me = (await dock()).me;
+  if (me.room !== 'lobby') throw new Error(`${input}: walked to the lobby, and in the ${me.room}`);
   const toConcourse = doorOf(me, 'lobby', 'concourse');
-  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 90);
-  await walkTo({ x: toConcourse.x, z: toConcourse.z - 3 }, 90);
+  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 180);
+  await walkTo({ x: toConcourse.x, z: toConcourse.z - 3 }, 180);
   // (turned to look along it, east: the rooms off it)
   await page.evaluate(() => window.__universeDebug.dock.turn(Math.PI / 2, 0));
   await page.waitForTimeout(1200);
   const concourse = await shot('6-concourse');
-  // first person, the same way
-  await page.keyboard.press('p');
+  if ((await dock()).me.room !== 'concourse') throw new Error(`${input}: walked to the concourse, and not in it`);
+  // first person, the same way (P, Y, the View button), and back
+  const eyes = () => page.evaluate(() => window.__universeDebug.dock.now().info?.eyes ?? null);
+  await hands.press('view');
   await page.waitForTimeout(800);
+  if ((await eyes()) !== true) throw new Error(`${input}: the view press did not put you in your own eyes`);
   await shot('7-first-person');
-  await page.keyboard.press('p');
-  // back to the ship and E
-  await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 90);
-  await walkTo({ x: toLobby.x, z: toLobby.z - 2 }, 90);
-  await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 90);
-  me = (await dock()).me;
-  await walkTo({ x: me.pad.x + 10, z: me.pad.z }, 120, 2, (now) => now.info?.near);
-  await shot('8-by-the-ship');
-  await page.keyboard.press('e');
-  if (!(await until(() => window.__universeDebug.dock.now().phase === 'rise', null, 5000))) throw new Error('E by the ship did not board');
+  await hands.press('view');
+  if (input === 'touch') {
+    // the menu's Leave the station, from where you are
+    await page.tap('.hud-pause-chip');
+    if (!(await until(() => Boolean(document.querySelector('.fm-foot-leave')), null, 20000))) throw new Error('the menu has no Leave the station');
+    await shot('8-menu');
+    await page.tap('.fm-foot-leave');
+    if (!(await until(() => window.__universeDebug.dock.now().phase === 'rise', null, 10000))) throw new Error('Leave the station did not leave');
+  } else {
+    // back to the ship, and E (or X) beside it
+    await walkTo({ x: toConcourse.x, z: toConcourse.z + 2 }, 180);
+    await walkTo({ x: toLobby.x, z: toLobby.z - 2 }, 180);
+    await walkTo({ x: toLobby.x, z: toLobby.z + 3 }, 180);
+    me = (await dock()).me;
+    await walkTo({ x: me.pad.x + 10, z: me.pad.z }, 180, 2, (now) => now.info?.near);
+    // (the prompt names the hands' own button: the keys' E, a controller's X)
+    const cap = await page.evaluate(() => document.querySelector('.universe-prompt-key')?.textContent ?? null);
+    await shot('8-by-the-ship', { prompt: cap });
+    if (cap !== (input === 'pad' ? 'X' : 'E')) throw new Error(`${input}: by the ship the prompt says ${cap}`);
+    await hands.press('board');
+    if (!(await until(() => window.__universeDebug.dock.now().phase === 'rise', null, 5000))) throw new Error(`${input}: the press by the ship did not board`);
+  }
   await page.waitForTimeout(800);
   await shot('9-rise');
   if (!(await until(() => window.__universeDebug.dock.now().phase === 'launch', null, 300000))) throw new Error('the lift never came up');
@@ -210,7 +225,7 @@ try {
   console.log('FAILED', String(e));
 } finally {
   if (errors.length) failed = true;
-  await writeFile(join(out, 'report.json'), JSON.stringify({ quality, ship, half, sector, rows, errors }, null, 2));
+  await writeFile(join(out, 'report.json'), JSON.stringify({ input, quality, ship, half, sector, rows, legs, errors }, null, 2));
   await browser.close();
   await server.close();
 }
