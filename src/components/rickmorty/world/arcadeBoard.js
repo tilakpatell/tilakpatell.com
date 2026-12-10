@@ -21,7 +21,7 @@ export function boardRows(best, bests = {}) {
   ].sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
   const games = Object.entries(BESTS).map(([id, g]) => {
     const v = bests?.[id] ?? null;
-    return { id, name: g.name, shown: v == null ? '—' : shownOf(id, v).replace(' of 10', '/10').toUpperCase(), medal: medalOf(id, v) };
+    return { id, name: g.name, shown: v == null ? '—' : shownOf(id, v).replace(' of 10', '/10').replace(' left', '').toUpperCase(), medal: medalOf(id, v) };
   });
   return { roy, games };
 }
@@ -63,8 +63,8 @@ export function drawBoard(g, w, h, best, bests = {}) {
   g.textAlign = 'center';
   g.fillText('YOUR BESTS', w * 0.73, h * 0.32);
   games.forEach(({ name, shown, medal }, i) => {
-    const y = h * (0.41 + i * 0.095);
-    const r = h * 0.03;
+    const y = h * (0.39 + i * 0.072);
+    const r = h * 0.024;
     const cx = w * 0.57;
     g.beginPath();
     g.arc(cx, y, r, 0, Math.PI * 2);
@@ -80,7 +80,7 @@ export function drawBoard(g, w, h, best, bests = {}) {
       g.stroke();
     }
     g.fillStyle = medal ? '#ffffff' : '#b9a6ff';
-    g.font = `700 ${h * 0.052}px ${MONO}`;
+    g.font = `700 ${h * 0.046}px ${MONO}`;
     g.textAlign = 'left';
     g.fillText(name, w * 0.6, y);
     g.textAlign = 'right';

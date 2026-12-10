@@ -37,6 +37,11 @@ export const BESTS = Object.freeze({
   quiz: { name: 'QUIZ', low: false, unit: '/10', marks: [7, 9, 10] },
   // Plumbus Smash's score, won (10,000) or played on past it (./games/cabinet.js's endless run)
   plumbus: { name: 'PLUMBUS', low: false, unit: 'pts', marks: [10000, 20000, 40000] },
+  // the two canvas cabinets (./games/Arcade.jsx) stop at their high score,
+  // so every win scores about the same: their best is the lives left at a
+  // win, gold a run without a life lost
+  mortyball: { name: 'MORTYBALL', low: false, unit: 'lives', marks: [1, 2, 3] },
+  crush: { name: 'CRUSH', low: false, unit: 'lives', marks: [1, 2, 3] },
 });
 
 const MEDALS = [null, 'bronze', 'silver', 'gold'];
@@ -89,6 +94,7 @@ export function shownOf(id, v) {
   const g = BESTS[id];
   if (g.low) return `${v.toFixed(1)} s`;
   if (g.unit === 'pts') return v.toLocaleString('en-GB');
+  if (g.unit === 'lives') return `${v} ${v === 1 ? 'life' : 'lives'} left`;
   return g.unit === 'skips' ? `${v} ${v === 1 ? 'skip' : 'skips'}` : `${v} of 10`;
 }
 

@@ -98,4 +98,12 @@ describe('the arcade’s bests (tp-c137-arcade)', () => {
     expect(medalOf('plumbus', 40000)).toBe('gold');
     expect(shownOf('plumbus', 23750)).toBe('23,750');
   });
+
+  it('keeps the canvas cabinets’ wins by the lives left: gold for a run without a life lost', () => {
+    const s = store();
+    expect(keptSaid(s, 'mortyball', 2)).toEqual({ kept: true, line: '2 lives left. A new best, and silver on the arcade’s board.' });
+    expect(keptSaid(s, 'mortyball', 1)).toEqual({ kept: false, line: '1 life left. Your best: 2 lives left, silver.' });
+    expect(medalOf('crush', 3)).toBe('gold');
+    expect(medalOf('crush', 0)).toBe(null);
+  });
 });
