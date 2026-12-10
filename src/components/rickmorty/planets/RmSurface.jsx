@@ -261,7 +261,8 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
   const others = online?.on ? online.room.peers.filter((p) => !p.blocked && p.where === online.where).length : 0;
   // (the Missions row plays the planet's mission: ?mission=<id>, as the galaxy's)
   const playMission = () => (closeMenu(), setParams((p) => ({ ...Object.fromEntries(p), mission: planetMission(id).id }), { replace: true }));
-  const fighting = (mission?.kind === 'chase' || mission?.kind === 'assault') && chase && !chase.result;
+  // (a mission running has its own card, the chase's: no objective line under it, whatever its kind)
+  const fighting = Boolean(mission) && chase && !chase.result;
   const accent = { '--accent': ACCENT, '--accent-text': ACCENT, '--btn-bg': ACCENT, '--btn-ink': '#03040a' };
   return (
     <div className="dark-scope surface-page rm-surface" style={accent} data-phase={phase} data-quiet={quiet ? '' : undefined}>
