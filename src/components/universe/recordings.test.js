@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARTOO, ARTOO_LENGTH, CANNON, artooPhrase, hunterFire } from './recordings';
+import { ARTOO, ARTOO_LENGTH, CANNON, FLYBY, artooPhrase, capitalFire, hunterFire } from './recordings';
+import { FACTIONS as GALAXY } from '../galaxy/shared/hunters';
 import { CLIPS } from '../../lib/clips';
 
 describe('Artoo’s phrases', () => {
@@ -60,8 +61,47 @@ describe('the guns’ recordings', () => {
   it('give a hunter the cannon of the ships its faction flies', () => {
     for (const f of ['empire', 'navy', 'remnant']) expect(hunterFire(f)).toBe('tieCannon');
     for (const f of ['rebellion', 'rebelnavy', 'newrepublic']) expect(hunterFire(f)).toBe('xwingCannon');
-    // the rest keep their made zap: another show's ships, a gunboat, the capital's volley, a trooper on foot
-    for (const f of ['federation', 'dea', 'cartel', 'separatists', 'fett', undefined, null]) expect(hunterFire(f)).toBeNull();
-    expect(CLIPS.tieCannon).toBeTruthy();
+    for (const f of ['separatists']) expect(hunterFire(f)).toBe('vultureCannon');
+    for (const f of ['republic', 'republicnavy']) expect(hunterFire(f)).toBe('arcCannon');
+    // the rest keep their made zap: another show's ships, a bounty hunter, a trooper on foot
+    for (const f of ['federation', 'dea', 'cartel', 'fett', undefined, null]) expect(hunterFire(f)).toBeNull();
+  });
+
+  it('give a hunter its own ship’s cannon where the films give it one', () => {
+    expect(hunterFire('rebellion', 'ywing')).toBe('ywingCannon');
+    expect(hunterFire('separatists', 'trifighter')).toBe('vultureCannon'); // (droid starfighters, one gun)
+    expect(hunterFire('republic', 'arc170')).toBe('arcCannon');
+    // every TIE fires the one cannon in the films (the archive's TIE Interceptor,
+    // TIE Advanced and TIE Bomber files hold the TIE Fighter's very take)
+    for (const k of ['tie', 'interceptor', 'tieadvanced', 'tiebomber']) expect(hunterFire('empire', k)).toBe('tieCannon');
+    // a kind with no gun of its own fires its faction's
+    expect(hunterFire('rebellion', 'awing')).toBe('xwingCannon');
+    expect(hunterFire('republic', 'delta7')).toBe('arcCannon');
+    // and a kind is never heard with another side's gun
+    expect(hunterFire('federation', 'ywing')).toBeNull();
+  });
+
+  it('give every Star Wars faction in the galaxy a film cannon, and every one a clip the site has', () => {
+    const outlaws = ['fett', 'ig88', 'bossk', 'dengar', 'weequay']; // (the zap: their guns aren't in the archive)
+    for (const [faction, f] of Object.entries(GALAXY)) {
+      if (outlaws.includes(faction)) continue;
+      for (const [kind] of f.kinds) {
+        const id = hunterFire(faction, kind);
+        expect(id, `${faction} ${kind}`).toBeTruthy();
+        expect(CLIPS[id], id).toBeTruthy();
+      }
+    }
+  });
+
+  it('give a Star Wars capital ship’s volley the turbolasers, and no other side’s', () => {
+    for (const f of ['navy', 'rebelnavy', 'republicnavy']) expect(capitalFire(f)).toBe('turbolaser');
+    for (const f of ['fedfleet', 'pollos', undefined]) expect(capitalFire(f)).toBeNull();
+    expect(CLIPS.turbolaser).toBeTruthy();
+  });
+
+  it('give the TIE Interceptor its own scream going past', () => {
+    expect(FLYBY.interceptor).toBe('interceptorScream');
+    expect(FLYBY.tie).toBe('tieScream');
+    for (const id of Object.values(FLYBY)) expect(CLIPS[id], id).toBeTruthy();
   });
 });

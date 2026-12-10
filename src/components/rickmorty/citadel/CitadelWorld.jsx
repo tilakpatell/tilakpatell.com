@@ -21,6 +21,7 @@ import { SHOUTS } from './shouts';
 import { HUNT, leaveHunt, newHunt, stepHunt } from './locos';
 import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, START as TOWN_START, WALKS as TOWN_WALKS, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
 import { LINE, dropLayer, newLine, stepLine } from './wafers';
+import { DAY_LINES, citadelHour, dayEvent } from './ambient';
 import { BESTS, againLine, createShifts, freshSeed, keepBest, readBests, timeOf } from './shifts';
 import { voiceFor } from './voicelines';
 import { sayVoiced } from '../../../lib/voiced';
@@ -861,6 +862,13 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
         s.edgeAt = s.t;
         say('The rest of the Citadel can wait. It has four hundred levels.');
       }
+    }
+
+    // the day's events (./ambient.js): told as each starts, if he's out on the concourse to see it
+    const event = dayEvent(citadelHour(s.t));
+    if (event !== s.event) {
+      if (event && s.event !== undefined && s.where === 'concourse' && s.mode === 'walk' && p.mood !== 'red') say(DAY_LINES[event]);
+      s.event = event;
     }
 
     // Morty Day Care: the herd, loose or pottering in the pen

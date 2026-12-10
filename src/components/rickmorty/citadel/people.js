@@ -32,7 +32,7 @@ import { bodyAsset, bodyKind, dress, whoOf, withWardrobe } from '../wardrobe/wea
 import { applyEmote } from '../../../lib/emote';
 import { turn } from '../../../lib/three/gait';
 import { seeded } from '../../../lib/seeded';
-import { createConcourse } from './ambient';
+import { citadelHour, createConcourse } from './ambient';
 import { COP_BODY, copStep, easeTurn, lookAhead, lookAt, moveFor, regard, sayFor, scanLook, stepBody, yawOf } from './bodies';
 import { CAST, RICK, castFor } from './layout';
 
@@ -407,7 +407,8 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
     // the crowd about the concourse (gone on red alert)
     const out = outside && !red;
     if (crowd.length && out) {
-      const people = concourse.step(t, dt, { rick: state.where === 'concourse' || state.where == null ? h : null, mood: state.mood });
+      // (by the visit's clock, the one the day's events are told by: held under a card)
+      const people = concourse.step(t, dt, { rick: state.where === 'concourse' || state.where == null ? h : null, mood: state.mood, hour: Number.isFinite(state.t) ? citadelHour(state.t) : null });
       crowd.forEach((f, i) => {
         f.group.visible = true;
         const p = people[i];

@@ -15,12 +15,13 @@
 // board), anywhere else and it goes back. A topping that's on wears a green
 // tick. Each station has its own set.
 //
-// createBins(food, { shadows, ink, renderer }) → { show(at | null), update(dt), pick(ray) → id | null,
+// createBins(food, { shadows, ink, renderer, lamp }) → { show(at | null), update(dt), pick(ray) → id | null,
 //   lift(id | null) (the one under the pointer, up a little), hold(id) → bool,
 //   carry(ray, near) → the point it's carried to, drop() → the id let go,
 //   hop(id), dispose() }
 
 import * as THREE from 'three';
+import { LAMP, binLamp } from './lamp';
 import { D, FILL, FULL, H, LOOKS, SMALL, THIN, W, WALL, bedOf, heightOf, outlineGeo, pieceGeo } from './binlooks';
 import { metal, paint as canvasPaint, rng } from './foodkit';
 import { binGrid, binsAt, frameOf } from './spots';
@@ -36,7 +37,6 @@ const GAP = [0.014, 0.03]; // between bins in a row, and between the rows (a bac
 const LINE = 0.0013; // the outline's width
 const TAG = [0.046, 0.05, 0.09]; // a bin's tag across, as it's seen (whatever the bins' scale), and the least and most in a bin's own size: big enough to know it by from the cook's place
 const CARRY = 0.1; // how high what you carry goes over the worktop
-const LAMP = { power: 4, high: 0.85, back: 0.3, reach: 2.2, cone: 0.85, every: 3 }; // the lamp over the bins: how bright, how high over them, how far behind, every how many frames its shadow is drawn again while nothing in the pans moves
 const PIC = { back: 0.035, side: 0.012, lift: 0.001 }; // a bin's picture's quad: how far past the back rim and the sides it reaches, how far over the rim
 const RIM = 0.002; // the rail's top over a pan's rim
 const CELL = 0.002; // a bin's floor in cells this wide, each with how high what's on it stands
@@ -84,7 +84,7 @@ function canvasTex(c) {
 // toon (the default, the owner's pick): each piece's painted detail lit in a cartoon's four flat
 // steps. toon: false is the soft look, each piece darker toward its own edges as a real thing in
 // a pile is; ink: the cartoon's chocolate outline round every piece and pan; shadows: the lamp's
-export function createBins(food, { ink: inked = false, shadows = true, toon = true, renderer = null } = {}) {
+export function createBins(food, { ink: inked = false, shadows = true, toon = true, renderer = null, lamp: shared = null } = {}) {
   const shoot = Boolean(renderer); // (each heap a picture of itself, ./binshot.js; without a renderer, its pieces)
   let shot = null;
   let pending = false; // (a set made, its heaps not drawn yet: they are once it's on its worktop, where it's seen from)
@@ -101,13 +101,12 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
   const v = new THREE.Vector3();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   // a lamp over the make-line, as a pass has one, so what's in a pan shades what's under it and
-  // beside it. It stays in the scene from the first time it's shown, dark while the bins aren't
-  // (a light come and gone would have every material in the scene built again)
-  const lamp = new THREE.SpotLight(0xfff3e2, 0, LAMP.reach, LAMP.cone, 0.7, 1.2);
-  lamp.castShadow = shadows;
-  lamp.shadow.mapSize.set(1024, 1024);
-  Object.assign(lamp.shadow, { bias: -0.0002, normalBias: 0.0012, radius: 2, autoUpdate: false });
-  Object.assign(lamp.shadow.camera, { near: 0.3, far: LAMP.reach });
+  // beside it: the shared one (./lamp.js), or one of its own. It stays in the scene from the first
+  // time it's shown, dark while the bins aren't (a light come and gone would have every material
+  // in the scene built again). It's this set's while it lights it (`lamp.userData.by`).
+  const lamp = shared ?? binLamp({ shadows });
+  const mid = new THREE.Vector3(); // (the bins' middle, where the lamp aims)
+  let u0 = new THREE.Vector2(1, 0);
 
   // ── what's shared: the materials, the outline, a bin, a piece's parts ──
   const paint = (c, rough = 0.55) => kit.get(`mat:bin:${c}:${rough}`, () => new THREE.MeshStandardMaterial({ color: c, roughness: rough }));
@@ -430,7 +429,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
           clear();
           root.removeFromParent();
           key = null;
-          lamp.intensity = 0;
+          if (lamp.userData.by === api) lamp.intensity = 0;
           lit = false;
         }
         return;
@@ -474,17 +473,27 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
         }
         pending = shoot;
         // (the lamp over their middle, a little behind them: their shadows fall toward the cook)
-        const mid = new THREE.Vector3();
+        mid.set(0, 0, 0);
         for (const b of bins) mid.add(b.group.position);
         mid.divideScalar(bins.length || 1);
-        lamp.target.position.copy(mid);
-        lamp.position.set(mid.x - u.x * LAMP.back, LAMP.high, mid.z - u.y * LAMP.back);
+        u0 = u;
+        if (lamp.userData.by === api) lamp.userData.by = null; // (aimed again below)
         shade = LAMP.every;
       }
       if (root.parent !== at.anchor) at.anchor.add(root);
       if (pending) paintHeaps(at.eye);
-      if (at.lit && lamp.parent !== at.anchor) at.anchor.add(lamp, lamp.target);
-      lamp.intensity = at.lit ? LAMP.power : 0;
+      if (at.lit && lamp.userData.by !== api) {
+        if (lamp.parent !== at.anchor) at.anchor.add(lamp, lamp.target);
+        lamp.target.position.copy(mid);
+        lamp.position.set(mid.x - u0.x * LAMP.back, LAMP.high, mid.z - u0.y * LAMP.back);
+        lamp.userData.by = api;
+        shade = LAMP.every;
+      }
+      if (at.lit) lamp.intensity = LAMP.power;
+      else if (lamp.userData.by === api) {
+        lamp.intensity = 0;
+        lamp.userData.by = null;
+      }
       // (its shadow drawn when a pan moves and every few frames besides, not every frame: the
       // pans' pieces are most of what it draws, and they're still)
       if (at.lit && !lit) shade = LAMP.every;
@@ -565,6 +574,8 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     dispose() {
       clear();
       root.removeFromParent();
+      if (lamp.userData.by === api) lamp.intensity = 0;
+      if (shared) return;
       lamp.removeFromParent();
       lamp.target.removeFromParent();
       lamp.dispose();

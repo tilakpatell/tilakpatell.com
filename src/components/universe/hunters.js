@@ -46,7 +46,7 @@
 // you've made lately) brings more of them, and the ace more often; the
 // `first` pack of a visit is a small one.
 //
-// Events: { type: 'hunted', faction, kinds, prey, interdict }, { type: 'shot', faction },
+// Events: { type: 'hunted', faction, kinds, prey, interdict }, { type: 'shot', faction, kind },
 // { type: 'stage', id, kind, faction, stage, of, summon } (an ace hurt into
 // its next stage: hunterRules.js's `stage`),
 // (one fired at you), { type: 'laser', damage, from } (and hit), { type:

@@ -26,8 +26,10 @@
 // order's hidden (the HUD names no set, the map points at none) and the clock
 // runs. With none, it's as it always was.
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): the clock that much longer
+// (withClock); none, or none owned, and it's as it always was.
+
+import { withClock } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   s: 45, // seconds on the clock, from the countdown
@@ -48,8 +50,8 @@ export const WORDS = Object.freeze({
   darkHidden: 'Wrong one, and it’s all undone: from the first again, as you saw it',
 });
 
-// (the options may carry `perks`; none is read yet)
-export function newSequence({ items, order, s = TUNING.s, start = false, ready = true, show = 0 } = {}) {
+export function newSequence({ items, order, s = TUNING.s, start = false, ready = true, perks = null, show = 0 } = {}) {
+  s = withClock(s, perks);
   return { phase: 'idle', items, order, on: 0, start, ready, left: s, len: s, last: null, told: false, events: [], ...(show > 0 && { show, shown: 0 }) };
 }
 
