@@ -33,3 +33,5 @@ public import Proofs.Records
 public import Proofs.Shift
 public import Proofs.Crossing
 public import Proofs.Traders
+public import Proofs.Rings
+public import Proofs.Way

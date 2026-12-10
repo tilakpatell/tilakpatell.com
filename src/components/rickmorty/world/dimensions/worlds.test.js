@@ -36,14 +36,31 @@ function trianglesIn(path) {
 const fileOf = (kind) => (kind.startsWith('crowd:') ? `public/games/meshy/crowd/${kind.slice(6)}.glb` : `public${assetUrl(MESHY[kind].a)}`);
 const TASK_IDS = TASKS.map((t) => t.id);
 
+// (the one test here that opens the models: 90 of them, each opened once (a
+// missing one fails by its path, as existsSync did) and only its JSON chunk
+// read. Warm it takes about 10 ms, but on a fresh runner or after a branch
+// switch every open goes to the disk, and under a full run's load that has
+// passed vitest's 5 s default (5.1, 5.3 and 7.2 s were seen), so it has a
+// minute of its own. What it checks is as it was: TRIS, the index the crowd
+// is budgeted by, against every model's own count.)
+const FILES_MS = 60_000;
+const opened = (path) => {
+  try {
+    return trianglesIn(path);
+  } catch {
+    return null;
+  }
+};
+
 describe('the worlds round the places', () => {
   it('count each crowd kind’s triangles as its model has them', () => {
     for (const [kind, n] of Object.entries(TRIS)) {
       const path = fileOf(kind);
-      expect(existsSync(path), path).toBe(true);
-      expect(Math.abs(trianglesIn(path) - n) / n, kind).toBeLessThan(0.01);
+      const t = opened(path);
+      expect(t, `${path} is there and a GLB`).not.toBe(null);
+      expect(Math.abs(t - n) / n, kind).toBeLessThan(0.01);
     }
-  });
+  }, FILES_MS);
 
   it('are each for a place there is, and keep the rules', () => {
     for (const [id, world] of Object.entries(WORLDS)) {

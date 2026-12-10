@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
+import { arrivalOf } from '../components/universe/playAs';
 import { parseId } from '../components/universe/layout';
 import { beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
@@ -429,7 +430,7 @@ export default function Universe({ ask = false }) {
     map.current.dive(u.id);
     timer.current = setTimeout(() => {
       asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
-      coverWay(fadeOf(leave)); // (and the next page comes up under its colour till its world has drawn)
+      coverWay(fadeOf(leave), to === u.to ? arrivalOf(u, { crew }) : null); // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
       navigate(to, FROM_MAP);
     }, plan.delay);
   };
@@ -501,7 +502,7 @@ export default function Universe({ ask = false }) {
     // (a wonder with a page of its own, the Citadel, goes there)
     timer.current = setTimeout(() => {
       asked.current = true;
-      coverWay(fadeOf(leave));
+      coverWay(fadeOf(leave), page ? null : arrivalOf(u, { crew })); // (a wonder's own page has no way in of its own)
       navigate(page ?? u.crashTo ?? u.to, FROM_MAP);
     }, plan.delay);
     return true;
