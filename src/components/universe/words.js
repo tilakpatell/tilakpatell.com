@@ -102,6 +102,19 @@ export const FOOT_WORDS = {
   harvest: 'Harvest', // (a generated planet's resources into the hold: useGroundHarvest)
 };
 
+// Docking into a station's bay (places/dockScene.js): E at a station you're
+// parked by, the lift down and up, walking its rooms, and the way out
+export const DOCK_WORDS = {
+  dock: (station) => `Dock · ${station}`,
+  docking: (station) => `Docking · ${station}`,
+  wait: 'The berth is opening',
+  down: (station) => `Going down · ${station}`,
+  ready: 'Making the station ready',
+  up: 'Going up',
+  failed: 'The berth closed: back out you go',
+  leave: 'Leave the station',
+};
+
 // A Rick and Morty sector planet's way in and out, as its card and the nav
 // map say it: a whole world (universes.js's `big`) is the cruiser's to land
 // on, the rest are walked into (the guide's planet page says the same).
