@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, GATE_OUT, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
+import { BEAM } from './pull';
 import { byId, MOONS } from './universes';
 import { sunFor } from './lighting';
 import { fullSector, UNIVERSE } from '../expanse/shared/gen';
@@ -107,9 +108,25 @@ describe('where there is to go', () => {
     const p = parkFor(MAW.id, [0, 0]);
     expect(Math.hypot(p.x - MAW.at[0], p.z - MAW.at[2])).toBeLessThan(MAW.reach);
     expect(Math.hypot(p.x - MAW.at[0], p.z - MAW.at[2])).toBeGreaterThan(MAW.reach * 0.8);
-    for (const id of worlds) {
+    for (const id of worlds.filter((w) => w !== 'starwars')) {
       const q = parkFor(id, [0, 0]);
       expect(orbiting({ ...q }, null), id).toBe(id);
+    }
+  });
+
+  it('parks a trip to the Star Wars gate out past its beam, facing it, and one on through it at its mouth', () => {
+    const gate = destinationById('starwars').at;
+    for (const from of [[0, 0], [gate[0] + 30000, gate[2] - 8000], [gate[0] - 5000, gate[2] + 20000]]) {
+      const q = parkFor('starwars', from);
+      const d = Math.hypot(q.x - gate[0], q.z - gate[2]);
+      expect(d).toBeCloseTo(BEAM.reach * GATE_OUT, 3);
+      expect(d).toBeGreaterThan(BEAM.reach);
+      // (its nose on the gate, so it's flown straight in)
+      const nose = noseOf({ heading: q.heading, pitch: 0 });
+      expect((nose[0] * (gate[0] - q.x) + nose[2] * (gate[2] - q.z)) / d).toBeGreaterThan(0.999);
+      for (const o of SOLIDS) if (o.id !== 'starwars') expect(Math.hypot(q.x - o.at[0], q.z - o.at[2]), o.id).toBeGreaterThan(o.reach);
+      // (on through it to a system in the galaxy: at its mouth, as the page takes it on in from there)
+      expect(orbiting({ ...parkFor('starwars', from, { through: true }) }, null)).toBe('starwars');
     }
   });
 
@@ -151,7 +168,8 @@ describe('the drives', () => {
       const quick = fly(startFor(id), id, OVERDRIVE);
       expect(quick.done, id).toBe(true);
       expect(quick.hits, id).toBe(0);
-      expect(orbiting(quick.s, null), id).toBe(id);
+      if (id === 'starwars') expect(Math.hypot(quick.s.x - GOALS[id].at[0], quick.s.z - GOALS[id].at[2]), id).toBeGreaterThan(BEAM.reach); // (out past its beam: parkFor)
+      else expect(orbiting(quick.s, null), id).toBe(id);
       expect(quick.t, id).toBeLessThan(cruise.t * 0.65);
       expect(quick.t, id).toBeLessThan(60); // (about 1.5 times the 34 s it took the Caribbean, the furthest, at the spread to four: scale.js's SPREAD, six since 2026-10-09; under 20 before either)
       if (id !== 'starwars') expect(quick.top, id).toBeGreaterThan(SHIP.pulse * (inMain(id) ? 2 : 1)); // (well past the pulse drive; the gate's close to home, and the sector's first worlds to the Citadel)
@@ -361,9 +379,11 @@ describe('the galaxy’s systems, through the gate', () => {
     const s = spawn(null);
     expect(goalOf('sys:hoth')).toBe('starwars');
     expect(goalOf('marvel')).toBe('marvel');
-    expect(tripTime(s, 'sys:hoth', 'super')).toBe(tripTime(s, 'starwars', 'super'));
+    // (on through the gate: parked at its mouth, not out past its beam as a trip to the gate itself is)
+    expect(tripTime(s, 'sys:hoth', 'super')).toBe(tripTime(s, 'starwars', 'super', { through: true }));
     expect(distanceTo(s, 'sys:hoth')).toBe(distanceTo(s, 'starwars'));
-    expect(parkFor('sys:hoth', [0, 0])).toEqual(parkFor('starwars', [0, 0]));
+    expect(parkFor('sys:hoth', [0, 0])).toEqual(parkFor('starwars', [0, 0], { through: true }));
+    expect(parkFor('sys:hoth', [0, 0])).not.toEqual(parkFor('starwars', [0, 0]));
   });
 });
 

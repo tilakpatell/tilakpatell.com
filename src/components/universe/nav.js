@@ -37,6 +37,7 @@
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, forward, goalAt, headingTo, isGoal, noseOf, parkAt, step } from './ship';
 import { PORTALS, portalById, portalHit, transit } from './portals';
 import { MAW, parkNear } from './maw';
+import { PULLS } from './pull';
 import { WONDERS, reachOf } from './deep';
 import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, UNIVERSE_RADIUS, mapSectorOf } from './layout';
 import { MOONS, byId } from './universes';
@@ -314,13 +315,22 @@ export function tourFrom(ship, ids = tourIdsIn(mapSectorOf(ship.x, ship.y ?? 0, 
 
 // where the ship parks at a place (the Maw: the edge of its pull, not in it)
 // (a generated place: where the lookup's park says; null if it hasn't got it)
-export function parkFor(id, from, { park } = {}) {
+// The Star Wars gate itself is parked at out past its beam's reach (GATE_OUT of it), the whole gate and
+// its galaxy ahead, so it's flown into and the beam, then its gravity, take the ship (pull.js; the owner,
+// 2026-12-10: “spawn the ships further away when we jump to the portals”, when a jump came out at its
+// rim). A trip on through it to a system in the galaxy (`through`, or a system's own id) parks at its
+// mouth as before: the page takes it on in from there, the gate filling the view as the crossing wants.
+export const GATE_OUT = 1.25;
+export function parkFor(id, from, { park, through = false } = {}) {
+  through ||= Boolean(mapDestination(id)?.via);
   id = goalOf(id);
   if (isPlaceId(id)) return (typeof park === 'function' && park(id, from)) || null;
   if (id === MAW.id) return parkNear(from);
   // (a portal: right into its middle, so the ship goes through: portals.js)
   const portal = portalById(id);
   if (portal) return { x: portal.at[0], y: portal.at[1], z: portal.at[2], heading: headingTo(portal.at[0] - from[0], portal.at[2] - from[1]) };
+  const beam = through ? null : PULLS.find((p) => p.id === id && p.kind === 'beam');
+  if (beam) return parkAt(id, from, { out: beam.reach * GATE_OUT });
   return parkAt(id, from);
 }
 
@@ -401,6 +411,7 @@ export function distanceTo(ship, id, opts = {}) {
 // within `limit` is flown as before.)
 export const TRANSIT = 0.6; // seconds through a portal (the flash)
 export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, ...look } = {}) {
+  look.through ||= Boolean(mapDestination(id)?.via); // (a system in the galaxy: to the gate's mouth, parkFor)
   id = goalOf(id);
   const dest = generated(id, look.place);
   if (!ship || !(goalAt(id) || dest)) return null;

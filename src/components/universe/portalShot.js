@@ -29,6 +29,13 @@
 // turnToward(a, b, dt, rate) → angle a turned toward b the short way round, at most `rate` a second
 // haulTarget(d, { park, glide, dip, dive }) → the speed the haul wants `d` from the middle:
 //   `glide` out past `park`, then from `dip` at the park up to `dive` at the middle
+// wellEye({ at, ship, o, stop, back, lift }) → { eye, look }: in the gate's gravity well (pull.js's
+//   WELL), the camera rides `back` behind the ship on the line out from the gate's middle through
+//   it and `lift` above that line, looking at the middle: the eye dead ahead, the ship below it
+//   by less than atan(lift / back) however it swirls, the gate's rim and the sky turning round
+//   the eye as the ship goes round (`o`, the well's axis: the line once the ship is on the middle).
+//   It comes no nearer the middle than `stop` (SHOT.ride.stop of the fit), and the ship dives on
+//   into the eye alone, so the camera's never inside the mouth, where all there is to see is blue
 
 export const SHOT = Object.freeze({
   margin: 1.18, // the portal’s radius, with this share to spare round it
@@ -39,6 +46,7 @@ export const SHOT = Object.freeze({
   blend: 1.2, // seconds from the chase view into the shot, and back if it ends without going through
   turn: 1.2, // radians a second at most the camera goes round the Rift after the ship
   hold: 6, // seconds the shot waits, parked, for the page’s jump to take over after the ship’s through
+  ride: { back: 1.3, lift: 0.18, stop: 0.6 }, // in the gate’s gravity, how far behind the ship and above it the camera rides (the ship 8° under the middle, as the chase view has it: flight.js’s CHASE), and the share of the fit it stops at
 });
 
 const RAD = Math.PI / 180;
@@ -46,6 +54,20 @@ const RAD = Math.PI / 180;
 export const fitDistance = (radius, fov, aspect, margin = SHOT.margin) => (radius * margin) / (Math.tan((fov * RAD) / 2) * Math.min(1, aspect));
 
 export const standOff = (fit, d, back = SHOT.back) => Math.max(fit, d + back);
+
+export function wellEye({ at, ship, o, stop = 0, back = SHOT.ride.back, lift = SHOT.ride.lift }) {
+  const to = [ship[0] - at[0], ship[1] - at[1], ship[2] - at[2]];
+  const l = Math.hypot(to[0], to[1], to[2]);
+  const n = l > 1e-6 ? [to[0] / l, to[1] / l, to[2] / l] : o;
+  // (up, square to that line: the world's up less its share along it; on a line straight up or
+  // down, any way square to it)
+  let up = [-n[1] * n[0], 1 - n[1] * n[1], -n[1] * n[2]];
+  const ul = Math.hypot(up[0], up[1], up[2]);
+  up = ul > 1e-6 ? [up[0] / ul, up[1] / ul, up[2] / ul] : [1, 0, 0];
+  const s = Math.max(stop, l + back);
+  const eye = [0, 1, 2].map((i) => at[i] + n[i] * s + up[i] * lift);
+  return { eye, look: [at[0], at[1], at[2]] };
+}
 
 export function shotEye({ at, out, d, fit, aspect = 1, back = SHOT.back, side = SHOT.side * Math.min(1, aspect), lift = SHOT.lift }) {
   const s = standOff(fit, d, back);

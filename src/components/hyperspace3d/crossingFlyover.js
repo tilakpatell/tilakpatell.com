@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { SYSTEM_MARKS, buildGateway, openingMark } from '../galaxy/shared/gateway';
 import { emergeWhere } from '../../lib/emerge';
 import { CHASE_VIEW } from './crossing';
+import { buildFlyoverGalaxy } from './flyoverGalaxy';
 import { T, clamp, ease } from './timeline';
 
 export const FLYOVER = Object.freeze({ fly: 3950, white: 450, fade: 650 });
@@ -184,6 +185,8 @@ export function flyoverAt(s, way) {
 
 // from when till when, s, the camera comes round from the galaxy’s heart to the chase view
 const LOOK_IN = [0.5, 1.9];
+// and its painted gas turned down, from all of it to FLAT.low, as the ship comes down among the clouds (no sheet close to)
+const FLAT = Object.freeze({ from: 0.8, till: 2, low: 0.3 });
 
 export function crossingFlyover({ view, to = null } = {}) {
   // (to the system the galaxy says it opens on, once it is up under the tunnel: lib/emerge.js; else the
@@ -204,7 +207,11 @@ export function crossingFlyover({ view, to = null } = {}) {
   galaxy.group.traverse((o) => o.isPoints && o.material.uniforms?.uMost && points.push(o.material.uniforms));
   for (const u of points) u.uMost.value *= 2.2;
   // and its gas whole to the middle: the map keeps it clear there for its gate, which is left out here
-  galaxy.group.traverse((o) => o.isMesh && o.material.uniforms?.uHole && (o.material.uniforms.uHole.value = 0));
+  let gas = null;
+  galaxy.group.traverse((o) => o.isMesh && o.material.uniforms?.uHole && ((o.material.uniforms.uHole.value = 0), (gas = o.material.uniforms)));
+  // and in depth: clouds and stars the ship flies in among (flyoverGalaxy.js), in the disc's own turn of it
+  const depth = buildFlyoverGalaxy(DISC);
+  disc.children[0].add(depth.group);
   scene.add(galaxy.group);
 
   const camera = new THREE.PerspectiveCamera(CHASE_VIEW.fov, 1, 0.3, 4000);
@@ -270,8 +277,11 @@ export function crossingFlyover({ view, to = null } = {}) {
       back.set(0, 0, 1).applyQuaternion(camera.quaternion);
       camera.position.set(...at).addScaledVector(fw, CHASE_VIEW.ahead).addScaledVector(u, CHASE_VIEW.up).addScaledVector(back, CHASE_VIEW.dist);
       if (view) for (const star of points) if (star.uScale) star.uScale.value = 0.85 * view.y;
+      depth.update(camera, view);
+      if (gas?.uGain) gas.uGain.value = 1 - (1 - FLAT.low) * ease(clamp((s - FLAT.from) / (FLAT.till - FLAT.from)));
     },
     dispose() {
+      depth.dispose();
       galaxy.dispose();
     },
   };

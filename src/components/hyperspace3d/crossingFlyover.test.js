@@ -125,6 +125,18 @@ describe('crossingFlyover', () => {
     f.dispose();
   });
 
+  it('flies through the galaxy in depth, its painted gas turned down as the ship comes down among the clouds', () => {
+    const f = crossingFlyover({ to: 'tatooine' });
+    expect(f.scene.getObjectByName('flyover-depth')).toBeTruthy();
+    let gas = null;
+    f.scene.traverse((o) => o.isMesh && o.material.uniforms?.uGain && (gas = o.material.uniforms));
+    f.update(T.tunnel);
+    expect(gas.uGain.value).toBe(1);
+    f.update(T.tunnel + 2400);
+    expect(gas.uGain.value).toBeCloseTo(0.3, 6);
+    f.dispose();
+  });
+
   it('holds the ride ship where the chase view has it, banked, till the white hides it', () => {
     const f = crossingFlyover({ to: 'tatooine' });
     expect(f.shipAt(T.tunnel - 10)).toBeNull();
