@@ -16,6 +16,15 @@ export {
   RiFileCopyLine as IconCopy,
   RiCheckLine as IconDone,
   RiCpuLine as IconChip,
+  // a docked station's counters (places/StallDialog.jsx): a stall, the exchange's board, the workshop's
+  // bench, the job board, the bar; and what you carry to one, the ship's money and its hold
+  RiStore2Line as IconStall,
+  RiExchangeLine as IconExchange,
+  RiToolsLine as IconWorkshop,
+  RiFileList3Line as IconJobs,
+  RiGobletLine as IconBar,
+  RiWallet3Line as IconWallet,
+  RiBox3Line as IconHold,
   // the arrow keys and Enter on a key cap: the site's faces carry ↑ and ↓
   // but not ← → or ↵, which a browser fetches from a system font of
   // another size, so four arrows in a row were two faces (guide/KeyCap.jsx)
