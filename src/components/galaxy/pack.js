@@ -16,6 +16,8 @@ export const PACK = {
     '/models/albuquerque/walt.glb',
     '/models/albuquerque/jesse.glb',
     '/models/cockpit/chewie.glb',
+    '/audio/engines/xwing-run.mp3',
+    '/audio/engines/falcon-run.mp3',
     '/audio/engines/xwing.mp3',
     '/audio/engines/falcon.mp3',
     '/audio/engines/cruiser.mp3',

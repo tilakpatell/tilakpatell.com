@@ -447,6 +447,34 @@ describe('the exhausts', () => {
     engines.dispose();
   });
 
+  it('carries the flame forward by the current frame when the throttle changes late in a flight', () => {
+    for (const start of [0, 600]) {
+      const scene = new THREE.Scene();
+      const ship = new THREE.Group();
+      scene.add(ship);
+      const engines = createEngines({ parent: scene, clock: settled() });
+      const camera = new THREE.PerspectiveCamera();
+      const handles = ['falcon', 'xwing'].map((kind) => engines.add(kind, ship, { list: [HERO_ENGINES[kind][0]] }));
+      const burn = engines.flames.geometry.attributes.aBurn;
+      const frame = 1 / 60;
+      let t = start;
+      engines.update(t, camera);
+      for (const throttle of [1, 0]) {
+        for (const h of handles) engines.set(h, { throttle, boost: throttle });
+        const before = handles.map((_, i) => burn.getW(i));
+        engines.update((t += frame), camera);
+        for (const [i, last] of before.entries()) {
+          expect(burn.getW(i) - last).toBeCloseTo(frame * (5 + 9 * burn.getX(i)), 5);
+        }
+        // The reduced-motion clock can hold while the pilot still changes throttle.
+        const held = burn.getW(0);
+        engines.update(t, camera);
+        expect(burn.getW(0)).toBe(held);
+      }
+      engines.dispose();
+    }
+  });
+
   it('a flame follows its throttle on its own clock where the scene’s stands still', () => {
     // (the quality floor and less motion hold the scene’s `t`; the ship still flies)
     const scene = new THREE.Scene();
@@ -553,10 +581,10 @@ describe('the Engine burn: boosting, the engines roar', () => {
     expect(burnReach(0)).toBe(1);
     expect(burnReach(1)).toBe(1 + BURN.reach);
     expect(burnReach(2)).toBe(burnReach(1));
-    // (a flame about one and a half of its ship at the full of it: past a ship, short of two, the
-    // owner's word on the first burn, 2.55 of a ship, being that it was a bit too long)
-    expect(FLAME_CAP * burnReach(1)).toBeGreaterThan(1.4);
-    expect(FLAME_CAP * burnReach(1)).toBeLessThan(1.7);
+    // (a flame three quarters of its ship at the full of it, shorter than the ship: the owner's
+    // word on 2.55 of a ship was “a bit to long”, and on 1.53, “when it’s super long it looks weird”)
+    expect(FLAME_CAP * burnReach(1)).toBeGreaterThan(0.6);
+    expect(FLAME_CAP * burnReach(1)).toBeLessThan(0.8);
     expect(glowCap(0)).toBe(ENGINE_CAP.luminance);
     expect(glowCap(1)).toBeCloseTo(ENGINE_CAP.luminance * (1 + BURN.glow), 9);
     expect(burnHeat(1, 0)).toBeCloseTo(burn(1, 0) / 1.5, 9);

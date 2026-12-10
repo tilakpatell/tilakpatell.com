@@ -1,0 +1,2340 @@
+{
+ "when": "2026-12-09",
+ "tablet": false,
+ "view": "1280x800",
+ "runs": [
+  {
+   "tier": "low",
+   "places": [
+    {
+     "id": "tiffin-hall",
+     "what": "the Tiffin House, on foot in its hall",
+     "calls": 308,
+     "callsMax": 308,
+     "triangles": 814275,
+     "points": 19669,
+     "textures": 203,
+     "geometries": 760,
+     "programs": 184,
+     "heapMB": 252,
+     "lights": {
+      "point": 5,
+      "spot": 1,
+      "directional": 1,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      25.2,
+      3.4,
+      77
+     ],
+     "newKB": 14170,
+     "assetKB": 14170,
+     "codeKB": 39622,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "tiffin",
+       "calls": 143,
+       "triangles": 193026
+      },
+      {
+       "part": "elephants",
+       "calls": 30,
+       "triangles": 43852
+      },
+      {
+       "part": "227:Spine",
+       "calls": 22,
+       "triangles": 3940
+      },
+      {
+       "part": "crowd",
+       "calls": 16,
+       "triangles": 271208
+      },
+      {
+       "part": "88:Group[30]",
+       "calls": 12,
+       "triangles": 5640
+      },
+      {
+       "part": "tiffin-staff",
+       "calls": 4,
+       "triangles": 21056
+      },
+      {
+       "part": "horizon trees",
+       "calls": 2,
+       "triangles": 25628
+      },
+      {
+       "part": "162:Mesh(RingGeometry)",
+       "calls": 2,
+       "triangles": 192
+      },
+      {
+       "part": "202:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48680
+      },
+      {
+       "part": "206:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48580
+      },
+      {
+       "part": "203:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 30472
+      },
+      {
+       "part": "hero-figure",
+       "calls": 1,
+       "triangles": 30000
+      },
+      {
+       "part": "204:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 23404
+      },
+      {
+       "part": "strings",
+       "calls": 1,
+       "triangles": 16272
+      },
+      {
+       "part": "201:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 10704
+      },
+      {
+       "part": "207:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 7414
+      },
+      {
+       "part": "172:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6344
+      },
+      {
+       "part": "211:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5796
+      },
+      {
+       "part": "205:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 4288
+      },
+      {
+       "part": "186:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2736
+      },
+      {
+       "part": "209:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2552
+      },
+      {
+       "part": "212:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2160
+      },
+      {
+       "part": "187:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1596
+      },
+      {
+       "part": "130:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1344
+      },
+      {
+       "part": "96:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1152
+      },
+      {
+       "part": "131:Group[3]",
+       "calls": 1,
+       "triangles": 1008
+      },
+      {
+       "part": "25:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 960
+      },
+      {
+       "part": "95:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 864
+      },
+      {
+       "part": "185:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 744
+      },
+      {
+       "part": "99:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 640
+      },
+      {
+       "part": "97:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "98:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "173:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 318
+      },
+      {
+       "part": "171:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "210:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "181:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 136
+      },
+      {
+       "part": "94:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "180:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 76
+      },
+      {
+       "part": "30:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 42
+      },
+      {
+       "part": "61:Group[6]",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "182:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "29:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 22
+      },
+      {
+       "part": "176:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 14
+      },
+      {
+       "part": "28:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "93:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "101:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "102:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "103:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "104:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "105:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "106:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "107:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "108:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "110:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "112:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "134:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "135:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "136:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "137:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "138:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "139:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "140:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "141:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "142:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "143:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "144:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "145:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "146:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "147:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "148:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "149:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "150:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "151:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "152:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "153:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "154:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "155:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "156:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "157:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "158:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "159:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "160:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "161:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "26:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 27
+      }
+     ],
+     "fetched": [
+      "/models/dickansh/palm.glb 1346 KB",
+      "/models/dickansh/ganesha.glb 1245 KB",
+      "/models/galaxy/bf2017/clips-humanoid.glb 1002 KB",
+      "/models/dickansh/kit.glb 856 KB",
+      "/kit/naturemega/commontree.glb 771 KB",
+      "/models/dickansh/hero.glb 616 KB"
+     ]
+    },
+    {
+     "id": "tiffin-station",
+     "what": "at the tawa, a day as the Owner",
+     "calls": 69,
+     "callsMax": 69,
+     "triangles": 91791,
+     "points": 250,
+     "textures": 240,
+     "geometries": 846,
+     "programs": 217,
+     "heapMB": 265,
+     "lights": {
+      "point": 5,
+      "spot": 2,
+      "directional": 1,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      37.2,
+      2.1,
+      74.2
+     ],
+     "newKB": 207,
+     "assetKB": 14377,
+     "codeKB": 39622,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "tiffin",
+       "calls": 64,
+       "triangles": 70716
+      },
+      {
+       "part": "tiffin-staff",
+       "calls": 4,
+       "triangles": 21056
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 19
+      }
+     ],
+     "fetched": [
+      "/dickansh/sfx/fry.mp3 50 KB",
+      "/dickansh/sfx/boil.mp3 48 KB",
+      "/dickansh/sfx/sizzle.mp3 40 KB",
+      "/dickansh/sfx/steam.mp3 40 KB",
+      "/games/meshy/ual-jog.glb 15 KB",
+      "/dickansh/sfx/ladle.mp3 15 KB"
+     ]
+    }
+   ],
+   "errors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "files": {
+    "/models/dickansh/palm.glb": 1378659,
+    "/models/dickansh/ganesha.glb": 1275163,
+    "/models/galaxy/bf2017/clips-humanoid.glb": 1026239,
+    "/models/dickansh/kit.glb": 876349,
+    "/kit/naturemega/commontree.glb": 789165,
+    "/models/dickansh/hero.glb": 630501,
+    "/models/dickansh/nandi.glb": 533021,
+    "/kit/naturemega/bush.glb": 454925,
+    "/kit/naturemega/flower.glb": 303933,
+    "/cc0/galaxy/stone/color.webp": 283134,
+    "/cc0/galaxy/stone/normal.webp": 247524,
+    "/cc0/galaxy/metal/color.webp": 236714,
+    "/models/people/groomsman.glb": 227329,
+    "/models/people/aunty.glb": 215125,
+    "/models/people/dancer.glb": 208669,
+    "/cc0/galaxy/wood/color.webp": 197102,
+    "/dickansh/stills/pushpa-01.webp": 161412,
+    "/models/people/drummer.glb": 160045,
+    "/models/people/woman.glb": 157589,
+    "/cc0/galaxy/concrete/color.webp": 154624,
+    "/models/people/showman.glb": 154609,
+    "/models/people/man.glb": 149861,
+    "/games/meshy/act-jump.happy.glb": 134941,
+    "/cc0/galaxy/adobe/color.webp": 134466,
+    "/cc0/galaxy/redsoil/normal-sm.webp": 131338,
+    "/games/meshy/act-dance.gangnam.glb": 130361,
+    "/models/dickansh/tiffin/fan.glb": 129893,
+    "/models/dickansh/tiffin/chair.glb": 123121,
+    "/games/meshy/act-sway.glb": 120457,
+    "/cc0/galaxy/bark/normal-sm.webp": 113018,
+    "/cc0/galaxy/bark/color-sm.webp": 109102,
+    "/dickansh/stills/dhurandhar-11.webp": 106974,
+    "/games/meshy/act-dance.funny.glb": 103117,
+    "/games/meshy/act-dance.joy.glb": 97419,
+    "/games/meshy/clips-dance.glb": 90647,
+    "/dickansh/stills/pushpa-06.webp": 88528,
+    "/dickansh/stills/dhurandhar-05.webp": 87818,
+    "/cc0/galaxy/redsoil/color-sm.webp": 87278,
+    "/cc0/galaxy/adobe/normal.webp": 86422,
+    "/kit/naturemega/grass.glb": 85315,
+    "/models/people/aunty.lo.glb": 83391,
+    "/models/people/dancer.lo.glb": 81343,
+    "/dickansh/sfx/murmur.mp3": 80769,
+    "/models/people/groomsman.lo.glb": 79347,
+    "/games/meshy/act-walk.proud.glb": 70787,
+    "/dickansh/stills/pushpa-14.webp": 70010,
+    "/dickansh/stills/pushpa-03.webp": 66606,
+    "/dickansh/posters/pushpa-03.webp": 66566,
+    "/games/meshy/clips-wave.glb": 66007,
+    "/models/people/woman.lo.glb": 64295,
+    "/dickansh/posters/pushpa-01.webp": 63936,
+    "/models/people/showman.lo.glb": 62807,
+    "/models/people/drummer.lo.glb": 62407,
+    "/models/people/man.lo.glb": 59819,
+    "/dickansh/stills/pushpa-12.webp": 59240,
+    "/cc0/galaxy/metal/arm.webp": 58668,
+    "/dickansh/stills/pushpa-05.webp": 56462,
+    "/dickansh/stills/pushpa-08.webp": 54184,
+    "/cc0/galaxy/wood/normal.webp": 53910,
+    "/dickansh/sfx/fry.mp3": 50991,
+    "/cc0/galaxy/redsoil/arm.webp": 49284,
+    "/dickansh/sfx/fan.mp3": 48795,
+    "/dickansh/sfx/boil.mp3": 48795,
+    "/games/meshy/act-dance.hiphop.glb": 47583,
+    "/dickansh/tex/granite/color-sm.webp": 47428,
+    "/dickansh/stills/pushpa-10.webp": 47274,
+    "/dickansh/stills/pushpa-04.webp": 46808,
+    "/cc0/galaxy/bark/arm.webp": 44350,
+    "/dickansh/posters/pushpa-06.webp": 43946,
+    "/dickansh/stills/dhurandhar-08.webp": 42614,
+    "/dickansh/stills/dhurandhar-12.webp": 41606,
+    "/games/meshy/act-cheer.up.glb": 41587,
+    "/dickansh/sfx/sizzle.mp3": 41064,
+    "/dickansh/sfx/steam.mp3": 40854,
+    "/kit/naturemega/index.json": 40742,
+    "/dickansh/stills/dhurandhar-04.webp": 38270,
+    "/dickansh/posters/pushpa-04.webp": 37094,
+    "/dickansh/stills/dhurandhar-02.webp": 36920,
+    "/dickansh/stills/dhurandhar-01.webp": 35356,
+    "/dickansh/stills/pushpa-11.webp": 33890,
+    "/dickansh/stills/pushpa-07.webp": 33012,
+    "/dickansh/stills/pushpa-15.webp": 32968,
+    "/dickansh/stills/dhurandhar-07.webp": 32244,
+    "/cc0/galaxy/stone/arm.webp": 30830,
+    "/dickansh/stills/dhurandhar-09.webp": 30004,
+    "/games/meshy/rick-walk.glb": 29591,
+    "/models/dickansh/diya.glb": 27851,
+    "/public/cc0/galaxy/index.json": 27290,
+    "/games/meshy/rick-run.glb": 26359,
+    "/dickansh/stills/pushpa-02.webp": 26124,
+    "/dickansh/stills/dhurandhar-10.webp": 25196,
+    "/dickansh/stills/pushpa-13.webp": 24960,
+    "/games/meshy/ual-idle.calm.glb": 24575,
+    "/dickansh/tex/wood/color-sm.webp": 23800,
+    "/dickansh/stills/dhurandhar-06.webp": 22532,
+    "/dickansh/stills/pushpa-09.webp": 21160,
+    "/dickansh/tex/hallfloor/color-sm.webp": 19706,
+    "/dickansh/tex/wood/arm-sm.webp": 19572,
+    "/cc0/galaxy/concrete/normal.webp": 19164,
+    "/games/meshy/ual-walk.ual.glb": 17859,
+    "/dickansh/stills/dhurandhar-13.webp": 16830,
+    "/games/meshy/ual-chop.glb": 15743,
+    "/fonts/basic-script/BasicScript.woff": 15575,
+    "/games/meshy/ual-jog.glb": 15547,
+    "/dickansh/sfx/ladle.mp3": 14942,
+    "/dickansh/stills/dhurandhar-03.webp": 14808,
+    "/dickansh/tex/steel/arm-sm.webp": 14072,
+    "/hq/tex/m64-plaster/color-512.webp": 11830,
+    "/cc0/galaxy/metal/normal.webp": 11668,
+    "/dickansh/tex/slab/color-sm.webp": 10134,
+    "/dickansh/tex/velvet/arm-sm.webp": 9390,
+    "/dickansh/tex/steel/color-sm.webp": 9326,
+    "/dickansh/tex/walltile/normal-sm.webp": 8916,
+    "/cc0/galaxy/wood/arm.webp": 8680,
+    "/models/galaxy/bf2017/clips-chewie.glb": 8614,
+    "/cc0/galaxy/concrete/arm.webp": 8360,
+    "/models/galaxy/bf2017/crew/chewie.lod1.glb": 8360,
+    "/models/galaxy/bf2017/crew/chewie.glb": 8360,
+    "/dickansh/tex/granite/arm-sm.webp": 7804,
+    "/dickansh/tex/walltile/arm-sm.webp": 7230,
+    "/cc0/galaxy/adobe/arm.webp": 6488,
+    "/dickansh/tex/walltile/color-sm.webp": 5128,
+    "/dickansh/tex/slab/arm-sm.webp": 4710,
+    "/dickansh/tex/hallfloor/arm-sm.webp": 4170,
+    "/dickansh/tex/plaster/color-sm.webp": 2344,
+    "/dickansh/tex/velvet/normal-sm.webp": 1734,
+    "/dickansh/tex/plaster/arm-sm.webp": 1626,
+    "/dickansh/tex/plaster/normal-sm.webp": 1556,
+    "/dickansh/tex/hallfloor/normal-sm.webp": 1454,
+    "/dickansh/tex/slab/normal-sm.webp": 1452,
+    "/dickansh/tex/wood/normal-sm.webp": 1086,
+    "/dickansh/tex/steel/normal-sm.webp": 934,
+    "/dickansh/tex/granite/normal-sm.webp": 808,
+    "/icon.svg": 754
+   }
+  },
+  {
+   "tier": "mid",
+   "places": [
+    {
+     "id": "tiffin-hall",
+     "what": "the Tiffin House, on foot in its hall",
+     "calls": 419,
+     "callsMax": 419,
+     "triangles": 1459212,
+     "points": 38876,
+     "textures": 288,
+     "geometries": 972,
+     "programs": 214,
+     "heapMB": 268,
+     "lights": {
+      "point": 14,
+      "spot": 2,
+      "directional": 1,
+      "other": 0,
+      "shadows": 1
+     },
+     "eye": [
+      25.2,
+      3.4,
+      77
+     ],
+     "newKB": 19018,
+     "assetKB": 19018,
+     "codeKB": 39622,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "tiffin",
+       "calls": 191,
+       "triangles": 257848
+      },
+      {
+       "part": "elephants",
+       "calls": 36,
+       "triangles": 219568
+      },
+      {
+       "part": "461:Spine",
+       "calls": 22,
+       "triangles": 3940
+      },
+      {
+       "part": "crowd",
+       "calls": 16,
+       "triangles": 433424
+      },
+      {
+       "part": "115:Group[30]",
+       "calls": 12,
+       "triangles": 11670
+      },
+      {
+       "part": "tiffin-staff",
+       "calls": 5,
+       "triangles": 66056
+      },
+      {
+       "part": "horizon trees",
+       "calls": 4,
+       "triangles": 48676
+      },
+      {
+       "part": "folk-showman",
+       "calls": 4,
+       "triangles": 48000
+      },
+      {
+       "part": "folk-aunty",
+       "calls": 3,
+       "triangles": 36000
+      },
+      {
+       "part": "folk-drummer",
+       "calls": 2,
+       "triangles": 24000
+      },
+      {
+       "part": "folk-groomsman",
+       "calls": 2,
+       "triangles": 24000
+      },
+      {
+       "part": "209:Mesh(RingGeometry)",
+       "calls": 2,
+       "triangles": 192
+      },
+      {
+       "part": "hero-figure",
+       "calls": 1,
+       "triangles": 30000
+      },
+      {
+       "part": "226:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 28720
+      },
+      {
+       "part": "25:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 23680
+      },
+      {
+       "part": "319:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 20136
+      },
+      {
+       "part": "225:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 17816
+      },
+      {
+       "part": "269:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 16236
+      },
+      {
+       "part": "241:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12060
+      },
+      {
+       "part": "258:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 11860
+      },
+      {
+       "part": "228:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 9144
+      },
+      {
+       "part": "240:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 7768
+      },
+      {
+       "part": "232:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6804
+      },
+      {
+       "part": "231:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6548
+      },
+      {
+       "part": "270:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5928
+      },
+      {
+       "part": "230:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5472
+      },
+      {
+       "part": "288:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 4020
+      },
+      {
+       "part": "275:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3744
+      },
+      {
+       "part": "239:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3672
+      },
+      {
+       "part": "313:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2880
+      },
+      {
+       "part": "229:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2796
+      },
+      {
+       "part": "312:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2556
+      },
+      {
+       "part": "137:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2304
+      },
+      {
+       "part": "316:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2148
+      },
+      {
+       "part": "177:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2112
+      },
+      {
+       "part": "315:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1932
+      },
+      {
+       "part": "321:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1848
+      },
+      {
+       "part": "136:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1728
+      },
+      {
+       "part": "314:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1476
+      },
+      {
+       "part": "311:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1320
+      },
+      {
+       "part": "140:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 1280
+      },
+      {
+       "part": "317:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1188
+      },
+      {
+       "part": "138:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1152
+      },
+      {
+       "part": "178:Group[3]",
+       "calls": 1,
+       "triangles": 1008
+      },
+      {
+       "part": "48:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 960
+      },
+      {
+       "part": "263:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 728
+      },
+      {
+       "part": "264:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 728
+      },
+      {
+       "part": "287:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 648
+      },
+      {
+       "part": "139:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 640
+      },
+      {
+       "part": "271:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 636
+      },
+      {
+       "part": "235:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 558
+      },
+      {
+       "part": "268:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "289:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 408
+      },
+      {
+       "part": "274:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 408
+      },
+      {
+       "part": "276:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "277:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "222:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "135:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "265:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "262:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 136
+      },
+      {
+       "part": "290:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 120
+      },
+      {
+       "part": "50:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 88
+      },
+      {
+       "part": "261:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 76
+      },
+      {
+       "part": "54:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 42
+      },
+      {
+       "part": "85:Group[6]",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "278:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "53:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 22
+      },
+      {
+       "part": "272:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 18
+      },
+      {
+       "part": "245:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 14
+      },
+      {
+       "part": "52:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "132:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "142:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "143:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "144:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "145:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "146:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "147:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "148:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "149:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "151:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "153:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "155:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "157:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "181:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "182:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "183:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "184:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "185:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "186:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "187:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "188:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "189:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "190:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "191:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "192:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "193:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "194:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "195:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "196:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "197:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "198:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "199:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "200:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "201:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "202:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "203:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "204:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "205:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "206:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "207:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "208:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "49:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 20,
+       "triangles": 36676
+      }
+     ],
+     "fetched": [
+      "/models/dickansh/palm.glb 1346 KB",
+      "/kit/naturemega/cherryblossom.glb 1317 KB",
+      "/models/dickansh/ganesha.glb 1245 KB",
+      "/models/galaxy/bf2017/clips-humanoid.glb 1002 KB",
+      "/models/dickansh/kit.glb 856 KB",
+      "/kit/naturemega/commontree.glb 771 KB"
+     ]
+    },
+    {
+     "id": "tiffin-station",
+     "what": "at the tawa, a day as the Owner",
+     "calls": 108,
+     "callsMax": 117,
+     "triangles": 151336,
+     "points": 250,
+     "textures": 327,
+     "geometries": 1058,
+     "programs": 252,
+     "heapMB": 304,
+     "lights": {
+      "point": 14,
+      "spot": 3,
+      "directional": 1,
+      "other": 0,
+      "shadows": 2
+     },
+     "eye": [
+      37.2,
+      2.1,
+      74.2
+     ],
+     "newKB": 192,
+     "assetKB": 19211,
+     "codeKB": 39622,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "tiffin",
+       "calls": 88,
+       "triangles": 85248
+      },
+      {
+       "part": "tiffin-staff",
+       "calls": 6,
+       "triangles": 66056
+      },
+      {
+       "part": "passes",
+       "calls": 23,
+       "triangles": 13544
+      }
+     ],
+     "fetched": [
+      "/dickansh/sfx/fry.mp3 50 KB",
+      "/dickansh/sfx/boil.mp3 48 KB",
+      "/dickansh/sfx/sizzle.mp3 40 KB",
+      "/dickansh/sfx/steam.mp3 40 KB",
+      "/dickansh/sfx/ladle.mp3 15 KB"
+     ]
+    }
+   ],
+   "errors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "files": {
+    "/models/dickansh/palm.glb": 1378659,
+    "/kit/naturemega/cherryblossom.glb": 1348247,
+    "/models/dickansh/ganesha.glb": 1275163,
+    "/models/galaxy/bf2017/clips-humanoid.glb": 1026239,
+    "/models/dickansh/kit.glb": 876349,
+    "/kit/naturemega/commontree.glb": 789165,
+    "/models/dickansh/hero.glb": 630501,
+    "/models/dickansh/nandi.glb": 533021,
+    "/cc0/galaxy/redsoil/normal.webp": 486400,
+    "/kit/naturemega/bush.glb": 454925,
+    "/cc0/galaxy/bark/color.webp": 388978,
+    "/cc0/galaxy/redsoil/color.webp": 361484,
+    "/kit/naturemega/flower.glb": 303933,
+    "/cc0/galaxy/bark/normal.webp": 284458,
+    "/cc0/galaxy/rock/normal.webp": 284016,
+    "/cc0/galaxy/stone/color.webp": 283134,
+    "/cc0/galaxy/rock/color.webp": 278186,
+    "/cc0/galaxy/stone/normal.webp": 247524,
+    "/cc0/galaxy/metal/color.webp": 236714,
+    "/models/people/groomsman.glb": 227329,
+    "/models/people/aunty.glb": 215125,
+    "/dickansh/tex/granite/color.webp": 212024,
+    "/models/people/dancer.glb": 208669,
+    "/cc0/galaxy/wood/color.webp": 197102,
+    "/models/dickansh/tiffin/crate.glb": 176309,
+    "/dickansh/stills/pushpa-01.webp": 161412,
+    "/models/people/drummer.glb": 160045,
+    "/models/people/woman.glb": 157589,
+    "/cc0/galaxy/concrete/color.webp": 154624,
+    "/models/people/showman.glb": 154609,
+    "/models/people/man.glb": 149861,
+    "/games/meshy/act-jump.happy.glb": 134941,
+    "/cc0/galaxy/adobe/color.webp": 134466,
+    "/games/meshy/act-dance.gangnam.glb": 130361,
+    "/models/dickansh/tiffin/fan.glb": 129893,
+    "/models/dickansh/tiffin/chair.glb": 123121,
+    "/games/meshy/act-sway.glb": 120457,
+    "/models/dickansh/tiffin/basket.glb": 116977,
+    "/dickansh/tex/wood/color.webp": 113486,
+    "/models/dickansh/tiffin/teaset.glb": 107841,
+    "/dickansh/stills/dhurandhar-11.webp": 106974,
+    "/games/meshy/act-dance.funny.glb": 103117,
+    "/models/dickansh/tiffin/cylinder.glb": 101993,
+    "/dickansh/tex/wood/arm.webp": 97850,
+    "/games/meshy/act-dance.joy.glb": 97419,
+    "/games/meshy/clips-dance.glb": 90647,
+    "/models/dickansh/tiffin/bananas.glb": 89675,
+    "/dickansh/stills/pushpa-06.webp": 88528,
+    "/dickansh/stills/dhurandhar-05.webp": 87818,
+    "/cc0/galaxy/adobe/normal.webp": 86422,
+    "/models/dickansh/tiffin/shelves.glb": 86407,
+    "/kit/naturemega/grass.glb": 85315,
+    "/models/dickansh/tiffin/chalkboard.glb": 84851,
+    "/models/people/aunty.lo.glb": 83391,
+    "/models/people/dancer.lo.glb": 81343,
+    "/dickansh/sfx/murmur.mp3": 80769,
+    "/models/people/groomsman.lo.glb": 79347,
+    "/models/dickansh/tiffin/clock.glb": 75971,
+    "/games/meshy/act-walk.proud.glb": 70787,
+    "/models/dickansh/tiffin/brasspan.glb": 70423,
+    "/models/dickansh/tiffin/enamelpot.glb": 70235,
+    "/dickansh/stills/pushpa-14.webp": 70010,
+    "/models/dickansh/tiffin/board.glb": 67443,
+    "/dickansh/stills/pushpa-03.webp": 66606,
+    "/dickansh/posters/pushpa-03.webp": 66566,
+    "/games/meshy/clips-wave.glb": 66007,
+    "/models/people/woman.lo.glb": 64295,
+    "/models/dickansh/tiffin/brasspot.glb": 63963,
+    "/dickansh/posters/pushpa-01.webp": 63936,
+    "/models/people/showman.lo.glb": 62807,
+    "/models/people/drummer.lo.glb": 62407,
+    "/dickansh/tex/hallfloor/color.webp": 60930,
+    "/models/people/man.lo.glb": 59819,
+    "/dickansh/stills/pushpa-12.webp": 59240,
+    "/cc0/galaxy/metal/arm.webp": 58668,
+    "/dickansh/tex/velvet/arm.webp": 58014,
+    "/dickansh/stills/pushpa-05.webp": 56462,
+    "/dickansh/stills/pushpa-08.webp": 54184,
+    "/cc0/galaxy/wood/normal.webp": 53910,
+    "/models/dickansh/tiffin/brasspot2.glb": 52891,
+    "/models/dickansh/tiffin/steeljug.glb": 52019,
+    "/dickansh/sfx/fry.mp3": 50991,
+    "/dickansh/tex/steel/arm.webp": 50116,
+    "/cc0/galaxy/redsoil/arm.webp": 49284,
+    "/dickansh/sfx/fan.mp3": 48795,
+    "/dickansh/sfx/boil.mp3": 48795,
+    "/models/dickansh/tiffin/jug.glb": 48739,
+    "/games/meshy/act-dance.hiphop.glb": 47583,
+    "/dickansh/stills/pushpa-10.webp": 47274,
+    "/dickansh/stills/pushpa-04.webp": 46808,
+    "/dickansh/tex/slab/color.webp": 46096,
+    "/cc0/galaxy/bark/arm.webp": 44350,
+    "/dickansh/posters/pushpa-06.webp": 43946,
+    "/dickansh/stills/dhurandhar-08.webp": 42614,
+    "/dickansh/stills/dhurandhar-12.webp": 41606,
+    "/games/meshy/act-cheer.up.glb": 41587,
+    "/dickansh/sfx/sizzle.mp3": 41064,
+    "/dickansh/sfx/steam.mp3": 40854,
+    "/kit/naturemega/index.json": 40742,
+    "/dickansh/stills/dhurandhar-04.webp": 38270,
+    "/models/dickansh/tiffin/lemon.glb": 37935,
+    "/dickansh/posters/pushpa-04.webp": 37094,
+    "/dickansh/stills/dhurandhar-02.webp": 36920,
+    "/dickansh/stills/dhurandhar-01.webp": 35356,
+    "/dickansh/stills/pushpa-11.webp": 33890,
+    "/dickansh/stills/pushpa-07.webp": 33012,
+    "/dickansh/stills/pushpa-15.webp": 32968,
+    "/dickansh/tex/steel/color.webp": 32638,
+    "/dickansh/stills/dhurandhar-07.webp": 32244,
+    "/cc0/galaxy/stone/arm.webp": 30830,
+    "/dickansh/stills/dhurandhar-09.webp": 30004,
+    "/games/meshy/rick-walk.glb": 29591,
+    "/models/dickansh/diya.glb": 27851,
+    "/hq/tex/m64-plaster/normal-512.jpg": 27307,
+    "/public/cc0/galaxy/index.json": 27290,
+    "/dickansh/tex/granite/arm.webp": 27022,
+    "/games/meshy/rick-run.glb": 26359,
+    "/dickansh/stills/pushpa-02.webp": 26124,
+    "/dickansh/stills/dhurandhar-10.webp": 25196,
+    "/dickansh/stills/pushpa-13.webp": 24960,
+    "/games/meshy/ual-idle.calm.glb": 24575,
+    "/dickansh/stills/dhurandhar-06.webp": 22532,
+    "/dickansh/stills/pushpa-09.webp": 21160,
+    "/dickansh/tex/walltile/normal.webp": 20146,
+    "/cc0/galaxy/concrete/normal.webp": 19164,
+    "/games/meshy/ual-walk.ual.glb": 17859,
+    "/dickansh/stills/dhurandhar-13.webp": 16830,
+    "/dickansh/tex/walltile/arm.webp": 16648,
+    "/games/meshy/ual-chop.glb": 15743,
+    "/fonts/basic-script/BasicScript.woff": 15575,
+    "/games/meshy/ual-jog.glb": 15547,
+    "/dickansh/sfx/ladle.mp3": 14942,
+    "/dickansh/stills/dhurandhar-03.webp": 14808,
+    "/dickansh/tex/slab/arm.webp": 13262,
+    "/dickansh/tex/hallfloor/arm.webp": 12276,
+    "/hq/tex/m64-plaster/color-512.webp": 11830,
+    "/cc0/galaxy/metal/normal.webp": 11668,
+    "/dickansh/tex/walltile/color.webp": 11190,
+    "/dickansh/tex/velvet/normal.webp": 9046,
+    "/dickansh/tex/steel/normal.webp": 8906,
+    "/cc0/galaxy/wood/arm.webp": 8680,
+    "/models/galaxy/bf2017/clips-chewie.glb": 8614,
+    "/cc0/galaxy/concrete/arm.webp": 8360,
+    "/models/galaxy/bf2017/crew/chewie.lod1.glb": 8360,
+    "/models/galaxy/bf2017/crew/chewie.glb": 8360,
+    "/cc0/galaxy/rock/arm.webp": 8036,
+    "/dickansh/tex/plaster/color.webp": 6852,
+    "/cc0/galaxy/adobe/arm.webp": 6488,
+    "/dickansh/tex/plaster/normal.webp": 5686,
+    "/dickansh/tex/hallfloor/normal.webp": 5056,
+    "/dickansh/tex/slab/normal.webp": 4814,
+    "/dickansh/tex/wood/normal.webp": 4740,
+    "/dickansh/tex/plaster/arm.webp": 4464,
+    "/dickansh/tex/granite/normal.webp": 2208,
+    "/icon.svg": 754
+   }
+  },
+  {
+   "tier": "high",
+   "places": [
+    {
+     "id": "tiffin-hall",
+     "what": "the Tiffin House, on foot in its hall",
+     "calls": 423,
+     "callsMax": 423,
+     "triangles": 1630286,
+     "points": 54123,
+     "textures": 290,
+     "geometries": 978,
+     "programs": 214,
+     "heapMB": 287,
+     "lights": {
+      "point": 16,
+      "spot": 2,
+      "directional": 1,
+      "other": 0,
+      "shadows": 1
+     },
+     "eye": [
+      25.2,
+      3.4,
+      77
+     ],
+     "newKB": 19340,
+     "assetKB": 19340,
+     "codeKB": 39622,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "tiffin",
+       "calls": 191,
+       "triangles": 257848
+      },
+      {
+       "part": "elephants",
+       "calls": 36,
+       "triangles": 219568
+      },
+      {
+       "part": "463:Spine",
+       "calls": 22,
+       "triangles": 3940
+      },
+      {
+       "part": "crowd",
+       "calls": 16,
+       "triangles": 511424
+      },
+      {
+       "part": "116:Group[30]",
+       "calls": 12,
+       "triangles": 11722
+      },
+      {
+       "part": "horizon trees",
+       "calls": 8,
+       "triangles": 105434
+      },
+      {
+       "part": "tiffin-staff",
+       "calls": 5,
+       "triangles": 66056
+      },
+      {
+       "part": "folk-showman",
+       "calls": 4,
+       "triangles": 48000
+      },
+      {
+       "part": "folk-aunty",
+       "calls": 3,
+       "triangles": 36000
+      },
+      {
+       "part": "folk-groomsman",
+       "calls": 2,
+       "triangles": 24000
+      },
+      {
+       "part": "folk-drummer",
+       "calls": 2,
+       "triangles": 24000
+      },
+      {
+       "part": "211:Mesh(RingGeometry)",
+       "calls": 2,
+       "triangles": 192
+      },
+      {
+       "part": "228:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 45104
+      },
+      {
+       "part": "26:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 40320
+      },
+      {
+       "part": "hero-figure",
+       "calls": 1,
+       "triangles": 30000
+      },
+      {
+       "part": "321:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 20136
+      },
+      {
+       "part": "227:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 17816
+      },
+      {
+       "part": "271:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 16236
+      },
+      {
+       "part": "243:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12060
+      },
+      {
+       "part": "260:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 11860
+      },
+      {
+       "part": "230:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 9144
+      },
+      {
+       "part": "242:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 7768
+      },
+      {
+       "part": "234:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6804
+      },
+      {
+       "part": "233:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6548
+      },
+      {
+       "part": "272:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5928
+      },
+      {
+       "part": "232:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5472
+      },
+      {
+       "part": "291:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 4020
+      },
+      {
+       "part": "277:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3744
+      },
+      {
+       "part": "241:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3672
+      },
+      {
+       "part": "290:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3648
+      },
+      {
+       "part": "315:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2880
+      },
+      {
+       "part": "231:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2796
+      },
+      {
+       "part": "314:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2556
+      },
+      {
+       "part": "138:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2304
+      },
+      {
+       "part": "318:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2148
+      },
+      {
+       "part": "178:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2112
+      },
+      {
+       "part": "317:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1932
+      },
+      {
+       "part": "323:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1848
+      },
+      {
+       "part": "137:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1728
+      },
+      {
+       "part": "316:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1476
+      },
+      {
+       "part": "313:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1320
+      },
+      {
+       "part": "141:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 1280
+      },
+      {
+       "part": "319:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1188
+      },
+      {
+       "part": "139:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1152
+      },
+      {
+       "part": "179:Group[3]",
+       "calls": 1,
+       "triangles": 1008
+      },
+      {
+       "part": "49:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 960
+      },
+      {
+       "part": "265:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 728
+      },
+      {
+       "part": "266:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 728
+      },
+      {
+       "part": "289:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 648
+      },
+      {
+       "part": "140:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 640
+      },
+      {
+       "part": "273:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 636
+      },
+      {
+       "part": "237:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 558
+      },
+      {
+       "part": "270:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "276:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 408
+      },
+      {
+       "part": "278:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "279:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "224:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "136:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "267:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "264:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 136
+      },
+      {
+       "part": "292:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 120
+      },
+      {
+       "part": "51:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 88
+      },
+      {
+       "part": "263:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 76
+      },
+      {
+       "part": "55:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 42
+      },
+      {
+       "part": "86:Group[6]",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "280:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "54:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 22
+      },
+      {
+       "part": "274:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 18
+      },
+      {
+       "part": "247:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 14
+      },
+      {
+       "part": "53:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "133:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "143:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "144:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "145:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "146:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "147:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "148:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "149:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "150:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "152:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "154:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "156:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "158:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "182:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "183:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "184:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "185:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "187:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "188:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "189:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "190:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "191:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "192:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "193:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "194:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "195:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "196:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "197:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "198:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "199:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "200:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "201:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "202:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "203:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "204:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "205:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "206:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "207:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "208:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "209:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "210:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "50:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 20,
+       "triangles": 36676
+      }
+     ],
+     "fetched": [
+      "/models/dickansh/palm.glb 1346 KB",
+      "/kit/naturemega/cherryblossom.glb 1317 KB",
+      "/models/dickansh/ganesha.glb 1245 KB",
+      "/models/galaxy/bf2017/clips-humanoid.glb 1002 KB",
+      "/models/dickansh/kit.glb 856 KB",
+      "/kit/naturemega/commontree.glb 771 KB"
+     ]
+    },
+    {
+     "id": "tiffin-station",
+     "what": "at the tawa, a day as the Owner",
+     "calls": 108,
+     "callsMax": 117,
+     "triangles": 151336,
+     "points": 250,
+     "textures": 329,
+     "geometries": 1064,
+     "programs": 252,
+     "heapMB": 275,
+     "lights": {
+      "point": 16,
+      "spot": 3,
+      "directional": 1,
+      "other": 0,
+      "shadows": 2
+     },
+     "eye": [
+      37.2,
+      2.1,
+      74.2
+     ],
+     "newKB": 192,
+     "assetKB": 19532,
+     "codeKB": 39622,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "tiffin",
+       "calls": 88,
+       "triangles": 85248
+      },
+      {
+       "part": "tiffin-staff",
+       "calls": 6,
+       "triangles": 66056
+      },
+      {
+       "part": "passes",
+       "calls": 23,
+       "triangles": 13544
+      }
+     ],
+     "fetched": [
+      "/dickansh/sfx/fry.mp3 50 KB",
+      "/dickansh/sfx/boil.mp3 48 KB",
+      "/dickansh/sfx/sizzle.mp3 40 KB",
+      "/dickansh/sfx/steam.mp3 40 KB",
+      "/dickansh/sfx/ladle.mp3 15 KB"
+     ]
+    }
+   ],
+   "errors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "files": {
+    "/models/dickansh/palm.glb": 1378659,
+    "/kit/naturemega/cherryblossom.glb": 1348247,
+    "/models/dickansh/ganesha.glb": 1275163,
+    "/models/galaxy/bf2017/clips-humanoid.glb": 1026239,
+    "/models/dickansh/kit.glb": 876349,
+    "/kit/naturemega/commontree.glb": 789165,
+    "/models/dickansh/hero.glb": 630501,
+    "/models/dickansh/nandi.glb": 533021,
+    "/cc0/galaxy/redsoil/normal.webp": 486400,
+    "/kit/naturemega/bush.glb": 454925,
+    "/cc0/galaxy/bark/color.webp": 388978,
+    "/cc0/galaxy/redsoil/color.webp": 361484,
+    "/kit/naturemega/flower.glb": 303933,
+    "/cc0/galaxy/bark/normal.webp": 284458,
+    "/cc0/galaxy/rock/normal.webp": 284016,
+    "/cc0/galaxy/stone/color.webp": 283134,
+    "/cc0/galaxy/rock/color.webp": 278186,
+    "/cc0/galaxy/stone/normal.webp": 247524,
+    "/cc0/galaxy/metal/color.webp": 236714,
+    "/models/people/groomsman.glb": 227329,
+    "/models/people/aunty.glb": 215125,
+    "/dickansh/tex/granite/color.webp": 212024,
+    "/hq/tex/m64-plaster/normal.jpg": 209122,
+    "/models/people/dancer.glb": 208669,
+    "/cc0/galaxy/wood/color.webp": 197102,
+    "/models/dickansh/tiffin/crate.glb": 176309,
+    "/dickansh/stills/pushpa-01.webp": 161412,
+    "/models/people/drummer.glb": 160045,
+    "/models/people/woman.glb": 157589,
+    "/cc0/galaxy/concrete/color.webp": 154624,
+    "/models/people/showman.glb": 154609,
+    "/models/people/man.glb": 149861,
+    "/hq/tex/m64-plaster/color.webp": 142414,
+    "/games/meshy/act-jump.happy.glb": 134941,
+    "/cc0/galaxy/adobe/color.webp": 134466,
+    "/games/meshy/act-dance.gangnam.glb": 130361,
+    "/models/dickansh/tiffin/fan.glb": 129893,
+    "/models/dickansh/tiffin/chair.glb": 123121,
+    "/games/meshy/act-sway.glb": 120457,
+    "/models/dickansh/tiffin/basket.glb": 116977,
+    "/dickansh/tex/wood/color.webp": 113486,
+    "/models/dickansh/tiffin/teaset.glb": 107841,
+    "/dickansh/stills/dhurandhar-11.webp": 106974,
+    "/games/meshy/act-dance.funny.glb": 103117,
+    "/models/dickansh/tiffin/cylinder.glb": 101993,
+    "/dickansh/tex/wood/arm.webp": 97850,
+    "/games/meshy/act-dance.joy.glb": 97419,
+    "/games/meshy/clips-dance.glb": 90647,
+    "/models/dickansh/tiffin/bananas.glb": 89675,
+    "/dickansh/stills/pushpa-06.webp": 88528,
+    "/dickansh/stills/dhurandhar-05.webp": 87818,
+    "/cc0/galaxy/adobe/normal.webp": 86422,
+    "/models/dickansh/tiffin/shelves.glb": 86407,
+    "/kit/naturemega/grass.glb": 85315,
+    "/models/dickansh/tiffin/chalkboard.glb": 84851,
+    "/models/people/aunty.lo.glb": 83391,
+    "/models/people/dancer.lo.glb": 81343,
+    "/dickansh/sfx/murmur.mp3": 80769,
+    "/models/people/groomsman.lo.glb": 79347,
+    "/models/dickansh/tiffin/clock.glb": 75971,
+    "/games/meshy/act-walk.proud.glb": 70787,
+    "/models/dickansh/tiffin/brasspan.glb": 70423,
+    "/models/dickansh/tiffin/enamelpot.glb": 70235,
+    "/dickansh/stills/pushpa-14.webp": 70010,
+    "/models/dickansh/tiffin/board.glb": 67443,
+    "/dickansh/stills/pushpa-03.webp": 66606,
+    "/dickansh/posters/pushpa-03.webp": 66566,
+    "/games/meshy/clips-wave.glb": 66007,
+    "/models/people/woman.lo.glb": 64295,
+    "/models/dickansh/tiffin/brasspot.glb": 63963,
+    "/dickansh/posters/pushpa-01.webp": 63936,
+    "/models/people/showman.lo.glb": 62807,
+    "/models/people/drummer.lo.glb": 62407,
+    "/dickansh/tex/hallfloor/color.webp": 60930,
+    "/models/people/man.lo.glb": 59819,
+    "/dickansh/stills/pushpa-12.webp": 59240,
+    "/cc0/galaxy/metal/arm.webp": 58668,
+    "/dickansh/tex/velvet/arm.webp": 58014,
+    "/dickansh/stills/pushpa-05.webp": 56462,
+    "/dickansh/stills/pushpa-08.webp": 54184,
+    "/cc0/galaxy/wood/normal.webp": 53910,
+    "/models/dickansh/tiffin/brasspot2.glb": 52891,
+    "/models/dickansh/tiffin/steeljug.glb": 52019,
+    "/dickansh/sfx/fry.mp3": 50991,
+    "/dickansh/tex/steel/arm.webp": 50116,
+    "/cc0/galaxy/redsoil/arm.webp": 49284,
+    "/dickansh/sfx/fan.mp3": 48795,
+    "/dickansh/sfx/boil.mp3": 48795,
+    "/models/dickansh/tiffin/jug.glb": 48739,
+    "/games/meshy/act-dance.hiphop.glb": 47583,
+    "/dickansh/stills/pushpa-10.webp": 47274,
+    "/dickansh/stills/pushpa-04.webp": 46808,
+    "/dickansh/tex/slab/color.webp": 46096,
+    "/cc0/galaxy/bark/arm.webp": 44350,
+    "/dickansh/posters/pushpa-06.webp": 43946,
+    "/dickansh/stills/dhurandhar-08.webp": 42614,
+    "/dickansh/stills/dhurandhar-12.webp": 41606,
+    "/games/meshy/act-cheer.up.glb": 41587,
+    "/dickansh/sfx/sizzle.mp3": 41064,
+    "/dickansh/sfx/steam.mp3": 40854,
+    "/kit/naturemega/index.json": 40742,
+    "/dickansh/stills/dhurandhar-04.webp": 38270,
+    "/models/dickansh/tiffin/lemon.glb": 37935,
+    "/dickansh/posters/pushpa-04.webp": 37094,
+    "/dickansh/stills/dhurandhar-02.webp": 36920,
+    "/dickansh/stills/dhurandhar-01.webp": 35356,
+    "/dickansh/stills/pushpa-11.webp": 33890,
+    "/dickansh/stills/pushpa-07.webp": 33012,
+    "/dickansh/stills/pushpa-15.webp": 32968,
+    "/dickansh/tex/steel/color.webp": 32638,
+    "/dickansh/stills/dhurandhar-07.webp": 32244,
+    "/cc0/galaxy/stone/arm.webp": 30830,
+    "/dickansh/stills/dhurandhar-09.webp": 30004,
+    "/games/meshy/rick-walk.glb": 29591,
+    "/models/dickansh/diya.glb": 27851,
+    "/public/cc0/galaxy/index.json": 27290,
+    "/dickansh/tex/granite/arm.webp": 27022,
+    "/games/meshy/rick-run.glb": 26359,
+    "/dickansh/stills/pushpa-02.webp": 26124,
+    "/dickansh/stills/dhurandhar-10.webp": 25196,
+    "/dickansh/stills/pushpa-13.webp": 24960,
+    "/games/meshy/ual-idle.calm.glb": 24575,
+    "/dickansh/stills/dhurandhar-06.webp": 22532,
+    "/dickansh/stills/pushpa-09.webp": 21160,
+    "/dickansh/tex/walltile/normal.webp": 20146,
+    "/cc0/galaxy/concrete/normal.webp": 19164,
+    "/games/meshy/ual-walk.ual.glb": 17859,
+    "/dickansh/stills/dhurandhar-13.webp": 16830,
+    "/dickansh/tex/walltile/arm.webp": 16648,
+    "/games/meshy/ual-chop.glb": 15743,
+    "/fonts/basic-script/BasicScript.woff": 15575,
+    "/games/meshy/ual-jog.glb": 15547,
+    "/dickansh/sfx/ladle.mp3": 14942,
+    "/dickansh/stills/dhurandhar-03.webp": 14808,
+    "/dickansh/tex/slab/arm.webp": 13262,
+    "/dickansh/tex/hallfloor/arm.webp": 12276,
+    "/cc0/galaxy/metal/normal.webp": 11668,
+    "/dickansh/tex/walltile/color.webp": 11190,
+    "/dickansh/tex/velvet/normal.webp": 9046,
+    "/dickansh/tex/steel/normal.webp": 8906,
+    "/cc0/galaxy/wood/arm.webp": 8680,
+    "/models/galaxy/bf2017/clips-chewie.glb": 8614,
+    "/models/galaxy/bf2017/clips-emotes-chewie.glb": 8614,
+    "/models/galaxy/bf2017/clips-additive.glb": 8614,
+    "/cc0/galaxy/concrete/arm.webp": 8360,
+    "/models/galaxy/bf2017/crew/chewie.lod1.glb": 8360,
+    "/models/galaxy/bf2017/crew/chewie.glb": 8360,
+    "/cc0/galaxy/rock/arm.webp": 8036,
+    "/dickansh/tex/plaster/color.webp": 6852,
+    "/cc0/galaxy/adobe/arm.webp": 6488,
+    "/dickansh/tex/plaster/normal.webp": 5686,
+    "/dickansh/tex/hallfloor/normal.webp": 5056,
+    "/dickansh/tex/slab/normal.webp": 4814,
+    "/dickansh/tex/wood/normal.webp": 4740,
+    "/dickansh/tex/plaster/arm.webp": 4464,
+    "/dickansh/tex/granite/normal.webp": 2208,
+    "/icon.svg": 754
+   }
+  }
+ ]
+}

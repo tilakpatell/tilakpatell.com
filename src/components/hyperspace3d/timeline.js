@@ -100,6 +100,28 @@ export function letHandedGo() {
   progress = null;
   go?.();
 }
+// handJumpTill(onReady, most) hands it on to a page that says it's ready
+// the way `onReady(fn) → off` does (curve/ready.js's onCurveReady, called
+// at once if it is already): held till then, `most` ms at most. It lets go
+// only its own hold, not one handed on since in its place, and stops
+// listening as it goes, so a page ready long after can't let go a later
+// jump's.
+export function handJumpTill(onReady, most = 8000) {
+  handJump(most);
+  const mine = handed;
+  let off = null;
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    off?.();
+    if (handed === mine) letHandedGo();
+  };
+  const timer = setTimeout(go, most);
+  off = onReady(go) ?? null;
+  if (done) off?.();
+}
 
 // How far the page holding the tunnel has got (0…1), null while nobody
 // says: the galaxy hands on its loading (galaxy/GalaxyView.jsx), and a

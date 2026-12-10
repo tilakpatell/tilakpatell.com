@@ -386,13 +386,18 @@ describe('the soft edge', () => {
   });
 });
 
-// the map's own lens: the toe takes only the black between the stars. A
-// rock or a ship in shadow, a planet's night side, sit at 0.01 to 0.08
-// linear (10 to 30 % grey on screen) and must come through as drawn
+// the map's own lens: the toe takes only what's darker than the dark between
+// the stars. A rock or a ship in shadow, a planet's night side, sit at 0.01 to
+// 0.08 linear (10 to 30 % grey on screen) and must come through as drawn, and
+// so must the sky's own blue-black and the faint stars over it, as the Star
+// Wars galaxy draws them
 describe("the map's lens", () => {
   const [lo, hi] = MAP_LENS.toe;
-  it('blacks out the empty sky', () => {
-    expect(toe(0.001, lo, hi)).toBe(0);
+  // (the sky shader's dark between, sky/shaders.js's and galaxy/sky.js's vec3(0.0035, 0.005, 0.011), as a luminance)
+  const dark = 0.2126 * 0.0035 + 0.7152 * 0.005 + 0.0722 * 0.011;
+  it('keeps the dark between the stars as the Star Wars galaxy draws it, and blacks out what is darker', () => {
+    expect(toe(dark, lo, hi)).toBe(dark);
+    expect(toe(0.0002, lo, hi)).toBe(0);
   });
   it('leaves a dim lit surface and a night side as they are', () => {
     for (const l of [0.012, 0.02, 0.05, 0.08]) expect(toe(l, lo, hi)).toBe(l);
@@ -436,7 +441,17 @@ describe('a black hole traced round', () => {
     post.view(new THREE.Scene(), camera);
     expect(post.hole(aim(camera))).toBe(false);
   });
-  it('has no hole outside the universe map', () => {
+  it('is the galaxy’s too, with the house’s bloom, when it asks for it', () => {
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 5000);
+    camera.updateMatrixWorld();
+    const post = createPost(renderer(), new THREE.Scene(), camera, { hole: true });
+    const passes = post.composer.passes;
+    expect(passes.findIndex((p) => p instanceof HoleTracePass)).toBe(1);
+    expect(passes.some((p) => p instanceof ChainBloomPass)).toBe(false);
+    expect(post.hole(aim(camera))).toBe(true);
+    expect(post.hole(null)).toBe(false);
+  });
+  it('has no hole where none is asked for', () => {
     const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
     expect(post.composer.passes.some((p) => p instanceof HoleTracePass)).toBe(false);
     expect(post.hole(aim(new THREE.PerspectiveCamera()))).toBe(false);

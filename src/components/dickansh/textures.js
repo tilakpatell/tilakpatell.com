@@ -3,6 +3,7 @@
 // laptop's blue screen, the speech bubble's word, and a soft glow for flames and sparks.
 
 import * as THREE from 'three';
+import { anisoFor } from './filtering';
 
 const GOLD = '#e8b44c';
 const INK = '#120806';
@@ -14,7 +15,7 @@ function canvas(w, h = w) {
   return [c, c.getContext('2d')];
 }
 
-function texture(c, { srgb = true, repeat = null, aniso = 8 } = {}) {
+function texture(c, { srgb = true, repeat = null, aniso = anisoFor('ground') } = {}) {
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = aniso;
