@@ -119,7 +119,8 @@ theorem eased_of_one_le {x : ℝ} (h : 1 ≤ x) : eased x = 1 := by
 
 /-! ## The swing (`emergeAt`) -/
 
-/-- How far round the swing is `s` seconds since the way out began: held `hold`, then `swing` long. -/
+/-- How far round the swing is `s` seconds since the way out began: held `hold`, then `swing`
+long. -/
 noncomputable def swingAt (hold swing s : ℝ) : ℝ := eased ((s - hold) / swing)
 
 theorem swing_held {hold swing s : ℝ} (hw : 0 < swing) (hs : s ≤ hold) : swingAt hold swing s = 0 :=
@@ -400,7 +401,8 @@ theorem hermite_rate {α β u : ℝ} (ha0 : 0 ≤ α) (ha3 : α ≤ 3) (hb0 : 0 
     (hu0 : 0 ≤ u) (hu1 : u ≤ 1) : 0 ≤ hermiteRate α β u := by
   unfold hermiteRate
   have hc00 : 0 ≤ 6 * u * (1 - u) := by nlinarith
-  have hp := mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ 3 - α) (by linarith : (0 : ℝ) ≤ 3 - β)) hc00
+  have hp := mul_nonneg
+    (mul_nonneg (by linarith : (0 : ℝ) ≤ 3 - α) (by linarith : (0 : ℝ) ≤ 3 - β)) hc00
   have hq := mul_nonneg (mul_nonneg ha0 (by linarith : (0 : ℝ) ≤ 3 - β)) (sq_nonneg (1 - u))
   have hr := mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ 3 - α) hb0) (sq_nonneg u)
   have hs := mul_nonneg (mul_nonneg ha0 hb0) (sq_nonneg (2 * u - 1))
