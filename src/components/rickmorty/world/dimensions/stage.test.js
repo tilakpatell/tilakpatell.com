@@ -158,6 +158,7 @@ describe('a catch in the update the job’s won in (../news.js hears the win thr
     expect(v.said.map(([n, e]) => [n, e.who ?? e.task ?? null])).toEqual([
       ['caught', 'heister-b1'],
       ['done', 'heistcon'],
+      ['won', null], // (its record kept: a replay's pay, the purse's won)
     ]);
   });
 });

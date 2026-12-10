@@ -29,7 +29,7 @@ import StoryList from '../adventure/StoryList';
 import { useAdventure } from '../adventure/useAdventure';
 import { usePurse } from '../adventure/purse';
 import PurseChip from '../adventure/PurseChip';
-import { EncoreTab } from '../adventure/Encore';
+import { EncoreTab } from '../adventure/EncoreList';
 import { homeLink } from '../adventure/ways';
 import '../adventure/adventure.css';
 

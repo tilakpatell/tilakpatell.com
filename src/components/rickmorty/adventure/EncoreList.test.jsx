@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import Encore from './Encore';
+import Encore from './EncoreList';
 import { contractsFor } from './encore';
 
 const contracts = contractsFor('2026-12-10');
