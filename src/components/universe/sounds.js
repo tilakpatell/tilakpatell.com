@@ -191,8 +191,12 @@ function growl(ac, out, t) {
   });
 }
 
-// A portal opening: a rising swirl
+// A portal opening: the show's own swirl (the portal gun's sound past its
+// shot), or the rising swirl made for it
 export function portalSound() {
+  playClip('portalOpen', { gain: 0.25 }).then((h) => h || madePortal()); // (about a fly-by's level: portals open all round you)
+}
+function madePortal() {
   whoosh(0.8, 250, 1800, 0.14);
   tones(
     [
@@ -516,10 +520,14 @@ export function popSound() {
   tones([[90, 0, 0.25]], { type: 'sine', gain: 0.18 });
 }
 
-// Back after a crash: out of a portal (the cruiser) or out of hyperspace
+// Back after a crash: out of a portal (the cruiser), the RV's engine
+// turning over and catching, from the show (out of hyperspace, as before, if
+// it won't play), or out of hyperspace
 export function respawnSound(kind) {
+  const exit = () => playClip('hyperspaceExit', { duration: 2 });
   if (kind === 'cruiser') portalSound();
-  else playClip('hyperspaceExit', { duration: 2 });
+  else if (kind === 'rv') playClip('rvStart', { gain: 0.55, duration: 3.5 }).then((h) => h || exit());
+  else exit();
 }
 
 // Off the side of a planet

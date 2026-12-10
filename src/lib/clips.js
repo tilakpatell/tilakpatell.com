@@ -98,6 +98,9 @@ export const CLIPS = {
   ywingCannon: { src: '/audio/clips/ywing-cannon.mp3' },
   turbolaser: { src: '/audio/clips/turbolaser.mp3' },
   interceptorScream: { src: '/audio/clips/interceptor-scream.mp3' },
+  // the shows' own (universe/sounds.js's portalSound and respawnSound, the RV's cockpit)
+  portalOpen: { src: '/audio/clips/portal-open.mp3' },
+  rvStart: { src: '/audio/clips/rv-start.mp3' },
   imperialMarch: { src: '/audio/clips/imperial-march.mp3', line: 'The Imperial March', by: 'John Williams' },
   // Dimension C-137
   canDo: { src: '/audio/clips/can-do.mp3', line: 'Ooh, yeah! Can do!', by: 'Mr. Meeseeks' },

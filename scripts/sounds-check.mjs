@@ -24,7 +24,7 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i]
 const URL_ = args.url ?? 'http://127.0.0.1:5173';
 const exe = args.chromium ?? process.env.CHROMIUM ?? '/opt/pw-browsers/chromium';
 
-const CLIPS = ['xwingCannon', 'falconCannon', 'tieCannon', 'blasterHit', 'shipExplosion', 'explosionBig', 'r2Phrases', 'vultureCannon', 'arcCannon', 'ywingCannon', 'turbolaser', 'interceptorScream'];
+const CLIPS = ['xwingCannon', 'falconCannon', 'tieCannon', 'blasterHit', 'shipExplosion', 'explosionBig', 'r2Phrases', 'vultureCannon', 'arcCannon', 'ywingCannon', 'turbolaser', 'interceptorScream', 'portalOpen', 'rvStart'];
 // [the long loop, its period, the loop it had before, that one's period] (sounds.js's ENGINES)
 const LOOPS = [
   ['/audio/engines/xwing-run.mp3', 6, '/audio/engines/xwing.mp3', 0.85],
@@ -45,6 +45,10 @@ const PLAYS = [
   ['a Star Destroyer’s turbolasers', "f.hunterShotSound('navy', undefined, true)", true],
   ['a TIE going past', "s.flybySound('tie')", true, 3200],
   ['a TIE Interceptor going past', "s.flybySound('interceptor')", true, 3200],
+  ['the cruiser’s portal gun', "s.fireSound('cruiser')", true],
+  ['a portal opening', 's.portalSound()', true, 1800],
+  ['the RV back after a crash', "s.respawnSound('rv')", true, 3600],
+  ['climbing into the RV (its start)', "c.playClip('rvStart', { gain: 0.6 })", true, 3600],
   ['the X-wing’s engine at speed', "(window.__e = s.shipEngine('xwing'), setTimeout(() => window.__e.set({ speed: 8 }), 300), setTimeout(() => window.__e.stop(), 1500))", true],
   ['the Falcon’s engine at speed', "(window.__e = s.shipEngine('falcon'), setTimeout(() => window.__e.set({ speed: 8 }), 300), setTimeout(() => window.__e.stop(), 1500))", true],
   ['a bolt on your shields', 'f.shieldHitSound()', true],
@@ -60,6 +64,7 @@ const PLAYS = [
   ['before: the hit', 's.hitSound()', true],
   ['before: the pop', 's.popSound()', true],
   ['before: the crash', 's.crashSound()', true],
+  ['before: out of hyperspace', "c.playClip('hyperspaceExit', { duration: 2 })", true, 2000],
   ['nothing', '0', false],
 ];
 

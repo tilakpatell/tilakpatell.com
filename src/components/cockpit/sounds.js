@@ -263,7 +263,7 @@ const ENGINE = { falcon: 'falcon', xwing: 'xwing', cruiser: 'cruiser' };
 // the clips each launch plays, fetched and decoded as you sit down: a clip's
 // start is worked out before it's loaded, so a first launch's boom came late
 // by the time its file took to come
-const LAUNCH_CLIPS = { falcon: ['hyperspaceEnter'], xwing: ['hyperspaceEnter'], cruiser: ['portalGun'], rv: ['bbIntro'] };
+const LAUNCH_CLIPS = { falcon: ['hyperspaceEnter'], xwing: ['hyperspaceEnter'], cruiser: ['portalGun', 'portalOpen'], rv: ['bbIntro'] };
 
 // The sound of one cockpit. set() every frame; launch(plan, t) when you go
 // (t: ms already into the launch); skip(plan, to) when the launch is skipped
@@ -279,6 +279,9 @@ export function cockpitSound(id) {
   const at = (ms, t, fn) => ms >= t && later(ms - t, fn);
   let rvPlan = null;
   const clip = (name, o) => playClip(name, o).then((h) => h && clips.push(h));
+  // climbing into the RV: its engine turning over and catching, from the
+  // show, over the idle
+  if (id === 'rv') clip('rvStart', { gain: 0.6 });
 
   // the jump's boom on the flash: the clip started so BOOM lands at `peak`
   const jump = (plan, t) => {
