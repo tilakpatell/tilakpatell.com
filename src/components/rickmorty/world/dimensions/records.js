@@ -57,8 +57,10 @@ export function clockOf(d) {
   return g && typeof g.s === 'number' ? g.s : null;
 }
 
+// (a ring to hold, ./holds.js: its fill's own time and a quarter more)
+export const HOLD_PAR_SHARE = 1.25;
 export function parOf(d) {
-  if (!gameOf(d)) return null;
+  if (!gameOf(d)) return d?.hold ? Math.round(HOLD_PAR_SHARE * d.hold.s) : null;
   const clock = clockOf(d);
   return clock ? Math.round(PAR_SHARE * clock) : (PAR[d.id] ?? null);
 }

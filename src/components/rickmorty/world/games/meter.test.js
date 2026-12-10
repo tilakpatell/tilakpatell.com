@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DESTINATIONS, destinationById } from '../dimensions/destinations';
 import { KINDS, METER, METER_OFF, kindOf, meterOf } from './meter';
+import { holdReadout } from './hold';
 import { dealReadout } from './deal';
 import { findReadout } from './find';
 import { freezeReadout } from './freeze';
@@ -29,7 +30,9 @@ describe('one meter for a place’s game', () => {
     expect(METER.find).toEqual({ title: 'Pick-up time', label: 'Time' });
     expect(KINDS).toContain('sequence');
     expect(METER.sequence).toEqual({ title: 'Going live', label: 'Time' });
-    expect(KINDS.at(-1)).toBe('climb');
+    // (a new kind goes on the end: the ring to hold, ./hold.js)
+    expect(KINDS.slice(-2)).toEqual(['climb', 'hold']);
+    expect(METER.hold).toEqual({ title: 'The ring', label: 'Held' });
     expect(METER.climb).toEqual({ title: 'Up the beanstalk', label: 'Height' });
   });
 
@@ -40,6 +43,7 @@ describe('one meter for a place’s game', () => {
     expect(METER_OFF).toEqual(findReadout(null));
     expect(METER_OFF).toEqual(sequenceReadout(null));
     expect(METER_OFF).toEqual(climbReadout(null));
+    expect(METER_OFF).toEqual(holdReadout(null));
   });
 });
 
