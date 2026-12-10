@@ -414,5 +414,34 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     // (the record's time is the run's alone, not the showing)
     expect(v.area.actions.record().t).toBe(0);
   });
+
+  it('runs a place’s ring to hold: pressed, filled with him in it, the hunters on him, and its run kept with no task done', async () => {
+    const m = withStore();
+    const v = visit('gromflomites', { build: (S) => S.people() });
+    await settle();
+    v.step();
+    const hd = v.S.d.hold;
+    expect(v.area.actions.hold().phase).toBe('idle');
+    v.area.actions['hold-start']();
+    v.step();
+    expect(v.area.actions.hold().phase).toBe('run');
+    Object.assign(v.state.morty, { x: hd.x, z: hd.z });
+    v.step(10);
+    expect(v.area.actions.meter().line).toMatch(/^In the ring: \d+% held$/);
+    expect(v.area.actions.npcs().some((n) => n.hunting)).toBe(true);
+    // (out of it, it drains)
+    const was = v.area.actions.hold().fill;
+    Object.assign(v.state.morty, { x: hd.x + hd.r + 2 });
+    v.step(5);
+    expect(v.area.actions.hold().fill).toBeLessThan(was);
+    v.area.actions.setHold({ fill: 0.99 });
+    Object.assign(v.state.morty, { x: hd.x });
+    v.step(10);
+    expect(v.area.actions.hold().phase).toBe('idle'); // (won, kept, and dealt again)
+    expect(v.heard('done')).toEqual([]);
+    expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
+    expect(JSON.parse(m.get('tp-rm-bests')).gromflomites.stars).toBeGreaterThanOrEqual(1);
+    expect(v.area.actions.npcs().every((n) => !n.hunting)).toBe(true);
+  });
 });
 

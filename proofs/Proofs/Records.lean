@@ -23,7 +23,9 @@ The stars, par and best of the Rick and Morty places' games
 * `mult_bounds`, `mult_mono`: the song's multiplier (`games/rhythm.js`'s `multOf`) is between one
   and its cap, and never falls as a streak grows; `points_le`: so a hit scores at most a great's
   points times the cap;
-* `grade_order`: the grades' thresholds stand in order, so a better share never grades lower.
+* `grade_order`: the grades' thresholds stand in order, so a better share never grades lower;
+* `hold_bounds`, `hold_in_up`: a ring's fill (`games/hold.js`'s `stepHold`) stays between empty and
+  full, and never falls while Morty stands in it; `hold_par_above`: its par is above its fill time.
 -/
 
 namespace Records
@@ -151,6 +153,27 @@ noncomputable def gradeRank (share : ℝ) : ℕ :=
 theorem grade_order {a b : ℝ} (h : a ≤ b) : gradeRank a ≤ gradeRank b := by
   unfold gradeRank
   split_ifs <;> first | omega | linarith
+
+/-! ## A ring to hold -/
+
+/-- `stepHold`'s fill: a step `k` (the frame's share of the fill time) up in the ring, `d · k`
+down out of it, held to [0, 1]. -/
+noncomputable def holdStep (d k fill : ℝ) (inside : Bool) : ℝ :=
+  min 1 (max 0 (fill + if inside then k else -(d * k)))
+
+theorem hold_bounds (d k fill : ℝ) (inside : Bool) :
+    0 ≤ holdStep d k fill inside ∧ holdStep d k fill inside ≤ 1 := by
+  unfold holdStep
+  exact ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩
+
+theorem hold_in_up {d k fill : ℝ} (hk : 0 ≤ k) (h1 : fill ≤ 1) :
+    fill ≤ holdStep d k fill true := by
+  unfold holdStep
+  simp only [ite_true]
+  exact le_min h1 (le_max_of_le_right (by linarith))
+
+/-- `parOf` for a ring: a quarter more than its fill time. -/
+theorem hold_par_above {s : ℝ} (hs : 0 < s) : s < 5 / 4 * s := by linarith
 
 end
 
