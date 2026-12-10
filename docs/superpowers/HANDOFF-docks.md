@@ -5,6 +5,7 @@ A lane of the universe map (`src/components/universe/`): stations of every kind,
 ## The designs
 
 - `specs/2026-12-09-docks-stations-and-far-space-design.md`: what the owner asked, what is wrong today, the design in six parts (far space, station families and archetypes, docking into the bay, the interior, trading in person, the cast), the lanes, the models, devices, tests, the owner’s questions.
+- `plans/2026-12-10-docks-lane-3.md`: lane 3 as five pull requests (the rooms library, the interior’s graph, docking and walking, the kit inside, the check), with their constraints.
 - `../research/2026-12-09-space-docks-and-far-space.md`: Rick and Morty’s and Star Wars’ ports, species, ships and goods, what is in the site already and what is new; what shipped games do with stations, docking and interiors; 32-bit floats far from the origin, transfer against clone, `compileAsync`; the sources.
 - `evidence/far-from-home/README.md`: five probes’ numbers from home out to a hundred million units, and the two pictures (`ship-by-distance.jpg`, `sky-by-distance.jpg`); its buffer uploads are overstated, read them in the next.
 - `evidence/far-space-holds/README.md`: the uploads counted again with the recorder mended, and the pace’s step through a long jump’s landing before and after lane 1’s hold.
