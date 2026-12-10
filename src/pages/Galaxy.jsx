@@ -347,9 +347,11 @@ export default function Galaxy() {
   const leave = useCallback(
     (to, { jump = false, land = false, through = false } = {}) => {
       if (leaving || gateTrip.current) return;
-      setLeaving({ to, land });
+      // (a crossing home rides over the galaxy as it is: no fade to black under it, hyperspace3d/crossing.js)
+      const ride = jump && canRide();
+      setLeaving({ to, land, ride });
       if (jump) {
-        const cross = canRide() ? { style: 'hyper', ride: { look: 'gatehome' }, from: through ? CROSS_JOIN : 0, hold: true, holdMost: HOME_HOLD } : { style: crew?.jump };
+        const cross = ride ? { style: 'hyper', ride: { look: 'gatehome' }, from: through ? CROSS_JOIN : 0, hold: true, holdMost: HOME_HOLD } : { style: crew?.jump };
         gateTrip.current = jumpOut({ to, navigate, delay: 1250, ...cross });
         return;
       }
@@ -715,7 +717,7 @@ export default function Galaxy() {
   // (every system's colour is light, readable on the dark page: so dark on a button)
   const accent = { '--accent': sys.accent, '--accent-text': sys.accent, '--btn-bg': sys.accent, '--btn-ink': '#03040a' };
   return (
-    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked || !panelNow ? '' : undefined} data-quiet={quiet ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
+    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked || !panelNow ? '' : undefined} data-quiet={quiet ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep && !leaving.ride ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
       <h1 className="sr-only">A galaxy far, far away: {sys.name}</h1>
       <p className="sr-only" aria-live="polite">
         {jumping ? `Jumping to ${systemById(jumping.to)?.name ?? 'lightspeed'}` : held ? `Interdicted short of ${systemById(held.to)?.name ?? sys.name}: an Imperial Interdictor's gravity well holds you` : `In the ${sys.system ?? sys.name} system`}

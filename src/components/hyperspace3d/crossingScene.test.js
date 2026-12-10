@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { crossingScene } from './crossingScene';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
-import { CROSS_JOIN, END, joinIn, mouthAt, outAt } from './crossing';
+import { CROSS_JOIN, END, eyeAt, joinIn, mouthAt, outAt } from './crossing';
 import { T } from './timeline';
 
 const make = (look, from = CROSS_JOIN, aspect = 16 / 9) => crossingScene(look, { from, view: new THREE.Vector2(1920, 1080), aspect: () => aspect });
@@ -37,7 +37,8 @@ describe('a crossing’s scene', () => {
     const c = make('gate');
     const u = passOf(c).material.uniforms;
     c.update(900, 0.5);
-    expect(u.uMouth.value).toBeCloseTo(mouthAt(900, 16 / 9), 9);
+    expect(u.uMouth.value).toBeCloseTo(mouthAt(900, 16 / 9, 'gate'), 9);
+    expect([u.uEye.value.x, u.uEye.value.y]).toEqual(eyeAt(900, 'gate', 16 / 9, CROSS_JOIN));
     expect(u.uJoin.value).toBeCloseTo(joinIn(900, CROSS_JOIN), 9);
     expect(u.uIn.value).toBe(-1); // (not inside yet)
     c.update(T.jump, 0.8);

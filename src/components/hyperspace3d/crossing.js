@@ -42,11 +42,26 @@ export const JOIN_IN = 160;
 // the way out, ms: from T.tunnel to END
 export const OUT = 1100;
 export const END = T.tunnel + OUT;
-// the mouth’s radius as the shot frames it, in half-heights of the view
-// (one over portalShot.js’s SHOT.margin, 1.18), or of its width where
-// that’s the narrower (a tablet held upright: the shot fits the narrower)
-export const MOUTH_SHOT = 0.85;
-export const shotOf = (aspect) => MOUTH_SHOT * Math.min(1, Math.max(aspect, 1e-3));
+// The mouth as the map’s shot leaves it at the join, per crossing: its
+// radius in half-heights of the view (of its width where that’s the
+// narrower: on a tablet held upright the shot fits the narrower), and where
+// its eye is off the screen’s middle (`eye`, half-heights, x right and y
+// up), measured in the map at 16:9 (2026-12-10). The shot fits the portal’s
+// whole frame (portalShot.js), the gate’s beam reach and the shimmer round
+// the Rift, so the mouth is less than the frame: the gate’s swirl a little
+// under half the height, a little below the middle, the Rift’s goo two
+// thirds (an upright oval, 0.86 as wide as it’s high: crossingRift.js
+// draws it so). The ways home have no shot (they’re played from their
+// start) and open to theirs in the middle.
+export const MOUTH = Object.freeze({
+  gate: Object.freeze({ shot: 0.46, eye: Object.freeze([0.03, -0.1]) }),
+  gatehome: Object.freeze({ shot: 0.6, eye: Object.freeze([0, 0]) }),
+  rift: Object.freeze({ shot: 0.66, eye: Object.freeze([0.02, 0]) }),
+  rifthome: Object.freeze({ shot: 0.66, eye: Object.freeze([0, 0]) }),
+});
+const mouthOf = (look) => MOUTH[look] ?? MOUTH.gate;
+const narrow = (aspect) => Math.min(1, Math.max(aspect, 1e-3));
+export const shotOf = (aspect, look) => mouthOf(look).shot * narrow(aspect);
 // how far past the view’s corners the mouth has swollen when the page changes under it
 export const COVER_PAST = 1.12;
 // the pull’s zoom: how it gathers (the share of the pull, to this power, is the share of the zoom’s logarithm)
@@ -55,6 +70,10 @@ export const PULL_POW = 1.7;
 // (rideShip.js’s place is 2.6 ahead), and the share of the screen it crosses to its place on the way
 export const SHIP_FAR = 160;
 export const SHIP_NEAR = 2.6;
+
+// half the overlay camera’s height at one unit ahead (scene.js’s FOV, 60°):
+// a share of the screen’s half-height, as far off as a thing is
+export const EYE_TAN = Math.tan(Math.PI / 6);
 
 // half-heights from the view’s middle to its corner
 export const cornerOf = (aspect) => Math.hypot(Math.max(aspect, 1e-3), 1);
@@ -66,17 +85,30 @@ const settle = (k) => Math.max(0, 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2);
 // middle (a crossing played from the start: no shot framed it), then the
 // pull’s zoom, exponential so it feels like being drawn in, from the shot’s
 // size to COVER_PAST of the corners at T.jump, and on past them after.
-export function mouthAt(ms, aspect) {
+export function mouthAt(ms, aspect, look) {
   const cover = cornerOf(aspect) * COVER_PAST;
-  const shot = shotOf(aspect);
+  const shot = shotOf(aspect, look);
   if (ms < T.drift) return shot * settle(clamp(ms / T.drift));
   if (ms <= T.jump) return shot * (cover / shot) ** (clamp((ms - T.drift) / (T.jump - T.drift)) ** PULL_POW);
   return cover * (1 + (ms - T.jump) / 120) ** 2;
 }
 
+// Where the mouth’s eye is off the screen’s middle, ms along: where the
+// map’s shot has it at the join (MOUTH’s `eye`), come into the middle as
+// the pull gathers, there by T.jump. Only where the map framed it (`from`
+// its join); a crossing played from its start opens in the middle.
+export function eyeAt(ms, look, aspect = 16 / 9, from = 0) {
+  if (!(from > 0)) return [0, 0];
+  const k = 1 - ease(clamp((ms - Math.max(from, T.drift)) / Math.max(1, T.jump - Math.max(from, T.drift))));
+  const [x, y] = mouthOf(look).eye;
+  return [x * narrow(aspect) * k, y * narrow(aspect) * k];
+}
+
 // Whether the page is under the crossing, ms along it: the mouth past every
-// corner, till the way out begins. The page changes only under it.
-export const crossCovered = (ms, aspect) => ms < T.tunnel && mouthAt(ms, aspect) >= cornerOf(aspect);
+// corner (from where its eye is), till the way out begins. The page changes
+// only under it.
+export const crossCovered = (ms, aspect, look, from = 0) =>
+  ms < T.tunnel && mouthAt(ms, aspect, look) - Math.hypot(...eyeAt(ms, look, aspect, from)) >= cornerOf(aspect);
 
 // How far the overlay has come up over the map’s own mouth (from the join on)
 export const joinIn = (ms, from = 0) => (from > 0 ? clamp((ms - from) / JOIN_IN) : 1);

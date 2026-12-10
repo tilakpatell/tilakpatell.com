@@ -472,7 +472,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // the ship that rides it (none, if the map has none to give or it won’t
   // copy: it rides without), added now so its shaders link with the rest
   // before the first frame
-  const ship = riding ? shipFor(cross ? cross.look : look, cross ? { from } : null) : null;
+  const ship = riding ? shipFor(cross ? cross.look : look, cross ? { from, name: crossing, aspect: () => camera.aspect } : null) : null;
   if (ship) scene.add(ship.holder, ...ship.lights);
 
   const fit = () => {

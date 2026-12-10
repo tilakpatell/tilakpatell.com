@@ -25,11 +25,12 @@
 // copyShip(object, { metal }) → { root, length, width, centre, materials, pictures, dispose() } | null
 // rideShip(ship, look, { crossing }) → { holder, lights, pictures(), update(t, clock, amount), dispose() } | null
 //   (`ship` lib/jumpShip.js’s { object, engines }; `look` the tunnel’s, scene.js;
-//   `crossing` { from }, the crossing’s join, or null for the tunnel)
+//   `crossing` { from, name, aspect() }: the crossing’s join, which it is
+//   and the camera’s aspect now; or null for the tunnel)
 
 import * as THREE from 'three';
 import { T, clamp, ease } from './timeline';
-import { SHIP_NEAR, chaseAt, outAt } from './crossing';
+import { EYE_TAN, SHIP_NEAR, chaseAt, eyeAt, outAt } from './crossing';
 
 // Where it rides: low and left of the tunnel’s middle, clear of the far
 // end’s light (tuned by eye). Its length is 1, or as much more as brings a
@@ -316,8 +317,15 @@ export function rideShip(ship, look, { crossing = null } = {}) {
       // caught up with through a crossing: its place on the screen, as far off as it is (crossing.js)
       const { side, depth } = crossing ? chaseAt(t, crossing.from) : { side: 1, depth: SHIP_NEAR };
       const far = depth / SHIP_NEAR;
+      // (a spark in the mouth’s eye, where the map’s shot has it: off the middle by `eye` half-heights)
+      const [ex, ey] = crossing ? eyeAt(t, crossing.name, crossing.aspect?.(), crossing.from) : [0, 0];
+      const lead = depth * EYE_TAN * (1 - side);
       // banking into a slow drift either way, and on into the way out
-      holder.position.set((PLACE.x - 0.25 * roll) * side * far * (1 - on), (PLACE.y + 0.012 * Math.sin(clock * 1.3)) * side * far * (1 - on), -depth + (AWAY + depth) * on);
+      holder.position.set(
+        ((PLACE.x - 0.25 * roll) * side * far + ex * lead) * (1 - on),
+        ((PLACE.y + 0.012 * Math.sin(clock * 1.3)) * side * far + ey * lead) * (1 - on),
+        -depth + (AWAY + depth) * on,
+      );
       holder.rotation.set(-0.04 + 0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll);
       if (rim) rim.intensity = strength * (0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1));
       if (Math.abs(fade - shown) > 1e-3) {

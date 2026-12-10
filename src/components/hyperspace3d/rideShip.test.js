@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { copyShip, ownMaterial, rideShip } from './rideShip';
+import { CROSS_JOIN, EYE_TAN, MOUTH, SHIP_FAR, SHIP_NEAR } from './crossing';
 import { HOLD_AT, T } from './timeline';
 
 // a stand-in for the map’s ship: a pivot (scaled and banked, as the map
@@ -190,6 +191,22 @@ describe('the ship riding the tunnel', () => {
     }
     expect(most).toBeGreaterThan(0.05);
     expect(most).toBeLessThanOrEqual(0.08 + 1e-9);
+    ride.dispose();
+  });
+
+  it('through a crossing the map framed, starts a spark in the mouth’s eye, where the map’s shot has it, and is at its place by the flash', () => {
+    const { pivot } = mapShip();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: { from: CROSS_JOIN, name: 'gate', aspect: () => 16 / 9 } });
+    ride.update(CROSS_JOIN, 0, 1);
+    const p = ride.holder.position;
+    expect(-p.z).toBeCloseTo(SHIP_FAR, 6);
+    // (as a share of the half-height, as far off as it is)
+    expect(p.x / (-p.z * EYE_TAN)).toBeCloseTo(MOUTH.gate.eye[0], 6);
+    expect(p.y / (-p.z * EYE_TAN)).toBeCloseTo(MOUTH.gate.eye[1], 6);
+    ride.update(T.flash, 1, 1);
+    expect(-p.z).toBeCloseTo(SHIP_NEAR, 6);
+    expect(p.x).toBeLessThan(0); // (low and to the left: its ride place)
+    expect(p.y).toBeLessThan(0);
     ride.dispose();
   });
 });

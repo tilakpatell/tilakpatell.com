@@ -51,6 +51,7 @@ export const RIFT_FRAG = /* glsl */ `
 uniform vec2 uView;
 uniform float uTime;
 uniform float uMouth;
+uniform vec2 uEye;
 uniform float uJoin;
 uniform float uIn;
 uniform float uOut;
@@ -210,7 +211,7 @@ vec4 splat(vec2 p, vec2 at, float size, float i) {
 }
 
 void main() {
-  vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y);
+  vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y) - uEye;
   float r = length(p);
   float a = atan(p.y, p.x);
   float corner = length(vec2(uView.x / uView.y, 1.0));

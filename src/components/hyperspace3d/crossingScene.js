@@ -15,7 +15,7 @@ import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { crossingTraffic } from './crossingTraffic';
 import { mapLights } from './rideShip';
-import { crossCovered, homeward, joinIn, mouthAt, outAt, sideOf } from './crossing';
+import { crossCovered, eyeAt, homeward, joinIn, mouthAt, outAt, sideOf } from './crossing';
 import { T, clamp } from './timeline';
 
 // each side’s ship’s engines, and the rim of light from the portal ahead
@@ -51,6 +51,7 @@ export function crossingScene(look, { from = 0, view, aspect }) {
     uView: { value: view },
     uTime: { value: 0 },
     uMouth: { value: 0 },
+    uEye: { value: new THREE.Vector2() },
     uJoin: { value: 0 },
     uIn: { value: -1 },
     uOut: { value: 0 },
@@ -83,13 +84,14 @@ export function crossingScene(look, { from = 0, view, aspect }) {
     // how much of the ride’s ship shows: as the overlay comes up over the map’s
     // own mouth, or brought in at its place when nothing framed it
     shipAmount: (t) => (from > 0 ? joinIn(t, from) : clamp(t / SHIP_IN)),
-    covered: (t) => crossCovered(t, aspect()),
+    covered: (t) => crossCovered(t, aspect(), look, from),
     update(t, clock) {
       if (pullAt === null && t >= Math.max(from, T.drift)) pullAt = clock;
       if (inAt === null && t >= T.jump) inAt = clock;
       const out = outAt(t);
       u.uTime.value = clock;
-      u.uMouth.value = mouthAt(t, aspect());
+      u.uMouth.value = mouthAt(t, aspect(), look);
+      u.uEye.value.set(...eyeAt(t, look, aspect(), from));
       u.uJoin.value = joinIn(t, from);
       u.uIn.value = inAt === null ? -1 : clock - inAt;
       u.uOut.value = out;

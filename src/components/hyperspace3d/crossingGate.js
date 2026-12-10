@@ -26,7 +26,9 @@
 //               the map is inside it
 //
 // Uniforms: uView (px), uTime (the crossing’s own seconds, on through a
-// hold), uMouth (the mouth’s radius, half-heights), uJoin (0 … 1, come up
+// hold), uMouth (the mouth’s radius, half-heights), uEye (where its eye is
+// off the screen’s middle, half-heights: where the map’s shot had it, come
+// into the middle as the pull gathers), uJoin (0 … 1, come up
 // over the map’s own mouth), uIn (seconds inside, below 0 before), uOut
 // (0 … 1, the way out), uHome, uSeed. Premultiplied colour over a clear canvas.
 
@@ -36,6 +38,7 @@ export const GATE_FRAG = /* glsl */ `
 uniform vec2 uView;
 uniform float uTime;
 uniform float uMouth;
+uniform vec2 uEye;
 uniform float uJoin;
 uniform float uIn;
 uniform float uOut;
@@ -143,7 +146,7 @@ vec3 galaxyBelow(vec2 p, float s, float leave, out float gateBody) {
 }
 
 void main() {
-  vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y);
+  vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y) - uEye;
   float r = length(p);
   float a = atan(p.y, p.x);
   float corner = length(vec2(uView.x / uView.y, 1.0));

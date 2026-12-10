@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, CROSSINGS, CROSS_JOIN, END, FAR, MOUTH_SHOT, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, sideOf, trafficAt } from './crossing';
+import { BODY, CROSSINGS, CROSS_JOIN, END, EYE_TAN, FAR, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, eyeAt, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, sideOf, trafficAt } from './crossing';
 import { HOLD_AT, RIDE, T, atPeak } from './timeline';
-import { SHOT } from '../universe/portalShot';
 
 const ASPECTS = [0.46, 0.75, 1, 4 / 3, 16 / 10, 16 / 9, 21 / 9, 32 / 9];
 
@@ -17,40 +16,77 @@ describe('the four crossings', () => {
 
 describe('the pull: the mouth swells past the corners', () => {
   it('starts at the size the map’s shot leaves it, when it joins there', () => {
-    // (half the narrower side over portalShot.js’s margin: in half-heights, the height on a wide screen, the width on a tall one)
-    for (const a of ASPECTS) expect(mouthAt(CROSS_JOIN, a)).toBeCloseTo(a >= 1 ? MOUTH_SHOT : MOUTH_SHOT * a, 6);
-    expect(MOUTH_SHOT).toBeCloseTo(1 / SHOT.margin, 2);
+    // (in half-heights: of the height on a wide screen, the width on a tall one)
+    for (const look of CROSSINGS) {
+      for (const a of ASPECTS) expect(mouthAt(CROSS_JOIN, a, look)).toBeCloseTo(MOUTH[look].shot * Math.min(1, a), 6);
+    }
+    // (the shot fits the portal’s whole frame, so the mouth is inside it: portalShot.js)
+    for (const look of CROSSINGS) expect(MOUTH[look].shot).toBeLessThan(0.85);
+    expect(MOUTH.gate.shot).toBeLessThan(MOUTH.rift.shot);
+  });
+
+  it('starts where the map’s shot has its eye, and is in the middle by the time it covers the page', () => {
+    for (const look of CROSSINGS) {
+      expect(eyeAt(CROSS_JOIN, look, 16 / 9, CROSS_JOIN)).toEqual([...MOUTH[look].eye]);
+      for (const a of ASPECTS) {
+        const [x, y] = eyeAt(T.jump, look, a, CROSS_JOIN);
+        expect(Math.hypot(x, y)).toBeLessThan(1e-9);
+      }
+      // (nothing framed it: it opens in the middle)
+      expect(eyeAt(0, look, 16 / 9, 0)).toEqual([0, 0]);
+      expect(eyeAt(T.drift, look, 16 / 9, 0)).toEqual([0, 0]);
+    }
+    expect(MOUTH.gate.eye[1]).toBeLessThan(0);
+  });
+
+  it('only ever brings its eye nearer the middle', () => {
+    for (const look of CROSSINGS) {
+      let last = Infinity;
+      for (let ms = CROSS_JOIN; ms <= T.tunnel; ms += 5) {
+        const d = Math.hypot(...eyeAt(ms, look, 16 / 9, CROSS_JOIN));
+        expect(d).toBeLessThanOrEqual(last + 1e-12);
+        last = d;
+      }
+    }
   });
 
   it('opens in the middle first when nothing framed it, from shut', () => {
-    expect(mouthAt(0, 16 / 9)).toBe(0);
-    expect(mouthAt(T.drift / 2, 16 / 9)).toBeGreaterThan(0);
+    for (const look of CROSSINGS) {
+      expect(mouthAt(0, 16 / 9, look)).toBe(0);
+      expect(mouthAt(T.drift / 2, 16 / 9, look)).toBeGreaterThan(0);
+    }
   });
 
   it('only swells from the join on, so it never shrinks back as you’re drawn in', () => {
-    for (const a of ASPECTS) {
-      let last = 0;
-      for (let ms = CROSS_JOIN; ms <= T.tunnel; ms += 5) {
-        const m = mouthAt(ms, a);
-        expect(m).toBeGreaterThanOrEqual(last - 1e-9);
-        last = m;
+    for (const look of CROSSINGS) {
+      for (const a of ASPECTS) {
+        let last = 0;
+        for (let ms = CROSS_JOIN; ms <= T.tunnel; ms += 5) {
+          const m = mouthAt(ms, a, look);
+          expect(m).toBeGreaterThanOrEqual(last - 1e-9);
+          last = m;
+        }
       }
     }
   });
 
   it('has every corner of every screen under it as the page changes, and until the way out', () => {
-    for (const a of ASPECTS) {
-      for (let ms = T.jump; ms < T.tunnel; ms += 5) {
-        if (atPeak(ms)) expect(crossCovered(ms, a)).toBe(true);
-        expect(mouthAt(ms, a)).toBeGreaterThanOrEqual(cornerOf(a));
+    for (const look of CROSSINGS) {
+      for (const from of [0, CROSS_JOIN]) {
+        for (const a of ASPECTS) {
+          for (let ms = T.jump; ms < T.tunnel; ms += 5) {
+            if (atPeak(ms)) expect(crossCovered(ms, a, look, from)).toBe(true);
+            expect(mouthAt(ms, a, look)).toBeGreaterThanOrEqual(cornerOf(a));
+          }
+          expect(crossCovered(HOLD_AT, a, look, from)).toBe(true);
+          expect(crossCovered(T.tunnel, a, look, from)).toBe(false);
+        }
       }
-      expect(crossCovered(HOLD_AT, a)).toBe(true);
-      expect(crossCovered(T.tunnel, a)).toBe(false);
     }
   });
 
   it('leaves the page uncovered while the ship is still going in', () => {
-    for (const a of ASPECTS) expect(crossCovered(CROSS_JOIN + 100, a)).toBe(false);
+    for (const look of CROSSINGS) for (const a of ASPECTS) expect(crossCovered(CROSS_JOIN + 100, a, look, CROSS_JOIN)).toBe(false);
   });
 
   it('comes up over the map’s own mouth in a moment, or is whole from a start of its own', () => {
@@ -62,6 +98,10 @@ describe('the pull: the mouth swells past the corners', () => {
 });
 
 describe('the ship, caught up with', () => {
+  it('is placed through the overlay camera’s own 60° view', () => {
+    expect(EYE_TAN).toBeCloseTo(Math.tan((60 / 2) * (Math.PI / 180)), 12);
+  });
+
   it('is a spark in the eye as the pull starts, and at its ride place by the flash', () => {
     const a = chaseAt(CROSS_JOIN, CROSS_JOIN);
     expect(a.depth).toBeCloseTo(SHIP_FAR, 6);

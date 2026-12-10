@@ -14,6 +14,8 @@ variables, and proved:
   zoom `s (c / s) ^ (p ^ k)` starts at the size the map's shot leaves the mouth (`s`, never more
   than the cover `c`), ends at the cover as the page changes, only ever grows on the way, and the
   cover is past the view's corners; after it, `c (1 + x / 120) ^ 2` only grows too;
+* `eye_start`, `eye_end`, `eye_nearer`: the mouth's eye starts where the map's shot has it, is in
+  the middle as the page is covered, and only ever comes nearer the middle;
 * `chase_far`, `chase_near`, `chase_between`, `chase_anti`: the ship caught up with, `F (N / F) ^ e`
   ahead, is `F` off (a spark in the eye) at the start, at its ride place `N` at the end, between
   the two all the way, and only ever comes nearer;
@@ -32,14 +34,30 @@ public section
 
 /-! ## The pull (`mouthAt`) -/
 
-/-- The shot's mouth, `0.85 min(1, a)` half-heights, is inside the cover, `1.12 √(a² + 1)`. -/
-theorem shot_le_cover {a : ℝ} (ha : 0 < a) : 0.85 * min 1 a ≤ 1.12 * √(a ^ 2 + 1) := by
+/-- Any portal's shot mouth, `s min(1, a)` half-heights with `s` at most one (`MOUTH`'s are 0.46 to
+0.66), is inside the cover, `1.12 √(a² + 1)`. -/
+theorem shot_le_cover {a s : ℝ} (ha : 0 < a) (hs : s ≤ 1) :
+    s * min 1 a ≤ 1.12 * √(a ^ 2 + 1) := by
   have h1 : min 1 a ≤ 1 := min_le_left _ _
   have h2 : 1 ≤ √(a ^ 2 + 1) := by
     have := Real.sqrt_le_sqrt (show (1 : ℝ) ≤ a ^ 2 + 1 by nlinarith)
     rwa [Real.sqrt_one] at this
   have h0 : 0 ≤ min 1 a := le_min zero_le_one ha.le
-  nlinarith
+  nlinarith [mul_le_mul hs h1 h0 zero_le_one]
+
+/-- The mouth's eye, `e (1 − x)` off the middle as the pull's eased share `x` runs `0 … 1`, is
+where the shot has it at the start, in the middle at the end, and only ever nearer the middle on
+the way. -/
+theorem eye_start (e : ℝ) : e * (1 - 0) = e := by ring
+
+theorem eye_end (e : ℝ) : e * (1 - 1) = 0 := by ring
+
+theorem eye_nearer {e x y : ℝ} (hxy : x ≤ y) (hy : y ≤ 1) :
+    |e * (1 - y)| ≤ |e * (1 - x)| := by
+  rw [abs_mul, abs_mul]
+  apply mul_le_mul_of_nonneg_left _ (abs_nonneg e)
+  rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
+  linarith
 
 /-- The mouth `p` of the way through the pull (its share to the power `k`). -/
 noncomputable def pull (s c k p : ℝ) : ℝ := s * (c / s) ^ (p ^ k)
