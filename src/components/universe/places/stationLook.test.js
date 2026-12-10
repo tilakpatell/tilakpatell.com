@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../../lib/three/gltfCache';
-import { MAX, NEAR, SPAN, createStationLook } from './stationLook';
+import { LINGER, MAX, NEAR, SPAN, createStationLook } from './stationLook';
 import { mouthOf, stationUrl } from './stationKit';
 
 const rows = (n) => Array.from({ length: n }, (_, i) => ({ at: [i * 100, 5, -i * 30], size: 20 + i, grow: i === 1 ? 0.5 : 1 }));
@@ -117,6 +117,42 @@ describe('generated stations drawn', () => {
       expect(look.drawn).toEqual({ [stationUrl('st-own-mining')]: 1 });
       look.update([{ at: [0, 0, 0], size: 30, grow: 1 }]); // (the built one alone: no mouth lit)
       expect(look.lit).toBe(0);
+      look.dispose();
+    });
+
+    it('draws a cut only once it is readied, and lets one go that is neither drawn nor asked for in LINGER seconds', async () => {
+      const group = new THREE.Group();
+      const loader = loaderOf();
+      let ready;
+      const isCut = (m) => Boolean(m.material.map) && !m.material.map.isDataTexture; // (the model's map, not the mouths' light's)
+      const prepare = vi.fn((m) => (isCut(m) ? new Promise((r) => (ready = r)) : undefined));
+      let t = 100;
+      const look = createStationLook(group, { prepare, tier: 'high', loader, clock: () => t });
+      look.update([row(50)]);
+      await settle();
+      look.update([row(50)]);
+      expect(look.drawn).toEqual({}); // (in, its pictures and shaders on the way: the built one meanwhile)
+      expect(group.children[0].count).toBe(1);
+      ready();
+      await settle();
+      look.update([row(50)]);
+      expect(look.drawn).toEqual({ [stationUrl('st-own-mining')]: 1 });
+      const cut = group.children.find(isCut);
+      expect(cut).toBeTruthy();
+      // (drawn: kept however long; then away from it, kept LINGER seconds, then let go)
+      t += LINGER * 2;
+      look.update([row(50)]);
+      expect(group.children).toContain(cut);
+      t += LINGER;
+      look.update([]);
+      expect(group.children).toContain(cut);
+      t += 1;
+      look.update([]);
+      expect(group.children).not.toContain(cut);
+      expect(loader.loadAsync).toHaveBeenCalledTimes(1);
+      look.update([row(50)]); // (back by it: fetched again, the file forgotten by the cache too)
+      await settle();
+      expect(loader.loadAsync).toHaveBeenCalledTimes(2);
       look.dispose();
     });
 

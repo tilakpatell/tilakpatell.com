@@ -9,7 +9,7 @@
 // camera is inside its system's reach (scenePlaces.js says which, and how
 // grown in).
 //
-// createStationLook(group, { prepare, tier, loader }) → { update(rows), dispose() }
+// createStationLook(group, { prepare, tier, loader, clock }) → { update(rows), dispose() }
 //   rows: [{ at: [x, y, z] (the map's frame), size, grow (0…1), kind, dist }],
 //   the first MAX drawn, each at its at, scaled by size × grow (a model's
 //   longest side SPAN × that, the built ring's span); kind is stationKindOf's
@@ -20,10 +20,17 @@
 //   file once, when a station of it is first in view), anything else draws
 //   the built station alone. prepare(mesh) is called once a mesh: the built
 //   two on the first update (the scene's shader warm-up, which scene.js
-//   declares after it makes the places), a model's cut as it comes in.
+//   declares after it makes the places), a model's cut as it comes in, which
+//   is drawn only once what prepare returns has settled (the scene's: its
+//   pictures sent a slice a frame, then its shaders made). A cut neither
+//   drawn nor asked for in LINGER seconds of clock() is let go: its mesh, and
+//   the file through gltfCache's forgetGLTF (its pictures, on the chip and
+//   decoded), so what is held is the stations' near the ship, not every
+//   model passed (a full cut's maps are about 34 MB on the chip), and it is
+//   fetched again when a station of it is next in view.
 //   loader: a test's stand-in for the site's GLTF loader
 // A model's hangar mouth (stationKit.js's MOUTHS) is lit: a soft quad in it, its family's colour
-// (MOUTH_GLOW), past the bloom's threshold at its middle, one instanced draw for every mouth in view,
+// (MOUTH_GLOW), a little over white at its middle, one instanced draw for every mouth in view,
 // made only where the models are drawn. It is drawn before the rest of what is seen through (renderOrder
 // −1): a star's corona writes, beside the star, the depth of the line of sight's nearest pass by it
 // (lib/three/starSurface.js), and a station over the pole is often past that, so a light drawn after the
@@ -33,13 +40,14 @@ import * as THREE from 'three';
 import { glowMat, parts } from '../kit';
 import { PALETTE } from '../palette';
 import { hot } from '../../../lib/three/canvasTexture';
-import { loadGLTF } from '../../../lib/three/gltfCache';
+import { forgetGLTF, loadGLTF } from '../../../lib/three/gltfCache';
 import { fromScene } from '../meshyProps';
 import { MOUTHS, MOUTH_GLOW, SPAN, stationUrl } from './stationKit';
 
 export { SPAN };
 export const MAX = 8;
 export const NEAR = 30;
+export const LINGER = 30;
 const MODEL_TIERS = new Set(['mid', 'high']);
 
 // (a station of size 1: its ring's outer edge at about 1, the scale its row's size gives it)
@@ -64,7 +72,7 @@ function lightGeometry() {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const GLOW = 2.4; // (how far over white a mouth's light is: the bloom takes it)
+const GLOW = 1.2; // (a little over white at its middle: brighter, and the map's grade flattens it to a panel)
 // (a mouth's light: a quad brightest a little under its middle and falling off to nothing at its edges, as
 // a lit bay reads from outside: the bay's own rim and floor show through round it)
 function mouthGlow() {
@@ -80,6 +88,8 @@ function mouthGlow() {
       data.set([255, 255, 255, Math.round(255 * a)], (j * n + i) * 4);
     }
   const map = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  map.magFilter = THREE.LinearFilter; // (a DataTexture's own is the nearest texel's: 32 steps across the quad)
+  map.minFilter = THREE.LinearFilter;
   map.needsUpdate = true;
   const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, MAX);
@@ -88,7 +98,7 @@ function mouthGlow() {
   return mesh;
 }
 
-export function createStationLook(group, { prepare = () => {}, tier = null, loader } = {}) {
+export function createStationLook(group, { prepare = () => {}, tier = null, loader, clock = () => performance.now() / 1000 } = {}) {
   const hullMat = new THREE.MeshStandardMaterial({ color: PALETTE.bone.hex, roughness: 0.6, metalness: 0.4, emissive: new THREE.Color(PALETTE.grey.hex).multiplyScalar(0.08) });
   const lightMat = glowMat(hot(PALETTE.sun.hex, 2.2));
   const meshes = [new THREE.InstancedMesh(hullGeometry(), hullMat, MAX), new THREE.InstancedMesh(lightGeometry(), lightMat, MAX)];
@@ -100,30 +110,49 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
   };
   for (const m of meshes) hide(m);
 
-  // the models' cuts, a url each: { mesh } once it's in (null for good if it never comes)
+  // the models' cuts, a url each: { mesh } once it's in and readied (null till then, and for good if it
+  // never comes), seen: when it was last drawn or asked for, left: let go
   const models = MODEL_TIERS.has(tier);
   const glow = models ? mouthGlow() : null;
   if (glow) hide(glow);
   const cuts = new Map();
   let gone = false;
+  let now = clock();
+  const free = (m) => {
+    group.remove(m);
+    m.geometry.dispose();
+    m.material.dispose();
+    m.dispose();
+  };
   const cutOf = (url) => {
     let c = cuts.get(url);
     if (c) return c;
-    c = { mesh: null, n: 0 };
-    cuts.set(url, c);
+    const cut = { mesh: null, n: 0, seen: now, left: false };
+    cuts.set(url, cut);
     loadGLTF(url, { loader })
       .then((gltf) => (gltf?.scene ? fromScene(gltf.scene) : null))
       .catch(() => null)
       .then((p) => {
-        if (!p || gone) return p?.geometry.dispose();
+        if (!p || gone || cut.left) return p?.geometry.dispose();
         // (its own material, the textures the cache's: tinted by instance, the cut's colour left as it came)
         const m = new THREE.InstancedMesh(p.geometry, p.material.clone(), MAX);
         m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3);
         hide(m);
-        prepare(m);
-        c.mesh = m;
+        return Promise.resolve(prepare(m))
+          .catch(() => {})
+          .then(() => {
+            if (gone || cut.left) free(m);
+            else cut.mesh = m;
+          });
       });
-    return c;
+    return cut;
+  };
+  // (a cut let go: its mesh, and the cache's hold on the file and its pictures; asked for again, it is fetched again)
+  const letGo = (url, c) => {
+    c.left = true;
+    cuts.delete(url);
+    if (c.mesh) free(c.mesh);
+    forgetGLTF(url);
   };
   // the cut a station's drawn with this frame, or null (the built one): the one its distance wants,
   // else the other if that's in; asking for a cut fetches it, the other's only looked at
@@ -132,6 +161,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
     const light = stationUrl(r.kind.model, { light: true });
     const near = !(r.dist > NEAR * r.size);
     const want = cutOf(near ? full : light);
+    want.seen = now;
     if (want.mesh) return want;
     const other = cuts.get(near ? light : full);
     return other?.mesh ? other : null;
@@ -156,6 +186,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
         for (const m of meshes) prepare(m);
         if (glow) prepare(glow);
       }
+      now = clock();
       for (const c of cuts.values()) c.n = 0;
       let built = 0;
       let lit = 0;
@@ -202,7 +233,12 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
           glow.instanceColor.needsUpdate = true;
         }
       }
-      for (const c of cuts.values()) {
+      for (const [url, c] of cuts) {
+        if (c.n) c.seen = now;
+        else if (now - c.seen > LINGER) {
+          letGo(url, c);
+          continue;
+        }
         if (!c.mesh) continue;
         c.mesh.count = c.n;
         c.mesh.visible = c.n > 0;
@@ -230,13 +266,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
         m.dispose();
       }
       // (a cut's geometry is its own, made from the cached model's; its textures are the cache's, kept)
-      for (const c of cuts.values()) {
-        if (!c.mesh) continue;
-        group.remove(c.mesh);
-        c.mesh.geometry.dispose();
-        c.mesh.material.dispose();
-        c.mesh.dispose();
-      }
+      for (const c of cuts.values()) if (c.mesh) free(c.mesh);
       cuts.clear();
     },
   };
