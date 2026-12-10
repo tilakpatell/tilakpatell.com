@@ -5,6 +5,7 @@ public import Proofs.Bests
 public import Proofs.Boost
 public import Proofs.RmMove
 public import Proofs.RmPress
+public import Proofs.RmTarget
 public import Proofs.Rocks
 public import Proofs.Home
 public import Proofs.Jobs
@@ -31,3 +32,4 @@ public import Proofs.Fall
 public import Proofs.Records
 public import Proofs.Shift
 public import Proofs.Crossing
+public import Proofs.Traders

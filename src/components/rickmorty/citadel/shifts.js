@@ -8,7 +8,8 @@
 // Pure, tested.
 //
 //   SHIFTS                      the three, by their quests' ids, and Mortytown's two
-//                               doors' games (./restock.js, ./cards.js: no quest, won any time)
+//                               doors' games (./restock.js, ./cards.js: no quest, won any time),
+//                               and a trader's parcel delivered (./traders.js)
 //   BESTS                       the save: { [shift]: seconds }
 //   readBests(v)                → the bests in a save, the rest dropped
 //   keepBest(bests, id, t)      → { bests, best (a new best?), was (the old, or null) }
@@ -17,7 +18,7 @@
 //   timeOf(t)                   → '41.3 s', '1:15', or '—'
 //   againLine(id, t, kept)      → what's said when one's won again (kept: keepBest's)
 
-export const SHIFTS = ['daycare', 'wafers', 'locos', 'restock', 'cards'];
+export const SHIFTS = ['daycare', 'wafers', 'locos', 'restock', 'cards', 'errand'];
 export const BESTS = 'tp-citadel-bests';
 export const SHIFT_PAY = Object.freeze({ repeats: 3 });
 

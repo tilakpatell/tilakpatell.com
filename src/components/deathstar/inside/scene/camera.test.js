@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout } from '../rules/layout';
+import { buildLayout } from '../../../../lib/rooms/layout';
 import { cameraPose, wallHits } from './camera';
 
 // a body standing at the origin on a floor at y 0, facing north (yaw 0 faces −z)
