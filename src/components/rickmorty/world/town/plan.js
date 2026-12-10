@@ -269,6 +269,14 @@ const pondCircles = () => {
   }
   return out;
 };
+// the errands' three couriers (./errands.js), where each stands on the main
+// road's pavements, the way it faces and how much of the pavement it takes
+export const COURIER_STOPS = [
+  { id: 'courier1', x: 24, z: 7.6, face: Math.PI, r: 0.8 },
+  { id: 'courier2', x: -40, z: -7.6, face: 0, r: 0.5 },
+  { id: 'courier3', x: 96, z: 7.6, face: Math.PI, r: 0.9 },
+];
+
 export const TOWN_SOLIDS = [
   ...TOWN_HOUSES.map((h) => box(h.id, h.x, h.z, h.w, h.d)),
   ...SHOPS.map((s) => box(`shop-${s.id}`, s.x, s.z, s.w, s.d)),
@@ -284,6 +292,7 @@ export const TOWN_SOLIDS = [
   ...LIGHTS.map((l) => circle(l.id, l.x, l.z, 0.2)),
   ...SIGNS.map((s) => circle(s.id, s.x, s.z, 0.12)),
   ...ROCKS.map(([x, z, r], i) => circle(`rock${i}`, x, z, r * 0.8)),
+  ...COURIER_STOPS.map((c) => circle(c.id, c.x, c.z, c.r)),
 ];
 // what the cruiser flies over, as rules.js's ROOFS are ({ x, z, w, d, roof }: its footprint and its top)
 export const TOWN_ROOFS = [
@@ -369,6 +378,8 @@ export const TOWN_SPOTS = [
   ['cinemaagent', cinema.x + 6.2, cinema.front - 5.4, 'Federation agent', 'Talk'],
   // (the Mega Seed rush's Meeseeks, talked to from in front of him)
   ['seedrush', SEED_MEESEEKS.x, SEED_MEESEEKS.z + 1.4, 'Mr. Meeseeks', 'Talk'],
+  // (the errands' couriers, a parcel taken from in front of each)
+  ...COURIER_STOPS.map((c, i) => [c.id, c.x + Math.sin(c.face) * (c.r + 1.2), c.z + Math.cos(c.face) * (c.r + 1.2), ['Pim', 'Odalie', 'Unit Forty'][i], 'Take a parcel']),
 ];
 export const TOWN_PEOPLE = [
   // Principal Vagina, jogging the ring round the pond
@@ -393,4 +404,5 @@ export const TOWN_TASKS = [
   { id: 'pond', name: 'Skip a stone five times', hint: 'The park’s north of the Smiths’ back yard, past the back road. At the pond, E picks a stone up; E again throws it, with the bar in the green.', touch: 'The park’s north of the Smiths’ back yard, past the back road. At the pond, tap Skip a stone to pick one up, then tap again to throw it, with the bar in the green.' },
   { id: 'posters', name: 'Read every missing-cat poster', hint: 'Someone’s put posters up round town: on four street lights, one near each corner, and on the bandstand. Read all five.' },
   { id: 'seedrush', name: 'Win the Mega Seed rush', hint: 'A Mr. Meeseeks at the park’s gate, past the back road north of the Smiths’, wants Rick’s ten Mega Seeds back. Talk to him, then pick up every seed round town before the clock runs out.' },
+  { id: 'errands', name: 'Deliver three parcels', hint: 'Three couriers stand on the main road’s pavements, east and west of the Smiths’. Take a parcel from one, then get it to the house on the map before the clock runs out. Three in a visit.' },
 ];
