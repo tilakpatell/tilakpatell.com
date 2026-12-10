@@ -33,7 +33,7 @@ import { findNews, findReadout, newFind, pickOurs, stepFind } from '../games/fin
 import { TUNING as SEQUENCE, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showing, stepSequence } from '../games/sequence';
 import { climbNews, climbReadout, moods, newClimb, poseTime, stairPose, stepClimb } from '../games/climb';
 import { cheerTask, newCheer, stepCheer } from '../games/cheer';
-import { holdNews, holdReadout, newHold, stepHold } from '../games/hold';
+import { holdNews, holdReadout, newHold, released, stepHold } from '../games/hold';
 import { TRIS, WORLDS } from './worlds';
 import { endRun, newRun, parOf, rearms, recordLine, tallyRun, writeBest } from './records';
 import { BLOCKS } from './blocks';
@@ -396,6 +396,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   let holding = hd ? freshHold() : null;
   let holdPress = false;
   let holdFill = null;
+  let holdOn = false; // (its hunters set on him)
   if (hd) {
     const rim = new THREE.Mesh(new THREE.RingGeometry(hd.r - 0.12, hd.r, 48), R.own(new THREE.MeshBasicMaterial({ color: 0xc9ff5a, side: THREE.DoubleSide })));
     rim.rotation.x = -Math.PI / 2;
@@ -413,8 +414,17 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     if (!state.fading) holding = stepHold(holding, { start: holdPress, inside }, dt);
     holdPress = false;
     told(holdNews(holding), holding, hd, state);
-    const on = holding.phase === 'run';
-    if (N.hunting !== on) N.hunt(on);
+    // (its hunters set on him one by one as it fills, the farthest first, and all called home once it's over)
+    const hunters = N.npcs.filter((n) => n.ai.hunt && !n.ai.hunt.duel && !n.dead);
+    if (holding.phase === 'run') {
+      const m2 = state.morty;
+      const far = m2 ? [...hunters].sort((a, b) => Math.hypot(b.c.group.position.x - m2.x, b.c.group.position.z - m2.z) - Math.hypot(a.c.group.position.x - m2.x, a.c.group.position.z - m2.z)) : hunters;
+      far.slice(0, released(holding.fill, far.length)).forEach((n) => (n.hunting = true));
+      holdOn = true;
+    } else if (holdOn) {
+      holdOn = false;
+      N.hunt(false);
+    }
     holdFill.scale.setScalar(Math.max(0.001, holding.fill));
   };
 
@@ -423,7 +433,8 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   let tally = newRun();
   let recorded = false;
   const game = () => run ?? deal ?? still ?? search ?? airing ?? ascent ?? holding;
-  const seen = () => !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
+  // (a hold's hunters are the game's own: no part of being seen)
+  const seen = () => kind !== 'hold' && !N.hunting && N.npcs.some((n) => n.hunting && !n.ai.hunt?.always && !n.ai.hunt?.duel);
   const keeping = (dt, state) => {
     let g = game();
     // (perks bought since the game was dealt: dealt again with them, while it waits to start)

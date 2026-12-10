@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_PERKS } from '../../adventure/perks';
-import { TUNING, holdNews, holdReadout, newHold, stepHold } from './hold';
+import { TUNING, holdNews, holdReadout, newHold, released, stepHold } from './hold';
 
 const run = (g, inside, s, dt = 0.1) => {
   for (let i = 0; i < Math.round(s / dt); i++) g = stepHold(g, { inside }, dt);
@@ -47,4 +47,23 @@ describe('the hold kind', () => {
   it('takes `perks` and reads none of them: a clock perk would make it harder, not easier', () => {
     expect(newHold({ s: 10, perks: NO_PERKS })).toEqual(newHold({ s: 10 }));
   });
+
+  it('sets the place’s hunters on him one by one as it fills: none at first, all by three quarters', () => {
+    const [a, b] = TUNING.release;
+    expect(released(0, 4)).toBe(0);
+    expect(released(a - 0.01, 4)).toBe(0);
+    expect(released(a, 4)).toBe(1);
+    expect(released((a + b) / 2, 4)).toBe(2);
+    expect(released(b, 4)).toBe(4);
+    expect(released(1, 4)).toBe(4);
+    expect(released(0.5, 0)).toBe(0);
+    let last = 0;
+    for (let f = 0; f <= 1; f += 0.01) {
+      const r = released(f, 5);
+      expect(r).toBeGreaterThanOrEqual(last);
+      expect(r).toBeLessThanOrEqual(5);
+      last = r;
+    }
+  });
 });
+

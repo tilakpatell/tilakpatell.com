@@ -428,7 +428,13 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     Object.assign(v.state.morty, { x: hd.x, z: hd.z });
     v.step(10);
     expect(v.area.actions.meter().line).toMatch(/^In the ring: \d+% held$/);
-    expect(v.area.actions.npcs().some((n) => n.hunting)).toBe(true);
+    // (no one on him at first; some by halfway, ../games/hold.js's released)
+    expect(v.area.actions.npcs().some((n) => n.hunting)).toBe(false);
+    v.area.actions.setHold({ fill: 0.5 });
+    v.step();
+    const after = v.area.actions.npcs().filter((n) => n.hunting).length;
+    expect(after).toBeGreaterThan(0);
+    expect(after).toBeLessThan(v.area.actions.npcs().length + 1);
     // (out of it, it drains)
     const was = v.area.actions.hold().fill;
     Object.assign(v.state.morty, { x: hd.x + hd.r + 2 });

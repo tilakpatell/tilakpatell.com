@@ -11,15 +11,18 @@
 //   stepHold(game, { start, inside }, dt) → game   events: start | won
 //   holdNews(game) → null (it ticks no task; its loss is the place's catch)
 //   holdReadout(snapshot, words) → { on, vitals, line }   for the HUD's meter
+//   released(fill, n) → how many of the place's n hunters are after him at that fill: none
+//     before `release[0]`, then one more at even steps to all at `release[1]`, so they close in
 //
 // `perks` are taken and none is read: the Clock Syrup would slow the fill,
 // which would make it harder, not easier.
 
 export const TUNING = Object.freeze({
-  s: 12, // seconds in the ring, empty to full
+  s: 8, // seconds in the ring, empty to full
   drain: 0.5, // out of it, it drains this fast against the fill
   r: 2.2, // metres: the ring's radius
   low: 0.25, // the meter's warning
+  release: [0.45, 0.95], // the fills at which the first hunter (the farthest) and the last are set on him
   words: Object.freeze({
     in: (pct) => `In the ring: ${pct}% held`,
     out: 'Out of the ring: it’s draining. Get back in',
@@ -56,4 +59,11 @@ export function holdReadout(g, words = TUNING.words) {
   if (!g || g.phase !== 'run') return { on: false, vitals: null, line: '' };
   const pct = Math.round(g.fill * 100);
   return { on: true, vitals: { value: pct, max: 100, low: !g.inside && g.fill < TUNING.low }, line: g.inside ? words.in(pct) : words.out };
+}
+
+export function released(fill, n) {
+  const [a, b] = TUNING.release;
+  if (n <= 0 || fill < a) return 0;
+  if (fill >= b) return n;
+  return Math.min(n, 1 + Math.floor(((fill - a) / (b - a)) * (n - 1) + 1e-9));
 }
