@@ -151,5 +151,38 @@ export function useRickall({ sim, api, say, complete, unlock, earn, touchRef, lo
     run.told = { id: p.id, name: p.name, text: r.memory.text, n: (run.told?.n ?? 0) + 1, at: performance.now() };
     sound('seed');
   }, [sim]);
-  return { rkRules, shots, lockOn, locked, setLocked, toggleLock, loadShots, game, setGame, gameKey, recall, stopRickall, startRickall, shootRickall, landRickall, tellRickall, endRickall };
+  // every frame: the HUD's game, when what it shows changes, and the memory
+  // card over whoever it's about, kept on screen and off `avoid` (the
+  // title and the map); `a` the world's api, `host` the canvas
+  const showRickall = (run, a, host, avoid) => {
+    if (!run && !gameKey.current) return;
+    const R = rkRules.current; // (there once there's a game)
+    const left = run?.game ? R.parasitesLeft(run.game) : 0;
+    const secs = run?.game ? Math.max(0, Math.ceil(R.RICKALL.time - run.game.t)) : 0;
+    const aim = run?.aim ? run.game.people.find((p) => p.id === run.aim) : null;
+    const gkey = run ? `${run.phase}|${left}|${secs}|${aim?.id}|${run.told?.n}|${run.end?.kind}` : '';
+    if (gkey !== gameKey.current) {
+      gameKey.current = gkey;
+      setGame(run ? { phase: run.phase, left, secs, aim: aim ? { id: aim.id, name: aim.name } : null, told: run.told, end: run.end } : null);
+    }
+    const el = recall.current;
+    const p = run?.told && run.game.people.find((o) => o.id === run.told.id);
+    const at = p ? a.project(p.x, p.h + 0.3, p.z) : null;
+    if (el) {
+      el.style.visibility = at ? 'visible' : 'hidden';
+      if (at) {
+        // (kept on screen, and below the title and the map if it'd be over them)
+        const c = host.getBoundingClientRect();
+        const half = el.offsetWidth / 2;
+        const x = Math.max(half + 12, Math.min(c.width - half - 12, at.x));
+        let top = Math.max(12, at.y - el.offsetHeight);
+        for (const box of avoid) {
+          const r = box?.getBoundingClientRect();
+          if (r && x - half < r.right - c.left && x + half > r.left - c.left && top < r.bottom - c.top) top = r.bottom - c.top + 10;
+        }
+        el.style.transform = `translate(${x.toFixed(1)}px, ${(top + el.offsetHeight).toFixed(1)}px) translate(-50%, -100%)`;
+      }
+    }
+  };
+  return { showRickall, rkRules, shots, lockOn, locked, setLocked, toggleLock, loadShots, game, setGame, gameKey, recall, stopRickall, startRickall, shootRickall, landRickall, tellRickall, endRickall };
 }
