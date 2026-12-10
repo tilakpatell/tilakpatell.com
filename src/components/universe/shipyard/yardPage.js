@@ -16,6 +16,7 @@ import { LOADOUT_KEY, readLoadout, readLoadouts } from '../outfit';
 import { fitDraft } from '../yardRules';
 import { GARAGE_KEY, HULL_KEY, TUNE_KEY, readHulls, readTune, readTunes } from './build';
 import { coreOf } from '../ships/tiers';
+import { priced } from '../../../lib/money';
 
 const CREW_IDS = CREWS.map((c) => c.id);
 
@@ -53,8 +54,8 @@ export function applyYardDraft({ ship, economy, loadouts, tunes = {}, unlocked }
   const fitted = fitDraft(ship, draft, diff, { saved: readLoadout(loadouts[ship]), unlocked, core: coreOf(economy, ship, draft.build), owned });
   if (!fitted.ok) return { result: { ok: false, why: fitted.why, text: fitted.why === 'power' ? 'Not enough power for that any more: the yard has opened again on what’s flown.' : 'Something there isn’t yours any more: the yard has opened again on what’s flown.' } };
   const paid = economy.checkout(toBuy);
-  if (!paid.ok) return { result: { ok: false, why: paid.why, text: paid.why === 'credits' ? `Short ${(paid.total - economy.credits).toLocaleString('en-GB')} ¢.` : `The ${paid.item?.name ?? 'part'} can’t be bought.` } };
-  const text = toBuy.length ? `Bought ${toBuy.length} part${toBuy.length === 1 ? '' : 's'} for ${paid.total.toLocaleString('en-GB')} ¢. Fitted.` : 'Fitted.';
+  if (!paid.ok) return { result: { ok: false, why: paid.why, text: paid.why === 'credits' ? `Short ${priced(paid.total - economy.credits)}.` : `The ${paid.item?.name ?? 'part'} can’t be bought.` } };
+  const text = toBuy.length ? `Bought ${toBuy.length} part${toBuy.length === 1 ? '' : 's'} for ${priced(paid.total)}. Fitted.` : 'Fitted.';
   // (the tune flown is the draft's when it changed, else what's kept: a tune staged under a garage build was never flown)
   const tuned = diff.some((c) => c.tune);
   const tune = tuned ? readTune(draft.tune) : readTune(tunes[ship]);

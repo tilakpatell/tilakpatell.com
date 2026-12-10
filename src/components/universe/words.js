@@ -3,6 +3,8 @@
 // panel, the nav map, the scene's prompts and the guide say the same thing.
 // System text is plain; the crews keep their own words (crews.js).
 
+import { moneyName, priced } from '../../lib/money';
+
 // What the map is, in one sentence, as the panel says it. The start choice,
 // the guide's entry (guide/abouts.js) and the tour's briefs say the same in
 // their own words; when one is next rewritten, it should read this.
@@ -113,6 +115,8 @@ export const DOCK_WORDS = {
   up: 'Going up',
   failed: 'The berth closed: back out you go',
   leave: 'Leave the station',
+  // (walking it: a stall's or the exchange's, places/spots.js's sign)
+  trade: (sign) => `Trade · ${sign}`,
 };
 
 // A Rick and Morty sector planet's way in and out, as its card and the nav
@@ -242,15 +246,15 @@ export const EXPLORE = {
   loading: 'Scanner waiting for local charts',
   ore: (list) => `Ore: ${list}`, // (the fields in reach with ore left, explore/scan.js's ore)
   charging: (s) => `Scanner charging · ${Math.ceil(s)} s`,
-  paid: (n) => `Exploration data sold · +${n.toLocaleString('en-GB')} ¢`,
+  paid: (n) => `Exploration data sold · +${priced(n)}`,
 };
 // the ships' signatures and the cargo pod (signatures/): the HUD's notes
 export const SIGNS = {
   portal: 'Portal gun: straight there.',
   lab: (name) => `The lab: one more ${name.toLowerCase()}.`,
-  seized: (fine) => `Contraband found in the open and taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  seized: (fine) => `Contraband found in the open and taken${fine ? `, and a fine of ${priced(fine)}` : ''}.`,
   // a patrol's scan in flight (signatures/'s patrolScan)
-  patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${priced(fine)}` : ''}.`,
   patrolClean: 'A patrol scanned the hold and found nothing.',
   podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
   podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
@@ -261,7 +265,8 @@ export const SIGNS = {
   strain: 'The hyperdrive’s fighting the well…',
 };
 // a docked station's market (places/MarketTab.jsx)
-const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;
+// (a sum in the money of the ship you fly: lib/money.js)
+const credits = (n) => priced(n);
 const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy', main: 'the universe' };
 export const MARKET = {
   title: 'Market',
@@ -385,9 +390,9 @@ export const HOLD = {
   closed: 'The hold’s not ready yet.',
   workedOut: 'Worked out here for now. Come back in a couple of hours.',
   // the money sinks at a dock (market/sinks.js): the hold insured, the insurer's payout, a busy market's fee
-  insuredPaid: (n) => `The insurer pays ${n.toLocaleString('en-GB')} ¢ for the hold you lost.`,
-  dockFee: (n) => `Docking fee: ${n} ¢`,
-  dockWaived: 'Docking fee waived: you’re short of credits',
+  insuredPaid: (n) => `The insurer pays ${priced(n)} for the hold you lost.`,
+  dockFee: (n) => `Docking fee: ${priced(n)}`,
+  dockWaived: () => `Docking fee waived: you’re short of ${moneyName()}`,
 };
 
 // loose cargo gathered with the ship (cargo/): the gauge on the flight HUD, and what breaks loose
@@ -540,10 +545,10 @@ export const CHART_WORDS = {
   // the law where the ship is (wanted.js: it's a sector's): the stars on
   // you and the bounty known here, a haven's no law, and where else there's a price on you
   law: {
-    wanted: (stars, bounty) => `Wanted ${'★'.repeat(stars)} in this sector${bounty ? `: ${bounty.toLocaleString('en-US')} ¢ on your head` : ''}`,
-    bounty: (bounty) => `${bounty.toLocaleString('en-US')} ¢ on your head in this sector`,
+    wanted: (stars, bounty) => `Wanted ${'★'.repeat(stars)} in this sector${bounty ? `: ${priced(bounty)} on your head` : ''}`,
+    bounty: (bounty) => `${priced(bounty)} on your head in this sector`,
     lawless: 'A pirate haven: nobody’s law runs here',
-    elsewhere: (list) => `Bounties elsewhere: ${list.map((n) => `${n.name} ${n.bounty.toLocaleString('en-US')} ¢`).join(', ')}`,
+    elsewhere: (list) => `Bounties elsewhere: ${list.map((n) => `${n.name} ${priced(n.bounty)}`).join(', ')}`,
   },
   looking: 'Still looking through the places you know…',
   // the helm (chart/helm.js): the ship driven across the chart; what its bar says, and why it can't be driven

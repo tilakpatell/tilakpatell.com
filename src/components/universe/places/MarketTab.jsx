@@ -19,6 +19,7 @@ import { useWantsNear } from '../menu/useWantsNear';
 import { wantedOf } from '../market/wanted';
 import { AREAS } from '../market/areas';
 import { CARGO_TAB } from '../words';
+import { useMoney } from '../../../lib/useMoney';
 import './market.css';
 
 // A docked station's market: what it sells and buys, at what, and what's in
@@ -49,8 +50,9 @@ import './market.css';
 // (how long a press's answer is said for)
 const ANSWER_MS = 4000;
 
-export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
+export default function MarketTab({ dest = null, station: given = null, crew, onFly = null, family = null }) {
   const { economy, market, version } = useEconomy();
+  useMoney(); // (its sums in the ship's money, lib/money.js: drawn again as it changes)
   // (what a press did, and where: MarketAnswer.jsx lays it over a line at that place for ANSWER_MS, a newer one
   // in its stead and its time again; `n` tells a new answer from the same words said twice)
   const [said, setSaidNow] = useState(null);
@@ -86,7 +88,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     if (done.length) setSaid(MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)), 'head');
   }, [market, economy, crew, station]);
   const room = useMemo(() => (version >= 0 && crew ? coreOf(economy, crew).hold : 0), [economy, crew, version]);
-  const rows = useMemo(() => (version >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now() }) : []), [market, economy, station, crew, room, version]);
+  // (a stall's: the rows of its family alone, StallDialog.jsx)
+  const rows = useMemo(() => (version >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now() }).filter((r) => !family || GOODS[r.id].family === family) : []), [market, economy, station, crew, room, version, family]);
   // (each good from where the oldest of it held was got, as it would sell: else from here)
   const tips = useMemo(() => {
     if (!(version >= 0) || !market || !crew) return {};
@@ -143,7 +146,9 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   // (a bulk family's goods sold at once: what it would sell, less a delivery's, and what it pays, quoted at
   // this render's t by the sale's own loop, trade.js's quoteKind; the press sells at that same t, as every
   // button here sells at the render's, so the chip's figure is what's paid, to the credit)
-  const kinds = KIND_SALE.map((family) => ({ family, t: args.t, ...quoteKind({ ...args, family }) })).filter((k) => k.n > 0);
+  const kinds = KIND_SALE.filter((f) => !family || f === family)
+    .map((f) => ({ family: f, t: args.t, ...quoteKind({ ...args, family: f }) }))
+    .filter((k) => k.n > 0);
   const sellAll = (k) => {
     const s = sellKind({ ...args, family: k.family, t: k.t });
     setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why], 'wants');
@@ -163,7 +168,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
         <span>{station.label ?? MARKET.type(STATION_TYPES[station.type].name)}</span>
         <span>{MARKET.hold(hold.used, hold.room)}</span>
       </div>
-      {worth > 0 && (
+      {!family && worth > 0 && (
         <p className="universe-market-repair" data-insure="">
           <span>{cover ? MARKET.coverOn(cover, worth) : MARKET.coverOff(worth)}</span>
           {premium > 0 && (
@@ -173,7 +178,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           )}
         </p>
       )}
-      {worn > 0 && (
+      {!family && worn > 0 && (
         <p className="universe-market-repair" data-repair="">
           <span>{MARKET.worn(Math.round(worn * 100), Math.round(WEAR.slows * worn * 100))}</span>
           <button type="button" className="chip" disabled={economy.credits < fix} onClick={repair}>
@@ -181,7 +186,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </button>
         </p>
       )}
-      {wants.length > 0 && (
+      {!family && wants.length > 0 && (
         <p className="universe-market-wants">
           <span>{MARKET.wants(PRICE.need)}</span>
           {wants.map((g) => (
@@ -247,8 +252,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </li>
         ))}
       </ul>
-      <WorksPanel args={args} onSaid={(text, id) => setSaid(text, `recipe:${id}`)} />
-      {(jobs.length > 0 || offers.length > 0 || order) && (
+      {!family && <WorksPanel args={args} onSaid={(text, id) => setSaid(text, `recipe:${id}`)} />}
+      {!family && (jobs.length > 0 || offers.length > 0 || order) && (
         <div className="universe-market-jobs">
           <h4>{MARKET.jobs}</h4>
           <ul>

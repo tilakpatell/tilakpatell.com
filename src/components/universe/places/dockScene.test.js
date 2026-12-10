@@ -108,6 +108,52 @@ describe('docking, played', () => {
     expect(dock.phase).toBe('rise');
   });
 
+  it('finds the stall you walk up to and face, with its goods, and its crates before it', async () => {
+    const { scene, model, dock } = rig();
+    const sells = ['iron', 'titanium', 'ice', 'food', 'medicine', 'fuelcells'];
+    dock.start({ station: { ...station, sells }, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    const goods = scene.getObjectByName('stall-goods');
+    expect(goods.isInstancedMesh).toBe(true);
+    expect(goods.count).toBeGreaterThan(0);
+    expect(dock.info().spot).toBeNull(); // (by the ship: that's its prompt)
+    const { layout, spots } = dock.debug();
+    const target = spots.find((x) => x.room === 'concourse' && x.kind === 'stall');
+    expect(target.goods.every((id) => sells.includes(id))).toBe(true);
+    // (through the lobby and into the concourse, then up to the stall)
+    const face = (to) => {
+      const me = dock.debug();
+      dock.turn(me.yaw - Math.atan2(-(to.x - me.x), -(to.z - me.z)), 0);
+    };
+    const go = (to, near = 0.35) => {
+      for (let i = 0; i < 900; i++) {
+        const me = dock.debug();
+        if (Math.hypot(to.x - me.x, to.z - me.z) < near) return true;
+        face(to);
+        dock.frame(1 / 30, { move: Math.min(1, Math.hypot(to.x - me.x, to.z - me.z)) });
+      }
+      return false;
+    };
+    for (const id of ['bay-lobby', 'lobby-concourse']) {
+      const d = layout.doors.get(id);
+      expect(go({ x: d.x, z: d.z + 1.5 }), `to ${id}`).toBe(true);
+      expect(go({ x: d.x, z: d.z - 2 }), `through ${id}`).toBe(true);
+    }
+    expect(go(target), 'to the stall').toBe(true);
+    face({ x: target.px, z: target.pz });
+    dock.frame(1 / 30, {});
+    expect(dock.info().spot?.id).toBe(target.id);
+    expect(dock.info().spot.sign).toBe(target.sign);
+    // (turned away, or the bay's prompt out of it: no stall)
+    dock.turn(Math.PI, 0);
+    dock.frame(1 / 30, {});
+    expect(dock.info().spot).toBeNull();
+    dock.abort();
+    expect(scene.getObjectByName('stall-goods')).toBeUndefined();
+  });
+
   it('walks round what the kit stands out from the walls: the bay’s rail stops you short of the field', async () => {
     const { dock, model } = rig();
     dock.start({ station, mouth, ship, model, kind: 'falcon' });

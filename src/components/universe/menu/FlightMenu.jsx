@@ -28,6 +28,8 @@ import { withIcons } from './tabIcons';
 import { useShipComing } from './useShipComing';
 import './menu.css';
 import './dresses.css';
+import { moneyName } from '../../../lib/money';
+import { useMoney } from '../../../lib/useMoney';
 
 // The flight menu, on the universe map and in the galaxy alike (the pages
 // own its state: useFlightMenu.js): the HUD kit's PauseMenu, dressed as the
@@ -71,6 +73,7 @@ const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
 export default function FlightMenu({ skin = null, onAid = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+  const money = useMoney(); // (the ship's money, lib/money.js: its name under the head drawn again as it changes)
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
   const dress = skin ?? dressFor(ship); // (the universe's HUD skin when it has one: a world's whose region you're in, universe/hudSkin.js)
@@ -221,7 +224,7 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
               {paused ? 'Paused' : 'Live'}
             </span>
             <span>
-              <b>{head.credits.toLocaleString('en-GB')}</b> credits
+              <b>{head.credits.toLocaleString('en-GB')}</b> {moneyName(money)}
             </span>
             <span>
               Level <b>{head.level}</b> · {head.title}

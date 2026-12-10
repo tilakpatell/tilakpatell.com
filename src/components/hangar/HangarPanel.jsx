@@ -9,6 +9,8 @@ import { headOf } from './hangarHead';
 import HangarPage from './HangarPage';
 import { useSkills } from './skills/useSkills';
 import './hangar.css';
+import { useMoney } from '../../lib/useMoney';
+import { priced, said } from '../../lib/money';
 
 // The Hangar: one place for everything about the ship and its crew, filling
 // the page under the nav with the world frozen behind it (as the Shipyard
@@ -29,6 +31,7 @@ import './hangar.css';
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function HangarPanel({ open, onOpen, tab, onTab, enabled = true, ship, shipName = '', live, lastBuild = null, saves, dropped = null, onApply, onSell, doorAt = '.universe-hangar-btn', returnTo = doorAt, crewKey = true, hint = null }) {
+  const money = useMoney(); // (the ship's money: its sums drawn again as it changes, lib/money.js)
   const id = useId();
   const panel = useRef(null);
   const [slot, setSlot] = useState(null); // (the shipyard's category open: null, its front door)
@@ -110,8 +113,8 @@ export default function HangarPanel({ open, onOpen, tab, onTab, enabled = true, 
             <span className="hangar-xp" aria-hidden="true">
               <span style={{ '--v': head.toNext }} />
             </span>
-            <b className="hangar-credits" aria-label={`${head.credits.toLocaleString('en-GB')} credits`}>
-              {head.credits.toLocaleString('en-GB')} ¢
+            <b className="hangar-credits" aria-label={said(head.credits, money)}>
+              {priced(head.credits, money)}
             </b>
             {head.points && (
               <button type="button" className="hangar-points" data-free={head.points.free > 0 ? '' : undefined} onClick={() => onTab('skills')}>
