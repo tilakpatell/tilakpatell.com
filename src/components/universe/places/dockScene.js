@@ -21,7 +21,14 @@
 // between it and you; out of your eyes with P or V. Who walks is your
 // ship's lead (shared/crew.js), a capsule standing in until they come.
 //
-// createDock({ scene, map, prepare, load?, tier?, reduced? }) → {
+// The inside's kit (its Meshy models, insideDress.js) is fetched behind the
+// run in and the lift, and the lift holds for it too, up to KIT_WAIT: a kit
+// later than that comes in as you walk, its materials made as it does. You
+// walk round what it stands out from the walls (insideKit.js's solids), and
+// the rooms dressed are the ones in sight of the room you are in
+// (inside.stream, each frame).
+//
+// createDock({ scene, map, prepare, load?, tier?, reduced?, inside? }) → {
 //   start({ station, mouth, ship, model, kind }) → whether it took
 //     station: { id, name, size, seed, type, family }; mouth: stationKit.js's
 //     mouthOf; ship: the flight's; model: scene.js's ship model { group, update, park? }
@@ -39,6 +46,7 @@
 //   debug() → { x, y, z, yaw, room, layout, pad } while you walk, else null
 //   abort() → over at once, the ship back on the map; dispose()
 // }
+//   inside: createInside's own options ({ load, forget, sky }: the kit's loader, a test's stand-in)
 
 import * as THREE from 'three';
 import { createPress } from '../../../lib/press';
@@ -57,10 +65,11 @@ const PITCH = 0.18; // the look's rest, a little down
 const BOARD = 13; // metres from the pad's middle: by the ship (where you step out, and a little more)
 const STEP_OUT = 11; // where you step out, metres from the pad's middle, beside the ship
 const SAY = 2.5; // seconds a room's name is said on the way in
+const KIT_WAIT = 12; // seconds the lift holds for the kit's models, at most
 
 const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
 
-export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), tier = 'high', reduced = false }) {
+export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), tier = 'high', reduced = false, inside: insideOpts = {} }) {
   let s = null; // dockStates.js's
   let clock = 0;
   let path = null;
@@ -73,6 +82,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let built = null; // { layout, inside, doors, ship: { r, y } }
   let wanted = 0; // (a build asked for, so one that comes after an abort is thrown away)
   let body = null;
+  let walkSolids = null; // (what the walker goes round: the ship on its pad and the kit, made once a walk)
   // (a jump on the key's edge, kept a moment for the landing and given a moment off a ledge: a press that
   // lands, lib/press.js; held, the key jumps once)
   const jumpPress = createPress();
@@ -104,10 +114,16 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const mine = ++wanted;
     try {
       const layout = buildLayout(interiorOf({ seed: station.seed, type: station.type, family: station.family, size: sizeOfStation(station.size) }));
-      const inside = createInside(layout, { family: station.family, tier });
+      const inside = createInside(layout, { family: station.family, tier, seed: station.seed, ...insideOpts });
       scene.add(inside.root, inside.lift);
       built = { layout, inside, doors: createDoors(layout), look: LOOKS[station.family] ?? LOOKS.own, ship: null };
-      Promise.resolve(prepare([inside.root, inside.lift, holder], () => mine === wanted && !gone))
+      // (the kit first, so its materials are made behind the lift with the rest; no longer than KIT_WAIT)
+      let late = null;
+      Promise.race([inside.ready, new Promise((r) => (late = setTimeout(r, KIT_WAIT * 1000)))])
+        .then(() => {
+          clearTimeout(late);
+          return mine === wanted && !gone ? prepare([inside.root, inside.lift, holder], () => mine === wanted && !gone) : null;
+        })
         .then(() => mine === wanted && send('ready'))
         .catch(() => mine === wanted && send('fail'));
     } catch {
@@ -157,6 +173,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       built.ship = { r: (Math.max(v.x, v.z) * k) / 2, y: (g.getWorldPosition(new THREE.Vector3()).y - box.min.y) * k };
     }
     parent.add(g);
+    g.visible = true;
     g.position.set(parent === built.inside.lift ? 0 : built.inside.pieces.pad?.x ?? 0, built.ship.y, parent === built.inside.lift ? 0 : built.inside.pieces.pad?.z ?? 0);
     g.rotation.set(0, built.inside.pieces.pad?.yaw ?? 0, 0, 'YXZ');
     g.scale.setScalar(1 / METRE);
@@ -165,6 +182,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   };
   const giveBack = () => {
     if (!model) return;
+    model.group.visible = true;
     map.add(model.group);
     model.group.scale.setScalar(1);
     model.park?.(false);
@@ -199,6 +217,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const pad = built.inside.pieces.pad ?? { x: 0, z: 0, yaw: 0 };
     const x = pad.x + STEP_OUT;
     body = createBody({ x, y: 0, z: pad.z, yaw: 0, room: built.layout.roomAt(x, 0, pad.z) ?? 'bay' });
+    walkSolids = null;
     jumpPress.reset();
     jumpHeld = false;
     yaw = 0; // (north: toward the lobby)
@@ -215,6 +234,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     return { circle: { x: pad.x, z: pad.z, r: Math.min(built.ship?.r ?? 5, STEP_OUT - 1.5), y0: 0, y1: 8 } };
   };
   const open = (id) => passable(built.doors, id);
+  const ajar = (id) => (built.doors[id]?.open ?? 0) > 0; // (a door seen through: its leaves apart at all)
 
   const walkFrame = (dt, input) => {
     const { layout, doors } = built;
@@ -231,9 +251,14 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (input.jump && !jumpHeld) jumpPress.press();
     jumpHeld = Boolean(input.jump);
     jumpPress.ground(Boolean(body.ground), dt);
-    const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: jumpPress.take() }, dt, { layout, open, solids: [shipSolid()] });
+    // (the ship's and the kit's, made once: the ship's size is known once it stands on the pad)
+    if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids];
+    const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: jumpPress.take() }, dt, { layout, open, solids: walkSolids });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
     built.inside.doors(doors);
+    built.inside.stream(room ?? body.room, ajar);
+    // (the ship on its pad is most of what's drawn: not while the bay is out of sight)
+    if (model && model.group.parent === built.inside.root) model.group.visible = built.inside.shows('bay');
     holder.position.set(body.x, body.y, body.z);
     holder.rotation.set(0, yaw + Math.PI, 0);
     if (figure && dt > 0) {

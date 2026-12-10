@@ -13,7 +13,9 @@
 // scene to slide; the pad is where the ship stands.
 //
 // WALL, SKIRT: metres; LAMP = { w, drop, every, inset }
-// piecesOf(layout) → { floors, ceilings, walls, skirts, lamps, field, doors, pad, box }
+// piecesOf(layout, { panes }) → { floors, ceilings, walls, skirts, lamps, field, doors, pad, box }
+//   panes: insideKit.js's, [{ room, x0, z0, x1, z1, y1 }]: a wall segment of theirs has its slab
+//   only above y1 (a window's to space, the sky behind it) and no skirting
 //   floors, ceilings, walls, skirts: [{ x0, x1, y0, y1, z0, z1, room }]  (lamps the same, `long`
 //   the axis it runs along); field: { x0, x1, y0, y1, z } | null, the bay's open side;
 //   doors: [{ id, x, y, z, axis, w, h }]; pad: { x, z, yaw } | null (the station's starts.rebel);
@@ -42,7 +44,10 @@ function slab(seg, t, y0, y1, off = 0) {
 
 const isField = (seg, bay) => bay && seg.room === bay.id && !seg.door && Math.abs(seg.z0 - bay.box.z1) < 1e-6 && Math.abs(seg.z1 - bay.box.z1) < 1e-6;
 
-export function piecesOf(layout) {
+const same = (a, b) => Math.abs(a - b) < 1e-4;
+const paneOf = (panes, seg) => panes.find((p) => p.room === seg.room && same(p.x0, seg.x0) && same(p.z0, seg.z0) && same(p.x1, seg.x1) && same(p.z1, seg.z1)) ?? null;
+
+export function piecesOf(layout, { panes = [] } = {}) {
   const bay = layout.rooms.get('bay') ?? null;
   const floors = [];
   const ceilings = [];
@@ -77,6 +82,11 @@ export function piecesOf(layout) {
     if (seg.door) continue; // (a doorway: the door's leaves stand in it)
     if (isField(seg, bay)) {
       field = { x0: Math.min(seg.x0, seg.x1), x1: Math.max(seg.x0, seg.x1), y0: seg.y0, y1: seg.y1, z: seg.z0 };
+      continue;
+    }
+    const pane = paneOf(panes, seg);
+    if (pane) {
+      if (seg.y1 > pane.y1 + 1e-6) walls.push(slab(seg, WALL, Math.max(seg.y0, pane.y1), seg.y1));
       continue;
     }
     walls.push(slab(seg, WALL, seg.y0, seg.y1));
