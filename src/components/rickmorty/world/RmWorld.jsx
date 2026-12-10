@@ -68,16 +68,16 @@ import { SEAT_WORDS, VIEW_WORDS } from '../../../lib/viewMode';
 import { stepRmLockOn } from './rmLockOn';
 import { MORTY_BEST } from './roy/rules';
 import { POSTERS_READ, saved } from './saved';
-import { padActs, padFiring } from './padActs';
+import { padActs, padFiring, stickCurve } from './padActs';
 import { dialPad } from './dimensions/dialKey';
 import { madeIt } from './escape';
 import { newsHeard } from './news';
 import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_DONE, TALK_TO, TALK_UNLOCK, CANT_LAND, FIGHT_SAYS, LATE, goalOf, roomAt } from './goals';
 import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
-import { useRmHands } from './hands';
+import { usePadHands, useRmHands } from './hands';
 import { canAct, canFire, footInput, stepPresses } from './presses';
-import { moveGroups } from './move';
+import { DT_CAP, STICK, moveGroups } from './move';
 import { installDevHook } from './devHook';
 import { rmKeys } from './keys';
 import Place from './Place';
@@ -267,7 +267,7 @@ export default function RmWorld({ start = null, onLeave = null, frozen = false, 
 const ROOM = { bound: boundOf(AREAS), motion: true };
 
 function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
-  const { owns } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js)
+  const { owns, won } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js; won: a replay's pay)
   // (the cruiser's numbers, read by the frame loop)
   const fitted = useMemo(() => cruiserOf(cruiser), [cruiser]);
   const fittedRef = useRef(fitted);
@@ -802,6 +802,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         s.barkAt = s.t;
         say({ kind: 'say', who: e.name ?? SAY[e.who]?.who ?? null, text: e.text });
       } else if (name === 'miss') sound('ouch');
+      else if (name === 'won') e.again && won(e.area);
       else if (name === 'note') {
         // what the street's stone said as it landed, and Morty's throw (`after`: behind the line that's up, a duellist who didn't load)
         say({ kind: 'note', text: e.text, bad: e.bad }, { after: e.after });
@@ -854,7 +855,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         } else api.current?.play('hit', { layer: 'auto' });
       }
     },
-    [api, say, reading, complete, unlock, later, loadShots],
+    [api, say, reading, complete, unlock, later, loadShots, won],
   );
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
@@ -913,8 +914,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const next = nextTarget(s.targets ?? [], s.near ? `${s.near.kind}:${s.near.id}` : null);
     if (next) s.picked = next;
   }, []);
+  const { padEmote, padWardrobe } = usePadHands({ sim, wheel, strike, onHangar, setWardrobe });
   const fns = useRef({});
-  fns.current = { act, cycle, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial, view: turnView };
+  fns.current = { act, cycle, emote: padEmote, wardrobe: padWardrobe, go, shoot: shootRickall, landRickall, stop: stopRickall, start: startRickall, end: endRickall, npc, fire, landDuel, gun: openDial, view: turnView };
 
   // ── the world: made by the runtime, kept while something's open over it ──
   const status = view.status;
@@ -990,7 +992,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     // or an episode's card is open over it: it's drawn, but no clock runs
     // (an escape's, a game's, the chase's), no hunter moves and nor does he
     const held = Boolean(listRef.current || wardrobeRef.current || cardRef.current != null);
-    const dt = held ? 0 : Math.min(0.05, ms / 1000);
+    const dt = held ? 0 : Math.min(DT_CAP, ms / 1000);
     s.t += dt;
     const k = s.keys;
     const raw = readPad();
@@ -1004,7 +1006,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       if (a === 'jump') {
         s.jump = true;
         s.press.press();
-      } else ({ closeCard, act: () => fns.current.act(), cycle: () => fns.current.cycle(), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
+      } else ({ closeCard, act: () => fns.current.act(), cycle: () => fns.current.cycle(), view: () => fns.current.view(), gun: () => !planet && fns.current.gun(), emote: () => fns.current.emote(), wardrobe: () => fns.current.wardrobe(), power1: () => playPowerRef.current('primary'), power2: () => playPowerRef.current('ultimate'), weapon: () => fightRef.current?.cycle(1), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
     }
     s.padFiring = padFiring(pad, { flying: Boolean(s.flying) });
     stepPresses(s, dt, { act: () => fns.current.act(), fire: () => fns.current.fire() });
@@ -1075,8 +1077,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       }
     } else {
       const { fwd, side, run } = footInput(k, s.stick, pad, s.fading);
-      if (pad?.rx) {
-        s.yaw -= pad.rx * dt * 2.4;
+      // (the right stick, bent by its curve: yaw, and pitch within the lift's reach)
+      if (pad?.rx || pad?.ry) {
+        s.yaw -= stickCurve(pad.rx) * dt * STICK.yaw;
+        s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + stickCurve(pad.ry) * dt * STICK.pitch));
         s.dragAt = s.t;
       }
       const mv = cameraMove(s.yaw, clamp1(fwd), clamp1(side));

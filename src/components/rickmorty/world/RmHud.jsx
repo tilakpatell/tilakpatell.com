@@ -29,6 +29,7 @@ import StoryList from '../adventure/StoryList';
 import { useAdventure } from '../adventure/useAdventure';
 import { usePurse } from '../adventure/purse';
 import PurseChip from '../adventure/PurseChip';
+import { EncoreTab } from '../adventure/EncoreList';
 import { homeLink } from '../adventure/ways';
 import '../adventure/adventure.css';
 
@@ -630,7 +631,7 @@ function Purse() {
 function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
   const [voice, setVoice] = useState(shipVoiceOn);
   const story = useAdventure();
-  // (the Story tab while there's a story to follow, the Checklist once it's over)
+  // (the Story tab while there's a story to follow, the Checklist once it's over; then the Story tab is Encore, the story told under it)
   const [tab, setTab] = useState(() => listTab(story.state));
   const over = listTab(story.state) === 'checklist';
   // (the Citadel's scenes made, to tick its step if made before it came up)
@@ -649,7 +650,7 @@ function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
       </div>
       <div className="switch rm-list-tabs" data-size="menu" role="tablist" aria-label="Things to do">
         {[
-          ['story', 'Story'],
+          ['story', over ? 'Encore' : 'Story'],
           ['checklist', 'Checklist'],
         ].map(([id, name]) => (
           <button key={id} type="button" role="tab" id={`rm-tab-${id}`} aria-selected={tab === id} aria-controls="rm-list-panel" onClick={() => setTab(id)}>
@@ -658,7 +659,12 @@ function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
         ))}
       </div>
       <div className="rm-list-panel" id="rm-list-panel" role="tabpanel" aria-labelledby={`rm-tab-${tab}`}>
-        {tab === 'story' ? <StoryList state={story.state} tasks={done} citadel={citadel} /> : <Checklist rows={rows} rest={rest} next={planet ? prog.next : listNext(story.state, prog.next, rows, { here })} />}
+        {tab === 'story' ? (
+          <>
+            {over && <EncoreTab />}
+            <StoryList state={story.state} tasks={done} citadel={citadel} />
+          </>
+        ) : <Checklist rows={rows} rest={rest} next={planet ? prog.next : listNext(story.state, prog.next, rows, { here })} />}
       </div>
       <label className="rm-list-switch">
         <input

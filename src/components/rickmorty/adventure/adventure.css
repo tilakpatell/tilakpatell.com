@@ -102,3 +102,12 @@
 .rm-brand:has(> .rm-purse) > * { grid-column: 1 / -1; }
 .rm-brand:has(> .rm-purse) > :first-child { grid-column: 1; }
 .rm-brand > .rm-purse { grid-column: 2; grid-row: 1; align-self: center; justify-self: start; }
+
+/* Encore (./EncoreList.jsx), the Story tab once the story's over: its headings in
+   the show's lime on the list's dark glass, the notes a step quieter */
+.rm-encore { display: grid; gap: 0.45rem; }
+.rm-encore .rm-story-title { margin-top: 0.4rem; color: var(--rm-lime, #c9ff5a); }
+.rm-encore .rm-story-title:first-child { margin-top: 0; }
+.rm-list .rm-encore-list { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+.rm-list .rm-encore-list li { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.25rem 0; }
+.rm-encore-note { margin: 0; color: rgba(255, 255, 255, 0.78); font: 500 0.85rem/1.4 var(--font-sans); }
