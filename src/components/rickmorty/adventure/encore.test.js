@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { CONTRACT, ENCORE_KEY, POOLS, contractsFor, createEncore, dayOf } from './encore';
+import { CONTRACT, ENCORE_KEY, POOLS, areaOf, contractsFor, createEncore, dayOf } from './encore';
 
 const memoryStore = () => {
   const m = new Map();
@@ -77,5 +77,31 @@ describe('createEncore', () => {
     expect(createEncore({ saves, day }).isDone(a.id)).toBe(true);
     const next = createEncore({ saves, day: '2026-12-10' });
     expect(next.left).toBe(3);
+  });
+  it('takes a win by its place alone, working out its area', () => {
+    const e = createEncore({ saves, day });
+    const [a, b] = e.contracts;
+    expect(e.won(a.place)).toBe(CONTRACT.pay);
+    expect(e.won(b.place)).toBe(CONTRACT.pay);
+    expect(e.won('nowhere')).toBe(0);
+  });
+  it('tells its listeners when a contract is done', () => {
+    const e = createEncore({ saves, day });
+    let n = 0;
+    const off = e.on(() => (n += 1));
+    e.won(e.contracts[0].place);
+    e.won(e.contracts[0].place);
+    off();
+    e.won(e.contracts[1].place);
+    expect(n).toBe(1);
+  });
+});
+
+describe('areaOf', () => {
+  it('names a place’s area', () => {
+    expect(areaOf('vat')).toBe('c137');
+    expect(areaOf('daycare')).toBe('citadel');
+    expect(areaOf('pluto')).toBe('planet');
+    expect(areaOf('nowhere')).toBe(null);
   });
 });

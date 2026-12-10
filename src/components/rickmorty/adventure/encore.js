@@ -13,7 +13,9 @@
 // dayOf(date) → 'YYYY-MM-DD' (the visitor's own day); contractsFor(day) →
 //   [{ id, area: 'c137' | 'citadel' | 'planet', place, says, pay }] (none for a
 //   day that isn't one); createEncore({ saves, day }) → { contracts,
-//   win(area, place) → Schmeckles, isDone(id), left }
+//   win(area, place) → Schmeckles, won(place) → Schmeckles (its area worked
+//   out: areaOf), isDone(id), left, on(fn) → off }
+// areaOf(place) → 'c137' | 'citadel' | 'planet', or null for no pool's place
 
 import { rng } from '../../../lib/noise';
 import { DESTINATIONS, isPlanet } from '../world/dimensions/destinations';
@@ -31,6 +33,7 @@ export const POOLS = Object.freeze({
   planet: DIALLED.map((id) => DESTINATIONS.find((d) => d.id === id)).filter(Boolean).map(place),
 });
 const AREAS = ['c137', 'citadel', 'planet'];
+export const areaOf = (place) => AREAS.find((a) => POOLS[a].some((p) => p.id === place)) ?? null;
 
 const SAYS = {
   c137: [
@@ -75,14 +78,22 @@ export function createEncore({ saves = null, day = dayOf() } = {}) {
   const contracts = contractsFor(day);
   const stored = saves?.get(ENCORE_KEY, null);
   const done = new Set(valid(stored, day) ? stored.done.filter((id) => contracts.some((c) => c.id === id)) : []);
+  const fns = new Set();
+  const win = (area, placeId) => {
+    const c = contracts.find((k) => k.area === area && k.place === placeId);
+    if (!c || done.has(c.id)) return 0;
+    done.add(c.id);
+    saves?.set(ENCORE_KEY, { day, done: [...done] });
+    [...fns].forEach((fn) => fn());
+    return c.pay + (done.size === contracts.length ? CONTRACT.full : 0);
+  };
   return {
     contracts,
-    win(area, placeId) {
-      const c = contracts.find((k) => k.area === area && k.place === placeId);
-      if (!c || done.has(c.id)) return 0;
-      done.add(c.id);
-      saves?.set(ENCORE_KEY, { day, done: [...done] });
-      return c.pay + (done.size === contracts.length ? CONTRACT.full : 0);
+    win,
+    won: (placeId) => win(areaOf(placeId), placeId),
+    on(fn) {
+      fns.add(fn);
+      return () => fns.delete(fn);
     },
     isDone: (id) => done.has(id),
     get left() {
