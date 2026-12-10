@@ -77,6 +77,7 @@ import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_D
 import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
 import { useRmHands } from './hands';
 import { canAct, canFire, footInput, stepPresses } from './presses';
+import { moveGroups } from './move';
 import { installDevHook } from './devHook';
 import { rmKeys } from './keys';
 import Place from './Place';
@@ -927,7 +928,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const rt = view.rt;
     if (!a || status !== 'on' || api.current === a || rt?.current?.world !== made || rt.current.module !== rmWorldModule(planet)) return;
     api.current = a;
-    a.tune?.(pressGroups(sim.current.press)); // (behind ?debug: the feel's numbers and the jump's)
+    a.tune?.([...pressGroups(sim.current.press), ...moveGroups()]); // (behind ?debug: the feel's numbers, the jump's and Morty's feet's, ./move.js)
     a.act?.('arcade', 'setBoard', readBest());
     a.setLooks?.(looksRef.current); // (a look picked while it loaded)
     if (import.meta.env.DEV) installDevHook({ a, s: sim.current, api, fns, complete, boardRef, fightRef, shots, rkRules, dialRef, dialOpen });

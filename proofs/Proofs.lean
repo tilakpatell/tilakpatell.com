@@ -2,6 +2,7 @@ module
 
 public import Proofs.Sky
 public import Proofs.Boost
+public import Proofs.RmMove
 public import Proofs.RmPress
 public import Proofs.Rocks
 public import Proofs.Home
