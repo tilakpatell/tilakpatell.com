@@ -15,6 +15,7 @@ import YardStats from './YardStats';
 import YardCart from './YardCart';
 import Record from '../Record';
 import './shipyard.css';
+import { priced } from '../../../lib/money';
 
 // The Shipyard's body, a game garage: the draft's ship on a turntable
 // filling it (showroom.js, made while this is mounted), its camera going to
@@ -128,7 +129,7 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
   };
   const sold = (item) => {
     const back = onSell(item);
-    setNote(back ? `Sold the ${item.name} for ${back.toLocaleString('en-GB')} ¢.` : 'That didn’t sell.');
+    setNote(back ? `Sold the ${item.name} for ${priced(back)}.` : 'That didn’t sell.');
   };
   const wallet = economy?.record();
   // (what's owned and fitted nowhere: the wallet's version re-renders this on a sale)

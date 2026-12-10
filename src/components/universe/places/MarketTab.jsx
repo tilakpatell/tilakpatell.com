@@ -19,6 +19,7 @@ import { useWantsNear } from '../menu/useWantsNear';
 import { wantedOf } from '../market/wanted';
 import { AREAS } from '../market/areas';
 import { CARGO_TAB } from '../words';
+import { useMoney } from '../../../lib/useMoney';
 import './market.css';
 
 // A docked station's market: what it sells and buys, at what, and what's in
@@ -51,6 +52,7 @@ const ANSWER_MS = 4000;
 
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
+  useMoney(); // (its sums in the ship's money, lib/money.js: drawn again as it changes)
   // (what a press did, and where: MarketAnswer.jsx lays it over a line at that place for ANSWER_MS, a newer one
   // in its stead and its time again; `n` tells a new answer from the same words said twice)
   const [said, setSaidNow] = useState(null);

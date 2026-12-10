@@ -18,6 +18,7 @@ import { loadStages } from './loadSteps';
 import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
 import { onPadInUse, padInUse } from '../../lib/padInUse';
+import { setMoneyShip } from '../../lib/money';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
 import AttackSight from './AttackSight';
@@ -83,6 +84,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     economy.setCargo(market && ship ? market.cargo(ship, coreOf(economy, ship).hold) : null);
     return () => economy.setCargo(null);
   }, [economy, market, ship, tiers]);
+  // the money every sum is shown in while the map's open: the ship's (lib/money.js), the universe's credits after
+  useEffect(() => {
+    setMoneyShip(ship);
+    return () => setMoneyShip(null);
+  }, [ship]);
   const hud = useRef(null);
   const gunner = useRef(null); // the gunner's HUD, on a crewmate's guns (ride/GunnerHud.jsx: the scene writes it)
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)

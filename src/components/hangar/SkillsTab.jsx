@@ -4,6 +4,7 @@ import { useSkills } from './skills/useSkills';
 import { HEX, branchSum, columnsOf, resetLabel, tiersOf } from './skillsTabRules';
 import { SKILL_ICONS } from './skillIcons';
 import { BRANCH_ICONS, STATE_ICONS } from './shared/icons';
+import { moneyName, priced } from '../../lib/money';
 
 // The Hangar's Skills: the skill tree (skills/tree.js) a branch at a time.
 // At the head, the points to spend and how many are earned, beside the four
@@ -99,7 +100,7 @@ export default function SkillsTab() {
     }
     setSure(false);
     const r = reset();
-    setSaid(r.ok ? 'The tree’s points are back to spend.' : r.why === 'credits' ? `Not enough credits: a reset costs ${resetCost.toLocaleString('en-GB')} ¢.` : null);
+    setSaid(r.ok ? 'The tree’s points are back to spend.' : r.why === 'credits' ? `Not enough ${moneyName()}: a reset costs ${priced(resetCost)}.` : null);
   };
 
   return (

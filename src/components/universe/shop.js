@@ -9,6 +9,7 @@
 
 import { itemFor, needText } from './catalog';
 import { MODULES } from './shipyard/parts';
+import { priced } from '../../lib/money';
 
 export const ownsItem = (economy, item) => Boolean(item) && (item.stock || Boolean(economy?.owns(item.key)));
 
@@ -16,8 +17,8 @@ export function pillOf(economy, item) {
   if (!economy || !item || item.stock) return null;
   if (economy.owns(item.key)) return { kind: 'owned', text: 'Owned' };
   const { ok, why } = economy.canBuy(item);
-  if (ok) return { kind: 'buy', text: `Buy · ${item.price} ¢` };
-  if (why === 'credits') return { kind: 'short', text: `short ${item.price - economy.credits} ¢`, price: `${item.price} ¢` };
+  if (ok) return { kind: 'buy', text: `Buy · ${priced(item.price)}` };
+  if (why === 'credits') return { kind: 'short', text: `short ${priced(item.price - economy.credits)}`, price: `${priced(item.price)}` };
   if (why?.startsWith('locked:')) return { kind: 'locked', text: needText(item.needs) };
   return { kind: 'owned', text: 'Owned' };
 }
