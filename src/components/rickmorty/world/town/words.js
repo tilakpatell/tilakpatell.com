@@ -20,4 +20,8 @@ export const TOWN_SAY = {
   poster4: { who: null, text: 'The same poster. Jerry’s added a phone number, crossed it out, and written: “Actually, if you find him, keep him. Please.”' },
   seedrush: { who: 'Mr. Meeseeks', text: 'I’m Mr. Meeseeks! Rick dropped ten Mega Seeds round town and he wants them back. Grab every one before the clock runs out. Look at me, the clock’s already going!' },
   poster5: { who: null, text: 'On the bandstand’s post, the last poster: “FOUND. Living in Florida. Doing well. Do not visit.” The cat has signed it.' },
+  // the errands' couriers (./errands.js): seen, and the parcel's handed over in their own words
+  courier1: { who: null, text: 'Pim, a courier on one wheel, holds out a parcel with all four arms.' },
+  courier2: { who: null, text: 'Odalie folds her wings, checks her satchel and finds a parcel with your name on the docket.' },
+  courier3: { who: null, text: 'Unit Forty whirrs, prints a ticket and lowers a parcel from the top of its crate.' },
 };
