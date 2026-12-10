@@ -24,7 +24,7 @@
 //   out        (T.tunnel to END, longer than hyperspace’s: the arrival is
 //              the show) the portal’s own arrival, opening onto the page
 
-import { T, clamp, ease } from './timeline';
+import { HOLD_AT, T, clamp, ease } from './timeline';
 
 export const CROSSINGS = Object.freeze(['gate', 'gatehome', 'rift', 'rifthome']);
 export const isCrossing = (look) => CROSSINGS.includes(look);
@@ -47,9 +47,8 @@ export const END = T.tunnel + OUT;
 // tablet held upright the shot fits the narrower), where its eye is off the
 // screen’s middle (`eye`, half-heights, x right and y up), and whether the
 // ship is a spark in that eye by then (`spark`: the map’s shot watched it go
-// in) or still before the camera, a page’s chase view right behind it
-// (`ship`: where its pivot is, in half-heights, which a chase camera’s fixed
-// height of view keeps on any screen, and how big against its ride place).
+// in) or still before the camera, a page’s chase view right behind it (where
+// the ride sees it too: chasePlace, below).
 // Measured on the dev server at 16:9 (2026-12-10). The map’s shot fits the
 // portal’s whole frame (portalShot.js), the gate’s beam reach and the
 // shimmer round the Rift, so its mouth is less than the frame: the gate’s
@@ -60,10 +59,10 @@ export const END = T.tunnel + OUT;
 // which crossingRift.js draws it as), and the galaxy’s gate home is a glare
 // round the ship with no edge to meet, so its mouth opens from the middle.
 export const MOUTH = Object.freeze({
-  gate: Object.freeze({ shot: 0.46, eye: Object.freeze([0.03, -0.1]), spark: true, ship: null }),
-  gatehome: Object.freeze({ shot: 0.6, eye: Object.freeze([0, 0]), spark: false, ship: Object.freeze([0, -0.46, 0.9]) }),
-  rift: Object.freeze({ shot: 0.66, eye: Object.freeze([0.02, 0]), spark: true, ship: null }),
-  rifthome: Object.freeze({ shot: 1.5, eye: Object.freeze([0, -0.05]), spark: false, ship: Object.freeze([0, -0.47, 1.1]) }),
+  gate: Object.freeze({ shot: 0.46, eye: Object.freeze([0.03, -0.1]), spark: true }),
+  gatehome: Object.freeze({ shot: 0.6, eye: Object.freeze([0, 0]), spark: false }),
+  rift: Object.freeze({ shot: 0.66, eye: Object.freeze([0.02, 0]), spark: true }),
+  rifthome: Object.freeze({ shot: 1.5, eye: Object.freeze([0, -0.05]), spark: false }),
 });
 // (a look’s, or a mouth of its own: frameOf’s, below)
 const mouthOf = (look) => (look && typeof look === 'object' ? look : (MOUTH[look] ?? MOUTH.gate));
@@ -148,39 +147,56 @@ export const joinIn = (ms, from = 0) => (from > 0 ? clamp((ms - from) / JOIN_IN)
 
 // The ship caught up with, ms along: from a spark in the eye (`depth`
 // SHIP_FAR, in the middle of the screen) to its ride place (SHIP_NEAR,
-// `side` 1: low and to the left, rideShip.js) by the flash. Its depth comes
-// in by the logarithm, so it grows on the screen as steadily as the mouth;
-// `side` is the share of the way across the screen to its place. Only where
-// the map framed the ship going into the eye (`from` its join, and MOUTH’s
-// `spark`). Joined from a page’s chase view, the ship still before the
-// camera, it comes from where and as big as the page has it (MOUTH’s
-// `ship`) to its place the same way; a crossing played from its start has
-// the ship at its place all along, the portal opening ahead of it and the
-// camera both.
+// `side` 1: where a chase camera has it, rideShip.js) by the flash. Its depth
+// comes in by the logarithm, so it grows on the screen as steadily as the
+// mouth; `side` is the share of the way across the screen to its place. Only
+// where the map framed the ship going into the eye (`from` its join, and
+// MOUTH’s `spark`). On the ways home the page’s chase view had the ship
+// before the camera, and the ride sees it with that view’s own lens, as far
+// off and as big (chasePlace): it is at its place from the first frame, as a
+// crossing played from its start has it, the portal opening ahead of it and
+// the camera both.
 export function chaseAt(ms, from = 0, look = 'gate') {
   const m = mouthOf(look);
-  if (!(from > 0) || !(m.spark || m.ship)) return { k: 1, side: 1, depth: SHIP_NEAR };
+  if (!(from > 0) || !m.spark) return { k: 1, side: 1, depth: SHIP_NEAR };
   const start = Math.max(from, T.drift);
   const k = clamp((ms - start) / Math.max(1, T.flash - start));
   const e = ease(k);
-  // (from a spark far off, or from as big as the page has it: SHIP_NEAR / size off)
-  const far = m.spark ? SHIP_FAR : SHIP_NEAR / m.ship[2];
-  return { k, side: e, depth: far * (SHIP_NEAR / far) ** e };
+  return { k, side: e, depth: SHIP_FAR * (SHIP_NEAR / SHIP_FAR) ** e };
 }
-
 // Where on the screen the ship comes from, ms along (half-heights, x right
-// and y up): the mouth’s eye for a spark, the page’s ship where it has one,
-// the middle where nothing framed it (rideShip.js leads it there by
-// chaseAt’s 1 − side).
+// and y up): the mouth’s eye for a spark, the middle where nothing framed it
+// (rideShip.js leads it there by chaseAt’s 1 − side).
 export function shipFrom(ms, look, aspect = 16 / 9, from = 0) {
   const m = mouthOf(look);
-  if (!(from > 0)) return [0, 0];
-  if (m.spark) return eyeAt(ms, look, aspect, from);
-  return m.ship ? [m.ship[0], m.ship[1]] : [0, 0];
+  return from > 0 && m.spark ? eyeAt(ms, look, aspect, from) : [0, 0];
 }
-
+// The chase camera every page that a crossing leaves flies by (universe/
+// flight.js’s CHASE and FOV; the galaxy and the Curve fly by the same): its
+// lens, and how it sits on the ship, in the page’s own units. It looks at a
+// point `ahead` of the ship and `up` above it, `dist` back, tilted `tilt`
+// down: at an easy cruise’s distance (its least, 1.1, and a quarter of the
+// boost’s 0.24 on).
+export const CHASE_VIEW = Object.freeze({ fov: 34, ahead: 0.15, up: 0.1, dist: 1.16, tilt: 0.21 });
+// Where that camera has its ship (rideShip.js’s place through a portal): how
+// far ahead (`depth`, the page’s units) and how far below the view’s middle
+// (`y`, the same units; `eye`, half-heights of the screen), its nose turned
+// up toward the camera’s level by `pitch`, as a camera looking down on it sees.
+export function chasePlace(view = CHASE_VIEW) {
+  const c = Math.cos(view.tilt);
+  const n = Math.sin(view.tilt);
+  const depth = view.dist + view.up * n - view.ahead * c;
+  const y = -(view.up * c + view.ahead * n);
+  return { fov: view.fov, depth, y, eye: y / depth / Math.tan((view.fov * Math.PI) / 360), pitch: view.tilt };
+}
 // The way out, 0 … 1, ms along
 export const outAt = (ms) => clamp((ms - T.tunnel) / OUT);
+// The ride ship’s way on, where the page plays the end (lib/emerge.js): from
+// the hold’s end it shoots on ahead into the light and is gone just after the
+// way out opens, so it is never seen beside the page’s own ship coming out of
+// its portal (a ship held for the flyover stays: crossingFlyover.js). 0 … 1, ms along
+export const LEAVE = Object.freeze({ from: HOLD_AT, gone: T.tunnel + 150 });
+export const leaveAt = (ms) => clamp((ms - LEAVE.from) / (LEAVE.gone - LEAVE.from));
 
 // The traffic: ships coming out through the portal toward the camera and
 // past it, the other way from the ship (the owner, 2026-12-10: “when in the

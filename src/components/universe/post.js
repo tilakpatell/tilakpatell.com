@@ -114,8 +114,9 @@ import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 
-export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the key light, upper left
-export const FILL = new THREE.Vector3(0.7, -0.4, -0.3).normalize();
+// (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
+// which the jump's overlay takes without this file's passes)
+export { FILL, LIGHT, createSpaceEnvironment, spaceEnvironment } from './spaceEnvironment';
 
 // bloom: only what's well past lit paint glows (lit surfaces top out near
 // 2 under the key light; the sun, windows and engines are drawn hotter):
@@ -880,94 +881,6 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       grade.uniforms.tNoise.value?.dispose();
       dropUp();
       unframe?.();
-    },
-  };
-}
-
-export function spaceEnvironment(renderer, sky, opts) {
-  const maker = createSpaceEnvironment(renderer, sky);
-  const rt = maker.make(opts);
-  maker.dispose();
-  return rt;
-}
-
-// The same, made again and again (the universe map, each time the star that
-// lights you changes): one generator and one little scene kept between, the
-// star moved and tinted, so a remake draws with shaders already made. Made
-// afresh each time, the generator's blur and the spheres' shaders were
-// compiled again in the frame it happened (five programs: the frame through
-// Rick's portal, which crosses to the Curve's sun, was the slowest of a flight).
-//
-// Its first make() compiled everything it draws with (the little scene's
-// spheres, three's background box, the generator's blur and its GGX pass)
-// and drew with them at once: the first draw waits on each link, the page
-// held for it (in software GL most of a 1.8 s task as the map was made,
-// just after the front door's welcome shows). prime() compiles them first,
-// a slice at a time, `frame` between (the map's prepFrame), and is kept once
-// they're linked, so the make() after it draws with shaders already made.
-// It reaches three's PMREMGenerator by its own names (_setSize,
-// _allocateTargets, _blurMaterial…): a three that renames them is primed for
-// nothing, and the make() after works as it did.
-//
-// createSpaceEnvironment(renderer, sky) → { prime({ frame }) → Promise,
-//   make({ light, colour }) → a PMREM render target (yours to dispose), dispose() }
-export function createSpaceEnvironment(renderer, sky) {
-  const env = new THREE.Scene();
-  const made = [];
-  const add = (geo, mat) => {
-    const m = new THREE.Mesh(geo, mat);
-    env.add(m);
-    made.push(geo, mat);
-    return m;
-  };
-  add(
-    new THREE.SphereGeometry(10, 48, 24),
-    sky ? new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(3, 3, 3.4) }) : new THREE.MeshBasicMaterial({ color: '#0b0f1c', side: THREE.BackSide }),
-  );
-  const star = add(new THREE.SphereGeometry(1.5, 24, 12), new THREE.MeshBasicMaterial());
-  add(new THREE.SphereGeometry(2.2, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.45, 1.1) })).position.copy(FILL).multiplyScalar(7);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  return {
-    async prime({ frame } = {}) {
-      const SIZE = 256; // (fromScene's own)
-      if (typeof pmrem._setSize !== 'function' || typeof pmrem._allocateTargets !== 'function') return;
-      let into = null;
-      const stage = new THREE.Scene();
-      const quad = [];
-      try {
-        pmrem._setSize(SIZE);
-        // (its ping-pong target and the blur and GGX materials, made now as
-        // make() would make them, kept for it: a second call at this size
-        // makes nothing new)
-        into = pmrem._allocateTargets();
-        // the little scene and the background box, drawn into the cube's faces
-        const eye = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
-        const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ name: 'PMREM.Background', side: THREE.BackSide, depthWrite: false, depthTest: false }));
-        quad.push(box.geometry, box.material);
-        const faces = new THREE.Scene();
-        faces.add(box, ...env.children.map((m) => new THREE.Mesh(m.geometry, m.material)));
-        await precompile(renderer, faces, eye, faces, into, frame ? { frame } : {});
-        // the blur and the GGX pass, drawn on its planes into its ping-pong target
-        const plane = pmrem._lodMeshes?.[0]?.geometry;
-        for (const m of [pmrem._blurMaterial, pmrem._ggxMaterial]) if (plane && m) stage.add(new THREE.Mesh(plane, m));
-        if (stage.children.length) await precompile(renderer, stage, eye, stage, pmrem._pingPongRenderTarget ?? into, frame ? { frame } : {});
-      } catch {
-        // (primed for nothing: make() compiles them itself, as before)
-      } finally {
-        into?.dispose();
-        for (const thing of quad) thing.dispose();
-      }
-    },
-    make({ light = LIGHT, colour = null } = {}) {
-      // (a star's colour as a tint, half way: its brightest channel kept at the white's)
-      star.material.color.setRGB(9, 8.2, 7.2);
-      if (colour) star.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
-      star.position.copy(light).normalize().multiplyScalar(7);
-      return pmrem.fromScene(env, 0.02);
-    },
-    dispose() {
-      pmrem.dispose();
-      for (const thing of made) thing.dispose();
     },
   };
 }

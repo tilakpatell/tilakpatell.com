@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { BEAM, PULLS, RIFT, freshPull, pullStep, squashOf } from './pull';
 import { POSITIONS } from './layout';
 import { exitSpot, portalById, portalHit } from './portals';
+import { noseOf } from './ship';
 
 const dist = (s, at) => Math.hypot(s.x - at[0], s.y - at[1], s.z - at[2]);
 // a ship `d` out from `at` along +x, level, coming on toward it (heading −π/2 is +x's way back: forward(h) = [−sin h, −cos h])
 const toward = (at, d, speed = 300) => ({ x: at[0] + d, y: at[1], z: at[2], heading: -Math.PI / 2 + Math.PI, pitch: 0, speed, bank: 0 });
 const away = (at, d) => ({ ...toward(at, d), heading: -Math.PI / 2 });
+// how far the nose is off the way to `at`, in radians (level: the Rift's own height is the haul's to close)
+const offNose = (s, at, level = false) => {
+  const n = noseOf(s);
+  const w = [at[0] - s.x, level ? 0 : at[1] - s.y, at[2] - s.z];
+  const nl = level ? Math.hypot(n[0], n[2]) : 1;
+  const c = ((level ? n[0] * w[0] + n[2] * w[2] : n[0] * w[0] + n[1] * w[1] + n[2] * w[2]) / nl) / Math.hypot(...w);
+  return Math.acos(Math.max(-1, Math.min(1, c)));
+};
 
 // the state of a ship flying where it is (seen there a frame ago): one put down inside a reach is spared
 const flying = (s) => ({ ...freshPull(), seen: { at: [s.x, s.y, s.z], now: -1 / 60 } });
@@ -125,6 +134,34 @@ describe('the portals’ pulls', () => {
     expect(again.events).toEqual([]);
   });
 
+  it('brings a locked ship’s nose round onto the gate, never in a snap, so it goes into the mouth nose first', () => {
+    const p = PULLS.find((q) => q.id === 'starwars');
+    const dt = 1 / 60;
+    // caught flying in, then turned tail first to the gate, fighting it, as the lock comes
+    let r = pullStep(flying(toward(p.at, BEAM.lock + 30)), toward(p.at, BEAM.lock + 30), { dt, now: 0 });
+    expect(r.st.phase).toBe('caught');
+    let st = r.st;
+    let s = { ...r.ship, heading: r.ship.heading + Math.PI };
+    expect(offNose(s, p.at)).toBeGreaterThan(3);
+    let most = 0;
+    let lockedAt = null;
+    let onAt = null;
+    for (let t = dt; t < 30 && st.phase !== 'through'; t += dt) {
+      r = pullStep(st, s, { dt, now: t });
+      if (r.st.phase === 'locked' || r.st.phase === 'through') most = Math.max(most, Math.abs(Math.atan2(Math.sin(r.ship.heading - s.heading), Math.cos(r.ship.heading - s.heading))));
+      if (lockedAt === null && r.events.some((e) => e.type === 'locked')) lockedAt = t;
+      st = r.st;
+      s = r.ship;
+      if (onAt === null && st.phase === 'locked' && offNose(s, p.at) < 0.01) onAt = t;
+      // (from the park in, the dive: the nose is on the eye by then)
+      if (st.phase === 'locked' && dist(s, p.at) < p.park) expect(offNose(s, p.at)).toBeLessThan(0.01);
+    }
+    expect(st.phase).toBe('through');
+    expect(most).toBeLessThanOrEqual(BEAM.turn * dt + 1e-9); // (turned, not snapped)
+    expect(onAt - lockedAt).toBeGreaterThan(1); // (a half turn takes it a while)
+    expect(onAt - lockedAt).toBeLessThan(Math.PI / BEAM.turn + 0.1);
+  });
+
   it('won’t let go once it’s locked', () => {
     const gate = POSITIONS.starwars;
     const { seen } = run(toward(gate, BEAM.lock - 50), { seconds: 60, boost: () => true });
@@ -153,6 +190,22 @@ describe('the portals’ pulls', () => {
     expect(turned).toBeGreaterThan(2.5); // (round it a good way, not straight in)
     expect(maxSquash).toBeGreaterThan(1.5);
     expect(dist(s, p.at)).toBeLessThanOrEqual(p.r * RIFT.through + 1e-6); // (through at its middle)
+  });
+
+  it('takes a ship the Rift grabs in nose first, the way round it and onto its middle', () => {
+    const p = portalById('rmportal');
+    const dt = 1 / 60;
+    let s = toward(p.at, RIFT.reach - 100);
+    let st = flying(s);
+    let worst = 0;
+    for (let t = 0; t < 30 && st.phase !== 'through'; t += dt) {
+      const r = pullStep(st, s, { dt, now: t });
+      st = r.st;
+      s = r.ship;
+      if (dist(s, p.at) > p.r) worst = Math.max(worst, offNose(s, p.at, true));
+    }
+    expect(st.phase).toBe('through');
+    expect(worst).toBeLessThan(0.6); // (never side on: a third of a right angle off its middle at the most, close round its face)
   });
 
   it('draws a ship the Rift grabs in for a few seconds, the last second or so round its face', () => {

@@ -73,6 +73,7 @@ import { plan as cockpitPlan } from '../cockpit/timeline';
 import { freeKit } from '../cockpit/kit';
 import { audioContext } from '../../lib/audio';
 import { setJumpShip } from '../../lib/jumpShip';
+import { takeEmerge } from '../../lib/emerge';
 import { clamp01, disposeTree, precompile, precompilePasses, singlePass } from '../../lib/three/renderer';
 import { prepareScene } from '../../lib/three/gpuWork';
 import { settle as settleWithin } from '../../lib/settle';
@@ -507,6 +508,14 @@ export async function create(canvas, ctx) {
   const flying = () => Boolean(state.ship);
   // (the ship the crossing home takes with it, through the gate home: hyperspace3d/rideShip.js, lib/jumpShip.js)
   const unsetJumpShip = setJumpShip(() => (state.model && flying() ? { object: state.model.pivot, engines: state.model.engines } : null));
+  // come in by the map's great portal, the overlay flies its own way in over the disc to the system
+  // (hyperspace3d/crossingFlyover.js): the first ship waits for it to hand over (lib/emerge.js), its
+  // arrival out of hyperspace the end of that flight
+  const comeIn = takeEmerge('gate');
+  let comeOut = !comeIn;
+  const unhearOut = comeIn?.onOut(() => {
+    comeOut = true;
+  });
   // the crew's ship powers (powers.js), played out with the scene's own pieces
   // (made before the first frame's shaders are, so its look is made with them)
   const powers = createGalaxyPowers({ parent: scene, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, controls, strike: (...a) => strike(...a), scored: (...a) => scored(...a), teleport: (pose) => teleport(pose), laser: LASER.rebel });
@@ -556,6 +565,7 @@ export async function create(canvas, ctx) {
     state.world?.dispose();
     state.world = null;
     state.sys = sys;
+    if (!comeOut) comeIn?.tell(sys.id); // (the flyover flies there: crossingFlyover.js)
     sky.setSystem(sys);
     const world = buildSystem(sys, { models, bolts, flashes, small, ratio: post.ratio });
     world.setDetail(detail);
@@ -2529,7 +2539,7 @@ export async function create(canvas, ctx) {
     const t = reduced ? 0 : (now - t0) / 1000;
     const wt = wall();
     if (!flying() && props.ship) setShip(props.ship);
-    if (!state.ship && state.kind && state.sys) {
+    if (!state.ship && state.kind && state.sys && comeOut) {
       // a new pilot: out of hyperspace into the system you asked for, or,
       // just taken off from its planet (pages/GalaxySurface.jsx), climbing
       // away from it out of its air
@@ -3333,6 +3343,7 @@ export async function create(canvas, ctx) {
       holo.dispose();
       disposed = true;
       unsetJumpShip();
+      unhearOut?.();
       engine?.stop();
       scraper?.stop();
       holeFlight.stop();

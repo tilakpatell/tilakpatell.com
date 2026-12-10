@@ -10,7 +10,8 @@
 // depth (drawn before anything solid), so a ship that flies in goes into it
 // nose first and is gone, rather than showing whole through the swirl.
 //
-// createGunPortal(parent) → { fire(ship), update(dt), shut(), spot, age, open, dispose() }
+// createGunPortal(parent) → { fire(ship), stand(at, normal), update(dt), shut(), spot, age, open, dispose() }
+//   stand(at, normal): one stood open at `at` with no shot (`normal` the way into it), as a way out of somewhere
 
 import * as THREE from 'three';
 import { GUN, gunOpen, gunSpot } from './gunPortal';
@@ -191,6 +192,23 @@ export function createGunPortal(parent) {
       // facing back down the way it was fired (both faces are drawn)
       door.quaternion.copy(q.setFromUnitVectors(zAxis, v.set(-spot.normal[0], -spot.normal[1], -spot.normal[2])));
       group.visible = true;
+      return true;
+    },
+    // one stood open already, with no shot to it: a way out of somewhere
+    // (emergeOutScene.js, out of the Curve), till it's shut. Its clock is
+    // the shot's past its splat, so its life and its shutting are the gun's
+    stand(at, normal) {
+      spot = { at: [...at], normal: [...normal] };
+      from = spot.at;
+      uBlue.value = 0;
+      age = GUN.bolt + 0.5;
+      shutAt = null;
+      seed = (seed + 1.618) % 7;
+      swirlMat.uniforms.uSeed.value = seed;
+      door.position.set(...spot.at);
+      door.quaternion.copy(q.setFromUnitVectors(zAxis, v.set(-normal[0], -normal[1], -normal[2])));
+      group.visible = true;
+      this.update(0);
       return true;
     },
     clear() {

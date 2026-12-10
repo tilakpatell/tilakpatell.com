@@ -13,6 +13,7 @@ import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
 import { usePay } from '../components/universe/useEarn';
 import { FIRST, goalsOf, parseSystem, systemById } from '../components/galaxy/systems';
+import { LAST_KEY } from '../components/galaxy/lastSystem'; // (the system you were last in)
 import '../components/galaxy/wilds'; // (the uncharted systems: their ids are ones parseSystem knows, the URL's and the last one's)
 import { SITES, canLand } from '../components/galaxy/surface/sites';
 import { wayDown, waysDown } from '../components/galaxy/gameLevels';
@@ -62,7 +63,6 @@ import { useControls } from '../components/universe/useControls';
 const knockLaw = createImpacts();
 
 const FOUND_KEY = 'tp-galaxy-found'; // the places found out in the open, per system (places.js; the scene writes it)
-const LAST_KEY = 'tp-galaxy-system'; // the system you were last in
 const PANEL_KEY = 'tp-galaxy-panel'; // 'tucked' once the panel's been put away
 const DIVE_MAX = 4000; // ms at most the landing waits for the dive's end
 const HOME_HOLD = 9000; // ms at most the crossing home waits inside the gate for the map to come up
