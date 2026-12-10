@@ -5,9 +5,10 @@
 //
 // The beam: a cone of light from the gate's mouth to the ship, narrow at the
 // ship, soft at its edges, a bright line down its middle, rings of light
-// running down it from the ship to the gate so you see yourself reeled in.
-// Seen from the chase camera just behind the ship it's a tunnel of light
-// opening out ahead to the gate. It fades as gravity takes over.
+// running down it from the ship to the gate, and motes of light streaming
+// down it from round the ship faster than it hauls you, so from the chase
+// camera just behind the ship you see them rush on ahead and meet at the
+// gate: what's reeling you in. It fades as gravity takes over.
 //
 // The well: streaks of light falling into the gate's eye on tightening
 // spirals round the well's axis (the line out from the gate through the
@@ -30,7 +31,13 @@ const OUTER = [2.5, 4]; // where a streak starts falling in, gate radii
 const EYE = 0.1; // and where it's gone into the eye, gate radii
 const DIP = 0.9; // how far into the mouth a streak has dipped by the eye, gate radii
 const TAIL = 0.09; // seconds of its way behind it a streak's tail is
-const BEAM = { opacity: 0.3, rings: 22, run: 1.4, fade: 1 }; // (fade: seconds it takes to go once gravity has the ship)
+const BEAM = { opacity: 0.3, rings: 22, run: 1.4, fade: 1, narrow: 0.05 }; // (fade: seconds it takes to go once gravity has the ship; narrow: its radius at the ship, gate radii)
+// Motes of light streaming down the beam from round the ship to the gate,
+// faster than it hauls the ship: from the chase camera they rush on ahead
+// and meet at the gate, so you see what's reeling you in (the cone itself,
+// seen from its narrow end, covers no more than the gate does)
+const MOTES = 480;
+const MOTE = { run: 650, tail: 0.08 }; // (units a second down the beam; seconds of its way its streak is)
 
 const BEAM_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -59,7 +66,7 @@ void main() {
   float soft = 0.35 + 0.65 * face;
   float ph = fract(along * ${BEAM.rings.toFixed(1)} + uT * ${BEAM.run.toFixed(2)});
   float ring = smoothstep(0.72, 1.0, 1.0 - abs(ph - 0.5) * 2.0);
-  float ends = smoothstep(0.0, 0.06, along) * smoothstep(1.0, 0.93, along);
+  float ends = smoothstep(0.0, 0.06, along) * (1.0 - smoothstep(0.93, 1.0, along));
   float a = uK * soft * ends * (0.5 + 0.9 * ring);
   gl_FragColor = vec4(mix(uColour, vec3(1.0), ring * 0.5), a);
 }`;
@@ -96,7 +103,7 @@ export function createGateWell(parent, { reduced = false, rand = Math.random } =
 
   // the beam, unit high, its narrow top (+y) at the ship, as wide as the mouth at the gate
   const beamMat = own(new THREE.ShaderMaterial({ vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, uniforms: { uT: { value: 0 }, uK: { value: 0 }, uColour: { value: new THREE.Color('#8fd0ff') } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  const beam = new THREE.Mesh(own(new THREE.CylinderGeometry(0.05, 1, 1, 40, 1, true)), beamMat);
+  const beam = new THREE.Mesh(own(new THREE.CylinderGeometry(BEAM.narrow, 1, 1, 40, 1, true)), beamMat);
   beam.name = 'tractor-beam';
   beam.visible = false;
   beam.frustumCulled = false;
@@ -106,7 +113,61 @@ export function createGateWell(parent, { reduced = false, rand = Math.random } =
   core.name = 'tractor-core';
   core.visible = false;
   core.frustumCulled = false;
-  parent.add(beam, core);
+  // the motes: each `along` the beam (0 at the ship, 1 at the gate), `round` it and `out` from its
+  // middle (a share of its radius there)
+  const along = new Float32Array(MOTES);
+  const round = new Float32Array(MOTES);
+  const out = new Float32Array(MOTES);
+  for (let i = 0; i < MOTES; i++) {
+    along[i] = rand();
+    round[i] = rand() * Math.PI * 2;
+    out[i] = 0.25 + 0.75 * Math.sqrt(rand());
+  }
+  const motePos = new Float32Array(MOTES * 6);
+  const moteCol = new Float32Array(MOTES * 6);
+  const moteGeo = own(new THREE.BufferGeometry());
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  moteGeo.setAttribute('color', new THREE.BufferAttribute(moteCol, 3));
+  const moteMat = own(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const motes = new THREE.LineSegments(moteGeo, moteMat);
+  motes.name = 'tractor-motes';
+  motes.visible = false;
+  motes.frustumCulled = false;
+  parent.add(beam, core, motes);
+  const side1 = new THREE.Vector3();
+  const side2 = new THREE.Vector3();
+
+  // the motes down the beam from `s` (the ship) to `g` (the gate), `l` long, its way `u` (unit, ship to gate)
+  function stream(s, g, u, l, gate, k, dt) {
+    side1.set(u.z, 0, -u.x);
+    if (side1.lengthSq() < 1e-9) side1.set(1, 0, 0);
+    side1.normalize();
+    side2.crossVectors(u, side1);
+    const step = reduced ? 0 : (MOTE.run * dt) / l;
+    const tail = (MOTE.run * MOTE.tail) / l;
+    for (let i = 0; i < MOTES; i++) {
+      along[i] += step;
+      if (along[i] > 1) {
+        along[i] -= 1;
+        round[i] = rand() * Math.PI * 2;
+      }
+      for (const [j, a] of [[0, along[i]], [3, Math.max(0, along[i] - tail)]]) {
+        const r = gate * (BEAM.narrow + (1 - BEAM.narrow) * a) * out[i];
+        const c = Math.cos(round[i]) * r;
+        const sn = Math.sin(round[i]) * r;
+        const o = i * 6 + j;
+        motePos[o] = s.x + u.x * a * l + side1.x * c + side2.x * sn;
+        motePos[o + 1] = s.y + u.y * a * l + side1.y * c + side2.y * sn;
+        motePos[o + 2] = s.z + u.z * a * l + side1.z * c + side2.z * sn;
+      }
+      // (bright at its head, its tail dark; faded in off the ship and out into the gate)
+      const a = along[i];
+      const b = k * Math.min(1, a / 0.04) * Math.min(1, (1 - a) / 0.15);
+      moteCol.set([0.7 * b, 0.88 * b, b, 0, 0, 0], i * 6);
+    }
+    moteGeo.attributes.position.needsUpdate = true;
+    moteGeo.attributes.color.needsUpdate = true;
+  }
 
   // the well: its own frame at the gate, +z out along its axis
   const well = new THREE.Group();
@@ -176,6 +237,7 @@ export function createGateWell(parent, { reduced = false, rand = Math.random } =
     beamK = caught ? st.k : locked ? Math.max(0, beamK - dt / BEAM.fade) : 0;
     beam.visible = beamK > 0.001;
     core.visible = beam.visible;
+    motes.visible = beam.visible;
     if (beam.visible) {
       const g = new THREE.Vector3(...pull.at);
       const s = new THREE.Vector3(ship.x, ship.y, ship.z);
@@ -190,6 +252,8 @@ export function createGateWell(parent, { reduced = false, rand = Math.random } =
       coreGeo.attributes.position.array.set([g.x, g.y, g.z, s.x, s.y, s.z]);
       coreGeo.attributes.position.needsUpdate = true;
       coreMat.opacity = 0.7 * beamK * pulse;
+      stream(s, g, tmp.copy(g).sub(s).divideScalar(l), l, pull.gate, 1, dt);
+      moteMat.opacity = Math.min(1, 1.5 * beamK);
     }
     // the well: faint while the beam has you, all of it once gravity has you; gone at once if cut
     const want = locked ? 1 : caught ? 0.3 * st.k : 0;
@@ -233,6 +297,7 @@ export function createGateWell(parent, { reduced = false, rand = Math.random } =
     dispose() {
       beam.removeFromParent();
       core.removeFromParent();
+      motes.removeFromParent();
       well.removeFromParent();
       for (const x of made) x.dispose();
     },

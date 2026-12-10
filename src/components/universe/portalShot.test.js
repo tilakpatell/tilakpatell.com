@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT, fitDistance, haulTarget, shotEye, standOff, toward, turnToward, wellAhead } from './portalShot';
+import { SHOT, fitDistance, haulTarget, shotEye, standOff, toward, turnToward, wellEye } from './portalShot';
 import { FOV } from './flight';
 import { BEAM, PULLS, RIFT, WELL, wellRadius } from './pull';
 
@@ -140,25 +140,52 @@ describe('the framing shot at the great portals', () => {
     for (const p of PULLS) expect(p.park).toBeGreaterThan(p.gate);
   });
 
-  it('backs off as the ship swirls wide in the gate’s gravity, so it stays in view all the way to the eye', () => {
+  it('rides behind the ship in the gate’s gravity, the eye dead ahead and the ship in view below it all the way in', () => {
     const p = PULLS.find((q) => q.id === 'starwars');
-    expect(wellAhead(900, 0, FOV, 16 / 9)).toBe(900); // (on the axis: as the haul had it)
-    expect(wellAhead(900, 200, FOV, 16 / 9)).toBeGreaterThan(wellAhead(900, 100, FOV, 16 / 9));
-    expect(wellAhead(900, 200, FOV, 3 / 4)).toBeGreaterThan(wellAhead(900, 200, FOV, 16 / 9)); // (a tall view, further)
-    // (the axis out along +x, the swirl round it in y and z)
-    const o = [1, 0, 0];
-    for (const aspect of [16 / 9, 4 / 3, 1, 3 / 4]) {
-      const fit = fitDistance(p.gate, FOV, aspect);
-      for (let x = 0; x <= 1; x += 0.05) {
+    const below = Math.atan(SHOT.ride.lift / SHOT.ride.back);
+    expect(below).toBeLessThan((FOV * Math.PI) / 360); // (within the view's half-height, every screen's)
+    // (the axis out along +x, level, and one tilted up out of the gate; the swirl round it as pull.js has it;
+    // riding all the way in, and stopping short of the mouth as the scene has it)
+    const stops = [0, fitDistance(p.frame, FOV, 16 / 9) * SHOT.ride.stop];
+    expect(stops[1]).toBeGreaterThan(p.gate * 2); // (well out of the mouth)
+    for (const stop of stops)
+    for (const o of [[1, 0, 0], unit([0.6, 0.5, -0.62])]) {
+      const e1 = unit([o[2], 0, -o[0]]);
+      const e2 = [o[1] * e1[2] - o[2] * e1[1], o[2] * e1[0] - o[0] * e1[2], o[0] * e1[1] - o[1] * e1[0]];
+      for (let x = 0; x < 1; x += 0.05) {
         const a = (1 - x) * BEAM.lock;
         const rho = wellRadius(x, p.gate);
         for (let phi = 0; phi < 2 * Math.PI; phi += Math.PI / 6) {
-          const ship = [p.at[0] + o[0] * a, p.at[1] + rho * Math.sin(phi), p.at[2] - rho * Math.cos(phi)];
-          const { eye, look } = shotEye({ at: p.at, out: o, d: wellAhead(a, rho, FOV, aspect), fit, aspect });
-          expect(inView(onScreen(eye, look, ship, FOV, aspect))).toBe(true);
+          const ship = [0, 1, 2].map((i) => p.at[i] + o[i] * a + rho * (Math.cos(phi) * e1[i] + Math.sin(phi) * e2[i]));
+          const { eye, look } = wellEye({ at: p.at, ship, o, stop });
+          expect(look).toEqual(p.at);
+          // (`back` behind it on the line out from the middle through it, or at `stop` if that's further
+          // out, and `lift` square to that line, above)
+          const out = unit(sub(ship, p.at));
+          const from = sub(eye, p.at);
+          const along = dot(from, out);
+          expect(along).toBeCloseTo(Math.max(stop, len(sub(ship, p.at)) + SHOT.ride.back), 6);
+          const lift = sub(from, out.map((v) => v * along));
+          expect(len(lift)).toBeCloseTo(SHOT.ride.lift, 6);
+          expect(lift[1]).toBeGreaterThan(0); // (its lift is up, as the line allows)
+          for (const aspect of [16 / 9, 1, 3 / 4]) {
+            const q = onScreen(eye, look, ship, FOV, aspect);
+            expect(inView(q)).toBe(true);
+            expect(Math.abs(q.x)).toBeLessThan(1e-9); // (square below the eye, never off to a side)
+            expect(q.y).toBeLessThan(0);
+            expect(Math.atan(-q.y * Math.tan((FOV * Math.PI) / 360))).toBeLessThan(below + 1e-9);
+          }
         }
       }
     }
-    expect(WELL.wide).toBeGreaterThan(1); // (a swirl wider than the mouth: what this is for)
+    // (on the middle, at the eye: on the well's axis)
+    const at = wellEye({ at: p.at, ship: p.at, o: [1, 0, 0] });
+    expect(at.eye[0] - p.at[0]).toBeCloseTo(SHOT.ride.back, 9);
+    expect(at.eye[1] - p.at[1]).toBeCloseTo(SHOT.ride.lift, 9);
+    // (and a line straight up out of the gate still has a way square to it)
+    const up = wellEye({ at: [0, 0, 0], ship: [0, 50, 0], o: [0, 1, 0] });
+    expect(up.eye.every(Number.isFinite)).toBe(true);
+    expect(up.eye[1]).toBeCloseTo(50 + SHOT.ride.back, 9);
+    expect(WELL.wide).toBeGreaterThan(1); // (a swirl wider than the mouth: the sky turns round the eye)
   });
 });

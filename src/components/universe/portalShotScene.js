@@ -7,10 +7,11 @@
 // It starts as the Maelstrom’s beam locks on (no breaking free from there)
 // or as the Curve Rift grabs the ship (it never lets go), blending in from
 // the chase view over SHOT.blend seconds. At the beam the line out from the
-// gate through the ship stays where it locked (the gate’s gravity well’s
-// axis, pull.js), the camera backing off as the ship swirls wide round the
-// eye and coming in again as it closes (portalShot.js’s wellAhead), so the
-// ship stays in view; round the Rift it turns after the ship, no faster than
+// gate through the ship is where it locked (the gate’s gravity well’s axis,
+// pull.js), and in the well the camera rides close behind the ship looking
+// past it into the eye (portalShot.js’s wellEye), so you see your own ship
+// swirled round and in, the gate and the sky turning round the eye; round
+// the Rift it turns after the ship, no faster than
 // SHOT.turn. Through the mouth (through(id)), the
 // ship is gone into it and the camera waits where it is for the page’s
 // jump; through to the far side (drop()), the chase view is back at once,
@@ -27,7 +28,7 @@
 
 import * as THREE from 'three';
 import { PULLS } from './pull';
-import { SHOT, fitDistance, shotEye, turnToward, wellAhead } from './portalShot';
+import { SHOT, fitDistance, shotEye, turnToward, wellEye } from './portalShot';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -72,13 +73,12 @@ export function createPortalShot({ parent, blend, reduced = false }) {
 
   // the shot’s view, as the scene’s views are ({ target, quat, dist }, in the map’s own space)
   function frame(ship, aspect, fov, well) {
+    if (shot.after && shot.view) return; // (through the mouth: it waits where it was, the well's gone with the ship)
     const p = shot.p;
     const fit = fitDistance(p.frame, fov, aspect);
     const at = [ship.x, ship.y, ship.z];
     const d = len(at, p.at);
     shot.d = d;
-    // (in the gate’s gravity, stood off by how far along its axis the ship is and how wide it swirls)
-    shot.ahead = p.kind === 'beam' && well ? wellAhead(well.a, well.rho, fov, aspect) : d;
     if (!shot.after) {
       if (p.kind === 'beam') {
         // (the line out from the gate through the ship as gravity took it: the well’s axis)
@@ -91,7 +91,8 @@ export function createPortalShot({ parent, blend, reduced = false }) {
       }
     }
     if (!shot.out) return;
-    const { eye, look } = shotEye({ at: p.at, out: shot.out, d: shot.ahead, fit, aspect });
+    // (in the gate’s gravity, riding behind the ship into the eye; else stood back to frame the portal)
+    const { eye, look } = p.kind === 'beam' && well ? wellEye({ at: p.at, ship: at, o: well.o, stop: fit * SHOT.ride.stop }) : shotEye({ at: p.at, out: shot.out, d, fit, aspect });
     eyeV.set(...eye);
     lookV.set(...look);
     m.lookAt(eyeV, lookV, UP);
@@ -104,7 +105,7 @@ export function createPortalShot({ parent, blend, reduced = false }) {
 
   function step({ pull, ship, dt, aspect = 16 / 9, fov = 34, height = 1080 }) {
     if (!shot && pull && ship && holds(pull)) {
-      shot = { p: PULLS.find((q) => q.id === pull.id), out: null, bear: null, k: reduced ? 1 : 0, after: false, waited: 0, leaving: false, view: null, d: Infinity, ahead: Infinity, dt };
+      shot = { p: PULLS.find((q) => q.id === pull.id), out: null, bear: null, k: reduced ? 1 : 0, after: false, waited: 0, leaving: false, view: null, d: Infinity, dt };
       if (!spark) makeSpark();
     }
     if (!shot) return;

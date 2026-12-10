@@ -9,7 +9,7 @@ public import Proofs.PortalShot
 The owner's ask (2026-12-10): "make the gravitational pull for Star Wars portal and make it even
 better", picked as "Beam, then gravity": the beam hauls the ship in to its lock, and from there
 the gate's gravity swirls it down into the eye. `src/components/universe/pull.js`'s `WELL`,
-`wellRadius` and `wellTurn`, its step along the well's axis, and `portalShot.js`'s `wellAhead`,
+`wellRadius` and `wellTurn`, its step along the well's axis, and `portalShot.js`'s `wellEye`,
 stated over the reals with their constants as variables, and proved:
 
 * `radius_bounds`, `radius_lock`, `radius_eye`, `radius_half`: the ship's way off the well's axis
@@ -21,9 +21,9 @@ stated over the reals with their constants as variables, and proved:
   eye when it would reach it, and how far in it is only ever grows;
 * `easeIn_bounds`, `turnRate_bounds`, `turnRate_still`: its turn round the axis, a second, is
   never below none nor more than `turnIn`, and none as gravity takes it;
-* `ahead_view`: the camera stood back by `wellAhead`'s `d` (through `PortalShot.standOff`) sees the
-  ship within `share` of the view's narrower half-angle (the tangent of its angle off the axis no
-  more than `share · t · min 1 w`, the view `w` wide for 1 high), however wide it swirls.
+* `ride_view`: the camera riding `back` behind the ship and `lift` above its line out from the
+  gate's middle, looking at the middle, sees the ship below the view's middle and less than
+  `arctan (lift / back)` below it, however far out and however wide it swirls.
 
 The well's `bump` is `Emerge.bump` (`16 x² (1 − x)²`); the JS's is none outside `(0, 1)`, which is
 `bump` of `x` clamped, as `bump 0` and `bump 1` are none. The clamp is
@@ -124,27 +124,22 @@ theorem turnRate_still (T S m E ρ : ℝ) : turnRate T S m E ρ 0 = 0 := by
   unfold turnRate easeIn
   simp
 
-/-! ## The camera, backed off (`wellAhead`) -/
+/-! ## The camera, riding behind the ship (`wellEye`) -/
 
-/-- How far out along the axis the camera's shot stands back from: the ship's `a` along it and
-`ρ` off it, over `share` of the narrower half-angle (`t` its tangent, the view `w` wide for 1). -/
-noncomputable def ahead (a ρ t w share : ℝ) : ℝ := a + ρ / (t * min 1 w * share)
+/-- The camera rides `B` behind the ship on the line out from the gate's middle through it and
+`L` above that line, looking at the middle, `d` beyond the ship. In the plane of that line and its
+up, the ship is `B` ahead of the camera and `L` below, and the middle `B + d` ahead and `L` below:
+the ship is below the view's middle by this angle. -/
+noncomputable def below (B L d : ℝ) : ℝ := arctan (L / B) - arctan (L / (B + d))
 
-/-- Stood back by it, behind the ship by `back` or at the fit, the camera sees the ship no more
-than `share` of the narrower half-angle off its axis: `ρ` over its way along it to the ship. -/
-theorem ahead_view {a ρ t w share f back : ℝ} (ht : 0 < t) (hw : 0 < w)
-    (hs : 0 < share) (hb : 0 ≤ back) :
-    ρ ≤ share * t * min 1 w * (PortalShot.standOff f (ahead a ρ t w share) back - a) := by
-  have hc : 0 < t * min 1 w * share := mul_pos (mul_pos ht (lt_min one_pos hw)) hs
-  have hst : ahead a ρ t w share + back ≤ PortalShot.standOff f (ahead a ρ t w share) back :=
-    PortalShot.standOff_behind _ _ _
-  set S := PortalShot.standOff f (ahead a ρ t w share) back
-  set c := t * min 1 w * share
-  have hq : ρ / c * c = ρ := div_mul_cancel₀ ρ hc.ne'
-  have h1 : 0 ≤ S - a - ρ / c - back := by unfold ahead at hst; linarith
-  have e : share * t * min 1 w = c := by ring
-  rw [e]
-  nlinarith [mul_nonneg hc.le h1, mul_nonneg hc.le hb]
+/-- However far out it is, the ship is below the view's middle, and less than `arctan (L / B)`
+below it: with `L / B` under the tangent of the view's half-height, it's always in view. -/
+theorem ride_view {B L d : ℝ} (hB : 0 < B) (hL : 0 < L) (hd : 0 < d) :
+    0 < below B L d ∧ below B L d < arctan (L / B) := by
+  have h1 : L / (B + d) < L / B := div_lt_div_of_pos_left hL hB (by linarith)
+  have h2 : 0 < arctan (L / (B + d)) := arctan_pos.mpr (div_pos hL (by linarith))
+  unfold below
+  exact ⟨by linarith [arctan_strictMono h1], by linarith⟩
 
 end
 

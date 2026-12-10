@@ -89,10 +89,44 @@ describe('the gate’s beam and gravity well, drawn', () => {
     expect(parent.getObjectByName('gravity-ripple').material.uniforms.uT.value).toBe(0);
   });
 
+  it('streams motes down the beam from round the ship to the gate, inside the cone, while it hauls', () => {
+    const parent = new THREE.Group();
+    const well = createGateWell(parent);
+    well.draw({ st: caught, ship, pull: gate, dt: 1 / 60 });
+    const motes = parent.getObjectByName('tractor-motes');
+    expect(motes.visible).toBe(true);
+    const p = motes.geometry.attributes.position.array;
+    // (the beam out along +x from the gate to the ship 1200 off: how far each head is from the gate
+    // along it, and off its middle)
+    const heads = () => {
+      const h = [];
+      for (let i = 0; i < p.length; i += 6) h.push({ along: p[i] - gate.at[0], off: Math.hypot(p[i + 1] - gate.at[1], p[i + 2] - gate.at[2]) });
+      return h;
+    };
+    const before = heads();
+    expect(before.length).toBe(480);
+    for (const { along, off } of before) {
+      expect(along).toBeGreaterThanOrEqual(-1e-6);
+      expect(along).toBeLessThanOrEqual(1200 + 1e-6);
+      // (within the cone: its radius narrow at the ship, the gate's at the gate)
+      expect(off).toBeLessThanOrEqual(gate.gate * (0.05 + 0.95 * (1 - along / 1200)) + 1e-6);
+    }
+    well.draw({ st: caught, ship, pull: gate, dt: 1 / 60 });
+    const after = heads();
+    // (each nearer the gate by the frame's run, or started again by the ship)
+    // (the places are 32-bit floats some 400,000 out: good to a few hundredths)
+    const runs = after.map((h, i) => before[i].along - h.along).filter((r) => r > 0);
+    expect(runs.length).toBeGreaterThan(400);
+    for (const r of runs) expect(Math.abs(r - 650 / 60)).toBeLessThan(0.1);
+    // (gone with the beam once gravity's had the ship a while)
+    for (let i = 0; i < 90; i++) well.draw({ st: locked(), ship, pull: gate, dt: 1 / 60 });
+    expect(motes.visible).toBe(false);
+  });
+
   it('takes it all away and frees what it made', () => {
     const parent = new THREE.Group();
     const well = createGateWell(parent);
-    const spies = ['tractor-beam', 'tractor-core', 'gravity-streaks', 'gravity-ripple'].flatMap((name) => {
+    const spies = ['tractor-beam', 'tractor-core', 'tractor-motes', 'gravity-streaks', 'gravity-ripple'].flatMap((name) => {
       const o = parent.getObjectByName(name);
       return [vi.spyOn(o.geometry, 'dispose'), vi.spyOn(o.material, 'dispose')];
     });

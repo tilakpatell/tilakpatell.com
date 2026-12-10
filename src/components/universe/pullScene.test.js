@@ -166,7 +166,7 @@ describe('a star flown too near', () => {
 
 describe('the Star Wars gate’s beam and gravity, drawn (gravityWell.js)', () => {
   const gate = PULLS.find((q) => q.id === 'starwars');
-  const NAMES = ['tractor-beam', 'tractor-core', 'gravity-well', 'gravity-streaks', 'gravity-ripple'];
+  const NAMES = ['tractor-beam', 'tractor-core', 'tractor-motes', 'gravity-well', 'gravity-streaks', 'gravity-ripple'];
   const shown = (parent, name) => {
     const o = parent.getObjectByName(name);
     return Boolean(o?.visible && o.parent?.visible !== false);
@@ -251,7 +251,7 @@ describe('the Star Wars gate’s beam and gravity, drawn (gravityWell.js)', () =
       const o = parent.getObjectByName(name);
       return [o.geometry, o.material].filter(Boolean).map((x) => vi.spyOn(x, 'dispose'));
     });
-    expect(spies.length).toBe(8); // (the beam's, its core line's, the streaks' and the ripple's)
+    expect(spies.length).toBe(10); // (the beam's, its core line's, its motes', the streaks' and the ripple's)
     pulls.dispose();
     for (const name of NAMES) expect(parent.getObjectByName(name)).toBeUndefined();
     for (const spy of spies) expect(spy).toHaveBeenCalled();
