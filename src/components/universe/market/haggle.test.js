@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_COUNTERS, STEP, VENDORS, askOf, bidOf, counter, floorOf, levelOf, stallBuy, stallSell, topOf, vendorAt, vendorOf, walksAway } from './haggle';
+import { MAX_COUNTERS, STEP, VENDORS, askOf, bidOf, counter, floorOf, levelOf, stallBuy, stallSell, takenOf, topOf, vendorAt, vendorOf, walksAway } from './haggle';
 
 // (a board's bid and ask, as prices.js makes them, the ask over the bid by about the spread; every vendor,
 // standing and counter: the Lean proof's statements, run)
@@ -64,6 +64,16 @@ describe('haggling at a stall', () => {
     // (a clerk: the board's price, whoever asks)
     expect(stallBuy(board, { kind: 'clerk', level: 9, k: 3 })).toBe(1120);
     expect(stallSell(board, { kind: 'clerk', level: 9, k: 3 })).toBe(1000);
+  });
+
+  it('moves a credit a counter at least while there’s room: a cheap good’s few credits come off one by one', () => {
+    expect([0, 1, 2, 3].map((k) => takenOf(1, k))).toEqual([0, 1, 1, 1]);
+    expect([0, 1, 2, 3].map((k) => takenOf(2, k))).toEqual([0, 1, 2, 2]);
+    expect([0, 1, 2, 3].map((k) => takenOf(96, k))).toEqual([0, 48, 76, 96]);
+    expect(takenOf(5, 9)).toBe(5);
+    // (a 38-credit good to a neutral pilot: 38, then a credit off, and that's all there is)
+    const board = { buy: 36, sell: 32, base: 30 };
+    expect([0, 1, 2, 3].map((k) => stallBuy(board, { kind: 'stall', level: 3, k }))).toEqual([37, 36, 36, 36]);
   });
 
   it('reads your standing with the ordinary ships: the feared 0, the neutral 3, a hero 6', () => {

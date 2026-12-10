@@ -27,6 +27,7 @@
 //   vendorAt(station, civil) → { kind, family, level, feared }: a stall's vendor as you walk up
 //   askOf(p, m), floorOf(s, p, base), bidOf(s, m), topOf(s, p): a stall's prices from the board's bid
 //     s and ask p
+//   takenOf(cut, k) → the kth counter's share of a cut: ⌊cut · STEP[k] / 10⌋, at least k while it lasts
 //   cutOf(a, f, give, level), buyAt(a, f, give, level, k), upOf(b, t, give, level),
 //     sellAt(b, t, give, level, k): the deal after k counters
 //   stallBuy({ buy, sell, base }, deal), stallSell({ sell, buy }, deal) → a unit's price at a stall,
@@ -75,11 +76,16 @@ export const floorOf = (s, p, base) => Math.min(whole(p), Math.max(whole(base), 
 export const bidOf = (s, m) => less(s, Math.floor((whole(s) * whole(m)) / 1000));
 export const topOf = (s, p) => whole(s) + Math.floor(less(p, s) / 3);
 
-const stepOf = (k) => STEP[Math.max(0, Math.min(MAX_COUNTERS, whole(k)))];
+// (the kth counter's share of a cut: its tenths, and at least a credit a counter while the cut lasts, so a
+// counter moves the price wherever there's room; the third the whole cut)
+export const takenOf = (c, k) => {
+  const n = Math.max(0, Math.min(MAX_COUNTERS, whole(k)));
+  return Math.min(whole(c), Math.max(Math.floor((whole(c) * STEP[n]) / 10), n));
+};
 export const cutOf = (a, f, give, level) => Math.min(less(a, f), Math.floor((whole(a) * whole(give) * whole(level)) / 9000));
-export const buyAt = (a, f, give, level, k) => less(a, Math.floor((cutOf(a, f, give, level) * stepOf(k)) / 10));
+export const buyAt = (a, f, give, level, k) => less(a, takenOf(cutOf(a, f, give, level), k));
 export const upOf = (b, t, give, level) => Math.min(less(t, b), Math.floor((whole(b) * whole(give) * whole(level)) / 9000));
-export const sellAt = (b, t, give, level, k) => whole(b) + Math.floor((upOf(b, t, give, level) * stepOf(k)) / 10);
+export const sellAt = (b, t, give, level, k) => whole(b) + takenOf(upOf(b, t, give, level), k);
 
 const vendor = (kind) => VENDORS[kind] ?? VENDORS.stall;
 export function stallBuy({ buy, sell, base = 0 }, { kind = 'stall', level = 0, k = 0 } = {}) {

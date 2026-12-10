@@ -13,9 +13,10 @@ the board's own price is), and never under two thirds of the way across the boar
 bid `s` to its ask `p`. Selling, their bid is `b = s − ⌊s · m / 1000⌋`, under the board's bid, and
 the top `t = s + ⌊(p − s)/3⌋`, a third of the way across. Off the ask comes at most the cut,
 `min (a − f) ⌊a · g · l / 9000⌋`, where `g` is how far their kind will go (thousandths) and `l` your
-standing with the ordinary ships, 0 to 9; the `k`th counter takes `⌊cut · step k / 10⌋` of it, the
-steps 0, 5, 8 and 10 tenths (`k = 0` the ask itself). Selling, the same from the bid up toward the
-top. Whole credits throughout, as the code's `Math.floor` of whole numbers is ℕ's division. Stated
+standing with the ordinary ships, 0 to 9; the `k`th counter has taken `⌊cut · step k / 10⌋` of it,
+the steps 0, 5, 8 and 10 tenths (`k = 0` the ask itself), and at least `k` credits while the cut
+lasts, so a counter moves the price wherever there's room (`taken`; the third takes it all,
+`taken_last`). Selling, the same from the bid up toward the top. Whole credits throughout, as the code's `Math.floor` of whole numbers is ℕ's division. Stated
 and proved:
 
 * `buy_le_ask`, `floor_le_buy`, `stall_buy_le_ask`, `floor_le_stall_buy`: whatever's agreed lies
@@ -48,14 +49,30 @@ theorem step_le_ten (k : ℕ) : step k ≤ 10 := by
 theorem step_mono {k j : ℕ} (h : k ≤ j) : step k ≤ step j := by
   rcases k with _ | _ | _ | k <;> rcases j with _ | _ | _ | j <;> simp [step] <;> omega
 
-/-- A counter's share of a cut, as `haggle.js`'s `⌊cut · STEP[k] / 10⌋`: never more than the cut. -/
-theorem taken_le (c k : ℕ) : c * step k / 10 ≤ c := by
-  calc c * step k / 10 ≤ c * 10 / 10 :=
-        Nat.div_le_div_right (Nat.mul_le_mul (le_refl c) (step_le_ten k))
-    _ = c := Nat.mul_div_cancel c (by norm_num)
+/-- `takenOf` in `haggle.js`: the `k`th counter's share of a cut, `⌊cut · STEP[k] / 10⌋`, and at least
+a credit a counter while the cut has any left, `min c (max ⌊c · step k / 10⌋ k)`. -/
+def taken (c k : ℕ) : ℕ := min c (max (c * step k / 10) k)
 
-theorem taken_mono {c d k j : ℕ} (hc : c ≤ d) (hk : k ≤ j) : c * step k / 10 ≤ d * step j / 10 :=
+theorem taken_le (c k : ℕ) : taken c k ≤ c := min_le_left _ _
+
+theorem share_mono {c d k j : ℕ} (hc : c ≤ d) (hk : k ≤ j) : c * step k / 10 ≤ d * step j / 10 :=
   Nat.div_le_div_right (Nat.mul_le_mul hc (step_mono hk))
+
+theorem taken_mono {c d k j : ℕ} (hc : c ≤ d) (hk : k ≤ j) : taken c k ≤ taken d j :=
+  min_le_min hc (max_le_max (share_mono hc hk) hk)
+
+/-- The third counter and after take the whole cut. -/
+theorem taken_last (c : ℕ) {k : ℕ} (h : 3 ≤ k) : taken c k = c := by
+  have hs : step k = 10 := by
+    rcases k with _ | _ | _ | k
+    · omega
+    · omega
+    · omega
+    · rfl
+  have : c * step k / 10 = c := by rw [hs]; exact Nat.mul_div_cancel c (by norm_num)
+  unfold taken
+  rw [this]
+  exact min_eq_left (le_max_left _ _)
 
 /-! ## Buying from them -/
 
@@ -63,7 +80,7 @@ theorem taken_mono {c d k j : ℕ} (hc : c ≤ d) (hk : k ≤ j) : c * step k / 
 def cut (a f g l : ℕ) : ℕ := min (a - f) (a * g * l / 9000)
 
 /-- `buyAt`: the price after `k` counters. -/
-def buyAt (a f g l k : ℕ) : ℕ := a - cut a f g l * step k / 10
+def buyAt (a f g l k : ℕ) : ℕ := a - taken (cut a f g l) k
 
 theorem buy_le_ask (a f g l k : ℕ) : buyAt a f g l k ≤ a := Nat.sub_le _ _
 
@@ -92,7 +109,7 @@ theorem buy_anti_level {a f g l n k : ℕ} (h : l ≤ n) : buyAt a f g n k ≤ b
 def up (b t g l : ℕ) : ℕ := min (t - b) (b * g * l / 9000)
 
 /-- `sellAt`: what they pay after `k` counters. -/
-def sellAt (b t g l k : ℕ) : ℕ := b + up b t g l * step k / 10
+def sellAt (b t g l k : ℕ) : ℕ := b + taken (up b t g l) k
 
 theorem bid_le_sell (b t g l k : ℕ) : b ≤ sellAt b t g l k := Nat.le_add_right _ _
 

@@ -242,7 +242,10 @@ describe('at a stall, haggled (haggle.js)', () => {
     const row = boardOf({ ...s, station, deals: () => deal })[0];
     const plain = boardOf({ ...s, station }).find((r) => r.id === row.id);
     expect(row.quote.buy.buy).toBe(plain.buy);
-    expect(row.buy).not.toBe(plain.buy);
+    // (before a counter, the vendor's ask is over the board's, and their bid under it)
+    const asked = boardOf({ ...s, station, deals: () => ({ ...deal, k: 0 }) }).find((r) => r.id === row.id);
+    expect(asked.buy).toBeGreaterThan(plain.buy);
+    expect(asked.sell).toBeLessThan(plain.sell);
     expect(buyGood({ ...s, station, good: row.id, n: 1, deal }).paid).toBe(row.buy);
     const again = boardOf({ ...s, station, deals: () => deal }).find((r) => r.id === row.id);
     expect(sellGood({ ...s, station, good: row.id, n: 1, deal }).got).toBe(again.sell);
