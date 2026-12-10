@@ -40,6 +40,10 @@
   bottom: calc(var(--hud-foot) + 4.5rem);
   opacity: 1;
 }
+/* (but hung over who's saying it, where the scene says they stand: RmSurface's talkAt) */
+.rm-hud .rm-talk[data-at] {
+  bottom: auto;
+}
 
 .rm-others {
   position: absolute;
