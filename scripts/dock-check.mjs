@@ -162,6 +162,13 @@ const useSpot = async (spot, name = null) => {
   else await hands.press('board');
   return said;
 };
+// back off a spot the way you'd come, two metres out from its prop, as a hand would: its goods' crates
+// stand either side of where you stood, and the way on is rarely straight through one of them
+const stepBack = async (spot) => {
+  const [dx, dz] = [spot.x - spot.px, spot.z - spot.pz];
+  const l = Math.hypot(dx, dz) || 1;
+  await walkTo({ x: spot.x + (dx / l) * 2, z: spot.z + (dz / l) * 2 }, 60, 0.6);
+};
 const stallLeg = async () => {
   const me = (await dock()).me;
   const near = (s) => Math.hypot(s.x - me.x, s.z - me.z);
@@ -204,6 +211,7 @@ const stallLeg = async () => {
   if (was.buy && now.buy && Number(now.buy) > Number(was.buy)) throw new Error(`${input}: a counter put the price up, ${was.buy} to ${now.buy}`);
   await hands.press('back');
   if (!(await until(() => !document.querySelector('.stall-dialog'), null, 10000))) throw new Error(`${input}: the stall's dialog would not shut`);
+  await stepBack(stall);
 };
 // a station's service (lane 4d), its room's way in walked first when it's off the concourse: the job board
 // (the deliveries and the station's orders, or the word that there's none), the bar (its keeper's word),
@@ -233,6 +241,7 @@ const serviceLeg = async (kind, name) => {
   if (seen.rows) throw new Error(`${input}: the ${kind} shows goods to trade`);
   await hands.press('back');
   if (!(await until(() => !document.querySelector('.stall-dialog'), null, 10000))) throw new Error(`${input}: the ${kind}'s dialog would not shut`);
+  await stepBack(spot);
   if (off) for (const at of across((await dock()).me, spot.room, 'concourse')) await walkTo(at, 180, 0.8);
 };
 // the outfitter, by the lift (the lobby's terminal, else the bay's): the Hangar's Shipyard, opened by the
