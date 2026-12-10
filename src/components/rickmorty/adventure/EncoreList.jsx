@@ -1,7 +1,8 @@
 import { RiCheckLine } from 'react-icons/ri';
 import { DESTINATIONS } from '../world/dimensions/destinations';
+import { dayKey, readRift, riftOf } from '../world/dimensions/rift';
 import { medalOf, readBests } from '../world/dimensions/records';
-import { CONTRACT } from './encore';
+import { CONTRACT, riftShown } from './encore';
 import { schmeckles } from './purse';
 import { useEncore } from './useEncore';
 
@@ -12,8 +13,9 @@ const Tick = ({ on }) => <span className="rm-tick" aria-hidden="true">{on && <Ri
 // What the Story tab becomes once episode 13 is done (P13's Encore, lane R5):
 // today's three contracts (./encore.js, through ./useEncore.js), each ticked
 // once its place's game is won again today, with what it pays; the Rift of
-// the day (`rift`: lane R3's, { name, says, done } when it's built; until
-// then nothing is shown for it); and each place's medal from its best run
+// the day (`rift`: { name, says, done, streak, best }, from lane R3's
+// ../world/dimensions/rift.js through riftShown; Encore only shows it, the
+// stage applies it and keeps its streak); and each place's medal from its best run
 // (`bests`: ../world/dimensions/records.js's readBests()). Pure of storage:
 // the list hands it all in.
 export default function Encore({ contracts = [], isDone = () => false, bests = {}, rift = null }) {
@@ -46,9 +48,11 @@ export default function Encore({ contracts = [], isDone = () => false, bests = {
               <Tick on={rift.done} />
               <p className="rm-list-name">
                 {rift.name} <span className="rm-list-sub">{rift.says}</span>
+                {rift.done && <span className="sr-only"> (done)</span>}
               </p>
             </li>
           </ol>
+          {rift.best > 0 && <p className="rm-encore-note">{`${rift.streak} ${rift.streak === 1 ? 'day' : 'days'} in a row, best ${rift.best}.`}</p>}
         </>
       )}
       <h3 className="rm-story-title">Medals</h3>
@@ -79,8 +83,8 @@ export default function Encore({ contracts = [], isDone = () => false, bests = {
 
 // The tab as the list (../world/RmHud.jsx's Things to do) shows it: today's
 // contracts from the visit's store, the bests as they're kept now, and the
-// Rift once lane R3's is built (`rift`, handed through).
-export function EncoreTab({ rift = null }) {
+// Rift of the day as rift.js has it for the visitor's own day.
+export function EncoreTab() {
   const { contracts, isDone } = useEncore();
-  return <Encore contracts={contracts} isDone={isDone} bests={readBests()} rift={rift} />;
+  return <Encore contracts={contracts} isDone={isDone} bests={readBests()} rift={riftShown(riftOf(dayKey()), readRift(), (id) => NAME.get(id) ?? null)} />;
 }

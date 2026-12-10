@@ -13,6 +13,8 @@
 // dayOf(date) → 'YYYY-MM-DD' (the visitor's own day); contractsFor(day) →
 //   [{ id, area: 'c137' | 'citadel' | 'planet', place, says, pay }] (none for a
 //   day that isn't one); createEncore({ saves, day }) → { contracts,
+// riftShown(rift, record, nameOf) → { name, says, done, streak, best } | null:
+//   what the Encore tab shows of the Rift of the day (lane R3's)
 //   win(area, place) → Schmeckles, won(place) → Schmeckles (its area worked
 //   out: areaOf), isDone(id), left, on(fn) → off }
 // areaOf(place) → 'c137' | 'citadel' | 'planet', or null for no pool's place
@@ -100,4 +102,14 @@ export function createEncore({ saves = null, day = dayOf() } = {}) {
       return contracts.length - done.size;
     },
   };
+}
+
+// What the list shows of a day's Rift (../world/dimensions/rift.js's riftOf) and its record
+// (readRift): today's place by name, its twist, whether it's won today, the
+// streak and the best. Null for no Rift, or a place with no name.
+export function riftShown(rift, record, nameOf) {
+  const name = rift ? nameOf(rift.place) : null;
+  if (!name) return null;
+  const r = record ?? { last: null, streak: 0, best: 0 };
+  return { name, says: rift.modifier.name, done: r.last === rift.day, streak: r.streak, best: r.best };
 }
