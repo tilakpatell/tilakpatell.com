@@ -538,6 +538,7 @@ export const ROWS = [
       frundleshouse: { who: null, text: 'The Hendersons’ house. It has his eyes now, big and black and wet, and the porch is a mouth, and it looks very happy to see you.' },
     },
     collect: { task: 'frundles', spots: ['fsummer', 'fbeth', 'fjerry'], escape: { s: 50 } },
+    achieve: 'frundles',
     goal: 'fsummer',
     caught: 'A soft fuzzy thing gets its mouth round your ankle. Everything goes warm and brown and friendly. You come round by the portal, Rick slapping you: “Not yet. NOT yet.”',
     spotted: 'Something with his face has seen you, and it’s so pleased.',

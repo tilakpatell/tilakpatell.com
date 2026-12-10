@@ -15,12 +15,16 @@
 // Everything still is baked in the party's kit (./herokit.js: a draw a
 // material); the bulls' heads are an instanced draw a material.
 //
-// buildDesi(kit, scene, { detail, fx }) → { update(dt, t, cue, beat), dispose }
+// buildDesi(kit, scene, { detail, fx, models }) → { update(dt, t, cue, beat), dispose }
+//   (`models`: Meshy's bull, ./herogen.js, in place of the one made in code once it's in)
 //   (call it before kit.build(scene); `fx(spec)` is ./heroset.js's (its spark pool), `beat` ./beatclock.js's)
-//   (on low detail its pieces in about half the segments: ./heroshapes.js pieces({ coarse }))
+//   (on low detail its pieces in about half the segments, ./heroshapes.js pieces({ coarse }), but the
+//   bulls, round on every tier: they stand by the carpet, seen close as you walk in)
 // Its places are ./partywalk.js's DESI, so the walk goes round the same things.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { loadModel } from './herogen';
 import { cutout, flatten } from './herokit';
 import { makeFx } from './herofx';
 import { catenary } from './signs';
@@ -41,6 +45,7 @@ const bake = (kit, done, W) => {
     geo.dispose();
   }
 };
+const BULL_LENGTH = 2.5; // metres, nose to tail: the stand-in's
 const MARIGOLD = [0xff8a00, 0xff8a00, 0xffc21a];
 const POMPOMS = [0xd8102e, 0xffd23a, 0x1f8a3a, 0x1f45c0, 0xff4fa8, 0xff8a00];
 
@@ -149,7 +154,7 @@ function bullHead(P, M) {
   P.add(M.mirror, 'disc', { p: [0, 0.08, 0.3], r: [-0.5, 0, 0], s: 0.045 });
 }
 
-export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
+export function buildDesi(kit, scene, { detail = 'high', fx, models = false } = {}) {
   const low = detail === 'low';
   const fxScale = low ? 0.4 : detail === 'mid' ? 0.7 : 1;
   const keepTex = (t) => (t ? kit.keep(t) : null);
@@ -180,17 +185,24 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   const big = []; // the cutout's garlands' flowers
 
   // ---- the gangireddu ----
+  // (made in code, the stand-in until Meshy's bull is in, `models`: ./herogen.js)
+  const standIn = new THREE.Group();
+  standIn.name = 'bulls';
+  scene.add(standIn);
+  const bodies = [];
+  const trim = []; // (its pompoms and its garland's flowers)
   const heads = DESI.bulls.map((b) => {
     const W = frameAt(b.x, b.z, b.face);
-    const P = pieces({ coarse: low });
+    kit.shade(b.x + Math.sin(b.face) * 0.2, b.z + Math.cos(b.face) * 0.2, 1.5, 2.9, b.face); // (its shadow on the lawn)
+    const P = pieces(); // (round on every tier: they stand beside the carpet, seen close as you walk in)
     const at = bullBody(P, M);
-    bake(kit, P.done(), W);
+    for (const [mat, geo] of P.done()) bodies.push([mat, geo.applyMatrix4(W)]);
     // pompoms along its quilt's hem, a garland of marigolds round its neck
     let k = 0;
-    for (const s of [0, 1]) for (let z = -1.0; z <= 0.74; z += 0.12) small.push([V(at(s).x * 1.04, 0.66, z).applyMatrix4(W), POMPOMS[k++ % POMPOMS.length]]);
+    for (const s of [0, 1]) for (let z = -1.0; z <= 0.74; z += 0.12) trim.push([V(at(s).x * 1.04, 0.66, z).applyMatrix4(W), POMPOMS[k++ % POMPOMS.length]]);
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * TAU;
-      small.push([V(0.34 * Math.sin(a), 1.36 + 0.4 * Math.cos(a), 1.02 + 0.14 * (1 - Math.cos(a))).applyMatrix4(W), MARIGOLD[i % 3]]);
+      trim.push([V(0.34 * Math.sin(a), 1.36 + 0.4 * Math.cos(a), 1.02 + 0.14 * (1 - Math.cos(a))).applyMatrix4(W), MARIGOLD[i % 3]]);
     }
     const node = new THREE.Object3D();
     node.rotation.order = 'YXZ'; // (its nod about its own axis, after its turn)
@@ -198,7 +210,17 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
     node.rotation.y = b.face;
     return node;
   });
-  const headParts = pieces({ coarse: low });
+  // (their bodies' plain materials in a few draws, as the kit's are: ./herokit.js flatten())
+  const byMat = new Map();
+  for (const [mat, geo] of bodies) byMat.set(mat, [...(byMat.get(mat) ?? []), geo]);
+  for (const [mat, geo] of flatten([...byMat].map(([mat, geos]) => [mat, mergeGeometries(geos, false)]), { exact: !low, keep: kit.keep })) {
+    const mesh = new THREE.Mesh(kit.keep(geo), mat);
+    mesh.matrixAutoUpdate = false;
+    standIn.add(mesh);
+  }
+  for (const geos of byMat.values()) for (const g of geos) g.dispose();
+  standIn.add(kit.beads(trim.map(([p]) => p), trim.map(([, h]) => h), 0.085));
+  const headParts = pieces(); // (and their heads)
   bullHead(headParts, M);
   // (their plain materials in a few draws, as the kit's are: ./herokit.js flatten())
   const headMeshes = flatten(headParts.done(), { exact: !low, keep: kit.keep }).map(([mat, geo]) => {
@@ -206,6 +228,20 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
     scene.add(im);
     return im;
   });
+
+  // Meshy's bull in their places once it's in, the stand-in put away (its head no longer nods)
+  let real = null;
+  let gone = false;
+  if (models)
+    loadModel('party-bull', { detail, length: BULL_LENGTH }).then((got) => {
+      if (!got || gone) return got?.geometry.dispose();
+      real = new THREE.InstancedMesh(got.geometry, got.material, DESI.bulls.length);
+      real.name = 'bulls (Meshy)';
+      DESI.bulls.forEach((b, i) => real.setMatrixAt(i, frameAt(b.x, b.z, b.face)));
+      scene.add(real);
+      standIn.visible = false;
+      for (const im of headMeshes) im.visible = false;
+    });
 
   // ---- the King's cutout, its plinth, its frame, its garlands, its scaffold ----
   const c = DESI.cutout;
@@ -387,6 +423,13 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   return {
     update,
     dispose() {
+      gone = true;
+      scene.remove(standIn);
+      if (real) {
+        scene.remove(real);
+        real.geometry.dispose();
+        real.dispose();
+      }
       for (const im of headMeshes) {
         scene.remove(im);
         im.geometry.dispose();
