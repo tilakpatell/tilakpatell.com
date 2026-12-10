@@ -22,6 +22,9 @@
 //   two on the first update (the scene's shader warm-up, which scene.js
 //   declares after it makes the places), a model's cut as it comes in.
 //   loader: a test's stand-in for the site's GLTF loader
+// A model's hangar mouth (stationKit.js's MOUTHS) is lit: a soft quad in it, its family's colour
+// (MOUTH_GLOW), past the bloom's threshold, one instanced draw for every mouth in view, made only
+// where the models are drawn
 
 import * as THREE from 'three';
 import { glowMat, parts } from '../kit';
@@ -29,10 +32,10 @@ import { PALETTE } from '../palette';
 import { hot } from '../../../lib/three/canvasTexture';
 import { loadGLTF } from '../../../lib/three/gltfCache';
 import { fromScene } from '../meshyProps';
-import { stationUrl } from './stationKit';
+import { MOUTHS, MOUTH_GLOW, SPAN, stationUrl } from './stationKit';
 
+export { SPAN };
 export const MAX = 8;
-export const SPAN = 1.7;
 export const NEAR = 30;
 const MODEL_TIERS = new Set(['mid', 'high']);
 
@@ -57,6 +60,29 @@ function lightGeometry() {
   return parts([...Array.from({ length: 12 }, (_, i) => lamp((i / 12) * Math.PI * 2)), [new THREE.BoxGeometry(0.34, 0.02, 0.02), [0, -0.79, 0]]]);
 }
 
+const UP = new THREE.Vector3(0, 1, 0);
+const GLOW = 2.4; // (how far over white a mouth's light is: the bloom takes it)
+// (a mouth's light: a quad, soft at its edges, brightest a little under its middle, as a lit bay reads from outside)
+function mouthGlow() {
+  const n = 32;
+  const data = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const u = Math.abs((i + 0.5) / n - 0.5) * 2;
+      const v = Math.abs((j + 0.5) / n - 0.45) * 2;
+      const edge = Math.max(0, 1 - Math.max(u, v));
+      const a = Math.min(1, edge * 3.2) ** 1.5;
+      data.set([255, 255, 255, Math.round(255 * a)], (j * n + i) * 4);
+    }
+  const map = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  map.needsUpdate = true;
+  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, MAX);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3);
+  mesh.renderOrder = 2; // (after the hulls, whose depth it reads)
+  return mesh;
+}
+
 export function createStationLook(group, { prepare = () => {}, tier = null, loader } = {}) {
   const hullMat = new THREE.MeshStandardMaterial({ color: PALETTE.bone.hex, roughness: 0.6, metalness: 0.4, emissive: new THREE.Color(PALETTE.grey.hex).multiplyScalar(0.08) });
   const lightMat = glowMat(hot(PALETTE.sun.hex, 2.2));
@@ -71,6 +97,8 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
 
   // the models' cuts, a url each: { mesh } once it's in (null for good if it never comes)
   const models = MODEL_TIERS.has(tier);
+  const glow = models ? mouthGlow() : null;
+  if (glow) hide(glow);
   const cuts = new Map();
   let gone = false;
   const cutOf = (url) => {
@@ -112,14 +140,20 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
   const turn = new THREE.Euler();
   const scale = new THREE.Vector3();
   const tint = new THREE.Color();
+  const local = new THREE.Matrix4();
+  const place = new THREE.Vector3();
+  const face = new THREE.Quaternion();
+  const stretch = new THREE.Vector3();
   return {
     update(rows) {
       if (!warmed) {
         warmed = true;
         for (const m of meshes) prepare(m);
+        if (glow) prepare(glow);
       }
       for (const c of cuts.values()) c.n = 0;
       let built = 0;
+      let lit = 0;
       const n = Math.min(MAX, rows.length);
       for (let i = 0; i < n; i++) {
         const r = rows[i];
@@ -132,6 +166,18 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
           cut.mesh.setMatrixAt(cut.n, mat);
           cut.mesh.setColorAt(cut.n, tint.setRGB(r.kind.tint[0], r.kind.tint[1], r.kind.tint[2]));
           cut.n++;
+          const mouth = MOUTHS[r.kind.model];
+          if (mouth) {
+            // (the quad in the mouth's own frame: a hair out of it, facing out, as wide as the mouth)
+            local.compose(
+              place.set(mouth.at[0] + mouth.face[0] * 0.004, mouth.at[1] + mouth.face[1] * 0.004, mouth.at[2] + mouth.face[2] * 0.004),
+              face.setFromAxisAngle(UP, Math.atan2(mouth.face[0], mouth.face[2])),
+              stretch.set(mouth.r * 2, mouth.r * 1.4, 1),
+            );
+            glow.setMatrixAt(lit, mat.multiply(local));
+            glow.setColorAt(lit, tint.set(MOUTH_GLOW[r.kind.family] ?? MOUTH_GLOW.own).multiplyScalar(GLOW));
+            lit++;
+          }
         } else {
           mat.compose(pos, still, scale.setScalar(k));
           for (const m of meshes) m.setMatrixAt(built, mat);
@@ -142,6 +188,14 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
         m.count = built;
         m.visible = built > 0;
         if (built) m.instanceMatrix.needsUpdate = true;
+      }
+      if (glow) {
+        glow.count = lit;
+        glow.visible = lit > 0;
+        if (lit) {
+          glow.instanceMatrix.needsUpdate = true;
+          glow.instanceColor.needsUpdate = true;
+        }
       }
       for (const c of cuts.values()) {
         if (!c.mesh) continue;
@@ -157,9 +211,14 @@ export function createStationLook(group, { prepare = () => {}, tier = null, load
     get drawn() {
       return Object.fromEntries([...cuts].filter(([, c]) => c.mesh && c.n).map(([url, c]) => [url, c.n]));
     },
+    // (how many mouths are lit: the tests')
+    get lit() {
+      return glow?.count ?? 0;
+    },
     dispose() {
       gone = true;
-      for (const m of meshes) {
+      glow?.material.map.dispose();
+      for (const m of glow ? [...meshes, glow] : meshes) {
         group.remove(m);
         m.geometry.dispose();
         m.material.dispose();

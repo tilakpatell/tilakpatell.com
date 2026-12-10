@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Station views</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #11151c;
+      }
+      canvas {
+        display: block;
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A station model straight on from five sides, orthographic, under a
+         grid in the frame the map draws it in (universe/meshyProps.js's
+         fromScene: centred on its box, its longest side 1), each line 0.1,
+         for reading where its hangar mouth is and which way it faces
+         (scripts/station-views.mjs, through the dev server):
+         ?url=/models/universe/stations/own-mining.glb&s=320 -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+
+      const q = new URLSearchParams(location.search);
+      const S = Number(q.get('s') ?? 320);
+      // each view: where the camera is, its up, and the model's axes across and up the picture
+      const VIEWS = [
+        { name: '+z (front)', from: [0, 0, 2], up: [0, 1, 0], x: ['x', 1], y: ['y', 1] },
+        { name: '−z (back)', from: [0, 0, -2], up: [0, 1, 0], x: ['x', -1], y: ['y', 1] },
+        { name: '+x (right)', from: [2, 0, 0], up: [0, 1, 0], x: ['z', -1], y: ['y', 1] },
+        { name: '−x (left)', from: [-2, 0, 0], up: [0, 1, 0], x: ['z', 1], y: ['y', 1] },
+        { name: '+y (top)', from: [0, 2, 0], up: [0, 0, -1], x: ['x', 1], y: ['z', -1] },
+      ];
+      const R = 0.6; // (the picture spans −0.6 … 0.6 each way)
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(S * VIEWS.length, S);
+      renderer.setScissorTest(true);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#1a2029');
+      const pm = new THREE.PMREMGenerator(renderer);
+      scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.6;
+      scene.add(new THREE.HemisphereLight('#ddeeff', '#334455', 1.4));
+      const gltf = await gltfLoader().loadAsync(q.get('url'));
+      const root = gltf.scene;
+      scene.add(root);
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root);
+      const size = box.getSize(new THREE.Vector3());
+      const k = 1 / Math.max(size.x, size.y, size.z);
+      const holder = new THREE.Group();
+      scene.remove(root);
+      holder.add(root);
+      root.position.sub(box.getCenter(new THREE.Vector3()));
+      holder.scale.setScalar(k);
+      scene.add(holder);
+      const half = size.clone().multiplyScalar(k / 2);
+      document.title = JSON.stringify({ half: half.toArray().map((v) => +v.toFixed(3)) });
+      const cam = new THREE.OrthographicCamera(-R, R, R, -R, 0.01, 10);
+      VIEWS.forEach((v, i) => {
+        cam.position.set(...v.from);
+        cam.up.set(...v.up);
+        cam.lookAt(0, 0, 0);
+        renderer.setViewport(i * S, 0, S, S);
+        renderer.setScissor(i * S, 0, S, S);
+        renderer.render(scene, cam);
+      });
+      // the grid and its numbers, over the pictures
+      const over = document.createElement('canvas');
+      over.width = S * VIEWS.length;
+      over.height = S;
+      document.body.appendChild(over);
+      const g = over.getContext('2d');
+      g.font = '11px monospace';
+      const px = (u) => ((u + R) / (2 * R)) * S;
+      VIEWS.forEach((v, i) => {
+        const ox = i * S;
+        for (let t = -5; t <= 5; t++) {
+          const u = t / 10;
+          g.strokeStyle = t === 0 ? 'rgba(255,220,120,0.55)' : 'rgba(140,200,255,0.22)';
+          g.beginPath();
+          g.moveTo(ox + px(u), 0);
+          g.lineTo(ox + px(u), S);
+          g.moveTo(ox, S - px(u));
+          g.lineTo(ox + S, S - px(u));
+          g.stroke();
+          if (t % 2 === 0 && t !== 0) {
+            g.fillStyle = 'rgba(200,230,255,0.9)';
+            g.fillText((u * v.x[1]).toFixed(1), ox + px(u) - 10, S - 4);
+            g.fillText((u * v.y[1]).toFixed(1), ox + 3, S - px(u) + 4);
+          }
+        }
+        g.fillStyle = '#ffd27a';
+        g.fillText(`${v.name}  → ${v.x[1] < 0 ? '−' : '+'}${v.x[0]}  ↑ ${v.y[1] < 0 ? '−' : '+'}${v.y[0]}`, ox + 6, 14);
+        g.strokeStyle = '#000';
+        g.strokeRect(ox, 0, S, S);
+      });
+      window.__done = true;
+    </script>
+  </body>
+</html>
