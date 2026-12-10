@@ -98,6 +98,12 @@ export function rmKeys({ s, wardrobeRef, hasHangar, setWardrobe, wheel, strike, 
         return;
       }
     }
+    // Q, on foot: the next thing in reach, when there's more than one (rules.js's nextTarget)
+    if (e.code === 'KeyQ' && !s.flying && !s.rickall && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      if (!e.repeat) fns.current.cycle();
+      return;
+    }
     const m = keyDown(s.keys, e);
     if (m) {
       // (Space is the cruiser's climb and Shift its way down; walking, Morty's jump and run)
