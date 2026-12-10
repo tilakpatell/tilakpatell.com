@@ -59,10 +59,10 @@ describe("a stall's dialog", () => {
     expect(new Set(families(h))).toEqual(new Set(sells.map((id) => GOODS[id].family)));
   });
 
-  it('has its vendor, named under its sign, asking over the board, with Haggle on every row and no sell-all', () => {
+  it('has its vendor, named over its rows, asking over the board, with Haggle on every row and no sell-all', () => {
     const vendor = { kind: 'junk', family: 'sw', level: 3, feared: false };
     const h = html(stall, wallet(), vendor);
-    expect(h).toContain('class="stall-who"');
+    expect(h).toContain('class="universe-market-vendor" data-vendor="junk"');
     expect(h).toContain(HAGGLE.who('junk', 'sw'));
     expect([...h.matchAll(/data-haggle="0"/g)].length).toBe(stall.goods.length);
     expect(h).not.toContain('data-kind=');
@@ -75,7 +75,7 @@ describe("a stall's dialog", () => {
 
   it('the exchange’s board has no vendor and no Haggle', () => {
     const h = html({ id: 'board:0', kind: 'board', family: null, sign: BOARD_SIGN, goods: sells });
-    expect(h).not.toContain('stall-who');
+    expect(h).not.toContain('universe-market-vendor');
     expect(h).not.toContain('data-haggle');
   });
 

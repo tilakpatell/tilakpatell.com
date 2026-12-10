@@ -168,7 +168,14 @@ const stallLeg = async () => {
   const first = () =>
     page.evaluate(() => {
       const li = document.querySelector('.stall-dialog .universe-market-rows li');
-      return { good: li?.dataset.good, k: li?.querySelector('[data-haggle]')?.dataset.haggle ?? null, buy: li?.querySelector('[data-price]')?.dataset.price ?? null, said: document.querySelector('.stall-dialog [role="status"]')?.textContent ?? '', who: document.querySelector('.stall-who')?.textContent ?? null };
+      return { good: li?.dataset.good, k: li?.querySelector('[data-haggle]')?.dataset.haggle ?? null, buy: li?.querySelector('[data-price]')?.dataset.price ?? null, said: document.querySelector('.stall-dialog [role="status"]')?.textContent ?? '', who: document.querySelector('.stall-dialog .universe-market-vendor')?.textContent ?? null, answer: (() => {
+          // (the vendor's answer: on their line, not over a row, and none of it cut off)
+          const a = document.querySelector('.stall-dialog .universe-market-answer');
+          const v = document.querySelector('.stall-dialog .universe-market-vendor')?.getBoundingClientRect();
+          if (!a || !v) return null;
+          const r = a.getBoundingClientRect();
+          return { text: a.textContent, onVendor: r.top >= v.top - 1 && r.bottom <= v.bottom + 1, whole: a.scrollHeight <= a.clientHeight + 1 };
+        })() };
     });
   const was = await first();
   if (!was.who || was.k !== '0') throw new Error(`${input}: the stall has no vendor to haggle with (${JSON.stringify(was)})`);
@@ -183,7 +190,8 @@ const stallLeg = async () => {
   if (!(await until(() => (document.querySelector('.stall-dialog [role="status"]')?.textContent ?? '').length > 0, null, 15000))) throw new Error(`${input}: Haggle said nothing`);
   await page.waitForTimeout(400);
   const now = await first();
-  await shot('7d-haggled', { vendor: now.who, said: now.said, buy: [was.buy, now.buy].map(Number), k: now.k });
+  await shot('7d-haggled', { vendor: now.who, said: now.said, buy: [was.buy, now.buy].map(Number), k: now.k, answer: now.answer });
+  if (!now.answer?.onVendor || !now.answer.whole) throw new Error(`${input}: the vendor's answer isn't whole on their line (${JSON.stringify(now.answer)})`);
   if (now.k !== '1') throw new Error(`${input}: Haggle made no counter (${JSON.stringify(now)})`);
   if (was.buy && now.buy && Number(now.buy) > Number(was.buy)) throw new Error(`${input}: a counter put the price up, ${was.buy} to ${now.buy}`);
   await hands.press('back');

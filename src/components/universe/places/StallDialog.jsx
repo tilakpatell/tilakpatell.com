@@ -5,7 +5,6 @@ import { HELD, padStep, stepIn } from './padFocus';
 import { focusBack, wrapFocus } from '../../../lib/focus';
 import { FAMILY_LOOK } from '../market/looks';
 import MarketTab from './MarketTab';
-import { HAGGLE } from '../words';
 import './stall.css';
 
 // A stall's dialog, walking a docked station (docks lane 4b): what it sells,
@@ -13,7 +12,8 @@ import './stall.css';
 // sold as the side panel's market does (MarketTab.jsx given the stall's
 // family: its rows alone); the exchange's terminal the whole board. A stall's
 // vendor (haggle.js's vendorAt, from the station and your standing) asks over
-// the board and bids under it, and haggles (lane 4c): named under its sign. Opened by E, a controller's X or a tap by a stall
+// the board and bids under it, and haggles (lane 4c): named over its rows,
+// where what they say is said. Opened by E, a controller's X or a tap by a stall
 // (places/spots.js's spotNear, scene.js), the walk held while it's up
 // (UniverseMap.jsx: the scene frozen). A modal, as the party's is: focus in
 // and kept in, Esc, a controller's B and the close button shut it, focus
@@ -91,11 +91,6 @@ export default function StallDialog({ stall, crew, onClose }) {
           </h2>
           <CloseButton onClick={onClose} />
         </div>
-        {vendor && (
-          <p className="stall-who" data-vendor={vendor.kind}>
-            {HAGGLE.who(vendor.kind, vendor.family)}
-          </p>
-        )}
         <MarketTab dest={dest} crew={crew} family={spot.family} vendor={vendor} />
       </div>
     </div>

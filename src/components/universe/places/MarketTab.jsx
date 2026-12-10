@@ -53,6 +53,8 @@ import './market.css';
 // sell, and each has Haggle: a counter, both prices a step your way, said in
 // the vendor's words (words.js's HAGGLE), the deal held for every unit while
 // you're at the stall; three at most, the third maybe seeing them walk away.
+// The vendor's line (who keeps the stall) is where every answer there is said,
+// a line the width of the dialog, the goods' names left to be read.
 // (how long a press's answer is said for)
 const ANSWER_MS = 4000;
 const HOUR_MS = 3600 * 1000;
@@ -114,10 +116,10 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const places = [...market.known(), ...Object.keys(PLACE_MARKETS).map(placeMarket)].filter((p, i, all) => p && all.findIndex((q) => q?.stationId === p.stationId) === i);
   const hold = market.hold(crew, room);
   const args = { market, economy, station, crew, room, t: Date.now() };
-  // (a row's place, then the rows now either side of it, where it's sold empty and goes)
+  // (a row's place, then the rows now either side of it, where it's sold empty and goes; at a stall, its vendor's line first)
   const rowAt = (r) => {
     const i = rows.findIndex((x) => x.id === r.id);
-    return [r.id, rows[i + 1]?.id, rows[i - 1]?.id].filter(Boolean).map((id) => `row:${id}`);
+    return [...(vendor ? ['vendor'] : []), ...[r.id, rows[i + 1]?.id, rows[i - 1]?.id].filter(Boolean).map((id) => `row:${id}`)];
   };
   const buy = (r) => {
     const b = buyGood({ ...args, good: r.id, n: 1, deal: dealOf(r.id) });
@@ -190,6 +192,11 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
         <span>{station.label ?? MARKET.type(STATION_TYPES[station.type].name)}</span>
         <span>{MARKET.hold(hold.used, hold.room)}</span>
       </div>
+      {vendor && (
+        <p className="universe-market-vendor" data-vendor={vendor.kind}>
+          {HAGGLE.who(vendor.kind, vendor.family)}
+        </p>
+      )}
       {!family && worth > 0 && (
         <p className="universe-market-repair" data-insure="">
           <span>{cover ? MARKET.coverOn(cover, worth) : MARKET.coverOff(worth)}</span>

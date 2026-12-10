@@ -29,8 +29,6 @@
 .stall-title { display: grid; margin: 0; color: var(--c, var(--accent)); font-size: var(--fs-lg, 1.15rem); font-weight: 700; }
 .stall-title > span { color: var(--muted); font-size: var(--fs-sm, 0.85rem); font-weight: 500; }
 .stall-dialog .universe-market { margin-top: 0.6rem; }
-/* (who keeps the stall, under its sign: lane 4c's vendor) */
-.stall-who { margin: 0.35rem 0 0; color: var(--muted); font-size: var(--fs-sm, 0.85rem); }
 /* (a controller going along its buttons: the one in focus shown, as the keys' focus ring is) */
 .stall-dialog[data-hands='pad'] button:focus { outline: 2px solid var(--c, var(--accent)); outline-offset: 2px; }
 /* (a tablet's thumb: every button 44px) */
