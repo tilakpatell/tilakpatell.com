@@ -71,6 +71,7 @@ import { createSpring, springGroups } from '../../../lib/spring';
 import { BLOOMS, CAST_INK, PLAIN } from './look';
 import { BOOT_AREA, bootModels, doorsNear, keepPlaces, toFree } from './boot';
 import { linkTarget } from './dimensions/destinations';
+import { DT_CAP } from './move';
 
 export { kitMaterials };
 
@@ -657,7 +658,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     if (stage.lost || stage.disposed) return;
     // (held: something's open over the world that it waits for, the list of
     // things to do say; it's drawn, but nothing in it moves on)
-    const dt = state.held ? 0 : Math.min(0.1, ms / 1000);
+    const dt = state.held ? 0 : Math.min(DT_CAP, ms / 1000); // (the sim's own cap, ./move.js)
     t += dt;
     const area = state.area ?? 'street';
     if (area !== shown && !compiled.has(area)) {
