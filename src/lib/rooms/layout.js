@@ -25,7 +25,9 @@
 //   offTags(layout, flags) → Set<tag>   the `off` to give floorAt: every tag on the layout’s floors that
 //       no flag of that name has switched on. Everyone who asks floorAt (or reads a room’s floors)
 //       while a story runs passes this, so a bridge exists only while its flag is set, the same for all.
-//   validateStation(station) → [message]   empty when the station is sound
+//   validateStation(station) → [message]   empty when the station is sound; a station’s rooms are of
+//       ROOM_KINDS (the Death Star’s), or of its own `kinds` when it gives them (a generated station’s,
+//       universe/places/interior.js)
 //
 // A room may be nested in another (`inside: parentId`), like the Falcon’s
 // hold standing in Docking Bay 327: it may overlap its parent and no other
@@ -327,7 +329,7 @@ function checkRooms(station, layout, say) {
     if (seen.has(raw.id)) say(`room ${raw.id} is used twice`);
     seen.add(raw.id);
     const room = layout.rooms.get(raw.id);
-    if (!ROOM_KINDS.includes(raw.kind)) say(`room ${raw.id}: no such kind as ${raw.kind}`);
+    if (!(station.kinds ?? ROOM_KINDS).includes(raw.kind)) say(`room ${raw.id}: no such kind as ${raw.kind}`);
     if (!station.sections?.[raw.section]) say(`room ${raw.id}: its section ${raw.section} has no name for the intercom`);
     for (const f of room.floors) if (f.x0 < room.box.x0 - ON || f.x1 > room.box.x1 + ON || f.z0 < room.box.z0 - ON || f.z1 > room.box.z1 + ON) say(`room ${raw.id}: a floor reaches past its walls`);
     if (raw.inside === undefined) continue;
