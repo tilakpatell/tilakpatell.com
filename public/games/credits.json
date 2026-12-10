@@ -6415,7 +6415,7 @@
   "gen3d/courier-wheel": {
     "source": "https://www.meshy.ai",
     "id": "01a25d6a-c5c0-7337-bf6b-18015cf1ff00",
-    "name": "courier-wheel, a one-wheeled parcel courier, an original design generated for this site with Meshy AI",
+    "name": "courier-wheel, a one-wheeled parcel courier, an original design generated for this site with Meshy AI (scripts/meshy-couriers.mjs), cut for the web by scripts/gen3d/web.mjs",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6424,7 +6424,7 @@
   "gen3d/courier-crate": {
     "source": "https://www.meshy.ai",
     "id": "01a25d6d-09ca-72f6-9057-0491543f3532",
-    "name": "courier-crate, a crate-bodied courier robot on treads, an original design generated for this site with Meshy AI",
+    "name": "courier-crate, a crate-bodied courier robot on treads, an original design generated for this site with Meshy AI (scripts/meshy-couriers.mjs), cut for the web by scripts/gen3d/web.mjs",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],

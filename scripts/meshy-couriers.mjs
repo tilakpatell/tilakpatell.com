@@ -219,8 +219,10 @@ const steps = {
         if (!existsSync(raw)) await download((await api('GET', `/v1/image-to-3d/${s.model}`)).model_urls.glb, raw);
         // (web.mjs cuts it, three ways, and credits it)
         execFileSync(process.execPath, [join(ROOT, 'scripts', 'gen3d', 'web.mjs'), raw, n, '--what', a.what], { stdio: 'inherit' });
-        // (web.mjs credits its own generator; these are Meshy's)
-        credited[`gen3d/${n}`] = meshyCredit(n, a, s);
+        // (web.mjs credits its own generator; these are Meshy's, cut by web.mjs,
+        // which gen3d.test.mjs holds every model in public/models/gen3d/ to saying)
+        const credit = meshyCredit(n, a, s);
+        credited[`gen3d/${n}`] = { ...credit, name: `${credit.name} (scripts/meshy-couriers.mjs), cut for the web by scripts/gen3d/web.mjs` };
       }
       done.push(n);
       console.log(`fetch    ${n}`);
