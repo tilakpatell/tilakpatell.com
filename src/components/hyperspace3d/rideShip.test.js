@@ -209,4 +209,21 @@ describe('the ship riding the tunnel', () => {
     expect(p.y).toBeLessThan(0);
     ride.dispose();
   });
+
+  it('through a way home joined from a page’s chase view, starts where and as big as the page has its ship, and is at its place by the flash', () => {
+    for (const name of ['gatehome', 'rifthome']) {
+      const { pivot } = mapShip();
+      const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: { from: CROSS_JOIN, name, aspect: () => 16 / 9 } });
+      ride.update(CROSS_JOIN, 0, 1);
+      const p = ride.holder.position;
+      const [x, y, size] = MOUTH[name].ship;
+      expect(-p.z).toBeCloseTo(SHIP_NEAR / size, 6);
+      expect(p.x / (-p.z * EYE_TAN)).toBeCloseTo(x, 6);
+      expect(p.y / (-p.z * EYE_TAN)).toBeCloseTo(y, 6);
+      ride.update(T.flash, 1, 1);
+      expect(-p.z).toBeCloseTo(SHIP_NEAR, 6);
+      expect(p.x).toBeLessThan(0);
+      ride.dispose();
+    }
+  });
 });

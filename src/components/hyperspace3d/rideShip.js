@@ -30,7 +30,7 @@
 
 import * as THREE from 'three';
 import { T, clamp, ease } from './timeline';
-import { EYE_TAN, SHIP_NEAR, chaseAt, eyeAt, outAt } from './crossing';
+import { EYE_TAN, SHIP_NEAR, chaseAt, outAt, shipFrom } from './crossing';
 
 // Where it rides: low and left of the tunnel’s middle, clear of the far
 // end’s light (tuned by eye). Its length is 1, or as much more as brings a
@@ -317,8 +317,8 @@ export function rideShip(ship, look, { crossing = null } = {}) {
       // caught up with through a crossing: its place on the screen, as far off as it is (crossing.js)
       const { side, depth } = crossing ? chaseAt(t, crossing.from, crossing.name) : { side: 1, depth: SHIP_NEAR };
       const far = depth / SHIP_NEAR;
-      // (a spark in the mouth’s eye, where the map’s shot has it: off the middle by `eye` half-heights)
-      const [ex, ey] = crossing ? eyeAt(t, crossing.name, crossing.aspect?.(), crossing.from) : [0, 0];
+      // (a spark in the mouth’s eye where the map’s shot has it, or where a page’s chase view has its ship: crossing.js’s shipFrom)
+      const [ex, ey] = crossing ? shipFrom(t, crossing.name, crossing.aspect?.(), crossing.from) : [0, 0];
       const lead = depth * EYE_TAN * (1 - side);
       // banking into a slow drift either way, and on into the way out
       holder.position.set(

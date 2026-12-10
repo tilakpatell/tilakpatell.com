@@ -463,7 +463,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // place (hidden, they’re neither linked nor drawn), and the ship’s
   // materials tone-mapped as the map’s are (the passes’ shaders write their
   // colours as they are, as before)
-  const cross = crossing ? crossingScene(crossing, { from, view, aspect: () => camera.aspect }) : null;
+  const cross = crossing ? crossingScene(crossing, { from, view, aspect: () => camera.aspect, portal: jumpShip()?.portal }) : null;
   if (cross) {
     for (const o of [tunnel, glow, stars, flash]) o.visible = false;
     scene.add(...cross.objects);

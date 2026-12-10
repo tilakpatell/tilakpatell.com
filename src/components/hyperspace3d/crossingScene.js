@@ -46,7 +46,14 @@ const over = {
   blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
 };
 
-export function crossingScene(look, { from = 0, view, aspect }) {
+// The page’s own portal’s swirl, carried on (a page that draws the portal it
+// leaves by hands its clock over with its ship: the Curve’s, lib/jumpShip.js),
+// so the mouth that takes it up turns on in step rather than jumping. Its
+// swirl and wobble (crossingRift.js’s curvePortal) all come round in 2π s.
+const TURN = 2 * Math.PI;
+
+export function crossingScene(look, { from = 0, view, aspect, portal }) {
+  const since = Number.isFinite(portal) ? portal % TURN : 0;
   const u = {
     uView: { value: view },
     uTime: { value: 0 },
@@ -89,7 +96,7 @@ export function crossingScene(look, { from = 0, view, aspect }) {
       if (pullAt === null && t >= Math.max(from, T.drift)) pullAt = clock;
       if (inAt === null && t >= T.jump) inAt = clock;
       const out = outAt(t);
-      u.uTime.value = clock;
+      u.uTime.value = since + clock; // (the overlay’s clock starts as the page hands over)
       u.uMouth.value = mouthAt(t, aspect(), look);
       u.uEye.value.set(...eyeAt(t, look, aspect(), from));
       u.uJoin.value = joinIn(t, from);

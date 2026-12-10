@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, CROSSINGS, CROSS_JOIN, END, EYE_TAN, FAR, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, eyeAt, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, sideOf, trafficAt } from './crossing';
+import { BODY, CROSSINGS, CROSS_JOIN, END, EYE_TAN, FAR, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, TRAFFIC, chaseAt, clearOf, cornerOf, crossCovered, eyeAt, homeward, isCrossing, joinIn, kindsOf, mouthAt, outAt, passOf, placeOf, shipFrom, sideOf, trafficAt } from './crossing';
 import { HOLD_AT, RIDE, T, atPeak } from './timeline';
 
 const ASPECTS = [0.46, 0.75, 1, 4 / 3, 16 / 10, 16 / 9, 21 / 9, 32 / 9];
@@ -127,16 +127,26 @@ describe('the ship, caught up with', () => {
     }
   });
 
-  it('is at its place all along on the ways home, where the ship you came in on is already near', () => {
+  it('on the ways home, comes from where and as big as the page’s chase view has its ship, to its place by the flash', () => {
     for (const look of ['gatehome', 'rifthome']) {
       expect(MOUTH[look].spark).toBe(false);
-      for (const ms of [CROSS_JOIN, T.jump, T.flash, END]) {
-        const c = chaseAt(ms, CROSS_JOIN, look);
-        expect(c.depth).toBeCloseTo(SHIP_NEAR, 6);
-        expect(c.side).toBe(1);
-      }
+      const [x, y, size] = MOUTH[look].ship;
+      const a = chaseAt(CROSS_JOIN, CROSS_JOIN, look);
+      expect(a.side).toBe(0);
+      expect(a.depth).toBeCloseTo(SHIP_NEAR / size, 6);
+      expect(shipFrom(CROSS_JOIN, look, 16 / 9, CROSS_JOIN)).toEqual([x, y]);
+      // (a chase camera’s height of view is fixed: the same place on any screen)
+      expect(shipFrom(CROSS_JOIN, look, 0.75, CROSS_JOIN)).toEqual([x, y]);
+      const b = chaseAt(T.flash, CROSS_JOIN, look);
+      expect(b.side).toBe(1);
+      expect(b.depth).toBeCloseTo(SHIP_NEAR, 6);
+      expect(chaseAt(T.drift, 0, look)).toEqual({ k: 1, side: 1, depth: SHIP_NEAR });
     }
-    for (const look of ['gate', 'rift']) expect(chaseAt(CROSS_JOIN, CROSS_JOIN, look).side).toBe(0);
+    for (const look of ['gate', 'rift']) {
+      expect(MOUTH[look].ship).toBeNull();
+      expect(shipFrom(CROSS_JOIN, look, 16 / 9, CROSS_JOIN)).toEqual(eyeAt(CROSS_JOIN, look, 16 / 9, CROSS_JOIN));
+    }
+    expect(shipFrom(CROSS_JOIN, 'gate', 16 / 9, 0)).toEqual([0, 0]);
   });
 
   it('only ever comes nearer, and never passes its place', () => {

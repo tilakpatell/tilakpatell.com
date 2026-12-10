@@ -64,4 +64,19 @@ describe('a crossing’s scene', () => {
     expect(make('rifthome', 0).shipAmount(0)).toBe(0);
     expect(make('rifthome', 0).shipAmount(T.drift)).toBe(1);
   });
+
+  it('swirls on from the page’s own portal where it hands its clock over, a whole turn of it at most', () => {
+    const at = (look, portal, clock) => {
+      const c = crossingScene(look, { from: CROSS_JOIN, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9, portal });
+      c.update(CROSS_JOIN, clock);
+      return passOf(c).material.uniforms.uTime.value;
+    };
+    expect(at('rifthome', 3.25, 0)).toBeCloseTo(3.25, 9);
+    expect(at('rifthome', 3.25, 0.5)).toBeCloseTo(3.75, 9);
+    // (an hour in the Curve, a whole number of turns left out: the swirl’s the same)
+    const hour = 3600 + 1.5;
+    expect(Math.cos(5 * at('rifthome', hour, 0))).toBeCloseTo(Math.cos(5 * hour), 6);
+    expect(at('rifthome', hour, 0)).toBeLessThan(2 * Math.PI);
+    expect(at('gate', undefined, 0.5)).toBe(0.5);
+  });
 });
