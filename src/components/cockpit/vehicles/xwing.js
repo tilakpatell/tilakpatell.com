@@ -5,21 +5,32 @@
 // folded up overhead; ahead, the long white nose with its red markings, and
 // to each side, behind you, the upper wings with their engines and cannons.
 // Outside, Yavin and the Death Star beyond it, and two of Red Squadron
-// alongside. Going: Artoo whistles, the S-foils close, the wingmates jump
-// first, then you: the stars stretch, the tunnel, the flash.
+// alongside. You're a Rebel pilot: the game's own (../pilot.js), your right
+// hand on the stick and your left on the throttle, your feet on the pedals;
+// behind you, through the canopy's back, the ship's droid in its socket, its
+// dome turning now and then (./xwingDroid.js). The finer things within an
+// arm are ./xwingDetail.js's, the seat and its harness ./xwingSeat.js's.
+// Going: Artoo whistles, the S-foils close, the throttle goes home under
+// your hand, the wingmates jump first, then you: the stars stretch, the
+// tunnel, the flash.
 //
 // The cockpit's floor is y = 0, the nose down −z; units are metres.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { blinkers, consoleMaps, consoleMat, glassMat, glowSprite, plated, platingMaps, rng, roundedBox, screen, tubeAlong } from '../kit';
+import { blinkers, consoleMaps, consoleMat, glassMat, glowSprite, glowTexture, plated, platingMaps, rng, roundedBox, screen, tubeAlong } from '../kit';
 import { hyperspace, planet, sky } from '../space';
 import { clamp01, smooth } from '../timeline';
 import { shadowRadius } from '../levels';
 import { dimmer } from '../dim';
 import { loadTexture } from '../../../lib/three/textures';
 import { gasGiantMap } from '../gasGiant';
-import { conduit, knobs } from '../greebles';
+import { conduit, knobs, rivets } from '../greebles';
+import { prefetchGameCrew } from '../crew';
+import { loadPilot } from '../pilot';
+import { bezels, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts, switches, throttleParts, unify } from './xwingDetail';
+import { HIPS, harness, looseHarness, seatParts } from './xwingSeat';
+import { droid, rearDeck } from './xwingDroid';
 
 const EYE = [0, 1.02, 0.18];
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -28,6 +39,7 @@ const SNAP = 1950; // ms into the launch: the stars stretched, the tunnel
 export function prefetch() {
   // (Yavin is painted, ../gasGiant.js: only the Death Star's maps to fetch)
   for (const f of ['starwars', 'starwars-glow']) fetch(`/textures/universe/${f}.webp`).catch(() => {});
+  prefetchGameCrew('rebelpilot');
 }
 
 // A quad from four corners (a, b, c, d round the edge), as a geometry.
@@ -64,8 +76,41 @@ function taper(back, front, z0, z1) {
     p.setY(i, p.getY(i) > 0 ? top : bot);
     p.setZ(i, z0 + (z1 - z0) * f);
   }
+  // (the box's +z made the front, −z: a mirror, so every face is turned back the right way
+  // round; it was inside out, and from the seat the nose read as a trench)
+  const idx = g.index.array;
+  for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
   g.computeVertexNormals();
   return g;
+}
+
+// What stands still, one draw a material: every plain lit mesh under `root`
+// baked into its place in root's space and merged with the others of its
+// material (anything else under one, a screen on a box, is kept where it
+// was). → Map(material → the merged mesh)
+function bake(root) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const by = new Map();
+  const done = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.material.transparent || !o.material.isMeshStandardMaterial) return;
+    if (!by.has(o.material)) by.set(o.material, []);
+    by.get(o.material).push(o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)));
+    done.add(o);
+  });
+  for (const o of done) for (const c of [...o.children]) if (!done.has(c)) root.attach(c);
+  for (const o of done) {
+    o.removeFromParent();
+    o.geometry.dispose();
+  }
+  const out = new Map();
+  for (const [mat, geos] of by) {
+    const m = new THREE.Mesh(unify(geos), mat);
+    root.add(m);
+    out.set(mat, m);
+  }
+  return out;
 }
 
 // one of the wingmates: an X-wing from a few shapes, seen from far off
@@ -92,20 +137,18 @@ function wingmate(mats) {
   const stripes = new THREE.Mesh(mergeGeometries(strip(red)), mats.red);
   const g = new THREE.Group();
   g.add(body, stripes);
-  // its four engines' glow
-  for (const sx of [-1, 1])
-    for (const sy of [-1, 1]) {
-      const e = glowSprite('#ff8a6a', 1.6, 0.9);
-      e.position.set(sx * 0.85, sy * 0.45, 2.9);
-      g.add(e);
-    }
   return g;
 }
+// its four engines, where they glow (all the wingmates' one draw: build's `burn`)
+const ENGINES = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => new THREE.Vector3(sx * 0.85, sy * 0.45, 2.9)));
 
-export async function build({ rich, level, coarse, renderer }) {
+export async function build({ rich, level, coarse, renderer, reduced = false, pilot: seated = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const r = rng(5);
+  // you, as the game's Rebel pilot (../pilot.js), fetched beside everything
+  // else; not at the lowest level, which has the cockpit as it was
+  const pilotLoad = seated && level?.id !== 'low' ? loadPilot('rebelpilot', { eye: EYE, hips: HIPS }).catch(() => null) : null;
 
   // ── materials ──
   const whiteMaps = platingMaps({ base: '#d9d8d1', cols: 4, rows: 6, seed: 21, grime: 0.28, scuffs: 50, seam: 0.4 });
@@ -118,8 +161,15 @@ export async function build({ rich, level, coarse, renderer }) {
   const black = new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.7, metalness: 0.3 });
   const red = new THREE.MeshStandardMaterial({ color: 0xa62a1f, roughness: 0.55, metalness: 0.1 });
   const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 });
+  // (rubber, and the rubber where a hand has held it for years: paler, duller)
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.92, metalness: 0 });
+  const worn = new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 0.8, metalness: 0.05 });
+  const mats = { frame: frameMat, black, red, chrome, rubber, worn };
   // (their lit buttons a glow, not white squares the bloom spreads over the panel)
-  const panelMats = [0, 1, 2].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 60 + k, base: '#2a2b2e', lit: 0.28 }), { glow: 1.05 }));
+  const panelMats = [0, 1].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 60 + k, base: '#2a2b2e', lit: 0.28 }), { glow: 1.05 }));
+  // what stands still is built here and merged into one draw a material at the end (bake, below)
+  const still = new THREE.Group();
+  inside.add(still);
 
   // ── the canopy: flat panes in a dark frame ──
   const S = { y: 0.82, zb: 0.6, zf: -0.42, xb: 0.37, xf: 0.32 }; // the sill
@@ -129,7 +179,9 @@ export async function build({ rich, level, coarse, renderer }) {
   const topF = (sx) => [sx * T.xf, T.y, T.zf];
   const topB = (sx) => [sx * T.xb, T.yb, T.zb];
   const mid = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  const bars = [];
+  // behind you: the fuselage running back, the canopy's back panes and the droid's socket (./xwingDroid.js)
+  const rear = rearDeck(mats, { sill: sillB, top: topB });
+  const bars = [rear.frame];
   bars.push(bar(sillF(-1), sillF(1), 0.05, 0.04)); // the windscreen's foot
   bars.push(bar(topF(-1), topF(1), 0.036, 0.03));
   for (const sx of [-1, 1]) {
@@ -139,69 +191,79 @@ export async function build({ rich, level, coarse, renderer }) {
     const k = 0.42;
     bars.push(bar(mid(sillF(sx), sillB(sx), k), mid(topF(sx), topB(sx), k), 0.028, 0.026)); // the side panes' divider
   }
-  const frame = new THREE.Mesh(mergeGeometries(bars.map((g) => (g.index ? g.toNonIndexed() : g))), frameMat);
-  inside.add(frame);
+  still.add(new THREE.Mesh(unify(bars), frameMat));
   const glassM = glassMat({ opacity: 0.045, rim: 0.3, smudge: 0.5, seed: 4 });
   const panes = [quad(sillF(-1), sillF(1), topF(1), topF(-1)), quad(topF(-1), topF(1), topB(1), topB(-1))];
   for (const sx of [-1, 1]) panes.push(quad(sillF(sx), sillB(sx), topB(sx), topF(sx)));
-  const glass = new THREE.Mesh(mergeGeometries(panes), glassM);
+  panes.push(rear.glass);
+  const glass = new THREE.Mesh(unify(panes), glassM);
   glass.renderOrder = 10;
   inside.add(glass);
-
-  // the tub: walls to the sills, the floor, the seat's edge; knobs along each
-  // side console and conduit clamped down each wall (../greebles.js)
-  const knobSpots = [];
+  // bolts on a pitch: along the sills' tops and up the windscreen's sides, facing in
+  const bolts = [];
+  const along = (a, b, step, lift, n) => {
+    const A = new THREE.Vector3(...a);
+    const B = new THREE.Vector3(...b);
+    const k = Math.max(1, Math.round(A.distanceTo(B) / step));
+    for (let i = 1; i < k; i++) bolts.push({ at: A.clone().lerp(B, i / k).add(lift), n });
+  };
   for (const sx of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.82), hullGrey);
-    wall.position.set(sx * 0.4, 0.41, 0.08);
-    wall.rotation.y = -sx * Math.PI / 2;
-    inside.add(wall);
+    along(sillF(sx), sillB(sx), 0.075, new THREE.Vector3(-sx * 0.012, 0.026, 0), new THREE.Vector3(-sx * 0.2, 1, 0));
+    along(sillF(sx), topF(sx), 0.07, new THREE.Vector3(-sx * 0.004, 0, 0.016), new THREE.Vector3(-sx * 0.3, 0, 1));
+  }
+  along(sillF(-1), sillF(1), 0.07, new THREE.Vector3(0, 0.022, 0.012), new THREE.Vector3(0, 0.6, 1));
+
+  // the tub: walls to the sills, a bulkhead behind the seat, inset plates on
+  // both with bevelled seams; knobs along each side console, its switches in
+  // their guards (./xwingDetail.js) and conduit clamped down each wall (../greebles.js)
+  const knobSpots = [];
+  const tub = [];
+  const consoles = [];
+  const conduits = [];
+  for (const sx of [-1, 1]) {
+    tub.push(new THREE.PlaneGeometry(1.1, 0.82).rotateY((-sx * Math.PI) / 2).translate(sx * 0.4, 0.41, 0.08));
+    // its plates under the conduit, proud of the wall by their bevel
+    for (const [z, w] of [
+      [0.42, 0.22],
+      [0.14, 0.28],
+      [-0.16, 0.24],
+    ])
+      tub.push(roundedBox(w, 0.27, 0.012, 0.004, 1).rotateY((-sx * Math.PI) / 2).translate(sx * 0.396, 0.27, z));
     // the side consoles, sloping in under the sills
-    const con = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.16), panelMats[sx < 0 ? 0 : 2]);
+    const con = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.16), panelMats[0]);
     con.position.set(sx * 0.34, 0.74, 0.02);
     con.rotation.order = 'YXZ';
     con.rotation.y = -sx * Math.PI / 2;
     con.rotation.x = -0.9;
-    inside.add(con);
+    still.add(con);
     con.updateMatrixWorld(true);
+    consoles.push(con);
     const out = new THREE.Vector3(0, 0, 1).transformDirection(con.matrixWorld);
     for (let i = 0; i < 6; i++) knobSpots.push({ at: new THREE.Vector3(-0.27 + i * 0.03 + (sx > 0 ? 0.36 : 0), 0.05, 0.001).applyMatrix4(con.matrixWorld), n: out, spin: i * 1.9 + sx });
+    for (const u of [-0.29, 0.29]) for (const v of [-0.07, 0.07]) bolts.push({ at: new THREE.Vector3(u, v, 0.001).applyMatrix4(con.matrixWorld), n: out });
     const wallRun = [0.58, 0.3, 0.0, -0.22].map((z, i) => [sx * 0.385, 0.5 - i * 0.02, z]);
-    inside.add(conduit(wallRun, hullGrey, { count: 3, radius: 0.007, gap: 0.019, clampMat: black, every: 0.24, seed: sx > 0 ? 5 : 8 }));
+    conduits.push(conduit(wallRun, hullGrey, { count: 3, radius: 0.007, gap: 0.019, clampMat: black, every: 0.24, seed: sx > 0 ? 5 : 8 }));
   }
+  tub.push(new THREE.PlaneGeometry(0.8, 0.82).rotateY(Math.PI).translate(0, 0.41, 0.62));
+  for (const sx of [-1, 1]) tub.push(roundedBox(0.3, 0.34, 0.012, 0.004, 1).translate(sx * 0.18, 0.3, 0.614));
+  still.add(new THREE.Mesh(unify(tub), hullGrey));
+  inside.add(mergeConduits(conduits));
   inside.add(knobs(knobSpots, black, { radius: 0.008, height: 0.01 }));
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.6), black);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0.05, 0.1);
-  inside.add(floor);
+  const blacks = [new THREE.PlaneGeometry(0.8, 1.6).rotateX(-Math.PI / 2).translate(0, 0.05, 0.1), footwell()];
 
   // ── the instrument panel, under the windscreen ──
   const panelGeo = quad([-0.3, 0.64, -0.24], [0.3, 0.64, -0.24], [0.33, 0.86, -0.42], [-0.33, 0.86, -0.42]);
   const panel = new THREE.Mesh(panelGeo, panelMats[1]);
   panel.material.side = THREE.DoubleSide;
-  inside.add(panel);
+  still.add(panel);
   const cowl = new THREE.Mesh(roundedBox(0.68, 0.025, 0.07, 0.01), frameMat);
   cowl.position.set(0, 0.875, -0.43);
-  inside.add(cowl);
-  // a frame under the panel, down to the floor
-  const under = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.05), black);
-  under.position.set(0, 0.32, -0.25);
-  inside.add(under);
+  still.add(cowl);
 
-  // its displays
-  const screens = [];
+  // its displays: one canvas for the three, in bezels behind glass
   const panelN = new THREE.Vector3(0, 0.63, 0.78).normalize();
   const onPanel = (u, v) => new THREE.Vector3(u, 0.86 - 0.22 * v, -0.42 + 0.18 * v);
-  const addScreen = (draw, w, h, u, v, fps) => {
-    const s = screen(w, h, draw, { px: 256, fps });
-    const hood = new THREE.Mesh(roundedBox(w + 0.025, h + 0.025, 0.03, 0.006), black);
-    hood.add(s.mesh);
-    s.mesh.position.z = 0.016;
-    hood.position.copy(onPanel(u, v)).addScaledVector(panelN, 0.012);
-    hood.lookAt(hood.position.clone().add(panelN));
-    inside.add(hood);
-    screens.push(s);
-  };
+  const panelQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), panelN.clone().negate(), new THREE.Vector3(0, 1, 0)));
   const sensor = (g, w, h, t) => {
     g.fillStyle = '#04110a';
     g.fillRect(0, 0, w, h);
@@ -276,9 +338,25 @@ export async function build({ rich, level, coarse, renderer }) {
       g.fill();
     }
   };
-  addScreen(sensor, 0.13, 0.095, -0.17, 0.5, 20);
-  addScreen(trench, 0.14, 0.1, 0.0, 0.42, 20);
-  addScreen(radar, 0.1, 0.095, 0.17, 0.5, 12);
+  const cells = [
+    { draw: sensor, w: 0.13, h: 0.095, u: -0.17, v: 0.5 },
+    { draw: trench, w: 0.14, h: 0.1, u: 0.0, v: 0.42 },
+    { draw: radar, w: 0.1, h: 0.095, u: 0.17, v: 0.5 },
+  ];
+  const places = cells.map((c) => ({ at: onPanel(c.u, c.v).addScaledVector(panelN, 0.03), quat: panelQ, w: c.w, h: c.h }));
+  const atlas = screenAtlas(cells, { px: 512, fps: 20, glow: 1.4 });
+  inside.add(atlas.mesh(places));
+  inside.add(sheen(places));
+  blacks.push(bezels(places));
+  for (const p of places)
+    for (const [dx, dy] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ])
+      bolts.push({ at: p.at.clone().add(new THREE.Vector3((dx * (p.w + 0.011)) / 2, 0, 0).applyQuaternion(panelQ)).add(new THREE.Vector3(0, (dy * (p.h + 0.011)) / 2, 0.009).applyQuaternion(panelQ)), n: panelN });
+  const screens = [atlas];
   // rows of little lights along the panel's top
   const spots = [];
   for (let i = 0; i < 22; i++) {
@@ -288,37 +366,34 @@ export async function build({ rich, level, coarse, renderer }) {
   const lights = blinkers(spots, { size: 0.004, normal: [0, 0.6, 0.8], seed: 9 });
   inside.add(lights.mesh);
 
-  // the stick, between your knees
-  const stick = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.34, 10), chrome);
-  shaft.position.y = 0.17;
-  const grip = new THREE.Mesh(roundedBox(0.045, 0.12, 0.05, 0.015), black);
-  grip.position.set(0, 0.38, 0.01);
-  const trig = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.02), red);
-  trig.position.set(0, 0.38, -0.03);
-  const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.06, 12), black);
-  stick.add(shaft, grip, trig, boot);
-  stick.position.set(0, 0.32, -0.02);
+  // the stick, between your knees (./xwingDetail.js): over with the turn and
+  // the roll, back as the nose comes up, your right hand round its grip
+  const stickP = stickParts(mats);
+  const stick = stickP.pivot;
+  stick.position.set(0, 0.34, -0.08);
   stick.rotation.x = 0.15;
   inside.add(stick);
+  blacks.push(stickP.base.translate(0, 0.34, -0.08));
   // the throttle, on the left console: push it to go
-  const throttle = new THREE.Group();
-  const tArm = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 8), chrome);
-  tArm.position.y = 0.045;
-  const tKnob = new THREE.Mesh(roundedBox(0.03, 0.022, 0.045, 0.008), black);
-  tKnob.position.y = 0.094;
-  throttle.add(tArm, tKnob);
-  throttle.position.set(-0.31, 0.74, -0.12);
+  const thrP = throttleParts(mats);
+  thrP.group.position.set(-0.27, 0.722, -0.07);
+  thrP.group.rotation.z = -0.12;
+  inside.add(thrP.group);
+  const throttle = thrP.lever;
   throttle.rotation.x = 0.5;
-  inside.add(throttle);
-  const tHit = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.16), new THREE.MeshBasicMaterial({ visible: false }));
-  tHit.position.set(-0.31, 0.8, -0.13);
+  const tHit = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.2), new THREE.MeshBasicMaterial({ visible: false }));
+  tHit.position.set(-0.27, 0.78, -0.07);
   inside.add(tHit);
-  const tGlow = new THREE.Mesh(new THREE.RingGeometry(0.038, 0.042, 32), new THREE.MeshBasicMaterial({ color: '#ffb35c', toneMapped: false, transparent: true, opacity: 0.4, side: THREE.DoubleSide }));
+  const tGlow = new THREE.Mesh(new THREE.RingGeometry(0.046, 0.05, 32), new THREE.MeshBasicMaterial({ color: '#ffb35c', toneMapped: false, transparent: true, opacity: 0.4, side: THREE.DoubleSide }));
   tGlow.rotation.x = -Math.PI / 2;
-  tGlow.scale.set(1, 1.6, 1);
-  tGlow.position.set(-0.31, 0.745, -0.12);
+  tGlow.scale.set(1, 2.3, 1);
+  tGlow.position.set(-0.27, 0.744, -0.07);
   inside.add(tGlow);
+  inside.updateMatrixWorld(true);
+  // the consoles' switches, in their guards, clear of the throttle, a placard under each row
+  const sw = switches(consoles, mats, { avoid: thrP.group.getWorldPosition(new THREE.Vector3()) });
+  inside.add(sw.group);
+  inside.add(labels(sw.labelAt));
 
   // the targeting computer, folded up overhead on its arm
   const tc = new THREE.Group();
@@ -328,29 +403,68 @@ export async function build({ rich, level, coarse, renderer }) {
   tcBox.add(tcScreen.mesh);
   screens.push(tcScreen);
   tc.add(tcBox);
-  const tcArm = new THREE.Mesh(tubeAlong([[0, 0.05, -0.04], [0, 0.12, -0.08], [0, 0.16, -0.06]], 0.01, { segs: 8, radial: 6 }), frameMat);
+  // its hood over the screen, a grip each side and the hinge's knuckle
+  const tcHood = new THREE.Mesh(
+    unify([
+      roundedBox(0.17, 0.012, 0.03, 0.004, 1).translate(0, 0.056, 0.035),
+      roundedBox(0.012, 0.1, 0.03, 0.004, 1).translate(-0.085, 0, 0.035),
+      roundedBox(0.012, 0.1, 0.03, 0.004, 1).translate(0.085, 0, 0.035),
+      tubeAlong([[-0.095, -0.03, 0], [-0.115, 0, 0.005], [-0.095, 0.03, 0]], 0.006, { segs: 10, radial: 6 }),
+      tubeAlong([[0.095, -0.03, 0], [0.115, 0, 0.005], [0.095, 0.03, 0]], 0.006, { segs: 10, radial: 6 }),
+    ]),
+    black,
+  );
+  tc.add(tcHood);
+  const tcArm = new THREE.Mesh(
+    unify([tubeAlong([[0, 0.05, -0.04], [0, 0.12, -0.08], [0, 0.16, -0.06]], 0.01, { segs: 8, radial: 8 }), new THREE.CylinderGeometry(0.016, 0.016, 0.05, 12).rotateZ(Math.PI / 2).translate(0, 0.16, -0.06)]),
+    frameMat,
+  );
   tc.add(tcArm);
   tc.scale.setScalar(0.85);
   tc.position.set(0, T.y - 0.07, T.zf + 0.2);
   tc.rotation.x = -1.15;
-  inside.add(tc);
+  still.add(tc);
+
+  // the seat, its harness (./xwingSeat.js) and its rails
+  const seatP = seatParts(mats);
+  inside.add(seatP.group);
+  // the ship's droid, in its socket behind you, seen when you look round
+  const astro = droid(mats);
+  inside.add(astro.group);
+  blacks.push(rear.socket);
+  still.add(new THREE.Mesh(unify(blacks), black));
+  const boltMesh = rivets(bolts, frameMat, { radius: 0.0045 });
+  inside.add(boltMesh);
 
   // ── the ship around you: the nose ahead, the upper wings behind ──
-  const nose = new THREE.Mesh(taper([0.4, 0.8, 0.15], [0.13, 0.44, 0.18], -0.45, -5.2), hullWhite);
-  inside.add(nose);
-  const tip = new THREE.Mesh(taper([0.13, 0.44, 0.18], [0.07, 0.36, 0.24], -5.2, -5.7), hullGrey);
-  inside.add(tip);
+  // (open at its back: your legs go in under the panel, ./xwingDetail.js's footwell)
+  const noseGeo = taper([0.4, 0.8, 0.15], [0.13, 0.44, 0.18], -0.45, -5.2);
+  const backFace = noseGeo.groups.find((g) => g.materialIndex === 5);
+  noseGeo.setIndex(Array.from(noseGeo.index.array).filter((_, i) => i < backFace.start || i >= backFace.start + backFace.count));
+  noseGeo.clearGroups();
+  still.add(new THREE.Mesh(unify([noseGeo, rear.hull]), hullWhite));
+  // the nose's tip, and the raised strip down its middle with its vents ahead of the glass
+  const tip = taper([0.13, 0.44, 0.18], [0.07, 0.36, 0.24], -5.2, -5.7);
+  const ridge = [];
+  for (let i = 0; i < 6; i++) {
+    const z = -0.7 - i * 0.62;
+    const k = (-z - 0.45) / 4.75;
+    const y = 0.8 + (0.44 - 0.8) * k;
+    ridge.push(roundedBox(0.09, 0.02, 0.4, 0.006, 1).rotateX(-Math.atan2(0.36, 4.75)).translate(0, y + 0.006, z - 0.2));
+  }
+  for (const sx of [-1, 1]) ridge.push(roundedBox(0.1, 0.03, 0.12, 0.008, 1).translate(sx * 0.2, 0.81, -0.58));
+  still.add(new THREE.Mesh(unify([tip, ...ridge]), hullGrey));
   // Red Five's markings on the nose
+  const marks = [];
   for (const z of [-3.2, -3.55]) {
     const k = (-z - 0.45) / 4.75;
     const w = 0.4 + (0.13 - 0.4) * k;
     const y = 0.8 + (0.44 - 0.8) * k;
-    const mark = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.9, 0.18), red);
-    mark.rotation.x = -Math.PI / 2 - Math.atan2(0.36, 4.75);
-    mark.position.set(0, y + 0.006, z);
-    inside.add(mark);
+    marks.push(new THREE.PlaneGeometry(w * 1.9, 0.18).rotateX(-Math.PI / 2 - Math.atan2(0.36, 4.75)).translate(0, y + 0.006, z));
   }
-  // the upper wings, with their engines and cannons, and their stripes
+  still.add(new THREE.Mesh(unify(marks), red));
+  // the upper wings, with their engines and cannons, and their stripes: each
+  // a draw a material (they turn as the S-foils close)
   const wings = [];
   const ROOT = [0.42, 0.62, 1.0];
   for (const sx of [-1, 1]) {
@@ -364,32 +478,33 @@ export async function build({ rich, level, coarse, renderer }) {
     }
     wingGeo.computeVertexNormals();
     wingGeo.translate(sx * 2.6, 0, 0);
-    const wing = new THREE.Mesh(wingGeo, hullWhite);
-    pivot.add(wing);
-    for (const off of [3.4, 4.1]) {
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.065, 1.02), red);
-      st.position.set(sx * off, 0.002, -0.3);
-      pivot.add(st);
-    }
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.3, 20), hullGrey);
-    engine.rotation.x = Math.PI / 2;
-    engine.position.set(sx * 0.45, 0.25, 0.6);
-    pivot.add(engine);
-    const intake = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.04, 8, 24), black);
-    intake.position.set(sx * 0.45, 0.25, -0.55);
-    pivot.add(intake);
-    const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 4.0, 10), hullGrey);
-    cannon.rotation.x = Math.PI / 2;
-    cannon.position.set(sx * 5.25, 0.02, -1.2);
-    pivot.add(cannon);
-    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 10), black);
-    muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.set(sx * 5.25, 0.02, -3.2);
-    pivot.add(muzzle);
+    pivot.add(new THREE.Mesh(wingGeo, hullWhite));
+    pivot.add(new THREE.Mesh(unify([3.4, 4.1].map((off) => new THREE.BoxGeometry(0.38, 0.065, 1.02).translate(sx * off, 0.002, -0.3))), red));
+    const ex = sx * 0.45;
+    // the engine: its cowl, the rings round it, the nozzle's cone at the back; the cannon and its flash rings
+    const grey = [
+      new THREE.CylinderGeometry(0.3, 0.3, 2.3, 24).rotateX(Math.PI / 2).translate(ex, 0.25, 0.6),
+      ...[-0.25, 0.4, 1.2].map((z) => new THREE.TorusGeometry(0.305, 0.018, 6, 24).translate(ex, 0.25, z)),
+      new THREE.CylinderGeometry(0.24, 0.29, 0.3, 24, 1, true).rotateX(Math.PI / 2).translate(ex, 0.25, 1.9),
+      new THREE.CylinderGeometry(0.045, 0.06, 4.0, 12).rotateX(Math.PI / 2).translate(sx * 5.25, 0.02, -1.2),
+      ...[-2.75, -2.9, -3.05].map((z) => new THREE.CylinderGeometry(0.075, 0.075, 0.06, 12).rotateX(Math.PI / 2).translate(sx * 5.25, 0.02, z)),
+    ];
+    pivot.add(new THREE.Mesh(unify(grey), hullGrey));
+    const dark = [
+      new THREE.TorusGeometry(0.27, 0.04, 8, 24).translate(ex, 0.25, -0.55),
+      // the intake's fan, its hub and blades
+      new THREE.CircleGeometry(0.25, 24).translate(ex, 0.25, -0.48),
+      new THREE.CylinderGeometry(0.07, 0.09, 0.08, 16).rotateX(Math.PI / 2).translate(ex, 0.25, -0.5),
+      new THREE.CylinderGeometry(0.2, 0.2, 0.02, 24).rotateX(Math.PI / 2).translate(ex, 0.25, 2.04),
+      new THREE.CylinderGeometry(0.07, 0.07, 0.3, 12).rotateX(Math.PI / 2).translate(sx * 5.25, 0.02, -3.2),
+    ];
+    pivot.add(new THREE.Mesh(unify(dark), black));
     pivot.rotation.z = sx * 0.24; // the S-foils open, in attack position
     inside.add(pivot);
     wings.push({ pivot, sx });
   }
+  const baked = bake(still);
+  const frame = baked.get(frameMat);
 
   // ── light: Yavin's orange from below, a hard white sun ──
   const hemi = new THREE.HemisphereLight(0x9fb4d8, 0x8a4a1c, 0.7);
@@ -459,6 +574,14 @@ export async function build({ rich, level, coarse, renderer }) {
     outside.add(g);
     return { g, ...m, phase: r() * 6 };
   });
+  // (their engines' glow, as big on the screen as a sprite of 1.6 m was)
+  const burnAt = new Float32Array(mates.length * ENGINES.length * 3);
+  const burnGeo = new THREE.BufferGeometry();
+  burnGeo.setAttribute('position', new THREE.BufferAttribute(burnAt, 3));
+  const burn = new THREE.Points(burnGeo, new THREE.PointsMaterial({ map: glowTexture(), color: '#ff8a6a', size: 2.9, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  burn.frustumCulled = false;
+  outside.add(burn);
+  const burnV = new THREE.Vector3();
   outside.add(new THREE.AmbientLight(0x8090b0, 0.25));
   const mateSun = new THREE.DirectionalLight(0xfff4e8, 2.2);
   mateSun.position.set(3, 4, -2);
@@ -475,6 +598,41 @@ export async function build({ rich, level, coarse, renderer }) {
   const hyper = hyperspace({ count: level?.streaks ?? (rich ? 2200 : 1300), seed: 31 });
   outside.add(hyper.group);
 
+  // you, sat; the seat under your hips wherever the clip put them (a
+  // hand's width either way at most), the harness on your bones, or else
+  // lying loose on the empty seat
+  const pilot = await pilotLoad;
+  let straps = null;
+  if (pilot) {
+    inside.add(pilot.group);
+    const hipsAt = pilot.bones.Hips?.getWorldPosition(new THREE.Vector3());
+    if (hipsAt) seatP.group.position.set(0, clamp(hipsAt.y - HIPS[1], -0.06, 0.06), clamp(hipsAt.z - HIPS[2], -0.06, 0.06));
+    straps = harness(pilot.bones, mats);
+    if (rich) {
+      // (your arms throw shadows on the consoles, but take none: ../crew.js)
+      pilot.group.traverse((o) => {
+        if (o.isMesh) o.castShadow = true;
+      });
+    }
+  }
+  if (!straps) for (const m of looseHarness(mats)) seatP.group.add(m);
+  // each hand's hold, in the cockpit's space, where the stick and the throttle are this frame
+  const holdR = { at: new THREE.Vector3(), w: 1, grip: { axis: new THREE.Vector3(), back: new THREE.Vector3(), curl: 0 } };
+  const holdL = { at: new THREE.Vector3(), w: 1, grip: { axis: new THREE.Vector3(), back: new THREE.Vector3(), curl: 0 } };
+  const hold = (h, part, g) => {
+    part.updateWorldMatrix(true, false);
+    h.at.copy(g.at).applyMatrix4(part.matrixWorld);
+    h.grip.axis.copy(g.axis).transformDirection(part.matrixWorld);
+    h.grip.back.copy(g.back).transformDirection(part.matrixWorld);
+  };
+  // the feet on the pedals: the ankle over each plate's heel, the toes up it
+  const toe = new THREE.Vector3(0, 0.582, -0.813);
+  const feet = { left: { at: new THREE.Vector3(-0.15, 0.133, -0.395), w: 1, toe }, right: { at: new THREE.Vector3(0.15, 0.133, -0.395), w: 1, toe } };
+  // looking round and back: the head goes with the look, past the headrest
+  // (the eyes over to that side, up and forward), so the droid's in view
+  const lean = new THREE.Vector3();
+  let squeeze = 0;
+
   let foil = 0;
   const jumpColor = new THREE.Color();
   const glassLight = new THREE.Color();
@@ -484,10 +642,10 @@ export async function build({ rich, level, coarse, renderer }) {
     inside,
     outside,
     // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
-    rig: { key: sun, hemi },
+    rig: { key: sun, hemi, practicals: [panelGlow] },
     eye: EYE,
     rest: [0, -0.14],
-    range: [1.4, 0.45],
+    range: [2.9, 0.45],
     hfov: 90,
     vmin: 58,
     vmax: 98,
@@ -496,31 +654,60 @@ export async function build({ rich, level, coarse, renderer }) {
     rumble: 0.9,
     glare,
     triggers: [tHit, throttle, stick],
+    // (out of the pilot's eyes where they're sat, or the seat's eye; either leaning to look behind: scene.js)
+    eyeAt: (out) => (pilot ? pilot.eyeAt(out) : out.set(...EYE)).add(lean),
     resize(w, h, px) {
       hyper.resize(w, h, px);
       space.set({ px });
     },
     launch() {},
-    update(dt, t, { launching, t: lt, throttle: thr, fly = null }) {
+    update(dt, t, { launching, t: lt, throttle: thr, fly = null, look = null }) {
       // (the screens drawn again till the jump's light washes them out)
       if (!launching || thr < 0.3) for (const s of screens) s.tick(t);
       lights.tick(t);
       yavin.spin(dt);
       ds.rotation.y += dt * 0.01;
+      astro.update(dt, t, reduced);
       // the S-foils close for the jump, and the throttle goes forward
       foil += ((launching ? 1 : 0) - foil) * Math.min(1, dt * 3.5);
       for (const w of wings) w.pivot.rotation.z = w.sx * 0.24 * (1 - foil);
-      throttle.rotation.x = 0.5 - (launching ? smooth(lt / 300) : fly ? 0.55 * Math.max(0, fly.throttle) + 0.35 * fly.boost : 0) * 1.0;
-      // (flown from the seat, the map's: the stick over with the turn and the roll, and back as the nose comes up)
-      if (fly) stick.rotation.set(0.15 + fly.climb * 0.2, 0, -clamp(fly.turn * 0.6 + fly.roll * 0.6, -1, 1) * 0.26);
+      const ease = 1 - Math.exp(-dt * 14);
+      const push = launching ? smooth(lt / 300) : fly ? 0.55 * Math.max(0, fly.throttle) + 0.35 * fly.boost : 0;
+      throttle.rotation.x += (0.5 - push - throttle.rotation.x) * ease;
+      // (flown from the seat, the map's: the stick over with the turn and the roll,
+      // and back as the nose comes up; a hand's small corrections when still)
+      const life = reduced ? 0 : 1;
+      const sx = 0.15 + (fly ? fly.climb * 0.2 : 0) + life * 0.01 * Math.sin(t * 0.9);
+      const sz = (fly ? -clamp(fly.turn * 0.6 + fly.roll * 0.6, -1, 1) * 0.26 : 0) + life * 0.008 * Math.sin(t * 0.63 + 1);
+      stick.rotation.x += (sx - stick.rotation.x) * ease;
+      stick.rotation.z += (sz - stick.rotation.z) * ease;
       tGlow.material.opacity = launching ? Math.max(0, tGlow.material.opacity - dt * 3) : 0.2 + 0.15 * Math.sin(t * 2.4);
+      // the head with the look: over to the side and forward as it turns past a quarter
+      const yaw = look?.yaw ?? 0;
+      const round = smooth((Math.abs(yaw) - 0.9) / 1.6);
+      lean.set(-Math.sign(yaw) * 0.2 * round, 0.07 * round, -0.05 * round);
+      // you: the right hand round the stick's grip, the left on the throttle's
+      // bar, riding them as they move; a squeeze on the boost and the push
+      if (pilot) {
+        squeeze += ((reduced ? 0 : Math.max(fly?.boost ?? 0, launching ? smooth(lt / 300) : 0)) - squeeze) * Math.min(1, dt * 6);
+        hold(holdR, stick, stickP.grip);
+        hold(holdL, throttle, thrP.grip);
+        holdR.grip.curl = 0.04 + 0.12 * squeeze;
+        holdL.grip.curl = 0.04 + 0.1 * squeeze;
+        pilot.set({ lean: 0, left: holdL, right: holdR, feet });
+        pilot.update(dt);
+      }
       // the wingmates bob along; in the launch they go first, streaking ahead
-      for (const m of mates) {
+      for (const [i, m] of mates.entries()) {
         const away = launching ? Math.pow(clamp01((lt - 900) / 900), 3) : 0;
         m.g.position.set(m.at.x + Math.sin(t * 0.6 + m.phase) * 0.4, m.at.y + Math.sin(t * 0.9 + m.phase) * 0.3, m.at.z - away * 4000);
         m.g.scale.set(1, 1, 1 + away * 30);
         m.g.visible = away < 0.98;
+        m.g.updateMatrix();
+        ENGINES.forEach((e, k) => burnV.copy(e).applyMatrix4(m.g.matrix).toArray(burnAt, (i * ENGINES.length + k) * 3));
+        if (!m.g.visible) for (let k = 0; k < ENGINES.length; k++) burnAt[(i * ENGINES.length + k) * 3 + 1] = -1e6;
       }
+      burnGeo.attributes.position.needsUpdate = true;
       // the jump
       const tunnel = launching ? smooth((lt - SNAP) / 220) : 0;
       const snap = launching ? Math.max(0, 1 - Math.abs(lt - SNAP - 60) / 180) : 0;
@@ -539,6 +726,10 @@ export async function build({ rich, level, coarse, renderer }) {
       glassM.userData.setLight?.(glassLight);
     },
     dispose() {
+      pilot?.dispose();
+      astro.dispose();
+      atlas.dispose();
+      burnGeo.dispose();
       renderer.shadowMap.enabled = false;
       for (const tx of [yavinTex, dsTex, dsGlow]) tx?.dispose();
     },

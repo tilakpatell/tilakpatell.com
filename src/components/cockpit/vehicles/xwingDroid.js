@@ -1,0 +1,171 @@
+// Behind the X-wing's canopy (./xwing.js): the fuselage running back from
+// the seat, the canopy's back glass and its hoop, and the droid's socket in
+// the deck with the ship's droid in it: our own, built here, a brushed dome
+// on a ribbed collar with one amber eye and two status lamps, up out of the
+// socket where you see it when you look round and back over your shoulder.
+// Its dome turns now and then to look somewhere new, and its lamps blink;
+// it's lit by the cabin's key, as everything inside is.
+//
+//   rearDeck(mats, { sill, top }) → { hull, frame, glass, socket }: geometries
+//     for xwing.js's merged draws (the deck and the fuselage's sides in the
+//     white, the hoop with the frame, the back panes with the glass, the
+//     socket's collar with the black); `sill`, `top`: the canopy's back corners
+//   droid(mats) → { group, update(dt, t, reduced), dispose }: four draws (its
+//     metal, its dark parts, its band, its lamps)
+
+import * as THREE from 'three';
+import { roundedBox } from '../kit';
+import { unify } from './xwingDetail';
+
+// the socket, in the deck behind the seat; the deck's top
+export const SOCKET = new THREE.Vector3(0, 0, 1.26);
+const DECK = 0.86;
+const BACK = 3.0; // where the deck ends, behind the wings' roots
+const RIM = 0.235; // the socket's hole
+
+export function rearDeck(mats, { sill, top }) {
+  // the deck: the fuselage's top running back from the canopy, its sides down
+  const deck = [];
+  const half = (z) => 0.42 - 0.06 * Math.min(1, Math.max(0, (z - 0.6) / (BACK - 0.6)));
+  const steps = [0.6, 1.0, 1.6, 2.3, BACK];
+  for (let i = 0; i < steps.length - 1; i++) {
+    const z0 = steps[i];
+    const z1 = steps[i + 1];
+    const w0 = half(z0);
+    const w1 = half(z1);
+    // the top, with the socket's hole left open where it is (a ring of quads round it)
+    // (drawn in x and −z, then laid face up)
+    const top0 = new THREE.Shape([new THREE.Vector2(-w0, -z0), new THREE.Vector2(-w1, -z1), new THREE.Vector2(w1, -z1), new THREE.Vector2(w0, -z0)]);
+    if (z0 <= SOCKET.z && z1 >= SOCKET.z) top0.holes.push(new THREE.Path().absarc(SOCKET.x, -SOCKET.z, RIM, 0, Math.PI * 2, true));
+    deck.push(new THREE.ShapeGeometry(top0, 24).rotateX(-Math.PI / 2).translate(0, DECK, 0));
+    for (const sx of [-1, 1]) {
+      const side = new THREE.PlaneGeometry(z1 - z0, DECK, 1, 1);
+      side.rotateY((sx * Math.PI) / 2);
+      side.translate(sx * (w0 + w1) * 0.5, DECK / 2, (z0 + z1) / 2);
+      deck.push(side);
+    }
+  }
+  // its shoulders: a bevel down each edge, and the back wall
+  for (const sx of [-1, 1]) deck.push(new THREE.BoxGeometry(0.05, 0.05, BACK - 0.6).rotateZ(sx * 0.8).translate(sx * 0.39, DECK - 0.01, (BACK + 0.6) / 2));
+  deck.push(new THREE.PlaneGeometry(0.84, DECK).translate(0, DECK / 2, BACK));
+  // the canopy's back: a hoop over its last pane, and the panes down to the deck
+  const end = (sx) => new THREE.Vector3(sx * 0.3, DECK + 0.01, 0.98);
+  const S = (sx) => new THREE.Vector3(...sill(sx));
+  const T = (sx) => new THREE.Vector3(...top(sx));
+  const tri = (a, b, c) => {
+    const g = new THREE.BufferGeometry().setFromPoints([a, b, c]);
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1], 2));
+    g.computeVertexNormals();
+    return g;
+  };
+  const glass = [tri(T(-1), T(1), end(1)), tri(T(-1), end(1), end(-1))];
+  for (const sx of [-1, 1]) glass.push(tri(S(sx), T(sx), end(sx)));
+  const bar = (a, b, w = 0.03) => {
+    const g = roundedBox(w, w, a.distanceTo(b), w * 0.35, 1);
+    const m = new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0)).setPosition(a.clone().add(b).multiplyScalar(0.5));
+    return g.applyMatrix4(m);
+  };
+  const frame = [bar(T(-1), T(1), 0.034), bar(T(-1), end(-1)), bar(T(1), end(1)), bar(end(-1), end(1), 0.026)];
+  for (const sx of [-1, 1]) frame.push(bar(S(sx), T(sx), 0.034));
+  // the socket's collar: a turned ring proud of the deck, bolted
+  const collar = new THREE.LatheGeometry(
+    [
+      [RIM - 0.004, -0.05],
+      [RIM - 0.004, 0.012],
+      [RIM + 0.012, 0.02],
+      [RIM + 0.045, 0.016],
+      [RIM + 0.06, 0.0],
+    ].map(([r, y]) => new THREE.Vector2(r, y)),
+    32,
+  ).translate(SOCKET.x, DECK, SOCKET.z);
+  return { hull: unify(deck), frame: unify(frame), glass: unify(glass), socket: unify([collar]) };
+}
+
+// the lamps on the dome, each blinking at its own pace (the eye steady): one draw
+function lamps(points) {
+  const geos = points.map(([p, r]) => new THREE.SphereGeometry(r, 10, 6).translate(p.x, p.y, p.z));
+  const g = unify(geos);
+  const n = g.attributes.position.count / points.length;
+  const color = new Float32Array(g.attributes.position.count * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  const hues = [new THREE.Color(2.6, 1.3, 0.3), new THREE.Color(2.4, 0.3, 0.22), new THREE.Color(0.4, 2.2, 0.7)];
+  const set = (t, still) => {
+    for (let i = 0; i < points.length; i++) {
+      const on = still || i === 0 ? 0.85 + (still ? 0.15 : 0.15 * Math.sin(t * 1.7)) : Math.sin(t * (2.3 + i * 1.9) + i * 2.1) > -0.1 ? 1 : 0.1;
+      const c = hues[i % hues.length];
+      for (let k = 0; k < n; k++) color.set([c.r * on, c.g * on, c.b * on], (i * n + k) * 3);
+    }
+    g.attributes.color.needsUpdate = true;
+  };
+  set(0, true);
+  return { mesh, set };
+}
+
+export function droid(mats) {
+  const group = new THREE.Group();
+  group.position.set(SOCKET.x, DECK, SOCKET.z);
+  const R = 0.2;
+  // the collar in the socket (most of it down in the deck), and the dome on it
+  // (painted metal, pale: a mirror finish read as a black ball against the stars)
+  const metal = new THREE.MeshStandardMaterial({ color: 0xd2d5da, roughness: 0.42, metalness: 0.3 });
+  const collar = new THREE.Mesh(
+    unify([
+      new THREE.CylinderGeometry(R, R, 0.22, 32).translate(0, -0.03, 0),
+      ...[0.0, 0.03, 0.06].map((y) => new THREE.TorusGeometry(R + 0.002, 0.005, 6, 32).rotateX(Math.PI / 2).translate(0, y, 0)),
+    ]),
+    metal,
+  );
+  group.add(collar);
+  const dome = new THREE.Group();
+  dome.position.y = 0.08;
+  group.add(dome);
+  dome.add(
+    new THREE.Mesh(
+      unify([
+        new THREE.SphereGeometry(R, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+        // two raised bands round it and a cap on its crown
+        new THREE.TorusGeometry(R * 0.93, 0.006, 6, 32).rotateX(Math.PI / 2).translate(0, R * 0.37, 0),
+        new THREE.CylinderGeometry(R * 0.32, R * 0.36, 0.012, 24).translate(0, R * 0.985, 0),
+      ]),
+      metal,
+    ),
+  );
+  // its dark parts: the band round the dome's foot, the eye's hood and lens, a stub of antenna
+  const eyeAt = new THREE.Vector3(0, R * 0.5, -R * 0.86);
+  const dark = unify([
+    new THREE.CylinderGeometry(R + 0.003, R + 0.003, 0.022, 32, 1, true).translate(0, 0.011, 0),
+    new THREE.CylinderGeometry(0.034, 0.04, 0.04, 16).rotateX(Math.PI / 2 - 0.5).translate(eyeAt.x, eyeAt.y, eyeAt.z),
+    new THREE.CylinderGeometry(0.004, 0.006, 0.07, 8).translate(R * 0.4, R * 0.95, R * 0.3),
+    new THREE.SphereGeometry(0.008, 8, 6).translate(R * 0.4, R * 0.95 + 0.036, R * 0.3),
+  ]);
+  dome.add(new THREE.Mesh(dark, mats.black));
+  // a painted band round it, the one colour on it
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.99, 0.03, 32, 1, true).translate(0, R * 0.2, 0), mats.red);
+  dome.add(band);
+  const lit = lamps([
+    [eyeAt.clone().add(new THREE.Vector3(0, -0.008, -0.016)), 0.022],
+    [new THREE.Vector3(0.09, R * 0.22, -R * 0.96), 0.008],
+    [new THREE.Vector3(-0.1, R * 0.2, -R * 0.95), 0.008],
+  ]);
+  dome.add(lit.mesh);
+  // the dome's turn: still, then a look round to somewhere new, now and then
+  let aim = 0;
+  let next = 2.5;
+  return {
+    group,
+    update(dt, t, reduced) {
+      if (!reduced && t > next) {
+        aim = (((t * 7.31) % 1) - 0.5) * 2.6 * (Math.sin(t * 1.3) > 0 ? 1 : 0.4);
+        next = t + 2.2 + ((t * 3.7) % 3.5);
+      }
+      dome.rotation.y += (aim - dome.rotation.y) * Math.min(1, dt * 3);
+      lit.set(t, reduced);
+    },
+    dispose() {
+      for (const o of [collar, ...dome.children]) o.geometry.dispose();
+      metal.dispose();
+      lit.mesh.material.dispose();
+    },
+  };
+}

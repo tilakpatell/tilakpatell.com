@@ -36,6 +36,7 @@ import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
 import { vehicleById } from '../vehicles';
+import { buildDriver } from './rvDriver';
 
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
@@ -1741,7 +1742,7 @@ function flyerOf(model) {
   };
 }
 
-export async function build({ rich, coarse, renderer, pmrem, say, added }) {
+export async function build({ rich, coarse, renderer, pmrem, say, added, level, reduced = false, pilot = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const small = coarse || Math.min(window.innerWidth, window.innerHeight) < 600;
@@ -2377,6 +2378,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
   // a curtain across the doorway to the back
   bin.add(M.curtain, new THREE.BoxGeometry(0.8, 1.9, 0.03), [0, 0.98, 3.38]);
 
+  // you at the wheel (./rvDriver.js), where the seat's taken (not at low)
+  const driver = pilot && level?.id !== 'low' ? buildDriver({ inside, wheel, spin, wheelR: WHEEL_R, shifter, knob, std, painted, rng, cast: rich, bin, M, roundedBox }) : null;
   bin.build(inside);
   wbin.build(wheel);
   sbin.build(spin);
@@ -2981,7 +2984,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       for (const [id, m] of Object.entries(lamps)) m.material.color.copy(m.userData.col).multiplyScalar(0.05 + 2.2 * lampLevel[id]);
 
       // into drive: the shifter comes down through the gate
-      const wantShift = launching ? smooth((lt - 120) / 280) : fly ? 1 : 0;
+      // (your hand on it first, where you're at the wheel)
+      const wantShift = launching ? smooth((lt - (driver ? 300 : 120)) / 280) : fly ? 1 : 0;
       shiftK += (wantShift - shiftK) * Math.min(1, dt * 20);
       shifter.rotation.z = 0.22 - 0.5 * shiftK;
       gearPointer.position.x = -0.0285 + 0.0475 * shiftK * 0.67;
@@ -3014,12 +3018,15 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       }
       jesseMove?.(t);
       waltMove?.(t);
+      // your hands: a squeeze on the boost (or as it pulls away and lifts), the right to the shifter and back
+      driver?.update(dt, t, { grip: fly ? fly.boost : launching ? 0.5 * clamp01((v - 2) / 30) + 0.5 * lift : 0, push: ride.push, reach: launching ? smooth(lt / 260) - smooth((lt - 720) / 380) : 0, reduced });
     },
     dispose() {
       gone = true;
       for (const off of undress) off();
       jesse?.dispose();
       walt?.dispose();
+      driver?.dispose();
       models.dispose();
       renderer.shadowMap.enabled = false;
       env?.dispose();

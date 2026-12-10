@@ -14,13 +14,15 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { blinkers, consoleMaps, consoleMat, glassMat, glowSprite, plated, platingMaps, rng, roundedBox, screen, tubeAlong } from '../kit';
+import { blinkers, consoleMaps, consoleMat, glassMat, glowSprite, plated, platingMaps, rng, roundedBox, screen } from '../kit';
 import { hyperspace, planet, sky } from '../space';
 import { loadCrew, loadGameCrew, nudge, nudgeWorld, prefetchGameCrew } from '../crew';
 import { clamp01, plan as planOf, smooth } from '../timeline';
 import { loadPilot } from '../pilot';
-import { falconHands } from '../hands';
+import { falconHands, falconYoke } from '../hands';
 import { falconDetail } from './falconDetail';
+import { controls } from './falconYoke';
+import { grid, numbers, scope } from './falconScreens';
 import { reach } from '../../../lib/three/ik';
 import { shadowRadius } from '../levels';
 import { dimmer } from '../dim';
@@ -41,13 +43,21 @@ const SUNS = [
 
 // the launch: the stars stretch until SNAP (ms), then the tunnel
 const SNAP = 2150;
-// how far ahead of the seats the hyperdrive levers' pedestal stands, and your
-// yoke's handles: in reach of the game's Han, sat back, and leaning in
+// how far ahead of the seats the hyperdrive levers' pedestal stands (in reach
+// of the game's Han leaning in), and your yoke's handles (in his hands sat
+// back, the elbows bent, as a pilot holds one)
 const LEVER_Z = -0.3;
-const YOKE_Z = -0.24;
+const YOKE_Z = -0.1;
 // a palm over a knob, not in it
 const PAW_LIFT = new THREE.Vector3(0.012, 0.035, 0);
-const PALM_LIFT = new THREE.Vector3(-0.02, 0.03, 0);
+const PALM_LIFT = new THREE.Vector3(-0.005, 0.006, 0);
+// your right hand on the levers' knobs: palm down over them, forefinger to
+// little finger across them, the wrist back and up, the fingers closed on them
+const ON_KNOBS = { axis: new THREE.Vector3(1, 0, 0), back: new THREE.Vector3(0.25, 0.5, 0.83).normalize(), curl: 0.12 };
+// (how much harder the hands close on the yoke at full boost, and the ease
+// of the grip now and then: radians on each finger's joints)
+const SQUEEZE = 0.14;
+const EASE = 0.02;
 const PLAN = planOf('falcon');
 
 const coneR = (u) => R0 + (R1 - R0) * u;
@@ -165,88 +175,6 @@ function consoleSegment({ x, w, yaw, faceMat, bodyMat, trimMat, z = -0.62, y0 = 
   g.position.x = x;
   g.rotation.y = yaw;
   return { group: g, face, shelf };
-}
-
-// little screens: a scope with a sweep, a tactical grid, a column of numbers
-const AMBER = '#ffb347';
-const GREEN = '#7dffa8';
-function scope(g, w, h, t) {
-  g.fillStyle = '#05100a';
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(125,255,168,0.35)';
-  g.lineWidth = 1;
-  const cx = w / 2;
-  const cy = h / 2;
-  for (let r = 1; r <= 3; r++) {
-    g.beginPath();
-    g.arc(cx, cy, (r * Math.min(w, h)) / 7, 0, Math.PI * 2);
-    g.stroke();
-  }
-  g.beginPath();
-  g.moveTo(0, cy);
-  g.lineTo(w, cy);
-  g.moveTo(cx, 0);
-  g.lineTo(cx, h);
-  g.stroke();
-  const a = t * 1.6;
-  const gr = g.createConicGradient ? g.createConicGradient(a - 0.6, cx, cy) : null;
-  if (gr) {
-    gr.addColorStop(0, 'rgba(125,255,168,0)');
-    gr.addColorStop(0.09, 'rgba(125,255,168,0.45)');
-    gr.addColorStop(0.1, 'rgba(125,255,168,0)');
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(cx, cy, Math.min(w, h) * 0.45, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.fillStyle = GREEN;
-  for (const [bx, by] of [
-    [0.3, 0.32],
-    [0.66, 0.6],
-    [0.55, 0.25],
-  ]) {
-    g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + bx * 9);
-    g.fillRect(bx * w - 2, by * h - 2, 4, 4);
-  }
-  g.globalAlpha = 1;
-}
-function grid(g, w, h, t) {
-  g.fillStyle = '#100802';
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(255,179,71,0.75)';
-  g.lineWidth = 1.2;
-  // a wireframe trench, scrolling
-  const vy = h * 0.3;
-  for (let i = -6; i <= 6; i++) {
-    g.beginPath();
-    g.moveTo(w / 2 + i * 6, vy);
-    g.lineTo(w / 2 + i * w * 0.18, h);
-    g.stroke();
-  }
-  for (let k = 0; k < 8; k++) {
-    const f = ((k + (t * 1.5) % 1) / 8) ** 2;
-    const y = vy + f * (h - vy);
-    g.beginPath();
-    g.moveTo(w / 2 - (w * 0.5 + 10) * f - 6, y);
-    g.lineTo(w / 2 + (w * 0.5 + 10) * f + 6, y);
-    g.stroke();
-  }
-  g.fillStyle = AMBER;
-  g.font = `${Math.round(h * 0.12)}px monospace`;
-  g.fillText(String(1000 + Math.floor(t * 37) % 9000).padStart(4, '0'), 6, h * 0.16);
-}
-function numbers(g, w, h, t) {
-  g.fillStyle = '#04080c';
-  g.fillRect(0, 0, w, h);
-  g.fillStyle = '#9fd8ff';
-  g.font = `${Math.round(h * 0.11)}px monospace`;
-  const r = rng(Math.floor(t * 2));
-  for (let i = 0; i < 7; i++) {
-    const s = Array.from({ length: 6 }, () => '0123456789ABCDEF'[Math.floor(r() * 16)]).join('');
-    g.globalAlpha = i === 6 ? 0.5 + 0.5 * Math.sin(t * 8) : 0.85;
-    g.fillText(s, 8, (i + 1) * h * 0.135);
-  }
-  g.globalAlpha = 1;
 }
 
 export async function build({ rich, level, coarse, renderer, reduced = false, pilot: seated = false }) {
@@ -396,102 +324,18 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const lights = blinkers(spots, { size: 0.0045, normal: [0, 1, 0.2], seed: 3 });
   inside.add(lights.mesh);
 
-  // ── the yokes ──
+  // ── the controls: the yokes and the hyperdrive levers (./falconYoke.js) ──
   // (yours out on a long column, its handles where Han's hands are, sat back:
-  // his seat is further back than Chewie's)
-  const yokes = new THREE.Group();
-  const grips = { left: new THREE.Vector3(), right: new THREE.Vector3() };
-  // (each one's bar and handles on a pivot at the column's end, so it turns
-  // and comes back as you fly: `fly`, the map's; yours first)
-  const yokeTurns = [];
-  const GRIP_AT = { left: new THREE.Vector3(-0.13, 0.07, 0.025), right: new THREE.Vector3(0.13, 0.07, 0.025) };
-  for (const sx of [-0.42, 0.42]) {
-    const z = sx < 0 ? YOKE_Z : -0.48;
-    const col = tubeAlong(
-      [
-        [sx, 0.84, -0.6],
-        [sx, 0.85, z - 0.02],
-      ],
-      0.018,
-      { segs: 2, radial: 12 },
-    );
-    const turn = new THREE.Group();
-    turn.position.set(sx, 0.855, z - 0.02);
-    turn.userData.z = z - 0.02;
-    const bar = tubeAlong(
-      [
-        [-0.13, 0.105, 0.02],
-        [-0.13, 0.025, 0.01],
-        [-0.08, -0.005, 0],
-        [0.08, -0.005, 0],
-        [0.13, 0.025, 0.01],
-        [0.13, 0.105, 0.02],
-      ],
-      0.012,
-      { segs: 40, radial: 10 },
-    );
-    // (a collar where the column meets the console, and a hub at the bar)
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.05, 16).rotateX(Math.PI / 2), black);
-    collar.position.set(sx, 0.84, -0.6);
-    const hub = new THREE.Mesh(roundedBox(0.07, 0.05, 0.05, 0.012), trim);
-    yokes.add(new THREE.Mesh(col, trim), collar, turn);
-    turn.add(new THREE.Mesh(bar, black), hub);
-    for (const gx of [-0.13, 0.13]) {
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.07, 12), rubber);
-      grip.position.set(gx, 0.075, 0.02);
-      const button = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.01, 8), redPlastic);
-      button.position.set(gx, 0.113, 0.02);
-      turn.add(grip, button);
-    }
-    yokeTurns.push(turn);
-  }
-  // where your hands hold yours, in the cockpit's space, wherever it's turned to
-  const holdYoke = () => {
-    yokeTurns[0].updateMatrix();
-    for (const side of ['left', 'right']) grips[side].copy(GRIP_AT[side]).applyMatrix4(yokeTurns[0].matrix);
-  };
-  inside.add(yokes);
-  holdYoke();
-
-  // ── the hyperdrive levers, between the seats ──
-  const pedestal = new THREE.Mesh(roundedBox(0.22, 0.86, 0.3, 0.03), darkHull);
-  pedestal.position.set(0, 0.43, LEVER_Z);
-  inside.add(pedestal);
-  const pedTop = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.28), faces[2]);
-  pedTop.rotation.x = -Math.PI / 2 + 0.3;
-  pedTop.position.set(0, 0.87, LEVER_Z);
-  inside.add(pedTop);
+  // his seat is further back than Chewie's; each one's bar and handles on a
+  // pivot at the column's end, so it turns and comes back as you fly)
   const slotMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 });
-  const levers = [];
-  const leverHit = [];
-  for (let i = 0; i < 3; i++) {
-    const x = -0.045 + i * 0.045;
-    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.12), slotMat);
-    slot.position.set(x, 0.875, LEVER_Z);
-    slot.rotation.x = 0.3;
-    inside.add(slot);
-    const pivot = new THREE.Group();
-    pivot.position.set(x, 0.86, LEVER_Z);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.007, 0.15, 10), chrome);
-    arm.position.y = 0.075;
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.034, 14), i === 1 ? redPlastic : black);
-    knob.position.y = 0.16;
-    pivot.add(arm, knob);
-    pivot.rotation.x = 0.45; // pulled back, towards you
-    inside.add(pivot);
-    levers.push(pivot);
-    leverHit.push(knob, arm);
-  }
-  // an easy thing to hit: a box round all three
-  const hitBox = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.24), new THREE.MeshBasicMaterial({ visible: false }));
-  hitBox.position.set(0, 0.97, LEVER_Z + 0.06);
-  inside.add(hitBox);
-  // a ring of light round their base, so the eye finds them
-  const leverRing = new THREE.Mesh(new THREE.RingGeometry(0.08, 0.084, 48), new THREE.MeshBasicMaterial({ color: '#ffb35c', toneMapped: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
-  leverRing.rotation.x = -Math.PI / 2 + 0.3;
-  leverRing.position.set(0, 0.879, LEVER_Z);
-  leverRing.scale.set(1.25, 1.6, 1);
-  inside.add(leverRing);
+  const ctl = controls({ mats: { trim, black, rubber, red: redPlastic, slot: slotMat, pedestal: darkHull }, z: YOKE_Z, lever: LEVER_Z });
+  inside.add(ctl.group);
+  const { levers, knobAt, ring: leverRing } = ctl;
+  const pedTop = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.26), faces[2]);
+  pedTop.rotation.x = -Math.PI / 2 + 0.3;
+  pedTop.position.set(0, 0.8735, LEVER_Z);
+  inside.add(pedTop);
 
   // ── the seats: Chewie's beside you, the edge of your own ──
   const seat = (x, z) => {
@@ -539,11 +383,6 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const across = new THREE.Vector3(1, 0, 0); // (to his right: he faces −z)
   const up = new THREE.Vector3(0, 1, 0);
   const seatAt = { height: 2.28, hips: [0.52, 0.6, 0.06] };
-  // a lever's knob, where it is now (its pivot's turn this frame)
-  const knobAt = (i, out) => {
-    levers[i].updateWorldMatrix(true, false);
-    return out.set(0, 0.16, 0).applyMatrix4(levers[i].matrixWorld);
-  };
   // (his hand on the right-hand lever, yours on the other two: his palm over
   // its knob, the wrist short of it back along his arm)
   const paw = new THREE.Vector3();
@@ -678,8 +517,12 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   let leverK = 0;
   const palmA = new THREE.Vector3();
   const palmB = new THREE.Vector3();
-  const leftHand = { at: grips.left, w: 1 };
-  const rightHand = { at: new THREE.Vector3().copy(grips.right), w: 1 };
+  // (your hands: where each closes on the yoke, and the right one's way to the levers)
+  const grip = () => ({ at: new THREE.Vector3(), w: 1, grip: { axis: new THREE.Vector3(), back: new THREE.Vector3(), curl: 0 } });
+  const onYoke = { left: grip(), right: grip() };
+  const leftHand = onYoke.left;
+  const rightHand = grip();
+  let squeeze = 0;
   const jumpColor = new THREE.Color();
   const glassLight = new THREE.Color();
   const blue = new THREE.Color(0.55, 0.75, 1.3);
@@ -700,7 +543,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     glance: -0.75, // over at Chewie
     rumble: 1,
     glare,
-    triggers: [hitBox, ...leverHit],
+    triggers: ctl.triggers,
     // (out of Han's eyes, where he's sat: scene.js)
     ...(pilot ? { eyeAt: (out) => pilot.eyeAt(out) } : {}),
     resize(w, h, px) {
@@ -720,22 +563,29 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       launch.k += ((launching ? smooth((lt + 500) / 900) * (1 - smooth((lt - 6000) / 3000)) : 0) - launch.k) * Math.min(1, dt * 3);
       chewie?.update(dt);
       // flown from the seat (the map's): the yokes over with the turn and the roll, and back as the nose comes up
-      if (fly) {
-        const over = -Math.min(1, Math.max(-1, fly.turn * 0.7 + fly.roll * 0.6)) * 0.5;
-        for (const y of yokeTurns) {
-          y.rotation.z = over;
-          y.position.z = y.userData.z + fly.climb * 0.035;
-        }
-        holdYoke();
+      const yoke = falconYoke(fly, { reduced });
+      for (const y of ctl.turns) {
+        y.rotation.z = yoke.over;
+        y.position.z = y.userData.z + yoke.pull;
       }
-      // you: both hands on the yoke, the right off it to the levers and back,
-      // over the console in an arc; leaning in with it (not with reduced motion)
+      // you: both hands round the yoke's handles, closing harder with the boost
+      // and easing now and then; the right off it to the levers and back, over
+      // the console in an arc, turning palm down onto their knobs; leaning in
+      // with it (none of the life with reduced motion)
       if (pilot) {
+        squeeze += (yoke.squeeze - squeeze) * Math.min(1, dt * 5);
+        const curl = reduced ? 0 : SQUEEZE * squeeze + EASE * Math.sin(t * 0.7);
+        ctl.hold('left', onYoke.left);
+        ctl.hold('right', onYoke.right);
+        onYoke.left.grip.curl = curl;
         const k = moves.reach;
         knobAt(0, palmA);
         knobAt(1, palmB);
         palmA.add(palmB).multiplyScalar(0.5).add(PALM_LIFT);
-        rightHand.at.lerpVectors(grips.right, palmA, k).y += 0.07 * Math.sin(Math.PI * k);
+        rightHand.at.lerpVectors(onYoke.right.at, palmA, k).y += 0.07 * Math.sin(Math.PI * k);
+        rightHand.grip.axis.lerpVectors(onYoke.right.grip.axis, ON_KNOBS.axis, k).normalize();
+        rightHand.grip.back.lerpVectors(onYoke.right.grip.back, ON_KNOBS.back, k).normalize();
+        rightHand.grip.curl = curl * (1 - k) + ON_KNOBS.curl * k;
         pilot.set({ lean: reduced ? 0 : moves.lean, left: leftHand, right: rightHand });
         pilot.update(dt);
       }
@@ -770,6 +620,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       renderer.shadowMap.enabled = false;
       tex?.dispose();
       togGeo.dispose();
+      ctl.dispose();
     },
   };
 }
