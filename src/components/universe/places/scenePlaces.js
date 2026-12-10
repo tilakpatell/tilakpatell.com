@@ -64,7 +64,7 @@ import { createPlaceTags } from './placeTags';
 import { RING_CLEAR } from '../sky/twinkle';
 import { resolvePlace } from './resolve';
 import { createStationLook } from './stationLook';
-import { stationKindOf } from './stationKit';
+import { mouthOf, stationKindOf } from './stationKit';
 import { areaOf } from '../regionOf';
 
 const REFRESH = 0.25; // (seconds of the wall clock between lists of what's near)
@@ -98,14 +98,16 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   const look3 = createStationLook(group, { prepare, tier: device.tier });
   // (a station's look by its id, as its market reads its area and type: made once a station, the few hundred of a flight)
   const kinds = new Map();
+  let dressed = undefined; // (debug.lookAs's: every station as one model, or null as the built one)
   const kindOf = (id) => {
     let k = kinds.get(id);
-    if (k) return k;
-    const at = parseSpaceId(id);
-    k = stationKindOf({ id }, areaOf(at ? [at.sx, at.sy, at.sz] : [0, 0, 0]));
-    if (kinds.size > 512) kinds.clear();
-    kinds.set(id, k);
-    return k;
+    if (!k) {
+      const at = parseSpaceId(id);
+      k = stationKindOf({ id }, areaOf(at ? [at.sx, at.sy, at.sz] : [0, 0, 0]));
+      if (kinds.size > 512) kinds.clear();
+      kinds.set(id, k);
+    }
+    return dressed === undefined ? k : dressed && { ...k, ...dressed };
   };
   const v = new THREE.Vector3();
   const cam = [0, 0, 0];
@@ -421,10 +423,15 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       },
       stations() {
         const all = [];
-        for (const s of sectors().values()) for (const st of s.stations ?? []) all.push({ id: st.id, name: st.name, at: st.at, size: st.size, d: len(cam, st.at), model: kindOf(st.id).model });
+        for (const s of sectors().values()) for (const st of s.stations ?? []) all.push({ id: st.id, name: st.name, at: st.at, size: st.size, d: len(cam, st.at), model: kindOf(st.id)?.model ?? 'built', mouth: mouthOf(kindOf(st.id), st.at, st.size) });
         return all.sort((a, b) => a.d - b.d).slice(0, 20);
       },
       drawn: () => look3.drawn, // (the stations each model's cut drew last frame, by file)
+      lit: () => look3.lit, // (the mouths lit last frame)
+      // (every station drawn as one model, 'st-<family>-<archetype>'; 'built' as the built station; null as its own)
+      lookAs(model) {
+        dressed = model === 'built' ? null : model ? { model, family: model.split('-')[1], archetype: model.split('-').slice(2).join('-') } : undefined;
+      },
     },
     toScreen,
     dispose() {

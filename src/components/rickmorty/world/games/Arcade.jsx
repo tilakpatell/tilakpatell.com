@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import '../../../../lib/faces/luckiest-guy.css';
-import { useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
+import { local, useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
 import { readPad } from '../../../games/pad';
 import { SAY } from '../say';
 import { CABINETS } from './cabinet';
+import { keptSaid } from '../arcadeBests';
 import { TUNING as MB, drawn as mbDrawn, newMortyball, stepMortyball } from './mortyball';
 import { TUNING as CC, drawn as ccDrawn, multOf, newCronenberg, stepCronenberg } from './cronenberg';
 import { cellAt, drawCronenberg, drawMortyball } from './arcadeDraw';
@@ -22,6 +23,9 @@ import './arcade.css';
 // <Arcade game="cabinet1" onWin={() => …} onLeave={() => …} /> fills its
 // parent: onWin once a run, the moment the high score’s beaten; onLeave from
 // every way out. It owns Esc: a pause while playing, the way out otherwise.
+// A win's lives left are kept on the arcade's board (tp-c137-arcade,
+// ../arcadeBests.js, under the cabinet's task: mortyball, crush) and said
+// on its card.
 
 const STEP = 1 / 60;
 const MAX_STEPS = 6;
@@ -72,6 +76,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
   run.current ??= def.make({ seed: seed() });
   const [view, setView] = useState(run.current);
   const [phase, setPhase] = useState('intro'); // intro | play | paused | won | lost
+  const [record, setRecord] = useState(''); // a win's lives left and the best, said on its card
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const [settled, setSettled] = useState(true);
@@ -102,6 +107,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
     fx.current = [];
     shown.current = def.drawn(run.current);
     setView(run.current);
+    setRecord('');
     setPhase('play');
   }, [def]);
 
@@ -144,6 +150,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
           if (e.type === 'break') fx.current.push({ at: clock.current, x: e.x, y: e.y, colour: e.kind === 'seed' ? '#ffcf4a' : '#c9ff5a' });
           else if (e.type === 'zap' || e.type === 'oops' || e.type === 'fizzle') fx.current.push({ at: clock.current, cell: e.cell, oops: e.type === 'oops', fizzle: e.type === 'fizzle' });
           else if (e.type === 'won') {
+            setRecord(keptSaid(local, cab.task, g.lives).line);
             tone('plumbus');
             if (!told.current) {
               told.current = true;
@@ -165,7 +172,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
         setPhase(g.phase);
       }
     },
-    [def],
+    [def, cab.task],
   );
   useEffect(() => {
     if (settled) return undefined;
@@ -349,6 +356,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
           <div>
             <h2>{phase === 'won' ? 'High score' : cab.name}</h2>
             <p>{phase === 'won' ? `${score(view.score)}. Rick’s bet is good.` : `Game over at ${score(view.score)}.`}</p>
+            {phase === 'won' && record && <p className="cabinet-best">{record}</p>}
             <button type="button" className="btn btn-primary" onClick={phase === 'won' ? leave : again} autoFocus>
               {phase === 'won' ? 'Leave' : 'Again'}
             </button>

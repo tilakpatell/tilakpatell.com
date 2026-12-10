@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOUNTS } from '../../../lib/flight/turret';
 import GunnerHud from './GunnerHud.jsx';
 import { blockedWedge, say } from './hudBits';
+import { PAIRS } from './pairs';
 
 const html = () => renderToStaticMarkup(<GunnerHud hudRef={{ current: null }} />);
 
@@ -15,7 +16,19 @@ describe('the gunner’s HUD', () => {
     const h = html();
     expect(h).toContain('data-on="false"');
     expect(h).toContain('data-pilot="false"');
-    for (const g of ['who', 'pilot', 'lead', 'lock', 'crew']) expect(h, g).toContain(`data-g="${g}"`);
+    for (const g of ['who', 'pilot', 'lead', 'lock', 'crew', 'behind', 'mark', 'markName']) expect(h, g).toContain(`data-g="${g}"`);
+  });
+  it('draws each crew’s faces once, the pilot’s for the gunner and the gunner’s for the pilot', () => {
+    const h = html();
+    for (const kind of Object.keys(PAIRS)) expect(h.split(`class="gunner-face" data-for="${kind}"`).length - 1, kind).toBe(2);
+    expect(h).toContain('<svg');
+  });
+  it('offers to change seats from either seat, its words by who has asked', () => {
+    const h = html();
+    expect(h).toContain('Hand over the controls');
+    expect(h).toContain('Ask for the controls');
+    expect(h).toContain('data-when="asking"');
+    expect(h).toContain('C swap seats');
   });
   it('has a sight for each station, and the way out', () => {
     const h = html();

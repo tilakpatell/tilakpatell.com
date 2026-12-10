@@ -22,8 +22,13 @@ describe('reading its words', () => {
     expect(read({ t: 'offer', n: 5, to: 'bob', k: 'falcon' })).toEqual({ t: 'offer', n: 5, to: 'bob', k: 'falcon' });
     expect(read({ t: 'ask', n: 5, to: 'ann' })).toEqual({ t: 'ask', n: 5, to: 'ann' });
     expect(read({ t: 'seat', n: 5, g: 'bob', k: 'rv', j: 1 })).toEqual({ t: 'seat', n: 5, g: 'bob', k: 'rv', j: true });
-    expect(read({ t: 'aim', n: 5, y: -157, p: 40, f: 1 })).toEqual({ t: 'aim', n: 5, y: -1.57, p: 0.4, f: true });
-    for (const t of ['yes', 'no', 'bye']) expect(read({ t, n: 9 })).toEqual({ t, n: 9 });
+    expect(read({ t: 'aim', n: 5, y: -157, p: 40, f: 1 })).toEqual({ t: 'aim', n: 5, y: -1.57, p: 0.4, f: true, x: null });
+    expect(read({ t: 'aim', n: 5, y: 0, p: 0, f: 0, x: 'p:bob' })).toMatchObject({ x: 'p:bob' });
+    expect(read({ t: 'aim', n: 5, y: 0, p: 0, f: 0, x: '<script>' })).toMatchObject({ x: null });
+    for (const t of ['yes', 'no', 'bye', 'swap']) expect(read({ t, n: 9 })).toEqual({ t, n: 9 });
+    expect(read({ t: 'hand', n: 9, m: 12 })).toEqual({ t: 'hand', n: 9, m: 12 });
+    expect(read({ t: 'hand', n: 9, m: 9 })).toBeNull();
+    expect(read({ t: 'hand', n: 9 })).toBeNull();
   });
   it('turns away junk: a ship there isn’t, a number that isn’t one, an aim past round', () => {
     for (const junk of [null, [], 'seat', { t: 'seat', n: 5, g: 'bob', k: 'tie' }, { t: 'offer', n: 0, to: 'bob', k: 'rv' }, { t: 'offer', n: 1.5, to: 'bob', k: 'rv' }, { t: 'ask', n: 3, to: '<b>' }, { t: 'aim', n: 3, y: 400, p: 0 }, { t: 'aim', n: 3, y: 0.5, p: 0 }, { t: 'aim', n: 3, y: 0, p: 200 }, { t: 'boss', n: 3 }]) expect(read(junk)).toBeNull();
@@ -272,5 +277,76 @@ describe('others’ seatings', () => {
     const cy = seat(rules, { id: 'cy', where: FLY, peers: [ally('ann'), ally('bob')] });
     cy.act('kit', { flying: true, kind: 'xwing' });
     expect(cy.view().candidates.map((c) => c.id)).toEqual(['ann', 'bob']);
+  });
+});
+
+describe('changing seats', () => {
+  // ann pilots her cruiser with bob on its guns
+  function crewed(o = {}) {
+    const p = pair(o);
+    p.ann.act('offer', 'bob');
+    p.t.deliver();
+    p.bob.act('answer', true);
+    p.t.deliver();
+    return p;
+  }
+  it('hands the controls to a gunner who asks, and seats the pilot on their guns', () => {
+    const { ann, bob, t } = crewed();
+    bob.act('swap');
+    t.deliver();
+    const call = ann.view().call;
+    expect(call.text).toBe('BOB asks to take the controls');
+    expect(call.acts.map((a) => a.label)).toEqual(['Hand over', 'No']);
+    ann.act('swap', true);
+    t.deliver();
+    t.deliver();
+    // bob flies his own ship (the Falcon) now, ann on its guns as Chewie
+    expect(bob.view().seat).toMatchObject({ role: 'pilot', gunner: { id: 'ann' }, kind: 'falcon' });
+    expect(ann.view().seat).toMatchObject({ role: 'gunner', pilot: { id: 'bob' }, kind: 'falcon', pair: { gunner: 'Chewie' } });
+    expect(bob.feed.some((l) => l.startsWith('You’ve the controls'))).toBe(true);
+    expect(ann.feed).toContain('BOB has the controls: you’re on their guns');
+  });
+  it('lets a pilot offer the controls, taken by the gunner’s yes', () => {
+    const { ann, bob, t } = crewed();
+    ann.act('swap');
+    t.deliver();
+    expect(bob.view().call.text).toBe('ANN offers you the controls');
+    bob.act('swap', true);
+    t.deliver();
+    t.deliver();
+    t.deliver();
+    expect(bob.view().seat).toMatchObject({ role: 'pilot', gunner: { id: 'ann' } });
+    expect(ann.view().seat).toMatchObject({ role: 'gunner', pilot: { id: 'bob' } });
+  });
+  it('keeps the seats as they are on a no, or once an ask lapses', () => {
+    const { ann, bob, t } = crewed();
+    bob.act('swap');
+    t.deliver();
+    ann.act('swap', false);
+    t.deliver();
+    expect(bob.view().seat.role).toBe('gunner');
+    expect(bob.view().seat.swap).toBeNull();
+    expect(bob.feed).toContain('ANN would rather stay where they are');
+    bob.act('swap');
+    t.deliver();
+    for (let ms = 0; ms <= ANSWER_MS; ms += BEACON_MS) t.pass(BEACON_MS);
+    expect(ann.view().call).toBeNull();
+    expect(ann.view().seat.role).toBe('pilot');
+  });
+  it('takes no hand-over the gunner never asked for, nor one from anyone but its pilot', () => {
+    const { bob, t } = crewed();
+    const n = bob.view().seat.n;
+    bob.hear({ t: 'hand', n, m: n + 1 }, 'ann');
+    expect(bob.view().seat.role).toBe('gunner');
+    bob.act('swap');
+    t.deliver();
+    bob.hear({ t: 'hand', n, m: n + 1 }, 'cy');
+    expect(bob.view().seat.role).toBe('gunner');
+  });
+  it('tells the pilot the gunner’s target', () => {
+    const { ann, bob, t } = crewed();
+    bob.act('aim', { y: 0.2, p: 0.1, f: false, x: 'p:cat' });
+    t.deliver();
+    expect(ann.view().seat.aim).toMatchObject({ x: 'p:cat' });
   });
 });

@@ -1,0 +1,11 @@
+# The stations’ hangar mouths: read off each model, lit, and why the light was lost by a star
+
+2026-12-10, `claude/docks-bay-1796861788`, lane 2 of [the hand-off](../../HANDOFF-docks.md), after [the models](../stations-of-every-kind/README.md).
+
+## Each mouth, read off its model
+
+`views.jpg`: each of the twenty from five sides, orthographic, under a grid of 0.1 in the frame the map draws it in (centred on its box, its longest side 1), with the mouth `places/stationKit.js`’s `MOUTHS` gives it drawn over it: a magenta frame as wide as the light (2r across, 1.4r high), a dot at its middle, and a magenta fill where the hull lets the light be seen. `node scripts/station-views.mjs` (its own dev server; Chromium from `scripts/lib/chromium.mjs`), the twenty in the order `scripts/meshy-stations.mjs` lists them, the universe’s own eight down the left, the cartoon six and the weathered six down the right. In every one the frame sits on the opening the concept picture drew as the hangar, facing out of it, and the fill shows from the side it faces.
+
+## Why the light was lost in the map, and the fix
+
+At first the light showed whole in the map for one model in three; for the rest it was gone or a thin strip at the top of the opening, while the same code drew it whole in a page of its own, at the map’s coordinates (364,000 out, drawn round the camera) too. A probe in the map (the ship 3.5 sizes off Dykry Dock, sector 0, 0, 3) found the light where it should be and facing the camera (0.99), and showed it whole once it stopped reading depth. Of the visible things drawn see-through that write depth there was one, the system’s star (`star:E:0,3:219`), and with it let off writing depth the light was whole. A star’s corona (`lib/three/starSurface.js`) writes, beside the star, the depth of the point where the line of sight passes nearest its middle, so a planet behind the star is covered while the corona adds over it; a generated station sits over its star’s pole, often past that point, and the light, drawn after the corona (it was `renderOrder` 2), failed the depth test. It is drawn first now (`renderOrder` −1): it only needs the hulls’ depth, and they are solid, drawn before anything seen through; the corona adds over it as over any light, and covers it where the star’s face is in front.

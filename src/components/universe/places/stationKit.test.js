@@ -1,6 +1,7 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { ARCHETYPES, FAMILIES, archetypeOf, familyOf, stationKindOf, stationModelOf, stationUrl } from './stationKit';
+import { ARCHETYPES, FAMILIES, MOUTHS, MOUTH_GLOW, SPAN, archetypeOf, familyOf, mouthOf, stationKindOf, stationModelOf, stationUrl } from './stationKit';
 import { AREAS } from '../market/areas';
 import { stationFor } from '../market/trade';
 import { STATION_MODELS } from '../../../../scripts/meshy-stations.mjs';
@@ -68,5 +69,34 @@ describe('a station’s look', () => {
   it('points at its file, and its light cut beside it', () => {
     expect(stationUrl('st-sw-military')).toBe('/models/universe/stations/sw-military.glb');
     expect(stationUrl('st-own-haven', { light: true })).toBe('/models/universe/stations/own-havenlo.glb');
+  });
+
+  it('has a hangar mouth on every model, inside its box, opening sideways, lit in its family’s colour', () => {
+    expect(Object.keys(MOUTHS).sort()).toEqual(Object.keys(STATION_MODELS).sort());
+    for (const [model, { at, face, r }] of Object.entries(MOUTHS)) {
+      for (const v of at) expect(Math.abs(v), model).toBeLessThanOrEqual(0.5);
+      expect(Math.hypot(...face), model).toBeCloseTo(1, 9);
+      expect(face[1], model).toBe(0);
+      expect(r, model).toBeGreaterThan(0.04);
+      expect(r, model).toBeLessThanOrEqual(0.15);
+    }
+    for (const f of FAMILIES) expect(MOUTH_GLOW[f]).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it('puts a station’s mouth where the map draws it: turned, tipped and SPAN × its size across, as three.js would', () => {
+    const at = [1000, -40, 250];
+    for (const id of ids.slice(0, 40)) {
+      const kind = stationKindOf({ id }, area(['core', 'rift', 'maelstrom', 'haven'][id.length % 4]));
+      const got = mouthOf(kind, at, 25);
+      const mouth = MOUTHS[kind.model];
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(kind.tilt[0], kind.yaw, kind.tilt[1]));
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), q, new THREE.Vector3(25 * SPAN, 25 * SPAN, 25 * SPAN));
+      const want = new THREE.Vector3(...mouth.at).applyMatrix4(m);
+      expect(new THREE.Vector3(...got.at).distanceTo(want)).toBeLessThan(1e-9);
+      expect(new THREE.Vector3(...got.face).distanceTo(new THREE.Vector3(...mouth.face).applyQuaternion(q))).toBeLessThan(1e-12);
+      expect(got.r).toBeCloseTo(mouth.r * 25 * SPAN, 9);
+    }
+    // (the built station: its cradle under the pole, as big as it's drawn)
+    expect(mouthOf(null, [0, 10, 0], 20)).toEqual({ at: [0, 10 - 0.79 * 20, 0], face: [0, -1, 0], r: 0.17 * 20 });
   });
 });

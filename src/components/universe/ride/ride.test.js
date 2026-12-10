@@ -30,6 +30,7 @@ const clientWith = (s, poses = []) => ({
 });
 const pose = (i, at) => ({ x: 0, y: 0, z: -i * 10, heading: 0, pitch: 0, bank: 0, speed: 100, vy: 0, shield: 80, hidden: false, at });
 const flush = () => new Promise((r) => setTimeout(r, 0));
+const e2 = (key) => ({ key, preventDefault() {} });
 
 describe('the ride, in the scene', () => {
   it('tells the pack its kit as it changes, and once a second', () => {
@@ -107,6 +108,54 @@ describe('the ride, in the scene', () => {
     expect(ride.key(e('m'), true)).toBe(false); // (the map's still yours)
     ride.key(e('Escape'), true);
     expect(act).toHaveBeenCalledWith('leave');
+    ride.dispose();
+  });
+  it('changes seats on C, and flies on from where the ship was once the controls are handed over', async () => {
+    const note = vi.fn();
+    const act = vi.fn(() => true);
+    const ride = createRide({ note, act });
+    const e = (key) => ({ key, preventDefault() {} });
+    let s = seat('gunner');
+    const client = { ...clientWith(null, [pose(0, 0), pose(1, 100), pose(2, 200)]), x: { snapshot: () => [{ id: 'crew', view: { seat: s } }] } };
+    ride.tick(200, client, { flying: true, kind: 'xwing' });
+    const ship = { x: 50, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0, vy: 0 };
+    ride.drive(ship, 1 / 60, 300, client);
+    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    ride.key(e('c'), true);
+    expect(act).toHaveBeenCalledWith('swap');
+    // handed over: the pilot now, the ship where it was (no step out of the hold)
+    const at = { x: ship.x, z: ship.z };
+    s = { ...seat('pilot', 'xwing'), pilot: { id: 'me', name: 'Bravo' }, gunner: { id: 'pilot', name: 'Alpha' } };
+    ride.tick(600, client, { flying: true, kind: 'xwing' }, ship);
+    expect(ride.seated()).toBe('pilot');
+    expect(ship).toMatchObject(at);
+    expect(note).toHaveBeenLastCalledWith('You’ve the controls · Gunner: Artoo');
+    // and a pilot offers the controls on C too
+    act.mockClear();
+    expect(ride.key(e('c'), true)).toBe(true);
+    expect(act).toHaveBeenCalledWith('swap');
+    ride.dispose();
+  });
+  it('tells the pack the gunner’s target, never its own pilot’s ship, and warns of one closing from behind', async () => {
+    const act = vi.fn(() => true);
+    const ride = createRide({ act });
+    const client = clientWith(seat('gunner'), [pose(0, 0), pose(1, 100), pose(2, 200)]);
+    ride.tick(200, client, { flying: true, kind: 'rv' });
+    const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0, vy: 0 };
+    ride.drive(ship, 1 / 60, 300, client);
+    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    // the pilot's own ship dead ahead, a foe beside it, another on the tail coming on
+    const at = (x, y, z) => ({ x: ship.x + x, y: ship.y + y, z: ship.z + z });
+    const targets = [
+      { id: 'p:pilot', at: at(0, 0, -20), vel: { x: 0, y: 0, z: 0 } },
+      { id: 'h:pilot:4', at: at(2, 0, -24), vel: { x: 0, y: 0, z: 0 } },
+      { id: 'p:cy', at: at(0, 0, 25), vel: { x: 0, y: 0, z: -200 } },
+    ];
+    ride.key(e2('t'), true);
+    ride.step(1 / 60, 400, ship, targets);
+    expect(ride.debug().target).toBe('h:pilot:4');
+    expect(act.mock.calls.filter(([n]) => n === 'aim').at(-1)[1].x).toBe('h:pilot:4');
+    expect(ride.debug().behind).toMatchObject({ id: 'p:cy', clock: 6 });
     ride.dispose();
   });
   it('turns a turret on the pilot’s ship where the gunner aims', () => {
