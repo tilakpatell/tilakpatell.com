@@ -12,6 +12,7 @@ import PlumbusFactory from '../PlumbusFactory';
 import PortalPanic from '../portal/PortalPanic'; // (the page has it already, so not lazy)
 import Quiz from './Quiz';
 import { PLACES } from './goals';
+import { useAchievements } from '../../Achievements';
 
 // (each says what didn't load, and its way back to the room it was opened from)
 const Roy = lazy(() => import('./roy/Roy').catch(() => ({ default: placeDown('Roy’s headset', 'Back to the arcade') })));
@@ -38,6 +39,7 @@ function placeDown(what, back) {
 // Its component, and the way back to the room (Esc, the button, or B on a
 // controller). Roy, the sewer, the cabinet and the show fill the screen and have their own ways out.
 export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTask }) {
+  const { unlock } = useAchievements();
   const p = PLACES[id];
   const used = () => p.task && onTask(p.task);
   const back = useRef(null);
@@ -102,7 +104,14 @@ export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTa
           </button>
         }
       >
-        {() => <Sewer onLeave={onSewer} onWin={() => onTask('sewer')} />}
+        {() => <Sewer
+            onLeave={onSewer}
+            onWin={() => {
+              onTask('sewer');
+              // (the run's own achievement, from the win: whoever made the far drain)
+              unlock('sewerrun');
+            }}
+          />}
       </GpuGate>
     ),
     cabinet1: <Arcade game="cabinet1" onWin={() => onTask('mortyball')} onLeave={onClose} />,

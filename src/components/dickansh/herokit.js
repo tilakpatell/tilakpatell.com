@@ -5,7 +5,9 @@
 //
 // createKit({ bead, few, exact, coarse }) → { mat(name, opts), glow(name, hex, k), live(mat),
 //   add(shape, mat, at), addGeo(geo, mat, at), beads(points, hexes, r, glow),
-//   near(eye, reach), build(parent), keep, dispose }
+//   shade(x, z, w, d, turn, y) (a soft dark oval on the ground under a thing:
+//   every one in one draw at build()), near(eye, reach), build(parent), keep, dispose }
+// shadeTexture(), shadeMesh(n) → the ovals' picture (made in code) and n of them in one instanced draw
 //   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
 //   triangles; 0, twenty; -1, an octahedron's eight, for the party on low
 //   detail, where a bead is a few pixels and there are thousands of them;
@@ -120,6 +122,34 @@ export function flatten(pairs, { live = new Set(), keep = (x) => x, exact = fals
   return out;
 }
 
+// ---- where a thing meets the ground: a soft dark oval under it (contact shading) ----
+// (its picture made in code, no canvas: dark at the middle, gone by the edge)
+export function shadeTexture(size = 64) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) * 2;
+      const k = Math.min(1, Math.max(0, (r - 0.2) / 0.8));
+      const a = Math.round(255 * (1 - k * k * (3 - 2 * k)) ** 1.5);
+      data.set([a, a, a, a], (y * size + x) * 4);
+    }
+  const t = new THREE.DataTexture(data, size, size);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+// n of them in one draw (each placed by its instance matrix: a metre across, lying flat)
+export function shadeMesh(n, { opacity = 0.62, texture = shadeTexture() } = {}) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: texture, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, Math.max(1, n));
+  im.count = n;
+  im.name = 'shades';
+  im.renderOrder = -1; // (laid on the ground before what stands on it is blended over)
+  return im;
+}
+
 export function createKit({ bead = 1, few = false, exact = false, coarse = false } = {}) {
   const live = new Set();
   const own = [];
@@ -132,6 +162,7 @@ export function createKit({ bead = 1, few = false, exact = false, coarse = false
   const e = new THREE.Euler();
   const pos = new THREE.Vector3();
   const scl = new THREE.Vector3();
+  const shades = []; // ([x, z, w, d, turn, y]: the ovals under things, one draw at build())
   const strings = []; // (the short low strings, for near())
   const every = []; // (and every string, for build() to put the long ones together, `few`)
   const sphere = new THREE.Sphere();
@@ -228,6 +259,10 @@ export function createKit({ bead = 1, few = false, exact = false, coarse = false
         im.geometry = sphere.distanceToPoint(eye) < reach ? unit.fine : unit.bead;
       }
     },
+    // a soft dark oval on the ground under a thing, w by d metres, turned about y
+    shade(x, z, w, d = w, turn = 0, y = 0.02) {
+      shades.push([x, z, w, d, turn, y]);
+    },
     // a material that changes as the party goes: build() keeps it its own draw
     live(mat) {
       live.add(mat);
@@ -251,6 +286,16 @@ export function createKit({ bead = 1, few = false, exact = false, coarse = false
         parent.add(mesh);
       }
       batches.clear();
+      if (shades.length) {
+        const im = shadeMesh(shades.length);
+        shades.forEach(([x, z, w, d, turn, y], i) => im.setMatrixAt(i, m4.compose(pos.set(x, y, z), q.setFromEuler(e.set(0, turn, 0)), scl.set(w, 1, d))));
+        keep(im.geometry);
+        keep(im.material);
+        keep(im.material.alphaMap);
+        joined.push(im);
+        parent.add(im);
+        shades.length = 0;
+      }
     },
     dispose() {
       for (const x of joined) x.dispose();

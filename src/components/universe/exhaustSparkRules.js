@@ -12,7 +12,7 @@
 //             glow held at the nozzle in the engine’s own colour (the
 //             Falcon’s blue, the X-wing’s red), its core flickering as a
 //             fire in a chamber does, each engine out of step with the next,
-//             and a thin anamorphic flare across the frame, brighter
+//             and a short horizontal flare at the nozzle, brighter
 //             boosting and only where you see into the engine (ILM, of
 //             Rogue One’s: the original film’s hue, organic flicker inside
 //             the chamber, a few crisp flares)
@@ -74,7 +74,7 @@ export const SPARK_THEMES = Object.freeze({
     mote: { rate: { idle: 1, full: 6, boost: 26 }, life: [0.8, 1.6], speed: [0.22, 0.55], cone: 0.5, wide: 0, drag: 0.8, size: 0.45, streak: 0, swirl: 0, ramp: ['#ffc070', '#ff8a2a', '#d84a10', '#5a1404'], peak: 0.9 },
   },
   sublight: {
-    flare: { life: [0, 0], size: 2.6, aspect: 7, ramp: ['#ffffff', 'pale', 'engine', 'deep'], peak: 1.8 },
+    flare: { life: [0, 0], size: 2.6, aspect: 2.5, ramp: ['#ffffff', 'pale', 'engine', 'deep'], peak: 1.8 },
   },
   portal: {
     spark: { rate: { idle: 7, full: 42, boost: 160 }, life: [0.3, 0.7], speed: [1, 2], cone: 0.22, wide: 0.15, drag: 1.1, size: 0.15, streak: 0.04, swirl: 5, ramp: ['#f2ffe0', '#b6ff6a', '#46e85a', '#0f7a3a'], peak: 2.1 },
