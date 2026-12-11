@@ -4,6 +4,8 @@
 
 ## The designs
 
+- [Discovering an encounter in flight](../research/2026-12-11-natural-space-encounters.md) covers habitat, distant cues and the time to approach a sighting.
+
 - [Survey flight](specs/2026-12-05-survey-flight-design.md) covers the home sun, belt culling, cockpit drift and sector scanning.
 
 - The map: `specs/2026-10-04-universe-map-design.md`; bigger and busier: `specs/2026-10-05-universe-expansion-design.md`; spread out: `specs/2026-10-07-universe-scale-hyperlanes-design.md` (its lanes have since been removed; its spread, regions and far fights stay).
