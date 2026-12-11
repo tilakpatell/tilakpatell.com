@@ -392,7 +392,7 @@ export default function Universe({ ask = false }) {
   // into a place: the selected one (Enter, E), or a station whose sign was
   // clicked (`to`: somewhere inside it to go on to, a star system through the gate);
   // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through;
-  // `beam`: brought into the Star Wars gate's eye by the Maelstrom's beam (its jump joins at the flash)
+  // `beam`: brought into the Star Wars gate's eye by the Maelstrom's pull (its jump joins at the flash)
   const go = (u, to = u?.to, { colour = null, beam = false } = {}) => {
     if (!u || leaving || trip.current) return;
     setCharting(false);
@@ -420,7 +420,7 @@ export default function Universe({ ask = false }) {
       // between galaxies with ships coming out of it the other way
       // (hyperspace3d/crossing.js's 'gate', the ship riding it:
       // jumps/styles.js's `ride`), joined as the mouth begins to swell where
-      // the beam's shot has it framed (from its own start, the mouth opening
+      // the gate's shot has it framed (from its own start, the mouth opening
       // ahead, flown in by hand), and held up to GATE_HOLD for the galaxy to
       // draw (no crawl comes between: the portal takes you straight into it)
       const gate = u.id === 'starwars';
@@ -574,6 +574,15 @@ export default function Universe({ ask = false }) {
       } else if (e.what === 'undock') setDocked(null);
       return;
     }
+    // walking a station, at its outfitter (docks lane 4d, places/spots.js): the Hangar's Shipyard, as a dock opens it
+    if (e.type === 'yard') {
+      if (quiet) openShip('shipyard');
+      else {
+        setHangarTab('shipyard');
+        setYard(true);
+      }
+      return;
+    }
     if (e.type === 'launch' && !tucked && window.matchMedia?.(PANEL_COVERS_CONTROLS).matches) tuck(true);
     // (the hello says what you are to the others: useOnline.js reads it again)
     if (e.type === 'event' && e.id === 'standing') window.dispatchEvent(new Event('tp:standing'));
@@ -631,7 +640,11 @@ export default function Universe({ ask = false }) {
       // framed (where it can't play, no 3D or less motion, its 2D portal as before)
       const ride = e.ride && canRide() ? { look: e.ride } : null;
       prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'sector')
-      window.dispatchEvent(ride ? jumpEvent('hyper', { from: CROSS_JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
+      const ev = ride ? jumpEvent('hyper', { from: CROSS_JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() });
+      window.dispatchEvent(ev);
+      // (App.jsx has it and will call the flash, however the overlay ends: the map waits on that, not its own
+      // clock, so a cold overlay still loading never finds the ship already out the far side)
+      if (ev.detail.taken) map.current?.crossHold?.();
     } else if (e.type === 'jumpShot') {
       warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {
@@ -651,7 +664,7 @@ export default function Universe({ ask = false }) {
       skyHold.current?.();
       skyHold.current = null;
     } else if (e.type === 'portal') {
-      // The beam can bring the ship through before its plotted trip finishes.
+      // The gate's pull can bring the ship through before its plotted trip finishes.
       const on = onward.current;
       onward.current = null;
       go(byId(e.id), on?.via === e.id ? on.to : undefined, { beam: Boolean(e.beam) });
@@ -696,7 +709,7 @@ export default function Universe({ ask = false }) {
     if (dest?.via) id = dest.via;
     const u = byId(id);
     if (flies) {
-      const going = map.current.travel(id, d);
+      const going = map.current.travel(id, d, { through: Boolean(onward.current) }); // (on through the gate: parked at its mouth)
       select(u || isPlaceId(id) ? id : null); // (a wonder has no card: the panel goes back to the map's; a generated place's stays up)
       if (!going) onward.current = null;
       return going;

@@ -1,12 +1,14 @@
 // The holes in a station inside's doorways and windows (docks lane 3d), read
-// off the models scripts/meshy-interiors.mjs made: each model's triangles
-// seen from the front, drawn into a grid, and the empty middle measured
-// along its middle row and its middle column. A doorway is drawn that much
-// bigger than its door, so its hole is the door's (universe/places/
-// insideKit.js's OPENING, by family, the numbers this prints). And the
-// pad's deck: the height, as a share of the model's, of the most upward-
-// facing surface (its triangles' area by height), so the deck can be stood
-// level with the bay's floor (insideKit.js's DECK).
+// off its kit's models: each model's triangles seen from the front, drawn
+// into a grid, and the empty middle measured along its middle row and its
+// middle column. A doorway is drawn that much bigger than its door, so its
+// hole is the door's (universe/places/insideKit.js's OPENING, by family, the
+// numbers this prints): the doorway and the window are the MegaKit's, a node
+// in each family's kit file (scripts/inside-megakit.mjs). And the pad's
+// deck, a family's Meshy model (scripts/meshy-interiors.mjs): the height, as
+// a share of the model's, of the most upward-facing surface (its triangles'
+// area by height), so the deck can be stood level with the bay's floor
+// (insideKit.js's DECK).
 //
 //   node scripts/inside-kit.mjs     prints OPENING and DECK, and each piece's size in metres
 
@@ -16,12 +18,13 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INSIDE_PIECES } from './meshy-interiors.mjs';
+import { FAMILIES } from './inside-megakit.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const N = 200; // the grid's cells a side
 
-// a model's triangles in its scene's frame, as [x, y, z] triples
-async function trianglesOf(file) {
+// a model's triangles in its scene's frame, as [x, y, z] triples (only a node's of that name, if one is given)
+async function trianglesOf(file, node = null) {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const doc = await io.read(file);
@@ -39,7 +42,7 @@ async function trianglesOf(file) {
       }
     for (const child of node.listChildren()) walk(child, m);
   };
-  for (const node of doc.getRoot().getDefaultScene().listChildren()) walk(node, IDENTITY);
+  for (const n of doc.getRoot().getDefaultScene().listChildren()) if (!node || n.getName() === node) walk(n, IDENTITY);
   return out;
 }
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -108,14 +111,17 @@ function deckOf(tris) {
 
 const opening = {};
 const deck = {};
+for (const family of Object.keys(FAMILIES))
+  for (const piece of ['doorway', 'window']) {
+    const cov = coverage(await trianglesOf(join(ROOT, 'public', 'models', 'universe', 'inside', `kit-${family}.glb`), piece));
+    const [w, h] = hole(cov);
+    (opening[family] ??= {})[piece] = [Number(w.toFixed(2)), Number(h.toFixed(2))];
+    console.log(`${`kit-${family} ${piece}`.padEnd(16)} ${cov.size.map((v) => v.toFixed(2)).join(' × ')} m, its hole ${Math.round(w * 100)} % wide, ${Math.round(h * 100)} % high from its foot`);
+  }
 for (const [name, { family, piece }] of Object.entries(INSIDE_PIECES)) {
   const cov = coverage(await trianglesOf(join(ROOT, 'public', 'models', 'universe', 'inside', `${family}-${piece}.glb`)));
   const size = cov.size.map((v) => v.toFixed(2)).join(' × ');
-  if (piece === 'doorway' || piece === 'window') {
-    const [w, h] = hole(cov);
-    (opening[family] ??= {})[piece] = [Number(w.toFixed(2)), Number(h.toFixed(2))];
-    console.log(`${name.padEnd(16)} ${size} m, its hole ${Math.round(w * 100)} % wide, ${Math.round(h * 100)} % high from its foot`);
-  } else if (piece === 'pad') {
+  if (piece === 'pad') {
     deck[family] = Number(deckOf(await trianglesOf(join(ROOT, 'public', 'models', 'universe', 'inside', `${family}-${piece}.glb`))).toFixed(2));
     console.log(`${name.padEnd(16)} ${size} m, its deck ${Math.round(deck[family] * 100)} % up`);
   } else console.log(`${name.padEnd(16)} ${size} m`);

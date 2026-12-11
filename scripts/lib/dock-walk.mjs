@@ -11,10 +11,16 @@
 //                                           always there (navigator.getGamepads), held by window.__checkPad
 //   parkAtStation(page, sector, until) → station   { id, name, model, size, at, mouth }, parked by its mouth
 //   dockNow(page) → __universeDebug.dock.now()
-//   handsFor(page, input) → { walk(on), press(what) }   input 'keys' | 'pad' | 'touch'; what 'board' | 'view'
+//   handsFor(page, input) → { walk(on), press(what) }   input 'keys' | 'pad' | 'touch'; what 'board' | 'view' |
+//                                           'back' (a dialog shut: Esc, B, its close button), 'menu' (the flight menu shut:
+//                                           Esc, Start, its close button); the keys and a controller
+//                                           also 'next' and 'pick' (along a dialog's buttons, and one pressed: Tab and
+//                                           Enter, the D-pad's down and A), where a finger taps the button itself
 //   walkTo(page, hands, to, secs, near?, done?) → where you are when it stops (within `near` of `to`,
 //     `done(now)`, or `secs` of the wall's time gone: a frame drawn in software is slow)
 //   doorOf(me, a, b) → the door between rooms a and b
+//   across(me, a, b, out?) → [a point in a, a point in b], `out` metres either side of their door, on the
+//     line through it: walked to in turn, room a to room b
 
 export const SECTOR = 120000;
 
@@ -39,9 +45,9 @@ export const PAD_SCRIPT = () => {
   Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => [pad, null, null, null] });
 };
 
-const BUTTON = { board: 2, view: 3 }; // X what E does, Y the view (universe/footInput.js's FOOT_PRESSES)
-const KEY = { board: 'e', view: 'p' };
-const TAP = { board: '.universe-out', view: '.universe-view' };
+const BUTTON = { board: 2, view: 3, back: 1, next: 13, pick: 0, menu: 9 }; // X what E does, Y the view (universe/footInput.js's FOOT_PRESSES), B shuts a dialog, the D-pad's down and A go along its buttons and press one (places/padFocus.js), Start the menu
+const KEY = { board: 'e', view: 'p', back: 'Escape', next: 'Tab', pick: 'Enter', menu: 'Escape' };
+const TAP = { board: '.universe-out', view: '.universe-view', back: '.stall-dialog .close-btn', menu: '.hud-pause-close:visible, .hud-pause-resume:visible, .hangar-panel .universe-settings-close' }; // (the flight menu's way back: its cross on a phone, its foot's Back on a tablet and a desktop, pause.css)
 
 export const dockNow = (page) => page.evaluate(() => window.__universeDebug.dock.now());
 
@@ -131,4 +137,15 @@ export async function walkTo(page, hands, to, secs, near = 1.2, done = null) {
 }
 
 export const doorOf = (me, a, b) => me.layout.doors.find((x) => [x.a, x.b].includes(a) && [x.a, x.b].includes(b));
+
+export function across(me, a, b, out = 2.5) {
+  const door = doorOf(me, a, b);
+  const { box } = me.layout.rooms.find((r) => r.id === b);
+  // (a door in one of b's walls along x is gone through along z, and the other way)
+  const alongZ = Math.min(Math.abs(door.z - box.z0), Math.abs(door.z - box.z1)) < Math.min(Math.abs(door.x - box.x0), Math.abs(door.x - box.x1));
+  const s = alongZ ? Math.sign((box.z0 + box.z1) / 2 - door.z) : Math.sign((box.x0 + box.x1) / 2 - door.x);
+  return alongZ
+    ? [{ x: door.x, z: door.z - s * out }, { x: door.x, z: door.z + s * out }]
+    : [{ x: door.x - s * out, z: door.z }, { x: door.x + s * out, z: door.z }];
+}
 

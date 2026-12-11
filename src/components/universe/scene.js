@@ -231,6 +231,8 @@ import { TRACE, traceDisk, traceTake } from './holeTrace';
 import { farSide } from './farSide';
 import { createPulls } from './pullScene';
 import { createPortalShot } from './portalShotScene';
+import { DIVE as RIFT_DIVE } from './portalShot';
+import { createEmergeShot } from './emergeOutScene';
 import { HEAT_WORDS, STAR_HEAT, burnOf, hotEdge } from './starHeat';
 import { TYPES as TRAFFIC_TYPES, createTraffic } from './traffic';
 import { createWingmen } from './wingmen';
@@ -246,6 +248,7 @@ import { createNpcs } from './npcs';
 import { NPCS, visitorsOf } from './npcs/index';
 import { tells } from './npcRules';
 import { createStanding } from './standing';
+import { vendorAt } from './market/haggle';
 import { createWanted } from './wanted';
 import { inThe, jurisdictionAt, jurisdictionOf } from './jurisdiction';
 import { createLaw } from './law';
@@ -260,6 +263,7 @@ import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/fligh
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
 import { readPad } from '../games/pad';
 import { setPadInUse } from '../../lib/padInUse';
+import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
@@ -570,9 +574,13 @@ export async function create(canvas, ctx) {
   const portalShot = createPortalShot({ parent: map, blend: (a, b, k) => blendView(a, b, k), reduced });
   const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => (e.type === 'portal' && portalShot.through(e.id), emit(e)), through: (id) => (portalShot.through(id), cross(() => portalThrough(id), id)), reduced, tide: (s) => events.pull(s), wells: () => farWells(), stars: () => expanse.stars(), companions: () => expanse.solids() });
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines } : null));
+  // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
+  // (through the Curve Rift, its portal as it shows, for the crossing to open its mouth right on it: sectorPortals.js's onScreen)
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: { frame: sectorPortals.onScreen('rmportal', camera) } } : {}) } : null));
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
+  // (and the way out of a great portal, home from the galaxy or the Curve: the ship out of its mouth, the camera round it: emergeOutScene.js)
+  const emergeShot = createEmergeShot({ parent: map, reduced, invalidate: () => ctx.invalidate() });
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
   const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship’s launch before the page’s flash, and its drop out (jumpRun.js)
   const arrival = createArrivalHold();
@@ -826,7 +834,7 @@ export async function create(canvas, ctx) {
     const wallet = props.wallet;
     const fee = dockFee(id, state.tiers);
     if (!wallet || !fee) return;
-    const said = wallet.credits >= fee && wallet.spend(fee) ? HOLD.dockFee(fee) : HOLD.dockWaived;
+    const said = wallet.credits >= fee && wallet.spend(fee) ? HOLD.dockFee(fee) : HOLD.dockWaived();
     const before = state.note && state.note.until > wall() ? `${state.note.text} · ` : '';
     state.note = { text: `${before}${said}`, until: wall() + 4 };
   };
@@ -1073,7 +1081,7 @@ export async function create(canvas, ctx) {
   // E there runs the ship in through its mouth, the lift takes it down, and
   // you walk its rooms; the map hidden meanwhile, the ship lent from it
   const dockCode = createLazy(
-    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced })),
+    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })),
     (d) => d.dispose(),
   );
   const dock = standIn(dockCode, { props: { phase: null } });
@@ -1360,16 +1368,16 @@ export async function create(canvas, ctx) {
   const wantedNote = (e) => {
     const note = (text, s = 4) => (state.note = { text, until: wall() + s, keep: true });
     if (e.type === 'wanted' && e.stars > e.was) {
-      note(`Wanted ${STAR.repeat(e.stars)} in ${sectorName(wanted.sectorKey)}: ${wanted.bounty} ¢ on your head`);
+      note(`Wanted ${STAR.repeat(e.stars)} in ${sectorName(wanted.sectorKey)}: ${priced(wanted.bounty)} on your head`);
       emit({ type: 'event', id: 'wanted', sub: e.stars });
     } else if (e.type === 'escaped') {
       // (over the sector's line: its law stays behind, its bounty stays posted)
-      note(e.bounty ? `Out of ${sectorName(e.from)}: its law stays behind, ${e.bounty} ¢ still posted there` : `Out of ${sectorName(e.from)}: its law stays behind`, 5);
+      note(e.bounty ? `Out of ${sectorName(e.from)}: its law stays behind, ${priced(e.bounty)} still posted there` : `Out of ${sectorName(e.from)}: its law stays behind`, 5);
       emit({ type: 'event', id: 'wanted', sub: 'lost' });
     } else if (e.type === 'followed') note(`Your bounty is known in ${sectorName(e.key)} too: they’re still on you`, 5);
-    else if (e.type === 'entered') note(`${e.bounty} ¢ on your head in ${sectorName(e.key)}: its patrols know you`, 5);
+    else if (e.type === 'entered') note(`${priced(e.bounty)} on your head in ${sectorName(e.key)}: its patrols know you`, 5);
     else if (e.type === 'notice') note(e.reach === Infinity ? 'Most Wanted: your bounty is out in every sector' : 'Your bounty is out to the sectors next door', 5);
-    else if (e.type === 'fined') note(e.left ? `Brought in: −${e.amount} ¢ off your bounty, ${e.left} ¢ still owed` : `Brought in: −${e.amount} ¢, and your bounty is paid`, 5);
+    else if (e.type === 'fined') note(e.left ? `Brought in: −${priced(e.amount)} off your bounty, ${priced(e.left)} still owed` : `Brought in: −${priced(e.amount)}, and your bounty is paid`, 5);
     else if (e.type === 'witness') note('A witness is running to the law: stop them, or get clear');
     else if (e.type === 'silenced') note('No witnesses left', 2.5);
     else if (e.type === 'search') {
@@ -1377,12 +1385,12 @@ export async function create(canvas, ctx) {
       emit({ type: 'event', id: 'wanted', sub: 'search' });
     } else if (e.type === 'resighted') note('Spotted again', 2.5);
     else if (e.type === 'lost') {
-      note(wanted.bounty ? `You lost them. The bounty stands: ${wanted.bounty} ¢` : 'You lost them');
+      note(wanted.bounty ? `You lost them. The bounty stands: ${priced(wanted.bounty)}` : 'You lost them');
       emit({ type: 'event', id: 'wanted', sub: 'lost' });
     } else if (e.type === 'cops' && e.stars >= 3) note(`Police inbound ${STAR.repeat(e.stars)}: they’ll hold your drive down`, 3);
     else if (e.type === 'hunter') note(e.tier >= 3 ? 'The price on your head has every hunter out' : 'A bounty hunter has come for your bounty', 3.5);
-    else if (e.type === 'paid') note(`Bounty paid off: −${e.amount} ¢`);
-    else if (e.type === 'owed') note(`A ${e.bounty} ¢ bounty on you: ${e.need} ¢ more to pay it off`, 4);
+    else if (e.type === 'paid') note(`Bounty paid off: −${priced(e.amount)}`);
+    else if (e.type === 'owed') note(`A ${priced(e.bounty)} bounty on you: ${priced(e.need)} more to pay it off`, 4);
   };
   // what the nav map says of it (whereNow.js): the stars and the bounty
   // known in this sector, a haven's no law, and the biggest bounties posted elsewhere
@@ -1763,7 +1771,11 @@ export async function create(canvas, ctx) {
   // turns with the way it looks, as far as it looks along the disc (so the
   // light stays where it was on the screen, and the whole map comes up the
   // way the ship was going)
+  // (a great portal's jump fired, through the gate's mouth or the Rift's, or the gate flown into: the camera holds
+  // where it is from that frame, its way round and the map's turn with it, under the overlay's opening mouth)
+  const portalGone = () => flying() && (portalShot.hides || Boolean(state.through));
   const follow = (frameDt) => {
+    if (portalGone()) return;
     const dt = frameDt * state.catchUp; // (after the ship, on its clock: a slow device's the wall clock's, handling.js)
     const s = state.ship;
     orientOf(s, shipQ);
@@ -1831,7 +1843,7 @@ export async function create(canvas, ctx) {
     // ship at speed takes the camera with it; lib/flight/seatSwap.js)
     // (the great portals' framing shot over either seat: portalShotScene.js)
     const k = state.cabK;
-    if (k <= 0) return portalShot.view(chaseView());
+    if (k <= 0) return portalShot.view(emergeShot.view(chaseView(), state.ship)); // (and out of one, coming home: emergeOutScene.js)
     if (k >= 1) return portalShot.view(cockpitView());
     return portalShot.view(blendView(chaseView(), cockpitView(), state.cabWant ? seatTravel(k, 'cockpit') : 1 - seatTravel(1 - k, 'chase')));
   };
@@ -2607,6 +2619,8 @@ export async function create(canvas, ctx) {
     }
     if (!state.ship) {
       state.ship = spawn(state.sel, first.start({ sel: state.sel, link: props.startAt })); // (a pick, a link, where you left off, the arrival: arrival/start.js)
+      const out = emergeShot.begin(state.sel); // (come home through a great portal: in its mouth, nose out, emergeOutScene.js)
+      if (out) state.ship = { ...state.ship, ...out };
       camQOn = false;
       state.at = state.sel && orbiting(state.ship, null) === state.sel ? state.sel : null;
       state.yaw = -state.ship.heading;
@@ -2685,6 +2699,8 @@ export async function create(canvas, ctx) {
   };
 
   const takeover = () => {
+    const cut = emergeShot.take(); // (the way out of a great portal cut short: on to the chase view)
+    if (cut) retarget(cut);
     stopHops();
     approach = null; // (E's run in: the pilot has the stick again)
     if (dock.owns()) dock.stick(); // (and a dock's run in, before its field: dockStates.js)
@@ -4676,15 +4692,35 @@ export async function create(canvas, ctx) {
   // into a Rick portal (the gun's, or a sector's): the page plays his portal
   // jump over the map from where the goo fills the view (gunPortal.js's
   // CROSS), and the ship's out the other side under its flash, when the page
-  // says (crossNow) or CROSS.most seconds on if it never does. Till then it
-  // flies on into the goo, and nothing else takes it through anything
+  // says (crossNow) or CROSS.most seconds on if it never does (CROSS.held
+  // once the page says its overlay has the jump: crossHold; still loading or
+  // slow to start, it always says in the end). Till then it flies on into
+  // the goo, and nothing else takes it through anything
   // The Curve Rift's own crossing is a ride: the page's 3D jump in the
-  // show's green, the ship through it with it (`ride`, jumps/styles.js), however it's gone into
-  let crossing = null; // { go, until }
+  // show's green, the ship through it with it (`ride`, jumps/styles.js), however it's gone into;
+  // and told the page only once the camera has dived in after the ship, the map's own portal
+  // filling the view (portalShotScene.js's dive: the owner, “just use the map one”; RIFT_DIVE.most
+  // seconds at most, the frames slow), so the page's crossing opens inside it; CROSS.most counted
+  // from then
+  let crossing = null; // { go, id, until, tellBy, told }
   const cross = (go, id = null) => {
     if (crossing) return;
-    crossing = { go, until: wall() + CROSS.most };
-    emit({ type: 'crossing', from: CROSS.from, ...(id === 'rmportal' ? { ride: 'rift' } : {}) });
+    const dive = id === 'rmportal' && !reduced;
+    crossing = { go, id, until: Infinity, tellBy: wall() + (dive ? RIFT_DIVE.most : 0), told: false };
+    // (the shot holds where it is from here, however the ship went in: flown into the Rift's drawn goo
+    // before its pull had it through, the pulls let go for the crossing and the shot swung back to the
+    // chase view under the overlay's opening mouth, the map's portal sliding out from under it)
+    if (id) portalShot.through(id, dive ? { lip: sectorPortals.lip(id) } : {});
+    if (!dive) tellCrossing();
+  };
+  const tellCrossing = () => {
+    if (!crossing || crossing.told) return;
+    crossing.told = true;
+    crossing.until = wall() + CROSS.most; // (Infinity till now: nothing takes it through before the page is told)
+    emit({ type: 'crossing', from: CROSS.from, ...(crossing.id === 'rmportal' ? { ride: 'rift' } : {}) });
+  };
+  const crossHold = () => {
+    if (crossing) crossing.until = Math.max(crossing.until, wall() + CROSS.held);
   };
   const crossNow = () => {
     const c = crossing;
@@ -4776,11 +4812,12 @@ export async function create(canvas, ctx) {
   };
 
   const fly = (dt, t) => {
+    if (crossing && !crossing.told && (portalShot.dived || wall() >= crossing.tellBy)) tellCrossing(); // (dived in, or long enough)
     if (crossing && wall() >= crossing.until) crossNow();
     if (state.crash) return (gunTake = null), dock.abort(), crashing(dt);
     if (gunTake && state.jump) gunTake = null; // (a jump asked for while it drew the ship in has it)
     // (a station's dock flying the ship in through its mouth, or out of it: dockRun.js; it owns the motion as the portal's pull does)
-    const docking = Boolean(dock.owns());
+    const docking = Boolean(dock.owns()) || emergeShot.on; // (and the way out of a great portal, emergeOutScene.js: flown out as the dock's launch is)
     if (approach && (state.jump || state.auto)) approach = null; // (and of E's run in, a jump or a trip asked for since)
     if (first.portalDue(state)) gunThrough(); // (out of the cockpit through Rick's portal: in his dimension, once it flies)
     let input;
@@ -4858,6 +4895,7 @@ export async function create(canvas, ctx) {
     if (state.jump?.phase === 'align') input = { ...alignInput({ speed: state.ship.speed, cruise: SHIP.cruise, aligned: aligned(state.ship, state.jump.dir) }), ...steerToward(state.ship, state.jump.dir) }; // (coming round onto it: a fast ship near the line keeps its way, lib/flight/jump.js)
     else if (state.jump) input = { throttle: 1, boost: true }; // (spooling up: straight on, flat out)
     else if (approach) input = { throttle: approach.mode === 'crash' ? 1 : 0.6, boost: approach.mode === 'crash' }; // (E's run in: the engines as it flies them, flat out going in hard)
+    else if (emergeShot.on) input = emergeShot.input; // (out of a great portal's mouth: lit coming out, cold held in it)
     else if (state.auto) {
       const od = state.interdicted ? 1 : (state.auto.od ?? 1);
       const a = autopilot(state.ship, state.auto.id, state.auto.park, state.auto.space ?? state.flySpace, od, null, moving);
@@ -4902,7 +4940,7 @@ export async function create(canvas, ctx) {
       : ran
       ? ran
       : docking
-      ? { ship: dock.shipStep(dt) ?? state.ship, events: [] }
+      ? { ship: emergeShot.on ? emergeShot.ship(state.ship, dt * state.catchUp) : (dock.shipStep(dt) ?? state.ship), events: [] }
       : gunTake
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : portalShot.owns
@@ -4921,6 +4959,7 @@ export async function create(canvas, ctx) {
     if (drawn && (drawn[0] || drawn[1] || drawn[2])) state.ship = { ...state.ship, x: state.ship.x + drawn[0], y: state.ship.y + drawn[1], z: state.ship.z + drawn[2] };
     riftFrom = before;
     state.pull = pulls.k;
+    if (!reduced && pulls.shake) state.shake = Math.max(state.shake, pulls.shake * 0.6); // (the gate's gravity shaking the ship harder as it nears the eye: gravityWell.js)
     burning(pulls.heat, dt);
     // into a rock (rockHits.js): a bump at the boost or under, the shields
     // past it
@@ -5331,11 +5370,29 @@ export async function create(canvas, ctx) {
     }
     ctx.invalidate();
   };
-  // the dock's keys while you're in: E or G by the ship gets back in it, P or V out of your eyes, the rest walk
+  // a stall, the exchange's board or a service you're at, walking a station (places/spots.js): its dialog, the
+  // page's (UniverseMap.jsx's StallDialog, the walk held while it's up), with the station's place for its
+  // market; the outfitter the Hangar's Shipyard, the page's ('yard', as a dock that opens it)
+  const openSpot = () => {
+    const d = dock.phase === 'inside' ? dock.info() : null;
+    if (!d?.spot) return false;
+    const dest = places.resolve(d.station.id) ?? { id: d.station.id, name: d.station.name };
+    if (d.spot.kind === 'yard') {
+      emit({ type: 'yard', id: d.station.id, dest });
+      return true;
+    }
+    // (a stall's vendor, by the station and your standing with its ordinary ships, market/haggle.js; the bar's
+    // keeper by the station's family; the exchange's board and the other services none)
+    const vendor = d.spot.kind === 'stall' ? vendorAt(d.station, standing.value('civil')) : d.spot.kind === 'bar' ? { kind: 'barkeep', family: d.station.family ?? 'own' } : null;
+    emit({ type: 'stall', spot: d.spot, dest, vendor });
+    return true;
+  };
+  // the dock's keys while you're in: E or G by the ship gets back in it, or at a stall opens it; P or V out
+  // of your eyes, the rest walk
   const dockKey = (e, key, onControl) => {
     if (key === 'e' || key === 'g' || (key === 'enter' && !onControl)) {
       e.preventDefault();
-      if (!e.repeat && dock.board()) heard();
+      if (!e.repeat && (dock.board() || openSpot())) heard();
       return;
     }
     if (key === 'p' || key === 'v') {
@@ -5454,6 +5511,11 @@ export async function create(canvas, ctx) {
       else if (d.phase === 'inside' && d.near) {
         // (E, as the station's hint says: a pad's X, and a touch screen's tap on it is E's)
         text = FOOT_WORDS.in(SHIP_NAMES[state.kind]);
+        cap = 'E';
+        shown = keyCap() ?? 'E';
+      } else if (d.phase === 'inside' && d.spot) {
+        // (at a stall, the exchange's board or a service, facing it: E, a pad's X or a tap opens it)
+        text = DOCK_WORDS.at(d.spot.kind, d.spot.sign);
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else {
@@ -5896,9 +5958,10 @@ export async function create(canvas, ctx) {
         const o = state.overview;
         state.blend = { from: viewOfPose({ target: [...o.target], dist: o.dist * 1.35, pitch: o.pitch + 0.12 }), start: now, dur: 1800 };
       }
-      const to = jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
+      const kept = portalGone() ? portalShot.dove(state.cam) : null; // (held as it was the frame before, or diving on into the Rift's goo)
+      const to = kept ?? jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
       let view = to;
-      if (state.blend) {
+      if (state.blend && !kept) {
         const k = clamp01((now - state.blend.start) / state.blend.dur);
         if (k >= 1) state.blend = null;
         else view = blendView(state.blend.from, to, (state.blend.ease ?? easeOut)(k));
@@ -5923,7 +5986,7 @@ export async function create(canvas, ctx) {
     // somewhere else, the map, gets there first)
     // (and a cockpit still being built is waited for behind the ship a moment, so the swap plays whole and
     // the build's long frame is not in the middle of it)
-    const seatAsked = flying() && !onFoot() && state.view === 'cockpit' && !state.crash && !state.dive && !portalShot.on && (state.cabK > 0 || !state.blend); // (out behind the ship for a great portal's shot)
+    const seatAsked = flying() && !onFoot() && state.view === 'cockpit' && !state.crash && !state.dive && !portalShot.on && !emergeShot.on && (state.cabK > 0 || !state.blend); // (out behind the ship for a great portal's shot, going in or coming out)
     if (!seatAsked || state.cabK > 0) state.boardAt = null;
     else if (state.boardAt === null) state.boardAt = now;
     const cabWant = seatAsked && (state.cabK > 0 || boardNow({ ready: cabReady(), waitedMs: now - state.boardAt, reduced })) ? 1 : 0;
@@ -5989,7 +6052,9 @@ export async function create(canvas, ctx) {
     powerFlashes.update(dt, camera);
     blasts.update(dt);
     const gunBusy = gunPortal.update(dt);
-    const fxBusy = crashBusy || popBusy || gunBusy || Boolean(state.crash?.swallow);
+    const emergeBusy = emergeShot.frame(dt); // (Rick's portal home shutting, the gate's mouth flaring: emergeOutScene.js)
+    if (GATE_ID) planetOf[GATE_ID]?.flare?.(emergeShot.flash);
+    const fxBusy = crashBusy || popBusy || gunBusy || emergeBusy || Boolean(state.crash?.swallow);
     if (traffic) {
       for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow, camera, px: size.h })) {
         if (e.type === 'spotted') {
@@ -6325,7 +6390,7 @@ export async function create(canvas, ctx) {
     if (!k || e.defaultPrevented) return;
     e.preventDefault();
     heard();
-    if (k !== 'boost') takeover();
+    if (k !== 'boost' && !(e.repeat && emergeShot.on)) takeover(); // (a key held through a crossing home, repeating, doesn't cut its way out short)
     held.add(key);
     state.keys[k] = true;
     ctx.invalidate();
@@ -6786,7 +6851,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -7156,12 +7221,16 @@ export async function create(canvas, ctx) {
     crossNow() {
       crossNow();
     },
+    // the page's overlay has the portal jump (App.jsx took it): wait on its flash, not the wall clock
+    crossHold() {
+      crossHold();
+    },
     // the phone's Ship button (G on foot): a door, or back in the ship
     out() {
       heard();
       // (a door you're at first: a big ship's reach can take in one near it)
       if (dock.hides()) {
-        if (!dock.board()) emit({ type: 'foot', id: 'far' });
+        if (!dock.board() && !openSpot()) emit({ type: 'foot', id: 'far' });
         return;
       }
       if (onFoot() && !intoDoor() && !foot.board()) emit({ type: 'foot', id: 'far' });
@@ -7230,8 +7299,8 @@ export async function create(canvas, ctx) {
     stopHops,
     scan,
     // the nav map's: off to a place by a drive (travel above; false if it can't go)
-    travel(id, drive) {
-      return travel(id, drive);
+    travel(id, drive, o) {
+      return travel(id, drive, o);
     },
     // the way home from where the ship is (the HUD's mark and U: wayHome above), or null in the universe's own space
     wayHome,
@@ -7294,6 +7363,7 @@ export async function create(canvas, ctx) {
       setScreenCover(arrivalCover, false);
       unsetJumpShip();
       portalShot.dispose();
+      emergeShot.dispose();
       scanner.dispose();
       releaseWorlds();
       state.pending = null; // a destination lookup may finish after the scene is gone

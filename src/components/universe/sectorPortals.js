@@ -12,11 +12,23 @@
 // goo falling in faster, lightning over its face, and spits as it settles.
 // Space scenery, so it's all shaders: no model.
 //
-// createSectorPortals(parent, { small }) → { group, update(t, camera), burp(id), dispose() }
+// createSectorPortals(parent, { small }) → { group, update(t, camera), burp(id), onScreen(id, camera), lip(id), dispose() }
 // t: the portals' own clock (scene.js: the quality floor never parks it).
 // burp(id): something has come out of that portal this moment (portalSpill.js):
 // its lip swells and a ring of light runs out of it (as it does by itself
 // as each surge ends).
+// onScreen(id, camera) → { at, x, y } | null: where that portal's lip shows as
+// `camera` sees it, for the crossing through it to open its mouth right
+// there (hyperspace3d/crossing.js's frameOf, as curve/portalDraw.js's for
+// the way home): its middle, and the screen's pictures of its own x and y out
+// to the lip, in half-heights of the view, x right and y up; null where it
+// isn't all before the camera. The owner, 2026-12-10: “I don't like how the
+// Rick portal shows another portal circle when the ship is flying in”: the
+// crossing's mouth opened at a size measured once, two thirds of the view,
+// inside the map's own portal filling it.
+// lip(id) → that portal's lip's radius, the narrowest it wobbles to (0 for
+// none): how near the camera dives into it for it to fill the view
+// (portalShot.js's diveStop; the owner: “just use the map one”).
 
 import * as THREE from 'three';
 import { PORTALS } from './portals';
@@ -96,9 +108,10 @@ export function createSectorPortals(parent, { small = false } = {}) {
     g.add(gobs);
 
     group.add(g);
-    faces.push({ id: p.id, g, at: p.at, lopsided: Boolean(p.show), seed: i * 1.7, show: SHOW_OF[p.id] ?? SHOWS.back, uBurp, uSpin, uSurge, uArc, uBolt, uGoo, burpAt: -Infinity });
+    faces.push({ id: p.id, g, at: p.at, lip: r * LIP, lopsided: Boolean(p.show), seed: i * 1.7, show: SHOW_OF[p.id] ?? SHOWS.back, uBurp, uSpin, uSurge, uArc, uBolt, uGoo, burpAt: -Infinity });
   });
   const eye = new THREE.Vector3();
+  const seenAt = new THREE.Vector3();
   return {
     group,
     update(t, camera) {
@@ -129,6 +142,26 @@ export function createSectorPortals(parent, { small = false } = {}) {
       // (not over one still on its way out)
       if (f && f.uBurp.value >= 1) f.burpAt = null;
       return Boolean(f);
+    },
+    lip(id) {
+      const f = faces.find((x) => x.id === id);
+      return f ? f.lip * (f.lopsided ? 0.96 : 1) : 0;
+    },
+    onScreen(id, camera) {
+      const f = faces.find((x) => x.id === id);
+      if (!f || !camera) return null;
+      f.g.updateMatrixWorld(true);
+      camera.updateMatrixWorld();
+      // (the face is turned to the camera each frame, lopsided by the group's scale: its lip's x and y are the group's own)
+      const seen = (x, y) => {
+        seenAt.set(x, y, 0).applyMatrix4(f.g.matrixWorld).project(camera);
+        return Math.abs(seenAt.z) <= 1 ? [seenAt.x * camera.aspect, seenAt.y] : null;
+      };
+      const at = seen(0, 0);
+      const x = seen(f.lip, 0);
+      const y = seen(0, f.lip);
+      if (!at || !x || !y) return null;
+      return { at, x: [x[0] - at[0], x[1] - at[1]], y: [y[0] - at[0], y[1] - at[1]] };
     },
     dispose() {
       parent.remove(group);

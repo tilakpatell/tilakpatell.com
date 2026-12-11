@@ -66,7 +66,7 @@ describe('the tide beside the Maw', () => {
     expect(pulls.state.id).toBe(gate.id);
     pulls.step(approach, { dt: DT, off: true });
     expect(pulls.state.phase).toBe('free');
-    expect(parent.getObjectByName('tractor-beam').visible).toBe(false);
+    expect(parent.getObjectByName('gravity-well').visible).toBe(false);
     expect(pivot.scale.toArray()).toEqual([1, 1, 1]);
     const arrival = { ...approach, x: gate.at[0] + gate.reach * 20 };
     expect(pulls.step(arrival, { dt: DT })).toBe(arrival);
@@ -161,5 +161,95 @@ describe('a star flown too near', () => {
     expect(pulls.heat).not.toBeNull();
     expect(pulls.step(ship, { dt: DT, off: true })).toBe(ship);
     expect(pulls.heat).toBeNull();
+  });
+});
+
+describe('the Star Wars gate’s pull and gravity, drawn (gravityWell.js)', () => {
+  const gate = PULLS.find((q) => q.id === 'starwars');
+  const NAMES = ['gravity-well', 'gravity-streaks', 'gravity-ripple'];
+  const shown = (parent, name) => {
+    const o = parent.getObjectByName(name);
+    return Boolean(o?.visible && o.parent?.visible !== false);
+  };
+  // flown in across the edge of its reach (one put down inside it is spared, pull.js), then on, as hauled
+  function fly(pulls, seconds, { until = () => false, dt = 1 / 60 } = {}) {
+    let s = { x: gate.at[0] + gate.reach + 5, y: gate.at[1], z: gate.at[2], speed: 300, pitch: 0, heading: Math.PI / 2, bank: 0 };
+    pulls.step(s, { dt });
+    s = { ...s, x: gate.at[0] + gate.reach - 5 };
+    for (let t = 0; t < seconds && !until(pulls); t += dt) s = pulls.step(s, { dt, now: t });
+    return s;
+  }
+
+  it('shows nothing while the ship is free, and shakes nothing', () => {
+    const parent = new THREE.Group();
+    const pulls = createPulls(parent);
+    const far = { x: gate.at[0] + gate.reach * 3, y: gate.at[1], z: gate.at[2], speed: 0, pitch: 0, heading: 0 };
+    pulls.step(far, { dt: DT });
+    for (const name of NAMES) expect(parent.getObjectByName(name)).toBeTruthy(); // (made once, up front)
+    expect(shown(parent, 'gravity-well')).toBe(false);
+    expect(pulls.shake).toBe(0);
+  });
+
+  it('draws nothing while its pull hauls the ship in, unseen, and shakes a little', () => {
+    const parent = new THREE.Group();
+    const pulls = createPulls(parent);
+    fly(pulls, 1);
+    expect(pulls.state.phase).toBe('caught');
+    expect(shown(parent, 'gravity-well')).toBe(false);
+    expect(pulls.shake).toBeGreaterThan(0);
+    expect(pulls.shake).toBeLessThanOrEqual(0.1);
+  });
+
+  it('shows the well once gravity has the ship, shaking harder as it nears the eye', () => {
+    const parent = new THREE.Group();
+    const pulls = createPulls(parent);
+    let s = fly(pulls, 30, { until: (p) => p.state.phase === 'locked' });
+    expect(pulls.state.phase).toBe('locked');
+    const first = pulls.shake;
+    const dt = 1 / 60;
+    let shake = first;
+    // (a second and a bit into the well: the well's come up)
+    for (let t = 0; t < 1.3 && pulls.state.phase === 'locked'; t += dt) {
+      s = pulls.step(s, { dt, now: 100 + t });
+      expect(pulls.shake).toBeGreaterThanOrEqual(shake - 1e-9);
+      shake = pulls.shake;
+    }
+    expect(pulls.state.phase).toBe('locked');
+    expect(shown(parent, 'gravity-streaks')).toBe(true);
+    expect(shown(parent, 'gravity-ripple')).toBe(true);
+    expect(parent.getObjectByName('gravity-streaks').material.opacity).toBeGreaterThan(0.8);
+    expect(pulls.shake).toBeGreaterThan(first);
+    expect(pulls.shake).toBeLessThanOrEqual(1);
+    // (taken off elsewhere, a jump: all of it out at once)
+    pulls.step(s, { dt, off: true });
+    expect(shown(parent, 'gravity-well')).toBe(false);
+    expect(pulls.shake).toBe(0);
+  });
+
+  it('holds its light still under reduced motion: the streaks where they are', () => {
+    const parent = new THREE.Group();
+    const pulls = createPulls(parent, { reduced: true });
+    let s = fly(pulls, 30, { until: (p) => p.state.phase === 'locked' });
+    expect(pulls.state.phase).toBe('locked');
+    s = pulls.step(s, { dt: 1 / 60, now: 100 });
+    const streaks = parent.getObjectByName('gravity-streaks').geometry.attributes.position.array;
+    expect(shown(parent, 'gravity-streaks')).toBe(true);
+    const before = Array.from(streaks.slice(0, 60));
+    for (let i = 0; i < 20; i++) s = pulls.step(s, { dt: 1 / 60, now: 100 + (i + 1) / 60 });
+    expect(Array.from(streaks.slice(0, 60))).toEqual(before);
+  });
+
+  it('takes all of it away and frees what it made when disposed', () => {
+    const parent = new THREE.Group();
+    const pulls = createPulls(parent);
+    fly(pulls, 1);
+    const spies = NAMES.flatMap((name) => {
+      const o = parent.getObjectByName(name);
+      return [o.geometry, o.material].filter(Boolean).map((x) => vi.spyOn(x, 'dispose'));
+    });
+    expect(spies.length).toBe(4); // (the streaks' and the ripple's)
+    pulls.dispose();
+    for (const name of NAMES) expect(parent.getObjectByName(name)).toBeUndefined();
+    for (const spy of spies) expect(spy).toHaveBeenCalled();
   });
 });

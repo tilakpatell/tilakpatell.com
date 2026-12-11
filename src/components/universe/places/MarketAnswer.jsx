@@ -3,7 +3,7 @@ import { useLayoutEffect, useState } from 'react';
 // What a press in a dock's Market tab did, said where it was pressed
 // (MarketTab.jsx): laid over a line of text already there at that place (a
 // row's last line under its name, a recipe's, a job's, the cover's or the
-// repair's own words, the head), for its few seconds, so nothing moves as it
+// repair's own words, the head; at a stall, its vendor's line), for its few seconds, so nothing moves as it
 // comes and goes, nothing scrolls under it, and it lies on no button. Where
 // its place has gone (a row sold empty, a chip's family gone), it's said at
 // the nearest place still there: the row now where the pressed one was, then
@@ -14,10 +14,11 @@ import { useLayoutEffect, useState } from 'react';
 //
 //   <MarketAnswer said root />
 //   said: { text, at: [place, …] } | null, the places most wanted first:
-//     'row:<good>', 'recipe:<id>', 'job:<id>', 'insure', 'repair', 'wants', 'head'
+//     'vendor', 'row:<good>', 'recipe:<id>', 'job:<id>', 'insure', 'repair', 'wants', 'head'
 //   root: a ref to the Market tab's section (position: relative), the answer's frame
 
 const PLACES = {
+  vendor: () => '.universe-market-vendor',
   row: (id) => `.universe-market-rows li[data-good="${id}"]`,
   recipe: (id) => `.universe-market-works li[data-recipe="${id}"]`,
   job: (id) => `.universe-market-jobs li[data-job="${id}"], .universe-market-jobs li[data-offer="${id}"]`,
@@ -36,7 +37,7 @@ const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom
 function lineAt(place) {
   if (!place) return null;
   const buttons = [...place.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
-  const lines = place.matches('.universe-market-head, .universe-market-wants') ? [place] : [...place.querySelectorAll(LINES)];
+  const lines = place.matches('.universe-market-head, .universe-market-wants, .universe-market-vendor') ? [place] : [...place.querySelectorAll(LINES)];
   let best = null;
   for (const el of lines) {
     const r = el.getBoundingClientRect();

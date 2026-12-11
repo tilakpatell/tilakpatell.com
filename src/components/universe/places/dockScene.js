@@ -30,7 +30,7 @@
 //
 // createDock({ scene, map, prepare, load?, tier?, reduced?, inside? }) → {
 //   start({ station, mouth, ship, model, kind }) → whether it took
-//     station: { id, name, size, seed, type, family }; mouth: stationKit.js's
+//     station: { id, name, size, seed, type, family, sells }; mouth: stationKit.js's
 //     mouthOf; ship: the flight's; model: scene.js's ship model { group, update, park? }
 //   phase → dockStates.js's phase, or null; owns() → it flies the ship (runIn, launch);
 //   hides() → the map is hidden (lift, inside, rise)
@@ -39,14 +39,16 @@
 //   frame(dt, input) → steps the lift, the inside or the rise. input: { move, turn, strafe, run, jump }
 //   view(dt) → { pos, look, up } in the scene's space (lift, inside, rise; the launch's
 //     shot outside the mouth, in the map's) or null
-//   info() → { phase, station, lamps, near, room, roomName, eyes } or null   eyes: in first person
+//   info() → { phase, station, lamps, near, spot, room, roomName, eyes } or null   eyes: in first person;
+//     spot: the stall, the exchange's board or the service (spots.js's) you're at and facing (spotNear), not by the ship
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
 //   turn(dx, dy), first() → the look, and out of your eyes or back
 //   light(key, fill, ambient) → the scene's lights set for indoors (while it hides the map)
-//   debug() → { x, y, z, yaw, room, layout, pad } while you walk, else null
+//   debug() → { x, y, z, yaw, room, layout, pad, spots } while you walk, else null
 //   abort() → over at once, the ship back on the map; dispose()
 // }
-//   inside: createInside's own options ({ load, forget, sky }: the kit's loader, a test's stand-in)
+//   inside: createInside's own options ({ batch, load, forget, sky }: whether the renderer has WEBGL_multi_draw
+//           (insideDress.js batches the kit), the kit's loader, a test's stand-in)
 
 import * as THREE from 'three';
 import { createPress } from '../../../lib/press';
@@ -58,6 +60,8 @@ import { dockPath, dockShipAt, inField, launchAt, launchClear } from './dockRun'
 import { docking, dockStep, liftLamps } from './dockStates';
 import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
+import { crateSolids, cratesOf, spotNear, spotsOf } from './spots';
+import { createStallGoods } from './stallGoods';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
@@ -83,6 +87,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let wanted = 0; // (a build asked for, so one that comes after an abort is thrown away)
   let body = null;
   let walkSolids = null; // (what the walker goes round: the ship on its pad and the kit, made once a walk)
+  let spot = null; // (the stall or board you're at: spots.js's spotNear, each frame you walk)
   // (a jump on the key's edge, kept a moment for the landing and given a moment off a ledge: a press that
   // lands, lib/press.js; held, the key jumps once)
   const jumpPress = createPress();
@@ -116,7 +121,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const layout = buildLayout(interiorOf({ seed: station.seed, type: station.type, family: station.family, size: sizeOfStation(station.size) }));
       const inside = createInside(layout, { family: station.family, tier, seed: station.seed, ...insideOpts });
       scene.add(inside.root, inside.lift);
-      built = { layout, inside, doors: createDoors(layout), look: LOOKS[station.family] ?? LOOKS.own, ship: null };
+      // (its stalls and its exchange, what each sells, and each stall's goods stacked before it: lane 4b)
+      const spots = spotsOf(inside.kit.items, { sells: station.sells ?? [], seed: station.seed, family: station.family, layout, solids: inside.solids });
+      const crates = cratesOf(spots, inside.solids);
+      const goods = createStallGoods(crates);
+      if (goods) inside.root.add(goods.mesh);
+      built = { layout, inside, doors: createDoors(layout), look: LOOKS[station.family] ?? LOOKS.own, ship: null, spots, goods, crates: crateSolids(crates) };
       // (the kit first, so its materials are made behind the lift with the rest; no longer than KIT_WAIT)
       let late = null;
       Promise.race([inside.ready, new Promise((r) => (late = setTimeout(r, KIT_WAIT * 1000)))])
@@ -132,8 +142,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   };
   const unbuild = () => {
     wanted++;
+    built?.goods?.dispose();
     built?.inside.dispose();
     built = null;
+    spot = null;
   };
 
   // the crew's lead, as the planet flight's walker has them; the stand-in walks till they come
@@ -224,6 +236,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     pitch = PITCH;
     room = body.room;
     roomAt = clock;
+    spot = null;
     built.inside.root.add(holder);
     holder.position.set(body.x, body.y, body.z);
     if (!figure) fetchFigure();
@@ -252,9 +265,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     jumpHeld = Boolean(input.jump);
     jumpPress.ground(Boolean(body.ground), dt);
     // (the ship's and the kit's, made once: the ship's size is known once it stands on the pad)
-    if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids];
+    if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates];
     const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: jumpPress.take() }, dt, { layout, open, solids: walkSolids });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
+    spot = spotNear(built.spots, { x: body.x, z: body.z, yaw });
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
     // (the ship on its pad is most of what's drawn: not while the bay is out of sight)
@@ -383,7 +397,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes };
+      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes };
     },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;
@@ -416,7 +430,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       ambient.intensity = 0.7;
     },
     // where you are and which way you face, and the rooms (the checks' and the probe's)
-    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad } : null),
+    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots } : null),
     abort() {
       if (!s) return;
       s = null;

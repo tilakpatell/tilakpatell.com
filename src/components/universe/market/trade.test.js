@@ -233,3 +233,38 @@ describe('a family’s sale quoted ahead', () => {
     expect(quoteKind({ ...a, market: null, station: HOME, family: 'raw' })).toEqual({ n: 0, got: 0, kept: 0 });
   });
 });
+
+describe('at a stall, haggled (haggle.js)', () => {
+  const stations = ['E:4,2:w10003', 'E:0,3:w10219', 'E:-7,5:w20011', 'E:12,-3:w30107'].map((id, i) => stationFor({ id, cube: [[4, 0, 2], [0, 0, 3], [-7, 0, 5], [12, 0, -3]][i] }));
+  it('shows a row at its vendor’s prices, and buys and sells the row’s first unit at them', () => {
+    const s = setup(100000);
+    const deal = { kind: 'stall', level: 6, k: 2 };
+    const row = boardOf({ ...s, station, deals: () => deal })[0];
+    const plain = boardOf({ ...s, station }).find((r) => r.id === row.id);
+    expect(row.quote.buy.buy).toBe(plain.buy);
+    // (before a counter, the vendor's ask is over the board's, and their bid under it)
+    const asked = boardOf({ ...s, station, deals: () => ({ ...deal, k: 0 }) }).find((r) => r.id === row.id);
+    expect(asked.buy).toBeGreaterThan(plain.buy);
+    expect(asked.sell).toBeLessThan(plain.sell);
+    expect(buyGood({ ...s, station, good: row.id, n: 1, deal }).paid).toBe(row.buy);
+    const again = boardOf({ ...s, station, deals: () => deal }).find((r) => r.id === row.id);
+    expect(sellGood({ ...s, station, good: row.id, n: 1, deal }).got).toBe(again.sell);
+  });
+
+  it('never pays a round trip at the one station, a unit or a hold, any vendor at their best for you or the board', () => {
+    for (const st of stations)
+      for (const kind of ['stall', 'junk', 'pawn', 'clerk'])
+        for (const n of [1, 5, 16]) {
+          const goods = boardOf({ ...setup(), station: st }).filter((r) => r.buy !== null).map((r) => r.id);
+          for (const good of goods) {
+            const best = { kind, level: 9, k: 3 };
+            for (const [inn, out] of [[best, best], [null, best], [best, null]]) {
+              const s = setup(1e7);
+              const b = buyGood({ ...s, station: st, good, n, deal: inn });
+              const r = sellGood({ ...s, station: st, good, n: b.n, deal: out });
+              expect(r.got).toBeLessThanOrEqual(b.paid);
+            }
+          }
+        }
+  });
+});

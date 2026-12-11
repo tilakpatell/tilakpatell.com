@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT, fitDistance, haulTarget, shotEye, standOff, toward, turnToward } from './portalShot';
+import { DIVE, SHOT, diveEye, diveStop, fitDistance, haulTarget, shotEye, standOff, toward, turnToward, wellEye } from './portalShot';
+import { COVER_PAST, cornerOf } from '../hyperspace3d/crossing';
 import { FOV } from './flight';
-import { BEAM, PULLS, RIFT } from './pull';
+import { BEAM, PULLS, RIFT, WELL, wellRadius } from './pull';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -138,5 +139,89 @@ describe('the framing shot at the great portals', () => {
     expect(BEAM.dive).toBeGreaterThan(BEAM.glide);
     expect(RIFT.dive).toBeGreaterThan(RIFT.dip);
     for (const p of PULLS) expect(p.park).toBeGreaterThan(p.gate);
+  });
+
+  it('rides behind the ship in the gate’s gravity, the eye dead ahead and the ship in view below it all the way in', () => {
+    const p = PULLS.find((q) => q.id === 'starwars');
+    const below = Math.atan(SHOT.ride.lift / SHOT.ride.back);
+    expect(below).toBeLessThan((FOV * Math.PI) / 360); // (within the view's half-height, every screen's)
+    // (the axis out along +x, level, and one tilted up out of the gate; the swirl round it as pull.js has it;
+    // riding all the way in, and stopping short of the mouth as the scene has it)
+    const stops = [0, fitDistance(p.frame, FOV, 16 / 9) * SHOT.ride.stop];
+    expect(stops[1]).toBeGreaterThan(p.gate * 2); // (well out of the mouth)
+    for (const stop of stops)
+    for (const o of [[1, 0, 0], unit([0.6, 0.5, -0.62])]) {
+      const e1 = unit([o[2], 0, -o[0]]);
+      const e2 = [o[1] * e1[2] - o[2] * e1[1], o[2] * e1[0] - o[0] * e1[2], o[0] * e1[1] - o[1] * e1[0]];
+      for (let x = 0; x < 1; x += 0.05) {
+        const a = (1 - x) * BEAM.lock;
+        const rho = wellRadius(x, p.gate);
+        for (let phi = 0; phi < 2 * Math.PI; phi += Math.PI / 6) {
+          const ship = [0, 1, 2].map((i) => p.at[i] + o[i] * a + rho * (Math.cos(phi) * e1[i] + Math.sin(phi) * e2[i]));
+          const { eye, look } = wellEye({ at: p.at, ship, o, stop });
+          expect(look).toEqual(p.at);
+          // (`back` behind it on the line out from the middle through it, or at `stop` if that's further
+          // out, and `lift` square to that line, above)
+          const out = unit(sub(ship, p.at));
+          const from = sub(eye, p.at);
+          const along = dot(from, out);
+          expect(along).toBeCloseTo(Math.max(stop, len(sub(ship, p.at)) + SHOT.ride.back), 6);
+          const lift = sub(from, out.map((v) => v * along));
+          expect(len(lift)).toBeCloseTo(SHOT.ride.lift, 6);
+          expect(lift[1]).toBeGreaterThan(0); // (its lift is up, as the line allows)
+          for (const aspect of [16 / 9, 1, 3 / 4]) {
+            const q = onScreen(eye, look, ship, FOV, aspect);
+            expect(inView(q)).toBe(true);
+            expect(Math.abs(q.x)).toBeLessThan(1e-9); // (square below the eye, never off to a side)
+            expect(q.y).toBeLessThan(0);
+            expect(Math.atan(-q.y * Math.tan((FOV * Math.PI) / 360))).toBeLessThan(below + 1e-9);
+          }
+        }
+      }
+    }
+    // (on the middle, at the eye: on the well's axis)
+    const at = wellEye({ at: p.at, ship: p.at, o: [1, 0, 0] });
+    expect(at.eye[0] - p.at[0]).toBeCloseTo(SHOT.ride.back, 9);
+    expect(at.eye[1] - p.at[1]).toBeCloseTo(SHOT.ride.lift, 9);
+    // (and a line straight up out of the gate still has a way square to it)
+    const up = wellEye({ at: [0, 0, 0], ship: [0, 50, 0], o: [0, 1, 0] });
+    expect(up.eye.every(Number.isFinite)).toBe(true);
+    expect(up.eye[1]).toBeCloseTo(50 + SHOT.ride.back, 9);
+    expect(WELL.wide).toBeGreaterThan(1); // (a swirl wider than the mouth: the sky turns round the eye)
+  });
+
+  it('dives into the Rift’s goo till its lip is past the screen’s corners, sucked in, never back out', () => {
+    // (the owner: “Why even need a overlay portal for Rick and Morty jsut use the map one”)
+    const at = [100, -20, 300];
+    const lip = 48;
+    for (const aspect of [4 / 3, 16 / 10, 16 / 9, 21 / 9]) {
+      const stop = diveStop(lip, FOV, aspect);
+      // (at the stop, the lip's DIVE.past of the corner out, past the crossing's own cover)
+      const shows = lip / (stop * Math.tan((FOV * Math.PI) / 360));
+      expect(shows / cornerOf(aspect)).toBeCloseTo(DIVE.past, 9);
+      expect(DIVE.past).toBeGreaterThan(COVER_PAST);
+    }
+    const from = [100 + 180, -20 + 40, 300 - 90];
+    const stop = diveStop(lip, FOV, 16 / 9);
+    let was = len(sub(from, at));
+    expect(diveEye(from, at, stop, 0)).toEqual(from);
+    const steps = [];
+    for (let i = 1; i <= 20; i++) {
+      const eye = diveEye(from, at, stop, i / 20);
+      // (on the line from where it was to the middle, nearer each moment)
+      const d = len(sub(eye, at));
+      expect(d).toBeLessThan(was + 1e-9);
+      expect(dot(unit(sub(eye, at)), unit(sub(from, at)))).toBeCloseTo(1, 9);
+      steps.push(Math.log(was / d));
+      was = d;
+    }
+    expect(was).toBeCloseTo(stop, 9);
+    // (in by the log of the distance, eased: slow off, quickest half way, settling in)
+    expect(steps[9]).toBeGreaterThan(steps[0]);
+    expect(steps[9]).toBeGreaterThan(steps[19]);
+    // (already nearer than the stop, flown in by hand: it stays where it is)
+    const near = [at[0] + 20, at[1], at[2]];
+    expect(diveEye(near, at, stop, 1)).toEqual(near);
+    expect(diveEye(at, at, stop, 0.5)).toEqual(at);
   });
 });

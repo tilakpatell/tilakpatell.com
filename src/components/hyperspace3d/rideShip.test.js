@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { copyShip, ownMaterial, rideShip } from './rideShip';
-import { CROSS_JOIN, EYE_TAN, MOUTH, SHIP_FAR, SHIP_NEAR } from './crossing';
+import { CROSS_JOIN, LEAVE, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, chasePlace } from './crossing';
 import { HOLD_AT, T } from './timeline';
 
 // a stand-in for the map’s ship: a pivot (scaled and banked, as the map
@@ -194,36 +194,141 @@ describe('the ship riding the tunnel', () => {
     ride.dispose();
   });
 
-  it('through a crossing the map framed, starts a spark in the mouth’s eye, where the map’s shot has it, and is at its place by the flash', () => {
-    const { pivot } = mapShip();
-    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: { from: CROSS_JOIN, name: 'gate', aspect: () => 16 / 9 } });
-    ride.update(CROSS_JOIN, 0, 1);
-    const p = ride.holder.position;
-    expect(-p.z).toBeCloseTo(SHIP_FAR, 6);
-    // (as a share of the half-height, as far off as it is)
-    expect(p.x / (-p.z * EYE_TAN)).toBeCloseTo(MOUTH.gate.eye[0], 6);
-    expect(p.y / (-p.z * EYE_TAN)).toBeCloseTo(MOUTH.gate.eye[1], 6);
-    ride.update(T.flash, 1, 1);
-    expect(-p.z).toBeCloseTo(SHIP_NEAR, 6);
-    expect(p.x).toBeLessThan(0); // (low and to the left: its ride place)
-    expect(p.y).toBeLessThan(0);
+});
+
+describe('the ship riding through a great portal', () => {
+  const look = { engine: [0.7, 0.85, 1] };
+  const cross = (name, from = CROSS_JOIN) => ({ from, name, aspect: () => 16 / 9 });
+  const place = chasePlace();
+  const tan = Math.tan((place.fov * Math.PI) / 360);
+  const unit = place.depth / SHIP_NEAR;
+
+  // the page’s ship in its scene, lit by a key, a fill and an ambient, and a
+  // hull taught a patch of the page’s (a uniform of its own, a way in the world)
+  function onPage() {
+    const { pivot, hull } = mapShip();
+    const rim = { value: new THREE.Vector3(0, 1, 0) };
+    hull.material.onBeforeCompile = (shader) => {
+      shader.uniforms.uRimDir = rim;
+    };
+    hull.material.customProgramCacheKey = () => 'page-patch';
+    const scene = new THREE.Scene();
+    const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+    key.position.set(-30, 31, 24);
+    const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
+    scene.add(pivot, key, ambient);
+    scene.updateMatrixWorld(true);
+    return { pivot, hull, rim, key };
+  }
+  const material = (ride, colour) => {
+    let m = null;
+    ride.holder.traverse((o) => {
+      if (o.isMesh && o.material.color.getHexString() === colour) m = o.material;
+    });
+    return m;
+  };
+
+  it('is drawn in a scene of its own, through the chase view’s lens, as big as the page flies it', () => {
+    const { pivot } = onPage();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('gatehome') });
+    expect(ride.scene.isScene).toBe(true);
+    expect(ride.camera.fov).toBe(34);
+    ride.update(T.jump, 1, 1);
+    ride.holder.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(ride.holder).getSize(new THREE.Vector3());
+    expect(Math.max(size.x, size.y, size.z)).toBeLessThan(0.4); // (0.26 long, banked: the page’s own size)
     ride.dispose();
   });
 
-  it('through a way home joined from a page’s chase view, starts where and as big as the page has its ship, and is at its place by the flash', () => {
+  it('is drawn by the page’s own patches, on its numbers as the page left them, kept its own', () => {
+    const { pivot, hull, rim } = onPage();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('gate') });
+    const m = material(ride, 'ff0000');
+    expect(m).not.toBe(hull.material);
+    expect(m.type).toBe('MeshStandardMaterial');
+    expect(m.metalness).toBe(0.9); // (not held down: it has the page’s reflections)
+    const shader = { uniforms: { diffuse: { value: new THREE.Color() } }, vertexShader: '', fragmentShader: '' };
+    m.onBeforeCompile(shader);
+    expect(shader.uniforms.uRimDir).not.toBe(rim);
+    expect(shader.uniforms.uRimDir.value.length()).toBeCloseTo(1, 9);
+    expect(m.customProgramCacheKey()).toBe('page-patch|ride');
+    rim.value.set(1, 0, 0); // (the page goes on; the copy keeps what it had)
+    const again = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    m.onBeforeCompile(again);
+    expect(again.uniforms.uRimDir).toBe(shader.uniforms.uRimDir);
+    ride.dispose();
+  });
+
+  it('is lit by the page’s own lights, as they lit it', () => {
+    const { pivot, key } = onPage();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('rift') });
+    const lights = [];
+    ride.scene.traverse((o) => o.isLight && lights.push(o));
+    expect(lights.map((l) => l.type).sort()).toEqual(['AmbientLight', 'DirectionalLight']);
+    const own = lights.find((l) => l.isDirectionalLight);
+    expect(own.color.getHexString()).toBe(key.color.getHexString());
+    expect(own.intensity).toBe(key.intensity);
+    // (its way, in the ship’s own frame, as it was on the page)
+    const onShip = key.position.clone().normalize().applyQuaternion(pivot.getWorldQuaternion(new THREE.Quaternion()).invert());
+    const back = own.position.clone().applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -place.pitch));
+    expect(back.distanceTo(onShip)).toBeLessThan(1e-6);
+    ride.dispose();
+  });
+
+  it('through a crossing the map framed, starts a spark in the mouth’s eye and is where the chase view has it by the flash', () => {
+    const { pivot } = onPage();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('gate') });
+    ride.update(CROSS_JOIN, 0, 1);
+    const p = ride.holder.position;
+    expect(-p.z).toBeCloseTo(SHIP_FAR * unit, 6);
+    // (as a share of the half-height, as far off as it is)
+    expect(p.x / (-p.z * tan)).toBeCloseTo(MOUTH.gate.eye[0], 6);
+    expect(p.y / (-p.z * tan)).toBeCloseTo(MOUTH.gate.eye[1], 6);
+    ride.update(T.flash, 0, 1);
+    expect(-p.z).toBeCloseTo(place.depth, 6);
+    expect(p.x).toBeCloseTo(0, 6);
+    expect(p.y / (-p.z * tan)).toBeCloseTo(place.eye, 2);
+    ride.dispose();
+  });
+
+  it('on the ways home, is where the page’s chase view had it from the first frame', () => {
     for (const name of ['gatehome', 'rifthome']) {
-      const { pivot } = mapShip();
-      const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: { from: CROSS_JOIN, name, aspect: () => 16 / 9 } });
+      const { pivot } = onPage();
+      const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross(name) });
       ride.update(CROSS_JOIN, 0, 1);
-      const p = ride.holder.position;
-      const [x, y, size] = MOUTH[name].ship;
-      expect(-p.z).toBeCloseTo(SHIP_NEAR / size, 6);
-      expect(p.x / (-p.z * EYE_TAN)).toBeCloseTo(x, 6);
-      expect(p.y / (-p.z * EYE_TAN)).toBeCloseTo(y, 6);
-      ride.update(T.flash, 1, 1);
-      expect(-p.z).toBeCloseTo(SHIP_NEAR, 6);
-      expect(p.x).toBeLessThan(0);
+      expect(-ride.holder.position.z).toBeCloseTo(place.depth, 6);
+      expect(ride.holder.position.y / (place.depth * tan)).toBeCloseTo(place.eye, 2);
       ride.dispose();
     }
+  });
+
+  it('shoots on into the light as the hold ends and is gone as the way out opens, never beside the page’s own ship', () => {
+    for (const name of ['gatehome', 'rifthome', 'rift']) {
+      const { pivot } = onPage();
+      const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross(name) });
+      ride.update(HOLD_AT, 2, 1);
+      expect(ride.holder.visible).toBe(true);
+      const z = ride.holder.position.z;
+      ride.update(T.tunnel, 2.1, 1);
+      expect(ride.holder.position.z).toBeLessThan(z); // (on ahead, down its view)
+      ride.update(LEAVE.gone, 2.2, 1);
+      expect(ride.holder.visible).toBe(false);
+      ride.update(T.tunnel + 0.6 * OUT, 2.6, 1);
+      expect(ride.holder.visible).toBe(false);
+      ride.dispose();
+    }
+  });
+
+  it('holds where the chase view has it while another part of the crossing flies the world round it', () => {
+    const { pivot } = onPage();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('gate') });
+    ride.fly((t) => (t >= T.tunnel ? { roll: 0.3, fade: 0.5 } : null));
+    ride.update(T.tunnel + 600, 3, 1);
+    expect(-ride.holder.position.z).toBeCloseTo(place.depth, 6); // (not flown off into the way out)
+    expect(new THREE.Euler().setFromQuaternion(ride.holder.quaternion, 'XYZ').z).toBeCloseTo(0.3, 1);
+    ride.fly(null);
+    ride.update(T.tunnel + 600, 3, 1);
+    expect(-ride.holder.position.z).toBeGreaterThan(place.depth);
+    ride.dispose();
   });
 });

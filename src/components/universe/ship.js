@@ -298,8 +298,9 @@ const away = (s, p) => {
 // the other planets (so being parked there is being at this one), on a
 // world's day side, and as near as it can be to the side the ship comes
 // from (`from`, or the camera's side of the map). A wonder out in deep space the same, further off (they're
-// big), level with its middle. Null for anywhere that isn't a goal.
-export function parkAt(id, from = [0, HOME_RADIUS]) {
+// big), level with its middle. Null for anywhere that isn't a goal. `out`: how far from its middle, where
+// a place is parked at further off than its reach (the Star Wars gate, out past its beam: nav.js's parkFor)
+export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
   const p = goalAt(id);
   if (!p) return null;
   const deep = !PLANET[id];
@@ -308,7 +309,7 @@ export function parkAt(id, from = [0, HOME_RADIUS]) {
   const u = byId(id);
   const sun = !deep && u.kind !== 'core' && !u.portal ? sunFor(id) : null;
   const sl = sun ? Math.hypot(sun[0], sun[2]) || 1 : 1;
-  const d = p.reach + (deep ? PARK * 4 : PARK);
+  const d = out ?? p.reach + (deep ? PARK * 4 : PARK);
   const al = Math.hypot(from[0] - p.at[0], from[1] - p.at[2]) || 1;
   const ax = (from[0] - p.at[0]) / al;
   const az = (from[1] - p.at[2]) / al;

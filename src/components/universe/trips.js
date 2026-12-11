@@ -78,7 +78,8 @@ export function createTrips(deps) {
     emit({ type: 'arrived', id, done: false });
   };
   const busy = () => !state.ship || state.crash || state.dive || state.jump || deps.crossing?.() || deps.props().frozen || onFoot();
-  const travel = (id, drive = deps.props().drive) => {
+  // (`through`: a trip on through the Star Wars gate to a system in the galaxy, parked at its mouth: nav.js's parkFor)
+  const travel = (id, drive = deps.props().drive, { through = false } = {}) => {
     if (busy()) return false;
     state.arrived = state.pending = null;
     const placeId = canonicalPlace(id);
@@ -100,7 +101,7 @@ export function createTrips(deps) {
     }
     state.then = null;
     // (the Maw's own spot is past its point of no return: to the edge of its pull instead; a pilot's, behind them)
-    const park = pose ? parkBehind(pose) : parkFor(id, [s.x, s.z]);
+    const park = pose ? parkBehind(pose) : parkFor(id, [s.x, s.z], { through });
     if (!park) return false;
     return setOff(id, park, drive, pose, pid, null, pose ? null : { park, t: state.worldT ?? 0 });
   };

@@ -1,16 +1,17 @@
 // What pulls the ship each frame, drawn: the Maw's gravity (maw.js), a
 // generated black hole's by the same rules (`wells`), a star's flown too
 // near (starHeat.js: its heat is the scene's to take off the shields), and
-// the two great portals' pulls (pull.js: the Maelstrom's tractor beam, the Curve
+// the two great portals' pulls (pull.js: the Maelstrom's, unseen, the Curve
 // Rift's grab). The scene hands it the stepped ship and takes back where
-// it's been pulled to; this draws the beam (a pale cone from the gate to the
-// ship, pulsing) and squashes the ship in the Rift's grab, and says so in
+// it's been pulled to; this has the gate's gravity well drawn
+// (gravityWell.js) and squashes the ship in the Rift's grab, and says so in
 // the HUD's note. Into the gate, it's the gate's own way through (the
 // scene's 'portal', the page's jump into /galaxy); into the Rift, the Rick
 // portal's crossing (the scene's cross, then portalThrough).
 //
 // createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship), wells(), stars(), companions() })
-//   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1), maw (the
+//   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1),
+//       shake (the gate's pull's, 0 … 1: gravityWell.js), maw (the
 //       pullAt there of the black hole that has it, the Maw or a well, held or not: its `well` says whose), heat (the
 //       heatAt there of the star that has it, or null), state (pull.js's), dispose() }
 //   stars(), companions() → the lights near (the expanse's: lighting.js's and the generated ones) and the solids near,
@@ -23,12 +24,10 @@
 //   tide(ship) → { v, k } | null: an event's pull (a black hole's tide, events/playSweeps.js), asked only where the Maw's
 //     isn't (its own reach: the tide is none there), and moving the ship as the Maw's does
 
-import * as THREE from 'three';
 import { pullAt } from './maw';
 import { PULLS, PULL_WORDS, freshPull, pullStep, squashOf } from './pull';
+import { createGateWell } from './gravityWell';
 import { driftOf, hottest } from './starHeat';
-
-const UP = new THREE.Vector3(0, 1, 0);
 
 const NONE = [];
 
@@ -37,15 +36,9 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   let k = 0;
   let maw = null; // (maw.js's pullAt where the ship is: { k, v }, or null)
   let heat = null; // (starHeat.js's heatAt where the ship is, or null)
-  // the beam: a cone, narrow at the ship and wide at the gate, open, added light
-  // (unit high, its top, +y, at the ship: a twentieth as wide there as at the gate)
-  const geo = new THREE.CylinderGeometry(0.05, 1, 1, 24, 1, true);
-  const mat = new THREE.MeshBasicMaterial({ color: '#8fd0ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-  const beam = new THREE.Mesh(geo, mat);
-  beam.name = 'tractor-beam';
-  beam.visible = false;
-  beam.frustumCulled = false;
-  parent.add(beam);
+  // the gate's gravity well (its pull before it is unseen; the Rift's grab is drawn by the ship's squash, below)
+  const gate = createGateWell(parent, { reduced });
+  const GATE = PULLS.find((q) => q.kind === 'beam');
   let base = null; // (the ship's own scale, kept while it's squashed)
   let last = null;
 
@@ -66,7 +59,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       last = null;
       k = 0;
       heat = null;
-      draw(model());
+      draw(model(), dt, true);
       return ship;
     }
     const w = g ?? tide(ship); // (a black hole's, else an event's tide)
@@ -91,26 +84,13 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
     // (once through, free again: the far side's its own)
     if (st.phase === 'through') st = { ...freshPull(), restUntil: now + 3 };
     last = s;
-    draw(model());
+    draw(model(), dt);
     return s;
   };
 
-  function draw(ship) {
-    const p = PULLS.find((q) => q.id === st.id);
-    const caught = st.phase !== 'free' && p && last;
-    // the beam, from the gate to the ship
-    beam.visible = Boolean(caught && p.kind === 'beam');
-    if (beam.visible) {
-      const a = new THREE.Vector3(...p.at);
-      const b = new THREE.Vector3(last.x, last.y, last.z);
-      const d = b.clone().sub(a);
-      const l = d.length();
-      beam.position.copy(a).addScaledVector(d, 0.5);
-      beam.quaternion.setFromUnitVectors(UP, d.normalize());
-      beam.scale.set(p.gate, l, p.gate); // (as wide as the gate's mouth at the gate)
-      const pulse = reduced ? 1 : 0.8 + 0.2 * Math.sin(st.t * 9);
-      mat.opacity = 0.06 * st.k * pulse; // (barely there, as the films' are: felt in the haul more than seen)
-    }
+  function draw(ship, dt = 1 / 60, cut = false) {
+    // the gate's gravity well (fading as the ship goes through, put out at once if it's taken elsewhere)
+    gate.draw({ st, ship: last, pull: GATE, dt, cut });
     // the ship, squashed and stretched in the Rift's grab
     const pivot = ship?.pivot;
     if (!pivot) return;
@@ -129,6 +109,9 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
     get k() {
       return k;
     },
+    get shake() {
+      return gate.shake;
+    },
     get maw() {
       return maw;
     },
@@ -139,9 +122,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       return st;
     },
     dispose() {
-      beam.removeFromParent();
-      geo.dispose();
-      mat.dispose();
+      gate.dispose();
     },
   };
 }

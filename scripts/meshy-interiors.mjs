@@ -38,6 +38,13 @@
 // looks are the research notes' (docs/research/2026-12-09-*.md) and the
 // stations' own (scripts/meshy-stations.mjs).
 //
+// Since the kit from Quaternius's MegaKit (scripts/inside-megakit.mjs), only
+// the pad, the stall and the bar are drawn from here (DRAWN): the walls, the
+// rows over them, the doorways and leaves, the pillars, the rails, the
+// windows, the terminals and the crates were smeared at any distance, and
+// their files are gone. Their prompts and tasks stay, so a piece could be made
+// again without paying for it twice.
+//
 //   MESHY_TASKS=scripts/meshy-interiors-tasks.json MESHY_REVIEW=lab/meshy/inside node --env-file=.env.local scripts/meshy-galaxy-buildings.mjs <step> <name …>
 //
 // INSIDE_PIECES → { [name]: { family, piece } }, the names as the scripts know them (in-<family>-<piece>)
@@ -86,10 +93,12 @@ const TOUCH = {
   },
 };
 
+export const DRAWN = new Set(['pad', 'stall', 'bar']);
 export const BUILDINGS = {};
 export const INSIDE_PIECES = {};
 for (const family of Object.keys(LOOK)) {
   for (const [piece, [prompt, metres, along, tris, shot]] of Object.entries(PIECES)) {
+    if (!DRAWN.has(piece)) continue;
     const name = `in-${family}-${piece}`;
     BUILDINGS[name] = {
       prompt: TOUCH[family][piece] ? `${prompt} ${TOUCH[family][piece]}` : prompt,

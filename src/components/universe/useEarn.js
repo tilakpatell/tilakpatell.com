@@ -4,12 +4,12 @@ import { createPayLedger, createPayQueue } from './earnRules';
 import { useWallet } from './useWallet';
 import { createNotes } from './walletStore';
 
-const NOTE_MS = 2500; // a "+40 ¢" up long enough to read
+const NOTE_MS = 2500; // a "+40" (in the ship's money) up long enough to read
 const LEVEL_MS = 4500; // and a level reached, a while longer
 
 // Earning, for a page whose scene pays into the wallet (economy.js through
 // EconomyProvider): pay(what, n, side) earns it and puts up a short note,
-// "+40 ¢" or "+40 ¢ · Level 4 · Wingmate", for the page's EarnNote. What's
+// "+40" in the ship's money (lib/money.js), or with "· Level 4 · Wingmate", for the page's EarnNote. What's
 // earned before the wallet has loaded (it comes in its own chunk) is kept
 // and paid once it's there, so a kill in the first second isn't lost.
 // Given the online client, an alliance made pays allyMade, once a pilot a

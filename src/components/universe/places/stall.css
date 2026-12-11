@@ -1,0 +1,42 @@
+/* A stall's dialog, walking a docked station (StallDialog.jsx): over the map, in its dark scope, the
+   market's rows (market.css) under the stall's sign, edged in its family's colour */
+.stall-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-dialog);
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, #02040a 45%, transparent);
+}
+.stall-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, 100%);
+  max-height: min(40rem, calc(100% - 2rem));
+  padding: 0.9rem 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--c, var(--accent)) 45%, var(--border));
+  border-top-width: 3px;
+  border-radius: var(--r-card);
+  background: linear-gradient(var(--glass), var(--glass)), #04060c;
+  box-shadow: var(--shadow-dialog);
+  color: var(--text);
+}
+.stall-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.stall-title { display: grid; margin: 0; color: var(--c, var(--accent)); font-size: var(--fs-lg, 1.15rem); font-weight: 700; }
+.stall-title > span { color: var(--muted); font-size: var(--fs-sm, 0.85rem); font-weight: 500; }
+.stall-dialog .universe-market { margin-top: 0.6rem; }
+/* (a controller going along its buttons: the one in focus shown, as the keys' focus ring is) */
+.stall-dialog[data-hands='pad'] button:focus { outline: 2px solid var(--c, var(--accent)); outline-offset: 2px; }
+/* (a tablet's thumb: every button 44px) */
+@media (pointer: coarse) {
+  .stall-dialog .chip { min-height: 44px; }
+}
+/* (the bar's: who keeps it, and what they tell you, a line each: BarTalk.jsx) */
+.stall-bar { margin-top: 0.6rem; }
+.stall-bar-who { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.stall-bar-lines { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.stall-bar-lines li { padding: 0.5rem 0.7rem; border-left: 2px solid var(--c, var(--accent)); border-radius: 4px; background: color-mix(in srgb, var(--glass, #0b1020) 80%, transparent); line-height: 1.35; }

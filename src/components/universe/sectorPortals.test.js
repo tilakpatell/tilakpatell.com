@@ -76,6 +76,30 @@ describe('the sector portals, drawn', () => {
     });
   });
 
+  it('says where a portal’s lip shows, for the crossing through it to open its mouth right there', () => {
+    const { parent, portals } = make();
+    parent.updateMatrixWorld(true);
+    const rift = PORTALS.find((p) => p.id === 'rmportal');
+    const r = (rift.show ?? rift.r) * 0.92; // (its lip)
+    // (looking straight at it from 4 lip radii off, level: it's in the middle, as wide as its lip, taller, lopsided)
+    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 1e5);
+    camera.position.set(rift.at[0], rift.at[1], rift.at[2] + 4 * r);
+    camera.lookAt(...rift.at);
+    portals.update(3, camera);
+    const seen = portals.onScreen('rmportal', camera);
+    const half = 1 / (4 * Math.tan((17 * Math.PI) / 180)); // (a lip radius 4 off, in half-heights)
+    const g = portals.group.children[PORTALS.indexOf(rift)];
+    expect(seen.at[0]).toBeCloseTo(0, 9);
+    expect(seen.at[1]).toBeCloseTo(0, 9);
+    expect(seen.x[0]).toBeCloseTo(half * g.scale.x, 2);
+    expect(seen.y[1]).toBeCloseTo(half * g.scale.y, 2);
+    expect(Math.abs(seen.x[1]) + Math.abs(seen.y[0])).toBeLessThan(1e-9);
+    // (behind the camera, or not a portal: none)
+    camera.lookAt(rift.at[0], rift.at[1], rift.at[2] + 8 * r);
+    expect(portals.onScreen('rmportal', camera)).toBeNull();
+    expect(portals.onScreen('nowhere', camera)).toBeNull();
+  });
+
   it('shares one clock across its shaders, and lets everything go', () => {
     const { parent, portals } = make();
     portals.update(12.5, null);

@@ -45,6 +45,10 @@
 .universe-market-jobs li[data-order] .good-icon { display: inline-block; vertical-align: -3px; }
 .universe-market-kinds { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0; }
 .universe-market-kinds .chip { border-color: color-mix(in srgb, var(--c, var(--accent)) 60%, transparent); }
+/* (a station's service with nothing in it this hour: the job board, the workshop's bench) */
+.universe-market-none { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.85rem; }
+/* (at a stall, who keeps it, over its rows: the line every answer there is said on, room for two of an answer's lines) */
+.universe-market-vendor { display: flex; align-items: center; min-height: 2.5rem; margin: 0.4rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.25; }
 /* a press's answer, laid over a line of text at its place (MarketAnswer.jsx): its own box, opaque, clipped to it */
 .universe-market { position: relative; }
 .universe-market-answer { position: absolute; z-index: 2; display: flex; align-items: center; box-sizing: border-box; margin: 0; padding: 0 0.4rem; overflow: hidden; border-left: 2px solid var(--accent); border-radius: 4px; background: linear-gradient(var(--glass), var(--glass)), #04060c; color: var(--text); font-size: 0.75rem; line-height: 1.25; pointer-events: none; }

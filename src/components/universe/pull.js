@@ -1,16 +1,33 @@
-// The two great portals' pulls: the Maelstrom's tractor beam at the Star
-// Wars gate, and the Curve Rift's grab at the portal into the Curve. Pure
-// numbers, tested in Node; pullScene.js draws them and moves the ship.
+// The two great portals' pulls: the Maelstrom's at the Star Wars gate, and
+// the Curve Rift's grab at the portal into the Curve. Pure numbers, tested
+// in Node; pullScene.js draws them and moves the ship.
 //
-// The Maelstrom's beam: closing in on the gate within BEAM.reach, the beam
-// catches the ship (an alarm, a blue cone from the gate) and hauls it in,
-// harder the nearer. Holding the boost for BEAM.breakFree seconds while it
-// only has you breaks free (the beam rests BEAM.rest seconds before it will
-// catch again); inside BEAM.lock it's locked: no breaking free, the nose
-// turned onto the gate, the haul slowed to a glide while the camera stands
-// back to take in the whole gate (portalShot.js), then quicker and quicker
-// into the eye, and through at its middle (the gate's own way through to
+// The Maelstrom's pull: closing in on the gate within BEAM.reach, it takes
+// the ship unseen (the owner, 2026-12-10, of the tractor beam that drew it:
+// “Get rid of the beam I don't like it”, “Make it suck you in invisible or
+// something if you get too close”) and hauls it in, harder the nearer:
+// felt in a faint shake and the ship turning for the gate under your hands,
+// said by the HUD. (Its names, BEAM and the kind 'beam', are the beam's
+// that drew it once.) Holding the boost for BEAM.breakFree seconds while it
+// only has you breaks free (it rests BEAM.rest seconds before it will catch
+// again). Inside BEAM.lock the gate's gravity has it (the owner's pick,
+// 2026-12-10: “Beam, then gravity”): no breaking free, the ship swirled
+// round the eye on a tightening spiral and down into it, the haul slowed to
+// a glide while the camera stands back to take in the whole gate and the
+// swirl (portalShot.js, portalShotScene.js), then quicker and quicker into
+// the eye, and through at its middle (the gate's own way through to
 // /galaxy: the scene's 'portal').
+//
+// The well: the line out from the gate's middle through the ship as gravity
+// takes it, `o`, is its axis. The ship's distance along it, `a`, closes at
+// the haul's speed as the pull's locked haul did; its distance off it is
+// WELL.wide gate radii times `bump` of how far in it is (16x²(1 − x)²:
+// nothing as gravity takes it and at the eye, and flat at both, so its way
+// has no kink at either; all of it half way); and it goes round it, the
+// turn eased in over WELL.ease seconds, swirl / its distance off a second,
+// no more than WELL.turnIn (proofs/Proofs/Well.lean). Its nose follows its
+// way, coming onto the eye as it nears (no faster than BEAM.turn), banked
+// into the swirl.
 //
 // The Rift's grab: closing in on the portal within RIFT.reach, it takes the
 // ship: carried round it on a tightening spiral, round faster the nearer (goo
@@ -38,16 +55,21 @@
 //   (spared: the pulls the ship came to be inside without flying in; seen: where and when it was last stepped)
 // pullStep(st, ship, { boost, dt, now, trip }) → { st, ship, events: [{ type: 'caught' | 'locked' | 'broke' | 'through', id }] }
 //   trip: where the autopilot's taking it (a place id), or null: a pull catches it only on a trip to that pull
-//   st.k, 0 … 1: how hard it has you (the beam's cone, the alarm, the squash)
+//   st.k, 0 … 1: how hard it has you (the shake, the alarm, the squash)
+//   st.well, in the gate's gravity: { o, e1, e2, a0, a, rho, phi, t }, its axis (out toward where the
+//   ship was as it took it), two ways square to it, the distance along it at the start and now, the
+//   distance off it, the angle round it and the seconds in it
+// wellRadius(x, gate) → the ship's distance off the well's axis `x` of the way in (0 at the lock, 1 at the eye)
+// wellTurn(rho, t) → how fast it goes round the axis, radians a second, `t` seconds in the well
 // squashOf(st) → [across, along]: the ship's scale in the Rift's grab (1, 1 outside it)
 
 import { FOV } from './flight';
 import { POSITIONS, REACH } from './layout';
-import { SHOT, fitDistance, haulTarget, toward } from './portalShot';
+import { SHOT, fitDistance, haulTarget, toward, turnToward } from './portalShot';
 import { portalById } from './portals';
 
 export const BEAM = Object.freeze({
-  reach: 4500, // where it catches you
+  reach: 2400, // where it catches you: close (the owner's “if you get too close”), a thousand short of the lock
   lock: 1400, // and where there's no getting away
   least: 150, // how fast it hauls at its reach (a second)
   most: 900, // and at the lock
@@ -58,7 +80,22 @@ export const BEAM = Object.freeze({
   breakFree: 1.6, // seconds of boost to break free
   rest: 20, // seconds after that before it'll catch again
   closing: 0.5, // the least the ship's way must be onto it (a cosine), moving, to be caught
+  turn: 2.4, // in the gate's gravity, radians a second at most the nose turns (a half turn in 1.3 s)
 });
+
+// the gate's gravity, inside BEAM.lock
+export const WELL = Object.freeze({
+  wide: 1.3, // the most the ship is off the axis, half way in, in gate radii (out past the mouth's rim)
+  swirl: 900, // how fast it goes round (units a second, across): round faster the nearer the axis
+  turnIn: 5.5, // and at most, radians a second
+  ease: 0.6, // seconds the turn takes to come in as gravity takes it
+  least: 1, // (the distance off the axis below which the turn is held at turnIn)
+  bank: 0.6, // radians, banked into the swirl
+});
+
+const bump = (x) => (x <= 0 || x >= 1 ? 0 : 16 * x * x * (1 - x) * (1 - x));
+export const wellRadius = (x, gate) => WELL.wide * gate * bump(x);
+export const wellTurn = (rho, t) => Math.min(WELL.turnIn, WELL.swirl / Math.max(rho, WELL.least)) * Math.min(1, Math.max(0, t) / WELL.ease);
 
 export const RIFT = Object.freeze({
   reach: 1600,
@@ -150,6 +187,67 @@ function catchable(st, s, now, trip) {
   return null;
 }
 
+// the pull's haul `d` from the gate: harder the nearer the lock
+const hauledAt = (d) => BEAM.least + (BEAM.most - BEAM.least) * ease(clamp01((BEAM.reach - d) / (BEAM.reach - BEAM.lock)));
+
+// a level way square to `o` (any, were `o` straight up or down), and the way square to both
+function squareTo(o) {
+  const l = Math.hypot(o[2], o[0]);
+  const e1 = l > 1e-6 ? [o[2] / l, 0, -o[0] / l] : [1, 0, 0];
+  const e2 = [o[1] * e1[2] - o[2] * e1[1], o[2] * e1[0] - o[0] * e1[2], o[0] * e1[1] - o[1] * e1[0]];
+  return [e1, e2];
+}
+
+// The gate's gravity, a step: in along the well's axis at the haul's speed,
+// round it and off it as `bump` has it (see WELL), through at the middle
+function wellStep(st, ship, p, d, { dt, t, held, events }) {
+  let w = st.phase === 'locked' ? st.well : null;
+  if (!w) {
+    // (as gravity takes it: its axis the line out from the gate through the ship, which is on it)
+    const o = [(ship.x - p.at[0]) / d, (ship.y - p.at[1]) / d, (ship.z - p.at[2]) / d];
+    const [e1, e2] = squareTo(o);
+    w = { o, e1, e2, a0: d, a: d, rho: 0, phi: 0, t: 0 };
+  }
+  // the glide and the dive along the axis, come round to from what it had (the step it locks, the pull's speed there)
+  const v = toward(st.phase === 'locked' ? st.v : hauledAt(d), haulTarget(w.a, { park: p.park, glide: BEAM.glide, dip: BEAM.dip, dive: BEAM.dive }), dt, BEAM.settle);
+  const there = v * dt >= w.a;
+  const a = there ? 0 : w.a - v * dt;
+  const x = clamp01(1 - a / w.a0);
+  const rho = wellRadius(x, p.gate);
+  const wt = w.t + dt;
+  const phi = w.phi + wellTurn(w.rho, wt) * dt;
+  const [c, sn] = [Math.cos(phi), Math.sin(phi)];
+  const at = there ? [...p.at] : [0, 1, 2].map((i) => p.at[i] + w.o[i] * a + rho * (c * w.e1[i] + sn * w.e2[i]));
+  // the nose: along its way, coming onto the eye as it nears, turned not snapped (a ship caught
+  // fighting the pull may be side on to it or tail first; it goes into the mouth nose first), its
+  // own drive cut, banked into the swirl
+  const way = sub(at, [ship.x, ship.y, ship.z]);
+  const wl = len(way);
+  const eye = sub(p.at, at);
+  const el = len(eye);
+  const n = ease(x);
+  let dir = [-w.o[0], -w.o[1], -w.o[2]]; // (still, and at the eye: on in)
+  if (wl > 1e-9 && el > 1e-9) dir = [0, 1, 2].map((i) => (way[i] / wl) * (1 - n) + (eye[i] / el) * n);
+  else if (wl > 1e-9) dir = way;
+  const want = aim(dir);
+  const moved = {
+    ...ship,
+    x: at[0],
+    y: at[1],
+    z: at[2],
+    heading: turnToward(ship.heading ?? 0, want.heading, dt, BEAM.turn),
+    pitch: turnToward(ship.pitch ?? 0, want.pitch, dt, BEAM.turn),
+    speed: Math.min(Math.abs(ship.speed ?? 0), 5),
+    bank: -WELL.bank * Math.min(1, wt / WELL.ease),
+  };
+  const well = { ...w, a, rho, phi, t: wt };
+  if (there) {
+    events.push({ type: 'through', id: p.id });
+    return { st: { ...st, phase: 'through', k: 1, t, held, v, well }, ship: moved, events };
+  }
+  return { st: { ...st, phase: 'locked', held, k: 1, t, v, well }, ship: moved, events };
+}
+
 export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip = null } = {}) {
   const events = [];
   if (!ship) return { st, ship, events };
@@ -181,25 +279,13 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip =
         events.push({ type: 'locked', id: p.id });
       }
     }
-    // how hard: by how far in it's hauled you (and wound up over the first second, so it takes hold)
+    if (phase === 'locked') return wellStep(st, ship, p, d, { dt, t, held, events });
+    // the pull, unseen: straight in, harder the nearer the lock (and wound up over the first second, so it takes hold)
     const near = clamp01((BEAM.reach - d) / (BEAM.reach - p.gate));
-    const k = phase === 'locked' ? 1 : Math.min(1, t) * (0.35 + 0.65 * ease(near));
-    // caught, harder the nearer the lock; locked, the glide and the dive, come round to from what it had
-    // (the step it locks, the caught haul's speed there)
-    const hauled = BEAM.least + (BEAM.most - BEAM.least) * ease(clamp01((BEAM.reach - d) / (BEAM.reach - BEAM.lock)));
-    const v = phase === 'locked' ? toward(st.phase === 'locked' ? st.v : hauled, haulTarget(d, { park: p.park, glide: BEAM.glide, dip: BEAM.dip, dive: BEAM.dive }), dt, BEAM.settle) : hauled;
-    const there = phase === 'locked' && v * dt >= d;
-    const step = there || phase === 'locked' ? Math.min(v * dt, d) : Math.min(v * dt, Math.max(0, d - p.gate * 0.5));
-    let moved = there ? { ...ship, x: p.at[0], y: p.at[1], z: p.at[2] } : { ...ship, x: ship.x + u[0] * step, y: ship.y + u[1] * step, z: ship.z + u[2] * step };
-    if (phase === 'locked') {
-      // the nose onto the gate, its own drive cut
-      const n = aim(to);
-      moved = { ...moved, heading: n.heading, pitch: n.pitch, speed: Math.min(Math.abs(moved.speed ?? 0), 5), bank: (moved.bank ?? 0) * 0.9 };
-    }
-    if (there) {
-      events.push({ type: 'through', id: p.id });
-      return { st: { ...st, phase: 'through', k: 1, t, held, v }, ship: moved, events };
-    }
+    const k = Math.min(1, t) * (0.35 + 0.65 * ease(near));
+    const v = hauledAt(d);
+    const step = Math.min(v * dt, Math.max(0, d - p.gate * 0.5));
+    const moved = { ...ship, x: ship.x + u[0] * step, y: ship.y + u[1] * step, z: ship.z + u[2] * step };
     return { st: { ...st, phase, held, k, t, v }, ship: moved, events };
   }
 
@@ -230,7 +316,7 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip =
 }
 
 // the ship's scale in the Rift's grab: stretched along its way and thinned
-// across, wobbling (the show's portal: squash and stretch), back to 1, 1 in the beam and free
+// across, wobbling (the show's portal: squash and stretch), back to 1, 1 in the gate's pull and free
 export function squashOf(st) {
   if (st.id !== 'rmportal' || st.phase === 'free') return [1, 1];
   const along = 1 + 0.9 * st.k + 0.12 * Math.sin(st.t * 17) * st.k;
@@ -239,6 +325,6 @@ export function squashOf(st) {
 
 // a word for the HUD's note when it happens
 export const PULL_WORDS = Object.freeze({
-  starwars: { caught: 'Tractor beam! Hold boost to break free', locked: 'Locked on: it’s taking you in', broke: 'Broke free of the beam' },
+  starwars: { caught: 'The gate’s pulling you in! Hold boost to break free', locked: 'Caught in the gate’s gravity: it’s taking you down', broke: 'Broke free of the gate’s pull' },
   rmportal: { caught: 'The portal’s got you!' },
 });

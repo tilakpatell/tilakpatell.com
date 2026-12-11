@@ -4,6 +4,7 @@ import { RAIL_LABEL } from './rail';
 import { STOCK_BUILD, buildCode } from './build';
 import { pillOf } from '../shop';
 import { GROUPS, idsIn, rowsFor, statusOf } from './yardRows';
+import { priced } from '../../../lib/money';
 
 // The shipyard's list, a game garage's: one column over the showroom's left.
 // Its front door is the categories in four groups (Looks, Performance,
@@ -20,7 +21,7 @@ import { GROUPS, idsIn, rowsFor, statusOf } from './yardRows';
 const SWATCH_STOCK = 'linear-gradient(135deg, #e2ded5 50%, #8a8f99 50%)';
 const swatch = (p) => (p.hull ? `linear-gradient(135deg, ${p.hull} 50%, ${p.trim} 50%)` : SWATCH_STOCK);
 const SURE = 4; // seconds a sale's "Sure?" waits for its second press
-const cr = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const cr = (n) => priced(n); // (in the ship's money: lib/money.js)
 
 export default function YardList({ slot, ship = null, onSlot, draft, live, unlocked, economy, onStage, onLook, onHull, onRoll, onPaste, onSay, changed = new Set(), wallet = null, sell = [], onSell, onRecord, crew = null, onCrew = null }) {
   const id = useId();

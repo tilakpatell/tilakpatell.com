@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { WorldHost, useWorld } from '../../runtime';
 import universeModule from './module';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
@@ -10,6 +10,8 @@ import { UNIVERSES } from './universes';
 import { ORDER, keyStep } from './layout';
 import FlatMap from './FlatMap';
 import FootHint from './FootHint';
+// (a stall's dialog, walking a station: fetched the first time one's opened)
+const StallDialog = lazy(() => import('./places/StallDialog'));
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
 import LoadingChart, { ChartedCount, ShipBrief } from './LoadingChart.jsx';
@@ -18,6 +20,7 @@ import { loadStages } from './loadSteps';
 import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
 import { onPadInUse, padInUse } from '../../lib/padInUse';
+import { setMoneyShip } from '../../lib/money';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
 import AttackSight from './AttackSight';
@@ -83,6 +86,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     economy.setCargo(market && ship ? market.cargo(ship, coreOf(economy, ship).hold) : null);
     return () => economy.setCargo(null);
   }, [economy, market, ship, tiers]);
+  // the money every sum is shown in while the map's open: the ship's (lib/money.js), the universe's credits after
+  useEffect(() => {
+    setMoneyShip(ship);
+    return () => setMoneyShip(null);
+  }, [ship]);
   const hud = useRef(null);
   const gunner = useRef(null); // the gunner's HUD, on a crewmate's guns (ride/GunnerHud.jsx: the scene writes it)
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
@@ -98,6 +106,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [landable, setLandable] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone out past the belt (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
+  const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
+  const closeStall = useCallback(() => setStall(null), []);
   const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller in use: the hint on foot names its buttons)
   // the place's name as you come down on a planet (landings.js)
   const [arrive, setArrive] = useState(null);
@@ -158,7 +168,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       cargo: cargoEl,
       sight: sightEl,
       enter: enterBtn,
-      frozen: frozen || hangar, // (the Shipyard over it: nothing moves, nothing's drawn)
+      frozen: frozen || hangar || Boolean(stall), // (the Shipyard over it: nothing moves, nothing's drawn; a stall's dialog: the walk held)
       drive,
       charting,
       startAt,
@@ -197,7 +207,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setOnFoot(false);
         setInStation(false);
         setArrive(null);
+        setStall(null);
       }
+      if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null });
       events.current?.(e);
     },
   });
@@ -295,11 +307,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       dive: (id) => view.current?.dive?.(id) ?? 0,
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
-      travel: (id, d) => view.current?.travel?.(id, d) ?? false,
+      travel: (id, d, o) => view.current?.travel?.(id, d, o) ?? false,
       useAid: (good) => view.current?.useAid?.(good) ?? null, // (a fight's aid from the hold: the Cargo tab's, scene.js's handle)
       moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
+      crossHold: () => view.current?.crossHold?.(), // (the page's overlay has the portal jump: the map waits on its flash)
       leave: () => view.current?.leave?.() ?? false, // (the menu's Leave the station: places/dockScene.js's leave())
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
       seat: () => view.current?.seat?.(),
@@ -516,8 +529,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   {arrive.sub && <p className="universe-arrive-sub">{arrive.sub}</p>}
                 </div>
               )}
-              {onFoot && looking?.mode === 'lock' && !looking.locked && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
+              {onFoot && looking?.mode === 'lock' && !looking.locked && !stall && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
               {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
+              {stall && inStation && (
+                <Suspense fallback={null}>
+                  <StallDialog stall={stall} crew={ship} onClose={closeStall} />
+                </Suspense>
+              )}
             </>
           )}
         </>

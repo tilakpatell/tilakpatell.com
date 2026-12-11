@@ -66,6 +66,7 @@ import { resolvePlace } from './resolve';
 import { createStationLook } from './stationLook';
 import { mouthOf, stationKindOf } from './stationKit';
 import { areaOf } from '../regionOf';
+import { tradesOf } from '../market/stations';
 
 // (a station's interior seed from its id: FNV-1a, a whole number, the same on every visit)
 const seedOf = (id) => {
@@ -400,7 +401,10 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       for (const s of sectors().values()) for (const x of s.stations ?? []) if (x.id === id) st = x;
       const kind = st ? kindOf(id) : null;
       const mouth = kind?.model ? mouthOf(kind, st.at, st.size) : null;
-      const value = mouth ? { station: { id, name: st.name, size: st.size, seed: seedOf(id), type: kind.type, family: kind.family }, mouth } : null;
+      // (and what it sells, its stalls' goods: market/stations.js's tradesOf, as its market has it)
+      const at = mouth ? parseSpaceId(id) : null;
+      const sells = mouth ? tradesOf(kind.type, areaOf(at ? [at.sx, at.sy, at.sz] : [0, 0, 0])).sells : [];
+      const value = mouth ? { station: { id, name: st.name, size: st.size, seed: seedOf(id), type: kind.type, family: kind.family, sells }, mouth } : null;
       berthed = { id, value };
       return value;
     },

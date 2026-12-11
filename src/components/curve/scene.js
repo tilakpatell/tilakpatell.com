@@ -12,6 +12,9 @@
 // Rick's portal gun (travel.js): J opens a portal to a place, flown
 // through it the ship comes out beside it. Near a place and slow, E lands
 // (the page goes to its address); U opens a portal home, out to the map.
+// Come in from the map through the rift, it plays the crossing’s end
+// (emergeOut.js): the cruiser shoots out of Rick’s portal, the camera
+// swinging round behind it, and the stick is handed back.
 //
 // create(canvas, ctx) → { render(ms, now), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
 // ctx.at: the place it opens beside (places.js's startOf); ctx.controls: the
@@ -40,6 +43,7 @@ import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx } from '../../lib/three/speedFx';
 import { disposeTree } from '../../lib/three/renderer';
 import { setJumpShip } from '../../lib/jumpShip';
+import { takeEmerge } from '../../lib/emerge';
 import { PLACES, SUN, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
@@ -51,6 +55,7 @@ import { createWall } from './wall';
 import { createSun } from './sun';
 import { createPortalDraw } from './portalDraw';
 import { createKeys } from './keys';
+import { createEmergeOut, flyOut, handsOn, shotView } from './emergeOut';
 import { settle } from '../../lib/settle';
 import { prepareScene } from '../../lib/three/gpuWork';
 import { shareSteps } from '../worlds/loadingSteps';
@@ -157,8 +162,12 @@ export function create(canvas, ctx) {
   window.addEventListener('pointerdown', heard);
 
   const start = startOf(ctx.at);
+  const first = spawn(null, arrival(start));
+  // (come in through the rift, the crossing’s end is the Curve’s to play: the ship held in Rick’s portal till
+  // the overlay’s way out begins, then out of it; taken here, once, where the ship is placed: lib/emerge.js)
+  let emerging = createEmergeOut(takeEmerge('rift'), first, { reduced });
   const state = {
-    ship: spawn(null, arrival(start)),
+    ship: first,
     t: 0,
     stick: null,
     shake: 0, // the shake asked for this frame (the speed's jolt and rumble: speedFeel.js's feltBy)
@@ -240,8 +249,10 @@ export function create(canvas, ctx) {
     return input;
   };
 
-  const fly = (dt) => {
+  // (`coast`: the throttle the rift’s shot leaves it with, kept while the pilot sets none: emergeOut.js)
+  const fly = (dt, coast = 0) => {
     const input = steering(dt);
+    if (coast > 0 && input.throttle === 0) input.throttle = coast;
     const before = state.ship;
     const moved = step(state.ship, input, dt * state.catchUp, space.solids, space).ship; // (the wall clock's time on a slow device)
     const kept = keepInside(moved);
@@ -276,18 +287,29 @@ export function create(canvas, ctx) {
 
   // behind the ship, its way round eased after the ship's (flight.js's
   // camFollowK, the settings' Camera), further back the faster it goes
-  const place = (input, dt) => {
+  // (or where the rift’s shot has it, drawn on the chase view, so the chase view takes over with no jump)
+  const place = (input, dt, pose = null) => {
     const s = state.ship;
     followShip(s, camFollowK(controls().camera, false), dt * state.catchUp, !camQOn || reduced);
     camQOn = true;
     chaseViewOf(s, camQ, { pace: speedFeel.look.pace, streak: state.streak, surge: state.surge }, view);
-    camera.quaternion.copy(view.quat);
-    camera.position.copy(view.target).addScaledVector(back.set(0, 0, 1).applyQuaternion(view.quat), view.dist);
+    if (pose) shotView(pose, s, camQ, view, camera);
+    else {
+      camera.quaternion.copy(view.quat);
+      camera.position.copy(view.target).addScaledVector(back.set(0, 0, 1).applyQuaternion(view.quat), view.dist);
+    }
     poseShip(model, s, input, { t: state.t, reduced });
     driveShip(model, exhaust, engine, s, input, { dt, boosting: state.streak > 0.3, on: !state.crossing && !document.hidden });
     sunLight.target.position.set(s.x, s.y, s.z);
   };
   const IDLE = Object.freeze({ throttle: 0, turn: 0, climb: 0, boost: false });
+  // the rift’s shot while the pilot’s hands are off it: the ship held in the goo, then out at its rush (emergeOut.js’s
+  // flyOut), its speed felt as any flight’s is; the model’s throttle and burner the shot’s
+  const shoot = (shot, dt) => {
+    if (shot.s !== null) state.ship = flyOut(state.ship, shot.s, shot.step, stats);
+    feltBy(feelSpeed(speedFeel, state.ship, IDLE, { pulse: space.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity }), state);
+    return shot.drive;
+  };
 
   let saidReady = false;
   // (straight to the screen, untoned: the runtime's renderer is shared, so
@@ -305,16 +327,20 @@ export function create(canvas, ctx) {
     state.t += dt;
     const t = state.t;
     let input = IDLE;
+    const shot = emerging?.frame(dt * state.catchUp, handsOn(held.keys, state.stick)) ?? null;
+    if (emerging && !shot) emerging = null;
+    if (shot?.began) say('arrive');
     if (state.crossing) {
       if (t >= state.crossing.at) out();
-    } else input = fly(dt);
+    } else if (shot?.held) input = shoot(shot, dt);
+    else input = fly(dt, shot?.coast ?? 0);
     const near = nearPlace();
     if ((near?.id ?? null) !== (state.near?.id ?? null)) {
       state.near = near;
       emit({ type: 'near', id: near?.id ?? null, label: near?.label ?? null });
       if (near) say('land');
     }
-    place(input, dt);
+    place(input, dt, shot?.pose);
     // the lens widening with the speed, and the speed's shake on top (none with reduced motion: the feel's calm)
     const fov = FOV + (reduced ? 0 : lensOf({ look: speedFeel.look }));
     if (Math.abs(camera.fov - fov) > 0.005) {
@@ -340,13 +366,14 @@ export function create(canvas, ctx) {
     sun.update(t, camera);
     for (const w of worlds) w.update?.(t, camera);
     if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), t);
+    else if (shot?.portal) portalDraw.show(shot.portal, shot.k, t); // (the rift’s, the ship coming out of it)
     else portalDraw.hide();
     toScreen();
     renderer.render(scene, camera);
     if (!saidReady) {
       saidReady = true;
       emit({ type: 'ready' });
-      say('arrive');
+      if (!emerging) say('arrive'); // (come in through the rift, as the overlay opens onto it)
     }
     return true;
   };
@@ -354,14 +381,14 @@ export function create(canvas, ctx) {
   const api = {
     jump(id) {
       const p = placeById(id);
-      if (!p || state.crossing) return false;
+      if (!p || state.crossing || emerging?.take() === false) return false;
       state.portal = openPortal(state.ship, p.id, state.t);
       emit({ type: 'portal', to: p.id, open: true });
       say('portal');
       return true;
     },
     home() {
-      if (state.crossing) return false;
+      if (state.crossing || emerging?.take() === false) return false;
       state.portal = openPortal(state.ship, 'home', state.t);
       emit({ type: 'portal', to: 'home', open: true });
       say('home');
@@ -388,6 +415,8 @@ export function create(canvas, ctx) {
       teleport: (x, y, z, heading = 0, pitch = 0) => {
         state.ship = { ...spawn(null, { x, y, z, heading }), pitch };
         camQOn = false;
+        emerging?.dispose();
+        emerging = null;
       },
       scene,
       renderer,
@@ -429,6 +458,7 @@ export function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      emerging?.dispose();
       unsetJumpShip();
       window.removeEventListener('keydown', heard);
       window.removeEventListener('pointerdown', heard);
