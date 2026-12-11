@@ -3,7 +3,7 @@
 // with a tail that thins behind it, then a flash where it lands and the
 // portal splatting open there, upright across the way the ship's flying (not
 // turned to the camera: it's a door, flown through), the show's swirl
-// (rickmorty/swirl.js's portal()) on both faces, a green haze round it, a
+// (lib/three/rickPortal.js) on both faces, a green haze round it, a
 // ring of goo thrown off as it opens, and flecks spiralling in. All shaders.
 //
 // The goo is a door you can't see through: a disc just behind it writes the
@@ -15,7 +15,7 @@
 
 import * as THREE from 'three';
 import { GUN, gunOpen, gunSpot } from './gunPortal';
-import { SWIRL_GLSL } from '../rickmorty/swirl';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const PAD = 1.35; // the swirl's square, past its rim (the haze and the lumps)
@@ -28,12 +28,13 @@ uniform float uTime;
 uniform float uOpen;
 uniform float uSeed;
 varying vec2 vUv;
-${SWIRL_GLSL}
+${RICK_PORTAL_GLSL}
 void main() {
-  vec4 c = portal((vUv * 2.0 - 1.0) * ${PAD.toFixed(2)}, uTime, uOpen, uSeed);
+  vec2 p = (vUv * 2.0 - 1.0) * ${RICK_PORTAL_REACH};
+  vec4 c = portalLinear(p, uTime, uOpen, uSeed);
   if (c.a < 0.004) discard;
-  gl_FragColor = vec4(palette(c.rgb) * 1.5, c.a);
-  #include <colorspace_fragment>
+  gl_FragColor = vec4(palette(c.rgb), c.a);
+  ${RICK_PORTAL_OUTPUT}
 }`;
 const HAZE_FRAG = `
 ${PALETTE}
@@ -120,7 +121,8 @@ export function createGunPortal(parent) {
   const hazeMat = glow(HAZE_FRAG, { uBlue, uOpen: { value: 0 }, uTime: { value: 0 } });
   const splatMat = glow(SPLAT_FRAG, { uBlue, uK: { value: 1 } });
   const boltMat = glow(BOLT_FRAG, { uBlue });
-  const swirl = new THREE.Mesh(new THREE.PlaneGeometry(S, S), swirlMat);
+  const faceSize = GUN.r * 2 * RICK_PORTAL_REACH;
+  const swirl = new THREE.Mesh(new THREE.PlaneGeometry(faceSize, faceSize), swirlMat);
   swirl.renderOrder = 4;
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(S * 2.6, S * 2.6), hazeMat);
   haze.renderOrder = 3;
@@ -238,7 +240,7 @@ export function createGunPortal(parent) {
         group.visible = false;
         return false;
       }
-      swirlMat.uniforms.uTime.value = age * 1.3;
+      swirlMat.uniforms.uTime.value = age;
       swirlMat.uniforms.uOpen.value = Math.min(1, o);
       hazeMat.uniforms.uOpen.value = Math.min(1, o);
       hazeMat.uniforms.uTime.value = age;

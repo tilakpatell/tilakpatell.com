@@ -9,6 +9,9 @@ The scalar rules in `src/lib/ai/disposition.js`, stated over the reals. Clamping
 trait in `[0, 1]`; recovery never raises stress or grievance, and a saturating stimulus never
 lowers either. Personality and stress change the length of a reaction within fixed bounds.
 Keeping the latest diary entries also keeps its retained storage bounded by its limit.
+Deliberate repair has both a cap and a proportional floor. Completed-help credit never drops
+an earlier ID, and the attention lease in `surface/actorSocial.js` cannot renew during its
+reserved resume interval.
 
 The arithmetic parameters stay variables. The two duration theorems instantiate the reaction
 factors used by the JavaScript. These are real-number guarantees; invalid input and floating
@@ -140,6 +143,121 @@ theorem extra_cap {witnessed severity cap : ℝ} (hw : witnessed ≤ cap)
     (hs : severity ≤ cap) : extra witnessed severity ≤ cap - witnessed := by
   rw [extra_eq_change]
   exact sub_le_sub_right (witnessed_cap hw hs) witnessed
+
+/-- A limited apology or completed favour: `value - Math.min(cap, fraction * value)`. -/
+def soften (value cap fraction : ℝ) : ℝ := value - min cap (fraction * value)
+
+theorem soften_bounds {value cap fraction : ℝ} (hv : 0 ≤ value) (hc : 0 ≤ cap)
+    (hf : 0 ≤ fraction) :
+    (1 - fraction) * value ≤ soften value cap fraction ∧ soften value cap fraction ≤ value := by
+  have hmin := min_le_right cap (fraction * value)
+  have hn : 0 ≤ min cap (fraction * value) := le_min hc (mul_nonneg hf hv)
+  unfold soften
+  constructor <;> nlinarith
+
+theorem soften_unit {value cap fraction : ℝ} (hv0 : 0 ≤ value) (hv1 : value ≤ 1)
+    (hc : 0 ≤ cap) (hf0 : 0 ≤ fraction) (hf1 : fraction ≤ 1) :
+    0 ≤ soften value cap fraction ∧ soften value cap fraction ≤ 1 := by
+  have h := soften_bounds hv0 hc hf0
+  exact ⟨(mul_nonneg (sub_nonneg.mpr hf1) hv0).trans h.1, h.2.trans hv1⟩
+
+theorem soften_cut_cap (value cap fraction : ℝ) :
+    value - soften value cap fraction ≤ cap := by
+  have h := min_le_left cap (fraction * value)
+  unfold soften
+  linarith
+
+/-- An accepted apology retains at least three quarters of the current grievance. -/
+theorem apology_bounds {value : ℝ} (hv : 0 ≤ value) :
+    0.75 * value ≤ soften value 0.12 0.25 ∧ soften value 0.12 0.25 ≤ value := by
+  have h := soften_bounds (cap := (0.12 : ℝ)) (fraction := (0.25 : ℝ)) hv
+    (by norm_num) (by norm_num)
+  norm_num at h ⊢
+  exact h
+
+/-- One credited completed favour retains at least four fifths of the current grievance. -/
+theorem help_bounds {value : ℝ} (hv : 0 ≤ value) :
+    0.8 * value ≤ soften value 0.12 0.2 ∧ soften value 0.12 0.2 ≤ value := by
+  have h := soften_bounds (cap := (0.12 : ℝ)) (fraction := (0.2 : ℝ)) hv
+    (by norm_num) (by norm_num)
+  norm_num at h ⊢
+  exact h
+
+/-- The saved repair delay can wait for stress to settle without persisting panic itself. -/
+noncomputable def settling (stress threshold rate : ℝ) : ℝ := max 0 ((stress - threshold) / rate)
+
+theorem settling_bounds {stress threshold rate cap : ℝ} (hr : 0 < rate) (hc : 0 ≤ cap)
+    (hbudget : stress - threshold ≤ cap * rate) :
+    0 ≤ settling stress threshold rate ∧ settling stress threshold rate ≤ cap :=
+  ⟨le_max_left _ _, max_le hc ((div_le_iff₀ hr).mpr hbudget)⟩
+
+/-- Even unit stress settles to 0.25 in at most thirty seconds at the slowest rate. -/
+theorem repair_wait_bounds {stress nerve : ℝ} (hs : stress ≤ 1) (hn : 0 ≤ nerve) :
+    0 ≤ settling stress 0.25 (0.025 + 0.035 * nerve) ∧
+    settling stress 0.25 (0.025 + 0.035 * nerve) ≤ 30 := by
+  exact settling_bounds (by nlinarith) (by norm_num) (by nlinarith)
+
+/-- Completed-help IDs are retained; a full record refuses a new reward. -/
+def credit {α : Type*} [DecidableEq α] (limit : ℕ) (id : α) (entries : List α) : List α :=
+  if id ∈ entries ∨ limit ≤ entries.length then entries else entries ++ [id]
+
+theorem credit_length {α : Type*} [DecidableEq α] (limit : ℕ) (id : α)
+    (entries : List α) (h : entries.length ≤ limit) :
+    (credit limit id entries).length ≤ limit := by
+  unfold credit
+  split_ifs with hstop
+  · exact h
+  · simp only [List.length_append, List.length_singleton]
+    omega
+
+theorem credit_keeps_prefix {α : Type*} [DecidableEq α] (limit : ℕ) (id : α)
+    (entries : List α) : ∃ suffix, credit limit id entries = entries ++ suffix := by
+  unfold credit
+  split_ifs
+  · exact ⟨[], by simp⟩
+  · exact ⟨[id], rfl⟩
+
+theorem credit_idempotent {α : Type*} [DecidableEq α] (limit : ℕ) (id : α)
+    (entries : List α) : credit limit id (credit limit id entries) = credit limit id entries := by
+  unfold credit
+  split_ifs <;> simp_all
+
+/-- The finite-input branch of `actorSocial.beginAttention`: end time and next allowed start. -/
+noncomputable def beginAttention (previous : Option (ℝ × ℝ)) (clock duration resume : ℝ) : ℝ × ℝ :=
+  match previous with
+  | some lease =>
+    if clock < lease.2 then lease else (clock + duration, clock + duration + resume)
+  | none => (clock + duration, clock + duration + resume)
+
+theorem attention_not_renewed {lease : ℝ × ℝ} {clock duration resume : ℝ}
+    (h : clock < lease.2) : beginAttention (some lease) clock duration resume = lease := by
+  simp [beginAttention, h]
+
+theorem attention_rearmed {lease : ℝ × ℝ} {clock duration resume : ℝ}
+    (h : lease.2 ≤ clock) :
+    beginAttention (some lease) clock duration resume =
+      (clock + duration, clock + duration + resume) := by
+  simp [beginAttention, not_lt.mpr h]
+
+theorem attention_duration (clock duration resume : ℝ) :
+    (beginAttention none clock duration resume).1 - clock = duration ∧
+    (beginAttention none clock duration resume).2 -
+      (beginAttention none clock duration resume).1 = resume := by
+  dsimp [beginAttention]
+  constructor <;> ring
+
+/-- Once the end is reached, eligibility alone cannot keep attention active. -/
+theorem attention_expired {lease : ℝ × ℝ} {clock : ℝ} (eligible : Prop)
+    (h : lease.1 ≤ clock) : ¬(eligible ∧ clock < lease.1) := by
+  intro active
+  exact not_lt.mpr h active.2
+
+/-- During the resume interval a repeated request keeps the already-expired lease. -/
+theorem attention_respite {start clock duration resume : ℝ}
+    (hended : start + duration ≤ clock) (hready : clock < start + duration + resume) :
+    beginAttention (some (start + duration, start + duration + resume)) clock duration resume =
+      (start + duration, start + duration + resume) ∧ ¬clock < start + duration := by
+  exact ⟨attention_not_renewed hready, not_lt.mpr hended⟩
 
 /-- The diary's oldest entries are dropped when its length exceeds the fixed limit. -/
 def latest {α : Type*} (limit : ℕ) (entries : List α) : List α :=

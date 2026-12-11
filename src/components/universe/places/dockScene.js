@@ -60,7 +60,11 @@
 // hangar beside the ship, the run in and the launch there are filmed
 // (dockRun.js's approachView and launchShot), the bay and the ship both in
 // the picture, where a trader's are the flight's own camera and the shot
-// outside the mouth.
+// outside the mouth. Its bay has doors: run in, they shut on the ship and
+// the bay fills ('seal', sealShot, the camera drawing back off the
+// doorway); back from below, the air goes and they open ('vent', ventShot,
+// easing in onto the launch's shot). info().bay says how far (bayAt), for
+// the bay's doors and lamps (homeBay.js's film) and the HUD's word.
 //
 // createDock({ scene, map, prepare, load?, tier?, reduced?, inside?, renderer?, env? }) → {
 //   start({ station, mouth, ship, model, kind, way?, moves? }) → whether it took (way: a home station's, homeBays.js's)
@@ -68,14 +72,15 @@
 //     mouthOf; ship: the flight's; model: scene.js's ship model { group, update, park? }
 //     moves: () → where the mouth is now (a home station's bay, going round the sun with it): the run in, the
 //     launch and their shots carried along with it, as a ship matching a station's way would be
-//   phase → dockStates.js's phase, or null; owns() → it flies the ship (runIn, launch);
+//   phase → dockStates.js's phase, or null; owns() → it flies the ship (runIn, seal, vent, launch);
 //   hides() → the map is hidden (lift, inside, rise)
-//   shipStep(dt) → the ship flown on (runIn, launch), or null once it isn't the dock's
+//   shipStep(dt) → the ship flown on (runIn, launch; held in the bay: seal, vent), or null once it isn't the dock's
 //   stick() → the pilot's stick: before the field, the ship is theirs again
 //   frame(dt, input) → steps the lift, the inside or the rise. input: { move, turn, strafe, run, jump }
 //   view(dt) → { pos, look, up } in the scene's space (lift, inside, rise; the launch's
-//     shot outside the mouth, and a home station's run in, in the map's) or null; it steps the blink
-//   info() → { phase, station, lamps, near, spot, room, roomName, eyes } or null   eyes: in first person;
+//     shot outside the mouth, and a home station's run in, seal and vent, in the map's) or null; it steps the blink
+//   info() → { phase, station, lamps, bay, near, spot, room, roomName, eyes } or null   eyes: in first person;
+//     bay: a home bay's doors and air in its seal and vent (dockStates.js's bayAt), else null;
 //     spot: the stall, the exchange's board or the service (spots.js's) you're at and facing (spotNear), not by the ship
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
 //   turn(dx, dy), first() → the look, and out of your eyes or back
@@ -105,8 +110,8 @@ import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
 import { createNav, route } from '../../../lib/rooms/nav';
 import { CAM, METRE, chaseView, easeView } from '../foot';
-import { approachView, dockPath, dockShipAt, inField, launchAt, launchClear, launchShot } from './dockRun';
-import { docking, dockStep, launching, liftLamps } from './dockStates';
+import { approachView, dockPath, dockShipAt, inField, launchAt, launchClear, launchShot, sealShot, ventShot } from './dockRun';
+import { SEAL, VENT, bayAt, docking, dockStep, launching, liftLamps, venting } from './dockStates';
 import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
 import { crateSolids, cratesOf, spotNear, spotsOf } from './spots';
@@ -414,7 +419,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     }
     eased = null;
     if (p === 'inside') stepOut();
-    if (p === 'launch') {
+    if (p === 'launch' || p === 'vent') {
       giveBack();
       outT = 0;
       holder.removeFromParent();
@@ -614,7 +619,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     get phase() {
       return s?.phase ?? null;
     },
-    owns: () => s?.phase === 'runIn' || s?.phase === 'launch' || (s?.phase === 'page' && pageFrom === 'runIn'),
+    owns: () => s?.phase === 'runIn' || s?.phase === 'seal' || s?.phase === 'vent' || s?.phase === 'launch' || (s?.phase === 'page' && pageFrom === 'runIn'),
     hides: () => s?.phase === 'lift' || s?.phase === 'inside' || s?.phase === 'rise' || (s?.phase === 'page' && pageFrom === 'inside'),
     start({ station, mouth: m, ship, model: md, kind: k, way: w = 'walk', moves: mv = null }) {
       if (s || !station || !m || !ship) return false;
@@ -675,7 +680,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       clock = 0;
       outT = 0;
       parked = { ...ship, speed: 0 };
-      s = launching(station, clock);
+      // (a home station's bay: shut, its air let out and its doors opened first)
+      s = station.type === 'home' ? venting(station, clock) : launching(station, clock);
       changed();
       return true;
     },
@@ -698,6 +704,15 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
           send('arrived');
         }
         return carried(ship);
+      }
+      // (held in the bay while it's shut on it, or let out round it: dockStates.js's seal and vent)
+      if (s?.phase === 'seal' || s?.phase === 'vent') {
+        clock += dt;
+        track();
+        send('tick');
+        if (!parked) return null;
+        // (shut on it: where it settled, nose in; let out: turned nose out where the launch starts)
+        return carried(s?.phase === 'seal' ? parked : launchAt(parked, mouth, 0));
       }
       if (s?.phase === 'launch') {
         clock += dt;
@@ -744,6 +759,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       blink.step(dt); // (once a frame, whatever the phase: a change of place may be made here, on its black frame)
       // (a home station's run in, filmed: the bay ahead and the ship in it, and on into the mouth under the page)
       if ((s?.phase === 'runIn' || (s?.phase === 'page' && pageFrom === 'runIn')) && s.station?.type === 'home' && path && mouth) return carriedView({ ...approachView(path, mouth, runT), map: true });
+      // (the doors shut on it, drawn back out of the doorway; and opened on it, eased in to the launch's own shot)
+      if (s?.phase === 'seal' && path && mouth) return carriedView({ ...sealShot(path, mouth, (clock - s.since) / SEAL.time), map: true });
+      if (s?.phase === 'vent' && mouth && parked) return carriedView({ ...ventShot(launchAt(parked, mouth, 0), mouth, (clock - s.since) / VENT.time), map: true });
       if (s?.phase === 'page' && pageFrom === 'inside') return through;
       if (s?.phase === 'inside' && body) return walkView(dt);
       if ((s?.phase === 'lift' || s?.phase === 'rise') && built) return liftView(dt);
@@ -754,7 +772,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly) };
+      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly) };
     },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;

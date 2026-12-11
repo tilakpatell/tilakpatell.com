@@ -62,6 +62,7 @@ function Flight({ spec, landing, from, cover, row = null }) {
   const { pathname } = useLocation();
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const [toast, setToast] = useState(null);
+  const [contact, setContact] = useState(null);
   const numbers = useRef({});
   const [props] = useState(() => ({ spec, landing, from }));
   // (the cover comes up as you leave, then the page goes, LEAVE_FADE seconds on: at once with
@@ -95,6 +96,8 @@ function Flight({ spec, landing, from, cover, row = null }) {
   const onEvent = useCallback((e) => {
     if (e.type === 'pad-menu' || e.type === 'pad-map') padUi.current?.(e.type);
     else if (e.type === 'pad-harvest') padHarvest.current?.();
+    else if (e.type === 'contact-hint') setContact(e.text);
+    else if (e.type === 'contact-response') setToast({ key: Date.now(), text: e.text });
     else if (e.type === 'hud') {
       const n = numbers.current;
       if (n.speed) n.speed.textContent = String(Math.round(e.speed));
@@ -171,6 +174,7 @@ function Flight({ spec, landing, from, cover, row = null }) {
           planets={NEXT.filter((p) => p.id !== spec.id)}
           onPlanet={(id) => navigate(`/fly/${id}`)}
           toast={toast}
+          contact={contact}
           numbers={numbers}
           touch={touch}
           onStick={(x, y) => rt?.input?.setStick(x, y)}

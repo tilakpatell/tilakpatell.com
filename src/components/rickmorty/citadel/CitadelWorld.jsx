@@ -1,3 +1,5 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
+import { nearbyResident, LOCO_NAMES, locoLine } from './residents';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
@@ -15,11 +17,11 @@ import { newTalk, talkNode, talkOn } from '../../middleearth/towns/talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../../middleearth/towns/walker';
 import { newWatchers, stepWatchers } from '../../middleearth/towns/watchers';
 import { HERD, calmHerd, newHerd, stepHerd, stillHerding } from './daycare';
-import { BOOTH, CAST, COLLIDERS, COUNCIL_DOOR, CORE, ESCAPE_START, FACTORY_DOOR, HANGAR_WALLS, KIOSKS, PEN, PLANTERS, RICK, ROUNDS, SPOTS, WALLS, WORLD, castFor, crowdColliders, spot, validAt } from './layout';
+import { BOOTH, CAST, COLLIDERS, COUNCIL_DOOR, CORE, ESCAPE_START, FACTORY_DOOR, HANGAR_WALLS, KIOSKS, PEN, PLANTERS, RICK, ROUNDS, SPOTS, WALLS, WORLD, crowdColliders, spot, validAt } from './layout';
 import { CONVOS, COPS, QUESTS, SEAL, SPEAKERS, citadelProgress, moodOf } from './story';
 import { SHOUTS } from './shouts';
 import { HUNT, leaveHunt, newHunt, stepHunt } from './locos';
-import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, SHOPS, START as TOWN_START, WALKS as TOWN_WALKS, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
+import { BLOCKS as TOWN_BLOCKS, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, SHOPS, START as TOWN_START, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
 import { LINE, dropLayer, newLine, stepLine } from './wafers';
 import { DAY_LINES, citadelHour, dayEvent } from './ambient';
 import MortyShop from './MortyShops';
@@ -92,9 +94,9 @@ const LIFT_AT = (() => {
   const r = Math.hypot(sp.x, sp.z);
   return { x: sp.x - (sp.x / r) * 1.6, z: sp.z - (sp.z / r) * 1.6, face: Math.atan2(sp.z, -sp.x) };
 })();
-const TOWN_PEOPLE = [...TOWN_CAST, ...TOWN_WALKS];
+
 const TRADER_INDEX = Object.fromEntries(Object.keys(TRADER_PROMPTS).map((id, i) => [id, i]));
-const LOCO_NAMES = { 'loco-a': 'The Loco with the face tattoo', 'loco-b': 'The Loco in the white T-shirt', 'loco-c': 'The Loco in the vest' };
+
 // the Locos are out once their quest's open, and until it's done
 const huntOpen = (p) => p.quests.some((q) => q.id === 'locos' && q.open && !q.done);
 // and out again once it's done: the hunt runs again (./shifts.js)
@@ -333,6 +335,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
   // live: on, on screen, and not in a hidden tab (the hum and siren stop too)
   const showing = usePageVisible();
   const live = gl === 'on' && inView && showing && !frozen;
+  const [conversation, socialHint] = useCastConversation(live && !list && !wardrobe && !menu?.open);
   const hasHangar = Boolean(onHangar);
   // where the top row ends, for the toast on a phone: under it however tall the line runs (./citadel.css)
   const topRow = useRef(null);
@@ -489,7 +492,12 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       if (id === 'mortytown') return goDown();
       if (id === 'up') return goUp();
       // Mortytown's two doors: a game over the street, Rick stood at the door (./MortyShops.jsx)
-      if (isTrader(id)) return void (s.tradeAsk = TRADER_INDEX[id]); // (a trader's errand: ./traders.js, next frame)
+      if (isTrader(id)) {
+        const reply = conversation.respond((s.where === 'mortytown' ? 'town:' : '') + id, 'talk', s.t);
+        if (reply) return say(reply);
+        s.tradeAsk = TRADER_INDEX[id];
+        return;
+      }
       if (id === 'mart' || id === 'club') {
         Object.assign(s, { mode: 'shop', room: id });
         return setHud((h) => ({ ...h, mode: 'shop', room: id }));
@@ -551,7 +559,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       }
       return undefined;
     },
-    [onLeave, say, later, complete, outside, goDown, goUp],
+    [onLeave, say, later, complete, outside, goDown, goUp, conversation],
   );
   enterRef.current = enter;
 
@@ -839,7 +847,12 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const before = s.padBefore ?? {};
     s.padBefore = raw ?? {};
     if (still && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
-    const pad = wardrobeRef.current ? null : raw; // (the wardrobe's open over him: the pad's for it)
+    const holding = Boolean(raw?.lt || raw?.ltv >= 0.5);
+    const town = s.where === 'mortytown';
+    const resident = s.mode === 'walk' ? nearbyResident(a.residents(s.where), s.h, s.where, { face: holding, lock: holding && before.lt ? s.resident?.id : null, red: p.mood === 'red' }) : null;
+    const speaker = resident ? (town ? 'town:' : '') + resident.id : null;
+    const social = conversation.sample(wardrobeRef.current ? null : raw, speaker, !still && !s.wheel.open && s.mode === 'walk', resident?.name);
+    const pad = social.pad; // (the wardrobe's open over him: the pad's for it)
     const pressed = (b) => pad?.[b] && !before[b];
     const red = p.mood === 'red';
 
@@ -955,7 +968,8 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     // the Locos, down in Mortytown
     if (s.where === 'mortytown' && s.mode === 'walk' && huntOn(p) && !still) {
       const pushLoco = (x, z, r) => townWalker.push(x, z, r);
-      for (const e of stepHunt(s.hunt, s.h, dt, { push: pushLoco })) {
+      const willing = id => !conversation.respond('town:' + id, 'talk', s.t);
+      for (const e of stepHunt(s.hunt, s.h, dt, { push: pushLoco, willing })) {
         if (e.type === 'found') {
           const l = s.hunt.locos.find((x) => x.id === e.id);
           a.fx('found', { x: l.x, z: l.z });
@@ -998,39 +1012,28 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       spotHere = ok ? (sp.id === 'hangar' && p.finished ? 'leave' : sp.id) : null;
     }
     s.near = spotHere;
-    let person = null;
-    if (s.mode === 'walk' && s.where === 'mortytown') {
-      // (Evil Rick walks the road: wherever he is now)
-      const evil = a.townAt?.('evilrick');
-      const c = nearest(evil ? [...TOWN_CAST, { id: 'evilrick', x: evil.x, z: evil.z }] : TOWN_CAST, s.h.x, s.h.z, 3);
-      person = c ? `town:${c.id}` : null;
-    } else if (s.mode === 'walk') {
-      const c = nearest(castFor(p.mood), s.h.x, s.h.z, 3);
-      person = c?.id ?? null;
-    }
-    if (person !== s.person) {
+    const person = s.mode === 'walk' ? speaker : null;
+    const choice = person && social.target === person ? social.action : null;
+    if (person !== s.person || choice) {
       s.person = person;
-      if (person?.startsWith('town:')) {
-        const c = TOWN_PEOPLE.find((x) => x.id === person.slice(5));
-        const n = lines.current[person] ?? 0;
-        lines.current[person] = n + 1;
-        const line = c.lines[n % c.lines.length];
-        setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
-        s.saying = { id: person, line }; // (its speaker talks with his hands while it's up)
-      } else if (person) {
-        const c = CAST.find((x) => x.id === person);
-        let line;
-        if (p.mood === 'election' && c.vote) {
-          line = c.vote;
+      s.resident = person ? resident : null;
+      const c = s.resident;
+      const written = c?.authored;
+      if (c && (written || choice)) {
+        const reply = conversation.respond(person, choice, s.t);
+        let line = reply ?? c.line;
+        if (!reply && written?.vote && p.mood === 'election') {
+          line = written.vote;
           if (!s.canvassed.has(c.id)) {
             s.canvassed.add(c.id);
-            sounds().then((x) => x.blip());
+            sounds().then(x => x.blip());
           }
-        } else {
+        } else if (!reply && written) {
           const n = lines.current[person] ?? 0;
           lines.current[person] = n + 1;
-          line = c.lines[n % c.lines.length];
-        }
+          line = written.lines[n % written.lines.length];
+        } else if (!reply && c.loco) line = locoLine(s.hunt.locos.find(l => l.id === c.id));
+        else if (!reply && c.trader) enter(c.id);
         setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
         s.saying = { id: person, line };
       } else {
@@ -1139,7 +1142,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       setHud({ mode: s.mode, room: s.room, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, herd: { state: s.herd.state, penned, left: Math.max(0, Math.ceil(HERD.time - s.herd.t)) }, wafers: { good: s.line.good, made: s.line.made, layer: s.line.layer }, chased: s.chased, canvassed: s.canvassed.size, where: s.where, following, handed, hunting: s.hunt.state === 'on', trade: tradeChip(s.trade) });
     }
     if (s.person && bubbleRef.current) {
-      const at = s.person.startsWith('town:') ? a.screenOf('town', s.person.slice(5)) : a.screenOf('cast', s.person);
+      const at = s.person.startsWith('town:') ? a.screenOf('town', s.person.slice(5), s.resident) : a.screenOf('cast', s.person, s.resident);
       if (at) {
         bubbleRef.current.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px)`;
         bubbleRef.current.style.opacity = '1';
@@ -1294,7 +1297,8 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
 
       {card != null && <EpisodeCard episode={EPISODES[card]} n={card + 1} onDone={closeCard} />}
 
-      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} />}
+      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} hint={socialHint} />}
+      {!bubble && walking && socialHint && <p className="shire-prompt">{socialHint}</p>}
 
       {walking && wheel.open && (
         <div className="citadel-wheel" role="menu" aria-label="Emotes">

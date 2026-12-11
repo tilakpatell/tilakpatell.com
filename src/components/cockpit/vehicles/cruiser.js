@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { createMeshyCast } from '../../rickmorty/portal/meshyCast';
 import { toonify } from '../../rickmorty/portal/toon';
+import { RICK_PORTAL_OUTPUT } from '../../../lib/three/rickPortal';
 import { SWIRL_GLSL } from '../../rickmorty/swirl';
 import { glowSprite, painted, rng, roundedBox, screen, tubeAlong } from '../kit';
 import { clamp01, smooth } from '../timeline';
@@ -219,9 +220,10 @@ function portalDisc() {
       varying vec2 vUv;
       ${SWIRL_GLSL}
       void main() {
-        vec4 c = portal((vUv * 2.0 - 1.0) * ${PAD.toFixed(2)}, t, open, seed);
+        vec4 c = portalLinear((vUv * 2.0 - 1.0) * ${PAD.toFixed(2)}, t, open, seed);
         if (c.a < 0.004) discard;
         gl_FragColor = c;
+        ${RICK_PORTAL_OUTPUT}
       }`,
   });
   const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), mat);

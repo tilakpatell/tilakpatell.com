@@ -257,6 +257,14 @@ export function crossingBolts(look, { make = built, rand = Math.random } = {}) {
       if (!(s >= 0) || !last.target || !promptAt(look, shooters, s)) return false;
       return guard.press(s);
     },
+    // On the rendered clock: finish the first wave even on a warm load, and any
+    // repeat the pilot can already see. A shipless crossing has nothing to parry.
+    get holding() {
+      if (!foes.length || !last.target || stopAt !== Infinity) return false;
+      const { every, waveEnd } = shooters[0];
+      const phase = last.s % every;
+      return phase < waveEnd && (last.s < every || phase >= foes[0].at);
+    },
     get state() {
       return { prompt: last.target && last.s < stopAt ? promptAt(look, shooters, last.s) : null, turned, hit, last: lastHow, lastAt, s: last.s };
     },
@@ -270,8 +278,11 @@ export function crossingBolts(look, { make = built, rand = Math.random } = {}) {
       model?.update(Math.max(0, s));
       // the Gromflomites on their passes, and one struck tumbling away
       for (const [i, set] of foeSets.entries()) {
-        const p = s >= 0 ? shooterAt(shooters[i], s) : null;
-        const when = p ? struck.get(`${i}:${roundOf(shooters[i], s)}`) : undefined;
+        const shooter = shooters[i];
+        const round = roundOf(shooter, s);
+        const starts = shooter.ship.at + round * shooter.every;
+        const p = starts < stopAt ? shooterAt(shooter, s) : null;
+        const when = p ? struck.get(`${i}:${round}`) : undefined;
         const tumble = when === undefined ? 0 : (s - when) / TUMBLE;
         if (!p || tumble >= 1) {
           set.h.visible = false;

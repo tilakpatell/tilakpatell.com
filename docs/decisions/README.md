@@ -1,6 +1,6 @@
 # Decisions
 
-The record of choices the site has made, so the next session that asks “why not X?” finds the answer instead of a grep through the specs.
+Why the site works the way it does.
 
 ## The shape
 
@@ -9,7 +9,7 @@ The record of choices the site has made, so the next session that asks “why no
 - Under 80 lines. Link the spec that holds the long version rather than copying it.
 - Never edited after a week. A change of mind is a new entry that links the old one; the old one stays as it was, so the record shows what was known when.
 - Written when a session makes or touches a choice, not retroactively.
-- Started from `_template.md`. The rows below go oldest first: a new entry is the last row. `scripts/docs-tree.mjs` (run by `docs/docs.test.js`, CI and the deploy) holds every entry to the four sections, to its row and to that order; the entries older than the test that have other headings are listed in it, and that list only shrinks.
+- Start from `_template.md` and append the new row in date order. `scripts/docs-tree.mjs` (run by `docs/docs.test.js`, CI and the deploy) holds every entry to the four sections, to its row and to that order; the entries older than the test that have other headings are listed in it, and that list only shrinks.
 
 ## Entries
 
@@ -161,3 +161,4 @@ The record of choices the site has made, so the next session that asks “why no
 | 2026-12-11 | [The map never shows the ship’s stand-in in its model’s place](2026-12-11-the-map-never-shows-the-stand-in.md): veiled until ready; stand-in only after 20 s or failure. |
 | 2026-12-11 | [A home station is landed in at a bay, its page reached by walking its inside or straight](2026-12-11-a-home-station-lands-in-a-bay-and-walks-to-its-page.md): the way asked as you land |
 | 2026-12-11 | [Encounters belong to working ships](2026-12-11-encounters-belong-to-working-ships.md). Routes and landmarks give civilian ships a job. |
+| 2026-12-11 | [Rick’s portals draw the ship in and finish the encounter](2026-12-11-ricks-portal-crossing.md) |

@@ -168,12 +168,13 @@ describe('only a witnessed source earns a grudge', () => {
     const a = system.actors[0];
     step(system, 0.1, ORIGIN);
     expect(figs[0].calls.some((c) => c[0] === 'look' && c[1])).toBe(false);
-    expect(system.say(a).text).toBe('Welcome.');
+    const nearby = { ...ORIGIN, z: -6 };
+    expect(system.say(a, { you: nearby }).text).toBe('Welcome.');
     const first = a.disposition.view().familiarity;
-    system.say(a);
+    system.say(a, { you: nearby });
     expect(a.disposition.view().familiarity).toBe(first);
     step(system, 31);
-    system.say(a);
+    system.say(a, { you: nearby });
     expect(a.disposition.view().mood).toBe('familiar');
     step(system, 0.1, ORIGIN);
     expect(figs[0].calls.some((c) => c[0] === 'look' && c[1]?.x === 0 && c[1]?.z === 0)).toBe(true);

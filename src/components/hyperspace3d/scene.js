@@ -357,7 +357,9 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // the page this crossing opens on plays its end, the ship out of its
   // portal, once the overlay’s way out has begun (lib/emerge.js): told now,
   // before the page changes, and given its word however the overlay ends
-  const unexpect = cross ? expectEmerge(crossing) : () => {};
+  const rift = crossing === 'rift' || crossing === 'rifthome';
+  let lastRiftFrame = null;
+  const unexpect = cross ? expectEmerge(crossing, { lastFrame: rift ? () => lastRiftFrame : undefined }) : () => {};
   // the ship that rides it (none, if the map has none to give or it won’t
   // copy: it rides without), added now so its shaders link with the rest
   // before the first frame
@@ -457,7 +459,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     }
     // (and a stall moves it on 50 ms only: starved, it waits where it was, timeline.js)
     else start = clampStart(start, last, now);
-    start = holdStart(now, start); // (held in the tunnel while the galaxy builds its next system: timeline.js)
+    start = holdStart(now, start, cross?.holding); // (the page loads behind the ride; a Rift volley finishes on its own clock)
     const t = now - start;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
@@ -525,6 +527,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
       renderer.render(ship.scene, ship.camera);
     }
     renderer.autoClear = true;
+    if (rift) lastRiftFrame = now; // (keep the destination’s arrival for the reveal on a slow but still drawing ride)
     setScreenCover(cover, cross ? cross.covered(t) : coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
     if (covered) {
       covered = false;

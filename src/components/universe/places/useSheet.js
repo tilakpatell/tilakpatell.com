@@ -13,6 +13,8 @@
 import { useEffect } from 'react';
 import { edges, readPad } from '../../games/pad';
 import { focusBack, wrapFocus } from '../../../lib/focus';
+import { createPadRest } from '../../../lib/padRest';
+import { createSocialFocus } from '../../../lib/ai/socialFocus';
 import { HELD, padStep, stepIn } from './padFocus';
 
 const PAD_POLL = 50; // (a press is longer, as the scene's own poll has it)
@@ -26,8 +28,14 @@ const hold = (e) => {
 export function useSheet(sheet, onClose, first = null) {
   useEffect(() => {
     const was = document.activeElement;
+    const ownsFocus = () => {
+      if (!sheet.current || document.hidden || !document.hasFocus()) return false;
+      const modals = [...document.querySelectorAll('[aria-modal="true"], dialog[open]')];
+      return modals.findLast((el) => el.getClientRects().length) === sheet.current;
+    };
     const into = setTimeout(() => ((first && sheet.current?.querySelector(first)) ?? sheet.current?.querySelector('button'))?.focus({ preventScroll: true }), 0);
     const onKey = (e) => {
+      if (!ownsFocus()) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -44,12 +52,33 @@ export function useSheet(sheet, onClose, first = null) {
     // (a controller: B shuts it, the D-pad goes along its buttons, A presses the one in focus; each from up to
     // down, and none held as it opened, padFocus.js's HELD: the press that opened it was X)
     let before = HELD;
+    const afterRest = createPadRest();
+    const focus = createSocialFocus();
+    const reset = () => {
+      afterRest(null, true);
+      focus.reset();
+      sheet.current?.removeAttribute('data-addressing');
+      before = HELD;
+    };
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', reset);
     const poll = setInterval(() => {
-      const now = readPad();
+      const pad = readPad();
+      const now = afterRest(pad, pad && !ownsFocus());
       const e = edges(now, before);
       before = now;
       const el = sheet.current;
+      const actor = el?.querySelector('[data-sheet-actor]');
+      const social = focus.step(now, actor?.dataset.sheetActor);
+      if (actor) {
+        if (pad && el.dataset.socialPad !== pad.family) el.dataset.socialPad = pad.family;
+        if (!pad) delete el.dataset.socialPad;
+        el.toggleAttribute('data-addressing', social.target !== null);
+      }
       if (e.b) onClose();
+      else if (social.owns) {
+        if (social.action) actor?.querySelector(`[data-sheet-verb="${social.action}"]`)?.click();
+      }
       else if (el && (padStep(e) || e.a)) {
         el.dataset.hands = 'pad';
         const list = focusables(el);
@@ -61,6 +90,8 @@ export function useSheet(sheet, onClose, first = null) {
     return () => {
       clearTimeout(into);
       clearInterval(poll);
+      window.removeEventListener('blur', reset);
+      document.removeEventListener('visibilitychange', reset);
       window.removeEventListener('keydown', onKey, true);
       focusBack(was, () => null);
     };

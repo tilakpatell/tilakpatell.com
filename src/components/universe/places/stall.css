@@ -140,6 +140,11 @@
 /* the bar: its keeper's badge and name, then what they tell you, a bubble a line */
 .stall-bar { margin-top: 0.2rem; }
 .stall-bar-who { display: flex; align-items: center; color: var(--text); font-weight: 600; }
+.stall-bar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.stall-bar-pad { display: none; margin: 0.55rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.stall-dialog[data-social-pad='playstation'] .stall-bar-pad[data-family='playstation'],
+.stall-dialog:is([data-social-pad='xbox'], [data-social-pad='generic']) .stall-bar-pad[data-family='xbox'] { display: block; }
+.stall-dialog[data-addressing] .stall-bar-who { outline: 2px solid var(--look); outline-offset: 2px; }
 .stall-bar-lines { display: grid; gap: 0.55rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
 .stall-bar-lines li { position: relative; margin-left: 1.2rem; padding: 0.7rem 0.85rem; border: 1px solid color-mix(in srgb, var(--look) 26%, transparent); border-radius: 4px 12px 12px 12px; background: #0b111c; font-size: 0.95rem; line-height: 1.4; }
 

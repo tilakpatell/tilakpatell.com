@@ -507,6 +507,7 @@ export async function buildStreet(kit) {
     actions: {
       // (who's walking about, for Morty to walk into: ./visitors.js)
       people: visitors.people,
+      npcs: visitors.npcs,
       skip: () => (pressed = true),
       // (the Meeseeks asked: a rush starts, unless one's running)
       seeds: () => (asked = true),

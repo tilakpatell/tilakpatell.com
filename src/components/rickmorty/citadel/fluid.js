@@ -7,7 +7,7 @@
 // frame, and uAgitate (0…1) to stir it up (red alert).
 
 import * as THREE from 'three';
-import { SWIRL_GLSL } from '../swirl';
+import { SWIRL_NOISE_GLSL } from '../../../lib/three/swirl';
 
 export function fluidMaterial({ dark = 0.6, scale = [7, 3] } = {}) {
   return new THREE.ShaderMaterial({
@@ -20,7 +20,7 @@ export function fluidMaterial({ dark = 0.6, scale = [7, 3] } = {}) {
       varying vec2 vUv;
       varying vec3 vN;
       varying vec3 vV;
-      ${SWIRL_GLSL}
+      ${SWIRL_NOISE_GLSL}
       void main() {
         float t = uTime * (1.0 + uAgitate * 1.5);
         vec2 p = vUv * uScale;

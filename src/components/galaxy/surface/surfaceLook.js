@@ -31,13 +31,15 @@ export function pressLook(state, saber, which, down) {
   }
 }
 
-export function surfaceLook({ canvas, state, me, wake, turn, emit, invalidate, mode = null }) {
+export function surfaceLook({ canvas, state, me, wake, turn, emit, invalidate, mode = null, active = () => true }) {
   let sent = '';
   const looker = createLook({
     host: canvas,
     mode,
+    active,
     onTurn: turn,
     onButton(which, down) {
+      if (!active()) return;
       if (down) wake();
       pressLook(state, Boolean(me().saber), which, down);
       invalidate();
@@ -51,5 +53,5 @@ export function surfaceLook({ canvas, state, me, wake, turn, emit, invalidate, m
     emit({ type: 'look', mode: looker.mode, locked: looker.locked, prompt: looker.prompt });
   }
   looker.attach();
-  return Object.assign(looker, { send });
+  return Object.assign(looker, { send, cancel() { looker.detach(); looker.attach(); } });
 }

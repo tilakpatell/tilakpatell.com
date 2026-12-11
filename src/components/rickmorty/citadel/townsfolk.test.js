@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { figuresLoader, flush } from './figures.fixture';
 import { createTownsfolk } from './townsfolk';
 import { HIDES } from './mortytown';
+import { nearbyResident } from './residents';
 
 const made = async () => {
   const parent = new THREE.Group();
@@ -36,6 +37,10 @@ describe('Mortytown’s people on their animators', () => {
     await run(street(), 0.6);
     const f = figureOf(folk, 'loco-a');
     expect(f.group.visible).toBe(true);
+    const hero = { x: hide.x, z: hide.z + (hide.z < 0 ? 1 : -1), face: hide.z < 0 ? Math.PI / 2 : -Math.PI / 2 };
+    expect(nearbyResident(folk.residents, hero, 'mortytown', { face: true })?.id).toBe('loco-a');
+    expect(folk.residents.flat().filter(row => row.id.startsWith('walker-'))).toHaveLength(2);
+    expect(folk.residents.flat().find(row => row.id === 'loco-b').available()).toBe(false);
     expect(f.anim.playing('upper')).toBe(null);
     expect(f.atBase).toBe('crouch');
     await run(street({ rick: { x: hide.x, z: hide.z + 2, face: 0, speed: 0 }, locos: [loco({ state: 'following' })] }), 0.3);

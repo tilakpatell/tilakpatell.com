@@ -4,8 +4,8 @@
 // few tones, black ink round things, no glow but the goo’s own lime.
 //
 // In (uHome 0), the Curve Rift to the Central Finite Curve:
-//   the pull    the show’s portal (lib/three/swirl.js’s goo, the map’s own
-//               Rick portals’) swells over the screen, the page round it
+//   the pull    the map’s own portal (lib/three/rickPortal.js) swells over
+//               the screen, the page round it
 //               going dark green, lines of suction drawn in toward it as a
 //               cartoon draws them, and the goo fills the view
 //   inside      the goo gulps open from the eye onto a flume through the
@@ -33,17 +33,11 @@
 // (the owner: “just use the map one”), the gulp opening in the map’s goo.
 // Premultiplied colour over a clear canvas.
 
-import { SWIRL_GLSL } from '../../lib/three/swirl';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 
-// the realities on the Curve’s wall, as curve/bubbles.js paints them (sRGB:
-// its two tones and its rim each); crossing.test.js holds them to that table
-export const REALITIES = Object.freeze([
-  ['#e0708a', '#9c2f52', '#ffd0dc'],
-  ['#f29a38', '#c8432a', '#ffe2a8'],
-  ['#f2d24a', '#a8862a', '#fff4b8'],
-  ['#5ab8f0', '#2a5fae', '#d0f0ff'],
-  ['#2a2440', '#08060f', '#ffffff'],
-]);
+import { BUBBLE_PALETTES } from '../curve/palettes';
+
+export const REALITIES = Object.freeze(BUBBLE_PALETTES.map(({ a, b, rim }) => [a, b, rim]));
 const vec3Of = (hex) => {
   const n = parseInt(hex.slice(1), 16);
   return `vec3(${(((n >> 16) & 255) / 255).toFixed(3)}, ${(((n >> 8) & 255) / 255).toFixed(3)}, ${((n & 255) / 255).toFixed(3)})`;
@@ -64,7 +58,11 @@ uniform float uIn;
 uniform float uOut;
 uniform float uHome;
 uniform float uSeed;
-${SWIRL_GLSL}
+uniform float uFaceTime;
+uniform float uFaceSeed;
+uniform float uFaceSpin;
+uniform vec4 uFaceEffect;
+${RICK_PORTAL_GLSL}
 const float PI = 3.14159265;
 const vec3 INK = vec3(0.02, 0.035, 0.02);
 const vec3 DEEP = vec3(0.06, 0.23, 0.07);
@@ -90,7 +88,7 @@ ${pick(2)}
 // radii. Premultiplied.
 vec4 reality(vec2 o, float i, float seed) {
   float r = length(o);
-  float sw = sw_fbm(sw_rot(o, uTime * 0.7 + seed * 6.0 + r * 2.5) * 2.2 + seed * 10.0);
+  float sw = rf_fbm(rf_rot(o, uTime * 0.7 + seed * 6.0 + r * 2.5) * 2.2 + seed * 10.0);
   vec3 c = mix(shade(i), tone(i), step(0.47, sw));
   c = mix(c, rimOf(i), step(0.78, r));
   c = mix(c, vec3(1.0), step(length(o - vec2(-0.36, 0.4)), 0.17) * 0.9);
@@ -107,17 +105,14 @@ vec3 gooBands(float n, float inkW) {
 }
 
 // the flume through the Curve, looked down
-vec3 flume(vec2 p, float s, float leave) {
-  // its far end goes round in a slow arc: the Curve curves
-  vec2 bend = 0.16 * vec2(sin(uTime * 0.5 + uSeed), cos(uTime * 0.37 + uSeed));
-  vec2 d = p - bend * (1.0 - leave);
+vec3 flume(vec2 d) {
   float r = length(d) + 1e-4;
   float a = atan(d.y, d.x);
   float depth = 0.42 / r;
   float z = depth + uTime * 3.0;
   float wind = a + depth * 0.32 + uTime * 0.55;
   vec2 round = vec2(cos(wind), sin(wind));
-  float n = sw_fbm(round * 1.6 + vec2(0.0, z * 0.45) + uSeed);
+  float n = rf_fbm(round * 1.6 + vec2(0.0, z * 0.45) + uSeed);
   vec3 c = gooBands(n, 0.012 + 0.01 * r);
   // hoops of lime rushing at you, inked: each at its own depth, drawn a
   // width on the screen (a width down the flume grew to fill the view as one went by)
@@ -142,25 +137,21 @@ vec3 flume(vec2 p, float s, float leave) {
     for (int i = -1; i <= 1; i++) {
       vec2 id = cellId + vec2(float(i), float(j));
       vec2 idw = vec2(mod(id.x, K), id.y);
-      float h = sw_hash(idw + uSeed * 1.7);
+      float h = rf_hash(idw + uSeed * 1.7);
       if (h <= 0.42) continue;
-      vec2 jit = (vec2(sw_hash(idw + 2.3), sw_hash(idw + 5.9)) - 0.5) * 0.5;
+      vec2 jit = (vec2(rf_hash(idw + 2.3), rf_hash(idw + 5.9)) - 0.5) * 0.5;
       float ca = ((id.x + 0.5 + jit.x) / K - 0.5) * 2.0 * PI - depth * 0.0;
       float cz = (id.y + 0.5 + jit.y) / 0.7 - flow;
       if (cz < 0.12) continue;
       float cr = 0.42 / cz;
       vec2 cp = vec2(cos(ca), sin(ca)) * cr;
-      float size = 0.3 * min(cr, 1.6) * (0.75 + 0.5 * sw_hash(idw + 8.1));
+      float size = 0.3 * min(cr, 1.6) * (0.75 + 0.5 * rf_hash(idw + 8.1));
       vec2 o = (d - cp) / size;
       if (dot(o, o) > 1.0) continue;
       vec4 b = reality(o, floor(fract(h * 7.7) * 4.999), h * 13.0);
       c = c * (1.0 - b.a) + b.rgb;
     }
   }
-  // the far end: the pale eye of the next portal, inked round
-  float eye = 0.07 + 0.05 * sin(uTime * 2.0);
-  c = mix(c, PALE, step(r, eye));
-  c = mix(c, INK, smoothstep(0.01, 0.0, abs(r - eye)));
   return c;
 }
 
@@ -170,7 +161,7 @@ vec3 space(vec2 p, float s) {
   vec2 g = p * 48.0;
   vec2 id = floor(g);
   vec2 f = fract(g) - 0.5;
-  float star = step(0.93, sw_hash(id + 4.0)) * step(length(f), 0.08 + 0.06 * sw_hash(id));
+  float star = step(0.93, rf_hash(id + 4.0)) * step(length(f), 0.08 + 0.06 * rf_hash(id));
   return c + vec3(1.0, 0.98, 0.9) * star;
 }
 
@@ -191,10 +182,10 @@ vec4 wallPast(vec2 p, float s) {
     for (int j = -1; j <= 1; j++) {
       for (int i = -1; i <= 1; i++) {
         vec2 id = cellId + vec2(float(i), float(j));
-        float h = sw_hash(id + l * 17.0 + round * 3.1);
+        float h = rf_hash(id + l * 17.0 + round * 3.1);
         if (h > 0.5 * thin + 0.06) continue;
-        vec2 at = id + 0.5 + (vec2(sw_hash(id + 1.3 + round), sw_hash(id + 4.1 + round)) - 0.5) * 0.8;
-        float size = 0.18 + 0.22 * sw_hash(id + 6.7 + l);
+        vec2 at = id + 0.5 + (vec2(rf_hash(id + 1.3 + round), rf_hash(id + 4.1 + round)) - 0.5) * 0.8;
+        float size = 0.18 + 0.22 * rf_hash(id + 6.7 + l);
         vec2 o = (q - at) / size;
         if (dot(o, o) > 1.0) continue;
         vec4 b = reality(o, floor(fract(h * 13.7) * 4.999), h * 11.0) * fade;
@@ -209,31 +200,12 @@ vec4 wallPast(vec2 p, float s) {
 vec4 splat(vec2 p, vec2 at, float size, float i) {
   vec2 o = (p - at) / size;
   float a = atan(o.y, o.x);
-  float edge = 1.0 + 0.2 * (sw_noise(vec2(cos(a), sin(a)) * 2.0 + i * 3.3) - 0.5) + 0.07 * sin(a * 6.0 + i);
+  float edge = 1.0 + 0.2 * (rf_noise(vec2(cos(a), sin(a)) * 2.0 + i * 3.3) - 0.5) + 0.07 * sin(a * 6.0 + i);
   float d = length(o) / edge;
-  vec3 c = mix(BODY, LIME, step(0.5, sw_noise(o * 2.0 + i)));
+  vec3 c = mix(BODY, LIME, step(0.5, rf_noise(o * 2.0 + i)));
   c = mix(c, PALE, step(length(o - vec2(-0.32, 0.32)), 0.2));
   c = mix(c, INK, step(0.88, d));
   return vec4(c, 1.0) * step(d, 1.0);
-}
-
-// Rick’s portal as the Curve draws it (curve/portalDraw.js: the show’s two
-// flat greens swirling, a bright lip, a white eye, its edge wobbling), for
-// the way home, so the mouth that takes up the Curve’s own is the same
-// portal. q is in mouths (its mean edge at 1); premultiplied.
-vec4 curvePortal(vec2 q, float t) {
-  vec2 uv = q * 0.9;
-  float r = length(uv);
-  float th = atan(uv.y, uv.x);
-  float edge = 0.9 + 0.05 * sin(th * 7.0 + t * 4.0) + 0.03 * sin(th * 13.0 - t * 6.0);
-  float w = fwidth(r);
-  float disc = 1.0 - smoothstep(edge - w, edge + w, r);
-  float swirl = sin(th * 2.0 + r * 10.0 - t * 5.0);
-  float ws = fwidth(swirl);
-  vec3 col = mix(${vec3Of('#1fae4e')}, ${vec3Of('#7dff9a')}, smoothstep(-ws, ws, swirl));
-  col = mix(col, ${vec3Of('#e8ffd8')}, smoothstep(edge - 0.12 - w, edge - 0.12 + w, r));
-  col = mix(col, vec3(1.0), (1.0 - smoothstep(0.1 - w, 0.1 + w, r)) * 0.7);
-  return vec4(col * disc, disc);
 }
 
 void main() {
@@ -243,36 +215,43 @@ void main() {
   float corner = length(vec2(uView.x / uView.y, 1.0));
   float s = max(uIn, 0.0);
 
-  // the portal swelling over the screen: the show's goo, opaque, where and
+  // The projected lip and its live paint continue from the page, where and
   // as the page's own portal shows (uFrameX and uFrameY the screen into its
   // own frame, crossing.js’s frameOf: the map's Rift, lopsided and turned to
   // the camera, sectorPortals.js's onScreen; going home, the Curve’s own
-  // portal, uninked, as it draws it); handed none, an upright oval
+  // portal as it draws it); handed none, an upright oval
   // (crossingScene.js's RIFT_OVAL)
   vec2 qh = p / uMouth;
   vec2 qf = vec2(dot(uFrameX, qh), dot(uFrameY, qh));
-  vec4 goo = uHome > 0.5 ? curvePortal(qf, uTime) : portal(qf, uTime * 1.2, 1.0, uSeed);
-  // ink round its lip
-  float lipD = length(qf);
-  goo.rgb = mix(goo.rgb, INK, smoothstep(0.03, 0.0, abs(lipD - 1.0)) * goo.a * (1.0 - uHome));
+  vec4 goo = vec4(0.0);
+  if (uIn < 0.45 && dot(qf, qf) < ${RICK_PORTAL_REACH} * ${RICK_PORTAL_REACH}) {
+    goo = rickPortalDisplay(rickPortalFace(qf, uFaceTime, uFaceSeed, ${RICK_PORTAL_REACH}, uFaceEffect.x, uFaceSpin, uFaceEffect.y, uFaceEffect.z, uFaceEffect.w));
+  }
 
   // inside it, once you're in: the goo gulps open from the eye
   float gulp = uIn < 0.0 ? 0.0 : corner * 1.4 * smoothstep(0.0, 0.45, uIn);
-  vec3 far = uHome < 0.5 ? flume(p, s, uOut) : space(p, s);
-  if (uHome > 0.5) {
-    vec4 w = wallPast(p, s);
-    // Rick's portal on the map, small in the middle, coming on (and on the way out over the whole view)
-    float m = (0.07 + 0.05 * (1.0 - exp(-s / 2.5))) * pow(5.0 / 0.12, pow(uOut, 1.3));
-    float wob = 1.0 + 0.2 * sin(uOut * 16.0) * (1.0 - uOut) * step(0.001, uOut);
-    vec4 home = portal(p / (m * vec2(0.86 * wob, 1.0 / wob)), uTime * 1.3, 1.0, uSeed + 2.0);
-    float hd = length(p / (m * vec2(0.86 * wob, 1.0 / wob)));
-    home.rgb = mix(home.rgb, INK, smoothstep(0.04, 0.0, abs(hd - 1.0)) * home.a);
-    far = far * (1.0 - w.a) + w.rgb;
-    far = far * (1.0 - home.a) + home.rgb;
+  // Follow the flume's vanishing point. The exit is the same painted face
+  // in the Curve and in space; its middle opens as we fly through it.
+  vec2 bend = 0.16 * vec2(sin(uTime * 0.5 + uSeed), cos(uTime * 0.37 + uSeed));
+  vec2 farP = p - bend * (1.0 - uOut) * (1.0 - uHome);
+  float eye = 0.07 + 0.05 * (1.0 - exp(-s / 2.5));
+  float m = eye * pow((corner * 1.9) / eye, pow(uOut, 1.3));
+  vec2 exitUV = farP / (m * vec2(0.86, 1.0));
+  vec3 far = vec3(0.0);
+  if (uIn >= 0.0) {
+    far = uHome < 0.5 ? flume(farP) : space(p, s);
+    if (uHome > 0.5) {
+      vec4 w = wallPast(p, s);
+      far = far * (1.0 - w.a) + w.rgb;
+    }
+    if (dot(exitUV, exitUV) < ${RICK_PORTAL_REACH} * ${RICK_PORTAL_REACH}) {
+      vec4 face = rickPortalDisplay(rickPortal(exitUV, uFaceTime));
+      far = far * (1.0 - face.a) + face.rgb;
+    }
   }
   float hole = smoothstep(gulp - 0.02, gulp, r);
   // the gulp's own edge: a lumpy lip of goo, inked
-  float lump = (sw_fbm(vec2(cos(a), sin(a)) * 1.8 + vec2(uTime * 0.6, uSeed)) - 0.5) * 0.25 * gulp;
+  float lump = (rf_fbm(vec2(cos(a), sin(a)) * 1.8 + vec2(uTime * 0.6, uSeed)) - 0.5) * 0.25 * gulp;
   float gEdge = smoothstep(0.035, 0.0, abs(r - gulp - lump));
   // (the goo round the gulp, or the page's own showing through it, uSee; its inked edge either way)
   vec4 col = vec4(far, 1.0) * (1.0 - goo.a * hole) + goo * hole * (1.0 - uSee);
@@ -289,7 +268,7 @@ void main() {
   float K = 46.0;
   float ang = (a / (2.0 * PI) + 0.5) * K;
   float cell = floor(ang);
-  float h = sw_hash(vec2(cell, 9.0) + uSeed);
+  float h = rf_hash(vec2(cell, 9.0) + uSeed);
   float seg = fract(log(r) * 1.4 + uTime * (1.2 + 2.6 * pull) + h * 7.0);
   float wedge = abs(fract(ang) - 0.5) * 2.0 / (0.25 + 0.75 * seg);
   float line = step(wedge, 0.5) * step(seg, 0.6) * step(0.45, h);
@@ -302,26 +281,16 @@ void main() {
 
   // the way out
   if (uOut > 0.0) {
+    float clear = (1.0 - smoothstep(0.76, 0.84, length(exitUV))) * smoothstep(0.0, 0.22, uOut);
+    col *= 1.0 - clear;
     if (uHome < 0.5) {
-      // spat out of the portal in the far end: its lip of goo out past the corners, inked, goo flying past the lens
-      float k = pow(uOut, 1.4);
-      float edge = corner * 1.5 * k;
-      float lp = (sw_fbm(vec2(cos(a), sin(a)) * 1.7 + vec2(uSeed, uTime)) - 0.5) * 0.3;
-      float e = edge * (1.0 + lp);
-      float open = step(e, r);
-      float lip = step(e, r) * step(r, e + 0.06 + 0.1 * k);
-      vec3 lipC = mix(LIME, PALE, step(0.5, sw_noise(vec2(a * 3.0, r * 9.0))));
-      col *= open;
-      col.rgb = mix(col.rgb, lipC, lip);
-      col.rgb = mix(col.rgb, INK, smoothstep(0.012, 0.0, abs(r - e)) + smoothstep(0.012, 0.0, abs(r - e - 0.06 - 0.1 * k)) * lip);
-      col.a = max(col.a, lip);
       // the blobs flung out past the lens
       for (int i = 0; i < 12; i++) {
         float fi = float(i);
-        float ba = sw_hash(vec2(fi, 1.0) + uSeed) * 2.0 * PI;
-        float br = (0.15 + 2.6 * pow(uOut, 1.2)) * (0.6 + 0.6 * sw_hash(vec2(fi, 2.0)));
+        float ba = rf_hash(vec2(fi, 1.0) + uSeed) * 2.0 * PI;
+        float br = (0.15 + 2.6 * pow(uOut, 1.2)) * (0.6 + 0.6 * rf_hash(vec2(fi, 2.0)));
         vec2 bc = vec2(cos(ba), sin(ba)) * br;
-        float bs = (0.03 + 0.11 * uOut) * (0.6 + 0.8 * sw_hash(vec2(fi, 3.0)));
+        float bs = (0.03 + 0.11 * uOut) * (0.6 + 0.8 * rf_hash(vec2(fi, 3.0)));
         float bd = length(p - bc) / bs;
         float blob = step(bd, 1.0) * (1.0 - smoothstep(0.8, 1.0, uOut));
         vec3 bcol = mix(LIME, PALE, step(length(p - bc - vec2(-0.3, 0.3) * bs), 0.3 * bs));
@@ -329,20 +298,14 @@ void main() {
         col = col * (1.0 - blob) + vec4(bcol, 1.0) * blob;
       }
     } else {
-      // splat: through Rick's portal, the map inside its lip (the portal there is the map's own)
-      float m = (0.07 + 0.05 * (1.0 - exp(-s / 2.5))) * pow(5.0 / 0.12, pow(uOut, 1.3));
-      float wob = 1.0 + 0.2 * sin(uOut * 16.0) * (1.0 - uOut);
-      float hd = length(p / (m * vec2(0.86 * wob, 1.0 / wob)));
-      float clear = smoothstep(0.82, 0.78, hd) * smoothstep(0.05, 0.3, uOut);
-      col *= 1.0 - clear;
       // splat: through its lip, goo off it flung past the lens on every side
       for (int i = 0; i < 7; i++) {
         float fi = float(i);
         float k = uOut - 0.25 - 0.04 * fi;
         if (k < 0.0) continue;
-        float ba = (fi + 0.5 * sw_hash(vec2(fi, 7.0) + uSeed)) * 2.0 * PI / 7.0;
+        float ba = (fi + 0.5 * rf_hash(vec2(fi, 7.0) + uSeed)) * 2.0 * PI / 7.0;
         vec2 at = vec2(cos(ba), sin(ba)) * (min(m, corner) * 0.9 + corner * 1.4 * k);
-        float size = (0.06 + 0.05 * sw_hash(vec2(fi, 9.0))) * (1.0 + 4.0 * k) * smoothstep(0.0, 0.06, k);
+        float size = (0.06 + 0.05 * rf_hash(vec2(fi, 9.0))) * (1.0 + 4.0 * k) * smoothstep(0.0, 0.06, k);
         vec4 sp = splat(p, at, max(size, 1e-3), fi) * (1.0 - smoothstep(0.7, 0.95, uOut));
         col = col * (1.0 - sp.a) + sp;
       }

@@ -23,10 +23,16 @@ describe('who landed on a page, as kept', () => {
   });
 
   it('takes the way back only while it is fresh', () => {
-    expect(readBack({ id: 'terminal', at: 1000 }, 1000 + BACK_FRESH - 1)).toBe('terminal');
-    expect(readBack({ id: 'terminal', at: 1000 }, 1000 + BACK_FRESH)).toBeNull();
-    expect(readBack({ id: 'terminal', at: 2000 }, 1000)).toBeNull();
+    expect(readBack({ id: 'terminal', way: 'launch', at: 1000 }, 1000 + BACK_FRESH - 1)).toEqual({ id: 'terminal', way: 'launch' });
+    expect(readBack({ id: 'terminal', way: 'launch', at: 1000 }, 1000 + BACK_FRESH)).toBeNull();
+    expect(readBack({ id: 'terminal', way: 'walk', at: 2000 }, 1000)).toBeNull();
     expect(readBack({ at: 1000 }, 1000)).toBeNull();
+  });
+
+  it('goes back to walk the station only when asked, the launch otherwise', () => {
+    expect(readBack({ id: 'projects', way: 'walk', at: 1000 }, 1000)).toEqual({ id: 'projects', way: 'walk' });
+    expect(readBack({ id: 'projects', at: 1000 }, 1000)).toEqual({ id: 'projects', way: 'launch' }); // (kept before there were two ways)
+    expect(readBack({ id: 'projects', way: 'page', at: 1000 }, 1000)).toEqual({ id: 'projects', way: 'launch' });
   });
 });
 
@@ -50,7 +56,10 @@ describe('the tab’s record of a landing', () => {
 
   it('gives the way back once', () => {
     noteBack('terminal');
-    expect(takeBack()).toBe('terminal');
+    expect(takeBack()).toEqual({ id: 'terminal', way: 'launch' });
+    expect(takeBack()).toBeNull();
+    noteBack('about', 'walk');
+    expect(takeBack()).toEqual({ id: 'about', way: 'walk' });
     expect(takeBack()).toBeNull();
   });
 

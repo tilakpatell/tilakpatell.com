@@ -1,6 +1,7 @@
 // Where the portal gun opens onto: a name and a line. (The portal itself is
 // the same green swirl wherever it goes; you only see where you come out.)
 export const DIMENSIONS = [
+  { id: 'dim35c', name: 'Dimension 35-C', note: 'The Mega Trees grow here. Rick needs their seeds.' },
   { id: 'c137', name: 'Dimension C-137', note: 'Home. Or the one they moved into after the last one went wrong.' },
   { id: 'cronenberg', name: 'Cronenberg World', note: 'Everyone became a Cronenberg. Rick and Morty left it that way.' },
   { id: 'gazorpazorp', name: 'Gazorpazorp', note: 'Two suns, red dunes, and the Gazorpians who live under them.' },

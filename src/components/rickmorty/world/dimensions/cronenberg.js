@@ -29,11 +29,9 @@ export async function buildCronenberg(kit) {
   // (the wrecked car is its model, the world's piece, on its solid), a lamp
   // post bent, dead trees
   R.frame(...P(4, 6), 0).cyl(0x4a4a4a, 0, 0, 0, 0.12, 4, 0, 0.4).glow(BALL, 0xff9a4a, 0.6, 1.4, 3.8, 0, 0, 0.2);
-  for (const [dx, dz] of [
-    [-8, 4],
-    [26, -4],
-    [-26, 10],
-  ]) R.frame(...P(dx, dz), dx).cyl(0x3a2a2a, 0, 0, 0, 0.25, 4).box(0x3a2a2a, 0.8, 3, 0, 1.8, 0.1, 0.1, 0, 0, 0.6).box(0x3a2a2a, -0.7, 3.4, 0.2, 1.4, 0.1, 0.1, 0.3, 0, -0.7);
+  S.plant('DeadTree_3', -8, 4, 5.1, 2);
+  S.plant('DeadTree_3', 26, -4, 4.2, 4.3);
+  S.plant('DeadTree_3', -26, 10, 6.1, 0.5);
   // rubble in the north-east
   R.frame(...P(22, -16), 0.5).ball(0x6a5a5a, 0, 0, 0, 2.4, 0.6).ball(0x7a6a6a, 1, 0.3, 0.6, 1.2, 0.7);
   // a sign, the street's, bent over

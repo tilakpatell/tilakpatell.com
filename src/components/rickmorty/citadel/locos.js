@@ -60,13 +60,13 @@ function walkTo(l, tx, tz, gap, top, dt, push) {
   l.face = Math.atan2(-dz, dx);
 }
 
-export function stepHunt(hunt, rick, dt, { push = defaultPush } = {}) {
+export function stepHunt(hunt, rick, dt, { push = defaultPush, willing = () => true } = {}) {
   const events = [];
   if (hunt.state !== 'on') return events;
   hunt.t += dt; // (the hunt's time down here, for its best: ./shifts.js)
   // found: up close, and nothing between you
   for (const l of hunt.locos) {
-    if (l.state !== 'hiding') continue;
+    if (l.state !== 'hiding' || !willing(l.id)) continue;
     if (Math.hypot(l.x - rick.x, l.z - rick.z) < HUNT.find && sightClear(rick.x, rick.z, l.x, l.z, COLLIDERS, WALLS)) {
       l.state = 'following';
       l.order = hunt.found++;
@@ -77,6 +77,10 @@ export function stepHunt(hunt, rick, dt, { push = defaultPush } = {}) {
   const line = hunt.locos.filter((l) => l.state === 'following').sort((a, b) => a.order - b.order);
   let lead = rick;
   for (const l of line) {
+    if (!willing(l.id)) {
+      l.speed = 0;
+      continue;
+    }
     walkTo(l, lead.x, lead.z, HUNT.follow, HUNT.walk, dt, push);
     if (Math.hypot(l.x - rick.x, l.z - rick.z) > HUNT.leash) {
       backHome(l);

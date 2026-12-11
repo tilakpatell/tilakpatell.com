@@ -31,7 +31,8 @@ import { releaf, releafMap, toon } from './toon';
 import { animate, hull, makeCast, portalGun } from './cast';
 import { createMeshyCast } from './meshyCast';
 import { glowDot, paintFloor, paintFloorGlow, puff } from './paint';
-import { SWIRL_GLSL } from '../swirl';
+import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
+import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
 import { createFeel, feelGroups } from '../../../lib/three/feel';
 
 const R = PANIC.arena;
@@ -215,28 +216,6 @@ function buildSky(L) {
 }
 
 // ── portals: the green swirl, the same one as the rest of the site ──
-// (the rim sits a little inside the disc so its haze has room)
-const PORTAL_PAD = 1.22;
-const portalMat = () =>
-  new THREE.ShaderMaterial({
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-    uniforms: { t: { value: 0 }, seed: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float t, seed;
-      varying vec2 vUv;
-      ${SWIRL_GLSL}
-      void main() {
-        vec4 c = portal((vUv * 2.0 - 1.0) * ${PORTAL_PAD.toFixed(2)}, t, 1.0, seed);
-        if (c.a < 0.004) discard;
-        gl_FragColor = c;
-      }`,
-  });
-
 // a disc on the ground that fills as a blast comes down
 const zoneMat = () =>
   new THREE.ShaderMaterial({
@@ -859,9 +838,8 @@ export async function createPortal3D(canvas, { soft = false, hero: heroKind = 'r
 
   // ── portals, hazards, telegraphs ──
   const portalGeo = new THREE.CircleGeometry(1, 48);
-  const portals = Array.from({ length: 10 }, (_, i) => {
-    const m = new THREE.Mesh(portalGeo, portalMat());
-    m.material.uniforms.seed.value = i * 1.7;
+  const portals = Array.from({ length: 10 }, () => {
+    const m = new THREE.Mesh(portalGeo, createRickPortalMaterial());
     m.visible = false;
     fx.add(m);
     return m;
@@ -1364,8 +1342,8 @@ export async function createPortal3D(canvas, { soft = false, hero: heroKind = 'r
       m.visible = true;
       m.position.set(x, s * 1.3, z);
       m.rotation.set(-0.3, yaw, 0, 'YXZ');
-      m.scale.set(s * PORTAL_PAD, s * 1.3 * PORTAL_PAD, s);
-      m.material.uniforms.t.value = t;
+      m.scale.set(s * RICK_PORTAL_REACH, s * 1.3 * RICK_PORTAL_REACH, s);
+      m.material.uniforms.uTime.value = t;
       if (Math.random() < dt * 20) glow.emit(x + (Math.random() - 0.5) * s * 2, s * 1.3 + (Math.random() - 0.5) * s * 2, z, 0, 0, 0, 0.4, 0.4, 0.1, 0.8, 2.6, 0.8);
     };
     for (const pr of g.portals) {

@@ -25,6 +25,10 @@
 //   dish       Contact’s dish
 //   rack       Terminal’s server rack
 //   crt        Terminal’s old terminal on its desk
+//   door       the bay’s blast door, one half: two shut over its mouth on a
+//              ship come in, and opened on it going out
+//   beacon     the bay’s warning lamp, either side of its mouth, going
+//              round while the doors move and the air comes in or goes out
 //
 // Drawn from words first, a concept image, then a textured model from it, by
 // scripts/meshy-galaxy-buildings.mjs in its format (that script’s header has
@@ -60,6 +64,8 @@ const PIECES = {
   dish: ['A communications satellite dish on a short pylon for a space station: a large round parabolic dish with a feed horn on struts at its middle, tilted up, on a rotating geared mount and a sturdy plated pylon, cables running down it, small warning lights.', 3.2, 'h', 6000],
   rack: ['A tall server rack cabinet for a space station data room: a black metal cabinet with a perforated mesh door half open, rows of rack-mounted servers with many small green and amber status lights, neat bundles of cables, vents, a small screen at the top.', 2.2, 'h', 6000],
   crt: ['A chunky retro computer terminal on a small metal desk for a space station server room: a boxy cream and grey CRT monitor with a curved dark green screen, a thick mechanical keyboard in front of it, a desk lamp, a coiled cable, a stool tucked under the desk.', 1.8, 'w', 6000],
+  door: ['One half of a heavy armoured blast door for a spaceship hangar bay on a space station, seen from the front: a wide flat rectangular shutter panel about twice as wide as it is tall, made of thick horizontal interlocking armour slats, recessed bolts and hydraulic ribs, worn graphite and gunmetal plating, a bold band of yellow and black diagonal hazard stripes along its whole bottom edge, a thin row of small amber lights just above the stripes.', 8, 'w', 4000],
+  beacon: ['A rotating amber warning beacon lamp for a spaceship hangar on a space station: a squat round machined metal base on a small wall bracket, a ribbed amber glass dome on top with a mirrored reflector inside it, a protective wire cage over the dome, two small bolts.', 0.5, 'h', 2000],
 };
 
 export const BUILDINGS = {};

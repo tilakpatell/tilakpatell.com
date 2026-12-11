@@ -44,6 +44,17 @@ describe('life', () => {
     for (const a of l.actors.values()) expect(Math.abs(Number(a.cell.split(',')[0]) - 3)).toBeLessThanOrEqual(LIFE_RADIUS + 1);
   });
 
+  it('streams and updates the population around the walker when the ship stays behind', () => {
+    const l = make();
+    const parked = ship();
+    const walker = { x: parked.x + LIFE_CELL * 9, z: parked.z };
+    for (let i = 0; i < 50; i++) l.update(parked, 1 / 30, walker);
+    const ground = [...l.actors.values()].filter(a => !a.air);
+    expect(ground.length).toBeGreaterThan(0);
+    expect(ground.some(a => a.lastStep > 10)).toBe(true);
+    for (const a of ground) expect(Math.abs(Number(a.cell.split(',')[0]) - 9)).toBeLessThanOrEqual(LIFE_RADIUS + 1);
+  });
+
   it('is the same roster every visit', () => {
     const a = make();
     const b = make();
