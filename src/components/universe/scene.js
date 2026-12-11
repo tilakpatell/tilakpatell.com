@@ -2718,6 +2718,7 @@ export async function create(canvas, ctx) {
   // a controller's press (controls.js's PAD_PRESSES), as its key
   const pilotRadio = createPilotRadio();
   let radioHint = null;
+  let radioInFocus = false, radioReplyUntil = -Infinity;
   let padBefore = null;
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   const padOut = [];
@@ -4927,7 +4928,11 @@ export async function create(canvas, ctx) {
     const canHail = !state.jump && !state.auto && !approach && !docking && !gunTake && !state.held && !crossing && !state.at && state.view !== 'map' && !document.hidden && document.hasFocus();
     const radio = pilotRadio.step(padRead, npcs?.live ?? [], state.ship, solidsNow, canHail);
     radioHint = radio.hint;
-    if (radio.message) state.note = { text: radio.message, until: wall() + 2.5 };
+    radioInFocus = radio.owns;
+    if (radio.message) {
+      radioReplyUntil = wall() + 2.5;
+      state.note = { text: radio.message, until: radioReplyUntil };
+    }
     if (radio.owns && padRead) {
       state.padSeen = true;
       state.touchSeen = false;
@@ -5657,7 +5662,10 @@ export async function create(canvas, ctx) {
     let shown = null; // (the key it says, where that isn't cap: keyCap's)
     const info = footOn() ? foot.info() : null;
     if (props.frozen) text = '';
-    else if (state.note && wall() < state.note.until && !onFoot()) {
+    else if (radioInFocus && radioHint && !onFoot() && !dock.phase && !state.crash && !state.dive && wall() >= radioReplyUntil) {
+      text = radioHint;
+      plain = true;
+    } else if (state.note && wall() < state.note.until && !onFoot()) {
       text = state.note.text;
       plain = 'note';
     } else if (radioHint && state.padSeen && !onFoot() && !dock.phase && flying() && !state.dive && !state.crash) {

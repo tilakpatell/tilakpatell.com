@@ -10,7 +10,7 @@ export function residentFocus(morty, cast, live, preferred = null, canSee = () =
   let best = null, bestDistance = Infinity;
   for (const person of cast) {
     const pose = live?.find(p => p.id === person.id);
-    if ((!pose && (person.roams || person.ai?.hunt || person.ai?.wander)) || pose?.dead || pose?.hunting || pose?.visible === false) continue;
+    if ((!pose && !person.rendered && (person.roams || person.ai?.hunt || person.ai?.wander)) || pose?.dead || pose?.hunting || pose?.visible === false) continue;
     const at = pose ?? person;
     if (Math.abs((at.y ?? person.y ?? 0) - (morty.y ?? 0)) > 2) continue;
     const dx = at.x - morty.x, dz = at.z - morty.z;
@@ -40,13 +40,14 @@ export function residentPad({ worldPad, available, scene, s, done, conversation,
       s.castRows = peopleIn(s.area, s.castDone);
     }
     if (changed || worldPad.lt || worldPad.ltv >= 0.5 || s.t >= (s.castAt ?? 0)) {
-      const poses = scene.act(s.area, 'npcs');
-      s.castPerson = residentFocus(s.m, s.castRows, poses, speakerId, (from, to) => scene.canSeeResident(s.area, from, to));
+      const residents = scene.act(s.area, 'residents');
+      const poses = Array.isArray(residents) ? null : scene.act(s.area, 'npcs');
+      s.castPerson = residentFocus(s.m, Array.isArray(residents) ? residents : s.castRows, poses, speakerId, (from, to) => scene.canSeeResident(s.area, from, to));
       s.castAt = s.t + 0.12;
     }
     person = s.castPerson;
   }
-  const personName = SAY[spotId]?.who && person?.id === speakerId ? SAY[spotId].who : nameOf(person?.who ?? person?.id) ?? person?.who ?? person?.id;
+  const personName = SAY[spotId]?.who && person?.id === speakerId ? SAY[spotId].who : person?.name ?? nameOf(person?.who ?? person?.id) ?? person?.who ?? person?.id;
   const social = conversation.sample(worldPad, person?.id ?? null, available, personName);
   if (social.action && social.target === person?.id) {
     if (person.id === speakerId) act(social.action);

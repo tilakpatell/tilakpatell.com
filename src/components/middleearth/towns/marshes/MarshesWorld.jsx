@@ -193,7 +193,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   }, [setGl, complete]);
 
   const live = gl === 'on' && inView;
-  const [chapterPad, socialHint] = useChapterConversation(live, list);
+  const [chapterPad, socialHint] = useChapterConversation(live, list, QUESTS);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
   // the air: wind and thunder in the rocks, the marsh's drip and croak,
   // the ash-wind before the Gate
@@ -481,7 +481,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const k = s.keys;
     const held = (name) => k.has(name);
     const rawPad = readPad();
-    const pad = chapterPad(rawPad, a, s, rawPad?.lt ? QUESTS.find(q => q.id === p.next) : null, say);
+    const pad = chapterPad(rawPad, a, s, p.next, say);
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};

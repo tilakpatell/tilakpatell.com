@@ -32,9 +32,11 @@ export function buildTraders({ where, tier = 'high' } = {}) {
   const group = new THREE.Group();
   group.name = `traders-${where}`;
   const stood = [];
+  const residents = [];
   let loaded = false;
   return {
     group,
+    residents,
     load() {
       if (loaded) return;
       loaded = true;
@@ -51,6 +53,7 @@ export function buildTraders({ where, tier = 'high' } = {}) {
               mixer.clipAction(idle).play();
             }
             group.add(holder);
+            residents.push({ id: t.id, name: t.name, position: holder.position, available: () => holder.visible, trader: true, line: 'I have a parcel going out.' });
             stood.push({ t, holder, mixer, base: holder.position.y });
           })
           .catch(() => {});

@@ -7,7 +7,7 @@ const morty = { x: 0, z: 0, y: 0, face: 0 };
 
 it('lets a street walker decline conversation at their current position, without activating a nearby prop', () => {
   const s = { m: morty, area: 'street', near: { kind: 'spot', id: 'pond' }, talkN: 0, t: 10 };
-  const scene = { act: () => [{ id: 'jessica-walk', visible: true, x: 0.9, z: 0 }], canSeeResident: () => true };
+  const scene = { act: (_area, name) => name === 'npcs' ? [{ id: 'jessica-walk', visible: true, x: 0.9, z: 0 }] : undefined, canSeeResident: () => true };
   const focus = createSocialFocus();
   const conversation = { sample: (...args) => focus.step(...args), respond: createConversation() };
   const lines = [];

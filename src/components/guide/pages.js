@@ -490,7 +490,10 @@ export const PAGES = {
       {
         label: 'In the study',
         rows: [
-          ['← →', 'Turn the pages'],
+          ['← → / LB RB', 'Turn the pages'],
+          ['D-pad · A / Cross', 'Select and activate a control'],
+          ['Right stick · RT / R2', 'Point at and inspect something in the study'],
+          ['LT / L2 + right stick', 'Look around'],
           ['L', 'Look round the study, or back to the book'],
           ['W', 'Look out of the window, or back to the book'],
           ['B', 'Back to the book'],
@@ -740,6 +743,7 @@ export const PAGES = {
           ['← ↑ ↓ →', 'C buttons (the camera)'],
           ['Enter', 'Start'],
           ['Q E', 'L and R'],
+          ['Hold both stick buttons', 'Leave the emulator and return to the island after one second'],
         ],
       },
       {

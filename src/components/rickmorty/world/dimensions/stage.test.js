@@ -52,6 +52,19 @@ function visit(id, { missing = [], build } = {}) {
 }
 
 describe('a place built through stage() in Node, on a fake room kit', () => {
+  it('offers a rendered extra at their live position and removes them when their scene hides them', async () => {
+    let visible = true;
+    const v = visit('gromflomites', { build: S => S.people({ extras: { when: () => visible } }) });
+    await settle();
+    v.step();
+    const fart = v.area.actions.residents().find(row => row.id === 'fart-0');
+    expect(fart).toMatchObject({ name: 'Fart', rendered: true, ai: { bark: { lines: expect.any(Array) } } });
+    expect(fart.x).toBe(v.S.d.extras[0].x);
+    visible = false;
+    v.step();
+    expect(v.area.actions.residents().some(row => row.id === 'fart-0')).toBe(false);
+  });
+
   it('builds the Blood Dome: its room, its world round, its actions, and its people once the cast lands', async () => {
     const v = visit('blooddome', { build: (S) => S.people() });
     expect(v.area.group.children.length).toBeGreaterThan(0);

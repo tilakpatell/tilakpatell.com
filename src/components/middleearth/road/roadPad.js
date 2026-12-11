@@ -2,8 +2,8 @@ import { createSocialFocus } from '../../../lib/ai/socialFocus';
 import { createConversation } from '../../../lib/ai/conversation';
 import { nameOf } from './talk';
 
-export function createRoadPad() {
-  const focus = createSocialFocus(), respond = createConversation();
+export function createRoadPad(respond = createConversation()) {
+  const focus = createSocialFocus();
   let selected = null;
   return (input, stage, present, available, time) => {
     const pad = input?.pad, edge = input?.tapped ?? {};

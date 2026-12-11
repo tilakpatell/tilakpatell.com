@@ -76,6 +76,23 @@ const laid = (over = {}) => ({
   ...over,
 });
 const instances = (R) => R.group.children.filter((o) => o.isInstancedMesh);
+
+it('keeps independently addressable crowd members on their rendered paths and removes hidden groups', async () => {
+  const { kit, R, ticks } = fakes();
+  const crowd = createCrowd(kit, R, laid(), { loader: copyLoader() });
+  await crowd.ready;
+  tick(ticks, 0);
+  const roster = crowd.residents();
+  expect(new Set(roster.map(row => row.id)).size).toBe(11);
+  const walker = roster.find(row => row.id === 'crowd-walk-0-0');
+  const firstX = walker.x;
+  tick(ticks, 1);
+  expect(walker.x).not.toBe(firstX);
+  crowd.show('walk-0', false);
+  tick(ticks, 2);
+  expect(crowd.residents()).toHaveLength(5);
+});
+
 const at = (mesh, i) => {
   const m = new THREE.Matrix4();
   mesh.getMatrixAt(i, m);

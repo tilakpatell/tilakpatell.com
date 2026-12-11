@@ -1159,7 +1159,7 @@ export function createMinasWorld(canvas, { onLost } = {}) {
     ...friends.map(({ id, fig }) => [id[0].toUpperCase() + id.slice(1), fig]),
   ]);
   return {
-    nearSpeaker: (s) => nearby(s.livery ? pippinGuard : pippin),
+    nearSpeaker: () => nearby(pippinGuard.group.visible ? pippinGuard : pippin),
     ground: import.meta.env.DEV ? ground : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

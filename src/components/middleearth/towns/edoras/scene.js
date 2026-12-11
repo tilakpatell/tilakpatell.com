@@ -759,7 +759,7 @@ export function createEdorasWorld(canvas, { onLost } = {}) {
     ...feasters.map((f, i) => ['Rider ' + (i + 1), f]),
   ]);
   return {
-    nearSpeaker: (s) => nearby(s.axe ? gimli : gimliBare),
+    nearSpeaker: () => nearby(gimli.group.visible ? gimli : gimliBare),
     ground: import.meta.env.DEV ? ground : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

@@ -114,7 +114,7 @@ describe('the arrival framed for the open part under main’s quiet HUD', () => 
 // gone (the owner's: it only took up space). Read from their source, as the scene's wiring is pinned elsewhere
 // (sceneLanding.test.js).
 describe('the line, in the HUD’s prompt', () => {
-  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   it('is marked a note on the HUD’s prompt by the scene', () => {
     const scene = read('../scene.js');
     const a = scene.indexOf('const placePrompt = () => {');

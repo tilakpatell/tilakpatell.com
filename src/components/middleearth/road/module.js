@@ -47,6 +47,8 @@ import { createLamps } from './lamps';
 import { CASTS } from './stages/parts';
 import { createDoing } from './doing';
 import { createRoadPad } from './roadPad';
+import { createPadRest } from '../../../lib/padRest';
+import { createConversation } from '../../../lib/ai/conversation';
 import { createClear, tooNear } from './clear';
 import { createRiders } from './riders';
 import { stepOf } from './riders.rules';
@@ -247,10 +249,13 @@ export default {
       else rt.events?.emit?.(type, data);
     };
     // what the visitor does: the deeds the walk waits on, and a word with the company
-    const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), clip: (id) => ambience.clip(id), reduced });
+    let padTime = 0;
+    const respond = createConversation();
+    const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), replyTo: who => respond(who, 'talk', padTime), clip: (id) => ambience.clip(id), reduced });
     doing.jumped(clock.s);
-    const roadPad = createRoadPad();
-    let padHint = '', padTime = 0, waitForRest = false;
+    const roadPad = createRoadPad(respond);
+    const ownPad = createPadRest();
+    let padHint = '';
     let present = []; // the ids walking now, as the last frame had them
     // the others riding the Road now (the page's room of them, handed in by
     // online(): ./riders.rules.js), drawn on the verge of the stage you're in,
@@ -556,9 +561,7 @@ export default {
         const raw = input?.pad;
         const covered = offerOpen || (raw && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
           || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], .hud-menu-list, #guide-panel')].some(el => el.getClientRects().length)));
-        if (covered || !raw) waitForRest = true;
-        else if (!Object.values(raw).some(v => v === true) && !raw.lx && !raw.ly && !raw.rx && !raw.ry) waitForRest = false;
-        const pad = covered || waitForRest ? null : raw;
+        const pad = ownPad(raw, covered);
         const taps = pad ? input.tapped ?? {} : {};
         padTime += dt;
         const stage = lineAt(STAGES, clock.s).stage;

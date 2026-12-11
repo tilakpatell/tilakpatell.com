@@ -34,6 +34,6 @@ describe('held character focus', () => {
     focus.step({}, 'guard');
     expect(focus.step({ lt: true }, 'guard').target).toBe('guard');
     focus.reset();
-    expect(focus.step(held, 'guard').target).toBeNull();
+    expect(focus.step(held, 'guard')).toEqual({ target: null, action: null, owns: true });
   });
 });

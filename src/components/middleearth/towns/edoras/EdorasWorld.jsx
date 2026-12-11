@@ -201,7 +201,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
   }, [setGl, complete]);
 
   const live = gl === 'on' && inView;
-  const [chapterPad, socialHint] = useChapterConversation(live, list);
+  const [chapterPad, socialHint] = useChapterConversation(live, list, QUESTS);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
   const placeAir = useCallback(() => {
     const s = sim.current;
@@ -556,7 +556,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     const k = s.keys;
     const held = (name) => k.has(name);
     const rawPad = readPad();
-    const pad = chapterPad(rawPad, a, s, rawPad?.lt ? QUESTS.find(q => q.id === p.next) : null, say);
+    const pad = chapterPad(rawPad, a, s, p.next, say);
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
