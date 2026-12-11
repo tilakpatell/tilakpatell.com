@@ -307,6 +307,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     handle.current = {
       live: on,
       dive: (id) => view.current?.dive?.(id) ?? 0,
+      shipDress: () => view.current?.shipDress?.() ?? null, // (what the ship was dressed from: the entry cutscene dresses it the same)
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
       travel: (id, d, o) => view.current?.travel?.(id, d, o) ?? false,

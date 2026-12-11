@@ -38,6 +38,7 @@ import { buildModules } from './modules';
 import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing, panelMaps } from './hulls';
 import { assemble } from './shipyard/modules3d';
 import { LENGTH } from './scale';
+import { hasCanvas } from '../../lib/canvas';
 
 // (small against the planets, and much smaller than the stations: scale.js)
 export { LENGTH };
@@ -232,7 +233,7 @@ const finish = (kind, model) =>
 export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: '/models/galaxy/falcon.glb', rv: '/models/universe/rv-wings.glb' }; // (the Falcon gear up: galaxy/models.js's row)
 
 // the garage builds' panel skin (made once, in the browser)
-const buildMaps = () => (typeof document === 'undefined' ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
+const buildMaps = () => (!hasCanvas() ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
 
 export function buildShipWith(createLivery, kind, T = {}, { build = null } = {}, inkHull = null) {
   const ship = build ? assemble(build, { maps: buildMaps() }) : (BUILD[kind] ?? cruiser)(T);

@@ -19,7 +19,7 @@ MERGE:       {{yes: merge once CI is green | no: open the PR and stop}}
 You have none of those sessions' conversation history. The `Claude-Session:` links in their commit trailers won't open on this account. Everything they knew is in the repo:
 - the handoffs: docs/superpowers/HANDOFF-*.md, one an area (battlefront, galaxy, universe, worlds, runtime), each with what is left; what landed is in the area’s record, docs/superpowers/landed/<area>.md (search it, don't read it whole)
 - the specs and plans: docs/superpowers/specs/ and plans/
-- the architecture notes: docs/architecture.md, the index of nine parts under docs/architecture/
+- the architecture notes: docs/architecture.md, the index of ten parts under docs/architecture/
 - the commit messages, which explain why
 When the docs and the code disagree, trust the code and fix the doc.
 

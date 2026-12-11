@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
+import { DYNAMIC, FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
+import { EXEMPT as NOT_A_RAMP } from '../../../../scripts/health/art-mix.mjs';
 import * as online from './online';
 import * as flying from './flying';
 import * as jump from './jump';
@@ -18,6 +19,7 @@ import * as foot from './foot';
 import * as crew from './crew';
 import * as cast from './cast';
 import * as ship from './ship';
+import * as dress from './dress';
 import * as paints from './paints';
 import * as market from './market';
 import * as holes from './holes';
@@ -66,15 +68,18 @@ const LANDING = [
   [cast, ['PARTY', 'SHIP_KEY', 'builtFigure', 'crewCast', 'loadCrewFigure', 'lookFor', 'parseShip']],
   // (the ship you fly, whole: heavy too)
   [ship, ['heroKind', 'loadHeroShip']],
+  // (and dressed as the map dresses it, its model taken as the map takes it, for the cutscene’s worker)
+  [dress, ['createPlumes', 'dressShip', 'shipMaps', 'takeShip']],
 ];
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 // every file a source reaches by static imports (an import() is another chunk, later)
-async function reach(entry) {
+async function reach(entry, { later = false } = {}) {
   const seen = new Set([ROOT + entry]);
   for (const f of seen) {
     const text = uncomment(readFileSync(f, 'utf8'));
-    for (const m of [...text.matchAll(FROM), ...text.matchAll(SIDE_EFFECT)]) for (const to of await resolve(m[2], f)) if (/\.jsx?$/.test(to)) seen.add(to);
+    const found = [...text.matchAll(FROM), ...text.matchAll(SIDE_EFFECT), ...(later ? text.matchAll(DYNAMIC) : [])];
+    for (const m of found) for (const to of await resolve(m[2], f)) if (/\.jsx?$/.test(to)) seen.add(to);
   }
   return [...seen].map((f) => f.slice(ROOT.length));
 }
@@ -114,13 +119,27 @@ describe('universe/shared, for a landing', () => {
     expect(files.filter((f) => TOON.test(f))).toEqual([]);
   });
 
-  // (its cruiser a chunk of its own, import(): followed here too, as art-mix follows it)
+  // (its cruiser a chunk of its own, import(): followed here too, as art-mix follows it; and as art-mix
+  // reads one, lib/three/frameGuard names a ramp’s slot to guard a material’s textures, not to draw with
+  // one: the face reaches it through lib/three/renderer’s disposeTree, which a model is let go with)
   it('the ship face reaches no toon ramp, nor the map’s scene', async () => {
     const files = [...new Set([...(await reach('src/components/universe/shared/ship.js')), ...(await reach('src/components/rickmorty/shared/plain.js'))])];
     expect(files).toContain('src/components/universe/shipModels.js');
     expect(files).toContain('src/components/rickmorty/cruiser3dCore.js');
-    expect(files.filter((f) => RAMP.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
+    expect(files.filter((f) => !NOT_A_RAMP.includes(f) && RAMP.test(uncomment(readFileSync(ROOT + f, 'utf8'))))).toEqual([]);
     expect(files.filter((f) => TOON.test(f) || /universe\/(scene|footScene|shipLoad)\.js$/.test(f))).toEqual([]);
+  });
+
+  // (the entry cutscene’s worker has no page: the face it dresses the ship by reaches no page’s code, not
+  // even later, by an import(), as the cruiser’s is taken; heroShip.js reaches the achievements’ and React’s
+  // refresh, which stop a worker in development)
+  it('the cutscene’s face reaches no page, now or later', async () => {
+    expect(typeof globalThis.window).toBe('undefined'); // (and it loaded above with none)
+    const files = await reach('src/components/universe/shared/dress.js', { later: true });
+    expect(files).toContain('src/components/universe/shipDress.js');
+    expect(files).toContain('src/components/universe/shipLoad.js');
+    expect(files).toContain('src/components/rickmorty/cruiser3d.js');
+    expect(files.filter((f) => f.endsWith('.jsx') || /universe\/(heroShip|scene|footScene)\.js$/.test(f) || f.startsWith('src/pages/'))).toEqual([]);
   });
 
   // (the galaxy and the Curve fly on it: it brings the rig, never the map that uses it too)

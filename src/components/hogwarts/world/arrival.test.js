@@ -173,3 +173,59 @@ describe('a held cut on slow frames', () => {
     }
   });
 });
+
+describe('the arrival held for the entry cutscene’s cue', () => {
+  const make = () => {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const rooms = createRoomHost({ scene, camera, outside: [], load: async () => ({ build: () => ({ group: new THREE.Group(), spawn: { at: [0, 0, 0], yaw: 0 } }) }) });
+    const arrival = createArrival({ scene, camera, rooms, lake: [], tier: 'low' });
+    const veil = scene.children.find((o) => o.isMesh && o.renderOrder === 10000);
+    const pose = () => [...camera.position.toArray(), ...camera.quaternion.toArray()].map((v) => Math.round(v * 1e4) / 1e4);
+    return { arrival, camera, veil, pose };
+  };
+
+  it('stands at its first frame, with no black in front of it', () => {
+    const { arrival, veil, pose } = make();
+    try {
+      arrival.start(null, { held: true });
+      expect(arrival.held).toBe(true);
+      arrival.step(0);
+      const first = pose();
+      for (let i = 0; i < 8; i++) arrival.step(0.25);
+      expect(pose()).toEqual(first);
+      expect(veil.visible).toBe(false);
+      expect(arrival.info().beat ?? 'station').toBe('station');
+    } finally {
+      arrival.dispose();
+    }
+  });
+
+  it('released, it rides from there without the fade in', () => {
+    const { arrival, veil, pose } = make();
+    try {
+      arrival.start(null, { held: true });
+      arrival.step(0.25);
+      const first = pose();
+      expect(arrival.release()).toBe(true);
+      expect(arrival.release()).toBe(false);
+      arrival.step(0.1);
+      expect(veil.visible).toBe(false);
+      for (let i = 0; i < 12; i++) arrival.step(0.25);
+      expect(pose()).not.toEqual(first);
+    } finally {
+      arrival.dispose();
+    }
+  });
+
+  it('unheld, it fades in from black as it always did', () => {
+    const { arrival, veil } = make();
+    try {
+      arrival.start(null);
+      arrival.step(0.1);
+      expect(veil.visible).toBe(true);
+    } finally {
+      arrival.dispose();
+    }
+  });
+});

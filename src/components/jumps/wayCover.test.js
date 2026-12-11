@@ -30,6 +30,13 @@ describe('the colour a page leaves in, held over the change', () => {
     expect(wayCover().arrival).toBe(null);
   });
 
+  it('says so when taken over a page already up (an entry cutscene handing over), and not otherwise', () => {
+    coverWay('#b8c8e8', null, { up: true });
+    expect(wayCover()).toMatchObject({ colour: '#b8c8e8', up: true });
+    coverWay('#b8c8e8');
+    expect(wayCover().up).toBeUndefined();
+  });
+
   it('takes nothing without a colour', () => {
     coverWay(null);
     coverWay('');

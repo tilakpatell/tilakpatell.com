@@ -23,6 +23,7 @@ import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
+import { cutsceneWay, nearWorld, pressWorld, readyWays } from '../components/cutscene/wayIn';
 import { intoCurve, wayIn } from '../components/curve/wayIn';
 import { onCurveReady } from '../components/curve/ready';
 import UniverseMap from '../components/universe/UniverseMap';
@@ -226,6 +227,9 @@ export default function Universe({ ask = false }) {
   // the HUD's character: the ship's dress, or the world's whose region it's in (universe/hudSkin.js)
   const readWhere = useCallback(() => map.current.where?.() ?? null, []);
   const look = useHudSkin({ ship, read: readWhere });
+  // (within a world's reach, its entry cutscene readied: its script, whether this browser can play it, its first clip)
+  useEffect(() => readyWays(), []); // (whether this browser can play an entry cutscene, asked once the map is quiet: cutscene/wayIn.js)
+  useEffect(() => void (look.world && nearWorld(byId(look.world)?.to)), [look.world]);
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
@@ -429,9 +433,11 @@ export default function Universe({ ask = false }) {
     }
     if (plan.mode === 'portal') portalSound();
     map.current.dive(u.id);
+    pressWorld(to); // (a world with an entry cutscene: its page and its films fetched from the press, cutscene/wayIn.js)
     timer.current = setTimeout(() => {
       asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
-      coverWay(fadeOf(leave), to === u.to ? arrivalOf(u, { crew }) : null); // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
+      const arrival = to === u.to ? arrivalOf(u, { crew }) : null; // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
+      if (!cutsceneWay({ to, colour: fadeOf(leave), dress: map.current.shipDress?.(), arrival })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
       navigate(to, FROM_MAP);
     }, plan.delay);
   };

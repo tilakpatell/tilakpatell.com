@@ -34,6 +34,7 @@ import { fitTextures, sharpenTree } from './textures';
 import { basisUp, meshoptUp } from './wasmDecoders.js';
 import { loadBytes } from '../assetLoad';
 import { features } from '../wasm/features.js';
+import { makeCanvas } from '../canvas';
 
 let loader = null;
 let ktx2 = null; // the KTX2Loader, once something has needed it
@@ -153,7 +154,7 @@ export const COMPRESSED = ['WEBGL_compressed_texture_astc', 'WEBGL_compressed_te
 export function probeRenderer(doc = typeof document !== 'undefined' ? document : null) {
   let gl = null;
   try {
-    const canvas = doc.createElement('canvas');
+    const canvas = doc ? doc.createElement('canvas') : makeCanvas(1, 1);
     const ask = { failIfMajorPerformanceCaveat: false, powerPreference: 'high-performance' };
     gl = canvas.getContext('webgl2', ask) ?? canvas.getContext('webgl', ask);
   } catch {

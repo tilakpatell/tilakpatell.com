@@ -8,7 +8,8 @@
 //
 // Props: { at: an hour (‘dusk’, ‘noon’, ‘night’, ‘18:30’) or a place’s id
 // (rules/places.js) to stand at, week (the term’s, a prop until the term
-// lands), reduced }.
+// lands), reduced, cue: () => 'held' while an entry cutscene plays over the
+// page (the arrival stands on its first frame till release(), rules/cue.js) }.
 //
 // Events to the page (rt.events): 'near' { door: { label, verb, key } | null }
 // as a door comes into reach or goes (its prompt, key first), 'toast'
@@ -19,7 +20,7 @@
 // (the touch stick), enter(roomId, from) and leave() (a room in and out; a
 // door does it itself), and `scene`, `walker`, `grounds` for the checks. In
 // development, window.__HOGWARTS__ = { state(), place(x, z, yaw), view(at, look),
-// go(placeId), time(hour), term(week), dusk(s), world, camera }.
+// go(placeId), time(hour), term(week), dusk(s), world, camera, and devFilm.js’s settle(), light(), puffs(), bare() }.
 //
 // The term (play/school.js, Lane F) keeps the week, the points and the
 // quests and hears everything the world tells the page; the notice board
@@ -102,6 +103,8 @@ import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
 import { HALF, placeById } from './rules/places';
+import { ANCHORS_C, SPAWN } from './rules/anchors';
+import { paced } from './rules/cue';
 import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
@@ -129,35 +132,10 @@ import { frameYaw, fromRoom } from './rules/paths';
 import { warmUntilQuiet } from '../../lib/three/warmNodes';
 import { nextFrame } from '../../lib/three/gpuWork';
 
-export { KEYS, solidsOf };
+export { ANCHORS_C, KEYS, SPAWN, solidsOf };
 
-// where you stand when the world opens: the lawn below the castle’s east
-// front, the castle up the slope to the west with the lake beyond it
-export const SPAWN = { at: [196, -14], yaw: 1.36 };
 const BOUNDS = { x0: -HALF + 12, x1: HALF - 12, z0: -HALF + 12, z1: HALF - 12 };
 
-// The arrival's lake on the grounds (world/arrival/shots.js's anchors, in
-// this world's frame): the boats from the south shore's strand straight
-// across the Black Lake toward the castle's cliff, in to the boathouse at
-// its foot; the castle on its crag, its middle and the Astronomy Tower's
-// tip (castle/plan.js), the cave mouth beside the boathouse, the lake at 0.
-export const ANCHORS_C = {
-  route: [
-    [38, 440],
-    [34, 404],
-    [26, 336],
-    [14, 254],
-    [0, 172],
-    [-12, 112],
-    [-20, 76],
-  ],
-  castle: [0, -40],
-  crown: [-82, 152, -86],
-  cave: [-8, 52],
-  middle: [-10, 96, -30],
-  shore: { jetty: [38, 446], bank: [46, 470] },
-  water: 0,
-};
 // (the night the arrival puts the world's clock on to: the first night, the windows all lit)
 const ARRIVAL_NIGHT = 21.5;
 
@@ -177,7 +155,7 @@ const RUN = 3.6; // m/s on foot past which a run is heard down a corridor
 export default {
   id: 'hogwarts',
   shading: 'nodes',
-  mb: 35,
+  mb: 39, // (WORLD_MB['/hogwarts']: the pack and the entry cutscene's films a visit plays)
   label: 'Hogwarts: the castle on its crag over the Black Lake, its grounds, the lake and the forest’s edge',
   async create(rt, props = {}) {
     const reduced = Boolean(props.reduced);
@@ -523,7 +501,10 @@ export default {
       arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
       return made;
     }, rt.saves);
-    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
+    // (an entry cutscene playing over the page: props.cue() says 'held' till its dissolve, and the ride stands on its first frame till then, rules/cue.js)
+    let cued = props.cue?.() === 'held';
+    const cueHeld = () => cued && props.cue?.() === 'held';
+    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null, { held: cued });
     // you, from behind (play/you.js): kept up in a room, as the others are
     const you = createYou({ rt, scene, camera, house: () => school.house ?? null });
     carried.add(you.group);
@@ -551,9 +532,10 @@ export default {
         const alive = () => live() && !skipped;
         try {
           // (what stands round where you start first: the trees, the rocks, the landmarks' models)
-          await grounds.settle({ alive, frame: nextFrame, onShare: (k) => onProgress(0.9 + 0.03 * k, 'load') });
+          // (held for a cutscene, at half the slice a frame: rules/cue.js)
+          await grounds.settle({ alive, frame: paced(nextFrame, cueHeld), onShare: (k) => onProgress(0.9 + 0.03 * k, 'load') });
           if (!alive()) return;
-          await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive, onLeft: (left, most) => onProgress(0.93 + 0.04 * (most > 0 ? 1 - left / most : 1), 'shaders') });
+          await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive, frame: paced(nextFrame, cueHeld), onLeft: (left, most) => onProgress(0.93 + 0.04 * (most > 0 ? 1 - left / most : 1), 'shaders') });
         } finally {
           off?.();
         }
@@ -711,6 +693,11 @@ export default {
       enter,
       // the arrival: the Menu's “The arrival”, the Sorting card's answers, Enter's skip
       arrive: (at = null) => arrival.start(at),
+      // the entry cutscene’s dissolve (or the scene gone): the arrival rides on from its first frame, and the world prepares at its own pace
+      release() {
+        cued = false;
+        return arrival.release();
+      },
       answer: (i) => arrival.answer(i),
       skip: () => arrival.skip(),
       arrival,
@@ -865,6 +852,7 @@ export default {
         lesson: (id) => world.lesson(id),
         lessons: () => lessons.state(),
         quidditch: () => ({ ...quidditch.state(), rider: broom.rider && { p: broom.rider.p.map((v) => Math.round(v * 10) / 10), spd: Math.round(broom.rider.spd * 3.6), mode: broom.rider.mode } }),
+        ...(await import('./devFilm')).filmHook({ grounds, scene, renderer, camera, wand }), // (the film script’s: devFilm.js)
       };
     }
     return world;

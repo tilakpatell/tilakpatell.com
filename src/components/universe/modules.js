@@ -48,6 +48,7 @@ import { createSeat } from './moduleSeat';
 import { LAY, at3, both, boxUV, frame, merge, moved, pairOf, rounded, tube } from './moduleShapes';
 import { partById } from './outfit';
 import { SHOWS_FROM, partScale } from './ships/looks';
+import { hasCanvas } from '../../lib/canvas';
 
 // the parts with a model of their own here, though outfit.js gives them another's look
 export const OWN_LOOKS = {
@@ -107,7 +108,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   // the hull's own skin, shared by every part on ships of a kind (none in Node: the tests'; none on a
   // ship the show draws, whose parts are flat paint with its line round them)
   const toon = Boolean(skin.toon);
-  const maps = toon || typeof document === 'undefined' ? null : panelMaps(`part-${skinKey}`, skin);
+  const maps = toon || !hasCanvas() ? null : panelMaps(`part-${skinKey}`, skin);
   const mat = (m) => (made.push(m), m);
   const skinned = (color, roughness, metalness) =>
     toon
@@ -657,7 +658,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   }
   // the show's line round each part on a ship it draws: not round the lights,
   // nor round what turns as it flies (its line would stay where it was)
-  if (toon && ink && typeof document !== 'undefined') {
+  if (toon && ink && hasCanvas()) {
     const lit = new Set(glows.map((g) => g.mat));
     const moving = new Set([...vanes, ...spinners.filter((sp) => sp.isMesh)]);
     for (const holder of Object.values(holders)) {
