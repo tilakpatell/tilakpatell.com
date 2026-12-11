@@ -209,7 +209,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setArrive(null);
         setStall(null);
       }
-      if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null });
+      if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
     },
   });
@@ -533,7 +533,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
               {stall && inStation && (
                 <Suspense fallback={null}>
-                  <StallDialog stall={stall} crew={ship} onClose={closeStall} />
+                  <StallDialog stall={stall} crew={ship} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onClose={closeStall} />
                 </Suspense>
               )}
             </>

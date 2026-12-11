@@ -1,42 +1,158 @@
-/* A stall's dialog, walking a docked station (StallDialog.jsx): over the map, in its dark scope, the
-   market's rows (market.css) under the stall's sign, edged in its family's colour */
+/* The counter: a station's stall or service, walking a docked station (StallDialog.jsx). A sheet down the
+   right of the map, where the side panel stands (put away while it's up, so nothing is said twice), the
+   world left in view to its left; the station's look (data-look: the universe's own, Rick and Morty's,
+   Star Wars') dresses its frame, and a good's own colour (--c) its row. */
 .stall-scrim {
   position: absolute;
   inset: 0;
   z-index: var(--z-dialog);
   pointer-events: auto;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: color-mix(in srgb, #02040a 45%, transparent);
+  display: flex;
+  justify-content: flex-end;
+  padding: calc(var(--nav-h, 3.5rem) + 12px) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) 12px;
+  background: linear-gradient(90deg, transparent 30%, rgb(2 4 10 / 0.6) 75%);
 }
+.universe-page:has(.stall-scrim) .universe-panel { visibility: hidden; }
 .stall-dialog {
+  --look: #6fd3ff;
+  --look-ink: #04111a;
+  --look-face: var(--font-sans);
+  --look-cut: 14px;
+  position: relative;
   display: flex;
   flex-direction: column;
   width: min(34rem, 100%);
-  max-height: min(40rem, calc(100% - 2rem));
-  padding: 0.9rem 1rem 1rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid color-mix(in srgb, var(--c, var(--accent)) 45%, var(--border));
-  border-top-width: 3px;
-  border-radius: var(--r-card);
-  background: linear-gradient(var(--glass), var(--glass)), #04060c;
-  box-shadow: var(--shadow-dialog);
+  max-height: 100%;
+  align-self: flex-start;
+  border: 1px solid color-mix(in srgb, var(--look) 40%, transparent);
+  /* (a terminal's cut corners, top left and bottom right) */
+  clip-path: polygon(var(--look-cut) 0, 100% 0, 100% calc(100% - var(--look-cut)), calc(100% - var(--look-cut)) 100%, 0 100%, 0 var(--look-cut));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--look) 14%, transparent), transparent 7rem),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 4px),
+    #060a12;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
   color: var(--text);
+  animation: stall-in var(--t-base, 0.22s) var(--ease-smooth, ease-out);
 }
-.stall-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
-.stall-title { display: grid; margin: 0; color: var(--c, var(--accent)); font-size: var(--fs-lg, 1.15rem); font-weight: 700; }
-.stall-title > span { color: var(--muted); font-size: var(--fs-sm, 0.85rem); font-weight: 500; }
-.stall-dialog .universe-market { margin-top: 0.6rem; }
+@keyframes stall-in { from { opacity: 0; translate: 24px 0; } }
+@media (prefers-reduced-motion: reduce) { .stall-dialog { animation: none; } }
+/* (the station's look: Rick and Morty's portal green with a cartoon's heavy line; Star Wars' amber, condensed and ruled) */
+.stall-dialog[data-look='rm'] { --look: #97ce4c; --look-ink: #0d1a04; --look-face: 'Luckiest Guy', var(--font-sans); --look-cut: 0px; border: 3px solid #0b0f08; border-radius: 18px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--look) 70%, transparent), 0 24px 60px rgb(0 0 0 / 0.55); }
+.stall-dialog[data-look='sw'] { --look: #ffb347; --look-ink: #1a0f02; --look-cut: 10px; }
+.stall-dialog[data-look='sw'] .stall-title { font-stretch: 72%; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* the head: the service's mark, its sign over the station's name, the way out */
+.stall-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; padding: 0.95rem 0.9rem 0.8rem 1.1rem; border-bottom: 1px solid color-mix(in srgb, var(--look) 22%, transparent); }
+.stall-mark { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid color-mix(in srgb, var(--c, var(--look)) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--c, var(--look)) 16%, #060a12); color: var(--c, var(--look)); font-size: 1.45rem; }
+.stall-title { display: grid; gap: 0.15rem; min-width: 0; margin: 0; color: var(--text); font: 700 1.3rem/1.1 var(--look-face); }
+.stall-dialog[data-look='rm'] .stall-title { font-weight: 400; letter-spacing: 0.02em; color: var(--look); text-shadow: 0 2px 0 #0b0f08; }
+.stall-title > span { overflow: hidden; color: var(--muted); font: 500 0.8rem/1.2 var(--font-sans); letter-spacing: 0.02em; text-transform: none; text-shadow: none; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the purse: the ship's money, and its hold as a gauge filling */
+.stall-purse { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.1rem; padding: 0.55rem 1.1rem; background: rgb(0 0 0 / 0.28); font-size: 0.85rem; }
+.stall-purse > span { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+.stall-purse b { color: var(--text); font-variant-numeric: tabular-nums; }
+.stall-purse svg { color: var(--look); font-size: 1rem; }
+.stall-purse-gauge { position: relative; width: 5.5rem; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 0.1); }
+.stall-purse-gauge > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--full, 0) * 100%); background: var(--look); }
+.stall-purse-hold[data-full] .stall-purse-gauge > i { background: var(--hud-warn, #ffb35c); }
+
+/* what it holds: the Market tab's part, its own head put away (the purse and the title say it), scrolling */
+.stall-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.2rem 1.1rem 1rem; }
+.stall-dialog .universe-market { margin-top: 0; }
+.stall-dialog .universe-market-head { display: none; }
+
+/* who keeps it: their line, a bubble from the keeper's badge, where every answer there is said (MarketAnswer.jsx) */
+.stall-dialog .universe-market-vendor,
+.stall-bar-who {
+  position: relative;
+  min-height: 3.4rem;
+  margin: 0.85rem 0 0.25rem;
+  padding: 0.55rem 0.8rem 0.55rem 3.4rem;
+  border: 1px solid color-mix(in srgb, var(--look) 30%, transparent);
+  border-radius: 12px 12px 12px 4px;
+  background: color-mix(in srgb, var(--look) 8%, #0b111c);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.stall-dialog .universe-market-vendor::before,
+.stall-bar-who::before {
+  content: '';
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  width: 2.1rem;
+  height: 2.1rem;
+  translate: 0 -50%;
+  border: 2px solid var(--look);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, var(--look) 0 22%, transparent 23%), radial-gradient(ellipse at 50% 100%, var(--look) 0 48%, transparent 49%), #0b111c;
+  opacity: 0.85;
+}
+.stall-dialog .universe-market-answer { border-left-color: var(--look); border-radius: 10px; background: color-mix(in srgb, var(--look) 14%, #0b111c); font-size: 0.85rem; }
+
+/* the goods: a row each, its icon on a tile of its colour, its name, and the three presses by the hand */
+.stall-dialog .universe-market-rows { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.stall-dialog .universe-market-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.45rem 0.6rem; padding: 0.6rem 0.65rem; border: 1px solid color-mix(in srgb, var(--c, var(--look)) 28%, transparent); border-left-width: 1px; border-radius: 10px; background: linear-gradient(90deg, color-mix(in srgb, var(--c, transparent) 14%, #0a0f18), #0a0f18 70%); }
+.stall-dialog .universe-market-name { gap: 0.6rem; font-size: 0.95rem; font-weight: 600; line-height: 1.2; }
+.stall-dialog .universe-market-name > svg,
+.stall-dialog .universe-market-name > .good-icon { box-sizing: content-box; flex: none; padding: 0.4rem; border-radius: 8px; background: color-mix(in srgb, var(--c, var(--look)) 22%, transparent); }
+.stall-dialog .universe-market-rows li > :not(.universe-market-name, .universe-market-acts) { grid-column: 1 / -1; }
+.stall-dialog .universe-market-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+@media (max-width: 1100px) { .stall-dialog .universe-market-rows .universe-market-acts { grid-column: 1 / -1; } }
+
+/* the presses: square-shouldered, the face's own letters, the sums in even figures; Buy the one that spends, filled */
+.stall-dialog :is(.universe-market-acts, .universe-market-jobs, .universe-market-works, .universe-market-repair, .universe-market-kinds) .chip {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--c, var(--look)) 45%, rgb(255 255 255 / 0.12));
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--text);
+  font: 600 0.82rem/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.stall-dialog .chip:not(:disabled):hover { border-color: var(--c, var(--look)); background: color-mix(in srgb, var(--c, var(--look)) 14%, transparent); }
+.stall-dialog .chip:disabled { opacity: 0.42; }
+.stall-dialog .universe-market-acts .chip[data-price],
+.stall-dialog :is(.universe-market-jobs, .universe-market-works) .chip:last-child { border-color: transparent; background: var(--look); color: var(--look-ink); }
+.stall-dialog .universe-market-acts .chip[data-price]:not(:disabled):hover { background: color-mix(in srgb, var(--look) 82%, #fff); }
+/* (Haggle: its three counters, a pip each, lit as they're made; ::before, put after the word, since a chip's ::after is its hit area) */
+.stall-dialog .chip[data-haggle]::before { content: '○○○'; order: 1; color: var(--look); font-size: 0.6rem; letter-spacing: 0.1em; }
+.stall-dialog .chip[data-haggle='1']::before { content: '●○○'; }
+.stall-dialog .chip[data-haggle='2']::before { content: '●●○'; }
+.stall-dialog .chip[data-haggle='3']::before { content: '●●●'; }
+
+/* the job board's and the workshop's lists: a card each, the pay or the gain in the station's colour */
+.stall-dialog :is(.universe-market-jobs, .universe-market-works) h4 { margin: 1rem 0 0.5rem; color: var(--look); font: 700 0.75rem/1 var(--font-sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.stall-dialog :is(.universe-market-jobs, .universe-market-works) ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.stall-dialog :is(.universe-market-jobs, .universe-market-works) li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; padding: 0.65rem 0.75rem; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 10px; background: #0a0f18; font-size: 0.88rem; }
+.stall-dialog .universe-market-jobs li > span { display: grid; gap: 0.2rem; min-width: 0; flex: 1 1 14rem; }
+.stall-dialog .universe-market-jobs small { color: var(--muted); font-size: 0.76rem; }
+.stall-dialog .universe-market-repair { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; margin: 0.85rem 0 0; padding: 0.65rem 0.75rem; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 10px; background: #0a0f18; font-size: 0.85rem; }
+.stall-dialog .universe-market-none { padding: 1rem; border: 1px dashed rgb(255 255 255 / 0.14); border-radius: 10px; text-align: center; }
+
+/* the bar: its keeper's badge and name, then what they tell you, a bubble a line */
+.stall-bar { margin-top: 0.2rem; }
+.stall-bar-who { display: flex; align-items: center; color: var(--text); font-weight: 600; }
+.stall-bar-lines { display: grid; gap: 0.55rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.stall-bar-lines li { position: relative; margin-left: 1.2rem; padding: 0.7rem 0.85rem; border: 1px solid color-mix(in srgb, var(--look) 26%, transparent); border-radius: 4px 12px 12px 12px; background: #0b111c; font-size: 0.95rem; line-height: 1.4; }
+
+/* the hands' keys, at its foot: how to go along, press and leave (none on a touch screen, where a finger does) */
+.stall-keys { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin: 0; padding: 0.6rem 1.1rem; border-top: 1px solid color-mix(in srgb, var(--look) 18%, transparent); color: var(--muted); font-size: 0.75rem; }
+.stall-keys > span { display: inline-flex; align-items: center; gap: 0.35rem; }
+
 /* (a controller going along its buttons: the one in focus shown, as the keys' focus ring is) */
-.stall-dialog[data-hands='pad'] button:focus { outline: 2px solid var(--c, var(--accent)); outline-offset: 2px; }
-/* (a tablet's thumb: every button 44px) */
+.stall-dialog[data-hands='pad'] button:focus { outline: 2px solid var(--look); outline-offset: 2px; }
+.stall-dialog button:focus-visible { outline: 2px solid var(--look); outline-offset: 2px; }
+/* (a tablet's thumb: every button 44px, the presses' own height above outdone) */
 @media (pointer: coarse) {
-  .stall-dialog .chip { min-height: 44px; }
+  .stall-dialog .chip,
+  .stall-dialog :is(.universe-market-acts, .universe-market-jobs, .universe-market-works, .universe-market-repair, .universe-market-kinds) .chip { min-height: 44px; }
 }
-/* (the bar's: who keeps it, and what they tell you, a line each: BarTalk.jsx) */
-.stall-bar { margin-top: 0.6rem; }
-.stall-bar-who { margin: 0; color: var(--muted); font-size: 0.85rem; }
-.stall-bar-lines { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
-.stall-bar-lines li { padding: 0.5rem 0.7rem; border-left: 2px solid var(--c, var(--accent)); border-radius: 4px; background: color-mix(in srgb, var(--glass, #0b1020) 80%, transparent); line-height: 1.35; }
+/* (a short screen: the sheet goes to the foot, as wide as the map leaves) */
+@media (max-height: 560px) {
+  .stall-scrim { padding-top: 12px; }
+}
