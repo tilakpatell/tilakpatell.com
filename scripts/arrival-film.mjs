@@ -49,6 +49,8 @@ const FPS = 24;
 const [W, H] = [1280, 720];
 // the cross-fade from the kept frames into the world’s: frames, from the first drawn
 export const BLEND = 10;
+// how many times a page that would not take the film's view is opened again
+const AGAIN = 4;
 const pad = (n) => String(n).padStart(5, '0');
 
 // the film’s frames: the kept ones before `from`, the world’s from there to its end
@@ -124,7 +126,27 @@ async function draw({ browser, base, world, arrivals, shots, shot, film, dir, to
           { at, look, fov: cam.fov },
         ],
       );
+      return at;
     };
+    // (the camera drawn where the film put it, on the canvas it marked: else what is drawn is not the film)
+    // (a page whose world never takes the film's view, now and then, is refused and opened again: main)
+    const held = async (i, at) => {
+      const was = await page.evaluate(() => ({ at: window.__FILM__.camera.position.toArray(), canvas: document.querySelector('canvas[data-film]') === window.__FILM__.canvas, frames: window.__filmFrames, status: window.__RUNTIME__?.status ?? null }));
+      const off = Math.hypot(...was.at.map((v, k) => v - at[k]));
+      if (was.canvas && off <= 1e-3) return;
+      const e = new Error(`${film.id} ${pad(i)}: the camera drawn is not the film’s (${off.toFixed(1)} m off${was.canvas ? '' : ', another canvas'}; ${was.frames} frames run, the runtime ${was.status})`);
+      e.again = true;
+      throw e;
+    };
+    // (the page's frames counted, to say whether its loop runs)
+    await page.evaluate(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      window.__filmFrames = 0;
+      window.requestAnimationFrame = (cb) => raf((now) => {
+        window.__filmFrames += 1;
+        cb(now);
+      });
+    });
     // the clock to the first frame, warmed on frames not kept (cutscene-film.mjs’s warmOf)
     const first = todo[0] / FPS;
     const warm = warmOf(w.t0 + first, taken, FPS);
@@ -140,8 +162,9 @@ async function draw({ browser, base, world, arrivals, shots, shot, film, dir, to
         await stepTo(page, taken, want);
         taken = want;
       }
-      await frame(i);
+      const at = await frame(i);
       await tick();
+      await held(i, at);
       await heldStill(page, w);
       // (a page the dev server reloaded, a module it had not seen before found, is the world afresh: refused)
       if (!(await page.evaluate(() => Boolean(document.querySelector('canvas[data-film]'))))) throw new Error(`${film.id}: the page was reloaded under the film; run it again`);
@@ -214,9 +237,16 @@ async function main() {
       mkdirSync(dir, { recursive: true });
       const at = framesOf(film);
       const { open, audio } = keep(arrivals.file(film.id), join('lab/films', `${worldId}-arrival`, film.id), at);
-      const todo = todoOf(at, { has: (i) => existsSync(join(dir, `${pad(i)}.png`)), frames: typeof args.frames === 'string' ? args.frames : null, every: Number(args.every ?? 1) });
-      console.log(`${film.id}: ${todo.length} frames to draw, at ${hour}`);
-      if (todo.length) await draw({ browser, base, world, arrivals, shots, shot, film, dir, todo, hour, shine });
+      const todo = () => todoOf(at, { has: (i) => existsSync(join(dir, `${pad(i)}.png`)), frames: typeof args.frames === 'string' ? args.frames : null, every: Number(args.every ?? 1) });
+      console.log(`${film.id}: ${todo().length} frames to draw, at ${hour}`);
+      for (let tries = 1; todo().length; tries++) {
+        try {
+          await draw({ browser, base, world, arrivals, shots, shot, film, dir, todo: todo(), hour, shine });
+        } catch (e) {
+          if (!e.again || tries >= AGAIN) throw e;
+          console.log(`  ${e.message}: opened again`);
+        }
+      }
       if (args.frames || look) continue;
       const enc = await assemble(dir, open, at);
       encode(enc, audio, arrivals.file(film.id));
