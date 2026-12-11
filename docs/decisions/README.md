@@ -163,3 +163,4 @@ Why the site works the way it does.
 | 2026-12-11 | [Encounters belong to working ships](2026-12-11-encounters-belong-to-working-ships.md). Routes and landmarks give civilian ships a job. |
 | 2026-12-11 | [Rick’s portals draw the ship in and finish the encounter](2026-12-11-ricks-portal-crossing.md) |
 | 2026-12-11 | [The decisions’ index has no size cap](2026-12-11-the-decisions-index-has-no-size-cap.md): it only grows, and is searched |
+| 2026-12-11 | [The intro’s launch flies on while the map is made, and its cabins reflect a cube of their own](2026-12-11-the-intro-flies-on-while-the-map-is-made.md): no loading card mid-jump; a box-projected cube from the seat |
