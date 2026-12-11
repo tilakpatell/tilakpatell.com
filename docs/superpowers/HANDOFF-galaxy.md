@@ -28,7 +28,6 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 
 ## Left
 
-- **NPC social integration, waiting for controller to land** (#1954, 2026-12-11): the owner explicitly chose integration after #1956 lands. Implementation is prepared locally on `codex/npc-gameplay-depth-20261211`; the published draft still contains the initial research/design. Prepared runtime `2e07836a0` includes compatibility with controller snapshot `7d885c5c7`, crew rendering from #1955 and working traffic from #1957. [Evidence](evidence/npc-social/README.md): 40/40 rendered checks, actual converters completion credit, 893/893 focused tests, both production builds, lint, docs, health, asset/WASM/map checks and full Lean build pass. The full suite’s three timing failures passed serially with unchanged limits. After #1956 merges, integrate official `main`, reconcile further changes, run affected checks, publish #1954 and clear its hosted gates before a separate merge. Physical controller pairing is not established. Move this entry to the landed record when the change reaches `main`.
 
 - **NPC continuity in independent worlds**: the shared ground actors now have temperament, local witnessed memories and activity recovery. Office, Citadel, C-137 and handmade worlds still own separate brains; their integration must preserve their schedules and authored interactions. The current official enRAGE archive and controlled RDR2 runtime behaviour remain unverified; the research records the exact static evidence and historical source boundaries.
 
