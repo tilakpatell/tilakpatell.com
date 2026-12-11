@@ -1,6 +1,6 @@
 # Architecture: the entry cutscenes
 
-The short film a visit to a world opens with, the visitor’s own ship drawn live over it, and the thread that plays it: a Web Worker drawing on an OffscreenCanvas the page hands it, so a busy main thread never stalls the film. What each world films (`src/components/cutscene/`’s scripts and shots) is in [the shell](shell.md), beside the front door it plays from; the pure parts (the shots, the clock, the script’s checks, the film’s frames) are `src/lib/cutscene/`, in [what every part shares](shared.md); the ship is the map’s, dressed by its own code ([the universe map](universe.md)). Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+Hogwarts plays the factory Falcon’s smooth arrival or crash as native H.264 video while the destination loads. Other ships and custom fittings use the live ship drawn over the descent by a Web Worker on an OffscreenCanvas. What each world films (`src/components/cutscene/`’s scripts and shots) is in [the shell](shell.md), beside the front door it plays from; the pure parts (the shots, the clock, the script’s checks, the film’s frames) are `src/lib/cutscene/`, in [what every part shares](shared.md); the ship is the map’s, dressed by its own code ([the universe map](universe.md)). Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 
@@ -16,6 +16,8 @@ What plays act 2, the dive, in a worker of its own.
 What the page does while a scene plays, and the map’s way into one.
 
 - `src/components/cutscene/` — the overlay and the way in ([below](#the-overlay), [below](#the-way-in)). `store.js` (tested) is the scene playing now, one at a time, the latest winning (`playCutscene`, `endCutscene`, `cutscene`, `onCutscene`), as the way cover’s store is. `overlay.js` (tested, on a fake worker and fake timers) is what the overlay does, apart from its drawing; `Cutscene.jsx` (its markup tested) draws it and wires it to the page, mounted once by the shell beside `WayCover`, with `cutscene.css`. `can.js` (tested) says whether this browser can play one. `ahead.js` (tested) fetches a world’s film and page ahead, and `wayIn.js` (its rule tested) is the universe map’s way in.
+
+- `src/components/cutscene/arrivalFilm.js` selects the filmed Falcon by destination, outcome and fittings. `Cutscene.jsx` gives it a native video element and the same destination-ready, skip and dissolve signals used by the worker. The last frame holds while Hogwarts prepares. An unavailable decoder, media failure or reduced-motion preference retains the route handoff. The two finished films live in `public/films/arrivals/`.
 
 ## The thread, frame by frame
 
@@ -60,3 +62,10 @@ From the universe map (`pages/Universe.jsx`), for a world with a script, by dive
 ## Hogwarts waits for its cue
 
 A world whose opening plays something waits for the scene (the design’s §7). Hogwarts’ arrival, on a first visit, is started held (`world/arrival.js`’s `start(at, { held })`, through `arrivalLater.js`): it stands on its first frame, drawn for real under the film with no black in front of it, so its shaders link there. Meanwhile the module prepares at half its slice a frame (`rules/cue.js`), the world’s pictures and the worker’s sharing the browser’s graphics process. `HogwartsWorld.jsx` calls `world.release()` on `cutscene:dissolve`, or as soon as the scene ends any other way, and the ride goes on from its first frame with no fade in from black. A later visit opens on the lawn, which is its first frame already, and nothing waits but the pace.
+
+## Station and page arrivals
+
+To review the entry over the real Projects page, open `/scripts/preview/arrivals.html` on the Vite development server. Choose a ship and either approach speed. Set `VITE_ASSET_BASE=https://assets.tilakpatell.com` when starting Vite to load the published crew models.
+
+- `src/components/arrival/` renders the selected ship and its crew above the destination’s ordinary HTML. The page keeps its links, scrolling and keyboard navigation. The parked hull and the existing return control both lead back to the ship. The station’s screen opens the page without repeating the flight.
+- `src/lib/three/arrivalLook.js` captures local light in a cube and filters it by surface roughness for diffuse fill and specular reflections. The Falcon’s 2048-pixel paint, tangent normals and packed occlusion, roughness and metalness come from the Hoth vehicle asset. The dynamic capture follows the engine’s [reflection volumes](https://github.com/tilakpatell/bf2-engine-src/blob/f42c01c1a3927f0769723d6a5c280c68e9d2e7e9/Code/Engine/World/Render/ReflectionVolumeModule.cpp#L1635) and the web port’s [native material channels](https://github.com/tilakpatell/bf2-web/blob/7e86d7d5b988b2f1d1b81a33753cba8850cbdd7f/WebPort/runtime/native-material-textures.js#L158).

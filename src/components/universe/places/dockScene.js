@@ -77,6 +77,9 @@
 
 import * as THREE from 'three';
 import { createPress } from '../../../lib/press';
+import { configureHangarLook } from '../../../lib/three/arrivalLook';
+import { ENTRY } from '../entry';
+import { createDeckArrival } from './deckArrival';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker';
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
@@ -109,7 +112,7 @@ const NO_SOLIDS = [];
 
 const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
 
-export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), tier = 'high', reduced = false, inside: insideOpts = {} }) {
+export function createDock({ scene, map, renderer, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), tier = 'high', reduced = false, inside: insideOpts = {} }) {
   let s = null; // dockStates.js's
   let clock = 0;
   let path = null;
@@ -120,6 +123,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let model = null;
   let kind = null;
   let built = null; // { layout, inside, doors, ship: { r, y } }
+  let deck = null;
+  let probe = null;
+  let entrySpeed = null;
+  let crash = false;
+  let leadRequest = 0;
+  let pendingLead = false;
   let wanted = 0; // (a build asked for, so one that comes after an abort is thrown away)
   let body = null;
   let walkSolids = null; // (what the walker goes round: the ship on its pad and the kit, made once a walk)
@@ -135,6 +144,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let room = null;
   let roomAt = -Infinity;
   let figure = null;
+  let companion = null;
+  const wing = new THREE.Group();
+  wing.name = 'dock-companion';
   let gone = false;
   let way = 'walk'; // (a home station's: the way chosen as it runs in)
   let pageFrom = null; // ('runIn' or 'inside': where the page was gone into from)
@@ -221,6 +233,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   };
   const unbuild = () => {
     wanted++;
+    wing.removeFromParent();
+    probe?.dispose();
+    probe = null;
+    deck?.dispose();
+    deck = null;
     step.cancel();
     blink.cancel();
     dolly = null;
@@ -235,25 +252,33 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
 
   // the crew's lead, as the planet flight's walker has them; the stand-in walks till they come
   const fetchFigure = async () => {
+    if (figure || pendingLead) return;
+    pendingLead = true;
+    const request = ++leadRequest;
     try {
       const face = await load();
       const crew = face.PARTY[kind] ?? face.PARTY.falcon;
-      let got = null;
-      for (const who of crew.filter((c) => !c.src?.built)) {
-        got = await face.loadCrewFigure(who).catch(() => null);
-        if (got?.model) break;
-      }
-      got ??= face.builtFigure({ ...crew[0], src: { built: crew[0].id } });
-      if (gone || !got?.model) return got?.dispose?.();
-      figure = got;
-      const b = new THREE.Group();
-      b.scale.setScalar(1 / METRE);
-      b.add(figure.model);
-      holder.add(b);
-      figure.body = b;
-      stand.visible = false;
+      await Promise.all(crew.slice(0, 2).map(async (spec, index) => {
+        const got = (await face.loadCrewFigure(spec).catch(() => null)) ?? face.builtFigure({ ...spec, src: { built: spec.id } });
+        if (gone || request !== leadRequest || !got?.model) return got?.dispose?.();
+        const body = new THREE.Group();
+        body.scale.setScalar(1 / METRE);
+        body.add(got.model);
+        got.body = body;
+        if (index === 0) {
+          holder.add(body);
+          figure = got;
+          stand.visible = false;
+        } else {
+          wing.add(body);
+          companion = got;
+          if (s?.phase === 'inside' && deck) deck.placeCompanion(deck.plan.end, wing);
+        }
+      }));
     } catch {
       // (the stand-in walks on)
+    } finally {
+      if (request === leadRequest) pendingLead = false;
     }
   };
 
@@ -289,14 +314,18 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const changed = () => {
     const p = s?.phase ?? null;
     const indoors = p === 'page' && pageFrom === 'inside';
-    const hide = p === 'lift' || p === 'inside' || p === 'rise' || indoors;
+    const hide = p === 'arrival' || p === 'lift' || p === 'inside' || p === 'rise' || indoors;
     map.visible = !hide;
     if (built) {
       built.inside.lift.visible = p === 'lift' || p === 'rise';
-      built.inside.root.visible = p === 'inside' || indoors;
+      built.inside.root.visible = p === 'arrival' || p === 'inside' || indoors;
     }
     eased = null;
     if (p === 'inside') stepOut();
+    if (p === 'rise' || !p) {
+      probe?.dispose();
+      probe = null;
+    }
     if (p === 'launch') {
       giveBack();
       outT = 0;
@@ -315,8 +344,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // out beside the ship, facing in
   const stepOut = () => {
     const pad = built.inside.pieces.pad ?? { x: 0, z: 0, yaw: 0 };
-    const x = pad.x + STEP_OUT;
-    body = createBody({ x, y: 0, z: pad.z, yaw: 0, room: built.layout.roomAt(x, 0, pad.z) ?? 'bay' });
+    const { x, z } = deck?.exit ?? { x: pad.x + STEP_OUT, z: pad.z };
+    body = createBody({ x, y: 0, z, yaw: 0, room: built.layout.roomAt(x, 0, z) ?? 'bay' });
     walkSolids = null;
     jumpPress.reset();
     jumpHeld = false;
@@ -486,19 +515,35 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       return s?.phase ?? null;
     },
     owns: () => s?.phase === 'runIn' || s?.phase === 'launch' || (s?.phase === 'page' && pageFrom === 'runIn'),
-    hides: () => s?.phase === 'lift' || s?.phase === 'inside' || s?.phase === 'rise' || (s?.phase === 'page' && pageFrom === 'inside'),
-    start({ station, mouth: m, ship, model: md, kind: k, way: w = 'walk' }) {
+    hides: () => s?.phase === 'arrival' || s?.phase === 'lift' || s?.phase === 'inside' || s?.phase === 'rise' || (s?.phase === 'page' && pageFrom === 'inside'),
+    start({ station, mouth: m, ship, model: md, kind: k, way: w = 'walk', entrySpeed: speed, crash: hard }) {
       if (s || !station || !m || !ship) return false;
       mouth = m;
       model = md;
+      if (kind !== k) {
+        ++leadRequest;
+        pendingLead = false;
+        companion?.body?.removeFromParent();
+        companion?.dispose?.();
+        companion = null;
+        figure?.body?.removeFromParent();
+        figure?.dispose?.();
+        figure = null;
+        stand.visible = true;
+      }
       kind = k;
+      entrySpeed = Number.isFinite(speed) ? Math.max(0, speed) : null;
+      crash = hard ?? (entrySpeed > ENTRY.fast);
       clock = 0;
       runT = 0;
       way = w === 'page' && station.type === 'home' ? 'page' : 'walk';
       path = dockPath(ship, m);
       s = docking(station, clock);
       // (straight to the page: nothing inside to build, the page the way on)
-      if (way === 'walk') build(station);
+      if (way === 'walk') {
+        build(station);
+        if (entrySpeed !== null) fetchFigure();
+      }
       return true;
     },
     way(w) {
@@ -541,6 +586,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       kind = k;
       clock = 0;
       outT = 0;
+      crash = false;
+      entrySpeed = null;
       parked = { ...ship, speed: 0 };
       s = launching(station, clock);
       changed();
@@ -549,7 +596,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     shipStep(dt) {
       if (s?.phase === 'runIn') {
         clock += dt;
-        runT += dt;
+        runT += dt * (crash ? 2.95 : 1);
         const ship = dockShipAt(path, runT);
         if (!s.field && inField(path, runT)) send('field');
         // (straight to the page: the run in goes on into the mouth under the page's colour)
@@ -558,9 +605,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
           send('page');
           return ship;
         }
-        if (runT >= path.arrive) {
+        const ontoDeck = entrySpeed !== null && model && built;
+        if (runT >= (ontoDeck ? path.time : path.arrive)) {
           parked = ship;
-          send('arrived');
+          send(ontoDeck ? 'ontoDeck' : 'arrived');
         }
         return ship;
       }
@@ -580,7 +628,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       return null;
     },
     stick() {
-      if (s?.phase === 'runIn') send('stick');
+      if (s?.phase === 'runIn' && !crash) send('stick');
       return !s;
     },
     frame(dt, input = {}) {
@@ -596,15 +644,33 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       }
       // (the ship lent to the lift or the pad here, in the dock's own frame: the run in arrives inside the
       // scene's fly(), which poses the ship in the map's units after it, the frame it arrives)
-      const holds = s.phase === 'inside' ? built.inside.root : built.inside.lift;
+      const holds = s.phase === 'inside' || s.phase === 'arrival' ? built.inside.root : built.inside.lift;
       if (model && model.group.parent !== holds) lend(holds);
-      if (s.phase === 'inside') walkFrame(dt, input);
+      if (s.phase === 'arrival') {
+        if (!deck) {
+          deck = createDeckArrival(built.inside, built.layout.rooms.get('bay'), model, built.ship, { crash, speed: entrySpeed, reduced });
+          built.inside.stream('bay', () => false);
+          fetchFigure();
+          if (renderer?.isWebGLRenderer && tier !== 'low') probe = configureHangarLook(THREE, renderer, scene, model.group, { resolution: tier === 'mid' ? 32 : 64, interval: 1 });
+        }
+        const t = clock - s.since;
+        deck.step(t, holder, figure);
+        if (companion && deck.placeCompanion(t, wing)) companion.update?.(dt, t < deck.plan.end ? .55 : 0, { speed: t < deck.plan.end ? METRE * 1.55 : 0, side: 0, turn: 0, air: 0 });
+        if (t >= deck.plan.step) figure?.update?.(dt, t < deck.plan.end ? .55 : 0, { speed: t < deck.plan.end ? METRE * 1.55 : 0, side: 0, turn: 0, air: 0, hurt: 0, knock: .5, down: 0 });
+        built.dress?.update(dt);
+        probe?.update(clock);
+        if (t >= deck.plan.end) send('landed');
+      } else if (s.phase === 'inside') {
+        walkFrame(dt, input);
+        if (wing.parent && built.inside.shows('bay')) companion?.update?.(dt, 0, { speed: 0, side: 0, turn: 0, air: 0 });
+      }
       else built.inside.liftAt(dt, liftLamps(s, clock), s.phase === 'lift' ? 1 : -1);
       model?.update?.(clock);
     },
     view(dt, cam) {
       if (cam?.fov) camLens = { fov: cam.fov, aspect: cam.aspect || camLens.aspect };
       if (s?.phase === 'page' && pageFrom === 'inside') return through;
+      if (s?.phase === 'arrival' && deck) return deck.view();
       if (s?.phase === 'inside' && body) return walkView(dt);
       if ((s?.phase === 'lift' || s?.phase === 'rise') && built) return liftView(dt);
       if (s?.phase === 'launch' && mouth && parked) return launchView();
@@ -614,7 +680,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly) };
+      return { phase: s.phase, crash, entrySpeed, speed: entrySpeed, mode: crash ? 'crash' : 'smooth', disembarking: s.phase === 'arrival' && deck !== null && clock - s.since >= deck.plan.step, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly) };
+    },
+    pickShip(raycaster) {
+      return Boolean(this.info()?.near && model?.group.visible && raycaster.intersectObject(model.group, true).length);
     },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;
@@ -642,7 +711,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       key.intensity = 1.5;
       fill.position.set(-0.5, -0.3, -0.6).multiplyScalar(50);
       fill.color.set(glow);
-      fill.intensity = 0.35;
+      const flash = s.phase === 'arrival' ? deck?.flash ?? 0 : 0;
+      if (flash) fill.color.lerp(new THREE.Color('#ff9f4e'), flash);
+      fill.intensity = 0.35 + 2.2 * flash;
       ambient.color.set('#c6cede');
       ambient.intensity = 0.7;
     },
@@ -669,6 +740,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       gone = true;
       this.abort();
       blink.dispose();
+      companion?.dispose?.();
       figure?.dispose?.();
       stand.geometry.dispose();
       stand.material.dispose();

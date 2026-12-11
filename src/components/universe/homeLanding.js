@@ -12,11 +12,12 @@
 //   store: { get(key, fallback), set(key, value) } (lib/hooks.js's local)
 
 import { byId } from './universes';
-import { WAY_KEY, homeBerth, otherWay, wayOf } from './places/homeBays';
+import { WAY_KEY, crossesMouth, homeBerth, otherWay, wayOf } from './places/homeBays';
 import { isHome } from './places/homePlan';
 
 export function createHomeLanding({ planetOf, store }) {
   let way = wayOf(store?.get(WAY_KEY, 'walk'));
+  const bays = Object.values(planetOf).filter(p => p.bay && isHome(p.id));
   let held = null;
   const hold = (id) => {
     if (held && held !== id) planetOf[held]?.bay?.hold(false);
@@ -41,6 +42,19 @@ export function createHomeLanding({ planetOf, store }) {
       return this.pick(otherWay(way));
     },
     berth,
+    crossed(from, to) {
+      for (const p of bays) {
+        const size = byId(p.id).size, at = p.group.position;
+        // Discard distant stations before sampling the moving bay and its yaw.
+        const room = 2 * size;
+        if (Math.min(from.x, to.x) > at.x + room || Math.max(from.x, to.x) < at.x - room ||
+            Math.min(from.z, to.z) > at.z + room || Math.max(from.z, to.z) < at.z - room ||
+            Math.min(from.y, to.y) > at.y + room || Math.max(from.y, to.y) < at.y - room) continue;
+        const b = berth(p.id);
+        if (crossesMouth(from, to, b.mouth)) return b;
+      }
+      return null;
+    },
     outOf(id) {
       const p = planetOf[id];
       if (!p?.bay || !isHome(id)) return null;

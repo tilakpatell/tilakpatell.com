@@ -47,6 +47,18 @@ export function mouthAt(at, size, yaw) {
   return { at: [x + face[0] * out, y, z + face[2] * out], face, r: BAY.r * size };
 }
 
+// Entering the open face between physics frames, including a fast crossing
+// whose endpoints are both outside its radius. A launch crosses it outward.
+export function crossesMouth(from, to, { at, face, r }) {
+  const dx = from.x - at[0], dy = from.y - at[1], dz = from.z - at[2];
+  const vx = to.x - from.x, vy = to.y - from.y, vz = to.z - from.z;
+  const start = dx * face[0] + dy * face[1] + dz * face[2];
+  const inward = -(vx * face[0] + vy * face[1] + vz * face[2]);
+  if (start < 0 || inward <= 0 || start > inward) return false;
+  const t = start / inward;
+  return Math.hypot(dx + t * vx, dy + t * vy, dz + t * vz) <= r;
+}
+
 function seedOf(id) {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);

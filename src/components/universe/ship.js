@@ -714,8 +714,17 @@ function stepOnce(s, input, dt, solids, space) {
       // too fast is a crash (the scene plays it out); otherwise a bump, told
       // once as it meets it: held pressed against it, the throttle on, is
       // neither, however hard the throttle pushes
-      if (!pressed && into > SHIP.crash) events.push({ type: 'crash', id: p.id, at: [x, y, z], normal: [nx, ny, nz], speed: into });
-      else if (!pressed && into > GLANCE.quiet) events.push({ type: 'bump', id: p.id, hard: into > SHIP.crash * 0.55, speed: into, force: into * SHIP.mass, at: [x, y, z], normal: [nx, ny, nz] });
+      if (!pressed) {
+        const home = byId(p.id)?.kind === 'core';
+        if (home || into > GLANCE.quiet) {
+          const contact = { id: p.id, at: [x, y, z], normal: [nx, ny, nz], speed: into };
+          // Capture the full incoming velocity before the bounce cancels lift and slip.
+          if (home) contact.entrySpeed = Math.hypot(f[0] * v + slip[0], f[1] * v + lift + slip[1], f[2] * v + slip[2]);
+          if (into > SHIP.crash) events.push({ ...contact, type: 'crash' });
+          else if (into > GLANCE.quiet) events.push({ ...contact, type: 'bump', hard: into > SHIP.crash * 0.55, force: into * SHIP.mass });
+          else events.push({ ...contact, type: 'homeContact' });
+        }
+      }
       // slantwise it glances off along it; steeper, a little bounce back;
       // pressed against it, it's worked round along it (handling.js's glance)
       if (fwd > 0) {

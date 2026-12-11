@@ -27,8 +27,8 @@ export function onCutscene(fn) {
   return () => fns.delete(fn);
 }
 
-export function playCutscene({ to, script, way = 'dive', firstVisit = false, dress, colour, arrival = null, level = 'high', tier = 'high' }) {
-  playing = { id: ++ids, to, script, way, firstVisit: Boolean(firstVisit), dress, colour: colour ?? script?.colour ?? '#000', arrival, level, tier, taken: now() };
+export function playCutscene({ to, script, way = 'dive', film = null, firstVisit = false, dress, colour, arrival = null, level = 'high', tier = 'high' }) {
+  playing = { id: ++ids, to, script, way, film, firstVisit: Boolean(firstVisit), dress, colour: colour ?? script?.colour ?? '#000', arrival, level, tier, taken: now() };
   tell();
   return playing.id;
 }

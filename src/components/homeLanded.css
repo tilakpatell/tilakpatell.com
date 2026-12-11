@@ -62,3 +62,22 @@
 @media (pointer: coarse) { .home-landed-back { min-height: 44px; padding: 0 16px; } }
 @media (prefers-reduced-motion: reduce) { .home-landed, .home-landed-who { animation: none; } }
 @media print { .home-landed { display: none; } }
+
+.page-arrival {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-float) - 6);
+  overflow: hidden;
+  pointer-events: none;
+}
+.page-arrival-caption {
+  position: fixed;
+  z-index: calc(var(--z-float) - 5);
+  bottom: max(104px, calc(90px + env(safe-area-inset-bottom)));
+  inset-inline: 16px;
+  text-align: center;
+  pointer-events: none;
+  font: 500 .92rem/1.5 var(--font-body);
+}
+.page-arrival-caption span { display: inline-block; padding: 6px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-panel); }
+@media print { .page-arrival, .page-arrival-caption { display: none; } }

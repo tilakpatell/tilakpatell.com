@@ -230,7 +230,7 @@ export default function Universe({ ask = false }) {
   const look = useHudSkin({ ship, read: readWhere });
   // (within a world's reach, its entry cutscene readied: its script, whether this browser can play it, its first clip)
   useEffect(() => readyWays(), []); // (whether this browser can play an entry cutscene, asked once the map is quiet: cutscene/wayIn.js)
-  useEffect(() => void (look.world && nearWorld(byId(look.world)?.to)), [look.world]);
+  useEffect(() => void (look.world && nearWorld(byId(look.world)?.to, map.current.shipDress?.())), [look.world, ship, build, loadout]);
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
@@ -394,11 +394,40 @@ export default function Universe({ ask = false }) {
     local.set(SHIP_KEY, id);
   };
 
+  // Preserve the same dressed hull and crew the map last drew. The ticket
+  // belongs only to this navigation; ordinary page visits keep their normal UI.
+  const homeNavigation = (u, to, { mode, speed, dress, picture, place, colour } = {}) => {
+    const kind = dress?.kind ?? ship;
+    const label = crewById(kind)?.label;
+    const ticket = noteLanded({
+      id: u.id, to, place: place ?? u.label, crew: label ? [label] : [], kind,
+      picture: picture ?? null, colour: colour ?? u.accent,
+      arrival: !reduced && mode && dress ? { mode, speed, dress } : null,
+    });
+    return ticket ? { state: { ...FROM_MAP.state, homeFlight: ticket } } : FROM_MAP;
+  };
+
+  // The map can hand the camera straight to the film as atmosphere or terrain
+  // is first reached. A false result lets the map finish its existing descent.
+  const enterFilm = (u, to, colour, outcome) => {
+    if (!u || to !== '/hogwarts' || reduced || leaving || trip.current) return false;
+    const dress = map.current.shipDress?.();
+    const arrival = arrivalOf(u, { crew });
+    if (!cutsceneWay({ to, colour, dress, arrival, outcome, nativeOnly: true })) return false;
+    pressWorld(to, dress, outcome);
+    asked.current = true;
+    setCharting(false);
+    stopTour();
+    navigate(to, FROM_MAP);
+    return true;
+  };
+
   // into a place: the selected one (Enter, E), or a station whose sign was
   // clicked (`to`: somewhere inside it to go on to, a star system through the gate);
   // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through;
   // `beam`: brought into the Star Wars gate's eye by the Maelstrom's pull (its jump joins at the flash)
-  const go = (u, to = u?.to, { colour = null, beam = false } = {}) => {
+  const go = (u, to = u?.to, { colour = null, beam = false, entrySpeed = null, arrivalFilm = false } = {}) => {
+    if (arrivalFilm) return enterFilm(u, to, colour ?? u?.palette.base, 'smooth');
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
@@ -434,12 +463,16 @@ export default function Universe({ ask = false }) {
     }
     if (plan.mode === 'portal') portalSound();
     map.current.dive(u.id);
-    pressWorld(to); // (a world with an entry cutscene: its page and its films fetched from the press, cutscene/wayIn.js)
+    const dress = map.current.shipDress?.();
+    pressWorld(to, dress); // (a world with an entry cutscene: its page and its films fetched from the press, cutscene/wayIn.js)
     timer.current = setTimeout(() => {
       asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
       const arrival = to === u.to ? arrivalOf(u, { crew }) : null; // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
-      if (!cutsceneWay({ to, colour: fadeOf(leave), dress: map.current.shipDress?.(), arrival })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
-      navigate(to, FROM_MAP);
+      if (!cutsceneWay({ to, colour: fadeOf(leave), dress, arrival })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
+      const nav = Number.isFinite(entrySpeed) && arrival?.how === 'page'
+        ? homeNavigation(u, to, { dress, mode: 'smooth', speed: entrySpeed })
+        : FROM_MAP;
+      navigate(to, nav);
     }, plan.delay);
   };
   const enter = () => go(universe);
@@ -454,13 +487,14 @@ export default function Universe({ ask = false }) {
     stopTour();
     const to = e.to ?? u.to;
     const colour = e.colour ?? u.accent;
-    noteLanded({ id: u.id, to, place: e.place ?? u.label, crew: crew?.label ? [crew.label] : [], kind: e.kind ?? ship, picture: e.picture ?? null, colour });
+    const dress = map.current.shipDress?.();
+    const landed = { dress, place: e.place, picture: e.picture, colour };
     audioContext();
     if (e.from === 'inside') {
       asked.current = true;
       setLeaving({ id: u.id, mode: 'screen', colour }); // (and the map's HUD off it: none left standing on the page's picture)
       coverWay(colour, { how: 'screen', picture: e.screen ?? null });
-      navigate(to, FROM_MAP);
+      navigate(to, homeNavigation(u, to, landed));
       return;
     }
     const leave = { id: u.id, mode: 'home', colour };
@@ -468,8 +502,9 @@ export default function Universe({ ask = false }) {
     timer.current = setTimeout(() => {
       asked.current = true;
       coverWay(colour, arrivalOf(u, { crew }));
-      navigate(to, FROM_MAP);
-    }, DIVE_MS);
+      const mode = e.from === 'runIn' ? (e.crash ? 'crash' : 'smooth') : null;
+      navigate(to, homeNavigation(u, to, { ...landed, mode, speed: e.entrySpeed }));
+    }, reduced ? 0 : DIVE_MS);
   };
   // Into the Curve, its own universe now (pages/Curve.jsx): a Rick portal
   // whose ship would come out in the map's old pocket (the Curve Rift, or
@@ -521,8 +556,12 @@ export default function Universe({ ask = false }) {
   // Fallen into the black hole: on through to what's on its far side, a
   // friend's universe (deep.js's `beyond`), the screen going black on the
   // way, and the site left behind (Back brings you home)
-  const crashInto = (id, page = null) => {
+  const crashInto = (id, page = null, impact = null) => {
     if (leaving) return false;
+    if (impact?.arrivalFilm) {
+      const u = byId(id);
+      return enterFilm(u, page ?? u?.crashTo ?? u?.to, u?.palette.base, 'crash');
+    }
     const far = beyondOf(id);
     if (far) {
       const plan = beyondPlan({ reduced });
@@ -535,11 +574,16 @@ export default function Universe({ ask = false }) {
     if (!plan) return false;
     const leave = { id: u.id, mode: plan.mode };
     setLeaving(leave);
+    const to = page ?? u.crashTo ?? u.to;
+    const dress = map.current.shipDress?.();
+    const arrival = page ? null : arrivalOf(u, { crew });
     // (a wonder with a page of its own, the Citadel, goes there)
     timer.current = setTimeout(() => {
       asked.current = true;
-      coverWay(fadeOf(leave), page ? null : arrivalOf(u, { crew })); // (a wonder's own page has no way in of its own)
-      navigate(page ?? u.crashTo ?? u.to, FROM_MAP);
+      const colour = fadeOf(leave);
+      coverWay(colour, arrival);
+      const nav = arrival?.how === 'page' ? homeNavigation(u, to, { mode: 'crash', speed: impact, dress }) : FROM_MAP;
+      navigate(to, nav);
     }, plan.delay);
     return true;
   };
