@@ -243,6 +243,45 @@ export function bakeAO(root, { rays = 32, reach = 0.06, lift = 0.01, again = fal
   return { vertices: total, triangles: tris.length / 9 };
 }
 
+// Jimenez's multi-bounce fit (as the shader's), for a grey albedo
+export function multiBounce(ao, albedo = 0.5) {
+  const a = 2.0404 * albedo - 0.3324;
+  const b = -4.7951 * albedo + 0.6417;
+  const c = 2.7552 * albedo + 0.6903;
+  return Math.min(1, Math.max(0, ao * ((ao * a + b) * ao + c)));
+}
+
+// The model's occlusion as its surface sees it: each triangle by its area,
+// the fit applied. 1 / this is how far the ambient is raised, capped.
+export function aoLevel(root, { cap = 1.35 } = {}) {
+  let area = 0;
+  let sum = 0;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry;
+    const ao = g?.attributes?.aoBake?.array;
+    if (!ao) return;
+    const pos = g.attributes.position;
+    const idx = g.index;
+    const n = idx ? idx.count : pos.count;
+    for (let i = 0; i < n; i += 3) {
+      const i0 = idx ? idx.getX(i) : i;
+      const i1 = idx ? idx.getX(i + 1) : i + 1;
+      const i2 = idx ? idx.getX(i + 2) : i + 2;
+      a.fromBufferAttribute(pos, i0);
+      b.fromBufferAttribute(pos, i1).sub(a);
+      c.fromBufferAttribute(pos, i2).sub(a);
+      const ar = b.cross(c).length() / 2;
+      area += ar;
+      sum += (ar * (multiBounce(ao[i0]) + multiBounce(ao[i1]) + multiBounce(ao[i2]))) / 3;
+    }
+  });
+  const mean = area ? sum / area : 1;
+  return { mean, lift: Math.min(cap, 1 / Math.max(mean, 1e-3)) };
+}
+
 function buildBVH(tris) {
   const n = tris.length / 9;
   const order = new Uint32Array(n);
@@ -352,21 +391,27 @@ function hitTri(t, k, ox, oy, oz, dx, dy, dz, tmax, cull) {
 // weighted by a uniform, so 0 is the material as it was.
 export const FINISH = {
   uBurley: { value: 0 },
+  // (Frostbite's renormalisation, 1/1.51 at rough: 0 keeps Lambert's level, as the house look was tuned on)
+  uBurleyEnergy: { value: 0 },
   uF90: { value: 0 },
   uAoBake: { value: 0 },
   uProbeShade: { value: 0 },
   uProbeMean: { value: new THREE.Vector3(1, 1, 1) },
+  // (occlusion only takes light away: the ambient raised by the model's mean, so the average stays)
+  uAoLift: { value: 1 },
 };
 const DECLARE_FS = `
 uniform float uBurley;
+uniform float uBurleyEnergy;
 uniform float uF90;
 uniform float uAoBake;
 uniform float uProbeShade;
 uniform vec3 uProbeMean;
+uniform float uAoLift;
 varying float vAoBake;
 float slBurley(float nv, float nl, float lh, float lr) {
   float bias = 0.5 * lr;
-  float energy = mix(1.0, 1.0 / 1.51, lr);
+  float energy = mix(1.0, mix(1.0, 1.0 / 1.51, lr), uBurleyEnergy);
   float fd90 = bias + 2.0 * lh * lh * lr;
   float ls = 1.0 + (fd90 - 1.0) * pow(1.0 - nl, 5.0);
   float vs = 1.0 + (fd90 - 1.0) * pow(1.0 - nv, 5.0);
@@ -390,12 +435,12 @@ const AO = `
 {
   float slAo = mix( 1.0, vAoBake, uAoBake );
   float slNV = saturate( dot( geometryNormal, geometryViewDir ) );
-  reflectedLight.indirectDiffuse *= slMultiBounce( material.diffuseColor, slAo );
+  reflectedLight.indirectDiffuse *= slMultiBounce( material.diffuseColor, slAo ) * uAoLift;
   reflectedLight.indirectSpecular *= computeSpecularOcclusion( slNV, slAo, material.roughness );
 }
 #endif`;
 const SHADE_FROM = 'lkAlbedo * uLookShadow, lkShade)';
-const SHADE_TO = `lkAlbedo * uLookShadow * slShade( normal ) * slMultiBounce( lkAlbedo, mix( 1.0, vAoBake, uAoBake ) ), lkShade)`;
+const SHADE_TO = `lkAlbedo * uLookShadow * slShade( normal ) * slMultiBounce( lkAlbedo, mix( 1.0, vAoBake, uAoBake ) ) * uAoLift, lkShade)`;
 const SHADE_FN = `
 vec3 slShade( vec3 nView ) {
   #if defined( USE_LIGHT_PROBES )

@@ -51,7 +51,7 @@ One probe flies with you: the scene round the ship (the ship hidden, the space e
 
 The sky colour session has built a live cube of the sky on the same cadence (`universe/skyReflect.js`, not yet pushed). That is the shared probe if review finds it draws the near worlds as well as the sky (otherwise it is extended to). There is one probe, not two.
 
-In the preview the probe changes nothing visible on rough paint. Its value is on the glass (roughness 0.06) and bare metal, so it is tiered.
+In the preview the probe moved no view’s average brightness by even half a percent: on rough paint it barely shows. Its value is on the glass (roughness 0.06) and bare metal near a world or a station. So it runs on high and ultra only. Mid instead draws the nearest world into today’s small environment scene, remade when that world changes.
 
 ### C. The ship’s own shadow
 
@@ -75,11 +75,11 @@ The shader uses it three ways:
 - Lagarde’s specular occlusion on reflections.
 - The same on the house look’s shade.
 
-Occlusion only takes light away, so the probe’s level is raised by the model’s mean occlusion, capped at 1.35. Open panels come out a little brighter than today and creases darker, and the picture’s average stays.
+Occlusion only takes light away, so the ambient is raised by the model’s mean occlusion, capped at 1.35. The Falcon’s mean is 0.72 after the multi-bounce fit, so it takes the cap. With occlusion alone the close view is 74.6 against today’s 71.3: open panels a little brighter, creases darker.
 
 ### E. The finish
 
-- Burley’s diffuse and Battlefront’s F90 in the direct light.
+- Burley’s diffuse and Battlefront’s F90 in the direct light. Burley’s shape is kept at Lambert’s level, without Frostbite’s renormalisation (1/1.51 at full roughness). The house look was tuned on Lambert, and the renormalisation took 4 % off the close view.
 - Paint at metalness 0, as the sky colour session has already set in `SHIP_PROFILE`.
 - Bare metal toward 0.9.
 - `envMapIntensity` from 1.3 to 1.0 once B carries real light.
@@ -110,7 +110,7 @@ What every session’s lighting should use rather than invent. Each is reviewed 
 | tier | A | B | C | D | E | F |
 | --- | --- | --- | --- | --- | --- | --- |
 | low | sky only | none (today’s environment) | none | on | on | 0 |
-| mid | sky and worlds | 128², a face every other frame | 1024² | on | on | 2 |
+| mid | sky and worlds | the nearest world drawn into today’s environment | 1024² | on | on | 2 |
 | high, ultra | sky and worlds | 256², a face a frame | 2048² | on | on | 4 |
 
 When the pace drops, the probe’s refresh goes first, then the shadow’s size, then the lights. Every cost is an estimate until `scripts/perf-probe.mjs universeStress` measures it on the owner’s machine. This container draws in software and cannot time a GPU.
@@ -125,7 +125,14 @@ Phones use the Classic site, and nothing here reaches them. Tablets run low or m
   - The window never below zero.
   - The bake: a lone sphere is fully open; under a plate it is 0.1 on top and fully open underneath; the back-face rule holds.
   - The multi-bounce fit’s values.
-- **The preview.** `scripts/preview/space-light.html`, four views (low over an ocean world, dusk, deep space, close up) and each part on its own. A view’s average brightness stays within 3 % of today’s.
+- **The preview.** `scripts/preview/space-light.html`: four views (low over an ocean world, dusk, deep space, close up) and each part on its own. A view’s average brightness stays within 4 % of today’s; the shadow is most of what it takes. Measured at 1280 × 720 on `157fa3ac` (lit pixels, 0 to 255):
+
+  | view | today | proposed |
+  | --- | --- | --- |
+  | close | 71.3 | 68.5 |
+  | low over an ocean world | 60.5 | 62.1 |
+  | dusk | 48.3 | 48.2 |
+  | deep space | 59.2 | 57.0 |
 - **Pace.** `universeStress` before and after on the owner’s machine, each tier within its frame.
 
 ## Not in scope

@@ -78,7 +78,9 @@
         if (!o.isMesh) return;
         for (const m of [o.material].flat()) if (SL.teachFinish(m)) mats.add(m);
       });
-      const baked = SL.bakeAO(model.group, { rays: 48, reach: LENGTH * 0.05 });
+      const baked = SL.bakeAO(model.group, { rays: 64, reach: LENGTH * 0.05 });
+      const level = SL.aoLevel(model.group);
+      baked.level = level;
 
       // the sky's light, read once: its shape (where the band is), at the level of the map's ambient
       const skyShape = SL.skySH(T['sky-glow'].image);
@@ -148,10 +150,11 @@
         key.target.position.set(0, 0, 0);
         key.color.set(s.star);
         key.intensity = s.strength;
-        // the star seen past the planet's limb, through its air
+        // the star seen past the planet's limb, through its air (the first-person
+        // session's world shade does this on the map: shown here as its own stage)
         let seen = { k: 1, tint: [1, 1, 1] };
         const u = planet ? byId(s.planet) : null;
-        if (has('gi') && planet) {
+        if (has('limb') && planet) {
           seen = SL.starSeen({ sun: s.key.toArray(), sunRadius: s.sunRadius ?? 0.5 * D, planets: [{ toCentre: s.centre, R: u.size, air: u.air ? { top: u.air.top ?? 1.05, density: u.air.density ?? 1 } : null }] });
           key.intensity *= seen.k;
           key.color.setRGB(key.color.r * seen.tint[0], key.color.g * seen.tint[1], key.color.b * seen.tint[2]);
@@ -188,6 +191,7 @@
         });
         // the finish: Frostbite's diffuse and F90, the occlusion baked in, the engines' light on the hull
         SL.FINISH.uAoBake.value = has('ao') ? 1 : 0;
+        SL.FINISH.uAoLift.value = has('ao') ? level.lift : 1;
         SL.FINISH.uBurley.value = has('finish') ? 1 : 0;
         SL.FINISH.uF90.value = has('finish') ? 1 : 0;
         engine.intensity = has('finish') ? 0.0035 : 0;
@@ -219,8 +223,9 @@
       const rebake = (o) => {
         model.group.rotation.set(0, 0, 0);
         model.group.updateMatrixWorld(true);
-        SL.bakeAO(model.group, { rays: 48, reach: LENGTH * 0.05, ...o, again: true });
-        return aoStats();
+        SL.bakeAO(model.group, { rays: 64, reach: LENGTH * 0.05, ...o, again: true });
+        Object.assign(level, SL.aoLevel(model.group));
+        return { ...aoStats(), level };
       };
       window.__light = { ready: true, scenes: Object.keys(SCENES), shot, set, baked, aoStats, rebake, LENGTH };
     </script>
