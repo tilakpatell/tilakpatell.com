@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
+import { soundOn, volumes } from '../../lib/audio';
+import { playArrivalFilm } from './arrivalFilm';
 import { pixelRatio } from '../../lib/device';
 import { SCENE } from '../../lib/cutscene/clock';
 import Prompt from '../../runtime/hud/Prompt';
@@ -42,6 +44,7 @@ function Scene({ scene }) {
   const overlay = useRef(null);
   const from = useRef(pathname); // (the page the scene was started on: the map)
   const here = useRef(pathname);
+  const arrived = useRef(false);
   here.current = pathname;
   const [view, setView] = useState(() => ({ shown: false, card: false, choice: null, skip: false, dissolving: false }));
   const [touch] = useState(coarse);
@@ -50,38 +53,36 @@ function Scene({ scene }) {
   // (Each run makes its canvas: one can be handed to a worker once only, and React in development
   // runs an effect, cleans it up and runs it again, which on one canvas would throw on the second.)
   useEffect(() => {
-    const el = document.createElement('canvas');
+    const el = document.createElement(scene.film ? 'video' : 'canvas');
     el.className = 'cutscene-canvas';
     el.setAttribute('aria-hidden', 'true');
     stage.current.append(el);
+    const done = () => endCutscene(scene.id);
+    const dissolve = () => window.dispatchEvent(new CustomEvent('cutscene:dissolve', { detail: { to: scene.to } }));
+    const fallback = () => {
+      coverWay(scene.colour, scene.arrival, { up: here.current === scene.to });
+      done();
+    };
     let worker = null;
     try {
-      worker = new Worker(new URL('./thread/worker.js', import.meta.url), { type: 'module' });
-      const offscreen = el.transferControlToOffscreen();
-      const size = { width: window.innerWidth, height: window.innerHeight, ratio: pixelRatio(2, scene.tier) };
-      overlay.current = createOverlay({
-        scene,
-        worker,
-        canvas: offscreen,
-        size,
-        onView: setView,
-        onDissolve: () => window.dispatchEvent(new CustomEvent('cutscene:dissolve', { detail: { to: scene.to } })),
-        onDone: () => endCutscene(scene.id),
-        // (the way cover in the scene’s colour, as if there had been no scene; the page it went to may be up already)
-        onFallback: () => {
-          coverWay(scene.colour, scene.arrival, { up: here.current === scene.to });
-          endCutscene(scene.id);
-        },
-      });
+      if (scene.film) {
+        el.muted = !soundOn();
+        el.volume = volumes().master;
+        overlay.current = playArrivalFilm({ video: el, url: scene.film, setView, onDissolve: dissolve, onDone: done, onFallback: fallback });
+      } else {
+        worker = new Worker(new URL('./thread/worker.js', import.meta.url), { type: 'module' });
+        const offscreen = el.transferControlToOffscreen();
+        const size = { width: window.innerWidth, height: window.innerHeight, ratio: pixelRatio(2, scene.tier) };
+        overlay.current = createOverlay({ scene, worker, canvas: offscreen, size, onView: setView, onDissolve: dissolve, onDone: done, onFallback: fallback });
+      }
     } catch (err) {
-      if (import.meta.env?.DEV) console.warn('[cutscene] the worker would not start: the way cover instead', err);
+      if (import.meta.env?.DEV) console.warn('[cutscene] playback failed', err);
       worker?.terminate();
       el.remove();
-      coverWay(scene.colour, scene.arrival, { up: here.current === scene.to });
-      endCutscene(scene.id);
+      fallback();
       return undefined;
     }
-    const resize = () => overlay.current?.resize(window.innerWidth, window.innerHeight, pixelRatio(2, scene.tier));
+    const resize = () => overlay.current?.resize?.(window.innerWidth, window.innerHeight, pixelRatio(2, scene.tier));
     const seen = () => (document.hidden ? overlay.current?.hide() : overlay.current?.show());
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', seen);
@@ -124,7 +125,9 @@ function Scene({ scene }) {
       if (!o) return;
       const there = here.current === scene.to;
       if (there && document.querySelector('main [data-gl="failed"]')) o.failed();
-      if (ready({ now: performance.now(), here: there, drawing: Boolean(document.querySelector(DRAWING)) })) o.ready();
+      const drawing = Boolean(document.querySelector(DRAWING));
+      const alreadyDrawn = scene.film && there && !drawing && document.querySelector('main [data-gl="on"]');
+      if (alreadyDrawn || ready({ now: performance.now(), here: there, drawing })) o.ready();
       const pad = padNow();
       if (pad) {
         for (const dir of ['left', 'right', 'a']) if (pad[dir] && !was[dir]) o.pad(dir);
@@ -133,14 +136,15 @@ function Scene({ scene }) {
     };
     const timer = setInterval(look, LOOK_MS);
     return () => clearInterval(timer);
-  }, [scene.to]);
+  }, [scene.to, scene.film]);
 
   // gone elsewhere than the world it plays into (Back, a link): it ends at once
   useEffect(() => {
-    if (pathname !== from.current && pathname !== scene.to) endCutscene(scene.id);
+    if (pathname === scene.to) arrived.current = true;
+    else if (arrived.current || pathname !== from.current) endCutscene(scene.id);
   }, [pathname, scene]);
 
-  const card = scene.script.card;
+  const card = scene.script?.card;
   return (
     <div
       className="cutscene"

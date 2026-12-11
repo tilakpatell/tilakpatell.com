@@ -17,6 +17,8 @@
 //     shipDress() (the map’s ship); arrival: the way cover’s way in, for it to take over with
 //   wayReady(to, { reduced, ask, can, script, dress }) → whether a scene plays (pure)
 
+import { pageAhead } from '../../lib/pageAhead';
+import { arrivalFilm, canPlayArrival } from './arrivalFilm';
 import { device, worldCheck } from '../../lib/device';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { WORLD_MB } from '../worlds/worlds';
@@ -57,23 +59,37 @@ export function readyWays({ idle = globalThis.requestIdleCallback } = {}) {
   else setTimeout(ready, 1500);
 }
 
-export function nearWorld(to) {
+export function nearWorld(to, dress) {
+  if (prefersReducedMotion() || (arrivalFilm(to, dress) && canPlayArrival())) return;
   if (!scriptFor(to) || near.has(to) || asks(to)) return;
   near.add(to);
   knowOf(to);
   fetchAhead(to, { first: true }).catch(() => {});
 }
 
-export function pressWorld(to) {
-  if (!scriptFor(to) || asks(to)) return;
-  nearWorld(to); // (pressed before the ship was near: a sign clicked, the nav map’s go)
+export function pressWorld(to, dress, outcome = 'smooth') {
+  if (prefersReducedMotion() || asks(to)) return;
+  if (arrivalFilm(to, dress, outcome) && canPlayArrival()) {
+    void pageAhead(to);
+    return;
+  }
+  if (outcome === 'crash') return;
+  if (!scriptFor(to)) return;
+  nearWorld(to, dress); // (pressed before the ship was near: a sign clicked, the nav map’s go)
   const k = known.get(to);
   const go = () => fetchAhead(to, { first: false, firstVisit: firstOf(to, k?.script) }).catch(() => {});
   if (k?.script) go();
   else scriptFor(to)?.then(go, () => {});
 }
 
-export function cutsceneWay({ to, colour, dress, arrival = null }) {
+export function cutsceneWay({ to, colour, dress, arrival = null, outcome = 'smooth', nativeOnly = false }) {
+  if (prefersReducedMotion() || asks(to)) return false;
+  const film = arrivalFilm(to, dress, outcome);
+  if (film && canPlayArrival()) {
+    playCutscene({ to, film, dress, colour, arrival });
+    return true;
+  }
+  if (nativeOnly || outcome === 'crash') return false;
   const k = known.get(to);
   // (the answer as it is kept, readyWays’s as the map came up, over the ship’s own ask, which may not be back yet)
   const can = canNow() ?? k?.can;
