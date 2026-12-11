@@ -1,0 +1,228 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Space light</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The hero ship under the universe map's light as it is today, and under
+         the proposed space light (scripts/preview/spaceLight.js), from the same
+         seat, the same planet and the same star (through the dev server):
+           ?w=1280&h=720&dpr=1
+         window.__light = { ready, scenes, shot(scene, stages) }, stages a list
+         of 'gi', 'probe', 'shadow', 'ao', 'finish' (none: today). -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { buildShip, LENGTH } from '/src/components/universe/shipModels.js';
+      import { mountHero } from '/src/components/universe/shipyard/shipStage.js';
+      import { MAP_LENS, createPost, createSpaceEnvironment, LIGHT } from '/src/components/universe/post.js';
+      import { houseOn } from '/src/lib/three/house.js';
+      import { buildPlanet, loadTextures } from '/src/components/universe/planets.js';
+      import { byId } from '/src/components/universe/universes.js';
+      import { FOV } from '/src/components/universe/flight.js';
+      import * as SL from './spaceLight.js';
+
+      const q = new URLSearchParams(location.search);
+      const W = Number(q.get('w') ?? 1280);
+      const H = Number(q.get('h') ?? 720);
+      const DPR = Number(q.get('dpr') ?? 1);
+      const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(DPR);
+      renderer.setSize(W, H);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.02, 60000);
+
+      // the map's own light (scene.js): a key from the star, a cool fill from the far side, a little ambient
+      const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+      const fill = new THREE.DirectionalLight('#8497e6', 0.36);
+      const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
+      const FILL_DIR = new THREE.Vector3(0.7, -0.4, -0.3).normalize();
+      fill.position.copy(FILL_DIR).multiplyScalar(50);
+      scene.add(key, key.target, fill, ambient);
+      const probe = new THREE.LightProbe();
+      const engine = new THREE.PointLight('#9fd4ff', 0, LENGTH * 0.9, 2);
+
+      const T = await loadTextures({ small: false });
+      const house = houseOn({ renderer, scene, sun: key, ambient, toneMap: false, look: { fog: false } });
+      const envMaker = createSpaceEnvironment(renderer, T['sky-glow']);
+      const sky = new THREE.Mesh(new THREE.SphereGeometry(40000, 64, 32), new THREE.MeshBasicMaterial({ map: T['sky-glow'], side: THREE.BackSide, depthWrite: false, toneMapped: false }));
+      sky.renderOrder = -10;
+      scene.add(sky);
+      const post = createPost(renderer, scene, camera, { chain: true });
+      post.setToe(...MAP_LENS.toe);
+      post.contrast(MAP_LENS.contrast);
+
+      // the ship you fly, its model on its stand-in (the map's dressing: livery, finish)
+      const model = buildShip('falcon', T, { build: null });
+      scene.add(model.group);
+      const mounted = new Promise((ok) => mountHero(model, 'falcon', null, { still: () => true, mounted: ok }));
+      await mounted;
+      house.adopt(model.group);
+      model.group.add(engine);
+      engine.position.set(0, 0.004, LENGTH * 0.47);
+      const mats = new Set();
+      model.group.traverse((o) => {
+        if (!o.isMesh) return;
+        for (const m of [o.material].flat()) if (SL.teachFinish(m)) mats.add(m);
+      });
+      const baked = SL.bakeAO(model.group, { rays: 48, reach: LENGTH * 0.05 });
+
+      // the sky's light, read once: its shape (where the band is), at the level of the map's ambient
+      const skyShape = SL.skySH(T['sky-glow'].image);
+      const amb = [ambient.color.r * ambient.intensity, ambient.color.g * ambient.intensity, ambient.color.b * ambient.intensity];
+      const ambSH = (() => {
+        const sh = SL.skySH(T['sky-glow'].image);
+        for (let c = 0; c < 3; c++) {
+          // (its mean irradiance made the ambient's, channel by channel)
+          const k = amb[c] / Math.max(sh[0][c] * 0.886227, 1e-6);
+          for (let i = 0; i < 9; i++) sh[i][c] *= k;
+        }
+        return sh;
+      })();
+      const meanOf = (image) => {
+        const cv = document.createElement('canvas');
+        cv.width = 64;
+        cv.height = 32;
+        const g = cv.getContext('2d');
+        g.drawImage(image, 0, 0, 64, 32);
+        const d = g.getImageData(0, 0, 64, 32).data;
+        const s = [0, 0, 0];
+        const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) s[c] += lin(d[i + c] / 255);
+        return s.map((x) => x / (64 * 32));
+      };
+
+      const dirAt = (elev, az) => new THREE.Vector3(Math.cos(elev) * Math.sin(az), Math.sin(elev), Math.cos(elev) * Math.cos(az));
+      const D = Math.PI / 180;
+      const SCENES = {
+        // low over a sea world, banked toward the camera, its day side under the ship
+        ocean: { planet: 'caribbean', centre: [-8, -93, -20], key: new THREE.Vector3(-0.55, 0.7, 0.45).normalize(), star: '#fff3e2', strength: 2.35, cam: [0.3, 0.02, 0.2], look: [0, -0.06, -0.02], roll: -0.42, yaw: 0.25 },
+        // a desert world's limb, its star going down behind it
+        dusk: { planet: 'breakingbad', centre: [0, -60, 120], key: dirAt((-26.565 + 35.4) * D, 0), star: '#fff1dc', strength: 2.35, cam: [0.27, 0.035, -0.3], look: [0, -0.01, 0.04], sunRadius: 0.7 * D },
+        // between the stars: the key at its floor, the galaxy's band the only other light
+        deep: { planet: null, key: new THREE.Vector3(0.5, 0.35, -0.8).normalize(), star: '#cfe0ff', strength: 0.9, cam: [-0.2, 0.12, 0.33], look: [0, -0.01, -0.02] },
+        // close over its back, the star low across it, a blue world below
+        close: { planet: 'marvel', centre: [40, -120, -60], key: new THREE.Vector3(-0.92, 0.3, -0.25).normalize(), star: '#fff6ea', strength: 2.35, cam: [0.1, 0.17, 0.17], look: [-0.01, 0, -0.03] },
+      };
+      const planets = {};
+      const probeCube = SL.createLocalProbe(renderer, { size: 256 });
+      let env = null;
+      let localEnv = null;
+
+      function set(name, stages) {
+        const s = SCENES[name];
+        const has = (x) => stages.includes(x);
+        for (const p of Object.values(planets)) p.group.visible = false;
+        let planet = null;
+        if (s.planet) {
+          planet = planets[s.planet] ??= (() => {
+            const p = buildPlanet(byId(s.planet), T, { sun: s.key.clone(), tier: 'high', key: { value: s.key.clone() } });
+            scene.add(p.group);
+            return p;
+          })();
+          planet.group.visible = true;
+          planet.group.position.set(...s.centre);
+          planet.sun?.copy?.(s.key);
+          planet.update(1, camera, true);
+        }
+        model.group.rotation.set(0, s.yaw ?? 0, s.roll ?? 0);
+        model.group.updateMatrixWorld(true);
+        camera.position.set(...s.cam);
+        camera.lookAt(...s.look);
+        camera.updateMatrixWorld();
+        // the key, from its star (the map's: its strength, its colour)
+        key.position.copy(s.key).multiplyScalar(50);
+        key.target.position.set(0, 0, 0);
+        key.color.set(s.star);
+        key.intensity = s.strength;
+        // the star seen past the planet's limb, through its air
+        let seen = { k: 1, tint: [1, 1, 1] };
+        const u = planet ? byId(s.planet) : null;
+        if (has('gi') && planet) {
+          seen = SL.starSeen({ sun: s.key.toArray(), sunRadius: s.sunRadius ?? 0.5 * D, planets: [{ toCentre: s.centre, R: u.size, air: u.air ? { top: u.air.top ?? 1.05, density: u.air.density ?? 1 } : null }] });
+          key.intensity *= seen.k;
+          key.color.setRGB(key.color.r * seen.tint[0], key.color.g * seen.tint[1], key.color.b * seen.tint[2]);
+        }
+        // what metal reflects: the map's space environment, round this key
+        env?.dispose();
+        env = envMaker.make({ light: s.key.clone(), colour: SL.linearOf(s.star) });
+        scene.environment = env.texture;
+        // the light round the ship: the map's ambient, or the sky's and the planet's own
+        if (has('gi')) {
+          scene.remove(ambient);
+          const sh = SL.shAdd(SL.shZero(), ambSH);
+          if (planet) {
+            const albedo = meanOf(T[s.planet].image);
+            const E = [key.color.r * key.intensity, key.color.g * key.intensity, key.color.b * key.intensity];
+            SL.shAdd(sh, SL.planetSH({ toCentre: s.centre, R: u.size, sun: s.key.toArray(), albedo, E }));
+          }
+          SL.shWindow(sh);
+          SL.toProbe(sh, probe);
+          scene.add(probe);
+          SL.FINISH.uProbeMean.value.set(amb[0], amb[1], amb[2]);
+          SL.FINISH.uProbeShade.value = 1;
+        } else {
+          scene.remove(probe);
+          scene.add(ambient);
+          SL.FINISH.uProbeShade.value = 0;
+        }
+        // the shadow of the ship you fly, on itself
+        renderer.shadowMap.enabled = has('shadow');
+        if (has('shadow')) SL.fitShadow(key, model.group, { size: 2048, radius: 4 });
+        else key.castShadow = false;
+        model.group.traverse((o) => {
+          if (o.isMesh) o.castShadow = o.receiveShadow = has('shadow');
+        });
+        // the finish: Frostbite's diffuse and F90, the occlusion baked in, the engines' light on the hull
+        SL.FINISH.uAoBake.value = has('ao') ? 1 : 0;
+        SL.FINISH.uBurley.value = has('finish') ? 1 : 0;
+        SL.FINISH.uF90.value = has('finish') ? 1 : 0;
+        engine.intensity = has('finish') ? 0.0035 : 0;
+        // the livery's rim from the fill, as the map gives it each frame
+        model.rim?.({ colour: fill.color, dir: FILL_DIR, key: key.color });
+        house.follow();
+        // the probe that flies with you: what's round the ship, the space environment behind it
+        if (has('probe')) {
+          localEnv = probeCube.capture(scene, new THREE.Vector3(0, 0, 0), { hide: [model.group, sky], background: env.texture });
+          scene.environment = localEnv;
+        }
+        return { seen, baked };
+      }
+
+      async function shot(name = 'ocean', stages = []) {
+        const info = set(name, stages);
+        model.update?.(1);
+        post.render(W, H);
+        await new Promise((r) => requestAnimationFrame(r));
+        return info;
+      }
+      const aoStats = () => {
+        const v = [];
+        model.group.traverse((o) => o.isMesh && o.geometry.attributes.aoBake && v.push(...o.geometry.attributes.aoBake.array));
+        v.sort((a, b) => a - b);
+        const at = (q) => v[Math.floor(q * (v.length - 1))].toFixed(2);
+        return { n: v.length, mean: (v.reduce((a, b) => a + b, 0) / v.length).toFixed(3), p10: at(0.1), p25: at(0.25), p50: at(0.5), p75: at(0.75) };
+      };
+      const rebake = (o) => {
+        model.group.rotation.set(0, 0, 0);
+        model.group.updateMatrixWorld(true);
+        SL.bakeAO(model.group, { rays: 48, reach: LENGTH * 0.05, ...o, again: true });
+        return aoStats();
+      };
+      window.__light = { ready: true, scenes: Object.keys(SCENES), shot, set, baked, aoStats, rebake, LENGTH };
+    </script>
+  </body>
+</html>
