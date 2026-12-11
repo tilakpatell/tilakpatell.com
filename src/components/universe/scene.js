@@ -4558,7 +4558,8 @@ export async function create(canvas, ctx) {
       // (and your ship goes up as theirs do, into the shockwave)
       if (!c.sun) burn(hitAt, LENGTH * 2);
       state.shake = reduced ? 0 : c.kind === 'giant' ? 1.4 : 1;
-      state.flare = reduced ? 1 : c.sun ? 2.6 : 2;
+      // (the bloom's kick: the sun's a white-out, as it should be; a crash's a flash over its own fire, not over the whole screen)
+      state.flare = reduced ? 1 : c.sun ? 2.6 : 1.4;
       feel.hitstop(HITSTOP.crash);
       if (!c.shot) emit({ type: 'crash', id: c.id, kind: c.kind ?? undefined, speed: c.speed, loud: crashLoud(c.speed) }); // (shot down said so as it began)
     }
@@ -5837,6 +5838,7 @@ export async function create(canvas, ctx) {
   const keyShade = createKeyShade({ solids: SOLIDS, lights: LIGHTS.map((o) => o.id), airOf: (id) => (byId(id)?.airless ? null : (byId(id)?.air ?? null)), generated: () => expanse.bodies() });
   const shadeEye = [0, 0, 0];
   const backLight = { dir: lightNow.key, strength: 1 }; // (the key behind the ship: its rim, livery.js)
+  const smokeLight = { dir: new THREE.Vector3(0, 1, 0), colour: new THREE.Color(), ambient: new THREE.Color() }; // (what lights a crash's smoke: crashSmoke.js)
   // (what a world's shadow took from the key at the ship, a channel at a time, given back to the worlds)
   const fixOf = (c) => Math.min(200, (keyFull.color[c] * keyFull.intensity) / Math.max(1e-4, key.color[c] * key.intensity));
   const lightTo = new THREE.Vector3();
@@ -5931,6 +5933,13 @@ export async function create(canvas, ctx) {
     backLight.strength = key.intensity;
     state.model?.rim({ colour: fill.color, dir: lightNow.fill, key: key.color, back: backLight });
     capitalLight.rim({ colour: fill.color, dir: lightNow.fill, key: key.color, back: backLight });
+    // a crash's smoke and dust lit as a lit surface is (three's Lambert: the light over π), from the
+    // key's star where the camera is, in the map's frame (the impact's near it), shadow and all
+    smokeLight.dir.set(-l.key.dir[0], -l.key.dir[1], -l.key.dir[2]);
+    smokeLight.colour.copy(key.color).multiplyScalar(key.intensity / Math.PI);
+    smokeLight.ambient.copy(ambient.color).multiplyScalar(ambient.intensity / Math.PI);
+    crashFx.light(smokeLight);
+    pops.light(smokeLight);
   };
 
   // the runtime’s quality level on everything that follows it (./qualityStep.js)

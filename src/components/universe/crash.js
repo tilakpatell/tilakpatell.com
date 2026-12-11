@@ -28,13 +28,17 @@ import * as THREE from 'three';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import { sharpen } from '../../lib/three/textures';
 import { createFlakes, createPlates, createPuffs, flakeMeshes, plateGeometry, puffTexture, softRing } from './crashBits';
+import { SMOKE, SMOKE_COUNT, createSmoke, createStreaks, createTrails, smokeColours, streakGeometry } from './crashSmoke';
 import { flakeAtlas } from './flakeAtlas';
 import { PROPS, upgrade } from './meshyProps';
 
 const SPARKS = 90;
 const SHARDS = 18;
 const FIRE = 16;
-const DUST = 22;
+// a crash's fire (not the sun's): hot enough to bloom at its heart, not so hot that sixteen puffs
+// of it added up wash the screen out (the smoke over it, crashSmoke.js, is what gives it a shape)
+const FIRE_HEAT = 0.6;
+const FIRE_RISE = 0.35;
 // a crash's own debris (crashFlavour.js's MOTION is a plate's size): thrown out past the fireball, the
 // biggest a fifth of it, so what the place is made of reads from where the camera watches
 const FLAKE_SCALE = 2.5;
@@ -130,18 +134,13 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
   const shell = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 96, 48)), shellMat);
   shell.visible = false;
 
-  // sparks, thrown out from the impact and slowing
-  const sparkPos = new Float32Array(SPARKS * 3);
-  const sparkCol = new Float32Array(SPARKS * 3);
-  const sparkGeo = keep(new THREE.BufferGeometry());
-  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3).setUsage(THREE.DynamicDrawUsage));
-  sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const sparkMat = keep(new THREE.PointsMaterial({ map: tex, size: 0.09, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
-  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  // sparks: thrown out from the impact, each the streak of the way it flies (crashSmoke.js)
+  const sparkGeo = keep(streakGeometry(SPARKS));
+  const sparks = new THREE.LineSegments(sparkGeo, keep(new THREE.LineBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })));
   sparks.frustumCulled = false;
   sparks.visible = false;
   parent.add(sparks);
-  const sparkV = Array.from({ length: SPARKS }, () => ({ v: new THREE.Vector3(), life: 0, max: 1, heat: 1 }));
+  const streaks = createStreaks(sparkGeo, sparks);
 
   // plates of hull, tumbling out, glowing where they tore and cooling
   const shardMat = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.75, roughness: 0.38, emissive: '#ff7a2a', emissiveIntensity: 3, side: THREE.DoubleSide }));
@@ -165,9 +164,18 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
     return mesh;
   };
   const fireMesh = billows(FIRE, 'crash-fire');
-  const dustMesh = billows(DUST, 'crash-dust');
   const fire = createPuffs(fireMesh, { kind: 'fire' });
-  const dust = createPuffs(dustMesh, { kind: 'dust' });
+  // the smoke and the dust, laid over what's behind them by their own alpha, each instance its own (crashSmoke.js)
+  const smokeGeo = keep(new THREE.PlaneGeometry(1, 1));
+  smokeGeo.setAttribute('color', smokeColours(SMOKE_COUNT));
+  const smokeMat = keep(new THREE.MeshBasicMaterial({ map: puffTex, vertexColors: true, depthWrite: false, transparent: true }));
+  const smokeMesh = new THREE.InstancedMesh(smokeGeo, smokeMat, SMOKE_COUNT);
+  smokeMesh.name = 'crash-smoke';
+  smokeMesh.frustumCulled = false;
+  smokeMesh.visible = false;
+  parent.add(smokeMesh);
+  const smoke = createSmoke(smokeMesh);
+  const trails = createTrails(plates, smoke);
 
   // what the place throws up that is its own: paper, notes, coins, embers (crashFlavour.js)
   const flakeSet = withFlakes ? flakeMeshes(parent, { make: FLAKE_MATS, tier, upgrade, props: PROPS, map: flakeAtlas(), warm }) : null;
@@ -194,16 +202,15 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
   ring.visible = false;
   parent.add(ring);
 
-  const fx = { hit: -1, arrive: -1, flashAt: -1, kind: null, flashSize: 1, flashColor: new THREE.Color(), body: null, spot: new THREE.Vector3(), spotAt: new THREE.Vector3() };
+  const fx = { hit: -1, arrive: -1, flashAt: -1, kind: null, flashSize: 1, flashFade: 5, flashColor: new THREE.Color(), body: null, spot: new THREE.Vector3(), spotAt: new THREE.Vector3() };
   const tmp = new THREE.Vector3();
   const moved = new THREE.Vector3();
+  const eyeAt = new THREE.Vector3();
   const faceQ = new THREE.Quaternion();
   // where the spot it hit is now, in the parent's space (held on the body, which goes round and turns)
   const spotNow = (v) => parent.worldToLocal(fx.body.localToWorld(v.copy(fx.spot)));
   const q = new THREE.Quaternion();
   const dustTint = new THREE.Color();
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const randomDir = (v) => v.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
   let clock = 0;
 
   // face the camera: undo the parent's turn, then take the camera's
@@ -220,37 +227,31 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
     hit({ point, normal, body = null, radius = 1, sun = false, colour = null, gas = false, flavour = null }) {
       fx.hit = clock;
       fx.flashAt = clock;
-      fx.flashSize = sun ? 2.4 : 0.55 + Math.min(radius, 12) * 0.25;
+      // (a flash, not a white-out: a crash's the size of its fireball's heart, gone in a fraction of a second)
+      fx.flashSize = sun ? 2.4 : 0.4 + Math.min(radius, 12) * 0.14;
+      fx.flashFade = sun ? 5 : 7;
       fx.flashColor.setRGB(...(sun ? [6, 2.8, 0.9] : [4, 2.4, 1.1]));
       if (colour) fx.flashColor.set(colour).multiplyScalar(4.5); // (a giant's clouds: its own colour)
       flash.position.copy(point).addScaledVector(normal, 0.12);
       flash.visible = true;
       // (how big the fire and the dust are: by the planet, within reason; the sun's its own)
       const scale = sun ? 1.6 : 0.3 + Math.min(radius, 12) * 0.08;
-      fire.emit({ point, normal, scale: sun ? scale * 1.4 : scale, heat: sun ? 1.4 : 1 });
-      if (!sun) dust.emit({ point, normal, scale: gas ? scale * 1.5 : scale, colour: colour ? dustTint.set(colour) : null });
-      else dust.clear();
+      fire.emit({ point, normal, scale: sun ? scale * 1.4 : scale, heat: sun ? 1.4 : FIRE_HEAT, rise: sun ? 0 : FIRE_RISE });
+      // (on ground, a column of soot and the dust across the ground; off it, a ball of soot; a laser's spark, none)
+      const ground = Boolean(body) && !sun;
+      if (!sun) smoke.emit({ point, normal, scale, ground, gas, colour: colour ? dustTint.set(colour) : null, soot: radius >= SMOKE.least });
+      else smoke.clear();
       if (flakes && !sun && flavour) flakes.emit({ point, normal, scale: scale * FLAKE_SCALE, flavour });
       fx.body = body && !sun ? body : null;
       if (fx.body) {
         fx.body.worldToLocal(parent.localToWorld(fx.spot.copy(point)));
         fx.spotAt.copy(point);
       }
-      // sparks: mostly outward, fanned
-      for (let i = 0; i < SPARKS; i++) {
-        const sp = sparkV[i];
-        randomDir(sp.v).addScaledVector(normal, 1.3).normalize().multiplyScalar(rand(1.2, sun ? 5 : 3.6));
-        sp.life = 0;
-        sp.max = rand(0.5, 1.4);
-        sp.heat = rand(0.6, 1.4);
-        sparkPos[i * 3] = point.x;
-        sparkPos[i * 3 + 1] = point.y;
-        sparkPos[i * 3 + 2] = point.z;
-      }
-      sparks.visible = true;
+      streaks.emit({ point, normal, ground, sun });
       // the hull: not from the sun, which takes it all
       if (sun) plates.clear();
-      else plates.emit({ point, normal, scale: 0.6 + Math.min(radius, 12) * 0.04 });
+      else plates.emit({ point, normal, scale: 0.6 + Math.min(radius, 12) * 0.04, ground });
+      trails.start(!sun && radius >= SMOKE.least);
       // the shockwave over the surface (planets only: stations and the sun have none)
       shell.removeFromParent();
       shell.visible = false;
@@ -300,59 +301,37 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
         fx.spotAt.copy(tmp);
         if (moved.lengthSq() > 0) {
           flash.position.add(moved);
-          for (let i = 0; i < SPARKS; i++) {
-            sparkPos[i * 3] += moved.x;
-            sparkPos[i * 3 + 1] += moved.y;
-            sparkPos[i * 3 + 2] += moved.z;
-          }
+          streaks.shift(moved);
           plates.shift(moved);
           fire.shift(moved);
-          dust.shift(moved);
+          smoke.shift(moved);
           flakes?.shift(moved);
         }
       }
       // (the billows face the camera: the parent's turn undone, then the camera's)
       if (camera) faceQ.copy(parent.getWorldQuaternion(q).invert().multiply(camera.quaternion));
       if (fireMesh.visible) busy = fire.step(dt, faceQ) || busy;
-      if (dustMesh.visible) busy = dust.step(dt, faceQ) || busy;
       if (flakes) busy = flakes.step(dt, faceQ) || busy;
 
       // the flash: up fast, then gone
       if (flash.visible) {
         const a = clock - fx.flashAt;
-        const k = a < 0.08 ? a / 0.08 : Math.exp(-(a - 0.08) * 5);
+        const k = a < 0.08 ? a / 0.08 : Math.exp(-(a - 0.08) * fx.flashFade);
         flash.scale.setScalar(fx.flashSize * (0.4 + Math.min(1, a / 0.12) * 0.8));
         flashMat.color.copy(fx.flashColor).multiplyScalar(k);
         if (a > 1.2) flash.visible = false;
         busy = true;
       }
 
-      if (sparks.visible) {
-        let any = false;
-        for (let i = 0; i < SPARKS; i++) {
-          const sp = sparkV[i];
-          sp.life += dt;
-          const k = Math.max(0, 1 - sp.life / sp.max);
-          if (k > 0) any = true;
-          sp.v.multiplyScalar(Math.exp(-dt * 2.2));
-          sparkPos[i * 3] += sp.v.x * dt;
-          sparkPos[i * 3 + 1] += sp.v.y * dt;
-          sparkPos[i * 3 + 2] += sp.v.z * dt;
-          const h = k * k * sp.heat;
-          sparkCol[i * 3] = 5 * h;
-          sparkCol[i * 3 + 1] = 2.4 * h * k;
-          sparkCol[i * 3 + 2] = 0.7 * h * k * k;
-        }
-        sparkGeo.attributes.position.needsUpdate = true;
-        sparkGeo.attributes.color.needsUpdate = true;
-        sparks.visible = any;
-        busy ||= any;
-      }
+      if (sparks.visible) busy = streaks.step(dt) || busy;
 
       if (shards.visible) {
         busy = plates.step(dt) || busy;
         shardMat.emissiveIntensity = 3 * Math.exp(-(clock - fx.hit) * 1.4);
       }
+      trails.step(dt);
+      // (far to near from the camera, in the parent's space)
+      if (smokeMesh.visible) busy = smoke.step(dt, faceQ, camera ? parent.worldToLocal(camera.getWorldPosition(eyeAt)) : null) || busy;
 
       if (shell.visible) {
         const a = clock - fx.hit;
@@ -398,23 +377,28 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
     // share: how much of it), and a breath of its dust in `colour`
     spray({ point, normal, scale = 0.3, flavour = null, share = 1, colour = null, velocity = null }) {
       if (flakes && flavour) flakes.emit({ point, normal, scale, flavour, share, velocity });
-      if (colour) dust.emit({ point, normal, scale: scale * 0.5, colour: dustTint.set(colour) });
+      if (colour) smoke.emit({ point, normal, scale: scale * 0.5, colour: dustTint.set(colour), soot: false });
     },
     // and carried on with the ring as it goes round (d: how far it went this frame)
     carry(d) {
       flakes?.shift(d);
-      dust.shift(d);
+      smoke.shift(d);
+    },
+
+    // what lights the smoke and the dust (crashSmoke.js's light): the scene's key, as it is where it flies
+    light(o) {
+      smoke.light(o);
     },
 
     dispose() {
       flakeSet?.dispose();
       shell.removeFromParent();
-      for (const o of [flash, sparks, shards, fireMesh, dustMesh, portal, ring]) o.removeFromParent();
+      for (const o of [flash, sparks, shards, fireMesh, smokeMesh, portal, ring]) o.removeFromParent();
       shards.userData.propGone = true;
       if (shards.userData.prop) shards.geometry.dispose();
       shards.dispose();
       fireMesh.dispose();
-      dustMesh.dispose();
+      smokeMesh.dispose();
       for (const thing of made) thing.dispose();
     },
   };
