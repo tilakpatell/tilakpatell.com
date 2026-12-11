@@ -21,7 +21,7 @@
 //   world's axes, the map turned by `yaw`) in the ship's own frame, as the rig takes them
 
 import * as THREE from 'three';
-import { lookOf, practicalsFor, stepRig } from './rig';
+import { kelvin, lookOf, practicalsFor, stepRig } from './rig';
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const shipQ = new THREE.Quaternion();
@@ -48,6 +48,8 @@ export function bindRig(handles = {}, kind = null, { full = 1 } = {}) {
   const key = held(handles.key);
   const fill = held(handles.fill);
   const hemi = held(handles.hemi);
+  const floorColour = handles.hemi?.groundColor?.clone();
+  const boostColour = new THREE.Color(...look.boost);
   const lamps = (handles.practicals ?? []).filter(Boolean).map(held);
   const alarmColour = new THREE.Color().setRGB(...look.alarm.colour);
   const fillColour = new THREE.Color();
@@ -70,9 +72,12 @@ export function bindRig(handles = {}, kind = null, { full = 1 } = {}) {
         const target = fill.light.target?.position ?? ZERO;
         fill.light.position.copy(target).addScaledVector(tmp.set(...s.fill.dir), fill.reach);
         fill.light.color.copy(fill.colour).lerp(fillColour.setRGB(...s.fill.colour), 0.5);
-        scale(fill, s.exposure);
+        scale(fill, s.fill.intensity / look.fill);
       }
-      if (hemi) scale(hemi, s.exposure * (look.cabHemi ?? 1));
+      if (hemi) {
+        if (floorColour) hemi.light.groundColor.copy(floorColour).lerp(boostColour, s.hemi.warmth);
+        scale(hemi, s.exposure * (look.cabHemi ?? 1));
+      }
       const lampK = s.practical.intensity / look.lamp.intensity;
       for (const lamp of lamps) {
         lamp.light.color.copy(lamp.colour).lerp(alarmColour, s.alarm * 0.85);
@@ -81,6 +86,7 @@ export function bindRig(handles = {}, kind = null, { full = 1 } = {}) {
       return s;
     },
     dispose() {
+      if (floorColour) hemi.light.groundColor.copy(floorColour);
       for (const h of [key, fill, hemi, ...lamps]) if (h && h.set !== null) h.light.intensity = h.base;
     },
   };
@@ -116,6 +122,10 @@ export function createRigLights({ kind, tier = 'mid', lamps = [], over = null, s
     group,
     look,
     lamps: lit,
+    probeLamps: lamps.map(({ at, accent, share = 1 }) => ({
+      at,
+      colour: ((accent && look.accent) || kelvin(look.lamp.kelvin)).map((v) => v * look.lamp.intensity * share),
+    })),
     apply(input) {
       const s = stepRig(was, input, look);
       was = s;
@@ -130,8 +140,10 @@ export function createRigLights({ kind, tier = 'mid', lamps = [], over = null, s
       hemi.intensity = s.hemi.intensity;
       for (const lamp of lit) {
         // (an instrument's lamp keeps the look's accent, unless the alarm's pulsing)
-        const c = lamp.accent && s.practical.accent && s.alarm < 0.05 ? s.practical.accent : s.practical.colour;
-        lamp.light.color.copy(colour.setRGB(...c));
+        lamp.light.color.setRGB(...s.practical.colour);
+        if (lamp.accent && s.practical.accent) {
+          lamp.light.color.setRGB(...s.practical.accent).lerp(colour.setRGB(...look.alarm.colour), s.alarm * 0.85);
+        }
         lamp.light.intensity = s.practical.intensity * lamp.share;
       }
       return s;

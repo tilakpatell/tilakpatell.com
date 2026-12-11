@@ -101,6 +101,14 @@ describe('a frame of the rig', () => {
     const behind = stepRig(null, input({ key: { dir: [0, -0.2, 1], colour: [1, 0.9, 0.8], intensity: 2 } }), LOOKS.falcon);
     expect(behind.key.intensity).toBeLessThan(ahead.key.intensity * 0.5);
   });
+  it('keeps less reflected fill when the hull screens the second source', () => {
+    const fill = input().fill;
+    const front = stepRig(null, input({ fill: { ...fill, dir: [0, 0.3, -1] } }), LOOKS.falcon);
+    const rear = stepRig(null, input({ fill: { ...fill, dir: [0, 0, 1] } }), LOOKS.falcon);
+    expect(rear.fill.intensity).toBeLessThan(front.fill.intensity * 0.6);
+    expect(rear.fill.intensity).toBeGreaterThan(0);
+  });
+
   it('eases the exposure from the last frame, never jumping', () => {
     const first = stepRig(null, input({ key: { dir: [0, -0.2, 1], colour: [1, 1, 1], intensity: 0.1 } }), LOOKS.falcon);
     const next = stepRig(first, input({ key: { dir: [0, 0.3, -1], colour: [1, 1, 1], intensity: 40 } }), LOOKS.falcon);

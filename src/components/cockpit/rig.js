@@ -110,7 +110,12 @@ export function kelvin(k) {
   const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
   const c = [clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255)];
   const top = Math.max(...c) || 1;
-  return c.map((v) => v / top);
+  // The temperature fit is sRGB. The rig and its baked reflections expect
+  // linear light, just like the map's star and fill colours.
+  return c.map((v) => {
+    const srgb = v / top;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
 }
 
 export function alarmPulse(t, shield, look = PLAIN) {
@@ -139,14 +144,18 @@ export function stepRig(was, input, look = PLAIN) {
   const jumpK = clamp(jump, 0, 1);
   const keyColour = mix(key.colour, look.jump ?? PLAIN.jump, jumpK * 0.85);
   const keyIntensity = key.intensity * look.key * share * (1 + jumpK * 0.8);
-  const fillIntensity = fill.intensity * look.fill;
+  // Secondary light enters through the same openings. A quarter survives as
+  // indirect light bounced off the bulkheads when the hull screens its source.
+  const transmission = 0.25 + 0.75 * glassShare(fill.dir, look);
+  const fillIntensity = fill.intensity * look.fill * transmission;
   const alarm = alarmPulse(t, shield, look);
   // a hit: the lamps flicker out and back for 0.18 s
   const flicker = hit !== null && hit >= 0 && hit < 0.18 ? 0.35 + 0.65 * Math.abs(Math.sin(hit * 90)) : 1;
   const lampColour = mix(kelvin(look.lamp.kelvin), (look.alarm ?? PLAIN.alarm).colour, alarm * 0.85);
   const lampIntensity = look.lamp.intensity * flicker * (1 + alarm * 0.6);
   const hemi = look.hemi ?? PLAIN.hemi;
-  const ground = mix(hemi.ground, look.boost ?? PLAIN.boost, clamp(boost, 0, 1) * 0.3);
+  const warmth = clamp(boost, 0, 1) * 0.3;
+  const ground = mix(hemi.ground, look.boost ?? PLAIN.boost, warmth);
   const seen = luma(keyColour) * keyIntensity + luma(fill.colour) * fillIntensity + hemi.intensity * 0.3 + lampIntensity * 0.25;
   const e = look.exposure ?? PLAIN.exposure;
   const want = exposureWant(seen, look);
@@ -154,7 +163,7 @@ export function stepRig(was, input, look = PLAIN) {
   return {
     key: { dir: norm(key.dir), colour: keyColour, intensity: keyIntensity * exposure },
     fill: { dir: norm(fill.dir), colour: fill.colour, intensity: fillIntensity * exposure },
-    hemi: { sky: hemi.sky, ground, intensity: hemi.intensity * exposure },
+    hemi: { sky: hemi.sky, ground, warmth, intensity: hemi.intensity * exposure },
     practical: { colour: lampColour, intensity: lampIntensity * exposure, accent: look.accent },
     exposure,
     alarm,
