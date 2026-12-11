@@ -101,7 +101,7 @@
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { CHAIN, LOOK } from './look';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
@@ -112,6 +112,7 @@ import { guardOf } from '../../lib/three/frameGuard';
 import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
 import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
+import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 
 // (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
@@ -487,6 +488,51 @@ const FINAL = {
     }`,
 };
 
+// The cockpit's cover, before the scene: the buffer cleared, then its big
+// opaque parts drawn to the depth at the near plane (lib/three/depthMask),
+// so the scene after it, drawn without a clear of its own, is never shaded
+// there. `over` is the pass that draws the cockpit, its scene and camera.
+class CoverPass extends Pass {
+  constructor(mask) {
+    super();
+    this.mask = mask;
+    this.over = null;
+    this.needsSwap = false;
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const was = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(readBuffer);
+    renderer.clear();
+    this.mask.draw(renderer, this.over.scene, this.over.camera, { near: true });
+    renderer.autoClear = was;
+  }
+}
+
+// The cockpit over the scene, with a fresh depth: its big opaque parts first
+// to the depth alone, at their own (the cover's), then the whole of it, so
+// each pixel is shaded once by what's in front. As three's RenderPass with
+// clearDepth, and no clear, otherwise.
+class OverPass extends Pass {
+  constructor(scene, camera, mask) {
+    super();
+    this.scene = scene;
+    this.camera = camera;
+    this.mask = mask;
+    this.covering = true;
+    this.needsSwap = false;
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const was = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
+    renderer.clearDepth();
+    if (this.covering) this.mask.draw(renderer, this.scene, this.camera);
+    renderer.render(this.scene, this.camera);
+    renderer.autoClear = was;
+  }
+}
+
 // bloom: a scene's own (its look.js's): { threshold, strength, radius } and,
 // each optional, knee and peak (the house bright pass's, lib/three/bloom),
 // falloff (the five mips' weights, sharpest first, over the house's by the
@@ -508,6 +554,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const samples = upscale ? samplesAt(ratio, { small }) : ratio >= 1.75 ? 0 : small ? 2 : 4;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(1, 1) });
   const composer = new EffectComposer(renderer, target);
+  // the cockpit's walls, before the scene: drawn to the depth alone at the
+  // near plane, so the map is never shaded where they'll cover it; and at
+  // their own depth before the cockpit, so it shades each of its pixels once
+  // (lib/three/depthMask)
+  const cover = createDepthMask();
+  let covering = true;
+  const covered = new CoverPass(cover);
+  composer.addPass(covered);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
   // the black hole traced round (holeLens.js): over the scene, under the cockpit and the bloom. The universe
@@ -517,11 +571,15 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   if (holePass) composer.addPass(holePass);
   let viewing = false; // (another scene drawn in the first's place: no hole in it)
   // whatever's drawn over the scene (the cockpit), with a fresh depth
-  const over = new RenderPass(scene, camera);
-  over.clear = false;
-  over.clearDepth = true;
+  const over = new OverPass(scene, camera, cover);
   over.enabled = false;
   composer.addPass(over);
+  covered.over = over;
+  // (the scene's own clear is the cover's while there's a cockpit over it)
+  const coverNow = () => {
+    covered.enabled = covering && over.enabled;
+    main.clear = !covered.enabled;
+  };
   // (a scene that asks for the chain, the universe map's: its numbers,
   // ./look.js's CHAIN unless it brings its own; the rest the house's pass)
   const CH = chain ? { ...CHAIN, ...(chain === true ? null : chain) } : null;
@@ -622,16 +680,23 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // watchdog trades sharpness for speed)
     render(w, h) {
       if (!on) {
-        renderer.render(main.scene, main.camera);
-        if (over.enabled) {
-          const was = renderer.autoClear;
-          renderer.autoClear = false;
-          renderer.clearDepth();
-          renderer.render(over.scene, over.camera);
-          renderer.autoClear = was;
+        if (!over.enabled) {
+          renderer.render(main.scene, main.camera);
+          return;
         }
+        const was = renderer.autoClear;
+        renderer.setRenderTarget(null);
+        renderer.clear();
+        renderer.autoClear = false;
+        if (covering) cover.draw(renderer, over.scene, over.camera, { near: true });
+        renderer.render(main.scene, main.camera);
+        renderer.clearDepth();
+        if (covering) cover.draw(renderer, over.scene, over.camera);
+        renderer.render(over.scene, over.camera);
+        renderer.autoClear = was;
         return;
       }
+      coverNow();
       const full = renderer.getPixelRatio();
       const ratio = drawnAt(full);
       renderer.getDrawingBufferSize(buffer);
@@ -682,6 +747,20 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       over.enabled = Boolean(s);
       over.scene = s ?? scene;
       over.camera = cam ?? camera;
+    },
+    // the cockpit's walls kept out of the scene behind and drawn to the depth
+    // first (on by default; off for a check to compare): how many parts it has
+    cover: {
+      get on() {
+        return covering;
+      },
+      set on(v) {
+        covering = Boolean(v);
+        over.covering = covering;
+      },
+      get size() {
+        return cover.size;
+      },
     },
     // the bloom's numbers, for the ?debug panel (lib/three/bloom's
     // bloomGroups): the strength is the flare's base, so a flare scales
@@ -873,6 +952,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     },
     dispose() {
       composer.dispose();
+      cover.dispose();
       holePass?.dispose();
       bloom.dispose();
       grade.material.dispose();
