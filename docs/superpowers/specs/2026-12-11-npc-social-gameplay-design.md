@@ -61,6 +61,27 @@ queued attack cannot also activate conversation in the same frame.
 
 ## Attention without stopping ordinary life
 
+```mermaid
+flowchart TD
+  routine[Continue route or occupied work] --> near[Player passes nearby]
+  near --> gaze[Look or gesture while continuing the routine]
+  routine --> explicit[Player chooses Talk or Speak]
+  explicit --> gate{Present, reachable, same zone, clear eye ray and safe?}
+  gate -->|no| routine
+  gate -->|yes| attention[At most four seconds of deliberate attention]
+  attention --> primary[Talk: authored dialogue or quest action]
+  attention --> social[Speak: greet, actual activity or eligible apology]
+  primary --> done{Actual quest completed?}
+  done -->|yes| help[Credit its giver once by quest ID]
+  social --> save[Persist accepted relationship changes]
+  help --> save
+  attention --> expiry[Expiry: four seconds before attention can rearm]
+  expiry --> routine
+  attention --> danger[Urgent danger interrupts attention]
+  danger --> resume[Recover the retained route, place and activity]
+  resume --> routine
+```
+
 Passive approach may cause a look or a greeting gesture, but does not pause
 locomotion. Deliberate speech briefly holds a walking person's attention,
 retaining destination, reservation and remaining dwell. A person already using
