@@ -1467,7 +1467,7 @@ export async function create(canvas, ctx) {
     // landing's way, lib/three/gpuWork; and come in where the map's been
     // seen, it grows into its place rather than popping in, planets.js)
     return prepareLanding([model], () => true).then(() => {
-      if (disposed || !planetOf[id]?.mount(model, spot, { grow: growsIn({ shown: warmed, reduced }) })) disposeTree(model);
+      if (disposed || !planetOf[id]?.mount(model, spot, { grow: growsIn({ shown: warmed, reduced }), warm: (root) => warm(root) })) disposeTree(model);
       ctx.invalidate();
     });
   };

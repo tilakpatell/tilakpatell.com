@@ -12,9 +12,15 @@
 // `emerged`, and the overlay done at `end`). scene.js runs it on its own
 // frame, on the jump’s timeline.
 //
+// And the fire at the ship as it rides (crossingBolts.js, crossingFire.js):
+// the Star Destroyer’s turbolasers through the gates, Gromflomites through
+// the Rift, at the ship where the ride has it (`aim`), each bolt deflected
+// with a timed press (deflect.js), till the hold lets the ship go on; one
+// let through shakes the view (`shake`).
+//
 // crossingScene(look, { from, view, aspect }) → { objects, look, hyper, end,
 //   pictures(), shipAmount(t), covered(t), hyperAt(t), below(t), whiteAt(t),
-//   emergesLate, emerged(t), shipAt(t), update(t, clock), dispose() }
+//   emergesLate, emerged(t), shipAt(t), aim(fn), shake(), update(t, clock), dispose() }
 //   `look` the ride ship’s (its engines’ colour), `view` the drawing
 //   buffer’s size (scene.js keeps it), `aspect()` the camera’s now.
 
@@ -23,9 +29,12 @@ import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { crossingTraffic } from './crossingTraffic';
 import { crossingFlyover } from './crossingFlyover';
+import { crossingBolts } from './crossingBolts';
+import { deflectInput } from './deflect';
+import { firesIn } from './crossingFire';
 import { mapLights } from './rideShip';
-import { END, crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, seeAt, shotOf, sideOf } from './crossing';
-import { T, clamp } from './timeline';
+import { END, EYE_TAN, SHIP_NEAR, crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, seeAt, shotOf, sideOf } from './crossing';
+import { HOLD_AT, T, clamp } from './timeline';
 
 // each side’s ship’s engines, and the rim of light from the portal ahead
 // (the gate’s fire, the galaxy’s warm heart, the map’s blue gate going
@@ -110,16 +119,39 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       if (import.meta.env.DEV) console.warn('[hyperspace] the galaxy would not build', err);
     }
   }
+  // the fire at the ship, and the deflector’s say
+  let fire = null;
+  if (firesIn(look)) {
+    try {
+      fire = crossingBolts(look);
+    } catch (err) {
+      if (import.meta.env.DEV) console.warn('[hyperspace] the fire would not build', err);
+    }
+  }
+  const say = fire ? deflectInput({ look, press: () => fire.press() }) : null;
+  let aimed = null; // () → the ride ship on the screen (rideShip.js’s screen), or null
+  // (the ship on the screen, half-heights, as the crossing’s camera has it SHIP_NEAR ahead: ride units)
+  const targetOf = (seen) => {
+    if (!seen || !(seen.shown > 0.5)) return null;
+    const k = EYE_TAN * SHIP_NEAR;
+    return { at: [seen.x * k, seen.y * k, -SHIP_NEAR], half: [Math.max(seen.half[0] * k, 0.05), Math.max(seen.half[1] * k, 0.03)] };
+  };
   // the crossing’s own seconds from its pull (its traffic’s), and inside (its picture’s)
   let pullAt = null;
   let inAt = null;
 
   return {
-    objects: [pass, ...lights, ...(traffic ? [traffic.holder] : [])],
+    objects: [pass, ...lights, ...(traffic ? [traffic.holder] : []), ...(fire ? [fire.holder] : [])],
     look: own,
     hyper,
     end: flyover ? flyover.end : END,
-    pictures: () => traffic?.pictures() ?? [],
+    pictures: () => [...(traffic?.pictures() ?? []), ...(fire?.pictures() ?? [])],
+    // where the ship riding it is on the screen, for the fire at it
+    aim(fn) {
+      aimed = typeof fn === 'function' ? fn : null;
+    },
+    // how hard the view shakes, 0 … 1: a bolt let through to the shields
+    shake: () => fire?.shake ?? 0,
     // hyperspace’s streaks and glow: none over the page, all once the gate’s mouth has the view
     hyperAt: (t) => (hyper ? clamp((t - (T.jump - 200)) / 250) : 0),
     below: (t) => flyover?.below(t) ?? null,
@@ -150,9 +182,18 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       // (the gate’s picture under hyperspace’s tunnel once it’s all there; the traffic stays in the tunnel)
       pass.visible = !(hyper && t > T.jump + 120);
       if (traffic && flyover) traffic.holder.visible = t < T.tunnel;
+      // (fired on while the ride holds inside, from where the ship is; none once the hold lets it go on)
+      if (fire) {
+        const s = pullAt === null ? -1 : clock - pullAt;
+        const held = t <= HOLD_AT + 1; // (held, t is HOLD_AT give or take a rounding: scene.js)
+        fire.update(s, { target: held ? targetOf(aimed?.()) : null, firing: held });
+        say?.set(fire.state);
+      }
       flyover?.update(t);
     },
     dispose() {
+      say?.dispose();
+      fire?.dispose();
       flyover?.dispose();
       traffic?.dispose(); // (first: its copies wrap the models’, not freed with the rest)
       for (const l of lights) {
