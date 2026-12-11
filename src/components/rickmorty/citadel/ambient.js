@@ -54,7 +54,7 @@ import { turn } from '../../../lib/three/gait';
 import { seeded } from '../../../lib/seeded';
 import { pushOut } from '../../middleearth/towns/walker';
 import { keepApart } from '../world/solid';
-import { BENCHES, COLLIDERS, CROWD_LOOPS, DOORS, KIOSKS, PEN, WALLS, WORLD, crowdColliders } from './layout';
+import { BENCHES, COLLIDERS, CROWD_LOOPS, DOORS, KIOSKS, PEN, WALLS, WORLD, benchSpots, crowdColliders } from './layout';
 import { easeTurn, yawOf } from './bodies';
 
 // The Citadel's clock: eight in the morning when you come through the
@@ -84,7 +84,6 @@ const kioskFront = (k, d = 2.1) => {
   const l = Math.hypot(k.x, k.z);
   return [k.x - (k.x / l) * d, k.z - (k.z / l) * d];
 };
-const benchSpots = (b) => [-0.62, 0.62].map((s) => [b.x + Math.cos(b.turn) * s, b.z - Math.sin(b.turn) * s]);
 // a kiosk's counter: its middle, then either side of it (taken only in the lunch rush)
 const counterSpots = (k) => {
   const [x, z] = kioskFront(k);

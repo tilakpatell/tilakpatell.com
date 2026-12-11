@@ -35,15 +35,9 @@
 
 import { RICK_PORTAL_GLSL, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 
-// the realities on the Curve’s wall, as curve/bubbles.js paints them (sRGB:
-// its two tones and its rim each); crossing.test.js holds them to that table
-export const REALITIES = Object.freeze([
-  ['#e0708a', '#9c2f52', '#ffd0dc'],
-  ['#f29a38', '#c8432a', '#ffe2a8'],
-  ['#f2d24a', '#a8862a', '#fff4b8'],
-  ['#5ab8f0', '#2a5fae', '#d0f0ff'],
-  ['#2a2440', '#08060f', '#ffffff'],
-]);
+import { BUBBLE_PALETTES } from '../curve/palettes';
+
+export const REALITIES = Object.freeze(BUBBLE_PALETTES.map(({ a, b, rim }) => [a, b, rim]));
 const vec3Of = (hex) => {
   const n = parseInt(hex.slice(1), 16);
   return `vec3(${(((n >> 16) & 255) / 255).toFixed(3)}, ${(((n >> 8) & 255) / 255).toFixed(3)}, ${((n & 255) / 255).toFixed(3)})`;

@@ -102,9 +102,9 @@ export function create(canvas, ctx) {
 
   // the light: the Curve's sun, from where it stands onto wherever the ship is (a
   // directional light, as the map's key is: the ships' liveries read one), and a
-  // little everywhere so a night side isn't black
-  scene.add(new THREE.AmbientLight('#8a86c8', 0.5));
-  const sunLight = new THREE.DirectionalLight('#f4ffd8', 2.4);
+  // cool sky and violet ground bounce so the shaded side still shows its form
+  scene.add(new THREE.HemisphereLight('#c5e9e8', '#7470a7', 1.0));
+  const sunLight = new THREE.DirectionalLight('#fff0b6', 2.35);
   sunLight.position.set(...SUN.at);
   scene.add(sunLight, sunLight.target);
 
@@ -373,12 +373,13 @@ export function create(canvas, ctx) {
     exhaust.update(dt, t, camera);
     engines.update(t, camera, size.h * renderer.getPixelRatio());
     const s = state.ship;
-    sky.update(camera, t);
-    wall.update(t, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
-    sun.update(t, camera);
+    const sceneryTime = reduced ? 0 : t;
+    sky.update(camera, sceneryTime);
+    wall.update(sceneryTime, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
+    sun.update(sceneryTime, camera);
     for (const w of worlds) w.update?.(t, camera);
-    if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), t);
-    else if (shot?.portal) portalDraw.show(shot.portal, shot.k, t); // (the rift’s, the ship coming out of it)
+    if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), sceneryTime);
+    else if (shot?.portal) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it)
     else portalDraw.hide();
     toScreen();
     renderer.render(scene, camera);

@@ -1,6 +1,5 @@
-// The Curve's sun, as the show draws one: a flat yellow-green disc, a rim a
-// shade greener, a soft halo round it fading to nothing. A card turned to
-// the camera; the light it gives is the scene's (scene.js).
+// The Curve’s sun has a hot centre, a drawn limb and slow prominences.
+// The shader keeps its corona local to the star; scene.js lights the hulls.
 //
 // createSun(parent) → { update(t, camera), dispose() }
 
@@ -16,14 +15,21 @@ uniform vec3 uRim;
 uniform float uTime;
 varying vec2 vUv;
 void main() {
-  float r = length(vUv) * ${HALO.toFixed(1)};
-  float w = fwidth(r);
-  float disc = 1.0 - smoothstep(1.0 - w, 1.0 + w, r);
-  float rim = smoothstep(0.86 - w, 0.86 + w, r) * disc;
-  float halo = (1.0 - smoothstep(1.0, ${HALO.toFixed(1)}, r)) * 0.35 * (0.9 + 0.1 * sin(uTime * 0.8));
-  vec3 col = mix(uHeart, uRim, rim);
-  float a = max(disc, halo * halo);
-  gl_FragColor = vec4(mix(uRim, col, disc), a);
+  vec2 p = vUv * ${HALO.toFixed(1)};
+  float r = length(p);
+  float w = max(fwidth(r), 0.001);
+  float a = atan(p.y, p.x + 0.00001);
+  float phase = uTime * 0.17;
+  float prominence = 0.04 + 0.11 * pow(0.5 + 0.5 * sin(a * 7. + sin(3. * a + phase)), 3.);
+  float edge = 1. + prominence * (0.72 + 0.28 * sin(a * 11. - phase));
+  float disc = 1. - smoothstep(1. - w, 1. + w, r);
+  float corona = 1. - smoothstep(edge - w, edge + w, r);
+  float limb = smoothstep(0.79, 1., r);
+  float band = sin(p.y * 15. + 2.3 * sin(p.x * 2.2 + phase) - phase);
+  vec3 face = mix(uHeart, uRim, limb * 0.62 + smoothstep(0.62, 0.82, band) * 0.08);
+  float halo = exp(-max(0., r - 1.) * 2.8) * (1. - smoothstep(2.3, 3.2, r));
+  float alpha = max(disc, max(0.78 * corona, 0.30 * halo));
+  gl_FragColor = vec4(mix(uRim, face, disc), alpha);
   #include <colorspace_fragment>
 }`;
 
@@ -32,7 +38,7 @@ export function createSun(parent) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uHeart: { value: new THREE.Color('#f4ffc8') }, uRim: { value: new THREE.Color('#b6f04a') }, uTime: { value: 0 } },
+    uniforms: { uHeart: { value: new THREE.Color('#fff9c8') }, uRim: { value: new THREE.Color('#f7bb56') }, uTime: { value: 0 } },
     transparent: true,
     depthWrite: false,
     toneMapped: false,

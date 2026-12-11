@@ -43,7 +43,19 @@ export function toonifyWith(toon) {
         if (made.has(m)) return made.get(m);
         const c = (m.color ?? new THREE.Color(1, 1, 1)).clone();
         if (tint) c.lerp(new THREE.Color(tint), mix);
-        const t = toon(c, { map: m.map ?? null, ...(gradientMap ? { gradientMap } : {}) });
+        // Keep the source silhouette. Leaf cards use the base texture's alpha
+        // on both faces, and some models bake their shading into vertex colours.
+        const t = toon(c, {
+          map: m.map ?? null,
+          alphaMap: m.alphaMap ?? null,
+          alphaTest: m.alphaTest,
+          side: m.side,
+          vertexColors: m.vertexColors,
+          transparent: m.transparent,
+          opacity: m.opacity,
+          depthWrite: m.depthWrite,
+          ...(gradientMap ? { gradientMap } : {}),
+        });
         if (aniso && m.map) m.map.anisotropy = aniso;
         if (dispose) m.dispose();
         if (glow && /light|glass|screen|window/i.test(m.name ?? '')) {
