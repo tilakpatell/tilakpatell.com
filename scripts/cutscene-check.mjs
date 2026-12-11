@@ -5,7 +5,8 @@
 // the world’s first frame: the arrival’s first shot on a first visit, the lawn on a later one.
 // With the dev server up (npx vite --port 5173):
 //   OUT=lab/cutscene-check node scripts/cutscene-check.mjs [--tablet] [--later] [--ship falcon|cruiser|xwing] [--quality mid]
-// --tablet: 1180 × 820 by touch, the choice taken with its right-hand button (else 1440 × 900 and →);
+// --tablet: 1180 × 820 by touch, the choice taken with its right-hand button (else 1440 × 900 and →),
+// having said “Always load on this device” (else Hogwarts asks first by touch, and plays no scene);
 // --later: a sorted save in tp-hogwarts, so the scene ends on the lawn. Each beat is screenshotted
 // to OUT; the worker’s frame intervals (its requestAnimationFrame, timed inside the worker) are
 // posted as p50/p95/max while the world builds and once it has, with the main thread’s longest task.
@@ -44,10 +45,14 @@ const ok = (good, what) => {
 };
 const ctx = await browser.newContext({ viewport: tablet ? { width: 1180, height: 820 } : { width: 1440, height: 900 }, hasTouch: tablet, isMobile: false });
 await ctx.addInitScript(
-  ({ s, later, sorted, drawing }) => {
+  ({ s, later, sorted, drawing, touch }) => {
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"universe"');
     window.localStorage.setItem('tp-universe-ship', JSON.stringify(s));
+    // (by touch a world of HEAVY_MB or more asks before its 3D loads, and a world that asks plays no scene, wayIn.js:
+    // the tablet is a visitor who said “Always load on this device”, lib/device.js’s worldCheck)
+    if (touch) window.localStorage.setItem('tp-ask-download', 'off');
+    else window.localStorage.removeItem('tp-ask-download');
     if (later) window.localStorage.setItem('tp-hogwarts', JSON.stringify(sorted));
     else window.localStorage.removeItem('tp-hogwarts');
     // the moments, on the page’s clock as epoch ms: the overlay’s beats, the world’s drawing, the longest tasks
@@ -89,7 +94,7 @@ await ctx.addInitScript(
       // (no long tasks to be had)
     }
   },
-  { s: ship, later, sorted: SORTED, drawing: DRAWING },
+  { s: ship, later, sorted: SORTED, drawing: DRAWING, touch: tablet },
 );
 const page = await ctx.newPage();
 const errors = [];
