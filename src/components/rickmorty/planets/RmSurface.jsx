@@ -27,6 +27,7 @@ import { useAdventure } from '../adventure/useAdventure';
 import JobRows from './JobRows';
 import MissionRow from './MissionRow';
 import { planetWin } from './wins';
+import { useGroundArrival } from '../arrivalContext';
 import { useFrameLoop } from '../../../lib/hooks';
 
 // The planets' kit laid over the galaxy's books (the scene keeps the
@@ -62,15 +63,16 @@ const CLIMB = 700; // ms after the cruiser's away before the page goes back to s
 // (`frozen`: the page's Hangar is open over it; `onHangar(tab?)` opens it;
 // `skillFx`: the skill tree's, on the crew's perks on foot, as the galaxy's
 // worlds have it, but not in a battle)
-export default function RmSurface({ id, onLeave, frozen = false, onHangar = null, skillFx = null }) {
+export default function RmSurface({ id, landingShip, onLeave, frozen = false, onHangar = null, skillFx = null }) {
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
-  const site = useMemo(() => planetSite(id), [id]);
   // a mission played here (?mission=<id>): the planet's, when it has one by that name
   const mission = useMemo(() => {
     const m = planetMission(id);
     return m && m.id === params.get('mission') ? m : null;
   }, [id, params]);
+  const onMission = Boolean(mission);
+  const site = useMemo(() => planetSite(id, { mission: onMission }), [id, onMission]);
   const online = useOnline();
   const [found, setFound] = useState(() => readFound()[id] ?? []);
   const [done, setDone] = useState(() => readDone()[id] ?? []);
@@ -118,6 +120,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
   }, []);
   const [coarse] = useState(() => (typeof window !== 'undefined' ? (window.matchMedia?.('(pointer: coarse)').matches ?? false) : false));
   const [drawn, setDrawn] = useState('loading'); // (how far the 3D has got: SurfaceView's onLive; 'flat' with none)
+  const arrival = useGroundArrival(drawn);
   const quiet = drawn !== 'flat';
   const [menu, setMenu] = useState({ open: false, tab: 'world' });
   const openMenu = useCallback((tab) => setMenu((m) => ({ open: true, tab: readGroundTab(tab ?? m.tab) })), []);
@@ -238,7 +241,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
     const onKey = (e) => {
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (frozen) return;
+      if (frozen || arrival?.showing) return;
       if (e.key === 'm' || e.key === 'M') setList((l) => !l);
       else if ((e.key === 'j' || e.key === 'J') && jobs.length) setList((l) => (l ? false : 'jobs'));
       else if (e.key === 'Escape') {
@@ -252,7 +255,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [list, takeOff, frozen, quiet, openMenu, jobs.length]);
+  }, [list, takeOff, frozen, arrival?.showing, quiet, openMenu, jobs.length]);
 
   if (!site) return null;
   const place = site.places.find((p) => p.id === here);
@@ -270,7 +273,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
       <h1 className="sr-only">
         {site.name}: {site.place}
       </h1>
-      <SurfaceView site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} talkAt={talkAt} buttons={BUTTONS} net={online?.client ?? null} handle={view} onEvent={onEvent} onLive={setDrawn} frozen={frozen || (menu.open && !online?.on)} skillFx={mission?.kind === 'assault' ? null : skillFx} />
+      <SurfaceView landingShip={landingShip} landed={Boolean(arrival)} arrivalPlaying={Boolean(arrival?.showing)} site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} talkAt={talkAt} buttons={BUTTONS} net={online?.client ?? null} handle={view} onEvent={onEvent} onLive={setDrawn} frozen={frozen || arrival?.showing || (menu.open && !online?.on)} skillFx={mission?.kind === 'assault' ? null : skillFx} />
 
       {/* the compass: the way to each place, the quest and the cruiser (the scene slides each mark by its data-id) */}
       <div className="surface-compass" ref={compass} aria-hidden="true">

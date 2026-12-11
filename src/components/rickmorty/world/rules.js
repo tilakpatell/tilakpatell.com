@@ -70,6 +70,7 @@ export const areaAt = (x, z) => Object.keys(AREAS).find((id) => inArea(id, x, z)
 
 // the asphalt is z in [-5, 5], the sidewalks go on to +-7, across the whole street
 export const ROAD = { z: 0, w: 10, sidewalk: 2 };
+export const ROAD_Y = -0.12; // the asphalt, a kerb's height under the sidewalks and lawns
 const VERGE = ROAD.w / 2 + ROAD.sidewalk;
 
 // A building: where its footprint's centre is, its width on x and depth on z,

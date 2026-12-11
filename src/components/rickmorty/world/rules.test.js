@@ -125,7 +125,26 @@ function flood(area, a, stop = () => false, opts) {
   return { cells, hit: false };
 }
 // can Morty walk from a to b (to within `r` of it)?
-const canWalk = (area, a, b, r, opts) => flood(area, a, (x, z) => Math.hypot(x - b.x, z - b.z) < r, opts).hit;
+function canWalk(area, a, b, r, opts) {
+  // Explore the same half-metre grid as flood(), nearest directions first.
+  // Point-to-point checks need only one open route across a large planet.
+  const pending = [[0, 0]];
+  const seen = new Set(['0,0']);
+  const distance = (i, j) => Math.hypot(a.x + i * 0.5 - b.x, a.z + j * 0.5 - b.z);
+  while (pending.length) {
+    const [i, j] = pending.pop();
+    if (distance(i, j) < r) return true;
+    const next = [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]];
+    next.sort((p, q) => distance(...q) - distance(...p));
+    for (const [u, v] of next) {
+      const key = `${u},${v}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (free(area, a.x + u * 0.5, a.z + v * 0.5, MORTY.radius, opts)) pending.push([u, v]);
+    }
+  }
+  return false;
+}
 const inRoom = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 // where a room is first walked into, and out of
 const WAY_IN = { house: 'house-door', upstairs: 'stairs-up', garage: 'garage-door', school: 'school-door', arcade: 'arcade-door', basement: 'garage-hatch', mindblowers: 'basement-mind', oval: 'garage-oval', diner: 'diner-door', wong: 'wong-door', szechuan: 'szechuan-door' };

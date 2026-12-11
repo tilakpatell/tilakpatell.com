@@ -8,6 +8,7 @@ export const WORLDS2 = {
   // other dimensions) in a pen by the arch, on the dance floor and about the
   // grass, gone once the wedding's over
   squanch: {
+    frontages: ['/models/c137/rm/squanchy-house.glb'],
     look: { walls: [0xcdb68a, 0xd8c8a8], roofs: [0x8a6a4a, 0xd8c8a8], lit: [0xffd890], trim: 0x5a3a2a },
     edge: { kind: 'bushes', h: 0.9, models: ['q:Bush_Common_Flowers', 'q:Bush_Long_1'] },
     ring: {
@@ -46,6 +47,7 @@ export const WORLDS2 = {
   // and south, clear of those); rocks for an edge, and no crowd: there are no
   // bird people but the place's own
   birdworld: {
+    frontages: ['/models/c137/rm/birdperson-house.glb', '/models/c137/rm/birdperch.glb'],
     look: { walls: [0xd8b88a, 0xb8946a], roofs: [0xb8d88a, 0xa8c87a], lit: [0xffb84a], trim: 0x5a7a2a },
     edge: { kind: 'rocks', h: 0.8, models: ['q:Rock_Medium_1', 'q:Rock_Medium_4', 'q:Rock_Desert_2'] },
     ring: {
@@ -71,21 +73,16 @@ export const WORLDS2 = {
   gearworld: {
     look: { walls: [0xb87a3a, 0xc8a24a, 0x9a6a3a], roofs: [0xd8b86a, 0x7a4a22, 0xc8a24a], lit: [0xffd890], trim: 0x5a3a1a },
     edge: { kind: 'rail', h: 1.1 },
-    ring: {
-      n: { styles: ['stack', 'tower', 'block'], rows: 1, h: [8, 14] },
-      e: { styles: ['stack', 'tower', 'block'], rows: 1, h: [8, 14] },
-      w: { styles: ['stack', 'tower', 'block'], rows: 1, h: [8, 14] },
-      s: { styles: ['block', 'stack'], rows: 1, h: [8, 12] },
-    },
-    far: { n: { styles: ['tower', 'stack'], h: [45, 80] }, e: { styles: ['tower', 'stack'], h: [45, 80] }, s: { styles: ['tower', 'stack'], h: [45, 70] }, w: { styles: ['tower', 'stack'], h: [45, 80] } },
+    ring: null,
+    far: null,
     hero: [0, -75],
     vista: 0.3,
     // (the gear towers the cogs turn on, beyond the ring's row)
     landmarks: [
       { at: [-44, -60], style: 'stack', w: 12, d: 12, h: 24 },
       { at: [46, -56], style: 'stack', w: 14, d: 14, h: 28 },
-      { at: [-80, -16], style: 'stack', w: 12, d: 12, h: 22 },
-      { at: [80, 6], style: 'stack', w: 12, d: 12, h: 26 },
+      { at: [-171, -16], style: 'stack', w: 12, d: 12, h: 22 },
+      { at: [170, 6], style: 'stack', w: 12, d: 12, h: 26 },
       { at: [-54, 62], style: 'stack', w: 12, d: 12, h: 20 },
       { at: [50, 64], style: 'stack', w: 12, d: 12, h: 22 },
       { at: [-26, -88], style: 'stack', w: 12, d: 12, h: 30 },
@@ -97,8 +94,8 @@ export const WORLDS2 = {
       { model: '/models/c137/rm/sm/gearcog.glb', at: [-44, -60], turn: 0, h: 2.15, w: 9.7, d: 9.7, y: 23.52, spin: 0.35 },
       { model: '/models/c137/rm/sm/gearcog.glb', at: [46, -56], turn: 0.3, h: 2.52, w: 11.4, d: 11.4, y: 27.44, spin: -0.3 },
       { model: '/models/c137/rm/sm/gearcog.glb', at: [46, -56], turn: 0.1, h: 3.55, w: 16, d: 16, y: 9.43, spin: 0.22 },
-      { model: '/models/c137/rm/sm/gearcog.glb', at: [-80, -16], turn: 0.5, h: 2.15, w: 9.7, d: 9.7, y: 21.56, spin: 0.4 },
-      { model: '/models/c137/rm/sm/gearcog.glb', at: [80, 6], turn: 0.2, h: 2.15, w: 9.7, d: 9.7, y: 25.48, spin: -0.35 },
+      { model: '/models/c137/rm/sm/gearcog.glb', at: [-171, -16], turn: 0.5, h: 2.15, w: 9.7, d: 9.7, y: 21.56, spin: 0.4 },
+      { model: '/models/c137/rm/sm/gearcog.glb', at: [170, 6], turn: 0.2, h: 2.15, w: 9.7, d: 9.7, y: 25.48, spin: -0.35 },
       { model: '/models/c137/rm/sm/gearcog.glb', at: [-54, 62], turn: 0.7, h: 2.15, w: 9.7, d: 9.7, y: 19.6, spin: 0.3 },
       { model: '/models/c137/rm/sm/gearcog.glb', at: [50, 64], turn: 0.4, h: 2.15, w: 9.7, d: 9.7, y: 21.56, spin: -0.4 },
       { model: '/models/c137/rm/sm/gearcog.glb', at: [-26, -88], turn: 0.6, h: 2.15, w: 9.7, d: 9.7, y: 29.4, spin: 0.25 },
@@ -121,13 +118,9 @@ export const WORLDS2 = {
   pluto: {
     look: { walls: [0xb8c8e8, 0xe8e0cc], roofs: [0xc84a4a, 0x4a8ad8, 0xd84a8a, 0x8a4ad8], lit: [0xffd98a, 0x9adcff], trim: 0x6a7a98 },
     edge: { kind: 'rocks', h: 0.8, models: ['q:Rock_Medium_1', 'q:Rock_Medium_2'] },
-    ring: {
-      n: { styles: ['dome', 'mushroom'], rows: 1, h: [8, 14] },
-      e: { styles: ['dome', 'mushroom'], rows: 2, h: [7, 13] },
-      w: { styles: ['dome', 'mushroom'], rows: 2, h: [7, 13] },
-      s: { styles: ['mushroom', 'dome'], rows: 1, h: [6, 10] },
-    },
-    far: { n: { styles: ['dome', 'mushroom'], h: [44, 70] }, e: { styles: ['dome'], h: [44, 64] }, w: { styles: ['dome'], h: [44, 64] }, s: { styles: ['dome', 'mushroom'], h: [44, 60] } },
+    // The plazas and the skyline use Pluto's authored domes and crystal towers.
+    ring: null,
+    far: null,
     hero: [0, -19],
     vista: 0.26,
     // the mines: a winding house and a headframe each, in the mines' own grey
@@ -197,8 +190,8 @@ export const WORLDS2 = {
   nuptia: {
     look: { walls: [0xf6f2ff, 0xece4f8, 0xf2eaf6], roofs: [0x6a4a8a, 0x8a6ab8, 0x5a3a7a], lit: [0xffe0c0, 0x9ad8ff], trim: 0x6a4a8a },
     edge: { kind: 'rail', h: 1.1, color: 0xf6f2ff },
-    ring: { n: null, e: { styles: ['house', 'hut'], rows: 2, h: [6, 10] }, w: { styles: ['house', 'hut'], rows: 2, h: [6, 10] }, s: { styles: ['house', 'hut'], rows: 1, h: [6, 9] } },
-    far: { n: { styles: ['spire'], h: [40, 80] }, e: { styles: ['spire'], h: [40, 70] }, w: { styles: ['spire'], h: [40, 70] }, s: { styles: ['berm', 'spire'], h: [36, 56] } },
+    ring: null,
+    far: null,
     hero: [0, -13.4],
     vista: 0.26,
     forecourt: { path: { w: 2.4, color: 0xd8c8f0 }, props: [{ model: 'q:Flower_3_Single', h: 0.6, n: 8 }, { model: 'q:Bush_Common_Flowers', h: 1, n: 4 }] },
@@ -210,6 +203,7 @@ export const WORLDS2 = {
   // guests wading at the swim-up bar and in the pool, strolling across the lawn
   // and round the promenade
   resort: {
+    frontages: ['/games/kenney/house-k.glb', '/games/kenney/house-f.glb'],
     look: { walls: [0xf6f2e8, 0xffe8c0, 0xbfe0f8], roofs: [0xc8a24a, 0x3a7ad8, 0x4ad8ff], lit: [0x6ad8ff, 0xfff8e8], trim: 0xf6f2e8 },
     edge: { kind: 'kerb', h: 0.15, color: 0xf6f2e8 },
     ring: { n: null, e: { styles: ['tower', 'block'], rows: 2, h: [10, 16] }, w: { styles: ['tower', 'block'], rows: 2, h: [10, 16] }, s: null },
@@ -254,13 +248,8 @@ export const WORLDS2 = {
   snakeplanet: {
     look: { walls: [0xd8c8a8, 0xb1b656, 0x8f9293], roofs: [0x5c9536, 0x77a340, 0xa44646], lit: [0xffe24a], trim: 0x3a2a3a },
     edge: { kind: 'rocks', h: 0.8, models: ['q:Rock_Medium_1', 'q:Rock_Medium_2', 'q:Rock_Desert_2'] },
-    ring: {
-      n: { styles: ['dome'], rows: 1, h: [6, 11] },
-      e: { styles: ['dome'], rows: 2, h: [6, 11] },
-      w: { styles: ['dome'], rows: 2, h: [6, 11] },
-      s: { styles: ['dome'], rows: 1, h: [6, 10] },
-    },
-    far: { n: { styles: ['dome'], h: [40, 60] }, e: { styles: ['dome'], h: [40, 56] }, s: { styles: ['dome'], h: [40, 52] }, w: { styles: ['dome'], h: [40, 56] } },
+    ring: null,
+    far: null,
     hero: [12, -17],
     vista: 0.3,
     // the launch towers, in the pad's grey with its red light
@@ -289,6 +278,7 @@ export const WORLDS2 = {
   // the villagers (the purge's hunters) only out past the fence, gathered in
   // the field beyond the barn and watching the village
   purge: {
+    frontages: ['/models/c137/rm/purgecottage.glb', '/models/c137/rm/purgebarn.glb'],
     look: { walls: [0xf2ead6, 0xe8dcc0, 0x9a3a2a], roofs: [0xc8a24a, 0x5a3a2a, 0xb8923a], lit: [0xffc070, 0xffb060], trim: 0x5a3a22 },
     edge: { kind: 'fence', h: 1.2, color: 0x5a3a22 },
     ring: {
@@ -306,7 +296,7 @@ export const WORLDS2 = {
       { at: [80, -150], style: 'berm', w: 70, d: 36, h: 18, look: { walls: [0x5a6a32, 0x4e5e2e], roofs: [0x6e7a3a], lit: [0xffc070], trim: 0x4a5428 } },
       { at: [-170, -30], style: 'berm', w: 80, d: 40, h: 20, look: { walls: [0x5a6a32, 0x4e5e2e], roofs: [0x6e7a3a], lit: [0xffc070], trim: 0x4a5428 } },
       { at: [175, 20], style: 'berm', w: 90, d: 40, h: 22, look: { walls: [0x5a6a32, 0x4e5e2e], roofs: [0x6e7a3a], lit: [0xffc070], trim: 0x4a5428 } },
-      { at: [20, 175], style: 'berm', w: 80, d: 36, h: 18, look: { walls: [0x5a6a32, 0x4e5e2e], roofs: [0x6e7a3a], lit: [0xffc070], trim: 0x4a5428 } },
+      { at: [20, 198], style: 'berm', w: 80, d: 36, h: 18, look: { walls: [0x5a6a32, 0x4e5e2e], roofs: [0x6e7a3a], lit: [0xffc070], trim: 0x4a5428 } },
     ],
     scatter: [
       { model: 'q:CommonTree_3', h: 9.4, n: { high: 26, mid: 16, low: 8 }, r: [22, 170] },
@@ -342,6 +332,7 @@ export const WORLDS2 = {
   // a wall of rubble for an edge and the dead town's towers in the haze; no one
   // about but the Smiths and the Cronenbergs
   cronenberg: {
+    frontages: ['/models/c137/rm/cronhouse.glb', '/games/kenney/house-c.glb'],
     look: { walls: [0xb8a890, 0x9a8a72, 0x8a8478], roofs: [0x5a4a4a, 0x4a3a3a, 0x6a5a4a], lit: [0x6a4a2a, 0x3a2a1a], trim: 0x6a5a5a },
     edge: { kind: 'wall', h: 0.9, color: 0x6a5a5a },
     ring: {

@@ -240,7 +240,7 @@ export async function buildChain(renderer, passes) {
     if (p.kind !== 'render' && !node) throw new Error(`a ${p.kind} pass needs a render pass first`);
     switch (p.kind) {
       case 'render': {
-        const scenePass = keep(pass(p.scene, p.camera, antialias(passes) ? {} : { samples: 0 }));
+        const scenePass = keep(pass(p.scene, p.camera, p.antialias === false || !antialias(passes) ? { samples: 0 } : {}));
         if (under < 1) scenePass.setResolutionScale(under);
         const outs = { output };
         if (needs.normal) outs.normal = packNormalToRGB(normalView);

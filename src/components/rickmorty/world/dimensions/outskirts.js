@@ -281,7 +281,7 @@ function standsOf(d, stands, tier, hero) {
 }
 
 function crowdOf(d, crowd, { tier, row, room, outside, tris, hero, extra = [] }) {
-  const A = d.area;
+  const A = d.settlement ?? d.area;
   const W = (p) => [d.centre.x + p[0], d.centre.z + p[1]];
   // the kinds, the first `row.kinds` named
   const kinds = [...new Set([...(crowd?.walk ?? []), ...(crowd?.gather ?? []), ...extra].flatMap((c) => c.kinds))].slice(0, row.kinds);
@@ -425,12 +425,25 @@ export function outskirtsOf(d, world, { tier = 'high', fogFar = 300, tris = {} }
   lots.sort((a, b) => a.row - b.row || Math.hypot(a.x - d.centre.x, a.z - d.centre.z) - Math.hypot(b.x - d.centre.x, b.z - d.centre.z));
   lots = lots.slice(0, row.near);
   setsIn(lots, world.ring, row.sets);
+  // Beyond the arrivals these settlements use the local building models.
+  // The group size caps draw and triangle costs by detail tier.
+  if (world.frontages) {
+    const count = tier === 'low' ? 3 : tier === 'mid' ? 5 : 8;
+    let drawn = 0;
+    lots = lots.filter((l) => {
+      if (l.model) return true;
+      if (drawn >= count) return false;
+      l.model = world.frontages[drawn++ % world.frontages.length];
+      return true;
+    });
+  }
   const tallest = lots.reduce((a, l) => Math.max(a, l.h + l.y), 0);
   let skyline = outside === 'ground' ? skylineOf(d, world.far, row.far, tallest, fogFar, vista, r) : [];
   // (nothing in the ring or the skyline stands in a line the record keeps clear: the heads, from the mic)
   const sights = (world.sight ?? []).map(({ from, to }) => [[d.centre.x + from[0], from[1], d.centre.z + from[2]], [d.centre.x + to[0], to[1], d.centre.z + to[2]]]);
   lots = lots.filter((l) => !sights.some(([a, b]) => inSight({ ...l, top: l.y + l.h }, a, b)));
   skyline = skyline.filter((s) => !sights.some(([a, b]) => inSight({ ...s, top: s.h, turn: 0 }, a, b)));
+  if (d.districts) skyline = skyline.filter((s) => outOf(d.area, s.x, s.z) > Math.hypot(s.w, s.d) / 2);
   const loops = (world.crowd?.walk ?? []).filter((c) => Array.isArray(c.loop)).map((c) => c.loop.map(([dx, dz]) => [d.centre.x + dx, d.centre.z + dz]));
   const { path, props } = forecourtOf(d, world.forecourt, hero, loops);
   const stands = outside === 'ground' ? standsOf(d, world.stands, tier, hero) : { lots: [], gathers: [] };

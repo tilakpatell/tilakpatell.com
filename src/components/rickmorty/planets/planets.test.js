@@ -48,7 +48,11 @@ describe('the Rick and Morty sector’s big planets', () => {
     expect(site.name).toBe('Gazorpazorp');
     expect(site.accent).toBe('#8dff5a');
     expect(Math.hypot(...site.land.at)).toBeLessThan(REACH);
-    expect(site.reach).toBe(REACH);
+    expect(site.reach).toBe(2200);
+    const course = planetSite('gazorpazorp', { mission: true });
+    expect(course.reach).toBe(REACH);
+    expect(course.places).toHaveLength(5);
+    expect(course.things_all.some((t) => t.place === 'reception')).toBe(false);
     expect(planetSite('nuptia')).toBeNull();
     expect(planetSite('tatooine')).toBeNull();
   });

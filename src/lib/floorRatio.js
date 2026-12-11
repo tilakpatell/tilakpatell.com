@@ -7,7 +7,7 @@
 
 export const FLOOR_PIXELS = 1280 * 720;
 
-export function floorRatio(ratio, { w = 0, h = 0, detail = null } = {}) {
+export function floorRatio(ratio, { w = 0, h = 0, detail = null, pixels = FLOOR_PIXELS } = {}) {
   if (detail !== 'low' || !(w > 0 && h > 0)) return ratio;
-  return Math.min(ratio, Math.sqrt(FLOOR_PIXELS / (w * h)));
+  return Math.min(ratio, Math.sqrt(pixels / (w * h)));
 }

@@ -6,6 +6,7 @@ const stage = { hold: vi.fn(() => true), giveBack: vi.fn(), lowerQuality: vi.fn(
 const api = { stage, lost: false, hasArea: vi.fn(() => false), ensureArea: vi.fn(async () => {}), fx: vi.fn(), resize: vi.fn(), prepare: vi.fn(async () => {}), dispose: vi.fn() };
 vi.mock('./scene', () => ({ createRmWorld: vi.fn(async () => api) }));
 
+const { createRmWorld } = await import('./scene');
 const { default: street, rmWorldModule } = await import('./module');
 
 describe('C-137’s module', () => {
@@ -33,9 +34,16 @@ describe('C-137’s module', () => {
   it('builds a planet’s area and opens its portal before it’s prepared', async () => {
     const planet = { id: 'squanch', name: 'Squanch', area: 'squanch', back: { x: 3, z: 4 } };
     validateWorld(await rmWorldModule(planet).create({ gfx: {} }, {}));
-    expect(api.ensureArea).toHaveBeenCalledWith('squanch');
+    expect(createRmWorld).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ entry: planet, planetId: planet.id }));
+    expect(api.ensureArea).not.toHaveBeenCalled();
     expect(api.fx).toHaveBeenCalledWith('portal', { at: planet.back });
     expect(api.prepare).not.toHaveBeenCalled();
+  });
+
+  it('starts a returning visitor in the garage', async () => {
+    const home = { area: 'garage', x: -303, z: 101, face: Math.PI };
+    await street.create({ gfx: {} }, { home });
+    expect(createRmWorld).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ entry: home }));
   });
 
   it('draws the page’s frame held the stage’s way, and wants none without one', async () => {

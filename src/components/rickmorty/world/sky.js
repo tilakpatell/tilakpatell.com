@@ -5,7 +5,10 @@
 // another area its own colours (the annex's purple, two moons).
 
 import * as THREE from 'three';
+import { device } from '../../../lib/device';
+import { loadTexture, variant } from '../../../lib/three/textures';
 
+export const STREET_LIGHT = { sun: [0xfff3df, 2.4], hemi: [0xd6f0ff, 0x6a9a4a, 1.35], fog: [0xd2eef8, 90, 560] };
 export const STREET_SKY = { top: 0x3f9be0, mid: 0x86cbf2, low: 0xd8f3fb, sun: 0xfff6d8, clouds: 1, moons: 0 };
 // the alien street's magenta dusk, and the light and the fog to go with it
 // (here rather than in ./annex.js, which loads only when it's first entered)
@@ -15,12 +18,21 @@ export const ANNEX_LIGHT = { sun: [0xffd2ec, 1.75], hemi: [0xd0a8ff, 0x4a2a66, 1
 // where the afternoon sun is: the sky draws it there and ./scene.js lights from there
 export const SUN_DIR = new THREE.Vector3(-0.55, 0.72, 0.5).normalize();
 
-export function makeSky(radius = 520, look = STREET_SKY) {
+// Elevation of each world's most distant peaks on the dome. The paintings
+// contain just terrain, so the animated sky and the scene's moons stay visible.
+const HORIZONS = {
+  birdworld: 0.20, cronenberg: 0.22, gearworld: 0.22, nuptia: 0.19,
+  pluto: 0.20, purge: 0.17, resort: 0.18, snakeplanet: 0.19, squanch: 0.22,
+};
+
+export function makeSky(radius = 520, look = STREET_SKY, place) {
   const sunDir = SUN_DIR;
+  const peak = HORIZONS[place];
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
+    defines: peak ? { FAR_LAND: 1 } : {},
     uniforms: {
       top: { value: new THREE.Color(look.top) },
       mid: { value: new THREE.Color(look.mid) },
@@ -30,12 +42,31 @@ export function makeSky(radius = 520, look = STREET_SKY) {
       clouds: { value: look.clouds },
       moons: { value: look.moons },
       t: { value: 0 },
+      ...(peak && { land: { value: null }, peak: { value: peak }, hasLand: { value: false } }),
     },
-    vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+    vertexShader: `
+      varying vec3 vDir;
+      #ifdef FAR_LAND
+      varying float azimuth;
+      #endif
+      void main() {
+        vDir = normalize(position);
+        #ifdef FAR_LAND
+        azimuth = uv.x;
+        #endif
+        vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position = p.xyww;
+      }`,
     fragmentShader: `
       uniform vec3 top, mid, low, sunCol, sunDir;
       uniform float clouds, moons, t;
       varying vec3 vDir;
+      #ifdef FAR_LAND
+      varying float azimuth;
+      uniform float peak;
+      uniform bool hasLand;
+      uniform sampler2D land;
+      #endif
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -72,6 +103,17 @@ export function makeSky(radius = 520, look = STREET_SKY) {
           c = mix(c, vec3(0.93, 0.88, 0.75), smoothstep(0.9975, 0.998, dot(d, m1)));
           c = mix(c, vec3(0.72, 0.95, 0.85), smoothstep(0.9988, 0.999, dot(d, m2)));
         }
+        #ifdef FAR_LAND
+        if (hasLand && h > -0.045 && h < peak) {
+          vec4 ridge = texture2D(land, vec2(azimuth * 2.0, (h + 0.045) / (peak + 0.045)));
+          // The low sky is also the world's fog colour. Lose the distant
+          // valley floor into it and let ridgelines catch the directional light.
+          float clarity = smoothstep(-0.025, 0.15, h);
+          float light = 0.87 + 0.13 * dot(d, sunDir);
+          vec3 rock = mix(low, ridge.rgb * light, 0.24 + 0.58 * clarity);
+          c = mix(c, rock, ridge.a * smoothstep(-0.045, -0.01, h));
+        }
+        #endif
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -81,6 +123,24 @@ export function makeSky(radius = 520, look = STREET_SKY) {
   dome.frustumCulled = false;
   dome.renderOrder = -10;
   const u = material.uniforms;
+  if (peak) {
+    const detail = device().detail;
+    const url = variant(`/art/curve/horizon-${place}.webp`, '-sm', detail === 'low' || detail === 'mid');
+    let disposed = false;
+    material.addEventListener('dispose', () => {
+      disposed = true;
+      u.land.value?.dispose();
+    });
+    loadTexture(url, { color: true, aniso: 1 }).then((shared) => {
+      if (disposed) return;
+      const texture = shared.clone();
+      texture.wrapS = THREE.RepeatWrapping;
+      // disposeTree frees uniform textures; area eviction frees the material.
+      texture.addEventListener('dispose', () => { u.land.value = null; u.hasLand.value = false; });
+      u.land.value = texture;
+      u.hasLand.value = true;
+    }).catch(() => {}); // the world can open on the gradient while offline
+  }
   return {
     dome,
     sunDir,

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import RmWorld from '../components/rickmorty/world/RmWorld';
 import { planetPage } from '../components/rickmorty/world/planetMode';
 import { isBigPlanet } from '../components/rickmorty/world/dimensions/destinations';
@@ -25,7 +25,8 @@ const RmSurface = lazy(() => import('../components/rickmorty/planets/RmSurface')
 // is C-137.
 export default function RmPlanet() {
   const { planet } = useParams();
-  const page = planetPage(planet);
+  const { state } = useLocation();
+  const page = planetPage(planet, state?.from);
   useDocumentTitle(page?.name ?? 'Dimension C-137');
   const navigate = useNavigate();
   // the Hangar, its door the world's own (the chip on a small planet, the
@@ -45,10 +46,10 @@ export default function RmPlanet() {
       <h1 className="sr-only">{page.name}</h1>
       {big ? (
         <Suspense fallback={null}>
-          <RmSurface id={page.id} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} skillFx={aboard.fx} />
+          <RmSurface id={page.id} landingShip={state?.ship} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} skillFx={aboard.fx} />
         </Suspense>
       ) : (
-        <RmWorld start={page.id} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} cruiser={aboard.stats} />
+        <RmWorld start={page.id} space={space} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} cruiser={aboard.stats} />
       )}
       {!big && <WorldMenu menu={menu} title={page.name} sub="The Rick and Morty sector" where="rickmorty" chip={false} ways={[{ label: 'Back to space', note: 'the cruiser, parked by the planet', run: leave }]} />}
       <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={crewById('cruiser')?.ship ?? ''} doorAt=".rm-hangar-btn" crewKey={!big} />

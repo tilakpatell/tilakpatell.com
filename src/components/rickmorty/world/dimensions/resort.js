@@ -6,12 +6,13 @@
 
 import * as THREE from 'three';
 import { BALL, BOX } from '../interiors/shell';
-import { specks, stage } from './stage';
+import { stage } from './stage';
+import { surfacePaint } from './surfacePaint';
 
-const LIGHT = { sun: [0xfff8e8, 1.2], hemi: [0xbfe4ff, 0x6a8a5a, 1.4], fog: [0xbfe0f8, 70, 300] };
+const LIGHT = { sun: [0xffead0, 1.55], hemi: [0xc2edf1, 0x5f8270, 1.04], fog: [0xbfe0f8, 70, 300] };
 
 export async function buildResort(kit) {
-  const S = stage(kit, 'resort', { ground: specks('#6ab84a', ['#5aa83e', '#7ac856', '#8ad060'], 29, 1800, 1.8), groundTile: 5 });
+  const S = stage(kit, 'resort', { ground: surfacePaint('resort'), groundTile: 12 });
   const { R, P } = S;
 
   // the field: a faint blue dome, and the generator's rings at its post
@@ -43,9 +44,8 @@ export async function buildResort(kit) {
     [22, 8],
     [-26, 2],
   ]) {
-    const f = R.frame(...P(dx, dz), 0);
-    f.cyl(0x8a6a4a, 0, 0, 0, 0.3, 6, 0, 0.1);
-    for (let k = 0; k < 6; k++) f.box(0x3aa85a, Math.cos((k / 6) * Math.PI * 2) * 1.6, 5.8, Math.sin((k / 6) * Math.PI * 2) * 1.6, 3.2, 0.1, 0.8, (k / 6) * Math.PI * 2 + Math.PI / 2, 0, 0.5);
+    S.plant('DatePalm', dx, dz, 7.7 + Math.abs(dx) % 3, dx * 0.31);
+    S.plant('Fern_2', dx + 0.8, dz - 0.5, 0.9, dz);
   }
   // the Whirly Dirly's track: a blue rail climbing from the car's platform up and out of the dome
   const [cx, cz] = P(14, -16);

@@ -145,6 +145,36 @@ describe('the world round a place', () => {
     expect(loader.loadAsync).toHaveBeenCalledWith('/models/quaternius/nature/rocks.glb');
   });
 
+  it('leaves shared props and traffic alone if their loads finish after the area is gone', async () => {
+    const d = outdoor();
+    const { R, owned, group } = fakeRoom();
+    const { kit, loader } = fakeKit();
+    const shared = model();
+    shared.name = 'Rock_Medium_1';
+    const sharedMesh = shared.children[0];
+    const disposeGeometry = vi.spyOn(sharedMesh.geometry, 'dispose');
+    const disposeMaterial = vi.spyOn(sharedMesh.material, 'dispose');
+    const clone = vi.spyOn(shared, 'clone');
+    let finishProps;
+    loader.loadAsync.mockImplementation(() => new Promise((resolve) => { finishProps = resolve; }));
+    // A cached ship can resolve just before the area goes, and its next
+    // microtask (standing the instance) run only after the disposal.
+    kit.cast.prop.mockImplementation(() => {
+      queueMicrotask(() => {
+        for (const item of owned.splice(0)) item.dispose?.();
+        finishProps({ scene: shared });
+      });
+      return shared;
+    });
+    await surround(ctx(R, kit, d, loader), { look: LOOK }, laidFor(d, { lots: [] })).ready;
+    expect(instances(group)).toHaveLength(0);
+    expect(owned).toHaveLength(0);
+    expect(kit.adopt).not.toHaveBeenCalled();
+    expect(clone).not.toHaveBeenCalled();
+    expect(disposeGeometry).not.toHaveBeenCalled();
+    expect(disposeMaterial).not.toHaveBeenCalled();
+  });
+
   it('stands each prop at the height it’s laid at, whatever height its model stands', async () => {
     const d = outdoor();
     const { R, group } = fakeRoom();

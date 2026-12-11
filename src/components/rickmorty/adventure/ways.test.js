@@ -15,6 +15,7 @@ describe('the ways home', () => {
   });
 
   it('sends the Citadel’s way out back where the visitor came from', () => {
+    expect(citadelOut({ from: 'curve' }).to).toBe('/curve?at=citadel');
     expect(citadelOut({ from: 'universe' })).toEqual({ to: '/universe/citadel', state: undefined, label: 'Back to space' });
     for (const s of [null, undefined, { from: 'c137' }]) expect(citadelOut(s)).toEqual({ to: '/c-137', state: { arrive: 'garage' }, label: 'Back to C-137' });
   });

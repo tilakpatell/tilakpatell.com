@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { preload } from 'react-dom';
+import { arrivalArt } from '../components/rickmorty/shared/arrivalArt';
 import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { WorldHost, useWorld } from '../runtime';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
@@ -63,6 +65,13 @@ export default function Curve() {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const reduced = useReducedMotion();
   const [near, setNear] = useState(null);
+  useEffect(() => {
+    if (!near) return;
+    const art = arrivalArt(near.id, 'cruiser');
+    const compact = window.matchMedia('(max-width: 900px)').matches;
+    preload(compact && art.small ? art.small : art.landscape, { as: 'image' });
+    preload(art.ship, { as: 'image' });
+  }, [near]);
   const [toast, setToast] = useState(null);
   const [picking, setPicking] = useState(false);
   const padState = useRef({ blocked: false, menu: false });
@@ -90,7 +99,7 @@ export default function Curve() {
         homeTrip.current = jumpOut({ style: 'hyper', to: e.home, navigate, delay: 1250, ride: { look: 'rifthome' }, from: CROSS_JOIN, quiet: true, hold: true, holdMost: HOME_HOLD });
       } else if (e.type === 'cross') setFlash(Date.now());
       else if (e.type === 'arrived') setHere(e.id);
-      else if (e.type === 'leave' && !homeTrip.current) navigate(e.to);
+      else if (e.type === 'leave' && !homeTrip.current) navigate(e.to, e.approach ? { state: { from: 'curve', approach: e.approach, ship: 'cruiser' } } : undefined);
     },
     [navigate],
   );

@@ -76,6 +76,9 @@ const PANEL_COVERS_CONTROLS = '(pointer: coarse) and (max-width: 767px) and (min
 // (the page you go into knows you came from the map, so its way out can be
 // back to space: the Citadel's)
 const FROM_MAP = { state: { from: 'universe' } };
+const hasCruiserArrival = (to) => to === '/c-137' || to?.startsWith('/c-137/');
+const groundEntry = (to, ship, approach = 'land') =>
+  hasCruiserArrival(to) ? { state: { from: 'universe', ship, approach } } : FROM_MAP;
 // how long at most the Star Wars gate's hyperspace waits for the galaxy to
 // draw, the tunnel held (past 4 s with the galaxy's loading line in it,
 // hyperspace3d/timeline.js): the crawl that used to cover a slow load is gone
@@ -407,7 +410,7 @@ export default function Universe({ ask = false }) {
     // in its own green, came after the dive it had)
     if (colour && plan.mode === 'portal') plan = { ...plan, mode: 'dive' };
     if (plan.mode === 'now') {
-      navigate(to, FROM_MAP);
+      navigate(to, groundEntry(to, ship));
       return;
     }
     audioContext(); // inside the press, so the way out can sound
@@ -438,8 +441,8 @@ export default function Universe({ ask = false }) {
     timer.current = setTimeout(() => {
       asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
       const arrival = to === u.to ? arrivalOf(u, { crew }) : null; // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
-      if (!cutsceneWay({ to, colour: fadeOf(leave), dress: map.current.shipDress?.(), arrival })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
-      navigate(to, FROM_MAP);
+      if (!hasCruiserArrival(to) && !cutsceneWay({ to, colour: fadeOf(leave), dress: map.current.shipDress?.(), arrival })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
+      navigate(to, groundEntry(to, ship));
     }, plan.delay);
   };
   const enter = () => go(universe);
@@ -460,15 +463,15 @@ export default function Universe({ ask = false }) {
       asked.current = true;
       setLeaving({ id: u.id, mode: 'screen', colour }); // (and the map's HUD off it: none left standing on the page's picture)
       coverWay(colour, { how: 'screen', picture: e.screen ?? null });
-      navigate(to, FROM_MAP);
+      navigate(to, hasCruiserArrival(to) ? { state: { from: 'universe', arrive: 'station' } } : FROM_MAP);
       return;
     }
     const leave = { id: u.id, mode: 'home', colour };
     setLeaving(leave);
     timer.current = setTimeout(() => {
       asked.current = true;
-      coverWay(colour, arrivalOf(u, { crew }));
-      navigate(to, FROM_MAP);
+      if (!hasCruiserArrival(to)) coverWay(colour, arrivalOf(u, { crew }));
+      navigate(to, groundEntry(to, ship));
     }, DIVE_MS);
   };
   // Into the Curve, its own universe now (pages/Curve.jsx): a Rick portal
@@ -538,8 +541,9 @@ export default function Universe({ ask = false }) {
     // (a wonder with a page of its own, the Citadel, goes there)
     timer.current = setTimeout(() => {
       asked.current = true;
-      coverWay(fadeOf(leave), page ? null : arrivalOf(u, { crew })); // (a wonder's own page has no way in of its own)
-      navigate(page ?? u.crashTo ?? u.to, FROM_MAP);
+      const to = page ?? u.crashTo ?? u.to;
+      if (!hasCruiserArrival(to)) coverWay(fadeOf(leave), page ? null : arrivalOf(u, { crew }));
+      navigate(to, groundEntry(to, ship, 'crash'));
     }, plan.delay);
     return true;
   };

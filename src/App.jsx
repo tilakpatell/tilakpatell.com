@@ -27,6 +27,7 @@ import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
 import Cutscene from './components/cutscene/Cutscene.jsx'; // (an entry cutscene over the way in: cutscene/store.js)
+import ArrivalRoute from './components/rickmorty/ArrivalRoute';
 // (the way between the two views, the pages and the map: lib/viewWay.js)
 import ViewWay from './components/ViewWay';
 import Ambience from './components/ambience/Ambience';
@@ -420,9 +421,11 @@ function Shell() {
                 <Route path="/avengers/:place?" element={<Avengers />} />
                 <Route path="/cybertron" element={<Cybertron />} />
                 <Route path="/albuquerque" element={<Albuquerque />} />
-                <Route path="/c-137" element={<RickMorty />} />
-                <Route path="/c-137/citadel" element={<Citadel />} />
-                <Route path="/c-137/:planet" element={<RmPlanet />} />
+                <Route element={<ArrivalRoute />}>
+                  <Route path="/c-137" element={<RickMorty />} />
+                  <Route path="/c-137/citadel" element={<Citadel />} />
+                  <Route path="/c-137/:planet" element={<RmPlanet />} />
+                </Route>
                 <Route path="/dot-matrix" element={<DotMatrix />} />
                 <Route path="/dot-matrix/64" element={<Mario64 />} />
                 <Route path="/dot-matrix/minecraft" element={<Minecraft />} />

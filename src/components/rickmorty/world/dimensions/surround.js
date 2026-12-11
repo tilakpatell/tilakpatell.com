@@ -90,6 +90,11 @@ export function watchOf(world, { hunting, morty }) {
   return [morty.x, morty.z];
 }
 export function groundSize(d, reach) {
+  if (d.districts) {
+    const { x, z } = d.centre;
+    const margin = reach ?? 200;
+    return [2 * (Math.max(x - d.area.x0, d.area.x1 - x) + margin), 2 * (Math.max(z - d.area.z0, d.area.z1 - z) + margin)];
+  }
   const w = d.area.x1 - d.area.x0 + 260;
   const dd = d.area.z1 - d.area.z0 + 260;
   return reach ? [Math.max(w, reach * 2), Math.max(dd, reach * 2)] : [w, dd];
@@ -213,6 +218,8 @@ export function surround({ R, d, kit, loader = null, blocks = [] }, world, laid)
   if (room && world.outside === 'space') starDome(R, world.bodies);
 
   // ── stood as they load ──
+  let disposed = false;
+  R.own({ dispose: () => { disposed = true; } });
   let gltf = loader;
   const files = new Map();
   const file = (url) => {
@@ -233,6 +240,7 @@ export function surround({ R, d, kit, loader = null, blocks = [] }, world, laid)
   // a model the cast loads (a set piece, a ship, by its path), its parts as they stand `h` tall
   const castParts = async (model, h) => {
     await kit.need([model], { clips: [] });
+    if (disposed) return null;
     const g = kit.cast.prop(model, h);
     return g ? partsOf(g, { tall: h, paint: false }) : null;
   };
@@ -244,33 +252,58 @@ export function surround({ R, d, kit, loader = null, blocks = [] }, world, laid)
   const A = d.area;
   const indoors = (l) => l.x >= A.x0 && l.x <= A.x1 && l.z >= A.z0 && l.z <= A.z1;
   const casts = (l) => Boolean(l.piece) && (!room || indoors(l));
-  for (const [, lots] of grouped(laid.lots.filter((l) => l.model), (l) => `${l.model}${l.piece ? ' piece' : ''}${casts(l) ? ' casts' : ''}`)) {
+  const districts = [];
+  let loadingDistrict = false;
+  for (const [, lots] of grouped(laid.lots.filter((l) => l.model), (l) => `${l.model}:${Boolean(l.district)}:${Boolean(l.piece)}:${casts(l)}`)) {
     const { model, h } = lots[0];
-    jobs.push(
-      castParts(model, h)
-        .then((parts) => {
-          if (!parts) return;
-          const meshes = stand(model, parts, lots.map((l) => ({ x: l.x, z: l.z, turn: l.turn, y: l.y, s: l.h / h })), { shadows: casts(lots[0]) });
-          if (lots.some((l) => l.spin)) spinning.push({ lots, h, meshes: meshes.map((mesh, i) => ({ mesh, local: parts[i].local })) });
-        })
-        .catch(warn(model)),
-    );
+    const load = () => castParts(model, h)
+      .then((parts) => {
+        if (!parts || disposed) return;
+        const meshes = stand(model, parts, lots.map((l) => ({ x: l.x, z: l.z, turn: l.turn, y: l.y, s: l.h / h })), { shadows: casts(lots[0]) });
+        if (lots.some((l) => l.spin)) spinning.push({ lots, h, meshes: meshes.map((mesh, i) => ({ mesh, local: parts[i].local })) });
+      })
+      .catch(warn(model));
+    if (lots[0].district) districts.push({ lots, load });
+    else jobs.push(load());
   }
+  // Outer landmarks stream after the first playable frame, nearest first.
+  // One file in flight limits decode spikes, and a departed world can't
+  // acquire meshes after its instance buffers have been disposed.
+  if (districts.length) R.tick((t, dt, state, camera) => {
+    if (!districts.length || disposed || loadingDistrict || !camera) return;
+    let distance = (kit.fit?.tier ?? kit.tier) === 'low' ? 125 : 165;
+    let nearest = -1;
+    for (const [i, group] of districts.entries()) {
+      for (const l of group.lots) {
+        const gap = Math.hypot(camera.position.x - l.x, camera.position.z - l.z);
+        if (gap >= distance) continue;
+        nearest = i;
+        distance = gap;
+      }
+    }
+    if (nearest < 0) return;
+    loadingDistrict = true;
+    const [next] = districts.splice(nearest, 1);
+    next.load().finally(() => { loadingDistrict = false; });
+  });
   // the props: the town's kit models, by node
   for (const [model, props] of grouped(laid.props, (p) => p.model)) {
     const node = model?.startsWith('q:') ? model.slice(2) : null;
-    const entry = FOREST[node] ?? QUATERNIUS[node];
+    const standalone = node === 'DatePalm';
+    const palmUrl = (kit.fit?.tier ?? kit.tier) === 'low' ? '/models/galaxy/surface/palm.lod1.glb' : '/models/galaxy/surface/palm.glb';
+    const entry = standalone ? [palmUrl, 7] : FOREST[node] ?? QUATERNIUS[node];
     if (!entry) continue;
     const [url, tall] = entry;
     jobs.push(
       file(url)
         .then((g) => {
+          if (disposed) return;
           const low = (kit.fit?.tier ?? kit.tier) === 'low' && FOREST[node];
-          const parts = partsOf(g.scene.clone(), { node: low ? `${node}lod1` : node, tall });
+          const parts = partsOf(g.scene.clone(), { node: standalone ? null : low ? `${node}lod1` : node, tall });
           if (!parts) return;
           // Only the close plants cast a shadow. A whole grove shares one draw per material.
           for (const [shadows, group] of grouped(props, (p) => Boolean(p.planted))) {
-            stand(model, parts, group.map((p) => ({ x: p.x, z: p.z, turn: p.turn, s: p.s * (p.h ? p.h / tall : 1) })), { shadows });
+            stand(model, parts, group.map((p) => ({ x: p.x, z: p.z, y: p.y ?? 0, turn: p.turn, s: p.s * (p.h ? p.h / tall : 1) })), { shadows });
           }
         })
         .catch(warn(model)),
@@ -282,7 +315,7 @@ export function surround({ R, d, kit, loader = null, blocks = [] }, world, laid)
     jobs.push(
       castParts(lane.model, lane.h ?? SHIP)
         .then((parts) => {
-          if (!parts) return;
+          if (!parts || disposed) return;
           const meshes = parts.map((p) => {
             const mesh = new THREE.InstancedMesh(p.geometry, p.material, lane.n);
             mesh.castShadow = false;
