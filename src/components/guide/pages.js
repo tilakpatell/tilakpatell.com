@@ -358,6 +358,20 @@ export const PAGES = {
   // planet flight: end
   '/deathstar/inside': {
     about: ABOUT['/deathstar/inside'],
+    pad: [{ label: 'Aboard', rows: [
+      ['Left / right stick', 'Walk / look'],
+      ['A / Cross', 'Jump'],
+      ['X / Square', 'Use a lift, console, person or hatch'],
+      ['B / Circle', 'Crouch'],
+      ['LB / L1', 'Run'],
+      ['LT / L2 and RT / R2', 'Aim and fire'],
+      ['RB / R1', 'Vent the gun'],
+      ['R3', 'Hold for the alternate or Force action'],
+      ['Y / Triangle', 'Change view'],
+      ['View / Create', 'Open or close the station map'],
+      ['Start / Options', 'Pause'],
+      ['Directional pad', 'In a conversation, choose a reply: up, right, down, left. Otherwise left changes the helmet and down roars'],
+    ] }],
     keys: [
       {
         label: 'Moving',

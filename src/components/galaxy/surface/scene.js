@@ -1750,7 +1750,13 @@ export async function create(canvas, ctx) {
       looker.cancel();
       ctx.invalidate();
     },
-    onClose() { socialInput.block(false); ctx.invalidate(); },
+    onClose() {
+      // The dialog can consume a pad press between two world frames. Capture
+      // that press here too, before a held confirm can become a jump or shot.
+      gatePad(readPad(), true);
+      socialInput.block(false);
+      ctx.invalidate();
+    },
     onReply(actor, line) {
       emit({ type: 'talk', ...line });
       talker = { actor, until: state.t + talkFor(line.text) };
@@ -3585,8 +3591,8 @@ export async function create(canvas, ctx) {
   const gatePad = createSurfacePadGate();
   function stepPad(dt) {
     const raw = readPad();
-    const dialog = document.querySelector('[aria-modal="true"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]');
-    const blocked = socialSession.active || props.frozen || props.padBlocked || !document.hasFocus() || Boolean(dialog && dialog.getClientRects().length);
+    const dialogs = [...document.querySelectorAll('[aria-modal="true"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]')];
+    const blocked = socialSession.active || props.frozen || props.padBlocked || document.hidden || !document.hasFocus() || dialogs.some((dialog) => dialog.getClientRects().length);
     if (blocked && padBefore?.rt && state.touchPress) {
       state.pressAt = null;
       state.touchPress = false;

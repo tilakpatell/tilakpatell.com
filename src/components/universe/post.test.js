@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
@@ -416,7 +417,7 @@ describe('a black hole traced round', () => {
     const post = createPost(renderer(), new THREE.Scene(), camera, { chain: true });
     const passes = post.composer.passes;
     const i = passes.findIndex((p) => p instanceof HoleTracePass);
-    expect(i).toBe(1);
+    expect(i).toBe(passes.findIndex((p) => p instanceof RenderPass) + 1);
     expect(passes.findIndex((p) => p instanceof ChainBloomPass)).toBeGreaterThan(i);
     expect(passes[i].enabled).toBe(false);
     expect(post.hole(aim(camera))).toBe(true);
@@ -446,7 +447,7 @@ describe('a black hole traced round', () => {
     camera.updateMatrixWorld();
     const post = createPost(renderer(), new THREE.Scene(), camera, { hole: true });
     const passes = post.composer.passes;
-    expect(passes.findIndex((p) => p instanceof HoleTracePass)).toBe(1);
+    expect(passes.findIndex((p) => p instanceof HoleTracePass)).toBe(passes.findIndex((p) => p instanceof RenderPass) + 1);
     expect(passes.some((p) => p instanceof ChainBloomPass)).toBe(false);
     expect(post.hole(aim(camera))).toBe(true);
     expect(post.hole(null)).toBe(false);

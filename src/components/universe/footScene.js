@@ -1638,7 +1638,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // `entry` (entry.js's entering(), flown down into the air): where it went
   // in ({ n, h }), how fast and which way (`vel`, `speed`); the ship's flown
   // down to the ground from there instead of set down from where it was
-  const begin = ({ id, ship, model, kind, light, near = null, entry = null }) => {
+  const begin = ({ id, ship, model, kind, light, near = null, entry = null, who = null }) => {
     const planet = planetOf[id];
     const u = byId(id);
     if (!planet || !u || u.kind === 'core' || u.portal || !model) return false; // (a station, or the gate into the galaxy: nowhere to walk)
@@ -1721,7 +1721,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     S.t = 0;
     S.health = FOOT.health;
     S.troops = [];
-    S.lead = 0;
+    // (whoever flew it down steps out first: the one you played as you boarded)
+    S.lead = Math.max(0, Math.min(1, (PARTY[kind] ?? PARTY.rv).findIndex((p) => p.id === who)));
     S.done = null;
     S.cam.pitch = 0.22;
     S.cam.pos = null;

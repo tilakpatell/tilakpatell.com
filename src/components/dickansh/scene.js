@@ -650,6 +650,8 @@ export async function create(canvas, ctx) {
     // on foot: stood at { x, z, yaw, y } on the floor you're on (for the QA scripts)
     put: (at) => walk.on && walk.go(floors[walk.place], at),
     stick: (x, y) => walk.stick(x, y),
+    look: (dx, dy) => walk.on && walk.look(dx, dy),
+    jump: (down) => walk.on && walk.jump(down),
     walker: () => walk.state(),
     others: (list, place) => walk.others(list, place),
     talking: (names) => walk.talking(names),

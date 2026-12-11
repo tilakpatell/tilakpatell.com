@@ -4,7 +4,7 @@ import { Exit, Hud, PlayersChip, Prompt, Stick, Toast } from '../../runtime/hud'
 import { useScene } from '../../lib/three/useScene';
 import { use3D } from '../../lib/gpu';
 import { local, useInView, useMediaQuery, useReducedMotion } from '../../lib/hooks';
-import { typing } from '../games/pad';
+import { readPad, typing } from '../games/pad';
 import Tribute from './Tribute';
 import Computer from './Computer';
 import DickanshLoading, { PartyLoading } from './DickanshLoading';
@@ -15,6 +15,7 @@ import WalkAs from './WalkAs';
 import WorldMenu from './WorldMenu';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
 import { MENU_TABS, actsFor, backOut, wayTo } from './ways';
+import { createWorldPad, padAction } from './pad';
 
 import './picturehall.css';
 
@@ -243,6 +244,50 @@ export default function DickanshWorld({ museum, photos = [] }) {
     },
     [at, go, openComputer, view],
   );
+
+  // The gate and island give the controller the same actions as their HUD.
+  // A menu or sheet owns it instead; keep held controls out until released.
+  useEffect(() => {
+    if (!live || !seen) return undefined;
+    const sample = createWorldPad();
+    let owned = false;
+    let last = performance.now();
+    const release = () => {
+      if (!owned) return;
+      view.current?.stick(0, 0);
+      view.current?.jump(false);
+      owned = false;
+    };
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const where = here.current;
+      const modal = [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
+      const blocked = document.hidden || !document.hasFocus() || Boolean(menu || where.sheet || modal) || (where.mode !== 'gate' && where.mode !== 'universe');
+      const { pad, pressed } = sample(readPad(), blocked);
+      if (!pad || !where.walking || where.sat) release();
+      else {
+        if (pad.lx || pad.ly || pad.rx || pad.ry || pad.a || owned) {
+          owned = true;
+          view.current?.stick(pad.lx ?? 0, -(pad.ly ?? 0));
+          view.current?.jump(Boolean(pad.a));
+          if (pad.rx || pad.ry) view.current?.look((pad.rx ?? 0) * dt * 300, (pad.ry ?? 0) * dt * 300);
+        }
+      }
+      if (!pad) return;
+      if (pressed.start) act('menu');
+      else if (pressed.b) act(backOut(where));
+      else if (pressed.x) { const action = padAction(where); if (action) act(action); }
+      else if (pressed.y && where.walking) act('eyes');
+      else if (pressed.left) { if (where.sat) view.current?.shift(-1, 0); else if (!where.walking) act('prev'); }
+      else if (pressed.right) { if (where.sat) view.current?.shift(1, 0); else if (!where.walking) act('next'); }
+      else if (pressed.up && where.sat) view.current?.shift(0, -1);
+      else if (pressed.down && where.sat) view.current?.shift(0, 1);
+    };
+    const timer = setInterval(tick, 50);
+    return () => { clearInterval(timer); release(); };
+  }, [act, live, menu, seen, view]);
 
   useEffect(() => {
     if (!live || !seen || menu) return undefined;

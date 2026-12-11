@@ -48,9 +48,9 @@ function fakeRt({ tier = 'high', post = true, stored } = {}) {
 }
 
 // one frame’s input: the codes held, and the ones pressed since the last frame
-function snap({ held = [], pressed = [] } = {}) {
+function snap({ held = [], pressed = [], pad = null, tapped = {} } = {}) {
   const keys = new Set(held);
-  return { keys, pressed: new Set(pressed), pad: null, tapped: {}, action: (name) => (KEYS[name] ?? []).some((code) => keys.has(code)) };
+  return { keys, pressed: new Set(pressed), pad, tapped, action: (name) => (KEYS[name] ?? []).some((code) => keys.has(code)) };
 }
 
 const last = (rt, type) => rt.emitted.filter((e) => e.type === type).at(-1);
@@ -195,6 +195,13 @@ describe('aboard the Death Star, what the page is told of the game', () => {
     expect(last(rt, 'ui').prompt).toBeNull();
   });
 
+  it('lets a controller choose a keypad response without using the world action', async () => {
+    const { world } = await make({ side: 'imperial', mode: 'roam' });
+    world.game.talk = { id: 'keypad', who: 'keypad', say: 'Choose', choices: ['One', 'Two'], end: false, npc: null };
+    world.step(1 / 30, snap({ tapped: { up: true } }));
+    expect(world.game.talk).toBeNull();
+  });
+
   it('says the game’s lines as subtitles, passes on its achievements and hands the scene every event', async () => {
     const { rt, world, scene } = await make({ side: 'imperial', mode: 'roam' });
     world.step(1 / 60, snap());
@@ -303,6 +310,14 @@ describe('aboard the Death Star, the menus', () => {
     world.map(true);
     world.step(1 / 60, snap());
     expect(last(rt, 'ui').map.open).toBe(true);
+  });
+
+  it('opens and closes the map with the controller view button', async () => {
+    const { rt, world } = await make({ side: 'imperial' });
+    world.step(1 / 30, snap({ tapped: { back: true } }));
+    expect(last(rt, 'ui')).toMatchObject({ mode: 'play', map: { open: true } });
+    world.step(1 / 30, snap({ tapped: { back: true } }));
+    expect(last(rt, 'ui')).toMatchObject({ mode: 'play', map: { open: false } });
   });
 
   it('turns to first person on V and keeps the setting', async () => {

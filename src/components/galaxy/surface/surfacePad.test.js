@@ -29,4 +29,13 @@ describe('surface controller', () => {
     expect(gate(null, false)).toBeNull();
     expect(gate(held, false)).toMatchObject(held);
   });
+  it('quarantines a confirm observed on close before the next world frame', () => {
+    const gate = createSurfacePadGate();
+    gate({ y: true }, true); // opening frame
+    gate({ y: false, a: true, rt: true }, true); // dialog callback, between frames
+    const usable = gate({ y: false, a: true, rt: true }, false);
+    expect(surfacePad(usable, null)).toMatchObject({ jump: false, fire: false, fireDown: false });
+    gate({ a: false, rt: false }, false);
+    expect(surfacePad(gate({ a: true }, false), null).jump).toBe(true);
+  });
 });

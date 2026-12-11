@@ -25,8 +25,9 @@ import { SWIRL_GLSL } from '../../rickmorty/swirl';
 import { glowSprite, painted, rng, roundedBox, screen, tubeAlong } from '../kit';
 import { clamp01, smooth } from '../timeline';
 import { gltfLoader } from '../../../lib/three/gltf';
-import { cruiserDetail } from './cruiserDetail';
-import { riderArms } from './cruiserHands';
+import { WHEEL, cruiserDetail } from './cruiserDetail';
+import { onRim, riderArms } from './cruiserHands';
+import { cruiserCrew, mateIds, seatMate } from './cruiserMate';
 
 const INK = 0x1b1424;
 const EYE = [-0.36, 1.42, 0.38];
@@ -35,15 +36,15 @@ const PORTAL_Z = -38; // where the portal opens, ahead
 const KENNEY = '/games/kenney';
 const MODELS = '/games/models';
 
-// Morty's colours, as the show paints him (his texture is snapped to these)
-const MORTY = ['#f6c0a0', '#f4ec6c', '#f1f5f7', '#2a5b86', '#6a4416', '#e9a184'];
 // Rick's, for your own arms
 const COAT = 0xe6eaec;
 const SHIRT = 0x9fd0e6;
 const SKIN = 0xf0d6bf;
-// the left hand on the wheel at ten to (the rim's angle from three o'clock),
-// and where the gun's grip sits from the fist's (./cruiserHands.js's grip)
-const TEN = (Math.PI * 5) / 6;
+// Morty's, for your arms when he has the wheel
+const TEE = 0xf4e45c;
+const MORTY_SKIN = 0xf6c8a8;
+// where the gun's grip sits from the fist's (./cruiserHands.js's grip; the
+// left hand's place on the wheel is ./cruiserDetail.js's WHEEL.hold)
 const GUN_GRIP = new THREE.Vector3(0.015, 0, -0.015);
 
 export function prefetch() {
@@ -265,7 +266,8 @@ function duskSky() {
 const loader = gltfLoader();
 const loadModel = (url) => loader.loadAsync(url).then((g) => g.scene).catch(() => null);
 
-export async function build({ rich, coarse, reduced = false }) {
+export async function build({ rich, coarse, reduced = false, crew: who = null }) {
+  const crew = cruiserCrew(who);
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const r = rng(13);
@@ -290,6 +292,8 @@ export async function build({ rich, coarse, reduced = false }) {
     coat: cel(COAT),
     shirt: cel(SHIRT),
     skin: cel(SKIN),
+    tee: cel(TEE),
+    mortySkin: cel(MORTY_SKIN),
     gun: cel(0xdfe6e8),
     gunDark: cel(0x8d979e),
     green: new THREE.MeshBasicMaterial({ color: 0x9dff5a, toneMapped: false }),
@@ -484,14 +488,15 @@ export async function build({ rich, coarse, reduced = false }) {
   wheel.add(hub);
   wheel.scale.setScalar(0.8);
   // (pulled back along its column as the nose comes up: WHEEL_AT, COLUMN)
-  const WHEEL_AT = new THREE.Vector3(EYE[0], 0.95, -0.26);
-  const COLUMN = new THREE.Vector3(0, Math.sin(0.85), Math.cos(0.85));
+  const WHEEL_AT = new THREE.Vector3(EYE[0], WHEEL.y, WHEEL.z);
+  const COLUMN = new THREE.Vector3(0, Math.sin(WHEEL.lean), Math.cos(WHEEL.lean));
   wheel.position.copy(WHEEL_AT);
-  wheel.rotation.x = -0.85;
+  wheel.rotation.x = -WHEEL.lean;
   ship.add(wheel);
-  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.34, 16), M.hullDark);
-  column.position.set(EYE[0], 0.87, -0.4);
-  column.rotation.x = -0.85 - Math.PI / 2;
+  // (from behind the hub down into the dash, along the way the wheel faces)
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, WHEEL.column, 16), M.hullDark);
+  column.position.copy(WHEEL_AT).addScaledVector(COLUMN, -(0.02 + WHEEL.column / 2));
+  column.rotation.x = -WHEEL.lean - Math.PI / 2;
   ship.add(column);
 
   // the seats
@@ -518,36 +523,14 @@ export async function build({ rich, coarse, reduced = false }) {
   const detail = cruiserDetail({ ship, M, cel, basic, kit, ink, dash: { DASH, onDash }, hood: { HOOD, onHood }, wheel, rich });
   disposers.push(...detail.materials);
 
-  // ── Morty, beside you ──
+  // ── beside you: Morty, or Rick when Morty drives, or a second Rick (./cruiserMate.js) ──
   const cast = createMeshyCast();
-  await cast.load(null, ['morty'], { clips: ['sit', 'walk'] });
-  const morty = cast.make('morty');
-  if (morty) {
-    morty.group.scale.setScalar(1.5 / morty.height);
-    morty.group.rotation.y = Math.PI;
-    for (const [n, a] of Object.entries(morty.act ?? {})) a.setEffectiveWeight(n === 'sit' ? 1 : 0);
-    morty.mixer?.update(0.01);
-    // drawn, not painted: his texture snapped to the show's colours for him
-    morty.group.traverse((o) => {
-      if (!o.isMesh || !o.material?.map) return;
-      const drawn = drawnSkin(o.material.map, MORTY);
-      disposers.push(drawn);
-      o.material = drawn;
-    });
-    ship.add(morty.group);
-    // sat on his seat: his hips just above the cushion
-    ship.updateMatrixWorld(true);
-    const hips = morty.group.getObjectByName('Hips');
-    if (hips) {
-      const at = hips.getWorldPosition(new THREE.Vector3());
-      ship.worldToLocal(at);
-      morty.group.position.add(new THREE.Vector3(0.4, 0.6, 0.5).sub(at));
-    } else morty.group.position.set(0.4, 0.35, 0.4);
-  }
+  if (crew.mate) await cast.load(null, mateIds(crew.mate), { clips: ['sit', 'walk'] });
+  const mate = crew.mate ? seatMate({ ship, cast, id: crew.mate, drawnSkin, disposers }) : null;
   disposers.push({ dispose: () => cast.dispose() });
 
   // ── your arms, in the lab coat (./cruiserHands.js) ──
-  const { arms, grip: closeOn, aim } = riderArms({ ship, M, kit, eye: EYE });
+  const { arms, grip: closeOn, aim } = riderArms({ ship, M, kit, eye: EYE, who: crew.driver });
   const gun = portalGun(M);
   // the gun in the right hand, its grip in the fist (the barrel along the
   // knuckles, its top to the thumb), or in its cradle on the dash
@@ -559,17 +542,15 @@ export async function build({ rich, coarse, reduced = false }) {
     else gun.position.copy(arms.r.hand.userData.grip).add(GUN_GRIP);
   };
   holster(false);
-  // the left hand round the rim at ten to, wherever the wheel's turned (the
-  // rim's middle, along it, and the way the back of the hand faces)
-  const RIM = { at: new THREE.Vector3(Math.cos(TEN), Math.sin(TEN), 0).multiplyScalar(0.17), along: new THREE.Vector3(-Math.sin(TEN), Math.cos(TEN), 0), back: new THREE.Vector3(Math.cos(TEN) * 0.5, Math.sin(TEN) * 0.5, 0.85) };
+  // the left hand round the rim at nine, sliding along it half as far as the
+  // wheel turns (a hand that turned all the way with it would come over the
+  // top, its forearm along the rim); the rim's middle there, along it, and
+  // the way the back of the hand faces (./cruiserHands.js's onRim)
   const barAt = new THREE.Vector3();
   const barAlong = new THREE.Vector3();
   const barBack = new THREE.Vector3();
   const holdWheel = (roll) => {
-    wheel.updateMatrix();
-    barAt.copy(RIM.at).applyMatrix4(wheel.matrix);
-    barAlong.copy(RIM.along).applyQuaternion(wheel.quaternion);
-    barBack.copy(RIM.back).applyQuaternion(wheel.quaternion);
+    onRim(wheel, WHEEL.hold - wheel.rotation.z * 0.5, barAt, barAlong, barBack);
     closeOn(arms.l, barAt, barAlong, barBack, roll);
   };
   holdWheel(0);
@@ -758,29 +739,8 @@ export async function build({ rich, coarse, reduced = false }) {
     launch() {},
     update(dt, t, { launching, t: lt, plan, throttle, fly = null }) {
       scr.tick(t);
-      // Morty: sat up, looking over at you now and then (nervously); when
-      // you go, his arms up and his head back
-      if (morty) {
-        morty.update?.(t, 0, 0);
-        morty.mixer?.update(0);
-        const g = morty.group;
-        const spine = g.getObjectByName('Spine01');
-        const head = g.getObjectByName('Head');
-        const panic = launching ? smooth((lt - 250) / 400) : 0;
-        const glance = launching ? 0 : smooth(Math.sin(t * 0.55 + 1) * 2 - 0.4);
-        spine?.rotateX(-0.42 + 0.12 * panic);
-        head?.rotateY(0.6 * glance);
-        head?.rotateX(0.18 - 0.35 * panic + Math.sin(t * 9) * 0.03 * glance);
-        for (const [n, sx] of [
-          ['LeftArm', -1],
-          ['RightArm', 1],
-        ]) {
-          const b = g.getObjectByName(n);
-          if (!b) continue;
-          b.rotateX(-1.6 * panic);
-          b.rotateZ(sx * 0.4 * panic);
-        }
-      }
+      // beside you: sat up, glancing over, hands on the knees; arms up as you go
+      mate?.update(t, { launching, lt });
       // flown from the seat (the map's `fly`): the wheel over with the turn
       // and the roll and back along its column as the nose comes up, the
       // throttle forward with the speed and past its stop with the boost
