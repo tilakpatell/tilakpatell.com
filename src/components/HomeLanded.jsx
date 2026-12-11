@@ -7,8 +7,9 @@ import './homeLanded.css';
 // Your crew, landed on a page from its home station on the universe map
 // (universe/places/homeBays.js; lib/homeLanded.js keeps who): a card in the
 // page's corner, your lead's picture standing on its top edge as they came
-// down onto it, who they are, and the way back to the ship, which takes the
-// map up again with the ship launching out of the bay it went in by. It
+// down onto it, who they are, and two ways back to the map, whichever way
+// you came in: to the ship, launching out of the bay it went in by, or to
+// walk the station, the ship running in again and you on foot inside. It
 // comes up once the page has (after the cover's colour has gone), the
 // picture dropping onto it; closed, it's gone for the visit. Only on the
 // page landed on (and the pages under it).
@@ -31,8 +32,8 @@ export default function HomeLanded() {
   }, [pathname]);
 
   if (!landed) return null;
-  const back = () => {
-    noteBack(landed.id);
+  const back = (way) => {
+    noteBack(landed.id, way);
     dropLanded();
     setLanded(null);
     navigate(`/universe/${landed.id}`);
@@ -49,11 +50,14 @@ export default function HomeLanded() {
         <p className="home-landed-kicker">Landed · {landed.place}</p>
         <p className="home-landed-name">{who}</p>
       </div>
+      <CloseButton label="Close" className="home-landed-close" onClick={close} />
       <div className="home-landed-acts">
-        <button type="button" className="home-landed-back" onClick={back}>
+        <button type="button" className="btn btn-sm home-landed-back" onClick={() => back('launch')}>
           Back to the ship
         </button>
-        <CloseButton label="Close" onClick={close} />
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => back('walk')}>
+          Walk the station
+        </button>
       </div>
     </aside>
   );

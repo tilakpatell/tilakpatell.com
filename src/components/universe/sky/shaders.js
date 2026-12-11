@@ -315,10 +315,12 @@ void main() {
   // (a thread of dust comes and goes along its length, not one unbroken line round the sky)
   thread = smoothstep(0.84, 0.99, thread) * mid * mix(0.5, 1.0, smoothstep(0.35, 0.68, dustN));
   // (dust takes the blue first: what's behind it goes amber, then rust, then out)
-  vec3 veil = exp(-(lanes * 2.6 + dustBand * 0.9 + thread * 1.1) * vec3(0.62, 0.95, 1.5));
+  // (deeper than the bake's, by DUST_DEEP: the lanes cut to the night, as a long exposure's rifts do)
+  vec3 veil = exp(-(lanes * 2.6 + dustBand * 0.9 + thread * 1.1) * DUST_DEEP * vec3(0.62, 0.95, 1.5));
   vec3 young = uYoung;
   vec3 old = uOld;
-  vec3 bandCol = mix(young, old, clamp(pow(toward, 1.5) * 0.85 + mid * 0.18, 0.0, 1.0));
+  // (toward the heart it leans to the old light only by HEART_GOLD: the arms' blue still in it, a dusky haze, not a gold wall)
+  vec3 bandCol = mix(young, old, clamp(pow(toward, 1.5) * 0.85 + mid * 0.18, 0.0, 1.0) * HEART_GOLD);
   // (its light is stars too many to tell apart, so it is never smooth: a finer count of them than the grain's,
   // at the scale of a few pixels, over its clouds, as a long exposure of a star cloud is grainy, not a fog)
   vec3 sp = d * 230.0 + uSeed * 3.1;
@@ -332,6 +334,8 @@ void main() {
   col += vec3(0.36, 0.58, 1.0) * blue * band * side * (0.2 + mass) * 0.13;
   // (out between the galaxies there is no band: the one left behind is a galaxy on the sky, ./galaxyField.js)
   col *= uBand;
+  // (and close to the heart, toward it, its haze held down by HEART_DIM: the night shows through, as it would in a game's sky)
+  col *= mix(1.0, HEART_DIM, smoothstep(0.5, 1.0, uNear) * pow(toward, 1.5));
   // the regions' gas, as it lies from here (./gasPass.js: its light, and in
   // alpha how much of it the way crosses): over the band's far light, under
   // the band's own dust. Its cube is small and gas is soft, so its thin edge
@@ -346,16 +350,18 @@ void main() {
   col *= veil;
   // the core's bulge: bigger and brighter the nearer the middle
   float ang = acos(clamp(dot(d, uCore), -1.0, 1.0));
-  float size = mix(0.13, 0.95, uNear);
+  float size = mix(0.13, HEART_SIZE, uNear);
   float squash = exp(-(lat * lat) / (size * size * 0.32));
   float bulge = mix(exp(-(ang * ang) / (size * size)), 1.0, uInside) * mix(1.0, squash, 0.6);
   float core = mix(exp(-(ang * ang) / (size * size * 0.06)), 0.3, uInside);
-  float heat = bulge * mix(0.22, 0.9, uNear) * (0.2 + 1.0 * mass) * (0.72 + 1.5 * grainy * grainy) + core * mix(0.18, 0.7, uNear);
+  float heat = bulge * mix(0.22, 0.9, uNear) * HEART_GLOW * (0.2 + 1.0 * mass) * (0.72 + 1.5 * grainy * grainy) + core * mix(0.18, 0.7, uNear);
   // (nearer than home ever is, the map keeps its dark: the heart a deep gold
   // with the night showing through it, not a lit wall; at home, as baked)
   heat *= mix(1.0, CORE_DEEP, smoothstep(0.5, 1.0, uNear));
   // (its colour the heart's own: home's gold as it always was, another galaxy's leaned to its own light)
   vec3 coreCol = mix(mix(vec3(1.0, 0.3, 0.1), vec3(1.0, 0.53, 0.23), smoothstep(0.0, 0.3, heat)), vec3(1.0, 0.86, 0.64), smoothstep(0.45, 1.3, heat)) * (old / vec3(1.0, 0.64, 0.37));
+  // (and its fire tamed to a pale, smoky warmth by HEART_SAT: a real bulge is old stars, cream through tan, never orange)
+  coreCol = mix(vec3(dot(coreCol, vec3(0.2126, 0.7152, 0.0722))), coreCol, HEART_SAT);
   col += coreCol * heat * uBand * mix(vec3(1.0), veil, 0.75) * (0.7 + 0.3 * clouds) * (1.0 - gas.a * 0.35);
   // (the far galaxies are not painted here: each is a place, drawn where it lies, ./galaxyField.js)
   // and the dark between

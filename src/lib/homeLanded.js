@@ -1,16 +1,19 @@
 // Landed at a home station (the site’s own pages round the sun on the
 // universe map, universe/places/homeBays.js): who came down onto its page,
 // for the page to show them there (HomeLanded.jsx, the crew’s picture and
-// a way back), and, once they go back, which bay the ship is to launch out
-// of when the map comes up again. Kept for this tab only.
+// the ways back), and, once they go back, which bay the map comes up at and
+// how: the ship launching out of it, or running in again for you to walk the
+// station. Kept for this tab only.
 //
 //   noteLanded({ id, to, place, crew, kind, picture, colour }) → kept: the station, its page, its name,
 //     the crew’s names, the ship’s kind, a picture of the lead (a data URL, or null) and the station’s colour
 //   landedOn(pathname) → the record when the page is the one landed on (or one under it), else null
 //   dropLanded() → forgotten (the card closed)
-//   noteBack(id) → the map to launch out of this station’s bay
-//   takeBack() → the station’s id, once, while fresh (BACK_FRESH), else null
-//   readLanded(raw) / readBack(raw, now) → the stored values made good, or null (pure)
+//   noteBack(id, way?) → the map to come up at this station’s bay; way: 'launch' (the default), out of it,
+//     or 'walk', in through it again and on foot inside
+//   takeBack() → { id, way }, once, while fresh (BACK_FRESH), else null
+//   readLanded(raw) / readBack(raw, now) → the stored values made good, or null (pure; a way back kept
+//     before there were two reads as the launch)
 
 const LANDED_KEY = 'tp-home-landed';
 const BACK_KEY = 'tp-home-back';
@@ -42,7 +45,8 @@ export function readLanded(raw) {
 
 export function readBack(raw, now) {
   if (!raw || typeof raw.id !== 'string' || typeof raw.at !== 'number') return null;
-  return now - raw.at >= 0 && now - raw.at < BACK_FRESH ? raw.id : null;
+  if (!(now - raw.at >= 0 && now - raw.at < BACK_FRESH)) return null;
+  return { id: raw.id, way: raw.way === 'walk' ? 'walk' : 'launch' };
 }
 
 export function noteLanded(record) {
@@ -78,9 +82,9 @@ export function dropLanded() {
   }
 }
 
-export function noteBack(id) {
+export function noteBack(id, way = 'launch') {
   try {
-    store()?.setItem(BACK_KEY, JSON.stringify({ id, at: Date.now() }));
+    store()?.setItem(BACK_KEY, JSON.stringify({ id, way, at: Date.now() }));
   } catch {
     /* storage unavailable */
   }

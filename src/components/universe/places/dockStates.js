@@ -16,9 +16,18 @@
 // from the run in once the ship is past the mouth's field (the way straight to
 // the page) or from inside (its screen, or O); the page then comes up over it,
 // and the dock is let go with the map. Come back from the page, the ship
-// launches out of the bay (`launching`).
+// launches out of the bay (`venting`).
 //
-// DOCK_PHASES: 'runIn', 'lift', 'inside', 'rise', 'launch', 'page'
+// A home station's bay has doors, and its going in and out are filmed: in,
+// the ship settles in the mouth and the doors shut on it, the lamps either
+// side going round, the bay pressurised (`seal`), before the lift; out, the
+// lift up into the bay, the air let out and the doors opened on the ship
+// (`vent`), before the launch. A trader's bay has none: the lift straight
+// from the run in, and the launch straight from the lift.
+//
+// DOCK_PHASES: 'runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page'
+// SEAL = { time, shut: [from, to], air: [from, to] }: the seconds the seal takes, the doors shutting and
+//   the air coming in, in its seconds; VENT = { time, air, open }: the air going out, then the doors opening
 // LIFT = { small, middle, big, hold, lamps, round }: the seconds the lift takes
 //   down (and up) at each station size, the most it is held past that before
 //   it gives up, its lamps, and how many lamps a second the held one goes round
@@ -29,13 +38,15 @@
 // dockStep(s, ev) → the next state, or null once flying again. ev: { type, now }:
 //   stick   runIn before the field → null; otherwise nothing
 //   field   runIn: the ship is past the mouth's field (field: true)
-//   arrived runIn: in the bay → lift
-//   ready   runIn or lift: the inside is built and warmed (ready: true)
-//   tick    lift → inside once its time is up and the inside ready, → rise
-//           (failed) once held LIFT.hold past it; rise → launch once its time is up
+//   arrived runIn: in the bay → lift (a home station's: → seal)
+//   ready   runIn, seal or lift: the inside is built and warmed (ready: true)
+//   tick    seal → lift once its time is up; lift → inside once its time is up and the inside ready, → rise
+//           (failed) once held LIFT.hold past it; rise → launch once its time is up (a home station's: → vent);
+//           vent → launch once its time is up
 //   board, leave   inside → rise
 //   page    runIn past the field, or inside → page (held there till abort)
-//   fail    runIn → null (nothing to take down); lift → rise (failed)
+//   fail    runIn → null (nothing to take down); seal → vent (failed: the doors opened again); lift → rise
+//           (failed)
 //   clear   launch: past the field → null
 //   abort   anything → null (the page leaving, a reset)
 //   Anything else, or an event a phase has no way out by, is the same state
@@ -45,16 +56,25 @@
 //   `of` lamps, `lit` of them still lit as the time runs down (of at the start,
 //   0 at the end), and once the time is up and the lift held, `round` the one
 //   lamp going round (0 … of − 1), else null
-// launching(station, now) → a state already launching: the ship out of the bay's mouth (a home
-//   station's, come back from its page)
+// launching(station, now) → a state already launching: the ship out of the bay's mouth
+// venting(station, now) → a state letting the air out of a home station's bay, the launch after it
+//   (come back from its page)
+// bayAt(s, now) → { shut, air, stage, alarm } in seal and vent (null otherwise): the doors, 0 open … 1
+//   shut, eased; the air in the bay, 0 … 1; stage: 'shutting', 'pressurising', 'pressurised' (seal) or
+//   'venting', 'opening', 'open' (vent); alarm: the lamps going round (the doors or the air on the move)
 // walkable(s) → whether you are on foot (inside)
-// onMap(s) → whether the map is drawn and stepped: no state, runIn or launch
+// onMap(s) → whether the map is drawn and stepped: no state, runIn, seal, vent or launch
 //   (the lift, the inside and the rise hide it)
 // takesBack(s) → whether the stick still takes the ship back (runIn, before
 //   the field)
 
-export const DOCK_PHASES = Object.freeze(['runIn', 'lift', 'inside', 'rise', 'launch', 'page']);
+export const DOCK_PHASES = Object.freeze(['runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page']);
 export const LIFT = Object.freeze({ small: 2, middle: 3, big: 4, hold: 30, lamps: 8, round: 6 });
+export const SEAL = Object.freeze({ time: 3.4, shut: Object.freeze([0.3, 1.5]), air: Object.freeze([1.1, 3.1]) });
+export const VENT = Object.freeze({ time: 3.4, air: Object.freeze([0.2, 1.8]), open: Object.freeze([1.9, 3.1]) });
+
+// (a home station's bay has doors: its going in and out filmed)
+const doors = (s) => s?.station?.type === 'home';
 
 export const liftTime = (size) => (size === 'small' || size === 'middle' || size === 'big' ? LIFT[size] : LIFT.middle);
 
@@ -64,6 +84,10 @@ export function docking(station, now) {
 
 export function launching(station, now) {
   return { phase: 'launch', station, since: now, field: true, ready: true, failed: false };
+}
+
+export function venting(station, now) {
+  return { phase: 'vent', station, since: now, field: true, ready: true, failed: false };
 }
 
 const to = (s, phase, now, more) => ({ ...s, ...more, phase, since: now });
@@ -80,8 +104,13 @@ export function dockStep(s, ev) {
       if (ev.type === 'field') return s.field ? s : { ...s, field: true };
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
       if (ev.type === 'page') return s.field ? to(s, 'page', now) : s;
-      if (ev.type === 'arrived') return to(s, 'lift', now);
+      if (ev.type === 'arrived') return to(s, doors(s) ? 'seal' : 'lift', now);
       if (ev.type === 'fail') return null;
+      return s;
+    case 'seal':
+      if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
+      if (ev.type === 'fail') return to(s, 'vent', now, { failed: true });
+      if (ev.type === 'tick' && t >= SEAL.time) return to(s, 'lift', now);
       return s;
     case 'lift':
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
@@ -96,7 +125,10 @@ export function dockStep(s, ev) {
       if (ev.type === 'page') return to(s, 'page', now);
       return s;
     case 'rise':
-      if (ev.type === 'tick' && t >= L) return to(s, 'launch', now);
+      if (ev.type === 'tick' && t >= L) return to(s, doors(s) ? 'vent' : 'launch', now);
+      return s;
+    case 'vent':
+      if (ev.type === 'tick' && t >= VENT.time) return to(s, 'launch', now);
       return s;
     case 'launch':
       if (ev.type === 'clear') return null;
@@ -116,6 +148,22 @@ export function liftLamps(s, now) {
   return { of, lit, round };
 }
 
+const span = (t, [a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+const ease = (k) => k * k * (3 - 2 * k);
+
+export function bayAt(s, now) {
+  if (s?.phase !== 'seal' && s?.phase !== 'vent') return null;
+  const t = Math.max(0, now - s.since);
+  if (s.phase === 'seal') {
+    const shut = ease(span(t, SEAL.shut));
+    const air = span(t, SEAL.air);
+    return { shut, air, stage: shut < 1 ? 'shutting' : air < 1 ? 'pressurising' : 'pressurised', alarm: air < 1 };
+  }
+  const air = 1 - span(t, VENT.air);
+  const shut = 1 - ease(span(t, VENT.open));
+  return { shut, air, stage: air > 0 ? 'venting' : shut > 0 ? 'opening' : 'open', alarm: shut > 0 };
+}
+
 export const walkable = (s) => s?.phase === 'inside';
-export const onMap = (s) => !s || s.phase === 'runIn' || s.phase === 'launch';
+export const onMap = (s) => !s || s.phase === 'runIn' || s.phase === 'seal' || s.phase === 'vent' || s.phase === 'launch';
 export const takesBack = (s) => s?.phase === 'runIn' && !s.field;
