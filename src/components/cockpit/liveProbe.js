@@ -24,10 +24,21 @@
 // characters’ own materials read it unboxed (skinned, they move about the
 // box’s frame), as they always read the painted one.
 //
+// Taken while flying, a cube is a face a frame, prefiltered once the sixth
+// is in (Battlefront II’s LocalIBLMaxFaceCapture of 1): twelve draws of the
+// place and a filtering on one frame were a hitch on it, where two draws a
+// frame for six frames are the same work spread flat. Its six faces are taken
+// from where the seat was at the first, and boxed to where the cabin was then.
+//
 //   createLiveProbe({ renderer, pmrem, size }) → {
 //     texture,                 null until the first take
 //     box(root, eye)           the cabin’s box: `root`’s bounds about the seat
-//     take(outside, inside, at) the cube from `at` (world), and its filtering
+//     take(outside, inside, at) the whole cube from `at` (world), and its
+//                              filtering (behind the black, before the ride)
+//     face(outside, inside, at) the next face, from where the cube’s first
+//                              was taken; the new texture after the sixth,
+//                              else null
+//     turning                  a cube part taken
 //     fit(root)                every lit material under `root` reads it boxed
 //     dispose() }
 //   sharpen(root, anisotropy): every picture under `root` sharp at a slant
@@ -70,8 +81,10 @@ vec3 boxReflect( const in vec3 r, const in float roughness ) {
 }
 `;
 // The canopy’s glass (./kit.js’s glassMat): the cabin and what’s out there
-// mirrored in it by Fresnel’s share, a twentieth or so face on (two faces of
-// glass) and nearly all of it at a graze, added over the glass’s own tint
+// mirrored in it by Fresnel’s share, 0.08 face on and nearly all of it at a
+// graze. One sheet of the mesh stands for a pane, and a pane has two faces,
+// each giving back 0.04 of glass’s light face on (n = 1.5): the near face’s
+// 0.04 and the far face’s 0.96² × 0.04 are 0.077 between them, added over the glass’s own tint
 // and smudges rather than faded with them, so a near-clear pane still shows
 // the lit consoles in it against the dark.
 const GLASS = /* glsl */ `
@@ -105,14 +118,58 @@ export function createLiveProbe({ renderer, pmrem, size = 128 }) {
     probeBoxed: { value: 0 },
   };
   const cabin = { root: null, centre: new THREE.Vector3() };
+  // the cube being taken a face a frame: its next face, and its box
+  const round = { face: 0, toBox: new THREE.Matrix4() };
   const _b = new THREE.Box3();
   const _t = new THREE.Matrix4();
   const _inv = new THREE.Matrix4();
 
+  // a cube’s place: the seat, and the box where the cabin is now (it shakes
+  // and banks with the ride)
+  const begin = (at) => {
+    for (const c of [far, near]) {
+      c.position.copy(at);
+      c.updateMatrixWorld(true);
+    }
+    if (!cabin.root) return;
+    cabin.root.updateMatrixWorld();
+    round.toBox.copy(cabin.root.matrixWorld).multiply(_t.makeTranslation(cabin.centre)).invert();
+  };
+  // faces `from` to `to` of it: what’s out there, then the cabin over it
+  const draw = (outside, inside, from, to) => {
+    const auto = renderer.autoClear;
+    const target = renderer.getRenderTarget();
+    const xr = renderer.xr.enabled;
+    renderer.xr.enabled = false;
+    renderer.autoClear = false;
+    for (let face = from; face < to; face++) {
+      renderer.setRenderTarget(cubeTarget, face);
+      renderer.clear();
+      renderer.render(outside, far.children[face]);
+      renderer.clearDepth();
+      renderer.render(inside, near.children[face]);
+    }
+    renderer.setRenderTarget(target);
+    renderer.autoClear = auto;
+    renderer.xr.enabled = xr;
+  };
+  // all six in: prefiltered, and read through the box it was taken in
+  const finish = () => {
+    filtered = pmrem.fromCubemap(cubeTarget.texture, filtered);
+    probe.texture = filtered.texture;
+    uniforms.probeBoxed.value = cabin.root ? 1 : 0;
+    if (cabin.root) uniforms.probeToBox.value.copy(round.toBox);
+    return probe.texture;
+  };
+
   const probe = {
     texture: null,
     uniforms,
+    get turning() {
+      return round.face > 0;
+    },
     box(root, eye) {
+      round.face = 0;
       // the bounds in the root’s own frame, held to REACH about the seat
       cabin.root = root;
       root.updateMatrixWorld(true);
@@ -136,34 +193,17 @@ export function createLiveProbe({ renderer, pmrem, size = 128 }) {
       uniforms.probeBoxed.value = 0;
     },
     take(outside, inside, at) {
-      far.position.copy(at);
-      near.position.copy(at);
-      far.updateMatrixWorld(true);
-      near.updateMatrixWorld(true);
-      const auto = renderer.autoClear;
-      const target = renderer.getRenderTarget();
-      const xr = renderer.xr.enabled;
-      renderer.xr.enabled = false;
-      renderer.autoClear = false;
-      for (let face = 0; face < 6; face++) {
-        renderer.setRenderTarget(cubeTarget, face);
-        renderer.clear();
-        renderer.render(outside, far.children[face]);
-        renderer.clearDepth();
-        renderer.render(inside, near.children[face]);
-      }
-      renderer.setRenderTarget(target);
-      renderer.autoClear = auto;
-      renderer.xr.enabled = xr;
-      filtered = pmrem.fromCubemap(cubeTarget.texture, filtered);
-      probe.texture = filtered.texture;
-      uniforms.probeBoxed.value = cabin.root ? 1 : 0;
-      // the box where the cabin is now (it shakes and banks with the ride)
-      if (cabin.root) {
-        cabin.root.updateMatrixWorld();
-        uniforms.probeToBox.value.copy(cabin.root.matrixWorld).multiply(_t.makeTranslation(cabin.centre)).invert();
-      }
-      return probe.texture;
+      begin(at);
+      draw(outside, inside, 0, 6);
+      return finish();
+    },
+    face(outside, inside, at) {
+      if (round.face === 0) begin(at);
+      draw(outside, inside, round.face, round.face + 1);
+      round.face += 1;
+      if (round.face < 6) return null;
+      round.face = 0;
+      return finish();
     },
     fit(root) {
       const seen = new Set();

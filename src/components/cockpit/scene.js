@@ -136,7 +136,7 @@ export function run(canvas, opts) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   let probe = null;
   // (and on the levels with one, the place itself from the seat, taken every
-  // few frames: ./liveProbe.js; `liveAt` the frame it was last taken, −1 for
+  // few frames: ./liveProbe.js; `liveAt` the frame the last was begun, −1 for
   // a vehicle not yet taken, null for one that has none)
   let live = null;
   let liveAt = null;
@@ -548,13 +548,17 @@ export function run(canvas, opts) {
         c.light.shadow.autoUpdate = false;
         if (c.want && due) c.light.shadow.needsUpdate = true;
       }
-      // the place from the seat, every few frames (more often in a launch,
-      // where it's changing): what the cabin reflects and is lit by after
+      // the place from the seat, a face a frame, a new cube every few frames
+      // (more often in a launch, where it's changing): what the cabin
+      // reflects and is lit by once its six are in
       const takes = row.takes?.[L.on ? 1 : 0] ?? 0;
-      if (live && liveAt != null && takes > 0 && !(L.peaked && lens && whiteOut) && (liveAt < 0 || drawn - liveAt >= takes)) {
-        liveAt = drawn;
-        inside.environment = live.take(outside, inside, rig.getWorldPosition(seat));
-        inside.environmentIntensity = v.liveIntensity ?? v.envIntensity ?? 0.35;
+      if (live && liveAt != null && takes > 0 && !(L.peaked && lens && whiteOut) && (live.turning || liveAt < 0 || drawn - liveAt >= takes)) {
+        if (!live.turning) liveAt = drawn;
+        const got = live.face(outside, inside, rig.getWorldPosition(seat));
+        if (got) {
+          inside.environment = got;
+          inside.environmentIntensity = v.liveIntensity ?? v.envIntensity ?? 0.35;
+        }
       }
       drawn += 1;
       // (not during a launch: better a model that pops in than a held frame)

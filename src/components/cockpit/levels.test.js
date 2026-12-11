@@ -18,6 +18,8 @@ describe('the cockpit at each quality level', () => {
       const { probe, takes, post } = LEVELS[id];
       if (!post) expect(probe, id).toBe(0);
       if (probe) expect(takes[1], id).toBeLessThan(takes[0]);
+      // (a face a frame: a cube can't be begun again before its six are in)
+      if (probe) expect(Math.min(...takes), id).toBeGreaterThanOrEqual(6);
     }
     expect(LEVELS.ultra.takes[1]).toBeLessThanOrEqual(LEVELS.high.takes[1]);
   });
