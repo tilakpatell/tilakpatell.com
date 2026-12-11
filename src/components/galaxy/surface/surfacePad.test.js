@@ -2,6 +2,14 @@
 import { createSurfacePadGate, surfacePad } from './surfacePad';
 
 describe('surface controller', () => {
+  it('opens all social choices on Y only when a talk target owns the prompt', () => {
+    expect(surfacePad({ y: true }, null, { social: true })).toMatchObject({ social: true, swap: false, act: false, fire: false, block: false });
+    expect(surfacePad({ y: true }, { y: true }, { social: true }).social).toBe(false);
+    expect(surfacePad({ y: true }, null)).toMatchObject({ social: false, swap: true });
+    expect(surfacePad({ x: true }, null, { social: true })).toMatchObject({ act: true, social: false });
+    // A simultaneous combat input stays visible to the scene's attack gate.
+    expect(surfacePad({ y: true, rt: true }, null, { social: true })).toMatchObject({ social: true, fire: true, swap: false });
+  });
   it('maps the sticks and contextual action to movement and talk/use', () => {
     expect(surfacePad({ lx: 0.6, ly: -0.5, rx: 0.4, ry: -0.3, x: true }, null)).toMatchObject({ x: 0.6, y: 0.5, lookX: 0.4, lookY: -0.3, act: true });
     expect(surfacePad({ x: true }, { x: true }).act).toBe(false);

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { onPadInUse, padInUse } from '../../../lib/padInUse';
 import { useReducedMotion } from '../../../lib/hooks';
 import { WorldHost, useWorld } from '../../../runtime';
 import { TouchButton } from '../../../runtime/hud';
@@ -53,6 +54,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
   const film = system ? filmFor({ system }) : null;
   const [coarse] = useState(() => (typeof window !== 'undefined' ? (window.matchMedia?.('(pointer: coarse)').matches ?? false) : false));
   const reduced = useReducedMotion();
+  const padActive = useSyncExternalStore(onPadInUse, padInUse, padInUse);
   // the lock-on (./surfaceLockOn.js): whether it's on, for the Lock button
   const [lockOn, setLockOn] = useState(false);
   // what E does now and where the landing has got to, for the touch screen's one button for it (the page draws the words for a keyboard)
@@ -256,9 +258,9 @@ export default function SurfaceView({ system = null, site = null, mission = null
           )}
         </div>
       )}
-      {on && socialOffer && !socialPanel && !frozen && (
+      {on && socialOffer && !socialPanel && !frozen && !padBlocked && (
         <div className="hud surface-social-open" data-npc-social-open>
-          <Prompt k="N" verb="Speak" thing={socialOffer.person.name} touch={coarse} onClick={() => view.current?.input?.socialOpen()} />
+          <Prompt k={padActive ? 'Y / △' : 'N'} verb="Speak" thing={socialOffer.person.name} touch={coarse} onClick={() => view.current?.input?.socialOpen()} />
         </div>
       )}
       {on && socialPanel && (
@@ -266,6 +268,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
           person={socialPanel.person}
           options={socialPanel.options}
           touch={coarse}
+          backKey={padActive ? 'B / ○' : 'Esc'}
           onChoose={(intent, key) => view.current?.input?.socialChoose(intent, key)}
           onClose={() => view.current?.input?.socialClose()}
         />

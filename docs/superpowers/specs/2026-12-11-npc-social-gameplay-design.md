@@ -21,15 +21,19 @@ This lane owns `src/lib/ai/disposition.js`, its storage boundary and tests,
 touch integration changes `surface/scene.js`, `surface/SurfaceView.jsx` and
 the social UI in coordination with the controller lane, which owns
 `surface/surfacePad.js`, shared pad/navigation code and its active tests.
-No other session’s checkout is edited. Compatibility is checked against a
-controller-branch snapshot before the two PRs complete their separate gates.
+No other session’s checkout is edited. Controller snapshot `ac149` is merged
+locally as `2d4c453e0`; browser compatibility checks are still pending. The two
+PRs keep their separate gates: NPC PR #1954 waits for controller PR #1956 to
+merge before its own merge.
 
-The controller’s planned focused mapping is X/Square for the existing `act`
-and Y/Triangle to open all social choices. The existing D-pad/A/B menu path
-will select, confirm and close them. This mapping is not yet wired in this
-NPC branch. NPC behaviour consumes semantic actions, never physical button
-numbers. Keyboard and tablet touch use the same choices. Existing quest-use,
-door, ship and vehicle targeting keeps priority over conversation.
+The controller’s focused mapping is wired through `surfacePad`’s optional
+social context: X/Square keeps the existing `act` and Y/Triangle opens all
+social choices. Away from a person, Y/Triangle still swaps crewmates. The
+existing D-pad/A/B menu path selects, confirms and closes choices. Held LT/L2
+or RT/R2 rejects conversation. Browser verification remains pending. NPC
+behaviour consumes semantic actions, never physical button numbers. Keyboard
+and tablet touch use the same choices. Existing quest-use, door, ship and
+vehicle targeting keeps priority over conversation.
 
 The NPC-facing contract is:
 
@@ -99,8 +103,9 @@ keyboard, touch and semantic pad input when it opens and latches existing
 holds until release. Closing it does not replay those holds; key releases
 still reach the scene. `surfaceLook.js` cancels the current mouse interaction
 and its active guard blocks camera and combat input while the panel is open.
-The planned controller path must keep the same exclusivity and release gates,
-including reconnects; it must not fire, block or swap when selecting a choice.
+The controller path keeps the same exclusivity through its pad gate, including
+held buttons and axes returning to rest; selecting a choice must not fire,
+block or swap. Reconnect and route checks remain part of final verification.
 
 Tests precede pure logic. Coverage includes movement past the player, bounded
 attention, danger preemption, exact occlusion/floor/zone gates, no remote or
@@ -117,8 +122,8 @@ and `--route-only` select either scope, `--mode=keyboard,touch,pad` selects the
 route inputs and `--software` records the renderer choice. Route setup uses
 dev positioning, so it does not claim a quest played unaided. Source hashes,
 screenshots and reports identify what ran. Simulated gamepads are reported
-as such; they do not prove hardware pairing, and the planned controller path
-is not considered integrated until its route check passes.
+as such; they do not prove hardware pairing. The controller mapping is wired
+locally and awaits the route check before its behaviour is claimed verified.
 
 The PR carries the research, measurements and final repository checks before
 merge. Independent world brains and new combat/faction systems remain separate

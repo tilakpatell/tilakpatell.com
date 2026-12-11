@@ -1740,10 +1740,11 @@ export async function create(canvas, ctx) {
   const socialContext = () => ({ you: me().st, zone: state.zone?.id ?? null });
   const socialSession = createSocialSession({
     life, target, context: socialContext,
-    allowed: () => state.phase === 'walk' && !state.off && !props.frozen && !emotes.open && !socialAttack(state),
+    allowed: () => state.phase === 'walk' && !state.off && !props.frozen && !props.padBlocked && !emotes.open && !socialAttack(state),
     emit,
     onOpen() {
       socialInput.block(true);
+      gatePad(readPad(), true);
       clearSocialInput(state);
       emotes.cancel();
       looker.cancel();
@@ -1874,7 +1875,7 @@ export async function create(canvas, ctx) {
   const act = (tg) => {
     if (!tg) return;
     if (tg.kind === 'talk') {
-      if (socialSession.active || socialAttack(state) || !life.engage(tg.actor, socialContext())) return;
+      if (props.padBlocked || socialSession.active || socialAttack(state) || !life.engage(tg.actor, socialContext())) return;
       const spec = tg.actor.spec;
       // (what they offer now: their next quest not done, or their last, done)
       const offered = nextQuest(spec, state.done, questOf) ?? questsOf(spec).filter((id) => isOffered(questOf(id), state.done)).at(-1) ?? null;
@@ -3585,7 +3586,7 @@ export async function create(canvas, ctx) {
   function stepPad(dt) {
     const raw = readPad();
     const dialog = document.querySelector('[aria-modal="true"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]');
-    const blocked = props.frozen || props.padBlocked || !document.hasFocus() || Boolean(dialog && dialog.getClientRects().length);
+    const blocked = socialSession.active || props.frozen || props.padBlocked || !document.hasFocus() || Boolean(dialog && dialog.getClientRects().length);
     if (blocked && padBefore?.rt && state.touchPress) {
       state.pressAt = null;
       state.touchPress = false;
@@ -3593,7 +3594,7 @@ export async function create(canvas, ctx) {
     if (blocked && padBefore?.down) emotes.cancel();
     const usable = gatePad(raw, blocked);
     if (!blocked && stirs(usable, padBefore)) setPadInUse(true);
-    const pad = surfacePad(usable, padBefore);
+    const pad = surfacePad(usable, padBefore, { social: Boolean(usable?.y && target()?.kind === 'talk') });
     padBefore = usable;
     state.pad = pad;
     if (blocked) return;
@@ -3601,6 +3602,7 @@ export async function create(canvas, ctx) {
     if (pad.lookX || pad.lookY) turn(pad.lookX * dt * 2.5, pad.lookY * dt * 2.0);
     if (pad.jump) state.jumpPress.press();
     if (pad.act) state.actQueued = true;
+    if (pad.social) state.socialQueued = true;
     if (pad.dodge) state.dodgeQueued = true;
     if (pad.throw) state.throwQueued = true;
     if (pad.power) state.powerQueued = true;
@@ -3671,7 +3673,7 @@ export async function create(canvas, ctx) {
           emit({ type: 'prompt', text });
         }
         if (state.actQueued) act(tg);
-        if (state.socialQueued) socialSession.open();
+        else if (state.socialQueued) socialSession.open();
         state.socialQueued = false;
         socialSession.update();
         places();
