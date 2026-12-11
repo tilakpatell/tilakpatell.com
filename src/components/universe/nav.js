@@ -315,8 +315,8 @@ export function tourFrom(ship, ids = tourIdsIn(mapSectorOf(ship.x, ship.y ?? 0, 
 
 // where the ship parks at a place (the Maw: the edge of its pull, not in it)
 // (a generated place: where the lookup's park says; null if it hasn't got it)
-// The Star Wars gate itself is parked at out past its beam's reach (GATE_OUT of it), the whole gate and
-// its galaxy ahead, so it's flown into and the beam, then its gravity, take the ship (pull.js; the owner,
+// The Star Wars gate itself is parked at out past its pull's reach (GATE_OUT of it), the whole gate and
+// its galaxy ahead, so it's flown into and its pull, then its gravity, take the ship (pull.js; the owner,
 // 2026-12-10: “spawn the ships further away when we jump to the portals”, when a jump came out at its
 // rim). A trip on through it to a system in the galaxy (`through`, or a system's own id) parks at its
 // mouth as before: the page takes it on in from there, the gate filling the view as the crossing wants.

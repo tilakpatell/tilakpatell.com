@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT, fitDistance, haulTarget, shotEye, standOff, toward, turnToward, wellEye } from './portalShot';
+import { DIVE, SHOT, diveEye, diveStop, fitDistance, haulTarget, shotEye, standOff, toward, turnToward, wellEye } from './portalShot';
+import { COVER_PAST, cornerOf } from '../hyperspace3d/crossing';
 import { FOV } from './flight';
 import { BEAM, PULLS, RIFT, WELL, wellRadius } from './pull';
 
@@ -187,5 +188,40 @@ describe('the framing shot at the great portals', () => {
     expect(up.eye.every(Number.isFinite)).toBe(true);
     expect(up.eye[1]).toBeCloseTo(50 + SHOT.ride.back, 9);
     expect(WELL.wide).toBeGreaterThan(1); // (a swirl wider than the mouth: the sky turns round the eye)
+  });
+
+  it('dives into the Rift’s goo till its lip is past the screen’s corners, sucked in, never back out', () => {
+    // (the owner: “Why even need a overlay portal for Rick and Morty jsut use the map one”)
+    const at = [100, -20, 300];
+    const lip = 48;
+    for (const aspect of [4 / 3, 16 / 10, 16 / 9, 21 / 9]) {
+      const stop = diveStop(lip, FOV, aspect);
+      // (at the stop, the lip's DIVE.past of the corner out, past the crossing's own cover)
+      const shows = lip / (stop * Math.tan((FOV * Math.PI) / 360));
+      expect(shows / cornerOf(aspect)).toBeCloseTo(DIVE.past, 9);
+      expect(DIVE.past).toBeGreaterThan(COVER_PAST);
+    }
+    const from = [100 + 180, -20 + 40, 300 - 90];
+    const stop = diveStop(lip, FOV, 16 / 9);
+    let was = len(sub(from, at));
+    expect(diveEye(from, at, stop, 0)).toEqual(from);
+    const steps = [];
+    for (let i = 1; i <= 20; i++) {
+      const eye = diveEye(from, at, stop, i / 20);
+      // (on the line from where it was to the middle, nearer each moment)
+      const d = len(sub(eye, at));
+      expect(d).toBeLessThan(was + 1e-9);
+      expect(dot(unit(sub(eye, at)), unit(sub(from, at)))).toBeCloseTo(1, 9);
+      steps.push(Math.log(was / d));
+      was = d;
+    }
+    expect(was).toBeCloseTo(stop, 9);
+    // (in by the log of the distance, eased: slow off, quickest half way, settling in)
+    expect(steps[9]).toBeGreaterThan(steps[0]);
+    expect(steps[9]).toBeGreaterThan(steps[19]);
+    // (already nearer than the stop, flown in by hand: it stays where it is)
+    const near = [at[0] + 20, at[1], at[2]];
+    expect(diveEye(near, at, stop, 1)).toEqual(near);
+    expect(diveEye(at, at, stop, 0.5)).toEqual(at);
   });
 });

@@ -24,7 +24,7 @@ import { RIFT_FRAG } from './crossingRift';
 import { crossingTraffic } from './crossingTraffic';
 import { crossingFlyover } from './crossingFlyover';
 import { mapLights } from './rideShip';
-import { END, crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, shotOf, sideOf } from './crossing';
+import { END, crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, seeAt, shotOf, sideOf } from './crossing';
 import { T, clamp } from './timeline';
 
 // each side’s ship’s engines, and the rim of light from the portal ahead
@@ -62,12 +62,14 @@ const over = {
 // rather than jumping. Its swirl and wobble (crossingRift.js’s curvePortal)
 // all come round in 2π s.
 const TURN = 2 * Math.PI;
+// the Rift's mouth going in, handed no frame: an upright oval, 0.86 as wide as it's high (crossing.js's MOUTH)
+export const RIFT_OVAL = Object.freeze([1 / 0.86, 0, 0, 1]);
 
 export function crossingScene(look, { from = 0, view, aspect, portal }) {
   const since = Number.isFinite(portal?.t) ? portal.t % TURN : 0;
   // (only where it joins the page’s own: played from its start, it opens in the middle)
   const mouth = (from > 0 && frameOf(look, portal?.frame)) || look;
-  const inv = mouth.inv ?? [1, 0, 0, 1];
+  const inv = mouth.inv ?? (look === 'rift' ? RIFT_OVAL : [1, 0, 0, 1]);
   const u = {
     uView: { value: view },
     uTime: { value: 0 },
@@ -77,6 +79,7 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
     uFrameX: { value: new THREE.Vector2(inv[0], inv[1]) },
     uFrameY: { value: new THREE.Vector2(inv[2], inv[3]) },
     uJoin: { value: 0 },
+    uSee: { value: 0 },
     uIn: { value: -1 },
     uOut: { value: 0 },
     uHome: { value: homeward(look) ? 1 : 0 },
@@ -140,6 +143,7 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       u.uShot.value = shotOf(aspect(), mouth);
       u.uEye.value.set(...eyeAt(t, mouth, aspect(), from));
       u.uJoin.value = joinIn(t, from);
+      u.uSee.value = seeAt(t, aspect(), mouth, from); // (the page dived into its portal: its goo, not this one's, till the gulp)
       u.uIn.value = inAt === null ? -1 : clock - inAt;
       u.uOut.value = out;
       traffic?.update(pullAt === null ? -1 : clock - pullAt, out);

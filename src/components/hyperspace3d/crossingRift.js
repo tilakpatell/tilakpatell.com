@@ -28,7 +28,10 @@
 //               lip and its drips going past the edges onto the map
 //
 // Uniforms as crossingGate.js’s: uView, uTime, uMouth, uJoin, uIn, uOut,
-// uHome, uSeed. Premultiplied colour over a clear canvas.
+// uHome, uSeed; and uSee (crossing.js’s seeAt): how much of the page’s own
+// portal shows through this one’s goo, where the map dived into its own
+// (the owner: “just use the map one”), the gulp opening in the map’s goo.
+// Premultiplied colour over a clear canvas.
 
 import { SWIRL_GLSL } from '../../lib/three/swirl';
 
@@ -56,6 +59,7 @@ uniform float uShot;
 uniform vec2 uFrameX;
 uniform vec2 uFrameY;
 uniform float uJoin;
+uniform float uSee;
 uniform float uIn;
 uniform float uOut;
 uniform float uHome;
@@ -239,13 +243,17 @@ void main() {
   float corner = length(vec2(uView.x / uView.y, 1.0));
   float s = max(uIn, 0.0);
 
-  // the portal swelling over the screen: the show's goo, opaque
-  // (going home, the Curve’s own portal, uninked, as it draws it and where
-  // it shows: uFrameX and uFrameY the screen into its own frame, crossing.js’s frameOf)
+  // the portal swelling over the screen: the show's goo, opaque, where and
+  // as the page's own portal shows (uFrameX and uFrameY the screen into its
+  // own frame, crossing.js’s frameOf: the map's Rift, lopsided and turned to
+  // the camera, sectorPortals.js's onScreen; going home, the Curve’s own
+  // portal, uninked, as it draws it); handed none, an upright oval
+  // (crossingScene.js's RIFT_OVAL)
   vec2 qh = p / uMouth;
-  vec4 goo = uHome > 0.5 ? curvePortal(vec2(dot(uFrameX, qh), dot(uFrameY, qh)), uTime) : portal(p / (uMouth * vec2(0.86, 1.0)), uTime * 1.2, 1.0, uSeed);
+  vec2 qf = vec2(dot(uFrameX, qh), dot(uFrameY, qh));
+  vec4 goo = uHome > 0.5 ? curvePortal(qf, uTime) : portal(qf, uTime * 1.2, 1.0, uSeed);
   // ink round its lip
-  float lipD = length(p / (uMouth * vec2(0.86, 1.0)));
+  float lipD = length(qf);
   goo.rgb = mix(goo.rgb, INK, smoothstep(0.03, 0.0, abs(lipD - 1.0)) * goo.a * (1.0 - uHome));
 
   // inside it, once you're in: the goo gulps open from the eye
@@ -266,12 +274,12 @@ void main() {
   // the gulp's own edge: a lumpy lip of goo, inked
   float lump = (sw_fbm(vec2(cos(a), sin(a)) * 1.8 + vec2(uTime * 0.6, uSeed)) - 0.5) * 0.25 * gulp;
   float gEdge = smoothstep(0.035, 0.0, abs(r - gulp - lump));
-  vec4 col = vec4(far, 1.0);
-  vec4 front = goo * hole;
-  front.rgb = mix(front.rgb, INK, gEdge * step(0.001, gulp) * goo.a);
-  col = col * (1.0 - front.a) + front;
+  // (the goo round the gulp, or the page's own showing through it, uSee; its inked edge either way)
+  vec4 col = vec4(far, 1.0) * (1.0 - goo.a * hole) + goo * hole * (1.0 - uSee);
+  float gInk = gEdge * step(0.001, gulp) * goo.a;
+  col = col * (1.0 - gInk) + vec4(INK, 1.0) * gInk;
   // before you're in, only the goo: round it the page
-  col = uIn < 0.0 ? goo : col;
+  col = uIn < 0.0 ? goo * (1.0 - uSee) : col;
 
   // round the portal while it swells: dark green over the page, and lines of
   // suction drawn in toward it, coming on as it swells from where it joined

@@ -1,9 +1,9 @@
 // What pulls the ship each frame, drawn: the Maw's gravity (maw.js), a
 // generated black hole's by the same rules (`wells`), a star's flown too
 // near (starHeat.js: its heat is the scene's to take off the shields), and
-// the two great portals' pulls (pull.js: the Maelstrom's tractor beam, the Curve
+// the two great portals' pulls (pull.js: the Maelstrom's, unseen, the Curve
 // Rift's grab). The scene hands it the stepped ship and takes back where
-// it's been pulled to; this has the gate's beam and gravity well drawn
+// it's been pulled to; this has the gate's gravity well drawn
 // (gravityWell.js) and squashes the ship in the Rift's grab, and says so in
 // the HUD's note. Into the gate, it's the gate's own way through (the
 // scene's 'portal', the page's jump into /galaxy); into the Rift, the Rick
@@ -36,7 +36,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   let k = 0;
   let maw = null; // (maw.js's pullAt where the ship is: { k, v }, or null)
   let heat = null; // (starHeat.js's heatAt where the ship is, or null)
-  // the gate's beam and gravity well (the Rift's grab is drawn by the ship's squash, below)
+  // the gate's gravity well (its pull before it is unseen; the Rift's grab is drawn by the ship's squash, below)
   const gate = createGateWell(parent, { reduced });
   const GATE = PULLS.find((q) => q.kind === 'beam');
   let base = null; // (the ship's own scale, kept while it's squashed)
@@ -89,7 +89,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   };
 
   function draw(ship, dt = 1 / 60, cut = false) {
-    // the gate's beam and its gravity well (fading as the ship goes through, put out at once if it's taken elsewhere)
+    // the gate's gravity well (fading as the ship goes through, put out at once if it's taken elsewhere)
     gate.draw({ st, ship: last, pull: GATE, dt, cut });
     // the ship, squashed and stretched in the Rift's grab
     const pivot = ship?.pivot;

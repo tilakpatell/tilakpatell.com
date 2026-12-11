@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { crossingScene } from './crossingScene';
+import { RIFT_OVAL, crossingScene } from './crossingScene';
 import { FLYOVER } from './crossingFlyover';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
-import { CROSS_JOIN, END, crossCovered, eyeAt, frameOf, joinIn, mouthAt, outAt } from './crossing';
+import { COVER_PAST, CROSS_JOIN, END, SEE, cornerOf, crossCovered, eyeAt, frameOf, joinIn, mouthAt, outAt } from './crossing';
 import { T } from './timeline';
 
 const make = (look, from = CROSS_JOIN, aspect = 16 / 9) => crossingScene(look, { from, view: new THREE.Vector2(1920, 1080), aspect: () => aspect });
@@ -100,6 +100,55 @@ describe('a crossing’s scene', () => {
     expect([v.uFrameX.value.x, v.uFrameY.value.y]).toEqual([1, 1]);
     expect(v.uMouth.value).toBeCloseTo(mouthAt(T.drift, 16 / 9, 'rifthome'), 9);
   });
+  it('opens the Rift’s mouth going in on the map’s own portal where it shows, an upright oval where it’s handed none', () => {
+    // (the map's Rift turned to the camera, lopsided: as wide as 1.3 half-heights, 1.24 times as high, a little up and left)
+    const frame = { at: [-0.1, 0.05], x: [1.3, 0], y: [0, 1.612] };
+    const c = crossingScene('rift', { from: CROSS_JOIN, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9, portal: { frame } });
+    const u = passOf(c).material.uniforms;
+    c.update(CROSS_JOIN, 0);
+    const m = frameOf('rift', frame);
+    expect(u.uShot.value).toBeCloseTo(1.3, 9);
+    expect(u.uMouth.value).toBeCloseTo(1.3, 9);
+    expect([u.uEye.value.x, u.uEye.value.y]).toEqual(frame.at);
+    expect([u.uFrameX.value.x, u.uFrameX.value.y, u.uFrameY.value.x, u.uFrameY.value.y]).toEqual([...m.inv]);
+    // (its lip, |q| 1 in the shader, is the map's: out along its x by 1.3 and its y by 1.612)
+    const q = ([x, y]) => Math.hypot(u.uFrameX.value.x * x + u.uFrameX.value.y * y, u.uFrameY.value.x * x + u.uFrameY.value.y * y) / u.uMouth.value;
+    expect(q([1.3, 0])).toBeCloseTo(1, 9);
+    expect(q([0, 1.612])).toBeCloseTo(1, 9);
+    // (handed none, or played from its start: the oval as it always was)
+    for (const o of [{ from: CROSS_JOIN }, { from: 0, portal: { frame } }]) {
+      const v = passOf(crossingScene('rift', { ...o, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9 })).material.uniforms;
+      expect([v.uFrameX.value.x, v.uFrameX.value.y, v.uFrameY.value.x, v.uFrameY.value.y]).toEqual([...RIFT_OVAL]);
+    }
+  });
+  it('shows the map’s own goo through its own, dived into, till the gulp, and covers the page only once it’s its own', () => {
+    // (the map's camera dived into its Rift, universe/portalShot.js's DIVE: its lip 1.3 of the corner out)
+    const lip = cornerOf(16 / 9) * 1.3;
+    const frame = { at: [0, -0.1], x: [lip, 0], y: [0, lip * 1.24] };
+    const c = crossingScene('rift', { from: CROSS_JOIN, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9, portal: { frame } });
+    const u = passOf(c).material.uniforms;
+    for (const t of [CROSS_JOIN, CROSS_JOIN + 200, T.jump]) {
+      c.update(t, (t - CROSS_JOIN) / 1000);
+      expect(u.uSee.value, String(t)).toBe(1);
+      expect(c.covered(t), String(t)).toBe(false); // (it's the page's own goo you see: the page mustn't change)
+    }
+    c.update(T.jump + SEE / 2, 0.8);
+    expect(u.uSee.value).toBeGreaterThan(0);
+    expect(u.uSee.value).toBeLessThan(1);
+    // (all its own before the flash, where the page changes under it)
+    expect(T.jump + SEE).toBeLessThan(T.flash);
+    c.update(T.flash, 0.9);
+    expect(u.uSee.value).toBe(0);
+    expect(c.covered(T.flash)).toBe(true);
+    // (the map's portal not yet past the corners at the join, as before the dive, or played from its start: none)
+    for (const o of [{ from: CROSS_JOIN, portal: { frame: { at: [0, 0], x: [1.3, 0], y: [0, 1.6] } } }, { from: 0, portal: { frame } }, { from: CROSS_JOIN }]) {
+      const v = crossingScene('rift', { ...o, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9 });
+      v.update(T.jump - 100, 0.5);
+      expect(passOf(v).material.uniforms.uSee.value).toBe(0);
+    }
+    expect(1.3).toBeGreaterThan(COVER_PAST);
+  });
+
   it('rides hyperspace’s own tunnel inside the Star Wars gates, and only there', () => {
     for (const look of ['gate', 'gatehome']) {
       const c = make(look);
