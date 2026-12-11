@@ -267,7 +267,9 @@ const LAUNCH_CLIPS = { falcon: ['hyperspaceEnter'], xwing: ['hyperspaceEnter'], 
 
 // The sound of one cockpit. set() every frame; launch(plan, t) when you go
 // (t: ms already into the launch); skip(plan, to) when the launch is skipped
-// on; stop() when you leave.
+// on; hold() as it cruises (./timeline.js: the boom and the portal's last
+// whoosh, which were to land on the flash, wait for skip(plan, t) as the
+// cruise ends, the engine and the RV's music going on); stop() when you leave.
 export function cockpitSound(id) {
   const engine = ENGINE[id] ? shipEngine(ENGINE[id]) : id === 'rv' ? rvEngine() : null;
   for (const name of LAUNCH_CLIPS[id] ?? []) loadBuffer(CLIPS[name].src).catch(() => {});
@@ -284,10 +286,23 @@ export function cockpitSound(id) {
   if (id === 'rv') clip('rvStart', { gain: 0.6 });
 
   // the jump's boom on the flash: the clip started so BOOM lands at `peak`
+  // (kept apart too, for a cruise to stop it: hold)
+  // (one still loading when it's held or lined up again is stopped as it comes)
+  const booms = new Set();
+  let lineup = 0;
+  const boom = (o) => {
+    const mine = lineup;
+    return playClip('hyperspaceEnter', o).then((h) => {
+      if (!h) return;
+      if (mine !== lineup) return h.stop();
+      clips.push(h);
+      booms.add(h);
+    });
+  };
   const jump = (plan, t) => {
     const until = (plan.peak - t) / 1000;
-    if (until >= BOOM) clip('hyperspaceEnter', { when: until - BOOM, keep: true });
-    else clip('hyperspaceEnter', { offset: BOOM - until, keep: true });
+    if (until >= BOOM) boom({ when: until - BOOM, keep: true });
+    else boom({ offset: BOOM - until, keep: true });
   };
 
   const schedule = (plan, t) => {
@@ -329,8 +344,21 @@ export function cockpitSound(id) {
     launch(plan, t = 0) {
       schedule(plan, t);
     },
+    hold() {
+      lineup += 1;
+      timers.forEach(clearTimeout);
+      timers.length = 0;
+      // (the jump's boom, under way to land on the flash; the gun's shot and the music play out)
+      for (const h of booms) {
+        h.stop();
+        clips.splice(clips.indexOf(h), 1);
+      }
+      booms.clear();
+    },
     skip(plan, to) {
       // the boom and the music, lined up again from where the launch is now
+      lineup += 1;
+      booms.clear();
       timers.forEach(clearTimeout);
       timers.length = 0;
       clips.splice(0).forEach((h) => h.stop());

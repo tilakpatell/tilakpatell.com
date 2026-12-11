@@ -16,9 +16,21 @@
 // its wings): its aim(t, plan) is a [yaw, pitch] added to wherever you're
 // looking. Not with reduced motion.
 //
-// run(canvas, opts) → { pick(id), go(), skip(), look…, stop() }
+// A launch that reaches its cruise (./timeline.js) with the universe still
+// being made behind it flies on there, in its tunnel or the cruiser's flume,
+// till it's made: its time stands, the clock goes on, and what was held off
+// the chip for the launch (lib/foreground) is let go, so the universe is
+// made while you fly. A vehicle is told (`cruise`: ms into it, or null;
+// `cruised`: it had one), and so is the overlay (onCruise), which shows the
+// universe's progress and has the page underneath read it in at full speed.
+// Frames held up while it cruises (the chip saturated) are drawn less often
+// (./timeline.js's cruiseCadence), so the making has the chip between.
+//
+// run(canvas, opts) → { pick(id), go(), skip({ out }), look…, stop() }
 //   opts: { vehicle, veil, reduced, onBoarded(id), onReveal, onPeak, onDone,
-//           onFail, onLine(line), onPhase(name), waitOut }
+//           onFail, onLine(line), onPhase(name), waitOut, made, onCruise(on) }
+//   (made() → whether the universe it comes out in is made: no cruise while
+//   it is, or with no `made` at all)
 //   (onReveal: as the flash starts to rise, for the page underneath to come
 //   on under the white; waitOut() → Promise: what the white holds on at the
 //   peak before it clears, the ship it comes out in whole on the map, a while
@@ -36,13 +48,14 @@ import { gpuTimer } from '../../lib/three/calibrate';
 import { gpu } from '../../lib/gpu';
 import { device } from '../../lib/device';
 import { inFront } from '../../lib/foreground';
-import { flashAt, phaseAt, plan as planOf, skipTo, smooth, throttleAt } from './timeline';
+import { cruiseCadence, cruiseLeft, flashAt, phaseAt, plan as planOf, skipTo, smooth, throttleAt } from './timeline';
 import { freeKit } from './kit';
 import { cockpitSound } from './sounds';
 import { levelOf, ratioFor } from './levels';
 import { lensAt, lensPass } from './lens';
 import { bakeSkies } from './bake';
 import { bloomSize, gradeOf, whiteOutAt } from './grade';
+import { createLiveProbe, sharpen } from './liveProbe';
 import { cabinEnvironment, pilotProbeLook } from './cabin';
 
 const BUILD = {
@@ -122,6 +135,12 @@ export function run(canvas, opts) {
   // (what a vehicle without a sky of its own reflects: a dim cabin, ./cabin.js)
   const pmrem = new THREE.PMREMGenerator(renderer);
   let probe = null;
+  // (and on the levels with one, the place itself from the seat, taken every
+  // few frames: ./liveProbe.js; `liveAt` the frame it was last taken, −1 for
+  // a vehicle not yet taken, null for one that has none)
+  let live = null;
+  let liveAt = null;
+  const seat = new THREE.Vector3();
 
   const inside = new THREE.Scene();
   const outside = new THREE.Scene();
@@ -295,6 +314,33 @@ export function run(canvas, opts) {
   // ── the launch ──
   const L = { at: 0, t: 0, on: false, peaked: false, done: false, plan: planOf('falcon') };
   let sound = null;
+  // the cruise: `asked` once the launch has got to it, `on` while it flies
+  // on there, `had` once it has; `sway` the head's drift in it, eased
+  // eased; `drawn` the gaps between its frames (ms), `was` the cadence
+  // before it (cruiseCadence)
+  const cruise = { asked: false, on: false, had: false, since: 0, ms: 0, sway: 0, drawn: [], was: 1 };
+  const waiting = () => (cb.made ? !cb.made() : false);
+  function startCruise(now) {
+    cruise.on = cruise.had = true;
+    cruise.since = now;
+    cruise.ms = 0;
+    cruise.drawn.length = 0;
+    cruise.was = loop.cadence;
+    L.t = Math.min(L.t, L.plan.cruise);
+    // (what the page underneath makes goes on now: it's what's waited on)
+    launchHold?.();
+    launchHold = null;
+    sound?.hold?.();
+    cb.onCruise?.(true);
+  }
+  function endCruise() {
+    if (!cruise.on) return;
+    cruise.on = false;
+    if (loop.cadence !== cruise.was) loop.setCadence(cruise.was);
+    // (the jump's boom, or the portal's, lined up again on the flash from here)
+    sound?.skip?.(L.plan, L.t);
+    cb.onCruise?.(false);
+  }
 
   // The way out, at the flash: the flash and the cockpit fade on the
   // compositor (not a style a frame, which a main thread busy with the map
@@ -388,13 +434,22 @@ export function run(canvas, opts) {
     let throttle = 0;
     let ph = null;
     if (L.on) {
-      if (!L.hold) L.t += real;
+      if (!L.hold && !cruise.on) L.t += real;
+      // at the cruise with the universe still being made: fly on there
+      if (!cruise.asked && L.plan.cruise != null && L.t >= L.plan.cruise && !L.peaked) {
+        cruise.asked = true;
+        if (waiting()) startCruise(now);
+      }
+      if (cruise.on) {
+        cruise.ms = now - cruise.since;
+        if (cruiseLeft({ since: cruise.since, now, made: !waiting() }) <= 0) endCruise();
+      }
       ph = phaseAt(L.plan, L.t);
       throttle = throttleAt(L.plan, L.t);
       // (what the page underneath makes waits from the run-up to the flash:
       // lib/foreground; uncovered under the rise, it's drawn but makes nothing
       // more till the white)
-      if (!launchHold && !L.peaked && L.plan.peak - L.t <= HOLD_MS) launchHold = inFront('launch');
+      if (!launchHold && !L.peaked && !cruise.on && L.plan.peak - L.t <= HOLD_MS) launchHold = inFront('launch');
       // the page underneath uncovered as the flash starts to rise, so the
       // map's first frame is drawn and its loading veil gone under the white
       // rather than as it clears
@@ -444,12 +499,20 @@ export function run(canvas, opts) {
       const idle = reduced ? 0 : 1;
       const rumble = reduced ? 0 : (v.rumble ?? 1) * (ph?.name === 'spool' ? 0.0025 * ph.k : 0) + (L.on ? 0.009 * throttle * throttle : 0);
       shake.set(Math.sin(clock * 37.1) * 0.6 + Math.sin(clock * 23.7) * 0.4, Math.sin(clock * 41.3) * 0.5 + Math.sin(clock * 29.9) * 0.5).multiplyScalar(rumble);
-      head.rotation.set(look.pitch + Math.sin(clock * 0.7) * 0.004 * idle + shake.y, look.yaw + Math.sin(clock * 0.43) * 0.006 * idle + shake.x, shake.x * 0.4);
+      // in the cruise, a slow drift and bank, as a ship riding the jump
+      // does, eased in and out (not with reduced motion)
+      cruise.sway += ((cruise.on && !reduced ? 1 : 0) - cruise.sway) * (1 - Math.exp(-dt * (cruise.on ? 0.9 : 4)));
+      const sw = cruise.sway;
+      head.rotation.set(
+        look.pitch + Math.sin(clock * 0.7) * 0.004 * idle + shake.y + Math.sin(clock * 0.37) * 0.02 * sw,
+        look.yaw + Math.sin(clock * 0.43) * 0.006 * idle + shake.x + Math.sin(clock * 0.23 + 1) * 0.035 * sw,
+        shake.x * 0.4 + Math.sin(clock * 0.29) * 0.05 * sw,
+      );
       head.position.y = Math.sin(clock * 1.1) * 0.003 * idle;
       fovKick = reduced ? 0 : 0.16 * Math.pow(throttle, 2) - (ph?.name === 'spool' ? 0.02 * ph.k : 0);
       frameLens();
 
-      v.update(dt, clock, { launching: L.on, t: L.t, phase: ph, throttle, plan: L.plan, look });
+      v.update(dt, clock, { launching: L.on, t: L.t, phase: ph, throttle, plan: L.plan, look, cruise: cruise.on ? cruise.ms : null, cruised: cruise.had });
       // (a vehicle you see out of its pilot's eyes: the eye rides the pilot's
       // head, so a lean in takes the view with it; ./pilot.js)
       if (v.eyeAt) v.eyeAt(rig.position);
@@ -484,6 +547,14 @@ export function run(canvas, opts) {
         c.want = c.light.shadow.autoUpdate;
         c.light.shadow.autoUpdate = false;
         if (c.want && due) c.light.shadow.needsUpdate = true;
+      }
+      // the place from the seat, every few frames (more often in a launch,
+      // where it's changing): what the cabin reflects and is lit by after
+      const takes = row.takes?.[L.on ? 1 : 0] ?? 0;
+      if (live && liveAt != null && takes > 0 && !(L.peaked && lens && whiteOut) && (liveAt < 0 || drawn - liveAt >= takes)) {
+        liveAt = drawn;
+        inside.environment = live.take(outside, inside, rig.getWorldPosition(seat));
+        inside.environmentIntensity = v.liveIntensity ?? v.envIntensity ?? 0.35;
       }
       drawn += 1;
       // (not during a launch: better a model that pops in than a held frame)
@@ -530,6 +601,15 @@ export function run(canvas, opts) {
         const rung = beat ? Math.max(1, Math.floor(1000 / 60 / beat + 0.1)) : 1;
         const want = gpuMs.length >= 3 && median(gpuMs) < HEADROOM * (beat ?? 1000 / 60) ? 1 : rung;
         if (loop.cadence !== want) loop.setCadence(want);
+      } else if (cruise.on) {
+        // in a cruise, room for the universe being made underneath: frames
+        // held up drawn less often, judged afresh after each change
+        cruise.drawn.push(real);
+        if (cruise.drawn.length >= 6) {
+          const want = cruiseCadence(median(cruise.drawn), loop.beat ?? 1000 / 60, loop.cadence);
+          cruise.drawn.length = 0;
+          if (loop.cadence !== want) loop.setCadence(want);
+        }
       }
     } else {
       renderer.clear();
@@ -585,6 +665,7 @@ export function run(canvas, opts) {
     inside.environment = null;
     probe?.dispose();
     probe = null;
+    liveAt = null;
     if (kit) freeKit();
     v = null;
   };
@@ -642,6 +723,17 @@ export function run(canvas, opts) {
       probe = v.environment ? null : cabinEnvironment(pmrem, pilotProbeLook(id, null, v.rig, v.eye));
       inside.environment = v.environment ?? probe;
       inside.environmentIntensity = v.envIntensity ?? 0.35;
+      // the cabin's pictures sharp at a slant, and on the levels with a live
+      // probe its lit materials read it through the cabin's box, from before
+      // their programs are made (not the cruiser's: its cel paint reflects
+      // nothing)
+      sharpen(v.inside, Math.min(row.aniso ?? 1, renderer.capabilities.getMaxAnisotropy()));
+      // (development: window.__tpNoLive keeps the painted one, for a before and after)
+      if (row.probe && id !== 'cruiser' && !(import.meta.env.DEV && window.__tpNoLive)) {
+        live ??= createLiveProbe({ renderer, pmrem, size: row.probe });
+        live.box(v.inside, v.eye);
+        liveAt = -1;
+      }
       // the launch's grade (./grade.js): its curve, its exposure, its bloom
       const grade = gradeOf(id);
       renderer.toneMapping = grade.tone === 'none' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
@@ -660,6 +752,15 @@ export function run(canvas, opts) {
       look.sat = clock;
       L.plan = planOf(id);
       fit();
+      // the first take behind the black, from the seat, and the materials
+      // fitted to it, so their programs are made for it below
+      if (liveAt != null) {
+        rig.updateMatrixWorld(true);
+        inside.environment = live.take(outside, inside, rig.getWorldPosition(seat));
+        inside.environmentIntensity = v.liveIntensity ?? v.envIntensity ?? 0.35;
+        live.fit(v.inside);
+        liveAt = 0;
+      }
       // (not drawn till it's ready: `warming` holds the frames off it)
       warming = built;
       const current = () => building === null && !stopped && v === built;
@@ -729,6 +830,7 @@ export function run(canvas, opts) {
   function go() {
     if (L.on || !v || !boarded) return false;
     L.on = true;
+    Object.assign(cruise, { asked: false, on: false, had: false, sway: 0 });
     // (a chip already busy sat here goes without the light trails: TRAILS_MS)
     if (gpuMs.length >= 3 && median(gpuMs) > TRAILS_MS) trailsOff = true;
     L.t = reduced ? skipTo(L.plan, 0) : 0;
@@ -756,6 +858,7 @@ export function run(canvas, opts) {
     // first moment the visitor flies the map
     const free = () => {
       dropVehicle({ kit: false });
+      live?.dispose();
       pmrem.dispose();
       composer?.dispose();
       lens?.dispose();
@@ -769,12 +872,16 @@ export function run(canvas, opts) {
     pick,
     go,
     // on to just before the flash; false where there's nothing to skip on
-    // to yet (not sat down)
-    skip() {
+    // to yet (not sat down). With the universe still being made, on to the
+    // cruise, and a cruise flies on: only `out` (the overlay's Skip, Esc)
+    // leaves it for the flash, and the arrival's card after it.
+    skip({ out = false } = {}) {
       if (!L.on) {
         if (!go()) return false;
       }
-      const to = skipTo(L.plan, L.t);
+      if (cruise.on && !out) return true;
+      endCruise();
+      const to = skipTo(L.plan, L.t, { cruise: !out && !cruise.asked && waiting() });
       if (to > L.t) {
         sound?.skip?.(L.plan, to);
         L.t = to;
@@ -788,7 +895,7 @@ export function run(canvas, opts) {
     // a count that grows during a launch is something made or linked late)
     info() {
       if (!import.meta.env.DEV) return null;
-      return { t: L.t, programs: renderer.info.programs?.length ?? 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ...stats };
+      return { t: L.t, cadence: loop.cadence, drawn: cruise.drawn.slice(), programs: renderer.info.programs?.length ?? 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ...stats };
     },
     // (development: a grade tried on the one drawn, for screenshots:
     // { tone: 'neutral' | 'none' | 'aces' | 'agx', exposure, env, bloom: {…} }, any part)
