@@ -3,7 +3,7 @@
 // frame's and the last). On foot A uses whatever the prompt says, X jumps, Y
 // opens or shuts Things to do and B shuts it, right on the d-pad goes to
 // the next thing in reach (rules.js's nextTarget); up turns the view (V),
-// left the portal gun (P), down strikes the last emote (B's tap) and Back
+// left the portal gun (P), down strikes the last emote (B's tap) and L3
 // the wardrobe (C); in the cruiser the bumpers are its powers (G, X) and
 // right its next weapon (R); in a fight RT fires and LT
 // locks on (the lock-on's Tab, ./rmLockOn.js); in Total Rickall X or RT
@@ -19,14 +19,26 @@
 //   padFiring(now, { flying }) → whether the cruiser's guns are held on
 
 import { edges, stirs } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
+import { createPadRest } from '../../../lib/padRest';
+
+export function sampleRmPad(s, raw, { blocked, card, list, dial }) {
+  const owner = blocked ? 'panel' : card ? 'card' : list ? 'journal' : dial ? 'dial' : 'world';
+  s.rmPadGate ??= createPadRest();
+  if (owner !== s.rmPadOwner) s.rmPadGate(null, true);
+  s.rmPadOwner = owner;
+  const modal = raw && activePadModal();
+  const covered = blocked || document.hidden || !document.hasFocus() || (modal && !(list && modal.matches('.rm-list, .hud-list')));
+  return s.rmPadGate(raw, covered);
+}
 
 export function padActs(now, before, { card = false, list = false, duel = false, rickall = false, flying = false } = {}) {
   if (!now) return [];
   if (card) return stirs(now, before) ? ['closeCard'] : [];
   const e = edges(now, before);
   const out = [];
-  if (e.a) out.push('act');
-  if (rickall && (e.x || e.rt)) out.push('shoot');
+  if (e.a && !list) out.push('act');
+  if (rickall && !list && (e.x || e.rt)) out.push('shoot');
   else if (!list) {
     if (e.x && !flying) out.push('jump');
     if (e.rt && duel) out.push('fire');
@@ -42,7 +54,7 @@ export function padActs(now, before, { card = false, list = false, duel = false,
     } else {
       if (e.left) out.push('gun');
       if (e.down && !duel && !rickall) out.push('emote');
-      if (e.back && !duel && !rickall) out.push('wardrobe');
+      if (e.l3 && !duel && !rickall) out.push('wardrobe');
     }
   }
   if (e.y) out.push(list ? 'closeList' : 'openList');

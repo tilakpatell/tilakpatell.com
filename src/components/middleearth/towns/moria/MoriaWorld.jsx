@@ -645,6 +645,8 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     if (s.fallen > 0) s.fallen = Math.min(1, s.fallen + dt * 0.35);
 
     // on the side: out along the plank over the old shaft
+    if (s.mode === 'plank' && pressed('b')) leavePlank();
+    if (s.mode === 'plank' && s.plank?.state === 'fell' && pressed('a')) enter('plank');
     if (s.mode === 'plank' && s.plank) {
       const pl = s.plank;
       const walkOn = held('up') || s.plankWalk > 0 || (pad?.ly ?? 0) < -0.4 || Boolean(pad?.a);
@@ -1018,7 +1020,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       )}
 
       {mode === 'end' && (
-        <div className="shire-panel moria-end" role="dialog" aria-label="Out of Moria">
+        <div className="shire-panel moria-end" role="dialog" data-pad-menu aria-label="Out of Moria">
           <p className="shire-panel-title">Fly, you fools</p>
           <p className="shire-panel-say">Out of the east gate into the daylight, and Gandalf is gone. Aragorn gets them up and on: by nightfall, these hills will be swarming with orcs. To the woods of Lothlórien.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

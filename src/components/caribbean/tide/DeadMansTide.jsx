@@ -366,6 +366,7 @@ function Game({ soft, fail }) {
         if (keys.current.fire || m.down || pad?.a) fireAimed(g);
         if (inp.port && !inp.star) glance.current = { side: -1, until: now + 1800 };
         else if (inp.star && !inp.port) glance.current = { side: 1, until: now + 1800 };
+        if (pe.r3) turnView();
         if (pe.start) pause(true);
         if (import.meta.env.DEV && window.__TIDE_BOT__) autopilot(g); // the browser tests' crew
         step(g, ms / 1000);

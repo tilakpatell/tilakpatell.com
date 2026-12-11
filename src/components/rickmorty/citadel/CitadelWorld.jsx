@@ -1,5 +1,6 @@
 import { useCastConversation } from '../../../runtime/useCastConversation';
 import { nearbyResident, LOCO_NAMES, locoLine } from './residents';
+import { readWalkPad, walkPad } from './walkPad';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
@@ -843,7 +844,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const raw = readPad();
+    const raw = readWalkPad(s, readPad(), s.mode !== 'walk' || listNow.current || wardrobeRef.current || menu?.open);
     const before = s.padBefore ?? {};
     s.padBefore = raw ?? {};
     if (still && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
@@ -852,8 +853,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const resident = s.mode === 'walk' ? nearbyResident(a.residents(s.where), s.h, s.where, { face: holding, lock: holding && before.lt ? s.resident?.id : null, red: p.mood === 'red' }) : null;
     const speaker = resident ? (town ? 'town:' : '') + resident.id : null;
     const social = conversation.sample(wardrobeRef.current ? null : raw, speaker, !still && !s.wheel.open && s.mode === 'walk', resident?.name);
-    const pad = social.pad; // (the wardrobe's open over him: the pad's for it)
-    const pressed = (b) => pad?.[b] && !before[b];
+    const pad = !still && s.mode === 'walk' ? walkPad(s, social.pad, before, dt, { enter, list: () => setList(true), view: turnView, wardrobe: () => !hasHangar && setWardrobe(true), emote: pickEmote }) : null;
     const red = p.mood === 'red';
 
     // out of his eyes (V) the tilt is his look, up as well as down; back
@@ -867,12 +867,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       if (pad) {
         fwd -= pad.ly;
         side += pad.lx;
-        if (Math.abs(pad.rx) > 0) {
-          s.yaw -= pad.rx * dt * 2.4;
-          s.dragAt = s.t;
-        }
-        if (pressed('a') && s.near) enter(s.near);
-        if (pressed('y')) setList((v) => !v);
+
       }
       const run = k.has('run') || Math.hypot(s.stick.x, s.stick.y) > 0.92 || Boolean(pad?.rb || pad?.lb);
       const mv = cameraMove(s.yaw, Math.max(-1, Math.min(1, fwd)), Math.max(-1, Math.min(1, side)));
@@ -1327,7 +1322,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       {node && (mode === 'talk' || inside) && <Convo title={hud.talking === 'council' ? 'Before the Council of Ricks' : 'At Candidate Morty’s booth'} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} onLeave={hud.talking === 'council' && hud.beat === 'hearing' ? leaveHearing : null} />}
 
       {inside && hud.room === 'factory' && hud.beat === 'line' && (
-        <div className="shire-panel citadel-line">
+        <div className="shire-panel citadel-line" data-pad-menu role="dialog" aria-label="Simple Rick’s line">
           <p className="shire-panel-title">Simple Rick’s line</p>
           <p className="shire-panel-stats">
             <span>
@@ -1354,7 +1349,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
         </div>
       )}
       {inside && hud.room === 'factory' && hud.beat === 'floor' && (
-        <div className="shire-panel citadel-floor">
+        <div className="shire-panel citadel-floor" data-pad-menu role="dialog" aria-label="The wafer factory">
           <p className="shire-panel-title">Simple Rick’s</p>
           <p className="shire-panel-say">The line runs on without you. Somewhere under the floor, they say, Simple Rick is still dreaming of his daughter.</p>
           <p className="shire-panel-stats">

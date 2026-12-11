@@ -191,7 +191,8 @@ export function create(canvas, ctx) {
   };
 
   // the keys (as the map's, let go when the window loses focus: keys.js)
-  const held = createKeys(KEYS);
+  const activeDialog = () => [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], #guide-panel')].filter((el) => el.getClientRects().length).at(-1);
+  const held = createKeys(KEYS, { blocked: () => document.hidden || !document.hasFocus() || props.padState?.current?.blocked || Boolean(activeDialog()) });
   const samplePad = createCurvePad();
   let gamepad = null;
 
@@ -332,8 +333,12 @@ export function create(canvas, ctx) {
     state.t += dt;
     const t = state.t;
     const panels = props.padState?.current ?? {};
-    const dialog = [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].filter((el) => el.getClientRects().length).at(-1);
+    const dialog = activeDialog();
     const blocked = document.hidden || !document.hasFocus() || panels.blocked || Boolean(dialog);
+    if (blocked) {
+      held.clear();
+      state.stick = null;
+    }
     const reading = samplePad(readPad(), blocked, panels.menu && (!dialog || dialog.matches('.hud-pause')));
     gamepad = reading.pad;
     for (const action of Object.keys(reading.presses)) emit({ type: 'pad', action });

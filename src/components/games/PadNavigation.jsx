@@ -107,7 +107,7 @@ export default function PadNavigation({ pageControls, scenePointer = false, mixe
       const modal = activePadModal();
       let activeElement = document.activeElement;
       const field = activeElement?.matches('input, textarea, select, [contenteditable="true"]');
-      if (mixedRoute && !modal && !field && modeButton?.index === pad.index && !modeButton.back && pad.back) {
+      if (mixedRoute && !modal && (!field || pageMode) && modeButton?.index === pad.index && !modeButton.back && pad.back) {
         pageMode = !pageMode;
         clearNavigation();
         if (pageMode) {
@@ -192,7 +192,7 @@ export default function PadNavigation({ pageControls, scenePointer = false, mixe
     };
     const otherInput = e => {
       if (!e.isTrusted) return;
-      stagePad(null, null, null, 0);
+      stagePad.interrupt();
       delete document.documentElement.dataset.padNavigation;
     };
     const closeKeyboard = (e) => {

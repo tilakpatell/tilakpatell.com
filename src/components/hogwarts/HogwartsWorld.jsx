@@ -480,7 +480,7 @@ export default function HogwartsWorld() {
         }
         foot={
           focusName && !onRide ? (
-            <span className="hp-social-prompt" role="status">{focusName} · A / × Talk · X / □ Greet · Y / △ Challenge</span>
+            <span className="hp-social-prompt" role="status">{focusName} · A / × / 1 Talk · X / □ / 2 Greet · Y / △ / 3 Challenge</span>
           ) : onRide || room ? (
             foot
           ) : (

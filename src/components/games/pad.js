@@ -76,6 +76,7 @@ export function readNavigationPad() {
 // while it owns input; gameplay resumes after the switching press is up.
 let pageOwnsPad = false;
 let waitForRelease = false;
+export const pageHasPad = () => pageOwnsPad;
 export function setPagePadOwner(owns) {
   if (pageOwnsPad && !owns) waitForRelease = true;
   pageOwnsPad = owns;

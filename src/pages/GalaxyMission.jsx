@@ -44,7 +44,12 @@ export default function GalaxyMission() {
   const accent = { '--accent': sys.accent, '--accent-text': sys.accent, '--btn-bg': sys.accent, '--btn-ink': '#03040a' };
 
   return (
-    <div className="dark-scope mission-page" style={accent}>
+    <div className="dark-scope mission-page" style={accent} data-pad-menu onKeyDown={(e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !crawl) {
+        e.preventDefault();
+        navigate(`/galaxy/${sys.id}`);
+      }
+    }}>
       <div className="mission-stars" aria-hidden="true" />
       <div className="shell relative z-10 pb-24 pt-[calc(var(--nav-h)+40px)]">
         <nav className="mission-crumbs" aria-label="Where this is">

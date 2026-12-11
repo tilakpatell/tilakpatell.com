@@ -2,6 +2,22 @@
 
 The input layer gives one reachable character the left trigger. The face buttons address that character once per press. Leaving range, changing scenes or disconnecting ends the conversation. The world owns proximity, visibility, dialogue and consequences. Some characters remember the player for one encounter or visit, while Hogwarts and Galaxy surface characters also have saved history.
 
+## Mission and input handoffs
+
+The follow-up checks used standard-mapped Xbox One and DualSense profiles in Edge. They cover switching between the browser's controller readings, physical keyboard events and mouse events in the same session. The input positions follow the [W3C Gamepad mapping](https://www.w3.org/TR/gamepad/). The hold-to-focus interaction takes its cue from [Rockstar's official gameplay demonstration](https://www.rockstargames.com/videos/1ook234t).
+
+- [Flight, landings, missions and quest givers](flight-missions.md)
+- [Middle-earth chapters, activities and Hogwarts characters](middle-earth-hogwarts.md)
+- [C-137, the Citadel, Albuquerque and the Caribbean](episode-missions.md)
+
+At the Avengers compound, View on Xbox and Create on DualSense both moved focus to the surrounding page. The D-pad moved to another control, keyboard Tab continued navigation, and switching back restored the world's input after the button was released. The world input reader returned no controller while the page owned it.
+
+In each of the eight Avengers rooms, `scripts/avengers-controller-check.mjs` positioned focus on the entrance control, started the mission using A, exercised the live mission action with both layouts and used the keyboard before returning to the controller. Repulsor Range also exposed the firing state through trigger press and release. Pause was exercised through the games that showed the pause button. Hawkeye's simple range has three individually selectable targets. The on-screen controller controls describe each three-dimensional mission.
+
+These sessions sample gameplay and decisions. The lists of registered characters and authored objectives include entries that were inspected in source. Physical Bluetooth and USB devices, full campaign completions and every character encounter remain unverified.
+
+## Character decisions
+
 | Place | What a choice can change | Evidence |
 | --- | --- | --- |
 | Hogwarts | Challenge a teacher and they can refuse a conversation. Reconciliation restores the authored dialogue. Staff, students, ghosts and patrols use their own identities. | Simulated Xbox pad in a 1024 × 768 browser at Snape's Potions classroom, including refusal, reconciliation and save inspection. |

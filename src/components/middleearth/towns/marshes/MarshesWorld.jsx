@@ -627,6 +627,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       if (Math.hypot(s.h.x - LOOKOUT.x, s.h.z - LOOKOUT.z) < LOOKOUT.r) startTalk('gate');
     }
     // Sméagol's safe way
+    if (s.mode === 'way' && pressed('b')) leaveWay();
     if (s.mode === 'way' && s.way) {
       if (pad) {
         if (pressed('left')) hop(-1);
@@ -903,7 +904,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
             </span>
           </p>
           {W.phase === 'show' ? null : W.state === 'across' ? (
-            <div className="shire-panel-row">
+            <div className="shire-panel-row" data-pad-menu>
               <button type="button" className="btn btn-primary btn-sm" onClick={startWay}>
                 Again {!touch && <kbd>R</kbd>}
               </button>
@@ -934,7 +935,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </div>
       )}
       {mode === 'end' && (
-        <div className="shire-panel marshes-end" role="dialog" aria-label="Another way">
+        <div className="shire-panel marshes-end" role="dialog" data-pad-menu aria-label="Another way">
           <p className="shire-panel-title">There is another way</p>
           <p className="shire-panel-say">Gollum leads you south, along the mountains of shadow, through Ithilien’s green woods, to the dead city of Minas Morgul and the stair that climbs above it. Sam doesn’t trust him. Neither, quite, do you.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

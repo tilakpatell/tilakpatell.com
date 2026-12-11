@@ -1,4 +1,4 @@
-import { createSocialFocus } from '../../../lib/ai/socialFocus';
+import { contactPrompt, createFlightSocial } from './flightSocial';
 import { blocked } from '../hunterRules';
 import { NPC } from './brains/common';
 
@@ -50,20 +50,17 @@ export function radioIntent(me) {
   return null;
 }
 
-export function createPilotRadio() {
-  const focus = createSocialFocus();
+export function createPilotRadio(focus = createFlightSocial()) {
   let locked = null;
   return {
     reset() { locked = null; focus.reset(); },
     step(pad, ships, you, solids, eligible) {
-      const me = pad && eligible ? radioContact(ships, you, solids, locked) : null;
-      const { target, owns, action } = focus.step(pad, me?.n, eligible);
+      const me = eligible ? radioContact(ships, you, solids, locked) : null;
+      const { target, owns, action, desktop } = focus.step(pad, me?.n, eligible);
       locked = target;
       return {
-        owns,
-        hint: me && (target !== null
-          ? me.npc.name + (pad.family === 'playstation' ? ' · × Request standby · □ Greet · △ Challenge' : ' · A Request standby · X Greet · Y Challenge')
-          : me.npc.name + ' · Hold ' + (pad.family === 'playstation' ? 'L2' : 'LT') + ' to hail'),
+        owns, desktop,
+        hint: me && contactPrompt(me.npc.name, { pad, desktop, focused: target !== null, talk: 'Request standby', hail: true }),
         message: action && me ? communicate(me, action) : null,
       };
     },

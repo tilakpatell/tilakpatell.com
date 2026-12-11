@@ -35,6 +35,13 @@ export default function CrewPoster({ member, art, caption, label, onHelp }) {
         {label}
       </button>
       {hint && <p id={instructionId} className="cb-poster-of" aria-live="polite">{hint}</p>}
+      <details className="cb-poster-conversation">
+        <summary>Speak to {member.name}</summary>
+        <div>
+          <button type="button" onClick={() => address('greet')}>Greet</button>
+          <button type="button" onClick={() => address('challenge')}>Challenge</button>
+        </div>
+      </details>
     </li>
   );
 }

@@ -7,6 +7,8 @@ import { use3D } from '../../../lib/gpu';
 import { local, useFrameLoop, useInView, useMediaQuery, usePageVisible } from '../../../lib/hooks';
 import { sayVoiced, stopVoiced } from '../../../lib/voiced';
 import { readPad, typing } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
+import { createPadRest } from '../../../lib/padRest';
 import { Bubble, Convo, QuestList, Stick } from '../../middleearth/towns/TownHud';
 import { keyDown, keyUp, moveOf } from '../../middleearth/towns/keys';
 import { drawMap } from '../../middleearth/towns/map';
@@ -108,7 +110,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
   if (!sim.current) {
     const saved = local.get(AT, null);
     const h = newWalker(validAt(saved));
-    sim.current = { h, keys: new Set(), stick: { x: 0, y: 0 }, yaw: behindYaw(h.face), pitch: 0.24, dragAt: -1e9, mode: 'walk', talking: null, talk: null, carry: null, chili: newChili(), chiliDone: done.includes('chili'), jelloSet: done.includes('jello'), dwight: 'desk', dwightT: 0, erinBreak: false, fire: false, fireT: 0, near: null, thing: null, person: null, moved: false, t: 0, frame: 0, padBefore: null, edgeAt: -9, room: null, wave: null, hum: null, siren: null };
+    sim.current = { h, keys: new Set(), stick: { x: 0, y: 0 }, yaw: behindYaw(h.face), pitch: 0.24, dragAt: -1e9, mode: 'walk', talking: null, talk: null, carry: null, chili: newChili(), chiliDone: done.includes('chili'), jelloSet: done.includes('jello'), dwight: 'desk', dwightT: 0, erinBreak: false, fire: false, fireT: 0, near: null, thing: null, person: null, moved: false, t: 0, frame: 0, ownPad: createPadRest(), padBefore: null, edgeAt: -9, room: null, wave: null, hum: null, siren: null };
   }
   const trav = useTravellers('scranton', gl === 'on', ROOM);
   const travRef = trav.ref;
@@ -517,9 +519,9 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
-    const down = (e) => !typing(e.target) && keyDown(s.keys, e);
+    const down = (e) => !activePadModal() && !typing(e.target) && keyDown(s.keys, e);
     const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
+    const blur = () => { s.keys.clear(); s.ownPad(null, true); };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
@@ -536,6 +538,11 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
     const down = (e) => {
       if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
+      const modal = activePadModal();
+      if (modal && !modal.matches('.dm-convo, .dm-hoops')) {
+        if (listNow.current && modal.matches('.shire-quests, .hud-list') && (k === 'Escape' || k.toLowerCase() === 'm')) setList(false);
+        return;
+      }
       const onButton = e.target instanceof HTMLButtonElement;
       if (s.mode === 'walk') {
         if (moveOf(e)) {
@@ -587,7 +594,10 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const rawPad = readPad();
+    const modal = activePadModal();
+    const blocked = document.hidden || !document.hasFocus() || Boolean(modal);
+    const rawPad = s.ownPad(readPad(), blocked);
+    if (blocked && !modal?.matches('.dm-convo, .dm-hoops')) { s.keys.clear(); s.padBefore = {}; return; }
     const social = conversation.sample(rawPad, s.person, s.mode === 'walk' && !s.fire);
     const pad = social.pad;
     const before = s.padBefore ?? {};
@@ -612,6 +622,8 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
           s.dragAt = s.t;
         }
         if (pressed('a') && (s.near || s.thing)) s.near ? enter(s.near) : lookAt(s.thing);
+        if (pressed('r3')) turnView();
+        if (pad.ry) s.pitch = Math.max(eyes ? TILT.eyesLow : TILT.low, Math.min(eyes ? TILT.eyesHigh : TILT.high, s.pitch + pad.ry * dt * 1.7));
         if (pressed('y')) setList((v) => !v);
       }
       const run = k.has('run') || Math.hypot(s.stick.x, s.stick.y) > 0.92 || Boolean(pad?.rb || pad?.lb);
@@ -1061,7 +1073,7 @@ function Hoops({ hud, touch, sim, onShoot, onLeave }) {
     return () => cancelAnimationFrame(raf);
   }, [sim]);
   return (
-    <div className="shire-panel dm-hoops">
+    <div className="shire-panel dm-hoops" data-pad-menu role="dialog" aria-label="Office vs. warehouse">
       <p className="shire-panel-title">Office vs. warehouse</p>
       <p className="shire-panel-stats">
         <span>

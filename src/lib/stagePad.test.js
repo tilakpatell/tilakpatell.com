@@ -13,3 +13,20 @@ it('preserves holds and alternate bindings, and drains input after ownership cha
   tick({}, next); tick({ lx: -1 }, next); tick({ lx: -1 }, next, 450); tick({}, next, 500);
   expect(events.slice(-3).map(e => [e[1], e[2], e[3]])).toEqual([['keydown','ArrowLeft',false], ['keydown','ArrowLeft',true], ['keyup','ArrowLeft',false]]);
 });
+
+it('cancels a charge on a desktop handoff and accepts the next fresh press', () => {
+  const events = [];
+  const stage = {};
+  const input = createStagePad((...args) => events.push(args));
+  const tick = a => input({ index: 1, a }, stage, { a: ' ' }, 0);
+  tick(false);
+  input.interrupt();
+  tick(true);
+  expect(events.at(-1)[1]).toBe('keydown');
+  input.interrupt();
+  expect(events.at(-1).slice(1, 5)).toEqual(['keyup', ' ', false, true]);
+  tick(true);
+  expect(events).toHaveLength(2);
+  tick(false); tick(true);
+  expect(events.at(-1)[1]).toBe('keydown');
+});

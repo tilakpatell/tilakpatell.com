@@ -10,6 +10,8 @@ import { local, useFrameLoop, useInView, useMediaQuery } from '../../lib/hooks';
 import { capturePointer } from '../../lib/pointer';
 import { useVoiced } from '../../lib/useVoiced';
 import { readPad, typing } from '../games/pad';
+import { activePadModal } from '../games/padModal';
+import { createPadRest } from '../../lib/padRest';
 import { useTravellers } from '../middleearth/towns/useTravellers';
 import { PALETTES } from './dither';
 import { cartInfo, readFound, saveFound, useFound } from './found';
@@ -97,7 +99,7 @@ function World({ gl, setGl }) {
   const api = useRef(null);
   const sim = useRef(null);
   const { unlock } = useAchievements();
-  if (!sim.current) sim.current = { g: newGame({ found: readFound() }), keys: new Set(), pressed: new Set(), stick: { x: 0, y: 0 }, touchA: false, yaw: 0, yawTo: 0, dist: ZOOM.start, distTo: ZOOM.start, pinch: null, padBefore: {}, moved: false, warp: null, music: null, started: false, others: [], eased: {} };
+  if (!sim.current) sim.current = { g: newGame({ found: readFound() }), keys: new Set(), pressed: new Set(), stick: { x: 0, y: 0 }, touchA: false, yaw: 0, yawTo: 0, dist: ZOOM.start, distTo: ZOOM.start, pinch: null, ownPad: createPadRest(), padBefore: {}, moved: false, warp: null, music: null, started: false, others: [], eased: {} };
   // what the scene draws from: the game, where the camera stands, and who else is here
   const view = () => ({ game: sim.current.g, yaw: sim.current.yaw, dist: sim.current.dist, pitch: pitchFor(sim.current.dist), travellers: sim.current.others, first: sim.current.first });
   // the other islanders online (middleearth/towns/useTravellers), and their names over the canvas
@@ -262,6 +264,19 @@ function World({ gl, setGl }) {
     const down = (e) => {
       if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = CODES[e.code];
+      const modal = activePadModal();
+      if (modal) {
+        if (modal.matches('.dm-list') && (e.key === 'Escape' || k === 'menu')) setList(false);
+        if (modal.matches('.dm-dialog')) {
+          if (e.key === 'Escape') closeDialog();
+          else if ((k === 'a' || k === 'b') && !e.repeat && !(e.target.closest?.('button, a') && (e.code === 'Enter' || e.code === 'Space'))) {
+            e.preventDefault();
+            if (dialogRef.current?.done) closeDialog();
+            else if (dialogRef.current) setShown(dialogRef.current.text.length);
+          }
+        }
+        return;
+      }
       if (!k) {
         if (e.key === 'Escape' && dialogRef.current) closeDialog();
         else if (e.key === 'Escape') {
@@ -291,7 +306,7 @@ function World({ gl, setGl }) {
       const k = CODES[e.code];
       if (k) s.keys.delete(k);
     };
-    const blur = () => s.keys.clear();
+    const blur = () => { s.keys.clear(); s.pressed.clear(); s.ownPad(null, true); };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
@@ -454,7 +469,9 @@ function World({ gl, setGl }) {
     const s = sim.current;
     const g = s.g;
     const dt = Math.min(0.05, ms / 1000);
-    const rawPad = readPad();
+    const covered = document.hidden || !document.hasFocus() || Boolean(activePadModal());
+    const rawPad = s.ownPad(readPad(), covered);
+    if (covered) { s.keys.clear(); s.pressed.clear(); s.padBefore = {}; return; }
     const nearBefore = nearAction(g);
     const social = conversation.sample(rawPad, nearBefore?.kind === 'talk' ? nearBefore.id : null, !s.warp);
     const pad = social.pad;
@@ -465,6 +482,7 @@ function World({ gl, setGl }) {
     const pressB = s.pressed.has('b') || tapped('b') || tapped('x');
     const turnL = s.pressed.has('turnL') || tapped('lb');
     const turnR = s.pressed.has('turnR') || tapped('rb');
+    if (tapped('r3')) turnView();
     if (tapped('start') || tapped('y')) setList((v) => !v);
     if (s.pressed.has('zoomIn')) s.distTo = zoomTo(s.distTo, 0.8);
     if (s.pressed.has('zoomOut')) s.distTo = zoomTo(s.distTo, 1.25);

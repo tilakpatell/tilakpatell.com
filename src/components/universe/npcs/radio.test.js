@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { createBrains } from '../npcRules';
 import { NPCS } from './index';
 import { radioContact, createPilotRadio } from './radio';
+import { createFlightSocial } from './flightSocial';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0 };
 const spawn = (brains, npc, z) => brains.add(npc, { x: 0, y: 0, z });
@@ -57,4 +58,37 @@ it('a friendly pilot holds position on request and a hostile pilot refuses', () 
       expect(brains.live[0].pos).not.toEqual(pos);
     }
   }
+});
+
+it('keeps one pilot’s decisions when switching from a controller to keyboard and then mouse', () => {
+  const win = new EventTarget();
+  win.document = Object.assign(new EventTarget(), { hasFocus: () => true });
+  const focus = createFlightSocial(), detach = focus.attach(win);
+  const radio = createPilotRadio(focus);
+  const brains = createBrains();
+  spawn(brains, NPCS.mike, -10);
+  const sample = (pad = null) => radio.step(pad, brains.live, ship, [], true);
+  const send = (type, values) => win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), values));
+  sample({});
+  expect(sample({ lt: true, x: true }).message).toMatch(/greeting/);
+  // The already held controller owns this contact exclusively.
+  send('keydown', { code: 'AltLeft' });
+  send('keydown', { code: 'Digit3' });
+  expect(sample({ lt: true }).message).toBeNull();
+  send('keyup', { code: 'AltLeft' });
+  sample({});
+  send('keydown', { code: 'AltLeft' });
+  send('keydown', { code: 'Digit1' });
+  send('keyup', { code: 'AltLeft' });
+  // A quick desktop action already queued between frames also owns its
+  // delivery when the other controller is picked up on that frame.
+  expect(sample({ lt: true, y: true }).message).toMatch(/holding position/);
+  sample();
+  send('pointerdown', { button: 2 });
+  send('wheel', { deltaY: 100 });
+  expect(sample().message).toMatch(/breaks off/);
+  send('pointerup', { button: 2 });
+  brains.update(0.2, world);
+  expect(brains.live[0].leaving).toBe(true);
+  detach();
 });

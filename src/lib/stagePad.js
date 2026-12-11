@@ -11,7 +11,7 @@ export function createStagePad(emit) {
     for (const key of held.keys()) emit(owner, 'keyup', key, false, cancelled, false);
     held.clear();
   }
-  return (raw, stage, keys, now) => {
+  const step = (raw, stage, keys, now) => {
     if (stage !== owner || raw?.index !== index || !raw) {
       release(true);
       ready(null, true);
@@ -38,4 +38,10 @@ export function createStagePad(emit) {
       held.set(key, now + (first ? 320 : 80));
     }
   };
+  step.interrupt = () => {
+    if (!held.size) return;
+    release(true);
+    ready(null, true);
+  };
+  return step;
 }

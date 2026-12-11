@@ -30,7 +30,7 @@ export function residentPad({ worldPad, available, scene, s, done, conversation,
   const spotId = s.near?.kind === 'spot' ? s.near.id : null;
   const speakerId = spotId && SAY[spotId] ? TALK_TO[spotId] ?? spotId : null;
   let person = null;
-  if (worldPad && available) {
+  if (available) {
     // Refresh on a hold or a change of area immediately. While idle the
     // hint needs only an occasional sample of the moving cast.
     const changed = s.castArea !== s.area || s.castDone !== done;
@@ -39,7 +39,7 @@ export function residentPad({ worldPad, available, scene, s, done, conversation,
       s.castDone = done;
       s.castRows = peopleIn(s.area, s.castDone);
     }
-    if (changed || worldPad.lt || worldPad.ltv >= 0.5 || s.t >= (s.castAt ?? 0)) {
+    if (changed || worldPad?.lt || worldPad?.ltv >= 0.5 || s.t >= (s.castAt ?? 0)) {
       const residents = scene.act(s.area, 'residents');
       const poses = Array.isArray(residents) ? null : scene.act(s.area, 'npcs');
       s.castPerson = residentFocus(s.m, Array.isArray(residents) ? residents : s.castRows, poses, speakerId, (from, to) => scene.canSeeResident(s.area, from, to));

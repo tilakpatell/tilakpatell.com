@@ -20,6 +20,17 @@ export const GAME_PAD = {
   tesseract: { ...play, x: 'r' },
 };
 
+export const PAD_HELP = {
+  repulsor: 'Strafe with the D-pad or left stick. Hold RT/R2 to aim and fire. X/Square fires a charged unibeam.',
+  lawn: 'Hold A/Cross and steer to lift the hammer. In the fight, A/Cross throws or recalls it and X/Square calls lightning.',
+  ricochet: 'Aim left or right with the D-pad or left stick. Hold LT/L2 for fine aim. A/Cross throws the shield and X/Square restarts the room.',
+  trickshot: 'Aim with the D-pad or left stick. Hold RT/R2 to draw and release to shoot. X/Square selects a trick arrow, Y/Triangle changes the draw and B/Circle lets the string down.',
+  widow: 'The D-pad or left stick moves one tile. A/Cross waits. X/Square readies a bite, then choose a direction. RB/R1 restarts the level.',
+  smash: 'Steer left or right with the D-pad or left stick. A/Cross leaps and RT/R2 smashes.',
+  thwip: 'Hold RT/R2 to attach a web and release to fly. Steer with the D-pad or left stick and press up to reel in.',
+  tesseract: 'Lean left or right with the D-pad or left stick. Hold RT/R2 for thrust. X/Square restarts the leg.',
+};
+
 // the game behind each door, in the compound's order (rules.js PLACES)
 export const GAME_AT = { stark: 'repulsor', thor: 'lawn', cap: 'ricochet', hawkeye: 'trickshot', widow: 'widow', banner: 'smash', spidey: 'thwip', vault: 'tesseract' };
 

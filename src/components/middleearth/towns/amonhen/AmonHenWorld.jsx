@@ -606,7 +606,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     // ducks and drakes
     const sk = s.mode === 'skipping' ? s.skip : null;
     if (sk) {
-      if (pad && pressed('a')) doSkip();
+      if (pressed('a')) doSkip();
+      if (pressed('x')) otherStone();
+      if (pressed('b')) leaveSkipping();
       for (const e of stepSkipping(sk, dt)) {
         if (e.type === 'touch') {
           const k = Math.max(0, 1 - e.i / 10);
@@ -944,7 +946,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </div>
       )}
       {mode === 'end' && (
-        <div className="shire-panel amonhen-end" role="dialog" aria-label="Across the lake">
+        <div className="shire-panel amonhen-end" role="dialog" data-pad-menu aria-label="Across the lake">
           <p className="shire-panel-title">The Fellowship is broken</p>
           <p className="shire-panel-say">Frodo and Sam cross Nen Hithoel alone, into the Emyn Muil, a maze of razor-sharp rock. Behind them, Aragorn, Legolas and Gimli set off after the Uruk-hai who took Merry and Pippin. Ahead: the Dead Marshes, and something following in the dark.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

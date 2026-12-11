@@ -56,7 +56,7 @@ import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
 import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
-import { createSocialFocus } from '../../../lib/ai/socialFocus';
+import { contactPrompt, createFlightSocial } from '../../universe/npcs/flightSocial';
 import { createFlightPadGate } from './padGate';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';
@@ -306,7 +306,8 @@ export default {
 
     let padOverlay = false;
     const gatePad = createFlightPadGate();
-    const socialFocus = createSocialFocus();
+    const socialFocus = createFlightSocial();
+    const detachSocial = socialFocus.attach(window);
     let contactHint = null;
     let contactId = null;
     let nearby = null;
@@ -359,10 +360,11 @@ export default {
         if (ui) tell(ui, {});
         const modal = typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
         snap = gatePad(snap, Boolean(ui || padOverlay || modal));
-        const walkerAt = landing.phase === 'walk' && snap?.pad ? landing.at() : null;
+        const available = !ui && !padOverlay && !modal && !document.hidden && document.hasFocus();
+        const walkerAt = landing.phase === 'walk' && available ? landing.at() : null;
         checkIn -= dt;
         if (!walkerAt) nearby = null;
-        else if (checkIn <= 0 || snap.pad.lt || snap.pad.ltv >= 0.5) {
+        else if (checkIn <= 0 || contactId !== null || snap?.pad?.lt || snap?.pad?.ltv >= 0.5) {
           nearby = view.life?.contactAt?.(walkerAt, contactId);
           checkIn = 0.2;
         }
@@ -372,9 +374,7 @@ export default {
           const text = view.life.communicate(choice.target, choice.action, walkerAt);
           if (text) tell('contact-response', { text });
         }
-        const hint = !nearby ? null : choice.target !== null
-          ? `${nearby.row.name} | A / Cross Talk | X / Square Greet | Y / Triangle Challenge`
-          : `Hold LT / L2 to speak to ${nearby.row.name}`;
+        const hint = nearby ? contactPrompt(nearby.row.name, { pad: snap?.pad, focused: choice.target != null, desktop: choice.desktop }) : null;
         if (hint !== contactHint) {
           contactHint = hint;
           tell('contact-hint', { text: hint });
@@ -492,6 +492,7 @@ export default {
         },
       ],
       dispose() {
+        detachSocial();
         gone = true;
         if (typeof window !== 'undefined' && window.__FLIGHT__ === world) delete window.__FLIGHT__;
         unOrigin();

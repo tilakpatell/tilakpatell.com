@@ -5,6 +5,8 @@ import { use3D } from '../../../lib/gpu';
 import { audioContext } from '../../../lib/audio';
 import { local, useInView, useMediaQuery } from '../../../lib/hooks';
 import { readPad, typing } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
+import { createPadRest } from '../../../lib/padRest';
 import { useAchievements } from '../../Achievements';
 import { AREAS } from './areas';
 import { createSim } from './sim';
@@ -142,6 +144,7 @@ function World({ gl, setGl, side, menuFrame }) {
   const setToast = useCallback((t) => say(t && { ...t, n: (said.current += 1) }), []);
   const [fade, setFade] = useState(null); // a bridge crossed: its colour while the next place loads
   const [list, setList] = useState(false);
+  const [ownPad] = useState(() => createPadRest());
   const crossing = useRef(false);
   // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): Esc's last stop.
   // Playing, Esc (or the browser's, letting the pointer go) stops play first, as it did; then, with no missions
@@ -243,10 +246,12 @@ function World({ gl, setGl, side, menuFrame }) {
 
   const stopPlaying = useCallback(() => {
     setPlaying(false);
+    ownPad(null, true);
     ctl.current.held.clear();
+    ctl.current.edges.clear();
     ctl.current.mouseFire = false;
     if (document.pointerLockElement === canvas.current) document.exitPointerLock?.();
-  }, [canvas]);
+  }, [canvas, ownPad]);
 
   const startPlaying = useCallback(() => {
     audioContext(); // in the click, so the world can be heard
@@ -270,7 +275,7 @@ function World({ gl, setGl, side, menuFrame }) {
     if (!playing) return undefined;
     const c = ctl.current;
     const down = (e) => {
-      if (typing(e.target)) return;
+      if (typing(e.target) || activePadModal()) return;
       if (e.code === 'Escape') return stopPlaying();
       const k = KEYS[e.code];
       if (!k) return;
@@ -283,6 +288,8 @@ function World({ gl, setGl, side, menuFrame }) {
       if (k) c.held.delete(k);
     };
     const blur = () => {
+      ownPad(null, true);
+      c.edges.clear();
       c.held.clear();
       c.mouseFire = false;
     };
@@ -310,7 +317,7 @@ function World({ gl, setGl, side, menuFrame }) {
       document.removeEventListener('mousemove', move);
       document.removeEventListener('pointerlockchange', lockChange);
     };
-  }, [playing, stopPlaying, touch, canvas]);
+  }, [playing, stopPlaying, touch, canvas, ownPad]);
 
   // the mouse on the world: buttons fire, the wheel zooms, a drag looks
   // round (where the pointer can't be locked)
@@ -410,8 +417,11 @@ function World({ gl, setGl, side, menuFrame }) {
       const c = ctl.current;
       const a = api.current;
       if (!a) return;
+      const covered = document.hidden || !document.hasFocus() || Boolean(activePadModal());
+      const rawPad = ownPad(playing ? readPad() : null, covered);
+      if (playing && covered) { c.held.clear(); c.edges.clear(); c.pad = null; c.mouseFire = false; return; }
       const held = playing ? c.held : NONE;
-      const social = conversation.sample(playing ? readPad() : null, s.near?.type === 'talk' ? s.near.id : null, !crossing.current && !s.player.dead);
+      const social = conversation.sample(rawPad, s.near?.type === 'talk' ? s.near.id : null, !crossing.current && !s.player.dead);
       const pad = social.pad;
       const p = s.player;
       // the pad's right stick looks round
@@ -474,6 +484,9 @@ function World({ gl, setGl, side, menuFrame }) {
       c.touchShift = false;
       if (edge('missions') || (pad?.start && !c.pad?.start)) setList((v) => !v);
       if (edge('view') || (pad?.up && !c.pad?.up)) turnView();
+      if (pad?.b && !c.pad?.b) { stopPlaying(); return; }
+      if (pad?.left && !c.pad?.left) c.view.zoom = Math.max(0.55, c.view.zoom / 1.1);
+      if (pad?.right && !c.pad?.right) c.view.zoom = Math.min(1.8, c.view.zoom * 1.1);
       const wantUse = edge('use') || (pad?.x && !c.pad?.x) || c.touchUse;
       c.touchUse = false;
       c.pad = pad;
@@ -572,7 +585,7 @@ function World({ gl, setGl, side, menuFrame }) {
     return () => {
       if (frameRef.current === frame) frameRef.current = null;
     };
-  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView, setToast, rt, conversation]);
+  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView, setToast, rt, conversation, ownPad, stopPlaying]);
 
   // a phone's thumbs: the kit's stick on the left (Optimus's knobless ring),
   // looking on the right, the buttons under the right thumb

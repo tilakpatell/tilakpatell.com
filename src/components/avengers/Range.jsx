@@ -15,21 +15,23 @@ const TARGETS = [
 export default function Range() {
   const svg = useRef(null);
   const [arrows, setArrows] = useState([]);
-  const shoot = (e) => {
-    audioContext(); // in the click, so the bow can be heard
-    const ctm = svg.current?.getScreenCTM();
-    const p = ctm ? new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()) : { x: 300, y: 100 };
-    const t = TARGETS.reduce((best, tg) => (Math.hypot(tg.x - p.x, tg.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y) ? tg : best));
+  const shoot = (t) => {
+    audioContext();
     sfx().then((s) => {
       s.twang();
       s.knock(undefined, undefined, 0.22);
     });
     setArrows((a) => [...a.slice(-8), { id: Date.now(), x: t.x + (Math.random() * 4 - 2), y: t.y + (Math.random() * 4 - 2) }]);
   };
+  const aim = (e) => {
+    const ctm = svg.current?.getScreenCTM();
+    const p = ctm ? new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()) : TARGETS[1];
+    shoot(TARGETS.reduce((best, t) => Math.hypot(t.x - p.x, t.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y) ? t : best));
+  };
   return (
     <div>
       <div className="floor-stage">
-        <svg ref={svg} viewBox="0 0 600 220" className="block h-auto w-full cursor-crosshair" role="img" aria-label="An archery range with three targets" onClick={shoot}>
+        <svg ref={svg} viewBox="0 0 600 220" className="block h-auto w-full cursor-crosshair" role="img" aria-label="An archery range with three targets" onClick={aim}>
           <rect width="600" height="220" fill="#151b14" />
           <path d="M0 190 H600" stroke="#2b3528" strokeWidth="2" />
           {TARGETS.map((t) => (
@@ -47,6 +49,13 @@ export default function Range() {
             </g>
           ))}
         </svg>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Shoot a target">
+        {TARGETS.map((t, i) => (
+          <button key={t.x} type="button" className="btn btn-ghost btn-sm" onClick={() => shoot(t)}>
+            {['Left target', 'Middle target', 'Right target'][i]}
+          </button>
+        ))}
       </div>
       <p className="mt-3 min-h-[1.5em] text-sm text-muted" role="status">
         {arrows.length ? `${arrows.length} for ${arrows.length}. He never misses.` : 'Aim anywhere on the range.'}

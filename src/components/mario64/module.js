@@ -174,7 +174,7 @@ export default {
         bp: pressed('b') || Boolean(tapped.b || tapped.x) || t.has('b'),
         z: snap.action('z') || Boolean(pad?.lt || pad?.rt) || touch.held.has('z'),
         zp: pressed('z') || Boolean(tapped.lt || tapped.rt) || t.has('z'),
-        walk: snap.action('walk'),
+        walk: snap.action('walk') || Boolean(pad?.l3),
         start: Boolean(tapped.start) || t.has('start'),
         camL: pressed('camL') || Boolean(tapped.lb) || t.has('camL'),
         camR: pressed('camR') || Boolean(tapped.rb) || t.has('camR'),
@@ -184,7 +184,7 @@ export default {
         // (the look's tilt, and the view itself: his eyes', rules/camera.js's stepEyes)
         camStickY: pad?.ry ?? 0,
         camDragY: snap.pointer?.drag?.dy ?? 0,
-        viewp: pressed('view') || t.has('view'),
+        viewp: pressed('view') || Boolean(tapped.r3) || t.has('view'),
         pause: pressed('pause') || Boolean(tapped.start),
       };
       touch.pressed.clear();

@@ -38,7 +38,7 @@ export function BeaconsPanel({ seed, best, onDone, onClose }) {
     setFrame((f) => f + 1);
   };
   return (
-    <div className="shire-panel minas-game minas-beacons" role="group" aria-label="Gondor calls for aid" data-wrong={c.phase === 'wrong' || undefined}>
+    <div className="shire-panel minas-game minas-beacons" role="group" data-pad-menu aria-label="Gondor calls for aid" data-wrong={c.phase === 'wrong' || undefined}>
       <p className="shire-panel-title">Gondor calls for aid</p>
       <p className="shire-panel-say" aria-live="polite">
         {said}

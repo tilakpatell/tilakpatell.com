@@ -895,7 +895,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
         </div>
       )}
       {mode === 'end' && (
-        <div className="shire-panel orthanc-end" role="dialog" aria-label="Gwaihir the Windlord">
+        <div className="shire-panel orthanc-end" role="dialog" data-pad-menu aria-label="Gwaihir the Windlord">
           <p className="shire-panel-title">Gwaihir the Windlord</p>
           <p className="shire-panel-say">He bears you away north, over the ring of Isengard and its fires, towards the mountains and the house of Elrond. Behind you, on the top of his tower, Saruman of Many Colours, alone.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

@@ -34,6 +34,11 @@ describe('desktop character input', () => {
     send('pointerup', { button: 0 });
     expect(send('click', { button: 0 })).toBe(true);
     expect(step().action).toBe('talk');
+    for (let i = 0; i < 2; i++) {
+      send('mousedown', { button: 0 });
+      send('mouseup', { button: 0 });
+      expect(step().action).toBe('talk');
+    }
     send('wheel', { deltaY: -10 });
     send('wheel', { deltaY: -10 });
     expect(step().action).toBe('greet');

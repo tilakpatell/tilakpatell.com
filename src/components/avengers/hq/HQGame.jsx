@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import HQFrame from './HQFrame';
 import { GameScreen } from './screen';
-import { GAME_PAD, TOUCH_HELP, switchFor, watchHidden } from './gameScreen';
+import { GAME_PAD, PAD_HELP, TOUCH_HELP, switchFor, watchHidden } from './gameScreen';
 import { hasEarned } from './stones';
 
 // The game screen (spec 2026-10-18-avengers-hq-fix-and-hub-design, §5): a
@@ -79,8 +79,10 @@ const ICON = {
 // A game's touch controls, in words and icons (shown on a touch screen, where the key list hides)
 export function TouchHelp({ game }) {
   const rows = TOUCH_HELP[game];
+  const controller = PAD_HELP[game.replace('-flat', '')];
   if (!rows?.length) return null;
   return (
+    <>
     <ul className="hq-touch" aria-label="Touch controls">
       {rows.map(({ icon, text }) => (
         <li key={text}>
@@ -91,6 +93,8 @@ export function TouchHelp({ game }) {
         </li>
       ))}
     </ul>
+    {controller && <details className="hq-pad-help"><summary>Controller controls</summary><p>{controller}</p></details>}
+    </>
   );
 }
 

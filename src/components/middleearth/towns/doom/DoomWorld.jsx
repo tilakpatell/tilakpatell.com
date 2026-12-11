@@ -485,6 +485,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && s.near && pressed('a')) doAct();
     let fwd = (held('up') ? 1 : 0) - (held('down') ? 1 : 0) - s.stick.y;
     let side = (held('right') ? 1 : 0) - (held('left') ? 1 : 0) + s.stick.x;
     if (pad) {
@@ -793,7 +794,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </div>
       )}
       {Re && (
-        <div className="shire-panel doom-game doom-remember" role="group" aria-label={SIDE.name} data-wrong={Re.phase === 'wrong' || undefined}>
+        <div className="shire-panel doom-game doom-remember" data-pad-menu role="group" aria-label={SIDE.name} data-wrong={Re.phase === 'wrong' || undefined}>
           <p className="shire-panel-title">{SIDE.name}</p>
           {Re.say && (
             <p className="shire-panel-say" aria-live="polite">
@@ -949,7 +950,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </div>
       )}
       {mode === 'end' && (
-        <div className="shire-panel doom-end" role="dialog" aria-label="The end of all things">
+        <div className="shire-panel doom-end" role="dialog" data-pad-menu aria-label="The end of all things">
           <p className="shire-panel-title">The end of all things</p>
           <p className="shire-panel-say">The eagles bring them out of the fire, and they wake in Minas Tirith, among friends. A year later, four hobbits ride home to the Shire. The road goes ever on.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

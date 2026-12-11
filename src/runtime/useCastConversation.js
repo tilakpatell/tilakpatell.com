@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { pageHasPad } from '../components/games/pad';
 import { createSocialFocus, socialHint } from '../lib/ai/socialFocus';
 import { createDesktopSocial, desktopSocialHint } from '../lib/ai/desktopSocial';
 import { createConversation } from '../lib/ai/conversation';
@@ -18,7 +19,7 @@ export function useCastConversation(enabled) {
       desktop,
       reset() { focus.reset(); desktop.reset(); },
       sample(raw, id, available = true, name = null) {
-        const eligible = this.enabled && available && !document.hidden && document.hasFocus();
+        const eligible = this.enabled && available && !pageHasPad() && !document.hidden && document.hasFocus();
         const keyboard = desktop.step(id, eligible);
         const controller = focus.step(raw, id, eligible && !keyboard.owns);
         const choice = keyboard.owns ? keyboard : controller;

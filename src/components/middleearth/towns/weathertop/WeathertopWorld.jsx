@@ -1204,7 +1204,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       )}
 
       {mode === 'end' && (
-        <div className="shire-panel wt-end" role="dialog" aria-label="The Ford of Bruinen">
+        <div className="shire-panel wt-end" role="dialog" data-pad-menu aria-label="The Ford of Bruinen">
           <p className="shire-panel-title">The Ford of Bruinen</p>
           <p className="shire-panel-say">The river rose in horses of white water and swept the Nine away. Frodo wakes in Rivendell, in the house of Elrond, with Gandalf at his bedside.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>
@@ -1220,7 +1220,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
 
       {/* On the side: Gandalf's mark */}
       {mode === 'mark' && hud.mark && (
-        <div className="shire-panel wt-mark" role="group" aria-label="Gandalf’s mark">
+        <div className="shire-panel wt-mark" data-pad-menu={hud.mark.state === 'read' ? '' : undefined} role="group" aria-label="Gandalf’s mark">
           <p className="shire-panel-title">The broken plinth</p>
           <canvas ref={stone} className="wt-stone" width="300" height="180" aria-label="The stone’s face, under its lichen" onPointerDown={onStone} onPointerMove={onStone} onPointerUp={onStone} onPointerCancel={onStone} onLostPointerCapture={onStone} onContextMenu={(e) => e.preventDefault()} />
           {hud.mark.state === 'scrub' ? (
