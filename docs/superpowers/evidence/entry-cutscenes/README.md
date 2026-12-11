@@ -12,6 +12,7 @@ Hogwarts’ dive, the first world with an entry cutscene ([the design](../../spe
 | `dive-towers` | 3.0 | 1,017 KB | 491 KB |
 | `dive-water` | 3.0 | 904 KB | 421 KB |
 | `dive-hold` | 4.0 | 1,177 KB | 547 KB |
+| `dive-station` | 3.5 | 1,039 KB | 484 KB |
 
 The rest of the clips are being rendered; each is committed as it is encoded.
 
