@@ -34,6 +34,8 @@ permissions:
 jobs:
   worlds:
     name: Worlds on the node renderer (${{ matrix.world }})
+    # Temporary diagnostic branch only; CI's three-world PR gate is unchanged.
+    if: github.ref != 'refs/heads/codex/r1085-linux-diagnostic-1211'
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 150
     strategy:
@@ -94,3 +96,42 @@ jobs:
             worlds-check.log
             vite.log
           if-no-files-found: ignore
+
+  bf2-runtime-diagnostic:
+    name: 1085 runtime diagnostic (${{ matrix.mode }}, lifetime ${{ matrix.lifetime }})
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/r1085-linux-diagnostic-1211'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [baseline, vulkan]
+        lifetime: ['0', '1']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - name: Observe the public candidate without publication actions
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+          DIAGNOSTIC_GPU_LIFETIME: ${{ matrix.lifetime }}
+          DEBUG: pw:browser
+        run: |
+          node scripts/bf2web-runtime-diagnostic.mjs 2>&1 | tee runtime-probe.log
+          exit ${PIPESTATUS[0]}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r1085-runtime-${{ matrix.mode }}-lifetime-${{ matrix.lifetime }}
+          path: |
+            probe-output/
+            runtime-probe.log
+          if-no-files-found: error
