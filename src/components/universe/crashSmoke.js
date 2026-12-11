@@ -43,6 +43,8 @@ export const SMOKE = Object.freeze({
   dust: 18, // thrown across the ground round it, in the body's colour
   trail: 30, // the hull's burning bits' trails, a ring of them
   least: 0.5, // radius: a hit smaller than this throws up no smoke (a laser's spark off a hull)
+  soot: 1.6, // the column's size against the fireball's: it towers over where it burned
+  wide: 1.3, // the dust's
   fadeIn: 0.12, // seconds a puff takes to thicken
 });
 export const SMOKE_COUNT = SMOKE.column + SMOKE.dust + SMOKE.trail;
@@ -135,8 +137,9 @@ export function createSmoke(mesh) {
     pf.turn = rand(-0.5, 0.5);
   };
 
-  const emit = ({ point, normal, scale = 1, ground = true, gas = false, colour = null, soot = true }) => {
+  const emit = ({ point, normal, scale: fireScale = 1, ground = true, gas = false, colour = null, soot = true }) => {
     const tint = colour ? col.copy(colour) : col.copy(DUST);
+    let scale = fireScale * SMOKE.soot;
     if (soot && !gas) {
       for (let i = 0; i < SMOKE.column; i++) {
         const pf = puffs[i];
@@ -155,6 +158,7 @@ export function createSmoke(mesh) {
         }
       }
     }
+    scale = fireScale * SMOKE.wide;
     if (ground) {
       for (let i = SMOKE.column; i < SMOKE.column + SMOKE.dust; i++) {
         const pf = puffs[i];

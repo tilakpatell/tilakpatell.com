@@ -37,8 +37,11 @@ const SHARDS = 18;
 const FIRE = 16;
 // a crash's fire (not the sun's): hot enough to bloom at its heart, not so hot that sixteen puffs
 // of it added up wash the screen out (the smoke over it, crashSmoke.js, is what gives it a shape)
-const FIRE_HEAT = 0.6;
+const FIRE_HEAT = 0.5;
 const FIRE_RISE = 0.35;
+// the crater: its fireball's scale times `of` across, as an angle on the body, at most `most` (a small
+// body's as it was)
+const CRATER = { of: 0.5, most: 0.05 };
 // a crash's own debris (crashFlavour.js's MOTION is a plate's size): thrown out past the fireball, the
 // biggest a fifth of it, so what the place is made of reads from where the camera watches
 const FLAKE_SCALE = 2.5;
@@ -69,6 +72,7 @@ uniform vec3 uDir;
 uniform float uAge;
 uniform vec3 uWave;
 uniform float uCrater;
+uniform float uSize;
 varying vec3 vP;
 void main() {
   float ang = acos(clamp(dot(normalize(vP), uDir), -1.0, 1.0)); // 0 where it went in
@@ -78,10 +82,13 @@ void main() {
   float r = (ang - front) / (0.022 + uAge * 0.022);
   float wake = (ang - front) / (0.08 + uAge * 0.06);
   float ring = (exp(-r * r) + 0.35 * exp(-wake * wake) * step(ang, front)) * exp(-uAge * 1.3);
-  float crater = exp(-ang * ang / 0.0025);
-  float halo = exp(-ang * ang / 0.018) * 0.22;
+  // (uSize: the crater's size as an angle on the body, its fireball's size over the body's radius:
+  // an angle of its own, it was units across on a big planet, a disc of glow filling the view)
+  float crater = exp(-ang * ang / (uSize * uSize));
+  // (and it glows as embers do, a little over white at first and no more)
+  float halo = exp(-ang * ang / (uSize * uSize * 7.2)) * 0.1;
   float heat = exp(-uAge * 0.55);
-  vec3 hot = mix(vec3(0.45, 0.05, 0.01), vec3(3.2, 1.4, 0.4), heat);
+  vec3 hot = mix(vec3(0.3, 0.04, 0.01), vec3(1.7, 0.62, 0.16), heat);
   vec3 col = uWave * ring * 0.7 + uCrater * hot * (crater + halo * heat) * smoothstep(9.0, 4.0, uAge);
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -126,7 +133,7 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
     new THREE.ShaderMaterial({
       vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: SHELL_FRAG,
-      uniforms: { uDir: { value: new THREE.Vector3(0, 0, 1) }, uAge: { value: 0 }, uWave: { value: new THREE.Color(1.6, 1.2, 0.9) }, uCrater: { value: 1 } },
+      uniforms: { uDir: { value: new THREE.Vector3(0, 0, 1) }, uAge: { value: 0 }, uWave: { value: new THREE.Color(1.6, 1.2, 0.9) }, uCrater: { value: 1 }, uSize: { value: CRATER.most } },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -172,6 +179,11 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
   const smokeMat = keep(new THREE.MeshBasicMaterial({ map: puffTex, vertexColors: true, depthWrite: false, transparent: true }));
   const smokeMesh = new THREE.InstancedMesh(smokeGeo, smokeMat, SMOKE_COUNT);
   smokeMesh.name = 'crash-smoke';
+  // (drawn after the glows under it, the shell's and the air's, or they're added over it and it's gone;
+  // the fire and the sparks after it, burning in it)
+  smokeMesh.renderOrder = 1;
+  fireMesh.renderOrder = 2;
+  sparks.renderOrder = 2;
   smokeMesh.frustumCulled = false;
   smokeMesh.visible = false;
   parent.add(smokeMesh);
@@ -229,11 +241,12 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
       fx.hit = clock;
       fx.flashAt = clock;
       // (a flash, not a white-out: a crash's the size of its fireball's heart, gone in a fraction of a second)
-      fx.flashSize = sun ? 2.4 : 0.4 + Math.min(radius, 12) * 0.14;
+      fx.flashSize = sun ? 2.4 : 0.3 + Math.min(radius, 12) * 0.07;
       fx.flashFade = sun ? 5 : 7;
       fx.flashColor.setRGB(...(sun ? [6, 2.8, 0.9] : [4, 2.4, 1.1]));
       if (colour) fx.flashColor.set(colour).multiplyScalar(4.5); // (a giant's clouds: its own colour)
-      flash.position.copy(point).addScaledVector(normal, 0.12);
+      // (lifted clear of the ground by most of its size: half under it, the ground cut it off in a hard line)
+      flash.position.copy(point).addScaledVector(normal, sun ? 0.12 : fx.flashSize * 0.45);
       flash.visible = true;
       // (how big the fire and the dust are: by the planet, within reason; the sun's its own)
       const scale = sun ? 1.6 : 0.3 + Math.min(radius, 12) * 0.08;
@@ -265,6 +278,7 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
         shellMat.uniforms.uDir.value.copy(tmp).normalize();
         shellMat.uniforms.uAge.value = 0;
         shellMat.uniforms.uCrater.value = gas ? 0 : 1;
+        shellMat.uniforms.uSize.value = Math.min(CRATER.most, (CRATER.of * scale) / Math.max(radius, 1e-3));
         if (gas && colour) shellMat.uniforms.uWave.value.set(colour).multiplyScalar(1.8);
         else shellMat.uniforms.uWave.value.setRGB(1.6, 1.2, 0.9);
         shell.visible = true;

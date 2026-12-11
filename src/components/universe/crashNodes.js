@@ -46,8 +46,11 @@ const SHARDS = 18;
 const FIRE = 16;
 // a crash's fire (not the sun's): hot enough to bloom at its heart, not so hot that sixteen puffs
 // of it added up wash the screen out (the smoke over it, crashSmoke.js, is what gives it a shape)
-const FIRE_HEAT = 0.6;
+const FIRE_HEAT = 0.5;
 const FIRE_RISE = 0.35;
+// the crater: its fireball's scale times `of` across, as an angle on the body, at most `most` (a small
+// body's as it was)
+const CRATER = { of: 0.5, most: 0.05 };
 // a crash's own debris (crashFlavour.js's MOTION is a plate's size): thrown out past the fireball, the
 // biggest a fifth of it, so what the place is made of reads from where the camera watches
 const FLAKE_SCALE = 2.5;
@@ -85,10 +88,12 @@ function shellMaterial(u) {
   const ring = exp(r.mul(r).negate())
     .add(exp(wake.mul(wake).negate()).mul(0.35).mul(step(ang, front)))
     .mul(exp(u.uAge.mul(-1.3)));
-  const crater = exp(ang.mul(ang).negate().div(0.0025));
-  const halo = exp(ang.mul(ang).negate().div(0.018)).mul(0.22);
+  // (sized by its fireball, embers' glow a little over white at first: crash.js's)
+  const size2 = u.uSize.mul(u.uSize);
+  const crater = exp(ang.mul(ang).negate().div(size2));
+  const halo = exp(ang.mul(ang).negate().div(size2.mul(7.2))).mul(0.1);
   const heat = exp(u.uAge.mul(-0.55));
-  const hot = mix(vec3(0.45, 0.05, 0.01), vec3(3.2, 1.4, 0.4), heat);
+  const hot = mix(vec3(0.3, 0.04, 0.01), vec3(1.7, 0.62, 0.16), heat);
   // (smoothstep(9, 4, age), its edges reversed: WGSL’s is undefined there)
   const fade = smoothstep(4, 9, u.uAge).oneMinus();
   material.colorNode = u.uWave
@@ -137,7 +142,7 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
   parent.add(flash);
 
   // the shockwave and crater, laid over a planet's surface
-  const shellMat = keep(shellMaterial({ uDir: uniform(new THREE.Vector3(0, 0, 1)), uAge: uniform(0), uWave: uniform(new THREE.Color(1.6, 1.2, 0.9)), uCrater: uniform(1) }));
+  const shellMat = keep(shellMaterial({ uDir: uniform(new THREE.Vector3(0, 0, 1)), uAge: uniform(0), uWave: uniform(new THREE.Color(1.6, 1.2, 0.9)), uCrater: uniform(1), uSize: uniform(CRATER.most) }));
   const shell = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 96, 48)), shellMat);
   shell.visible = false;
 
@@ -179,6 +184,11 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
   smokeMat.colorNode = texture(puffTex, uv()).mul(instancedBufferAttribute(smokeGeo.attributes.color));
   const smokeMesh = new THREE.InstancedMesh(smokeGeo, smokeMat, SMOKE_COUNT);
   smokeMesh.name = 'crash-smoke';
+  // (drawn after the glows under it, the shell's and the air's, or they're added over it and it's gone;
+  // the fire and the sparks after it, burning in it)
+  smokeMesh.renderOrder = 1;
+  fireMesh.renderOrder = 2;
+  sparks.renderOrder = 2;
   smokeMesh.frustumCulled = false;
   smokeMesh.visible = false;
   parent.add(smokeMesh);
@@ -225,11 +235,12 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
       fx.hit = clock;
       fx.flashAt = clock;
       // (a flash, not a white-out: a crash's the size of its fireball's heart, gone in a fraction of a second)
-      fx.flashSize = sun ? 2.4 : 0.4 + Math.min(radius, 12) * 0.14;
+      fx.flashSize = sun ? 2.4 : 0.3 + Math.min(radius, 12) * 0.07;
       fx.flashFade = sun ? 5 : 7;
       fx.flashColor.setRGB(...(sun ? [6, 2.8, 0.9] : [4, 2.4, 1.1]));
       if (colour) fx.flashColor.set(colour).multiplyScalar(4.5); // (a giant's clouds: its own colour)
-      flash.position.copy(point).addScaledVector(normal, 0.12);
+      // (lifted clear of the ground by most of its size: half under it, the ground cut it off in a hard line)
+      flash.position.copy(point).addScaledVector(normal, sun ? 0.12 : fx.flashSize * 0.45);
       flash.visible = true;
       // (how big the fire and the dust are: by the planet, within reason; the sun's its own)
       const scale = sun ? 1.6 : 0.3 + Math.min(radius, 12) * 0.08;
@@ -261,6 +272,7 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
         shellMat.uniforms.uDir.value.copy(tmp).normalize();
         shellMat.uniforms.uAge.value = 0;
         shellMat.uniforms.uCrater.value = gas ? 0 : 1;
+        shellMat.uniforms.uSize.value = Math.min(CRATER.most, (CRATER.of * scale) / Math.max(radius, 1e-3));
         if (gas && colour) shellMat.uniforms.uWave.value.set(colour).multiplyScalar(1.8);
         else shellMat.uniforms.uWave.value.setRGB(1.6, 1.2, 0.9);
         shell.visible = true;

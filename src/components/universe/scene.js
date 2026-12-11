@@ -4478,11 +4478,13 @@ export async function create(canvas, ctx) {
     const at = crashAt.copy(crashMoved(c)).add(c.point);
     // (out of the surface at the spot as it is now: the body turns under it)
     const n = c.surface ? crashEye.copy(at).sub(map.worldToLocal(c.surface.getWorldPosition(crashUp))).normalize() : crashEye.copy(c.normal);
-    const out = crashUp.copy(n).multiplyScalar(1.3);
+    // (up off the ground at about 45° toward where it watched from, so the smoke is seen standing up off it)
+    const out = crashUp.copy(n).multiplyScalar(0.9);
     if (c.seen) out.add(c.seen);
     out.normalize().applyAxisAngle(n, (reduced ? 0 : 0.07) * c.age);
-    // (near enough on a giant that the fire and the cloud it throws up fill the frame, the wave running off its edges)
-    const dist = Math.min(c.radius * 1.4 + 2.6, 9 + c.radius * 0.25);
+    // (in close enough that the column of smoke stands up into the frame, and on a giant the fire and the
+    // cloud it throws up fill it, the wave running off its edges)
+    const dist = Math.min(c.radius * 1.1 + 2, 4.5 + c.radius * 0.12);
     crashEye.copy(at).addScaledVector(out, dist);
     const quat = new THREE.Quaternion().setFromRotationMatrix(lookM.lookAt(crashEye, at, Math.abs(out.y) > 0.97 ? Z_AXIS : Y_AXIS));
     return { target: at.clone(), quat, dist };
