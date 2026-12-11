@@ -164,6 +164,12 @@ export const HOME_WORDS = {
   open: (page) => `Open the ${page} page`,
   going: (page) => `To the ${page} screen`,
   into: (page) => `Into the ${page} page`,
+  // its bay's doors and air, as the ship comes in and goes out (places/BayFilm.jsx, dockStates.js's bayAt)
+  bay: (station) => `${station} · Landing bay`,
+  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Docked', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
+  steps: { in: ['Doors', 'Air', 'Docked'], out: ['Air', 'Doors', 'Clear'] },
+  air: 'Bay pressure',
+  kpa: (n) => `${n} kPa`,
 };
 const SPOT_VERB = { stall: 'Trade', board: 'Trade', bench: 'Work', jobs: 'Find work', bar: 'Talk', yard: 'Refit' };
 

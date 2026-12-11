@@ -15,6 +15,7 @@ import FootHint from './FootHint';
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeWay = lazy(() => import('./places/HomeWay'));
+const BayFilm = lazy(() => import('./places/BayFilm'));
 import { askBrief } from '../tour/brief';
 import UniverseLoading from './UniverseLoading.jsx';
 import { crewById } from './crews';
@@ -111,6 +112,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
   // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
   const [homeWay, setHomeWay] = useState(null);
+  const [homeBay, setHomeBay] = useState(null); // (its bay's doors and air as the ship comes in and goes out: 'homeBay')
   const [homeIn, setHomeIn] = useState(null);
   const [homeCard, setHomeCard] = useState(null);
   const closeHomeCard = useCallback(() => setHomeCard(null), []);
@@ -222,9 +224,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setHomeCard(null);
       }
       if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
+      if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
-      if (e.type === 'homePage') (setHomeWay(null), setHomeCard(null));
+      if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
       if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
     },
@@ -374,7 +377,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const refit = () => view.current?.refit?.(); // (the grid's size changed: the scene measures the open map again)
 
   return (
-    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined}>
+    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined} data-home={(inStation && Boolean(homeIn)) || undefined}>
       {meant ? (
         <>
           {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame;
@@ -536,6 +539,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               {homeWay && !onFoot && (
                 <Suspense fallback={null}>
                   <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />
+                </Suspense>
+              )}
+              {homeBay && !homeWay && !onFoot && (
+                <Suspense fallback={null}>
+                  <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} />
                 </Suspense>
               )}
               {homeIn && inStation && !homeCard && !homeIn.stepping && (

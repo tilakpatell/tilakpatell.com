@@ -31,10 +31,13 @@
 //     room’s door it puts you; the blink’s seconds to black, held, and back
 //   hopOf(path, from, room) → { at: { x, z, room, yaw }, rest } | null: where the blink puts you on a walk
 //     into `room` that long, and the walk left from there; null for a walk short enough to watch
-//   createBlink() → { mesh, on, start(cut), step(dt), place(camera), cancel(), dispose() }: the black in
-//     front of the camera (drawn over everything, in the scene, so it is in the same frame as the cut it
-//     hides); start it with the cut to make, step it each frame (the cut made once, on the first frame it
-//     is black), place it once the camera has its place for the frame
+//   CUT = { out, hold, in }: the blink’s seconds when the dock goes from one place to another (the map to
+//     the lift, the lift to the rooms, and back): a little longer than the walk’s, the eye given time to
+//     let go of one place before the next
+//   createBlink() → { mesh, on, start(cut, times = HOP), step(dt), place(camera), cancel(), dispose() }: the
+//     black in front of the camera (drawn over everything, in the scene, so it is in the same frame as the
+//     cut it hides); start it with the cut to make, step it each frame (the cut made once, on the first
+//     frame it is black), place it once the camera has its place for the frame
 
 import * as THREE from 'three';
 import { buildLayout } from '../../../lib/rooms/layout';
@@ -44,6 +47,7 @@ import { SCREEN, homeInteriorOf, homeThingsOf } from './homePlan';
 
 export const STEP = Object.freeze({ arrive: 0.35, face: 0.45, dolly: 1.35 });
 export const HOP = Object.freeze({ far: 14, lead: 4, out: 0.14, hold: 0.06, in: 0.28 });
+export const CUT = Object.freeze({ out: 0.2, hold: 0.12, in: 0.42 });
 const TURN = 7; // the yaw’s ease, a second, while your lead is walked
 const OVER = 1.01; // the screen a hair past the view’s edges at the end, so no frame shows
 
@@ -146,40 +150,44 @@ export function createBlink() {
   mesh.visible = false;
   let t = -1;
   let cut = null;
+  let tm = HOP;
   const dir = new THREE.Vector3();
   return {
     mesh,
     get on() {
       return t >= 0;
     },
-    start(then) {
+    start(then, times = HOP) {
       t = 0;
       cut = then;
+      tm = times;
     },
     step(dt) {
       if (t < 0) return;
       t += Math.min(dt, 0.1);
       let a;
-      if (cut && t >= HOP.out) {
+      if (cut && t >= tm.out) {
         // (the cut on the first frame that reaches black, however long the frame: the frame drawn is all black)
         const then = cut;
         cut = null;
-        t = HOP.out;
+        t = tm.out;
         then();
         a = 1;
-      } else if (cut) a = smooth(t / HOP.out);
-      else a = 1 - smooth(Math.min(1, Math.max(0, t - HOP.out - HOP.hold) / HOP.in));
-      if (!cut && t >= HOP.out + HOP.hold + HOP.in) t = -1;
+      } else if (cut) a = smooth(t / tm.out);
+      else a = 1 - smooth(Math.min(1, Math.max(0, t - tm.out - tm.hold) / tm.in));
+      if (!cut && t >= tm.out + tm.hold + tm.in) t = -1;
       material.opacity = t < 0 ? 0 : a;
       mesh.visible = t >= 0;
     },
     place(camera) {
       if (!mesh.visible || !camera) return;
-      // (a hand’s breadth in front of the eye, past the near plane, and wide enough to fill any view from there)
+      // (a hand’s breadth in front of the eye, past the near plane, and wide enough to fill any view from there:
+      // in the station’s metres or the map’s units alike)
+      const d = Math.max(0.2, (camera.near ?? 0) * 2);
       camera.getWorldDirection(dir);
-      mesh.position.copy(camera.position).addScaledVector(dir, 0.2);
+      mesh.position.copy(camera.position).addScaledVector(dir, d);
       mesh.quaternion.copy(camera.quaternion);
-      mesh.scale.setScalar(2);
+      mesh.scale.setScalar(d * 10);
       mesh.updateMatrixWorld();
     },
     cancel() {
