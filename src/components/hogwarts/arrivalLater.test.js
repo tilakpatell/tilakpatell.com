@@ -95,3 +95,18 @@ describe('the arrival, built when it is first played', () => {
     expect(r.dispose).not.toHaveBeenCalled();
   });
 });
+
+describe('the arrival held for an entry cutscene, through its lazy face', () => {
+  it('passes the cue on to the ride it builds, and lets it go', () => {
+    const r = { ...ride(), held: false };
+    r.start = vi.fn((at, o) => (r.held = Boolean(o?.held)));
+    r.release = vi.fn(() => !(r.held = false));
+    const a = arrivalLater(() => r, store({ arrived: 0 }));
+    expect(a.release()).toBe(false); // (nothing built: nothing held)
+    a.start(null, { held: true });
+    expect(r.start).toHaveBeenCalledWith(null, { held: true });
+    expect(a.held).toBe(true);
+    expect(a.release()).toBe(true);
+    expect(a.held).toBe(false);
+  });
+});

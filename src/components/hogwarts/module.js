@@ -8,7 +8,8 @@
 //
 // Props: { at: an hour (‘dusk’, ‘noon’, ‘night’, ‘18:30’) or a place’s id
 // (rules/places.js) to stand at, week (the term’s, a prop until the term
-// lands), reduced }.
+// lands), reduced, cue: () => 'held' while an entry cutscene plays over the
+// page (the arrival stands on its first frame till release(), rules/cue.js) }.
 //
 // Events to the page (rt.events): 'near' { door: { label, verb, key } | null }
 // as a door comes into reach or goes (its prompt, key first), 'toast'
@@ -103,6 +104,7 @@ import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
 import { HALF, placeById } from './rules/places';
 import { ANCHORS_C, SPAWN } from './rules/anchors';
+import { paced } from './rules/cue';
 import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
@@ -499,7 +501,10 @@ export default {
       arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
       return made;
     }, rt.saves);
-    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
+    // (an entry cutscene playing over the page: props.cue() says 'held' till its dissolve, and the ride stands on its first frame till then, rules/cue.js)
+    let cued = props.cue?.() === 'held';
+    const cueHeld = () => cued && props.cue?.() === 'held';
+    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null, { held: cued });
     // you, from behind (play/you.js): kept up in a room, as the others are
     const you = createYou({ rt, scene, camera, house: () => school.house ?? null });
     carried.add(you.group);
@@ -527,9 +532,10 @@ export default {
         const alive = () => live() && !skipped;
         try {
           // (what stands round where you start first: the trees, the rocks, the landmarks' models)
-          await grounds.settle({ alive, frame: nextFrame, onShare: (k) => onProgress(0.9 + 0.03 * k, 'load') });
+          // (held for a cutscene, at half the slice a frame: rules/cue.js)
+          await grounds.settle({ alive, frame: paced(nextFrame, cueHeld), onShare: (k) => onProgress(0.9 + 0.03 * k, 'load') });
           if (!alive()) return;
-          await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive, onLeft: (left, most) => onProgress(0.93 + 0.04 * (most > 0 ? 1 - left / most : 1), 'shaders') });
+          await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive, frame: paced(nextFrame, cueHeld), onLeft: (left, most) => onProgress(0.93 + 0.04 * (most > 0 ? 1 - left / most : 1), 'shaders') });
         } finally {
           off?.();
         }
@@ -687,6 +693,11 @@ export default {
       enter,
       // the arrival: the Menu's “The arrival”, the Sorting card's answers, Enter's skip
       arrive: (at = null) => arrival.start(at),
+      // the entry cutscene’s dissolve (or the scene gone): the arrival rides on from its first frame, and the world prepares at its own pace
+      release() {
+        cued = false;
+        return arrival.release();
+      },
       answer: (i) => arrival.answer(i),
       skip: () => arrival.skip(),
       arrival,

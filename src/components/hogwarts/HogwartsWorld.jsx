@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { WorldHost, useWorld } from '../../runtime';
+import { cutscene, onCutscene } from '../cutscene/store';
 import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, ViewItem, letterbox } from '../../runtime/hud';
 import { wayOut } from '../worlds/worlds';
 import hogwartsModule from './module';
@@ -98,7 +99,8 @@ export default function HogwartsWorld() {
   const narrow = useMediaQuery('(max-width: 639px)');
   // (?week= sets the term’s week for the visit; without it, the week the save has)
   // (?skip= leaves parts of the grounds out, for the checks that measure what each costs: world/grounds.js)
-  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params), skip: params.get('skip') }));
+  // (cue: an entry cutscene playing over the page into here holds the arrival on its first frame till its dissolve, cutscene/store.js)
+  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params), skip: params.get('skip'), cue: () => (cutscene()?.to === '/hogwarts' ? 'held' : null) }));
   const [door, setDoor] = useState(null);
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
@@ -271,6 +273,20 @@ export default function HogwartsWorld() {
   const waiting = !drawn && status !== 'failed';
   const patience = usePrepareWait(hogwartsModule, progress, waiting);
   const api = useCallback(() => (rt?.current?.module === hogwartsModule ? rt.current.world : null), [rt]);
+  // the entry cutscene’s dissolve lets the held arrival go (cutscene/Cutscene.jsx), and so does a scene that ends
+  // any other way (its thread failed, a skip, gone); a world that comes on after the scene has gone isn’t held
+  useEffect(() => {
+    const go = () => api()?.release?.();
+    const dissolve = (e) => e.detail?.to === '/hogwarts' && go();
+    const ended = () => cutscene()?.to !== '/hogwarts' && go();
+    window.addEventListener('cutscene:dissolve', dissolve);
+    const off = onCutscene(ended);
+    if (status === 'on') ended();
+    return () => {
+      window.removeEventListener('cutscene:dissolve', dissolve);
+      off();
+    };
+  }, [api, status]);
   const night = useCallback(() => api()?.map?.() ?? null, [api]);
   // the other students online: the room is held here, and the world says
   // where you are into it and draws them (play/others.js)
