@@ -29,7 +29,7 @@
 //
 // LOOKS: { [family]: { floor, wall, ceiling, door, glow, lamp } } (hex)
 // SHAFT = { half, tall, band, speed }: metres, metres a second
-// createInside(layout, { family, tier, seed, batch?, load?, forget? }) → { root, lift, pieces, kit, dress,
+// createInside(layout, { family, tier, seed, batch?, load?, forget?, look? }) → { root, lift, pieces, kit, dress,
 //   ready, solids, stream(here, open), shows(room), doors(state), liftAt(dt, lamps, dir), dispose() }
 //   root: the rooms (hidden until shown); lift: the shaft, round the pad;
 //   pieces: insideBuild.js's; kit: insideKit.js's; dress: insideDress.js's; ready: the kit's
@@ -40,6 +40,7 @@
 //   (src/lib/rooms/doors.js's state, { [id]: { open } }); liftAt: the bands
 //   moved on by dt, `dir` 1 going down, −1 up, the lamps as given
 //   ({ of, lit, round })
+//   look: a LOOKS entry's colours over the family's (a home station's glow its own colour: homeDock.js)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -86,8 +87,8 @@ function merged(list) {
   return g;
 }
 
-export function createInside(layout, { family = 'own', tier = 'high', seed = 0, batch = true, load, forget, sky = true } = {}) {
-  const look = LOOKS[family] ?? LOOKS.own;
+export function createInside(layout, { family = 'own', tier = 'high', seed = 0, batch = true, load, forget, sky = true, look: over = null } = {}) {
+  const look = { ...(LOOKS[family] ?? LOOKS.own), ...over };
   const kit = kitOf(layout, { tier, seed, family });
   const pieces = piecesOf(layout, { panes: kit.panes });
   const own = []; // (geometries and materials made here, freed at dispose)

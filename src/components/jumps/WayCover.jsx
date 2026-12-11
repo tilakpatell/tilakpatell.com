@@ -19,7 +19,10 @@ import './wayCover.css';
 // With a way in (arrival.js): into a world, the cloud goes on falling by
 // under it, the card says who you are there now (the crew's names giving way
 // to theirs), and it parts from the middle onto the world; into a page, the
-// page flies up to the screen as the colour goes. Less motion: the colour
+// page flies up to the screen as the colour goes. Through a home station's
+// screen ('screen', places/homeDock.js), the page was on the screen filling
+// the view: its picture lies over the change, top to the top, as the screen
+// had it, and goes as a fade onto the page itself. Less motion: the colour
 // and the card, and the fade.
 
 // (a world on the page that hasn't drawn its first frame: wayCover.js's DRAWING)
@@ -129,6 +132,7 @@ export default function WayCover() {
       style={{ background: shown, '--part-from': PART_FROM, '--arrive-part': `${ARRIVAL.part}ms`, '--arrive-fly': `${ARRIVAL.fly}ms`, '--fall': `${ARRIVAL.fall}s` }}
     >
       {world && !reduced && (on || parting) && <Wisps />}
+      {arrival?.how === 'screen' && arrival.picture && <img className="way-screen" src={arrival.picture} alt="" decoding="sync" />}
       {arrival?.as && (on || parting) && (
         <p className="way-card" data-going={parting ? '' : undefined}>
           {arrival.was && <span className="way-card-was">{arrival.was}</span>}

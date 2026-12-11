@@ -30,7 +30,7 @@
 // scale, its back to the back of the box, as a prop is). Every item stands
 // in its room (`room`), so the stream draws a room's with it.
 //
-//   BASE, UPPER, TALL, UNIT, PILLAR, DEPTH, RAIL_IN, PAD, PAD_H, DECK, PROPS, OPENING, TILE_Y
+//   BASE, UPPER, TALL, UNIT, PILLAR, DEPTH, RAIL_IN, PAD, PAD_H, DECK, PROPS, OPENING, TILE_Y, SPACE_KINDS
 //   kitOf(layout, { tier, seed, family }) → { items, solids, panes }
 //     solids: the walker's (src/lib/rooms/walker.js), what stands out from the walls and the
 //       props, with `room`; panes: [{ room, x0, z0, x1, z1, y1 }] the wall segments cut away
@@ -121,9 +121,12 @@ function runsOf(layout) {
   return runs;
 }
 
-// a wall to space: an observation deck's, backed by no other room
+// the kinds of room whose walls backed by no other room are windows to space: an observation deck, and a
+// home station's comms room (homePlan.js)
+export const SPACE_KINDS = Object.freeze(['observation', 'comms']);
+// a wall to space: such a room's, backed by no other room
 function toSpace(layout, run) {
-  if (run.room.kind !== 'observation') return false;
+  if (!SPACE_KINDS.includes(run.room.kind)) return false;
   const [nx, nz] = inward(run.seg);
   const mx = (run.seg.x0 + run.seg.x1) / 2 - nx * 0.5;
   const mz = (run.seg.z0 + run.seg.z1) / 2 - nz * 0.5;

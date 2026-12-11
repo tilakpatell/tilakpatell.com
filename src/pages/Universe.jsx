@@ -5,7 +5,7 @@ import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
 import { arrivalOf } from '../components/universe/playAs';
 import { parseId } from '../components/universe/layout';
-import { beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
+import { DIVE_MS, beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
@@ -23,6 +23,7 @@ import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
+import { noteLanded } from '../lib/homeLanded';
 import { cutsceneWay, nearWorld, pressWorld, readyWays } from '../components/cutscene/wayIn';
 import { intoCurve, wayIn } from '../components/curve/wayIn';
 import { onCurveReady } from '../components/curve/ready';
@@ -442,6 +443,34 @@ export default function Universe({ ask = false }) {
     }, plan.delay);
   };
   const enter = () => go(universe);
+  // Landed at a home station (places/homeBays.js): into its page, your crew on it (lib/homeLanded.js). Through its
+  // screen, the screen filled the view as the scene's last frame, so the picture of the page on it is over the
+  // change, and goes as the page comes (WayCover.jsx's 'screen'); straight in, the map washes out in the station's
+  // colour as the ship goes on into the mouth (not frozen: 'home' leaves it flying), and the page flies up
+  const homePage = (e) => {
+    const u = byId(e.id);
+    if (!u || leaving || trip.current) return;
+    setCharting(false);
+    stopTour();
+    const to = e.to ?? u.to;
+    const colour = e.colour ?? u.accent;
+    noteLanded({ id: u.id, to, place: e.place ?? u.label, crew: crew?.label ? [crew.label] : [], kind: e.kind ?? ship, picture: e.picture ?? null, colour });
+    audioContext();
+    if (e.from === 'inside') {
+      asked.current = true;
+      setLeaving({ id: u.id, mode: 'screen', colour }); // (and the map's HUD off it: none left standing on the page's picture)
+      coverWay(colour, { how: 'screen', picture: e.screen ?? null });
+      navigate(to, FROM_MAP);
+      return;
+    }
+    const leave = { id: u.id, mode: 'home', colour };
+    setLeaving(leave);
+    timer.current = setTimeout(() => {
+      asked.current = true;
+      coverWay(colour, arrivalOf(u, { crew }));
+      navigate(to, FROM_MAP);
+    }, DIVE_MS);
+  };
   // Into the Curve, its own universe now (pages/Curve.jsx): a Rick portal
   // whose ship would come out in the map's old pocket (the Curve Rift, or
   // the gun fired at home) takes the page to /curve instead, at the
@@ -557,6 +586,7 @@ export default function Universe({ ask = false }) {
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
     if (e.type === 'land') return landed(e);
+    if (e.type === 'homePage') return homePage(e);
     if (e.type === 'foot' && ['out', 'off', 'in'].includes(e.id)) setInStation(e.id === 'out' && e.where === 'station');
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);
@@ -854,7 +884,7 @@ export default function Universe({ ask = false }) {
         onSelect={select}
         onOpen={(id, o) => go(byId(id), undefined, o)}
         handle={map}
-        frozen={Boolean(leaving) || (menu.open && !online.on)}
+        frozen={(Boolean(leaving) && leaving.mode !== 'home') || (menu.open && !online.on)}
         quiet={quiet}
         controls={controls}
         onControls={setControls}

@@ -135,6 +135,20 @@ export const DOCK_WORDS = {
   noJobs: 'Nothing posted this hour. Check back later.',
   noWork: 'Nothing to work on here: no recipes, no wear, nothing to cover.',
 };
+// Landing at a home station (places/homeBays.js): its bay's line, the two ways as the ship runs in, an
+// exhibit's line and the screen's, walking in; the pill that takes you to the screen from anywhere inside
+export const HOME_WORDS = {
+  land: (station) => `Land · ${station}`,
+  landing: (station) => `Landing · ${station}`,
+  ask: 'How do you go in?',
+  walk: 'Walk the station',
+  page: 'Straight to the page',
+  switch: 'switch',
+  read: (title) => `Read · ${title}`,
+  open: (page) => `Open the ${page} page`,
+  going: (page) => `To the ${page} screen`,
+  into: (page) => `Into the ${page} page`,
+};
 const SPOT_VERB = { stall: 'Trade', board: 'Trade', bench: 'Work', jobs: 'Find work', bar: 'Talk', yard: 'Refit' };
 
 // Haggling at a station's stall (places/MarketTab.jsx at a stall, market/haggle.js): the press, who
