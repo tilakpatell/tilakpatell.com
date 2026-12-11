@@ -54,7 +54,7 @@ One list item in its part of the map, a file under `docs/architecture/` (`shell`
 
 ### A decision
 
-`docs/decisions/YYYY-MM-DD-<slug>.md`, from `docs/decisions/_template.md`: **Context**, **Decision**, **Consequences**, **Revisit when**, in that order, under 80 lines, with a row in the decisions’ index (oldest first: a new entry is the last row of its month’s piece, `docs/decisions/index-YYYY-MM.md`, which `docs/decisions/README.md` links). Never edited after a week; a change of mind is a new entry that links the old one.
+`docs/decisions/YYYY-MM-DD-<slug>.md`, from `docs/decisions/_template.md`: **Context**, **Decision**, **Consequences**, **Revisit when**, in that order, under 80 lines, with a row in the decisions’ index (oldest first: a new entry is the last row of its month’s piece, `docs/decisions/index-<year>-<month>.md`, which `docs/decisions/README.md` links). Never edited after a week; a change of mind is a new entry that links the old one.
 
 ### A design
 
