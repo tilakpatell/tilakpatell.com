@@ -1,5 +1,5 @@
 import { useCastConversation } from '../../../runtime/useCastConversation';
-import { residentFocus } from './residentFocus';
+import { residentPad } from './residentFocus';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import '../../../lib/faces/luckiest-guy.css';
@@ -16,7 +16,6 @@ import {
   LINKS,
   MEMORIES,
   PEOPLE,
-  peopleIn,
   PLANET_TASKS,
   START,
   TASKS,
@@ -1020,37 +1019,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     // (the wardrobe or a place open over him: the pad's for it; the dial's, it's the dial's keys: ./dimensions/dialKey.js)
     const worldPad = wardrobeRef.current || overRef.current ? null : raw;
     const available = !held && !s.fading && !s.flying && !s.rickall && !s.duel && !dialPadRef.current && !wheel.current.open;
-    const spotId = s.near?.kind === 'spot' ? s.near.id : null;
-    const speakerId = spotId && SAY[spotId] ? TALK_TO[spotId] ?? spotId : null;
-    let person = null;
-    if (worldPad && available) {
-      // Refresh on a hold or a change of area immediately. While idle the
-      // hint needs only an occasional sample of the moving cast.
-      const changed = s.castArea !== s.area || s.castDone !== doneRef.current;
-      if (changed) {
-        s.castArea = s.area;
-        s.castDone = doneRef.current;
-        s.castRows = peopleIn(s.area, s.castDone);
-      }
-      if (changed || raw.lt || raw.ltv >= 0.5 || s.t >= (s.castAt ?? 0)) {
-        const poses = a.act(s.area, 'npcs');
-        s.castPerson = residentFocus(s.m, s.castRows, poses, speakerId, (from, to) => a.canSeeResident(s.area, from, to));
-        s.castAt = s.t + 0.12;
-      }
-      person = s.castPerson;
-    }
-    const personName = SAY[spotId]?.who && person?.id === speakerId ? SAY[spotId].who : person?.ai?.name ?? person?.who ?? person?.id;
-    const social = conversation.sample(worldPad, person?.id ?? null, available, personName);
-    const pad = social.pad;
-    if (social.action && social.target === person?.id) {
-      if (person.id === speakerId) fns.current.act(social.action);
-      else {
-        const memoryId = s.area + '/' + person.id;
-        const line = conversation.respond(memoryId, social.action, s.t) ?? person.ai?.bark?.lines?.[0] ?? 'I’m listening.';
-        say({ kind: 'say', who: personName, text: line });
-        s.talk = { id: person.id, n: ++s.talkN, hold: lineHold(line), x: person.x, z: person.z, at: s.t, area: s.area };
-      }
-    }
+    const pad = residentPad({ worldPad, available, scene: a, s, done: doneRef.current, conversation, act: fns.current.act, say });
     if (dialPadRef.current) for (const key of dialPad(raw, before)) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
     // (./padActs.js: A uses, X jumps, Y and B the list, in a fight RT fires and LT locks on, any press shuts a card)
     for (const a of padActs(pad, before, { card: cardRef.current != null, list: Boolean(listRef.current), duel: Boolean(s.duel), rickall: Boolean(s.rickall), flying: Boolean(s.flying) })) {
