@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { onSite } from '../../../../scripts/lib/asset-manifest.mjs';
 import PUBLISHED from '../../../data/galaxyAssets.json';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,7 @@ import { OWN_RIGS } from '../../../lib/three/walrusClips';
 
 const at = (path) => new URL(`../../../../public${path}`, import.meta.url);
 // (in public/, or published to the bucket: a checkout without its files, as CI's, takes the manifest's word)
-const has = (path) => onSite(path, { publicDir: at('').pathname, manifest: PUBLISHED });
+const has = (path) => onSite(path, { publicDir: fileURLToPath(at('')), manifest: PUBLISHED });
 
 describe('the surfaces’ crew', () => {
   it('has a model in the site for each of them', () => {

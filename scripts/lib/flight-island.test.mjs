@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ISLAND, MIGRATION, apply, check, inIsland, isMarked, markedSpans, referencesIn, removal, withoutDeps } from './flight-island.mjs';
 
 const ROOT = fileURLToPath(new URL('../fixtures/flight-island', import.meta.url));
 const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
-const FILES = walk(ROOT).map((f) => relative(ROOT, f)).sort();
+// The island's tree contract uses repository paths, regardless of host OS.
+const FILES = walk(ROOT).map((f) => relative(ROOT, f).split(sep).join('/')).sort();
 const TEXT = Object.fromEntries(FILES.map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]));
 // the fixture's own rows: the files in it that carry a marker
 const island = { ...ISLAND, rows: ['.github/workflows/ci.yml', 'docs/stack/supabase.md', 'src/App.jsx', 'src/components/guide/routes.js', 'src/components/worlds/looks.js', 'src/components/worlds/packs.js'] };
@@ -154,7 +155,8 @@ describe('removal', () => {
   it('applies: the decoys byte for byte, the island gone, the dependency out', () => {
     const tree = apply(plan, fakeTree());
     expect(tree.read('src/App.jsx')).toBe(TEXT['src/App.jsx'].split('\n').filter((_, i) => i !== 2 && i !== 8).join('\n'));
-    expect(tree.read('src/components/guide/routes.js')).toBe("export const ROUTES = {\n  '/galaxy': { title: 'Galaxy' },\n  '/music': { title: 'Music' },\n};\n");
+    const newline = TEXT['src/components/guide/routes.js'].includes('\r\n') ? '\r\n' : '\n';
+    expect(tree.read('src/components/guide/routes.js')).toBe(["export const ROUTES = {", "  '/galaxy': { title: 'Galaxy' },", "  '/music': { title: 'Music' },", '};', ''].join(newline));
     expect(tree.read('src/components/tour/brief.js')).toBe(TEXT['src/components/tour/brief.js']);
     expect(tree.read('src/pages/Fly.jsx')).toBeNull();
     expect(JSON.parse(tree.read('package.json')).dependencies).toEqual({ three: '0.180.0' });

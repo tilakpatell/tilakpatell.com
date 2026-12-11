@@ -30,7 +30,7 @@ export default function Feast({ cup, onClose, onNextYear = null }) {
   if (!cup) return null;
   const won = cup.winner === cup.house;
   return (
-    <div className="hogwarts-feast" role="dialog" aria-label="The leaving feast" style={{ '--winner': GEMS[cup.winner] }}>
+    <div className="hogwarts-feast" role="dialog" data-pad-menu aria-label="The leaving feast" style={{ '--winner': GEMS[cup.winner] }}>
       <div className="hogwarts-feast-banner" aria-hidden="true" />
       <p className="hogwarts-feast-eyebrow">The leaving feast</p>
       <p className="hogwarts-feast-title">The House Cup goes to {NAMES[cup.winner]}</p>

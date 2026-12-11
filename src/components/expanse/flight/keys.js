@@ -28,11 +28,12 @@ export const SHARED_KEYS = { build: ['KeyB'], unbuild: ['KeyX'], fire: ['Space']
 // the input snapshot as the ship's four axes, the touch stick added in
 export function inputOf(snap) {
   const stick = snap?.stick ?? { x: 0, y: 0 };
+  const pad = snap?.pad;
   const clamp = (v) => Math.max(-1, Math.min(1, v));
   return {
-    pitch: clamp((snap?.axis?.('pitch') ?? 0) + stick.y),
-    roll: clamp((snap?.axis?.('roll') ?? 0) + stick.x),
-    yaw: snap?.axis?.('yaw') ?? 0,
-    throttle: snap?.axis?.('throttle') ?? 0,
+    pitch: clamp((snap?.axis?.('pitch') ?? 0) + stick.y + (pad?.ly ?? 0)),
+    roll: clamp((snap?.axis?.('roll') ?? 0) + stick.x + (pad?.lx ?? 0)),
+    yaw: clamp((snap?.axis?.('yaw') ?? 0) - (pad?.rx ?? 0)),
+    throttle: clamp((snap?.axis?.('throttle') ?? 0) + (pad?.rtv ?? 0) - (pad?.ltv ?? 0)),
   };
 }

@@ -56,6 +56,7 @@ import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
 import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
+import { createFlightPadGate } from './padGate';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
@@ -302,8 +303,11 @@ export default {
         ground.origin(rt.origin.at);
       }) ?? (() => {});
 
+    let padOverlay = false;
+    const gatePad = createFlightPadGate();
     const world = {
       map,
+      setPadOverlay(on) { padOverlay = Boolean(on); },
       get ship() {
         return ship;
       },
@@ -345,8 +349,13 @@ export default {
       },
       step(dt, snap) {
         sync();
+        const ui = snap?.tapped?.start ? 'pad-menu' : snap?.tapped?.back ? 'pad-map' : null;
+        if (ui) tell(ui, {});
+        const modal = typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
+        snap = gatePad(snap, Boolean(ui || padOverlay || modal));
         // (V in any phase: a press is read off the snapshot, as the landing reads its own)
-        if (snap?.pressed?.has?.(VIEW_CODE)) turnView();
+        if (snap?.pressed?.has?.(VIEW_CODE) || snap?.tapped?.r3) turnView();
+        if (landing.phase === 'walk' && snap?.tapped?.up) tell('pad-harvest', {});
         view.seat(firstNow());
         // after a crash, back up 200 m over the ground drawn, never under it:
         // where that isn't in yet, the ship holds still a frame and asks again

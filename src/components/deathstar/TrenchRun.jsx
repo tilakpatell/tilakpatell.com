@@ -12,6 +12,8 @@ import { settle } from '../../lib/settle';
 import { sayVoiced } from '../../lib/voiced';
 import { speakerOf } from './voicelines';
 import { LEVEL, LEVELS, TrenchCard, TrenchControls, TrenchTouch } from './TrenchHud';
+import { readPad } from '../games/pad';
+import { createTrenchPad } from './trenchPad';
 import '../../styles/lazy/deathstar.css';
 
 const sfx = () => import('../../lib/sfx');
@@ -175,6 +177,9 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
   const canvas = useRef(null);
   const game = useRef(null);
   const raf = useRef(0);
+  const samplePad = useRef(createTrenchPad());
+  const paused = useRef(false);
+  const [pauseOpen, setPauseOpen] = useState(false);
   const { unlock } = useAchievements();
   const [level, setLevel] = useState(() => (LEVELS.includes(local.get(LEVEL, 'red5')) ? local.get(LEVEL, 'red5') : 'red5'));
   const [best, setBest] = useState(() => {
@@ -268,6 +273,8 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
     const g = newRun({ seed: (Date.now() & 0xffffff) || 1, level });
     g.last = 0;
     game.current = g;
+    paused.current = false;
+    setPauseOpen(false);
     if (import.meta.env.DEV) window.__TRENCH__ = g; // for the browser tests
     fx.current.combo = null;
     setUi({ phase: 'running', shields: g.shields, maxShields: g.maxShields, torpedoes: 2, computer: true, score: 0, message: 'Red Five, standing by.', newBest: false });
@@ -395,6 +402,8 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
   useEffect(() => {
     const g = game.current;
     if (!over || !g || g.status !== 'running') return;
+    paused.current = false;
+    setPauseOpen(false);
     endRun(g, over);
     drainRef.current(g);
   }, [over]);
@@ -415,6 +424,21 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
     drainRef.current(g);
     setUi((u) => ({ ...u, computer: on, message: on ? 'Targeting computer on.' : 'You switched off your targeting computer. Use the Force: a hit is worth half again.' }));
   }, []);
+
+  const resume = useCallback(() => {
+    paused.current = false;
+    setPauseOpen(false);
+    wrap.current?.focus({ preventScroll: true });
+  }, []);
+  const pause = useCallback(() => {
+    if (!game.current || game.current.status !== 'running') return;
+    paused.current = true;
+    game.current.pad = null;
+    game.current.keys = {};
+    setPauseOpen(true);
+  }, []);
+  const controls = useRef({ fire, switchComputer, pause });
+  controls.current = { fire, switchComputer, pause };
 
   // The loop
   useEffect(() => {
@@ -986,6 +1010,13 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
       }
       const ms = g.last ? now - g.last : 16;
       g.last = now;
+      const modal = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu]')].some((el) => el.getClientRects().length);
+      const active = !paused.current && !document.hidden && document.hasFocus() && wrap.current === document.activeElement && !modal;
+      const pad = samplePad.current(readPad(), active);
+      g.pad = pad;
+      if (pad.torpedo) controls.current.fire();
+      if (pad.computer) controls.current.switchComputer();
+      if (pad.pause) controls.current.pause();
       // a slow machine (no GPU) drops to one canvas pixel per CSS pixel
       if (g.status === 'running' && !fx.current.lowered && size.dpr > 1) {
         perf.acc += ms;
@@ -999,7 +1030,7 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
           perf.n = 0;
         }
       }
-      if (g.status === 'running' || g.status === 'winning') {
+      if (!paused.current && (g.status === 'running' || g.status === 'winning')) {
         stepRun(g, Math.min(0.05, ms / 1000));
         drainRef.current(g);
       }
@@ -1095,6 +1126,7 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
 
   // Before a run, Space or Enter on the screen starts one.
   const onKeyDown = (e) => {
+    if (running && e.key === 'Escape' && e.target === e.currentTarget) { e.preventDefault(); pause(); return; }
     if (running || e.target !== e.currentTarget) return;
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
@@ -1168,6 +1200,7 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
         {three.on && <canvas ref={glCanvas} className="trench-gl" data-on={glState === 'on' || undefined} aria-hidden="true" />}
         <canvas ref={canvas} className="trench-canvas" />
         {running && <TrenchTouch computer={ui.computer} torpedoes={ui.torpedoes} onComputer={switchComputer} onFire={fire} holdLasers={holdLasers} />}
+        {pauseOpen && <div className="trench-overlay" role="dialog" aria-modal="true" aria-label="Trench run paused" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); resume(); } }}><p className="text-white">Paused</p><button type="button" className="btn btn-primary mt-4" onClick={resume} autoFocus>Resume</button><button type="button" className="btn btn-ghost mt-4" onClick={() => { paused.current = false; setPauseOpen(false); endRun(game.current, 'Run ended.'); drainRef.current(game.current); }}>Leave run</button></div>}
         {ui.phase !== 'running' && ui.phase !== 'winning' && <TrenchCard ui={ui} best={best} level={level} setLevel={setLevel} onStart={start} />}
       </div>
       <TrenchControls ui={ui} running={running} clock={clock} three={three} glState={glState} holdLasers={holdLasers} onFire={fire} onComputer={switchComputer} />

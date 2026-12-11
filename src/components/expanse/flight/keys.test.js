@@ -32,6 +32,10 @@ describe('the flight’s keys', () => {
     expect(inputOf(null)).toEqual({ pitch: 0, roll: 0, yaw: 0, throttle: 0 });
   });
 
+  it('flies with the controller sticks and analogue triggers', () => {
+    expect(inputOf({ pad: { lx: 0.5, ly: -0.4, rx: 0.3, ltv: 0.2, rtv: 0.8 } })).toEqual({ pitch: -0.4, roll: 0.5, yaw: -0.3, throttle: 0.6000000000000001 });
+  });
+
   it('imports nothing, so the landing’s rules can read them', () => {
     const text = readFileSync(new URL('./keys.js', import.meta.url), 'utf8');
     expect(text).not.toMatch(/^\s*import\b/m);

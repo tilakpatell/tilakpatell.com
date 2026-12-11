@@ -15,6 +15,8 @@ describe('the planet map', () => {
     expect(rows).toEqual([['Imperial outpost', 'W · 1.0 km'], ['Echo Base', 'N · 3.0 km'], ['Imperial outpost', 'E · 5.0 km']]);
     expect(html).toMatch(/aria-pressed="true"[^>]*><span class="fly-map-place-name">Echo Base/);
     expect(html).toContain('Clear the waypoint');
+    expect(html).toContain('Pan north');
+    expect(html).toContain('Mark map centre');
   });
   it('says what to do on a planet with no named places', () => {
     expect(render({ name: 'Bespin', pois: [] })).toContain('No named places here yet');

@@ -26,7 +26,7 @@ async function loadsWith(entry) {
       }
     }
   }
-  return [...seen].map((f) => f.slice(ROOT.length));
+  return [...seen].map((f) => f.slice(ROOT.length).replaceAll('\\', '/'));
 }
 
 describe('CompoundWorld, what it loads with it', () => {

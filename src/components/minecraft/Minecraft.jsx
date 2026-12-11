@@ -8,6 +8,8 @@ import { useTravellers } from '../middleearth/shared/travellers';
 import GuideCue from '../guide/GuideCue';
 import module from './module';
 import { ITEMS } from './rules/items';
+import { edges, readPad } from '../games/pad';
+import { slotPadAction } from './pad';
 import { hashSeed } from './rules/noise';
 import { MC } from './scene/atlasTexture';
 import './minecraft.css';
@@ -70,22 +72,51 @@ function Stack({ s, api }) {
 function Screen({ screen, kind, api }) {
   const [at, setAt] = useState(null);
   const panel = useRef(null);
+  const root = useRef(null);
   const grid = GRID[screen.size];
   const look = PANELS[kind];
-  const press = (area, index) => (e) => {
+  useEffect(() => {
+    root.current?.querySelector('.mc-slot')?.focus({ preventScroll: true });
+    let before = readPad();
+    const timer = setInterval(() => {
+      const pad = readPad();
+      const tapped = before && pad ? edges(pad, before) : {};
+      before = pad;
+      const el = document.activeElement;
+      const dialogs = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu]')].filter((d) => d.getClientRects().length);
+      if (document.hidden || (document.hasFocus && !document.hasFocus()) || dialogs.at(-1) !== root.current || !root.current?.contains(el)) return;
+      const action = slotPadAction(tapped, el?.matches?.('.mc-slot') ? { area: el.dataset.area, index: Number(el.dataset.index) } : null);
+      if (action) api()?.click(action);
+    }, 50);
+    return () => clearInterval(timer);
+  }, [api]);
+  const press = (area, index, button) => (e) => {
     e.preventDefault();
-    api()?.click({ area, index, button: e.button === 2 ? 'right' : 'left', shift: e.shiftKey });
+    api()?.click({ area, index, button, shift: e.shiftKey });
   };
   const slot = (area, index, [x, y], s) => (
-    <button key={`${area}${index}`} type="button" className="mc-slot" style={{ '--x': x, '--y': y }} onMouseDown={press(area, index)} onContextMenu={(e) => e.preventDefault()} aria-label={s ? `${s.count} ${s.item.replace(/_/g, ' ')}` : 'Empty'}>
+    <button key={`${area}${index}`} type="button" className="mc-slot" data-area={area} data-index={index} style={{ '--x': x, '--y': y }} onClick={press(area, index, 'left')} onContextMenu={press(area, index, 'right')} onFocus={(e) => {
+      const p = panel.current?.getBoundingClientRect();
+      const r = e.currentTarget.getBoundingClientRect();
+      if (p) setAt({ x: r.left + r.width / 2 - p.left, y: r.top + r.height / 2 - p.top });
+    }} aria-label={s ? `${s.count} ${s.item.replace(/_/g, ' ')}` : 'Empty'}>
       <Stack s={s} api={api} />
     </button>
   );
   return (
     <div
+      ref={root}
       className="mc-screen mc-dim"
       role="dialog"
+      data-pad-menu
       aria-label={kind === 'table' ? 'Crafting table' : kind === 'inventory' ? 'Inventory' : look.titles[0][0]}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.isTrusted) {
+          e.preventDefault();
+          e.stopPropagation();
+          api()?.closeScreen();
+        }
+      }}
       onMouseMove={(e) => {
         const r = panel.current?.getBoundingClientRect();
         if (r) setAt({ x: e.clientX - r.left, y: e.clientY - r.top });
@@ -128,6 +159,7 @@ function Screen({ screen, kind, api }) {
           </span>
         )}
       </div>
+      <p className="mc-text mc-small mc-pad-help">A / Cross: pick up or place · X / Square: split or place one · RB / R1: quick move</p>
     </div>
   );
 }
@@ -338,7 +370,7 @@ export default function Minecraft({ mode = 'page', onExit = null }) {
           </div>
         )}
         {(status === 'failed' || status === 'lost') && (
-          <div className="mc-screen mc-dirt" role="alert">
+          <div className="mc-screen mc-dirt" role="alert" data-pad-menu>
             <p className="mc-text">{status === 'lost' ? 'The graphics chip reset.' : 'The game couldn’t start its 3D here.'}</p>
             {onExit && (
               <button type="button" className="mc-btn" onClick={onExit}>
@@ -412,7 +444,7 @@ export default function Minecraft({ mode = 'page', onExit = null }) {
         )}
 
         {ui.mode === 'title' && status === 'on' && (
-          <div className="mc-screen mc-title">
+          <div className="mc-screen mc-title" role="dialog" aria-label="Minecraft title" data-pad-menu>
             <h1 className="mc-logo">Minecraft</h1>
             <p className="mc-splash">A fan tribute!</p>
             <div className="mc-menu">

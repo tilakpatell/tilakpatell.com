@@ -1,0 +1,12 @@
+/* The controller moves real focus, so keyboard and screen-reader focus remain
+   the same. Show it even when the browser's :focus-visible heuristic does not. */
+html[data-pad-navigation] :focus {
+  outline: 3px solid #ffcc4a;
+  outline-offset: 3px;
+}
+.pad-keyboard { position: fixed; inset: 0; z-index: var(--z-top); display: grid; place-items: end center; padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: #0009; }
+.pad-keyboard-sheet { width: min(100%, 42rem); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1rem; border: 2px solid #e3b84c; border-radius: var(--r-panel); color: white; background: #18202b; box-shadow: 0 1rem 3rem #0009; }
+.pad-keyboard-title { margin: 0 0 .5rem; font-weight: 700; }
+.pad-keyboard-value { min-height: 2.5rem; margin: 0 0 .5rem; padding: .5rem; overflow-wrap: anywhere; border: 1px solid #999; background: #0d1117; }
+.pad-keyboard-row { display: flex; justify-content: center; gap: .25rem; min-width: 24rem; margin-top: .25rem; }
+.pad-keyboard-row button { flex: 1; min-width: 0; min-height: 2.5rem; padding: .25rem; border: 1px solid #8895a7; border-radius: .3rem; color: white; background: #303d4d; }

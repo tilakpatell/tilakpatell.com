@@ -28,7 +28,7 @@
 // flash), { type: 'arrived', id }, { type: 'leave', to } (the page goes).
 
 import * as THREE from 'three';
-import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createShipFollow, driveShip, feelSpeed, lensOf, newView, noseOf, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
+import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createShipFollow, driveShip, feelSpeed, lensOf, newView, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
 import { createEngines, createShipExhaust } from '../universe/shared/flying';
 import { statsOf } from '../universe/shared/fit';
 import { buildPlanet } from '../universe/planets';
@@ -55,6 +55,8 @@ import { createWall } from './wall';
 import { createSun } from './sun';
 import { createPortalDraw } from './portalDraw';
 import { createKeys } from './keys';
+import { createCurvePad } from './pad';
+import { readPad } from '../games/pad';
 import { createEmergeOut, flyOut, handsOn, shotView } from './emergeOut';
 import { settle } from '../../lib/settle';
 import { prepareScene } from '../../lib/three/gpuWork';
@@ -190,6 +192,8 @@ export function create(canvas, ctx) {
 
   // the keys (as the map's, let go when the window loses focus: keys.js)
   const held = createKeys(KEYS);
+  const samplePad = createCurvePad();
+  let gamepad = null;
 
   const size = { w: 1, h: 1 };
   // the camera, the speed's feel and the shake, the map's (flightRig.js,
@@ -234,13 +238,13 @@ export function create(canvas, ctx) {
 
   const steering = (dt) => {
     const c = controls();
-    let pad = null;
+    let pad = gamepad ? padAxes(gamepad, c) : null;
     if (state.stick) {
       thumbs.turn = state.stick.x;
       thumbs.climb = -state.stick.y * (c.invert ? -1 : 1);
       pad = thumbs;
     }
-    const input = steerInput({ keys: held.keys, ease, throttle: throttleSet, boost: Boolean(held.keys.boost), pad, c, dt });
+    const input = steerInput({ keys: held.keys, ease, throttle: throttleSet, boost: Boolean(held.keys.boost || gamepad?.a), pad, padRaw: gamepad, c, dt });
     input.tune = stats;
     if (input.boost && input.throttle > 0) {
       const n = noseOf(state.ship);
@@ -326,8 +330,15 @@ export function create(canvas, ctx) {
     lastFrame = now;
     state.t += dt;
     const t = state.t;
+    const panels = props.padState?.current ?? {};
+    const dialog = [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].filter((el) => el.getClientRects().length).at(-1);
+    const blocked = document.hidden || !document.hasFocus() || panels.blocked || Boolean(dialog);
+    const reading = samplePad(readPad(), blocked, panels.menu && (!dialog || dialog.matches('.hud-pause')));
+    gamepad = reading.pad;
+    for (const action of Object.keys(reading.presses)) emit({ type: 'pad', action });
     let input = IDLE;
-    const shot = emerging?.frame(dt * state.catchUp, handsOn(held.keys, state.stick)) ?? null;
+    const padHands = gamepad && (gamepad.lx || gamepad.ly || gamepad.rx || gamepad.ry || gamepad.a || gamepad.lt);
+    const shot = emerging?.frame(dt * state.catchUp, handsOn(held.keys, state.stick || padHands)) ?? null;
     if (emerging && !shot) emerging = null;
     if (shot?.began) say('arrive');
     if (state.crossing) {

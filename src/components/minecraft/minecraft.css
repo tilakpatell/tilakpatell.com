@@ -457,9 +457,11 @@
   cursor: default;
   font: inherit;
 }
-.mc-slot:hover {
+.mc-slot:hover, .mc-slot:focus-visible {
   background: rgba(255, 255, 255, 0.5);
 }
+.mc-pad-help { display: none; }
+html[data-pad-navigation] .mc-pad-help { display: block; }
 .mc-held {
   position: absolute;
   width: calc(16px * var(--gui));

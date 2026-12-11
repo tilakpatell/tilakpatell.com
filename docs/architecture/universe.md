@@ -1,6 +1,6 @@
 # Architecture: the universe map
 
-The whole site as places to fly to (`/universe`), and what you fly and wear there. Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). The ship as it is flown, its camera and seat, engines, what it hits, its powers, its jumps and its way into a planet, is in [a part of its own](universe-flight.md); the space it flies through, made from seeds (the Expanse, its places and sky, the scanner, the cargo, the planet powers, the black holes and the rift), in [another](universe-space.md). One of the map’s ten parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+The whole site as places to fly to (`/universe`), and what you fly and wear there. Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). The ship as it is flown, its camera and seat, engines, what it hits, its powers, its jumps and its way into a planet, is in [a part of its own](universe-flight.md); the space it flies through, made from seeds (the Expanse, its places and sky, the scanner, the cargo, the planet powers, the black holes and the rift), in [another](universe-space.md). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 

@@ -84,12 +84,13 @@ const clamp = (v) => Math.max(-1, Math.min(1, v));
 // (the stick as it flies the ship: up, y < 0, is on; to the side turns)
 export function walkInput(snap, jump) {
   const stick = snap?.stick ?? { x: 0, y: 0 };
-  jump.hold(snap?.action?.('jump'));
+  const pad = snap?.pad;
+  jump.hold(snap?.action?.('jump') || pad?.a);
   return {
-    move: clamp((snap?.axis?.('move') ?? 0) - stick.y),
-    turn: clamp((snap?.axis?.('turn') ?? 0) + stick.x),
-    strafe: snap?.axis?.('strafe') ?? 0,
-    run: Boolean(snap?.action?.('run')),
+    move: clamp((snap?.axis?.('move') ?? 0) - stick.y - (pad?.ly ?? 0)),
+    turn: clamp((snap?.axis?.('turn') ?? 0) + stick.x + (pad?.rx ?? 0)),
+    strafe: clamp((snap?.axis?.('strafe') ?? 0) + (pad?.lx ?? 0)),
+    run: Boolean(snap?.action?.('run') || pad?.l3),
     jump: jump.press,
   };
 }
@@ -234,8 +235,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     let s = ship;
     if (phase === 'fly') {
       seen = s;
-      if (walkable && pressed(snap, ['KeyL'])) land(s);
-      else if (canLeave && pressed(snap, ['KeyT'])) takeoff();
+      if (walkable && (pressed(snap, ['KeyL']) || snap?.tapped?.x)) land(s);
+      else if (canLeave && (pressed(snap, ['KeyT']) || snap?.tapped?.y)) takeoff();
       else if (canLeave && climbOut && leaving(s, groundAt)) go('leave');
     } else if (phase === 'land' || phase === 'lift') {
       const t = now() - began;
@@ -246,16 +247,16 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       }
     } else if (phase === 'down') {
       s = rest;
-      if (pressed(snap, DOWN_KEYS.out)) out();
-      else if (pressed(snap, DOWN_KEYS.takeoff)) lift('leave');
-      else if (pressed(snap, DOWN_KEYS.rise)) rise();
+      if (pressed(snap, DOWN_KEYS.out) || snap?.tapped?.x) out();
+      else if (pressed(snap, DOWN_KEYS.takeoff) || snap?.tapped?.y) lift('leave');
+      else if (pressed(snap, DOWN_KEYS.rise) || snap?.tapped?.a) rise();
       else if (pressed(snap, DOWN_KEYS.faster) || (touch > 0 && !(touched > 0))) lift('fly');
     } else if (phase === 'walk') {
       s = rest;
       around[0].x = rest.x;
       around[0].z = rest.z;
       put(footing.step(walker, walkInput(snap, jump), dt, around));
-      if (pressed(snap, WALK_KEYS.board)) board();
+      if (pressed(snap, WALK_KEYS.board) || snap?.tapped?.x) board();
     } else s = seen ?? ship; // ('leave': held where it was)
     seen = s;
     touched = touch;

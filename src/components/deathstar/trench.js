@@ -381,8 +381,8 @@ function stepOnce(g, dt) {
 
   // steering: keys nudge where the ship is heading, the ship eases after it
   const k = g.keys;
-  const kx = (k.right ? 1 : 0) - (k.left ? 1 : 0);
-  const ky = (k.up ? 1 : 0) - (k.down ? 1 : 0);
+  const kx = g.pad?.x || (k.right ? 1 : 0) - (k.left ? 1 : 0);
+  const ky = g.pad?.y || (k.up ? 1 : 0) - (k.down ? 1 : 0);
   const b = boundsAt(g.z);
   g.tx = clamp(g.tx + kx * dt * TRENCH.steer, -b.x, b.x);
   g.ty = clamp(g.ty + ky * dt * TRENCH.steer, b.y0, b.y1);
@@ -400,7 +400,7 @@ function stepOnce(g, dt) {
 
   // lasers: held fire, two cannons at a time
   g.laserCool -= dt;
-  if (k.fire && g.laserCool <= 0) {
+  if ((k.fire || g.pad?.fire) && g.laserCool <= 0) {
     g.laserCool = TRENCH.laser.cooldown;
     const s = TRENCH.laser.spread;
     for (const side of [-1, 1]) g.lasers.push({ x: g.px + side * s, y: g.py - 0.05, z: g.z + 0.8, life: TRENCH.laser.life });

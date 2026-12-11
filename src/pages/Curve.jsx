@@ -65,6 +65,8 @@ export default function Curve() {
   const [near, setNear] = useState(null);
   const [toast, setToast] = useState(null);
   const [picking, setPicking] = useState(false);
+  const padState = useRef({ blocked: false, menu: false });
+  const padAction = useRef(null);
   const [flash, setFlash] = useState(0);
   const [here, setHere] = useState(at);
   const [first] = useState(() => ({ at, reduced })); // (where it opens, and the motion, as they were: the scene's made once)
@@ -74,12 +76,13 @@ export default function Curve() {
   const { economy } = useWallet({ ask: false });
   const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
   const tiers = useMemo(() => (ownedAt >= 0 && economy ? tiersOf(economy.owns, 'cruiser') : null), [economy, ownedAt]);
-  const props = useMemo(() => ({ ...first, controls, tiers }), [first, controls, tiers]);
+  const props = useMemo(() => ({ ...first, controls, tiers, padState }), [first, controls, tiers]);
   const homeTrip = useRef(null); // (the crossing home, once it's begun: the page goes at its peak)
 
   const onEvent = useCallback(
     (e) => {
-      if (e.type === 'ready') markCurveReady(true);
+      if (e.type === 'pad') padAction.current?.(e.action);
+      else if (e.type === 'ready') markCurveReady(true);
       else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
       else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
       else if (e.type === 'cross' && e.home && canRide() && !homeTrip.current) {
@@ -136,6 +139,18 @@ export default function Curve() {
     scene()?.home();
   }, [scene]);
   const land = useCallback(() => scene()?.land(), [scene]);
+  padState.current = { blocked: menu.open || picking, menu: menu.open && !picking };
+  padAction.current = (action) => {
+    if (status !== 'on') return;
+    if (action === 'menu') {
+      if (menu.open) menu.closeMenu();
+      else if (!picking) menu.openMenu();
+    } else if (!menu.open && !picking) {
+      if (action === 'picker') setPicking(true);
+      else if (action === 'home') home();
+      else if (action === 'land' && near) land();
+    }
+  };
 
   // J the places, U home, E land; Esc shuts the list first, then the menu
   const keys = useRef(null);

@@ -38,7 +38,7 @@ const touchWord = (id) => TOUCH[id] ?? TOUCH[kindOf(id)] ?? ABILITIES[id].name;
 // labels }, the right thumb's sets and words in place of ./thumbs.js's (ids
 // of the scene's presses), and `talkAt`, a ref the scene writes where who's
 // talking stands on the screen ({ x, y } in the canvas's pixels, or null).
-export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, fight = false, buttons = null, talkAt = null }) {
+export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, padBlocked = false, fight = false, buttons = null, talkAt = null }) {
   const saber = Boolean(hero && heroById(hero.id)?.weapon === 'saber');
   // (the hero's own two abilities, on the buttons: abilityRules.js)
   const powers = abilitiesOf(hero ? heroSpec(hero) : null);
@@ -73,7 +73,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
   // mission is another world, made again)
   const { host, on, meant, rt, progress } = useWorld(surfaceModule, {
     // (`finds`: what's been found out in the free roam, finds.js; `far`: a ref the compass writes how far what you're on is into)
-    props: { system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen, talkAt },
+    props: { system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen, padBlocked, talkAt },
     // (another of the world's maps, a district, is another world, made again)
     rebuild: `${missionSpec?.id ?? mission ?? 'explore'}${site?.district ? `@${site.district}` : ''}`,
     onEvent: (e) => {
