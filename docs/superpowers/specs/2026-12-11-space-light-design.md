@@ -102,7 +102,7 @@ What every session’s lighting should use rather than invent. Each is reviewed 
 | exposure and tone map | `universe/post.js` with `lib/three/exposure.js` | today’s; no second tone map on the map |
 | shadows | this design’s one fitted map, plus `worldShadow.js`’s analytic shade | the first-person session owns `lights()` and the world shade; C lives beside them |
 | pure light maths | `lib/three/light/` (SH, multi-bounce, star occlusion) | this design, tested there |
-| a box-projected probe for an inside | `lib/three/light/`, from `cockpit/liveProbe.js` (#1971) | the intro session’s (Battlefront’s box projection); a face a frame, the outside from the map’s environment rather than drawn again |
+| a box-projected probe for an inside | `lib/three/light/boxReflect.js`, moved there from `cockpit/liveProbe.js` by this design once #1971 merges | the intro session’s (Battlefront’s box projection), a face a frame; the hangar’s inside to use it |
 
 `scene.js`’s `lights()` is the first-person session’s while its map relight is open. A and C each need one call there, made after that work merges.
 
@@ -134,6 +134,7 @@ Phones use the Classic site, and nothing here reaches them. Tablets run low or m
   | low over an ocean world | 60.5 | 62.1 |
   | dusk | 48.3 | 48.2 |
   | deep space | 59.2 | 57.0 |
+- **Proofs.** The maths is stated and proved in `proofs/Proofs/SpaceLight.lean` (`docs/health/RULES.md`): the lift keeps the ambient’s area-weighted average (a model’s mean above 1/1.35), the multi-bounce fit inside [0, 1], the star’s seen share inside [0, 1], and the box projection’s ray to the wall with its fade by roughness² and near the walls. `lake build` needs a Lean toolchain, which this container lacks, so it runs where one is installed before the merge.
 - **Pace.** `universeStress` before and after on the owner’s machine, each tier within its frame.
 
 ## Not in scope
