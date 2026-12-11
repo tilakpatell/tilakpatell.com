@@ -171,10 +171,11 @@ export function createExistingPlay(deps) {
     } else if (id === 'remover') {
       if (!onRemover(ship)) return false;
     } else if (id === 'distress') {
-      const prey = traffic?.distress(ship, side);
+      const prey = traffic?.distress(ship, side, { passingOnly: Boolean(ctx && !ctx.force), solids: ctx?.solids ?? SOLIDS });
       if (!prey) return false;
-      hunters.pack(pickFaction(side, 'pirates'), ship, { prey, size: 2, ace: false });
+      hunters.pack(pickFaction(side, 'pirates'), ship, { prey, at: prey.position, size: 2, ace: false });
       emit({ type: 'event', id: 'distress' });
+      return prey.position.toArray();
     } else if (id === 'convoy') {
       // (out there, between the system's ports: registered where its lead
       // comes in; no traffic, with reduced motion: nothing flies, so nothing's registered)

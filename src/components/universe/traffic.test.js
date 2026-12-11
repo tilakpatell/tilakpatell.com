@@ -663,6 +663,30 @@ describe('the traffic of the system round you', () => {
     return [...seen.values()];
   };
 
+  it('lets an existing civilian call for help without replacing it or moving it', () => {
+    const { traffic } = crewed('xwing');
+    expect(traffic.distress(out, SIDES.starwars, { passingOnly: true })).toBeNull();
+    traffic.soon('freighter', false);
+    const here = hereOf({ gap: [999, 999] });
+    for (let t = 0; t < 8; t += DT) traffic.update(DT, t, out, { here, solids: [] });
+    const before = traffic.groups;
+    const prey = traffic.distress(out, SIDES.starwars, { passingOnly: true, solids: [] });
+    expect(prey).toBeTruthy();
+    const rescued = traffic.groups.find((g) => g.event === 'distress');
+    expect(before.find((g) => g.id === rescued.id)?.lead).toEqual(prey.position.toArray().map((v) => +v.toFixed(2)));
+    expect(traffic.count).toBe(before.reduce((n, g) => n + g.alive, 0));
+    const was = prey.position.clone();
+    traffic.update(DT, 8, out, { here, solids: [] });
+    expect(prey.position.distanceTo(was)).toBeGreaterThan(0);
+  });
+
+  it('sends passing traffic along an available shipping lane', () => {
+    const ports = [-1, 1].map(sign => ({ at: [out.x + sign * 400, out.y, out.z - 140], reach: 22 }));
+    const { traffic } = crewed('xwing');
+    const groups = fly(traffic, 120, { here: hereOf({ ports, cap: 8 }) });
+    expect(groups.some((g) => g.flyby && g.port)).toBe(true);
+  });
+
   it('flies the system’s side’s ships, whoever you fly with, and asks for their models once a side', () => {
     const { fleet, traffic } = crewed('rv');
     const want = vi.spyOn(fleet, 'want');
@@ -792,5 +816,25 @@ describe('a runner', () => {
       expect(h.civil).toBe(!outlaw);
       expect(Boolean(h.outlaw)).toBe(outlaw);
     }
+  });
+});
+
+describe('a stranded freighter', () => {
+  it('is already at the beacon on its first draw, waits as long as the call lasts, then flies away', () => {
+    const { traffic } = setup();
+    const path = [[10, 50000, 0], [70, 50000, 0], [130, 50000, 0]];
+    const run = traffic.escort(path, 0, SIDES.starwars);
+    expect(run.ship.position.x).toBe(10);
+    const initialSize = run.ship.scale.x;
+    for (let t = 1; t <= 301; t++) traffic.update(1, t, null);
+    expect(run.ship.scale.x).toBeGreaterThan(initialSize * 10);
+    expect(run.ship.position.x).toBe(10);
+    expect(run.present).toBe(true);
+    run.depart();
+    traffic.update(0.1, 301.1, null);
+    expect(run.ship.position.x).toBeGreaterThan(10);
+    for (let t = 302; t <= 602 && run.present; t++) traffic.update(1, t, null);
+    expect(run.present).toBe(false);
+    traffic.dispose();
   });
 });

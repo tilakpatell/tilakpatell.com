@@ -304,6 +304,8 @@ export const EVENT = {
   tidal: 'Caught in the pull: throttle up',
   noHole: 'No black hole near: nothing to pull you in',
   migration: 'A migration: give them room',
+  salvage: 'Recovery tug. They’ve got an engine section under tow.',
+  calibration: 'Station tender aligning the navigation buoy.',
   bloom: 'Something’s glowing out there',
   noRoom: 'No room for it here: too much in the way',
   name: {
@@ -332,6 +334,8 @@ export const EVENT = {
     cometpass: 'A comet, close',
     stormfront: 'An ion storm front',
     bloom: 'A bloom',
+    salvage: 'A salvage tow',
+    calibration: 'A buoy calibration',
     trader: 'A trader',
     migration: 'A migration',
     tidal: 'A black hole’s pull',
