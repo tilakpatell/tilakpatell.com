@@ -1,0 +1,16 @@
+# Controller and character interactions, 11 December 2026
+
+The input layer gives one reachable character the left trigger. The face buttons address that character once per press. Leaving range, changing scenes or disconnecting ends the conversation. The world owns proximity, visibility, dialogue and consequences. Some characters remember the player for one encounter or visit, while Hogwarts and Galaxy surface characters also have saved history.
+
+| Place | What a choice can change | Evidence |
+| --- | --- | --- |
+| Hogwarts | Challenge a teacher and they can refuse a conversation. Reconciliation restores the authored dialogue. Staff, students, ghosts and patrols use their own identities. | Simulated Xbox pad in a 1024 × 768 browser at Snape's Potions classroom, including refusal, reconciliation and save inspection. |
+| Universe space | Non-delegated named pilots acknowledge hails or refuse them. Friendly pilots can hold position. A challenged merchant leaves and remembers the quarrel if met again during the visit. | Simulated DualSense in the rendered Universe with Lando placed ahead of the ship. Regression tests also cover losing line of sight, a second meeting and hostile refusal. |
+| Universe landings and generated planets | A challenged resident can end the conversation or physically back away. Ground residents continue loading around a walker who has left the ship. | Gandalf on a landing and a generated colonist on Selimo in a 1024 × 768 browser. Debug placement or spawning set up each encounter. |
+| Middle-earth | Chapter residents can refuse advice or lines. The D-pad selects authored conversation branches. Road companions can be selected and addressed individually. | Simulated DualSense at Bree's West Gate selected the second reply, mentioned Gandalf and received Harry's authored refusal. Road rules cover changing companions and their separate responses. |
+| Albuquerque | From a stopped car, nearby people can offer directions or refuse. Buildings block the exchange. | Rendered Saul encounter with simulated DualSense, plus reach, obstruction and refusal checks. |
+| Other first-party casts | The Death Star, Cybertron and Dot Matrix preserve their authored responses and can withhold them. C-137, Citadel, Avengers and Scranton have their own actor selection. In the Mario tribute, challenging Toad affects whether he shares a hint through the ordinary talk button. | Targeted game rules and interaction checks. Coverage varies by route. |
+
+The Galaxy flight browser check exercised steering, weapons, Help, map, routing and throttle. The Minecraft check exercised entry, play, inventory navigation and stack actions. The Invincible page check exercised controller focus and its issue slider. These are representative checks with standard-mapped browser snapshots.
+
+Third-party Battlefront, Eaglercraft and ROM content have independent controls and NPC logic. The running N64 emulator has no verified controller-only return. File selection and audio activation can depend on the browser. Complete physical-controller playthroughs, every mission, every third-party game, and every incidental character remain unverified. Multiplayer avatars, wildlife, scenery and cinematic extras are distinct from characters with a player conversation.

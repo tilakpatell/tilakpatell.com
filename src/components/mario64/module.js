@@ -19,7 +19,8 @@
 
 import * as THREE from 'three';
 import { COURSES } from './courses/index';
-import { drain, enterArea, enterCourse, exitCourse, newGame, stepGame, tick } from './rules/game';
+import { drain, enterArea, enterCourse, exitCourse, newGame, stepGame, tick, deliverDialogs } from './rules/game';
+import { createToadFocus } from './rules/toadSocial';
 import { SAVE, SAVE_VERSION, blank, clean, starTotal } from './rules/save';
 import { ZOOMS } from './rules/camera';
 import { createScene } from './scene';
@@ -85,6 +86,8 @@ export default {
     const scene = createScene(renderer, { small, post: rt.gfx.post });
     scene.setLook(save.look);
     const g = newGame({ save });
+    const toadFocus = createToadFocus();
+    let socialHint = '';
     await scene.setArea(g.areaId);
     let shown = g.areaId;
     let loading = false;
@@ -123,6 +126,7 @@ export default {
       const c = g.course ? COURSES.find((x) => x.id === g.course) : null;
       return {
         mode: g.mode,
+        socialHint,
         dialog: g.mode === 'dialog' ? g.dialogs[0] ?? null : null,
         card: g.mode === 'card' ? g.card : null,
         got: g.mode === 'starget' ? g.got : null,
@@ -235,6 +239,14 @@ export default {
       step(dt, snap) {
         // (a parity view holds the game where it put it: development's)
         if (held) return;
+        const available = !loading && g.mode === 'play';
+        const social = toadFocus(g, snap, available);
+        socialHint = social.hint;
+        if (social.spoke) deliverDialogs(g);
+        if (social.owns) {
+          const quiet = { a: false, x: false, y: false, lt: false, rt: false, ltv: 0, rtv: 0 };
+          snap = { ...snap, pad: { ...snap.pad, ...quiet }, tapped: { ...snap.tapped, ...quiet } };
+        }
         const inp = inputOf(snap);
         if (inp.viewp && g.mode === 'play') first = !first;
         inp.first = first;

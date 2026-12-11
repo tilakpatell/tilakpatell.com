@@ -267,7 +267,9 @@ import { AIM, nose } from './targeting';
 import { createFlightPath } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
+import { createSocialFocus } from '../../lib/ai/socialFocus';
 import { readPad } from '../games/pad';
+import { createPilotRadio } from './npcs/radio';
 import { setPadInUse } from '../../lib/padInUse';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
@@ -2714,6 +2716,8 @@ export async function create(canvas, ctx) {
     } else emit({ type: 'map' });
   };
   // a controller's press (controls.js's PAD_PRESSES), as its key
+  const pilotRadio = createPilotRadio();
+  let radioHint = null;
   let padBefore = null;
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   const padOut = [];
@@ -4920,6 +4924,16 @@ export async function create(canvas, ctx) {
     // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do
     padRead = readPad();
+    const canHail = !state.jump && !state.auto && !approach && !docking && !gunTake && !state.held && !crossing && !state.at && state.view !== 'map' && !document.hidden && document.hasFocus();
+    const radio = pilotRadio.step(padRead, npcs?.live ?? [], state.ship, solidsNow, canHail);
+    radioHint = radio.hint;
+    if (radio.message) state.note = { text: radio.message, until: wall() + 2.5 };
+    if (radio.owns && padRead) {
+      state.padSeen = true;
+      state.touchSeen = false;
+      setPadInUse(true);
+      padRead = { ...padRead, a: false, x: false, y: false, lt: false, ltv: 0, rt: false, rtv: 0 };
+    }
     for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
     if (padDump.pressed(padRead) && !onFoot()) handle.jettison(); // (View: a jettison, on a trip too; jettison() refuses in a jump)
     padBefore = padRead;
@@ -5275,19 +5289,33 @@ export async function create(canvas, ctx) {
   let seatCrew = null;
   const seated = (on) => seatCrew?.(on);
   // (the keys, the touch stick and a controller: footInput.js's; the controller's X and Y on their press, the handle's)
+  const landingFocus = createSocialFocus();
+  let landingPerson = null;
+  let focusedResident = null;
+  let landingReply = null;
   let footPad = null;
   const footPresses = [];
   const footInput = () => {
     const raw = readPad();
-    const pad = padActive(raw) ? raw : null;
-    if (pad) (state.padSeen = true), (state.touchSeen = false), setPadInUse(true);
-    for (const does of padPresses(raw, footPad, footPresses, FOOT_PRESSES)) handle[does]();
+    const available = !props.frozen && !document.hidden && document.hasFocus();
+    landingPerson = foot.phase === 'walk' ? foot.nearbyResident() : null;
+    const choice = landingFocus.step(raw, landingPerson?.id, available && foot.phase === 'walk');
+    focusedResident = choice.target;
+    if (choice.action) {
+      const reply = foot.speakTo(choice.target, choice.action);
+      if (reply) landingReply = { ...reply, id: choice.target, until: wall() + 4.5 };
+    }
+    if (landingReply && (landingReply.id !== landingPerson?.id || wall() >= landingReply.until)) landingReply = null;
+    const pad = available && !choice.owns && padActive(raw) ? raw : null;
+    if (available && padActive(raw)) (state.padSeen = true), (state.touchSeen = false), setPadInUse(true);
+    if (available && !choice.owns) for (const does of padPresses(raw, footPad, footPresses, FOOT_PRESSES)) handle[does]();
     footPad = raw;
     return footInputOf({ keys: state.keys, stick: state.stick, stickMax: STICK, run: state.boostBtn, jump: state.climbBtn > 0, pad });
   };
   const footFrame = (dt, t) => {
     const was = foot.phase;
-    foot.update(dt, t, props.frozen ? {} : footInput());
+    const input = footInput();
+    foot.update(dt, t, props.frozen ? {} : input);
     if (was !== 'walk' && foot.phase === 'walk' && state.kind === 'cruiser') seated(false);
     if (foot.phase === 'board' && state.kind === 'cruiser') seated(true);
     const m = state.model;
@@ -5632,6 +5660,9 @@ export async function create(canvas, ctx) {
     else if (state.note && wall() < state.note.until && !onFoot()) {
       text = state.note.text;
       plain = 'note';
+    } else if (radioHint && state.padSeen && !onFoot() && !dock.phase && flying() && !state.dive && !state.crash) {
+      text = radioHint;
+      plain = true;
     } else if (dock.phase) {
       // (docking: running in, the lift's word, a room's name as you walk in, and by the ship the way back into it;
       // the launch says nothing, the ship not yet the pilot's)
@@ -5660,6 +5691,13 @@ export async function create(canvas, ctx) {
         text = d.phase === 'runIn' ? DOCK_WORDS.docking(d.station.name) : d.phase === 'lift' ? (d.lamps?.round != null ? DOCK_WORDS.ready : DOCK_WORDS.down(d.station.name)) : d.phase === 'rise' ? DOCK_WORDS.up : (d.roomName ?? '');
         plain = true;
       }
+    } else if (info && foot.phase === 'walk' && landingReply) {
+      say = landingReply.say ?? null;
+      text = say ? `${say.name}: \u201c${say.line}\u201d` : landingReply.text;
+      plain = true;
+    } else if (info && foot.phase === 'walk' && focusedResident && landingPerson) {
+      text = `${landingPerson.name} | A / Cross Talk | X / Square Greet | Y / Triangle Challenge`;
+      plain = true;
     } else if (info && foot.phase === 'walk' && info.emote?.open) {
       text = EMOTES.map((id, i) => `${i + 1} ${id}`).join(' · ');
       plain = true;
@@ -5673,6 +5711,10 @@ export async function create(canvas, ctx) {
       // (G, a door or the ship; on a pad its X: footInput.js's FOOT_PRESSES)
       text = info.near?.label ? `Go in · ${info.near.label}` : FOOT_WORDS.in(SHIP_NAMES[state.kind]);
       if (state.padSeen) shown = PAD_ACT.cap;
+    }
+    else if (info && foot.phase === 'walk' && state.padSeen && landingPerson) {
+      text = `Hold LT / L2 to speak to ${landingPerson.name}`;
+      plain = true;
     }
     else if (info && foot.phase === 'walk' && info.near?.say) {
       text = `${info.near.say.name}: “${info.near.say.line}”`;
@@ -6649,6 +6691,8 @@ export async function create(canvas, ctx) {
     }
   };
   const onBlur = () => {
+    pilotRadio.reset();
+    radioHint = null;
     held.clear();
     state.keys = {};
     handsOff();
@@ -7278,6 +7322,8 @@ export async function create(canvas, ctx) {
       // planet it was leaving, by hyperspeed after a jump there
       if ((next.selected ?? null) !== picked) select(next.selected ?? null);
       if (next.frozen) {
+        pilotRadio.reset();
+        radioHint = null;
         endDrag();
         held.clear();
         state.keys = {};

@@ -1,3 +1,4 @@
+import { useChapterConversation } from '../useChapterConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
@@ -192,6 +193,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   }, [setGl, complete]);
 
   const live = gl === 'on' && inView;
+  const [chapterPad, socialHint] = useChapterConversation(live, list);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
   // the air: wind and thunder in the rocks, the marsh's drip and croak,
   // the ash-wind before the Gate
@@ -478,11 +480,11 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     s.stepT += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const pad = readPad();
+    const rawPad = readPad();
+    const pad = chapterPad(rawPad, a, s, rawPad?.lt ? QUESTS.find(q => q.id === p.next) : null, say);
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
-    s.padBefore = pad ?? {};
-    if (pad && s.talk && pressed('a')) talkOnward(0);
+    s.padBefore = rawPad ?? {};
     // getting down, or under the cloak: C, Space held, the button
     const hiding = s.mode === 'walk' && (s.zone === 'marsh' || s.zone === 'gate') && (s.cKey || (held('space') && !s.near) || s.hide > 0 || Boolean(pad?.b));
 
@@ -800,6 +802,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </h1>
       )}
 
+      {socialHint && !toast && <p className="shire-toast">{socialHint}</p>}
       {toast && (
         <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
           {toast.text}

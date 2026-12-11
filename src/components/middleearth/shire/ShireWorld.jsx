@@ -1,3 +1,4 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
@@ -10,7 +11,7 @@ import { useVoiced } from '../../../lib/useVoiced';
 import { readPad, typing } from '../../games/pad';
 import { keyDown, keyUp, moveOf, ownButton } from '../towns/keys';
 import { Bubble, QuestList, Stick, TownMenu, Travellers } from '../towns/TownHud';
-import { useTownEscape } from '../towns/townMenu';
+import { useTownEscape, useTownMenu } from '../towns/townMenu';
 import { useTravellers } from '../towns/useTravellers';
 import {
   CAST,
@@ -257,6 +258,8 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
   }, [onFailure, complete]);
 
   const live = shown && inView;
+  const townMenu = useTownMenu();
+  const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has)
 
   // the air: birds by day, crickets by night, while the world's on screen
@@ -456,10 +459,12 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const pad = live ? readPad() : null;
+    const rawPad = live ? readPad() : null;
+    const social = conversation.sample(rawPad, s.talk, s.mode === 'walk');
+    const pad = social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
-    s.padBefore = pad ?? {};
+    s.padBefore = rawPad ?? {};
     // put back where he starts again, under a fade rather than a cut (./rules.js)
     const putBack = (at) => {
       s.fade = FADE;
@@ -679,15 +684,17 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       const g = sky === 'day' ? { x: SPOTS[0].x + 0.6, z: SPOTS[0].z - 1 } : sky === 'dawn' ? { x: SPOTS[3].x - 1.5, z: SPOTS[3].z - 2 } : null;
       if (g && Math.hypot(s.h.x - g.x, s.h.z - g.z) < 3.4) talk = 'gandalf';
     }
-    if (talk !== s.talk) {
+    const socialAction = social.target === talk ? social.action : null;
+    if (talk !== s.talk || socialAction) {
       s.talk = talk;
       if (talk) {
         const c = CAST.find((x) => x.id === talk);
         const lob = talk === 'lobelia';
         const pool = c ? c.lines : lob ? LOBELIA_LINES[sideRef.current ? 'after' : 'before'] : GANDALF_LINES;
+        const reply = conversation.respond(talk, socialAction, s.t);
         const n = lines.current[talk] ?? 0;
-        lines.current[talk] = n + 1;
-        const line = pool[n % pool.length];
+        if (!reply) lines.current[talk] = n + 1;
+        const line = reply ?? pool[n % pool.length];
         setBubble({ id: talk, name: c ? c.name : lob ? 'Lobelia Sackville-Baggins' : 'Gandalf', line });
         // the films' own recording, or the speaker's made voice (./voicelines.js)
         if (SPOKEN[line]) clip(SPOKEN[line], { voice: true }); // (a voice, on the floor: lib/speech.js)
@@ -893,7 +900,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       )}
 
       {bubble && walking && (
-        <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} />
+        <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} hint={socialHint} />
       )}
 
       {here && walking && (

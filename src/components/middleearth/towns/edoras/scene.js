@@ -1,3 +1,4 @@
+import { chapterCast } from '../chapterCast';
 // Edoras, in WebGL: the hill in the wind-swept plain of Rohan with the White
 // Mountains behind, the stockade and the thatched halls, the great stair,
 // and Meduseld, the Golden Hall, on the top; the barrows of the kings
@@ -745,7 +746,20 @@ export function createEdorasWorld(canvas, { onLost } = {}) {
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
+  const nearby = chapterCast([
+    ['Legolas', legolas],
+    ['Aragorn', aragorn],
+    ['Gandalf', gandalf],
+    ['Théoden', king],
+    ['Théoden', kingOld],
+    ['Gríma', grima],
+    ['Éowyn', eowyn],
+    ['Háma', hama],
+    ...doorGuards.map((g, i) => ['Door guard ' + (i + 1), g.f]),
+    ...feasters.map((f, i) => ['Rider ' + (i + 1), f]),
+  ]);
   return {
+    nearSpeaker: (s) => nearby(s.axe ? gimli : gimliBare),
     ground: import.meta.env.DEV ? ground : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

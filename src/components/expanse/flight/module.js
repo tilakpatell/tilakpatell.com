@@ -56,6 +56,7 @@ import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
 import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
+import { createSocialFocus } from '../../../lib/ai/socialFocus';
 import { createFlightPadGate } from './padGate';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';
@@ -305,6 +306,11 @@ export default {
 
     let padOverlay = false;
     const gatePad = createFlightPadGate();
+    const socialFocus = createSocialFocus();
+    let contactHint = null;
+    let contactId = null;
+    let nearby = null;
+    let checkIn = 0;
     const world = {
       map,
       setPadOverlay(on) { padOverlay = Boolean(on); },
@@ -353,6 +359,27 @@ export default {
         if (ui) tell(ui, {});
         const modal = typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
         snap = gatePad(snap, Boolean(ui || padOverlay || modal));
+        const walkerAt = landing.phase === 'walk' && snap?.pad ? landing.at() : null;
+        checkIn -= dt;
+        if (!walkerAt) nearby = null;
+        else if (checkIn <= 0 || snap.pad.lt || snap.pad.ltv >= 0.5) {
+          nearby = view.life?.contactAt?.(walkerAt, contactId);
+          checkIn = 0.2;
+        }
+        const choice = socialFocus.step(snap?.pad, nearby?.id, Boolean(walkerAt));
+        contactId = choice.target;
+        if (choice.action) {
+          const text = view.life.communicate(choice.target, choice.action, walkerAt);
+          if (text) tell('contact-response', { text });
+        }
+        const hint = !nearby ? null : choice.target !== null
+          ? `${nearby.row.name} | A / Cross Talk | X / Square Greet | Y / Triangle Challenge`
+          : `Hold LT / L2 to speak to ${nearby.row.name}`;
+        if (hint !== contactHint) {
+          contactHint = hint;
+          tell('contact-hint', { text: hint });
+        }
+        if (choice.owns) snap = { ...snap, pad: null, tapped: {} };
         // (V in any phase: a press is read off the snapshot, as the landing reads its own)
         if (snap?.pressed?.has?.(VIEW_CODE) || snap?.tapped?.r3) turnView();
         if (landing.phase === 'walk' && snap?.tapped?.up) tell('pad-harvest', {});
@@ -424,7 +451,7 @@ export default {
         }
         flown.step(dt, ship, landing.phase);
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
-        view.place(ship, at, dt);
+        view.place(ship, at, dt, out ? foot : ship);
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
         water?.place(ship, at);

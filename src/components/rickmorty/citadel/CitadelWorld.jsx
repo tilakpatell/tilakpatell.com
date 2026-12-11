@@ -1,3 +1,4 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
@@ -333,6 +334,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
   // live: on, on screen, and not in a hidden tab (the hum and siren stop too)
   const showing = usePageVisible();
   const live = gl === 'on' && inView && showing && !frozen;
+  const [conversation, socialHint] = useCastConversation(live && !list && !wardrobe && !menu?.open);
   const hasHangar = Boolean(onHangar);
   // where the top row ends, for the toast on a phone: under it however tall the line runs (./citadel.css)
   const topRow = useRef(null);
@@ -839,7 +841,8 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const before = s.padBefore ?? {};
     s.padBefore = raw ?? {};
     if (still && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
-    const pad = wardrobeRef.current ? null : raw; // (the wardrobe's open over him: the pad's for it)
+    const social = conversation.sample(wardrobeRef.current ? null : raw, s.person, !still && !s.wheel.open && s.mode === 'walk');
+    const pad = social.pad; // (the wardrobe's open over him: the pad's for it)
     const pressed = (b) => pad?.[b] && !before[b];
     const red = p.mood === 'red';
 
@@ -1008,19 +1011,22 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       const c = nearest(castFor(p.mood), s.h.x, s.h.z, 3);
       person = c?.id ?? null;
     }
-    if (person !== s.person) {
+    const socialAction = social.target === person ? social.action : null;
+    if (person !== s.person || socialAction) {
       s.person = person;
+      const reply = person ? conversation.respond(person, socialAction, s.t) : null;
       if (person?.startsWith('town:')) {
         const c = TOWN_PEOPLE.find((x) => x.id === person.slice(5));
         const n = lines.current[person] ?? 0;
-        lines.current[person] = n + 1;
-        const line = c.lines[n % c.lines.length];
+        if (!reply) lines.current[person] = n + 1;
+        const line = reply ?? c.lines[n % c.lines.length];
         setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
         s.saying = { id: person, line }; // (its speaker talks with his hands while it's up)
       } else if (person) {
         const c = CAST.find((x) => x.id === person);
         let line;
-        if (p.mood === 'election' && c.vote) {
+        if (reply) line = reply;
+        else if (p.mood === 'election' && c.vote) {
           line = c.vote;
           if (!s.canvassed.has(c.id)) {
             s.canvassed.add(c.id);
@@ -1028,7 +1034,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
           }
         } else {
           const n = lines.current[person] ?? 0;
-          lines.current[person] = n + 1;
+          if (!reply) lines.current[person] = n + 1;
           line = c.lines[n % c.lines.length];
         }
         setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
@@ -1294,7 +1300,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
 
       {card != null && <EpisodeCard episode={EPISODES[card]} n={card + 1} onDone={closeCard} />}
 
-      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} />}
+      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} hint={socialHint} />}
 
       {walking && wheel.open && (
         <div className="citadel-wheel" role="menu" aria-label="Emotes">

@@ -196,7 +196,7 @@ export default function Mario64({ mode = 'page', onExit = null }) {
           </div>
         )}
 
-        {course && playing && <div className="m64-course-name">{course.name}</div>}
+        {playing && (ui.socialHint || course) && <div className="m64-course-name">{ui.socialHint || course.name}</div>}
 
         {ui.mode === 'title' && (
           <div className="m64-title">

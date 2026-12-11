@@ -2034,11 +2034,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   };
 
   // the nearest of the landing's spots you're within reach of (a door, someone to talk to)
-  const nearSpot = () => {
+  const nearSpot = (residentOnly = false) => {
     if (!S.me || !rocks?.spots?.length) return null;
     let best = null;
     let bd = Infinity;
     for (const s of rocks.spots) {
+      if (residentOnly ? !s.resident : !s.say && !s.label) continue;
       const d = apart(S.me, s, S.R);
       if (d <= s.r && d < bd) {
         bd = d;
@@ -3311,6 +3312,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       const s = S.phase === 'walk' ? nearSpot() : null;
       return s?.label ? { id: S.id, label: s.label } : null;
     },
+    nearbyResident() {
+      return S.phase === 'walk' ? nearSpot(true)?.resident ?? null : null;
+    },
+    speakTo(id, action) {
+      const person = S.phase === 'walk' ? nearSpot(true)?.resident : null;
+      return person?.id === id ? person.choose(action, S.clock) : null;
+    },
     // the targeting, for the HUD: what the gun's on, where it's pointed, the
     // way back to the ship, the health; and anything here that answers you
     info() {
@@ -3333,7 +3341,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         mate: mateP()?.spec.name ?? null,
         troops: troopsAlive().map((o) => ({ id: o.id, at: chest(o, TROOPS[o.kind].tall) })),
         first: S.cam.first,
-        near: spot && { label: spot.label, say: spot.say },
+        near: spot && { label: spot.label, say: spot.resident && !spot.resident.welcomes(S.clock) ? null : spot.say },
         // the emote wheel: open (its slices, the one pointed at), what you're doing, the last, and for a moment after
         emote: { open: emotes.open, hover: emotes.hover, on: S.emote?.id ?? null, last: emotes.last, fresh: S.emoteAt != null && S.clock - S.emoteAt < 2.2 },
         // the gun in hand for the cluster's arms (footArms.js): its name, its heat, the vent's marker while it's locked

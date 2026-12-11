@@ -115,6 +115,7 @@ export function createDoing({ stages, beatsOf, lines = {}, tell, say, clip = () 
         tell('talk', who ? { who, name: nameOf(who, stage) } : null);
       }
     },
+    active: () => Boolean(told),
     choosing() {
       const m = told ? marks.find((x) => x.key === told.key) : null;
       return m?.beat.deed.verb === 'choose';

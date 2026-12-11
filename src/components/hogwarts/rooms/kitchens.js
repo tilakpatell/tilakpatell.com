@@ -116,7 +116,7 @@ export default commonRoom({
     }
     // the house-elves at work, small and busy; one with a pie for you
     const elves = ELVES.map((e, i) => {
-      const f = figure('elf', { rt, seed: 11 + i });
+      const f = figure('elf', { rt, speaker: { id: `kitchen-elf-${i}`, name: NAMES.elf }, seed: 11 + i });
       f.group.position.set(e.at[0], 0, e.at[1]);
       f.group.rotation.y = e.yaw;
       f.set({ base: null, speed: 0 });

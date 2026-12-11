@@ -5,6 +5,8 @@ import { use3D } from '../../../lib/gpu';
 import { local, useFrameLoop, useInView, useMediaQuery } from '../../../lib/hooks';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
 import { readPad, typing } from '../../games/pad';
+import { useCastConversation } from '../../../runtime/useCastConversation';
+import { roadsideLine, streetName } from './streetConversation';
 import { fitCanvas } from '../../../runtime/hud';
 import { SEAT_WORDS, VIEW_CODE } from '../../../lib/viewMode';
 import Pollos from '../Pollos';
@@ -342,6 +344,8 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
   // and the town holds still under it, as it does while you're in a place
   const menu = useWorldMenu({ enabled: gl === 'on' && inView && !inside });
   const live = gl === 'on' && inView && !inside && !menu.open;
+  const [conversation, socialHint] = useCastConversation(live && !list && !tuning);
+  const [speaker, setSpeaker] = useState(null);
   const toMenu = menu.escape; // (stable: the keys' listener isn't made again for it)
   const panels = useRef({ list, tuning }); // (for Esc's listener, which isn't made again for them)
   panels.current = { list, tuning };
@@ -432,7 +436,16 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
     const dt = Math.min(0.05, ms / 1000);
     const k = s.keys;
     const held = (name) => KEYS[name].some((key) => k.has(key));
-    const pad = readPad();
+    const raw = readPad();
+    const id = raw && !list && !tuning ? a.speakerNear(s.car) : null;
+    if (id !== s.speaker) { s.speaker = id; setSpeaker(id); }
+    const social = conversation.sample(raw, id);
+    const pad = social.pad;
+    if (social.action && social.target === id) {
+      const places = progRef.current.places;
+      const reply = conversation.respond(id, social.action, s.t) ?? roadsideLine(places, places.find(p => p.id === s.near));
+      setToast({ text: streetName(id) + ' · ' + reply, at: Date.now() });
+    }
     const set = drivingRef.current;
     let throttle = (held('up') ? 1 : 0) - (held('down') ? 1 : 0) - s.stick.y;
     // the wheel: the keys turn it at a rate, a stick (a thumb's, or a pad's)
@@ -616,7 +629,7 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
     <div ref={box} className="abq-world-stage" data-touch={touch || undefined}>
       <canvas ref={canvas} className="abq-world-canvas" data-on={gl === 'on' || undefined} aria-label="Albuquerque from above Walt’s Aztek: the desert, the Sandias, and the roads into town" role="img" />
       <LoadingVeil shown={gl === 'loading'} progress={prep.value} step={prep.step} title="Driving into Albuquerque" />
-      <AbqHud touch={touch} gl={gl} prog={prog} snap={snap} rank={rank} blue={blue} speedo={speedo} map={map} trav={trav} hud={hud} toast={toast} here={here} inside={inside} enter={enter} throwPizza={throwPizza} washCar={washCar} runDelivery={runDelivery} nextTime={nextTime} clock={clock} tuning={tuning} setTuning={setTuning} list={list} setList={setList} onStick={onStick} wake={wake} hand={hand} driving={driving} changeDriving={changeDriving} travel={travel} view={first ? 'first' : 'third'} turnView={turnView} menu={menu} />
+      <AbqHud socialHint={speaker && socialHint ? streetName(speaker) + ' \u00b7 ' + socialHint : null} touch={touch} gl={gl} prog={prog} snap={snap} rank={rank} blue={blue} speedo={speedo} map={map} trav={trav} hud={hud} toast={toast} here={here} inside={inside} enter={enter} throwPizza={throwPizza} washCar={washCar} runDelivery={runDelivery} nextTime={nextTime} clock={clock} tuning={tuning} setTuning={setTuning} list={list} setList={setList} onStick={onStick} wake={wake} hand={hand} driving={driving} changeDriving={changeDriving} travel={travel} view={first ? 'first' : 'third'} turnView={turnView} menu={menu} />
       <WorldMenu menu={menu} title="Albuquerque" sub={here ? `Near ${here.name}` : 'In Walt’s Aztek'} where="albuquerque" chip={false} />
     </div>
   );

@@ -323,8 +323,8 @@ export function withOccurrences(spec, view) {
   let warned = false;
   const frames = [];
   layer.frameMs = () => ({ worst: Math.max(0, ...frames), mean: frames.reduce((a, b) => a + b, 0) / Math.max(1, frames.length) });
-  view.place = (s, at, dt = 0) => {
-    place(s, at, dt);
+  view.place = (s, at, dt = 0, observer = s) => {
+    place(s, at, dt, observer);
     view.lastShip = s;
     const t0 = performance.now();
     try {
