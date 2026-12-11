@@ -26,6 +26,7 @@
 // node renderer's is portalFxNodes.js.)
 
 import * as THREE from 'three';
+import { RICK_PORTAL_OUTPUT } from './rickPortal';
 import { SWIRL_GLSL } from './swirl';
 import { PAD, createPortalFx as createWith, meshyJoints } from './portalFxCore';
 
@@ -43,11 +44,12 @@ const portalMat = () =>
       varying vec2 vUv;
       ${SWIRL_GLSL}
       void main() {
-        vec4 c = portal((vUv * 2.0 - 1.0) * ${PAD.toFixed(2)}, t, open, seed);
+        vec4 c = portalLinear((vUv * 2.0 - 1.0) * ${PAD.toFixed(2)}, t, open, seed);
         if (c.a < 0.004) discard;
         // the flash as it shuts: the whole disc goes to the lip's light
         c.rgb = mix(c.rgb, vec3(0.93, 1.0, 0.7) * c.a, flash);
         gl_FragColor = c;
+        ${RICK_PORTAL_OUTPUT}
       }`,
   });
 

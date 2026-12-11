@@ -584,7 +584,7 @@ export async function create(canvas, ctx) {
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
   // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
   // (through the Curve Rift, its portal as it shows, for the crossing to open its mouth right on it: sectorPortals.js's onScreen)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: { frame: sectorPortals.onScreen('rmportal', camera) } } : {}) } : null));
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: sectorPortals.crossing('rmportal', camera) } : {}) } : null));
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   // (and the way out of a great portal, home from the galaxy or the Curve: the ship out of its mouth, the camera round it: emergeOutScene.js)
@@ -5003,7 +5003,9 @@ export async function create(canvas, ctx) {
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
     const jumping = state.jump && state.jump.phase !== 'align' && state.jump.phase !== 'strain'; // (coming round onto a jump, or straining to, it still has you)
-    const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came: state.arrived, onward: Boolean(state.then) }); // (come to a great portal, drawn in as it goes forward: pull.js's draw)
+    // finishJump parks the ship under the preceding jump's overlay. Start the Rift's draw once the drop-out is visible and complete.
+    const came = state.arrived?.id === 'rmportal' && jumpRun.dropping ? null : state.arrived;
+    const ship = pulls.step(stepped, { boost: Boolean(input.boost), throttle: state.jump ? 0 : input.throttle, dt, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came, onward: Boolean(state.then) });
     if (!state.held) state.ship = ship;
     portalShot.step({ pull: pulls.state, ship: state.ship, dt, aspect: size.w / size.h, fov: FOV, height: size.h });
     // an open rift draws a ship flown near it toward its mouth, gently (riftRules.js: the boost gets away); not on a trip

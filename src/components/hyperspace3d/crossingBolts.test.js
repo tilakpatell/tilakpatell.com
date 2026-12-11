@@ -117,6 +117,43 @@ describe('the fire through a crossing, drawn', () => {
     expect(made[0].dispose).toHaveBeenCalled();
   });
 
+  it.each(['rift', 'rifthome'])('finishes the rendered volley in %s and leaves a quiet exit between repeats', (look) => {
+    const { make } = builder();
+    const f = crossingBolts(look, { make, rand: seeded(3) });
+    const foes = foesOf(look, seeded(3));
+    const shooters = shootersOf(look, foes);
+    const every = shooters[0].every;
+    const firstVolley = shotsBy(look, shooters, every).filter((shot) => shot.round === 0);
+    const shots = firstVolley.length;
+    const last = firstVolley[shots - 1];
+
+    f.update(1, { target: null });
+    expect(f.holding).toBe(false);
+    for (let s = 1; s < last.arrive - 0.1; s += 0.05) {
+      f.update(s, { target: TARGET });
+      expect(f.holding).toBe(true);
+    }
+    f.update(last.arrive - 0.1, { target: TARGET });
+    expect(f.press()).toBe(true);
+    f.update(last.arrive + BACK, { target: TARGET });
+    expect(f.state.hit + f.state.turned).toBe(shots);
+    expect(f.state.last).toBe('turned');
+    expect(f.holding).toBe(true);
+    f.update(every, { target: TARGET });
+    expect(f.holding).toBe(false);
+
+    // If the next page was still loading, an attacker already visible gets its whole pass too.
+    f.update(every + foes[0].at + 0.05, { target: TARGET });
+    expect(f.holding).toBe(true);
+    f.update(2 * every, { target: TARGET });
+    expect(f.holding).toBe(false);
+    f.update(2 * every + 0.01, { target: null, firing: false });
+    f.update(2 * every + foes[0].at + 0.05, { target: null, firing: false });
+    expect(f.holding).toBe(false);
+    expect(f.holder.children.filter((o) => o.visible && o.children[0]?.children[0]?.isGroup)).toHaveLength(0);
+    f.dispose();
+  });
+
   it('takes the Gromflomites’ builder as a page warms the Rift’s crossing, and none for the gates', async () => {
     const load = vi.fn(async () => ({ buildTraffic: () => null }));
     await warmFoes('gate', load);

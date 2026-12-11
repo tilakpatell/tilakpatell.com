@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { SWIRL_GLSL } from '../rickmorty/swirl';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
+import faceUrl from '../../lib/three/rick-portal.webp';
 import JumpCanvas from './JumpCanvas';
 import { portalAt } from './timing';
 import tunnelUrl from './portal-tunnel.webp?inline';
@@ -20,10 +21,8 @@ import tunnelUrl from './portal-tunnel.webp?inline';
 //               into on the map, its far mouth bursts open from the middle,
 //               a lip of lit goo going out past the corners onto the place
 //
-// The swirl is the show's, from rickmorty/swirl.js (the same goo as the
-// hero's portal and the one the cruiser comes out of on the map), with the
-// vortex drawn in its palette. Where WebGL won't start, a plain green portal
-// on a 2D canvas does the same moves. `sound` plays the portal gun (only
+// The map’s painted Rift face frames both ends. Canvas2D carries a transparent
+// bake of that shader while WebGL links or when it is unavailable. `sound` plays the portal gun (only
 // from something the visitor clicked or pressed: browsers block audio before).
 // `from` (ms) starts it partway: the universe map's ship flown into a portal
 // it drew in 3D goes in where the goo fills the view. The exit opens onto
@@ -37,7 +36,7 @@ const FRAG = `
 precision highp float;
 uniform vec2 res;
 uniform float t, clock, flash, dark, grow, open, inside, reveal, seed;
-${SWIRL_GLSL}
+${RICK_PORTAL_GLSL}
 
 // Between dimensions: looking down a green vortex. Depth is 1/r, so the far
 // end is at the middle; the walls wind round and rush past, streaks of
@@ -48,8 +47,8 @@ vec3 vortex(vec2 uv, float time) {
   float depth = 0.32 / r;
   float twist = a + depth * 0.5 + time * 1.3;
   vec2 p = vec2(cos(twist), sin(twist)) * 1.6 + vec2(0.0, depth * 0.8 - time * 2.4);
-  float n1 = sw_fbm(p + seed);
-  float n2 = sw_fbm(p * 2.2 + vec2(5.0, -time * 1.1) - seed);
+  float n1 = rf_fbm(p + seed);
+  float n2 = rf_fbm(p * 2.2 + vec2(5.0, -time * 1.1) - seed);
   float s = n1 * 0.7 + n2 * 0.3;
   vec3 arm = vec3(0.07, 0.30, 0.05);
   vec3 body = vec3(0.36, 0.74, 0.14);
@@ -61,16 +60,16 @@ vec3 vortex(vec2 uv, float time) {
   vec2 g = vec2((a / 3.14159265 + 1.0) * K + time * 0.4, depth * 1.6 - time * 7.0);
   vec2 id = vec2(mod(floor(g.x), 2.0 * K), floor(g.y));
   vec2 f = fract(g) - 0.5;
-  float streak = smoothstep(0.09, 0.02, abs(f.x)) * smoothstep(0.5, 0.15, abs(f.y)) * step(0.72, sw_hash(id + seed));
+  float streak = smoothstep(0.09, 0.02, abs(f.x)) * smoothstep(0.5, 0.15, abs(f.y)) * step(0.72, rf_hash(id + seed));
   c = mix(c, vec3(0.95, 1.0, 0.8), streak * 0.9);
   // the walls are lit from the far end: the ridges of the goo catch it
-  float ridge = sw_fbm(p + vec2(0.0, 0.07) + seed) - n1;
+  float ridge = rf_fbm(p + vec2(0.0, 0.07) + seed) - n1;
   c += vec3(0.75, 1.0, 0.4) * max(0.0, ridge) * 3.2;
   c *= 0.78 + 0.5 * smoothstep(0.15, 0.9, r);
   // a second, finer run of sparks, quicker and nearer
   vec2 g2 = vec2((a / 3.14159265 + 1.0) * 23.0 - time * 0.7, depth * 0.9 - time * 11.0);
   vec2 f2 = fract(g2) - 0.5;
-  float spark = smoothstep(0.07, 0.0, abs(f2.x)) * smoothstep(0.5, 0.0, abs(f2.y)) * step(0.86, sw_hash(vec2(mod(floor(g2.x), 46.0), floor(g2.y)) - seed));
+  float spark = smoothstep(0.07, 0.0, abs(f2.x)) * smoothstep(0.5, 0.0, abs(f2.y)) * step(0.86, rf_hash(vec2(mod(floor(g2.x), 46.0), floor(g2.y)) - seed));
   c += vec3(0.8, 1.0, 0.55) * spark * smoothstep(0.1, 0.5, r) * 0.8;
   // the far end: darker arms, then the next portal's eye glowing through
   float fog = exp(-depth * 0.28);
@@ -85,40 +84,26 @@ void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * res) / res.y;
   // space darkening round the portal as the cruiser rushes in (premultiplied black)
   vec4 col = vec4(0.0, 0.0, 0.0, dark * 0.6);
-  if (grow > 0.0) {
-    // the portal: a tall oval of the show's goo, its rim near |o| = 1
-    vec2 o = uv / (grow * vec2(0.82, 1.0));
-    vec4 p = portal(o, clock * 1.15, open, seed);
-    if (inside > 0.0) {
-      // through it: the vortex in the middle, the goo's lip still framing it
-      float d = length(o);
-      float hole = smoothstep(0.90, 0.76, d) * inside;
-      vec3 v = vortex(uv, clock);
-      p = mix(p, vec4(v, 1.0) * p.a, hole);
-    }
+  if (grow * open > 0.0001) {
+    vec2 o = uv / (grow * open * vec2(0.82, 1.0));
+    float d = length(o);
+    vec4 p = vec4(0.0);
+    float tunnelAmount = (1.0 - smoothstep(0.76, 0.90, d)) * inside;
+    if (tunnelAmount < 1.0 && d < ${RICK_PORTAL_REACH}) p = rickPortalDisplay(rickPortal(o, clock));
+    if (tunnelAmount > 0.0) p = mix(p, vec4(vortex(uv, clock), 1.0), tunnelAmount);
     col = col * (1.0 - p.a) + p;
   }
   // the flash going through: lime-white
   vec3 fc = vec3(0.93, 1.0, 0.76);
   col = col * (1.0 - flash) + vec4(fc, 1.0) * flash;
   if (reveal > 0.0) {
-    // out the far side: the mouth opens from the middle and its lip of goo
-    // goes out past the corners, lumpy and lit, the new place inside it
-    float radius = length(uv) / (0.5 * length(res / res.y));
-    float a = atan(uv.y, uv.x);
-    vec2 ring = vec2(cos(a), sin(a));
-    float lump = (sw_fbm(ring * 1.7 + vec2(seed * 2.3, clock * 0.9)) - 0.5) * 0.22 + 0.025 * sin(a * 11.0 + clock * 5.0);
-    float edge = reveal * ${REVEAL_REACH.toFixed(2)} * (1.0 + lump);
-    float hole = smoothstep(edge - 0.035, edge + 0.01, radius);
-    // the lip: a band of lime goo just outside the hole, bright where it's thin
-    float lip = exp(-pow((radius - edge - 0.03) / 0.045, 2.0)) * (1.0 - smoothstep(0.85, 1.0, reveal));
-    float ridge = sw_fbm(vec2(a * 3.0, radius * 6.0 - clock * 2.0) + seed);
-    vec3 lipC = mix(vec3(0.45, 0.95, 0.25), vec3(0.95, 1.0, 0.7), smoothstep(0.45, 0.7, ridge));
-    col *= hole;
-    col.rgb = col.rgb * (1.0 - lip) + lipC * lip;
-    col.a = max(col.a, lip);
-    // and the light of the far side spilling onto the tunnel's walls round it
-    col.rgb += vec3(0.85, 1.0, 0.65) * exp(-max(0.0, radius - edge) * 9.0) * hole * 0.35 * (1.0 - reveal);
+    float edge = reveal * ${REVEAL_REACH} * 0.5 * length(vec2(res.x / res.y / 0.82, 1.0));
+    vec2 q = uv / (vec2(0.82, 1.0) * max(edge, 0.0001));
+    if (length(q) < ${RICK_PORTAL_REACH}) {
+      vec4 lip = rickPortalDisplay(rickPortal(q, clock));
+      col = col * (1.0 - lip.a) + lip;
+      col *= smoothstep(0.76, 0.84, length(q));
+    }
   }
   gl_FragColor = col;
 }`;
@@ -127,6 +112,20 @@ void main() {
 // preloaded jump chunk, so the first crossing needs no texture request.
 const tunnel = typeof Image === 'function' ? new Image() : null;
 if (tunnel) tunnel.src = tunnelUrl;
+const face = typeof Image === 'function' ? new Image() : null;
+if (face) face.src = faceUrl;
+
+// The bake is square in portal coordinates, with its glow out to RICK_PORTAL_REACH.
+function drawFace(ctx, cx, cy, r, clock) {
+  if (!face?.complete || !face.naturalWidth) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(0.82, 1);
+  ctx.rotate(clock * 0.5);
+  const half = r * RICK_PORTAL_REACH;
+  ctx.drawImage(face, -half, -half, 2 * half, 2 * half);
+  ctx.restore();
+}
 
 function drawTunnel(ctx, radius, clock, seed) {
   ctx.rotate(clock * 0.8 + seed);
@@ -157,83 +156,30 @@ function fallback(ctx, t, clock, { W, H }, u) {
   ctx.fillStyle = `rgba(0,0,0,${0.6 * u.dark})`;
   ctx.fillRect(0, 0, W, H);
   const r = u.grow * u.open * H;
-  if (u.inside && r > 0.5 && tunnel?.complete && tunnel.naturalWidth) {
+  if (r > 0.5) drawFace(ctx, cx, cy, r, clock);
+  if (u.inside > 0 && r > 0.5 && tunnel?.complete && tunnel.naturalWidth) {
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx, cy, r * 0.82, r, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, r * 0.82 * 0.83, r * 0.83, 0, 0, Math.PI * 2);
     ctx.clip();
     ctx.translate(cx, cy);
+    ctx.globalAlpha = u.inside;
     drawTunnel(ctx, Math.min(r, Math.hypot(W, H) / 2), clock, u.seed);
-    ctx.restore();
-  } else if (r > 0.5) {
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    if (u.inside > 0) {
-      g.addColorStop(0, 'rgb(230,242,92)');
-      g.addColorStop(0.08, 'rgb(28,76,22)');
-      g.addColorStop(0.55, 'rgb(92,188,36)');
-    } else {
-      g.addColorStop(0, 'rgb(230,242,92)');
-      g.addColorStop(0.3, 'rgb(107,199,41)');
-      g.addColorStop(0.7, 'rgb(72,160,30)');
-    }
-    g.addColorStop(0.9, 'rgb(163,235,61)');
-    g.addColorStop(1, 'rgb(219,255,117)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, r * 0.82, r, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // a few arms of the swirl, turning
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, r * 0.82, r, 0, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(28,96,22,0.55)';
-    ctx.lineWidth = Math.max(2, r * 0.06);
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      for (let k = 0; k <= 40; k++) {
-        const q = k / 40;
-        const a = clock * 1.6 + i * 2.1 + q * 5.5;
-        const d = q * r * 0.95;
-        const x = cx + Math.cos(a) * d * 0.82;
-        const y = cy + Math.sin(a) * d;
-        if (k) ctx.lineTo(x, y);
-        else ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-    }
     ctx.restore();
   }
   if (u.reveal > 0) {
-    // the mouth opening onto the far side, its lip of lime goo going out
-    const radius = Math.hypot(W, H) * 0.5;
-    const edge = u.reveal * REVEAL_REACH * radius;
-    const lumpy = (path) => {
-      for (let k = 0; k <= 48; k++) {
-        const a = (k / 48) * Math.PI * 2;
-        const r = edge * (1 + 0.06 * Math.sin(a * 5 + clock * 3 + u.seed) + 0.03 * Math.sin(a * 11 - clock * 5));
-        path[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      }
-      path.closePath();
-    };
+    const edge = u.reveal * REVEAL_REACH * Math.hypot(W / 0.82, H) * 0.5;
+    drawFace(ctx, cx, cy, edge, clock);
     ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(0.82, 1);
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
-    lumpy(ctx);
-    ctx.fill();
+    const mask = ctx.createRadialGradient(0, 0, edge * 0.76, 0, 0, edge * 0.84);
+    mask.addColorStop(0, '#000');
+    mask.addColorStop(1, 'transparent');
+    ctx.fillStyle = mask;
+    ctx.fillRect(-edge, -edge, 2 * edge, 2 * edge);
     ctx.restore();
-    const lip = 1 - Math.max(0, Math.min(1, (u.reveal - 0.85) / 0.15));
-    if (lip > 0) {
-      ctx.save();
-      ctx.beginPath();
-      lumpy(ctx);
-      ctx.strokeStyle = `rgba(190,255,120,${0.95 * lip})`;
-      ctx.lineWidth = Math.max(3, radius * 0.05);
-      ctx.shadowColor = 'rgba(160,255,90,0.9)';
-      ctx.shadowBlur = radius * 0.06;
-      ctx.stroke();
-      ctx.restore();
-    }
   }
   if (u.flash > 0) {
     ctx.fillStyle = `rgba(237,255,194,${u.flash})`;

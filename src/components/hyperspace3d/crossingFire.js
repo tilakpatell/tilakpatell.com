@@ -11,7 +11,7 @@
 // crossing. Through the Rift and home through Rick’s portal, Gromflomites,
 // the Federation’s fly-headed soldiers, buzz out of the goo at random: how
 // many, when, on which side, how each weaves and when each fires, from the
-// crossing’s own random numbers (foesOf), and round again with the traffic
+// crossing’s own random numbers (foesOf), and round again after the volley clears
 // while the inside is held for the next page.
 //
 // The clock is the crossing’s own seconds from its pull (the traffic’s, `s`),
@@ -133,8 +133,17 @@ export function foePlace(foe, u) {
 export function shootersOf(look, foes = [], rand = Math.random) {
   const fire = FIRE[look];
   if (!fire) return [];
+  if (fire.foes) {
+    // Leave a quiet exit between waves, after every pass and every possible return hit.
+    const feedback = fire.flight + BACK + TUMBLE;
+    const waveEnd = foes.reduce((end, foe) => {
+      const lastShot = Math.max(...foe.shots) * foe.pass;
+      return Math.max(end, foe.at + Math.max(foe.pass, lastShot + feedback));
+    }, 0);
+    const every = waveEnd + FOES.gap;
+    return foes.map((foe, i) => ({ i, ship: foe, every, waveEnd, foe: true, place: (u) => foePlace(foe, u), shots: foe.shots }));
+  }
   const every = TRAFFIC[look]?.every ?? 0;
-  if (fire.foes) return foes.map((foe, i) => ({ i, ship: foe, every, foe: true, place: (u) => foePlace(foe, u), shots: foe.shots }));
   const ships = TRAFFIC[look]?.ships ?? [];
   const i = ships.findIndex((s) => s.kind === fire.shooter);
   if (i < 0) return [];

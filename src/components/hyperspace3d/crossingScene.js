@@ -64,24 +64,24 @@ const over = {
   blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
 };
 
-// The page’s own portal, taken up (a page that draws the portal it leaves
-// by hands it over with its ship, `{ t, frame }`: the Curve’s,
-// lib/jumpShip.js): the mouth where and as it shows (crossing.js’s
-// frameOf), and its swirl carried on from its clock, so it turns on in step
-// rather than jumping. Its swirl and wobble (crossingRift.js’s curvePortal)
-// all come round in 2π s.
-const TURN = 2 * Math.PI;
+// A page hands over its projected lip and its last drawn face. The swirl's time
+// also drives its noise, so it must continue from the full source clock.
 // the Rift's mouth going in, handed no frame: an upright oval, 0.86 as wide as it's high (crossing.js's MOUTH)
 export const RIFT_OVAL = Object.freeze([1 / 0.86, 0, 0, 1]);
 
 export function crossingScene(look, { from = 0, view, aspect, portal }) {
-  const since = Number.isFinite(portal?.t) ? portal.t % TURN : 0;
+  const since = Number.isFinite(portal?.t) ? portal.t : 0;
+  const spin = portal?.spin ?? 0.5 * since;
   // (only where it joins the page’s own: played from its start, it opens in the middle)
   const mouth = (from > 0 && frameOf(look, portal?.frame)) || look;
   const inv = mouth.inv ?? (look === 'rift' ? RIFT_OVAL : [1, 0, 0, 1]);
   const u = {
     uView: { value: view },
     uTime: { value: 0 },
+    uFaceTime: { value: since },
+    uFaceSeed: { value: portal?.seed ?? 2.3 },
+    uFaceSpin: { value: spin },
+    uFaceEffect: { value: new THREE.Vector4() },
     uMouth: { value: 0 },
     uEye: { value: new THREE.Vector2() },
     uShot: { value: shotOf(aspect(), mouth) },
@@ -145,6 +145,9 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
     look: own,
     hyper,
     end: flyover ? flyover.end : END,
+    get holding() {
+      return fire?.holding ?? false;
+    },
     pictures: () => [...(traffic?.pictures() ?? []), ...(fire?.pictures() ?? [])],
     // where the ship riding it is on the screen, for the fire at it
     aim(fn) {
@@ -170,7 +173,15 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       if (pullAt === null && t >= Math.max(from, T.drift)) pullAt = clock;
       if (inAt === null && t >= T.jump) inAt = clock;
       const out = outAt(t);
-      u.uTime.value = since + clock; // (the overlay’s clock starts as the page hands over)
+      u.uTime.value = clock;
+      u.uFaceTime.value = since + clock;
+      u.uFaceSpin.value = spin + 0.5 * clock;
+      u.uFaceEffect.value.set(
+        clamp((portal?.burp ?? 1) + clock / 0.9),
+        (portal?.surge ?? 0) * (1 - clamp(clock)),
+        Math.max(0, (portal?.arc ?? 0) - clock / 0.18),
+        portal?.bolt ?? 0,
+      );
       u.uMouth.value = mouthAt(t, aspect(), mouth);
       u.uShot.value = shotOf(aspect(), mouth);
       u.uEye.value.set(...eyeAt(t, mouth, aspect(), from));

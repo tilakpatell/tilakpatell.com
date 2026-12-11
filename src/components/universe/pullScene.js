@@ -12,7 +12,7 @@
 // portal's crossing (the scene's cross, then portalThrough).
 //
 // createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship), wells(), stars(), companions() })
-//   → { step(ship, { boost, dt, now, off, trip, came, onward }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1),
+//   → { step(ship, { boost, throttle, dt, now, off, trip, came, onward }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1),
 //       shake (the gate's pull's, 0 … 1: gravityWell.js), maw (the
 //       pullAt there of the black hole that has it, the Maw or a well, held or not: its `well` says whose), heat (the
 //       heatAt there of the star that has it, or null), state (pull.js's), dispose() }
@@ -45,7 +45,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   let base = null; // (the ship's own scale, kept while it's squashed)
   let last = null;
 
-  const step = (ship, { boost = false, dt = 1 / 60, now = 0, off = false, trip = null, came = null, onward = false } = {}) => {
+  const step = (ship, { boost = false, throttle = 0, dt = 1 / 60, now = 0, off = false, trip = null, came = null, onward = false } = {}) => {
     // the Maw's gravity: drawn in, and carried round with its disk
     let g = ship ? pullAt(ship.x, ship.y, ship.z) : null;
     if (ship && !g)
@@ -74,7 +74,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       const [dx, dy, dz] = driftOf(heat, dt);
       s = { ...s, x: s.x + dx, y: s.y + dy, z: s.z + dz };
     }
-    const r = pullStep(st, s, { boost, dt, now, trip, came, onward });
+    const r = pullStep(st, s, { boost, throttle, dt, now, trip, came, onward });
     st = r.st;
     s = r.ship;
     for (const e of r.events) {

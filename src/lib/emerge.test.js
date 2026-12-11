@@ -64,6 +64,42 @@ describe('emerge', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a drawn Rift covered past the deadline and releases it after the last frame', () => {
+    vi.useFakeTimers();
+    let drawn = null;
+    undo = expectEmerge('rift', { most: 1000, lastFrame: () => drawn });
+    const fn = vi.fn();
+    takeEmerge('rift').onOut(fn);
+    for (let i = 0; i < 7; i++) {
+      vi.advanceTimersByTime(450);
+      drawn = performance.now();
+      expect(fn).not.toHaveBeenCalled();
+    }
+    vi.advanceTimersByTime(999);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledTimes(1);
+    undo();
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases a Rift that never draws and clears its pending check on normal emergence', () => {
+    vi.useFakeTimers();
+    undo = expectEmerge('rifthome', { most: 100, lastFrame: () => null });
+    const stalled = vi.fn();
+    takeEmerge('rifthome').onOut(stalled);
+    vi.advanceTimersByTime(100);
+    expect(stalled).toHaveBeenCalledTimes(1);
+    const drawn = performance.now();
+    undo = expectEmerge('rift', { most: 100, lastFrame: () => drawn });
+    const finished = vi.fn();
+    takeEmerge('rift').onOut(finished);
+    emerge();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(200);
+    expect(finished).toHaveBeenCalledTimes(1);
+  });
+
   it('lets an earlier crossing’s page go as a new one starts', () => {
     const first = expectEmerge('gate');
     const fn = vi.fn();
