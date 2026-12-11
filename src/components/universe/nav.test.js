@@ -5,7 +5,7 @@ import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
-import { BEAM } from './pull';
+import { BEAM, RIFT } from './pull';
 import { byId, MOONS } from './universes';
 import { sunFor } from './lighting';
 import { fullSector, UNIVERSE } from '../expanse/shared/gen';
@@ -127,6 +127,24 @@ describe('where there is to go', () => {
       for (const o of SOLIDS) if (o.id !== 'starwars') expect(Math.hypot(q.x - o.at[0], q.z - o.at[2]), o.id).toBeGreaterThan(o.reach);
       // (on through it to a system in the galaxy: at its mouth, as the page takes it on in from there)
       expect(orbiting({ ...parkFor('starwars', from, { through: true }) }, null)).toBe('starwars');
+    }
+  });
+
+  it('parks a jump to the Curve Rift out past its grab, facing it, and a flight on through it at its middle', () => {
+    const rift = PORTALS.find((p) => p.id === 'rmportal').at;
+    for (const from of [[0, 0], [rift[0] + 30000, rift[2] - 8000], [rift[0] - 5000, rift[2] + 20000]]) {
+      const q = parkFor('rmportal', from);
+      const d = Math.hypot(q.x - rift[0], q.z - rift[2]);
+      expect(d).toBeCloseTo(RIFT.reach * GATE_OUT, 3);
+      expect(d).toBeGreaterThan(RIFT.reach);
+      // (its nose on the portal, so it's drawn straight in: pull.js's draw)
+      const nose = noseOf({ heading: q.heading, pitch: 0 });
+      expect((nose[0] * (rift[0] - q.x) + nose[2] * (rift[2] - q.z)) / d).toBeGreaterThan(0.999);
+      for (const o of SOLIDS) if (o.id !== 'rmportal') expect(Math.hypot(q.x - o.at[0], q.z - o.at[2]), o.id).toBeGreaterThan(o.reach);
+      expect(mapSectorOf(q.x, q.y ?? 0, q.z)).toBe('main');
+      // (flown on through it by the autopilot: its middle, as every portal's, so it's flown into)
+      const t = parkFor('rmportal', from, { through: true });
+      expect([t.x, t.y, t.z]).toEqual(rift);
     }
   });
 
@@ -494,7 +512,7 @@ describe('across the sectors', () => {
   it('flies from the Rick and Morty planet’s neighbourhood through the portal to Gazorpazorp, and lands there', () => {
     let s = nearBy('rickmorty');
     const first = legOf(s, 'gazorpazorp');
-    let park = parkFor(first, [s.x, s.z]);
+    let park = parkFor(first, [s.x, s.z], { through: true });
     let through = null;
     let t = 0;
     for (; t < 90 && !through; t += 1 / 60) {
@@ -632,7 +650,7 @@ describe('a long trip, timed without flying it', () => {
   it('takes a portal leg that far by the formula too, and comes out of it as the jump does', () => {
     const p = PORTALS.find((x) => x.id === 'rmportal');
     expect(legOf(out(), 'gazorpazorp')).toBe(p.id);
-    const first = longTrip(out(), parkFor(p.id, [600000, 0]), 'cruise');
+    const first = longTrip(out(), parkFor(p.id, [600000, 0], { through: true }), 'cruise'); // (the leg's flown on through it: its middle)
     expect(first).toBeGreaterThan(150);
     const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
     expect(tripTime(out(), 'gazorpazorp', 'cruise')).toBeCloseTo(first + TRANSIT + tripTime(through, 'gazorpazorp', 'cruise'), 9);
