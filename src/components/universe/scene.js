@@ -5499,7 +5499,7 @@ export async function create(canvas, ctx) {
     if (way === 'walk') {
       const out = b.mouth.r * HOME_AGAIN_OUT;
       state.ship = { ...state.ship, x: b.mouth.at[0] + f[0] * out, y: b.mouth.at[1], z: b.mouth.at[2] + f[2] * out, heading: headingTo(-f[0], -f[2]), pitch: 0, bank: 0, speed: 0 };
-    } else state.ship = { ...state.ship, x: b.mouth.at[0] - f[0] * 0.5, y: b.mouth.at[1], z: b.mouth.at[2] - f[2] * 0.5, heading: Math.atan2(f[0], -f[2]), pitch: 0, bank: 0, speed: 0 };
+    } else state.ship = { ...state.ship, x: b.mouth.at[0] - f[0] * 0.5, y: b.mouth.at[1], z: b.mouth.at[2] - f[2] * 0.5, heading: headingTo(f[0], f[2]), pitch: 0, bank: 0, speed: 0 };
     homeBack = { ...b, way };
     dockCode.want();
   };
