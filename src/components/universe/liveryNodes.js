@@ -11,7 +11,7 @@
 // share their programs as the GLSL's did.
 //
 // createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
-//   rim({ colour, dir, key }), dispose() }
+//   rim({ colour, dir, key, back }), dispose() }
 // complement(key) → [r, g, b]
 
 import { cameraViewMatrix, clamp, dot, max, min, mix, normalView, normalize, positionViewDirection, pow, select, smoothstep, vec3, vec4 } from 'three/tsl';
@@ -47,12 +47,16 @@ function teach(material, uniforms) {
     u,
   );
   // with the emissive: the edges (n·v grazing, cubed) that face the rim's light
+  // and the key's own light round them from behind (livery.js)
   const rimV = () => normalize(cameraViewMatrix.mul(vec4(u.uRimDir, 0)).xyz);
+  const backV = () => normalize(cameraViewMatrix.mul(vec4(u.uBackDir, 0)).xyz);
   onLight(
     m,
     (light) => {
-      const edge = pow(clamp(dot(normalView, positionViewDirection), 0, 1).oneMinus(), 3);
-      return light.add(u.uRimColour.mul(u.uRimStrength).mul(edge).mul(max(0, dot(normalView, rimV()))));
+      const graze = clamp(dot(normalView, positionViewDirection), 0, 1).oneMinus();
+      const edge = pow(graze, 3);
+      const back = u.uBackColour.mul(edge.mul(graze)).mul(clamp(dot(backV(), positionViewDirection).negate(), 0, 1)).mul(clamp(dot(normalView, backV()).add(0.35), 0, 1));
+      return light.add(u.uRimColour.mul(u.uRimStrength).mul(edge).mul(max(0, dot(normalView, rimV())))).add(back);
     },
     'paint:rim',
   );

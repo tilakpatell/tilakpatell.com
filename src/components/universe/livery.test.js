@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { complement, createLivery } from './livery';
+import { BACK } from './liveryCore';
 
 const FIT = { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 };
 // what three hands a MeshStandardMaterial's onBeforeCompile
@@ -71,6 +72,23 @@ describe('the hull’s light ratio', () => {
     // (without a key, the fill's colour as it always was)
     livery.rim({ colour: fill, dir: [0, 0, 1] });
     expect(shader.uniforms.uRimColour.value.toArray()).toEqual(fill);
+  });
+
+  it('with the key behind, its own light round the edges: the key’s colour, BACK of its strength', () => {
+    const m = new THREE.MeshStandardMaterial();
+    const livery = createLivery();
+    livery.apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
+    const shader = compiled(m);
+    expect(shader.fragmentShader).toContain('uBackColour * edge * graze * saturate(-dot(backV, eyeV))');
+    const key = new THREE.Color(1, 0.5, 0.25);
+    livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 0, 1], key, back: { dir: [0, 1, 0], strength: 2 } });
+    shader.uniforms.uBackColour.value.toArray().forEach((c, i) => expect(c).toBeCloseTo(key.toArray()[i] * BACK * 2, 6));
+    expect(shader.uniforms.uBackDir.value.toArray()).toEqual([0, 1, 0]);
+    // (the key handed in is not changed)
+    expect(key.toArray()).toEqual([1, 0.5, 0.25]);
+    // (none asked for, none: the galaxy's ships as they were)
+    livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 0, 1], key });
+    expect(shader.uniforms.uBackColour.value.toArray()).toEqual([0, 0, 0]);
   });
 
   it('the rim is half strength and the fill 0.6, the fill found by its direction', () => {
