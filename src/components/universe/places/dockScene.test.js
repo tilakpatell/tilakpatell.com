@@ -397,6 +397,42 @@ describe('docking, played', () => {
     expect(scene.getObjectByName('dock-walker')).toBeUndefined();
   });
 
+  it('asks for who walks as the build starts, and readies them behind the lift: no stand-in once you’re out', async () => {
+    const scene = new THREE.Scene();
+    const map = new THREE.Group();
+    scene.add(map);
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.26)));
+    map.add(group);
+    const model = { group, update: () => {}, park: () => {} };
+    const asked = [];
+    const posed = [];
+    const lead = { model: new THREE.Group(), update: () => {}, after: (dt, motion, frame) => posed.push(frame.forward.clone()), dispose: () => {} };
+    lead.model.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 0.3)));
+    const crew = { PARTY: { falcon: [{ id: 'chewie', src: { url: '/chewie.glb' } }] }, loadCrewFigure: async (who) => (asked.push(who.id), lead), builtFigure: () => null };
+    const readied = [];
+    const prepare = (roots) => (readied.push(roots), Promise.resolve());
+    const dock = createDock({ scene, map, prepare, load: async () => crew, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    await flush();
+    expect(asked).toEqual(['chewie']); // (asked for on the run in, not as you step out)
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    // (their shaders made with the inside's, behind the lift)
+    const walker = scene.getObjectByName('dock-walker');
+    expect(readied.some((roots) => roots.includes(walker))).toBe(true);
+    const figure = walker.getObjectByName('dock-walker-figure');
+    expect(figure.visible).toBe(true);
+    expect(walker.children.filter((c) => c.isMesh && c.visible)).toEqual([]); // (the stand-in gone)
+    // posed once placed, facing the way you walk
+    dock.frame(1 / 30, { move: 1 });
+    expect(posed.length).toBeGreaterThan(0);
+    expect(posed.at(-1).length()).toBeCloseTo(1);
+    expect(dock.lead()).toBe(walker);
+    expect(asked).toEqual(['chewie']); // (asked for once)
+  });
+
   it('sets the scene’s lights for indoors only while it hides the map', async () => {
     const { dock, model } = rig();
     const key = new THREE.DirectionalLight('#ff0000', 9);
