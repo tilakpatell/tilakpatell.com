@@ -11,5 +11,16 @@ export function editText(value, start, end, key) {
   return { value: next, cursor: a + key.length };
 }
 
-export const isTextField = (el) => el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && ['text', 'search', 'email', 'url', 'tel', 'password', 'color'].includes(el.type));
+const EDITABLE_TYPES = ['text', 'search', 'email', 'url', 'tel', 'password', 'color', 'number', 'date', 'datetime-local', 'time', 'month', 'week'];
+const SANITISED_TYPES = ['number', 'date', 'datetime-local', 'time', 'month', 'week'];
+export const isTextField = (el) => el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && EDITABLE_TYPES.includes(el.type)) || Boolean(el?.isContentEditable && el.children?.length === 0);
 export const validColour = (value) => /^#[0-9a-f]{6}$/i.test(value);
+// Date and number controls discard incomplete values on assignment. Keep a
+// draft until the browser accepts it, without enforcing min/max while typing.
+export function validDraft(field, value) {
+  if (field.type === 'color') return validColour(value);
+  if (!SANITISED_TYPES.includes(field.type) || value === '') return true;
+  const trial = field.cloneNode(false);
+  trial.value = value;
+  return Boolean(trial.value);
+}

@@ -5,12 +5,12 @@ import PadKeyboard from './PadKeyboard.jsx';
 import { isTextField } from './padText';
 import './padNavigation.css';
 
-const SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex]';
+const SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
 const INTERVAL = 50;
 
 function controls(root) {
   return [...root.querySelectorAll(SELECTOR)].filter((el) => {
-    if (el.disabled || (el.tabIndex < 0 && el.getAttribute('role') !== 'tab' && !el.matches('.hud-screen-cell')) || el.closest('[inert], [aria-hidden="true"]') || !el.getClientRects().length) return false;
+    if (el.disabled || (el.tabIndex < 0 && !(el.isContentEditable && !el.hasAttribute('tabindex')) && el.getAttribute('role') !== 'tab' && !el.matches('.hud-screen-cell')) || el.closest('[inert], [aria-hidden="true"]') || !el.getClientRects().length) return false;
     const style = getComputedStyle(el);
     return style.visibility !== 'hidden' && style.display !== 'none';
   });

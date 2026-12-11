@@ -779,6 +779,7 @@ export const PAGES = {
   },
   '/earth': {
     about: ABOUT['/earth'],
+    pad: [{ rows: [['Left stick / D-pad', 'Steer the plane'], ['Right stick', 'Look round'], ['A / Cross or RT / R2', 'Fly faster'], ['B / Circle', 'Barrel roll'], ['X / Square', 'Orbit or fly'], ['Y / Triangle', 'Open the passport'], ['RB / R1', 'Cockpit or chase camera'], ['Start / Options', 'Open the menu']] }],
     keys: [
       { label: 'From orbit', rows: [['Drag', 'Turn the globe'], ['Click', 'A place, to fly there'], ['M', 'Down to the globe, or back up']] },
       { label: 'Flying', rows: [['W A S D / ← ↑ ↓ →', 'Turn, climb and descend'], ['Shift / Space', 'Faster'], ['R', 'A barrel roll'], ['Drag', 'Look round'], ['V', 'Cockpit or chase camera'], ['P', 'The passport'], ['N', 'Always day'], ['Esc', 'Take the controls back from the autopilot']] },

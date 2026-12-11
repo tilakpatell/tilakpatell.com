@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { editText, isTextField, validColour } from './padText';
+import { editText, isTextField, validColour, validDraft } from './padText';
 
 describe('controller text editing', () => {
   it('inserts and replaces selections at the caret', () => {
@@ -16,5 +16,17 @@ describe('controller text editing', () => {
     expect(validColour('#00aB12')).toBe(true);
     expect(validColour('#00ab1')).toBe(false);
     expect(validColour('#nothex')).toBe(false);
+  });
+  it('accepts number and date fields and plain contenteditable fields without flattening rich markup', () => {
+    expect(isTextField({ tagName: 'INPUT', type: 'number' })).toBe(true);
+    expect(isTextField({ tagName: 'INPUT', type: 'date' })).toBe(true);
+    expect(isTextField({ tagName: 'DIV', isContentEditable: true, children: [] })).toBe(true);
+    expect(isTextField({ tagName: 'DIV', isContentEditable: true, children: [{}] })).toBe(false);
+  });
+  it('keeps an incomplete sanitised field as a draft', () => {
+    const field = { type: 'date', cloneNode: () => ({ set value(v) { this.current = /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; }, get value() { return this.current; } }) };
+    expect(validDraft(field, '')).toBe(true);
+    expect(validDraft(field, '2026-12')).toBe(false);
+    expect(validDraft(field, '2026-12-11')).toBe(true);
   });
 });
