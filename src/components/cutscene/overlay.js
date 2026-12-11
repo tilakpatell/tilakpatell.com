@@ -16,6 +16,10 @@
 //     shown: the worker has drawn (its first beat); card: through the first beat; choice: while the
 //     choice is open; skip: once the world is ready, before the dissolve
 //   optionFor(choice, { key?, pad? }) → the option a key or a pad’s direction picks, or null
+//   readiness(settle) → step({ now, here, drawing }) → whether the world behind is ready: the page
+//     it went to (`here`) has shown its world drawing (the way cover’s DRAWING) and then nothing for
+//     `settle` ms. Quiet before it has drawn at all is the page left behind (the map’s world-host,
+//     still up while the world’s code comes) or a page not yet mounted, never a world drawn.
 //   SILENT_MS: how long the worker has to say it is up (the design’s Review Focus 3: a thread that
 //     never started); FIRST_MS: how long it has to draw its first frame, its loading included
 
@@ -27,6 +31,22 @@ export const FIRST_MS = 10000;
 export function optionFor(choice, { key = null, pad = null } = {}) {
   if (!choice) return null;
   return choice.options.find((o) => (key != null && o.key.includes(key)) || (pad != null && o.pad === pad)) ?? null;
+}
+
+export function readiness(settle) {
+  let seen = false;
+  let quiet = null;
+  return ({ now, here, drawing }) => {
+    if (!here) return false;
+    if (drawing) {
+      seen = true;
+      quiet = null;
+      return false;
+    }
+    if (!seen) return false;
+    if (quiet == null) quiet = now;
+    return now - quiet >= settle;
+  };
 }
 
 // what a message from the worker changes in what is shown

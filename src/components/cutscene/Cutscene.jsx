@@ -6,7 +6,7 @@ import Prompt from '../../runtime/hud/Prompt';
 import TouchButton from '../../runtime/hud/TouchButton';
 import '../../runtime/hud/hud.css'; // (the kit's parts by their files, as the map's LookPrompt takes them)
 import { COVER, DRAWING, coverWay } from '../jumps/wayCover';
-import { createOverlay } from './overlay';
+import { createOverlay, readiness } from './overlay';
 import { cutscene, endCutscene, onCutscene } from './store';
 import '../jumps/wayCover.css'; // (the card is the way cover’s)
 import './cutscene.css';
@@ -17,7 +17,7 @@ import './cutscene.css';
 // beat, the choice’s two prompts while it is open (the map’s keys, the pad, two buttons in the
 // thumbs’ corners by touch), and Skip once the world behind is ready. It tells the worker when the
 // world is ready by the way cover’s own rule (DRAWING matches nothing on the page it went to, held
-// COVER.settle), and fades out over the dissolve as Hogwarts is told to start (`cutscene:dissolve`).
+// COVER.settle), once that page has shown its world drawing (overlay.js’s readiness), and fades out over the dissolve as Hogwarts is told to start (`cutscene:dissolve`).
 // What it does is overlay.js’s; this draws it and wires it to the page.
 
 // ms between looks at the page: is the world ready, has it failed, is a pad pressed (a timer, not a
@@ -115,20 +115,16 @@ function Scene({ scene }) {
     };
   }, []);
 
-  // a look at the page now and then: the world ready (the way cover’s rule), failed, a pad pressed
+  // a look at the page now and then: the world ready (the way cover’s rule, once its page has shown it drawing), failed, a pad pressed
   useEffect(() => {
-    let quiet = null;
+    const ready = readiness(COVER.settle);
     let was = { left: false, right: false, a: false };
     const look = () => {
       const o = overlay.current;
       if (!o) return;
-      if (here.current === scene.to) {
-        if (document.querySelector('main [data-gl="failed"]')) o.failed();
-        const now = performance.now();
-        if (document.querySelector(DRAWING)) quiet = null;
-        else if (quiet == null) quiet = now;
-        else if (now - quiet >= COVER.settle) o.ready();
-      }
+      const there = here.current === scene.to;
+      if (there && document.querySelector('main [data-gl="failed"]')) o.failed();
+      if (ready({ now: performance.now(), here: there, drawing: Boolean(document.querySelector(DRAWING)) })) o.ready();
       const pad = padNow();
       if (pad) {
         for (const dir of ['left', 'right', 'a']) if (pad[dir] && !was[dir]) o.pad(dir);

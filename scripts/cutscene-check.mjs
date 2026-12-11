@@ -194,6 +194,9 @@ const readyAt = [...all('drawing')].reverse().find((x) => x.v === false && x.at 
 const going = first('going', true);
 ok(going && (!readyAt || readyAt.at <= going.at), `the scene holds while the world draws: built ${at(readyAt)}, the dissolve ${at(going)}`);
 if (!readyAt) console.log('note the world wasn’t drawn by the dissolve: the scene’s most (30 s of its own clock) came first');
+// (the worker is told the world is ready, and Skip offered, only once the world has drawn: not on the quiet of the page left behind)
+const skipAt = first('skip', true);
+ok(!skipAt || (readyAt && skipAt.at >= readyAt.at), `Skip comes once the world has drawn (Skip ${at(skipAt)}, built ${at(readyAt)})`);
 ok(gone && Boolean(down), `the dissolve ends with the overlay gone (${at(down)})`);
 const want = later ? 'lawn' : 'station';
 // (the arrival’s first shot is in its station set’s own frame, the set placed at SETS.station; the lawn’s is the world’s)

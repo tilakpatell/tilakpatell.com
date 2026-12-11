@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import script from './worlds/hogwarts/script';
-import { FIRST_MS, SILENT_MS, createOverlay, optionFor } from './overlay';
+import { FIRST_MS, SILENT_MS, createOverlay, optionFor, readiness } from './overlay';
 
 class FakeWorker {
   constructor() {
@@ -202,5 +202,33 @@ describe('a choice’s keys', () => {
     expect(optionFor(choice, { pad: 'right' }).id).toBe('water');
     expect(optionFor(choice, { key: 'w' })).toBeNull();
     expect(optionFor(null, { key: 'a' })).toBeNull();
+  });
+});
+
+describe('whether the world behind is ready', () => {
+  it('is not, on a quiet page that has never shown its world drawing (the map’s, still up while the world’s code comes)', () => {
+    const ready = readiness(150);
+    for (let now = 0; now <= 6400; now += 50) expect(ready({ now, here: true, drawing: false })).toBe(false);
+  });
+
+  it('is, once its world has drawn and the page has been quiet for the settle', () => {
+    const ready = readiness(150);
+    expect(ready({ now: 0, here: true, drawing: false })).toBe(false);
+    expect(ready({ now: 50, here: true, drawing: true })).toBe(false);
+    expect(ready({ now: 4000, here: true, drawing: true })).toBe(false);
+    expect(ready({ now: 4050, here: true, drawing: false })).toBe(false);
+    expect(ready({ now: 4150, here: true, drawing: false })).toBe(false);
+    expect(ready({ now: 4200, here: true, drawing: false })).toBe(true);
+  });
+
+  it('starts its settle again if the world draws again, and counts nothing off the page it went to', () => {
+    const ready = readiness(150);
+    expect(ready({ now: 0, here: false, drawing: true })).toBe(false);
+    expect(ready({ now: 100, here: true, drawing: false })).toBe(false); // (drawing seen elsewhere is not its world)
+    expect(ready({ now: 200, here: true, drawing: true })).toBe(false);
+    expect(ready({ now: 250, here: true, drawing: false })).toBe(false);
+    expect(ready({ now: 350, here: true, drawing: true })).toBe(false);
+    expect(ready({ now: 400, here: true, drawing: false })).toBe(false);
+    expect(ready({ now: 550, here: true, drawing: false })).toBe(true);
   });
 });
