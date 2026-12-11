@@ -163,3 +163,4 @@ Why the site works the way it does.
 | 2026-12-11 | [Encounters belong to working ships](2026-12-11-encounters-belong-to-working-ships.md). Routes and landmarks give civilian ships a job. |
 | 2026-12-11 | [Rick’s portals draw the ship in and finish the encounter](2026-12-11-ricks-portal-crossing.md) |
 | 2026-12-11 | [The decisions’ index has no size cap](2026-12-11-the-decisions-index-has-no-size-cap.md): it only grows, and is searched |
+| 2026-12-11 | [A world between the ship and its star shades the key by how much of the star’s disc it hides](2026-12-11-a-world-shades-the-key-by-its-disc.md): worked out, not drawn in a shadow map |
