@@ -79,6 +79,7 @@ export default function RmHud({
   shipLine,
   memory,
   here,
+  socialHint,
   altRef = null,
   kmhRef = null,
   onCycle = null,
@@ -365,9 +366,11 @@ export default function RmHud({
         </div>
       )}
 
+      {gl === 'on' && !here && socialHint && <div className="rm-prompt">{socialHint}</div>}
       {gl === 'on' && here && (
         <div ref={prompt} className="rm-prompt" data-kind={here.kind}>
           <p className="rm-prompt-name">{here.name}</p>
+          {socialHint && <small>{socialHint}</small>}
           {!touch && (
             <button type="button" className="rm-btn" onClick={act}>
               <kbd className="key-first">E</kbd> {here.verb}

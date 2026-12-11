@@ -1,148 +1,160 @@
-// The Curve's sky, as the show draws space: a flat deep indigo, a little
-// lighter toward the Curve's sun; stars as crisp dots in three sizes, a few
-// of them four-pointed twinkles that pulse; nebulae as hard-edged shapes of
-// flat colour, two tones each (a fill and a lighter heart); and three
-// cartoon spiral galaxies far off. No photograph, no grain, no glow past a
-// star's own. One ball round the camera, drawn first and behind everything.
-//
-// createSky(parent, { small }) → { update(camera, t), dispose() }
-
+// The auroral belt follows a tilted great circle, so the pilot can follow it
+// all the way round the Curve. The dark lane between its folds lets the
+// Citadel and the worlds read against it. One draw, on a camera-centred dome.
 import * as THREE from 'three';
 import { SUN } from './places';
 
 const VERT = `
 varying vec3 vDir;
 void main() {
-  vDir = normalize(position);
+  vDir = position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
 const FRAG = `
 uniform float uTime;
 uniform vec3 uSun;
-uniform vec3 uDeep;
-uniform vec3 uLift;
-uniform vec3 uNeb[6];
+uniform vec3 uNight;
+uniform vec3 uDusk;
+uniform vec3 uTeal[3];
+uniform vec3 uBerry[3];
 uniform vec4 uGal[3];
 uniform vec3 uGalCol[3];
 varying vec3 vDir;
 
-float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+// A value noise without trigonometric hashes. All samples use directions
+// on the sphere, so the folds and stars meet across the dome's UV seam.
 vec3 hash33(vec3 p) {
-  return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yxx) * p.zyx);
 }
+
 float noise(vec3 p) {
   vec3 i = floor(p);
   vec3 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+  vec4 low = vec4(hash33(i).x, hash33(i + vec3(1,0,0)).x,
+                  hash33(i + vec3(0,1,0)).x, hash33(i + vec3(1,1,0)).x);
+  vec4 high = vec4(hash33(i + vec3(0,0,1)).x, hash33(i + vec3(1,0,1)).x,
+                   hash33(i + vec3(0,1,1)).x, hash33(i + vec3(1,1,1)).x);
+  vec4 layer = mix(low, high, f.z);
+  vec2 row = mix(layer.xz, layer.yw, f.x);
+  return mix(row.x, row.y, f.y);
 }
-float fbm(vec3 p) { return noise(p) * 0.55 + noise(p * 2.1) * 0.3 + noise(p * 4.3) * 0.15; }
 
-// a layer of stars: one in a cell now and then, a crisp dot its size across
-// (a pixel's edge, whatever the distance); a twinkle: drawn as a four-point twinkle
-float stars(vec3 d, float scale, float chance, float size, float twinkle) {
+float stroke(float x, float width) {
+  float aa = max(fwidth(x), 0.0001);
+  return 1.0 - smoothstep(width - aa, width + aa, abs(x));
+}
+
+vec3 skyPaint(vec3 d) {
+  vec3 col = mix(uNight, uDusk, 0.06 + 0.7 * pow(max(dot(d, uSun), 0.0), 2.0));
+  // The blue-green and mulberry banks meet above the Citadel, off its bow.
+  float sea = smoothstep(-0.45, 0.45, d.z + 0.38 * d.y);
+  vec3 shade = mix(uBerry[0], uTeal[0], sea);
+  vec3 face = mix(uBerry[1], uTeal[1], sea);
+  vec3 edge = mix(uBerry[2], uTeal[2], sea);
+  // The cool violet fold bridges the two banks above the ship.
+  face.b += 0.13 * (1.0 - abs(2.0 * sea - 1.0));
+  float broad = noise(d * 3.8 + 4.7);
+  float cloud = noise(d * 10.0 + vec3(broad * 2.5, 9.1, -1.3));
+  float curl = noise(d * 22.0 + cloud * 2.3);
+  float tide = dot(d, vec3(0.11, 0.88, 0.46)) +
+    0.10 * sin(5.0 * d.z + 3.0 * d.x) + 0.11 * (broad - 0.5);
+  float fold = tide + (cloud - 0.5) * 0.18 + (curl - 0.5) * 0.048;
+  float width = 0.17 + 0.23 * broad;
+  float bank = 1.0 - smoothstep(0.018, width, abs(fold));
+  col = mix(col, shade, bank * bank * 0.91);
+
+  // Tapered shelves of cel colour, divided by one darker river of dust.
+  // A few sections catch the light, as on the edge of a painted cloud.
+  float shelf = fold - 0.068 * sin(5.8 * d.z - 8.2 * d.x + cloud * 4.0);
+  float bankLight = (0.3 + 0.7 * cloud) * (0.6 + 0.4 * broad);
+  col = mix(col, face, (1.0 - smoothstep(0.02, 0.15, abs(shelf))) * bankLight * 0.60);
+  col = mix(col, shade * 0.48, stroke(shelf + 0.039, 0.027) * 0.66);
+  col = mix(col, face, stroke(fold - 0.06, 0.018) * (0.3 + 0.5 * cloud));
+  float lit = smoothstep(0.35, 0.72, cloud);
+  float ink = stroke(shelf + 0.009, 0.0032) * lit;
+  ink += stroke(fold - 0.080, 0.0017) * smoothstep(0.4, 0.65, curl);
+  col = mix(col, edge, min(0.78, ink * 0.77));
+  return col;
+}
+
+// One bright speck per occupied cell. The angular anti-aliasing gives
+// subpixel stars a dimmer core on the tablet tier instead of a glitter.
+float stars(vec3 d, float scale, float chance, float size, bool rays) {
   vec3 c = floor(d * scale);
   vec3 h = hash33(c);
-  if (h.x > chance) return 0.0;
-  vec3 at = normalize(c + 0.2 + h * 0.6);
-  vec3 off = d - at;
-  float r = length(off) * scale;
-  float w = fwidth(r);
-  float lit = 1.0 - smoothstep(size - w, size + w, r);
-  if (twinkle > 0.0) {
-    vec3 t1 = normalize(cross(at, vec3(0.0, 1.0, 0.0)));
-    vec3 t2 = cross(at, t1);
-    float u = abs(dot(off, t1)) * scale;
-    float v = abs(dot(off, t2)) * scale;
-    float pulse = 0.6 + 0.4 * sin(uTime * (1.2 + h.y * 2.0) + h.z * 30.0);
-    float reach = size * 5.0 * pulse;
-    float arms = max((1.0 - smoothstep(0.0, size * 0.5 + w, u)) * (1.0 - smoothstep(0.0, reach, v)),
-                     (1.0 - smoothstep(0.0, size * 0.5 + w, v)) * (1.0 - smoothstep(0.0, reach, u)));
-    lit = max(lit, arms);
+  vec3 at = normalize(c + 0.18 + h * 0.64);
+  vec3 offset = (d - at) * scale;
+  float r = length(offset);
+  float aa = max(length(fwidth(d)) * scale * 0.45, 0.001);
+  float radius = size * (0.6 + 0.8 * h.z);
+  float lit = (1.0 - smoothstep(max(0.0, radius - aa), radius + aa, r)) * min(1.0, radius / aa);
+  if (rays) {
+    vec3 right = normalize(cross(at, vec3(0.0, 1.0, 0.001)));
+    vec2 q = abs(vec2(dot(offset, right), dot(offset, cross(at, right))));
+    float pulse = 0.76 + 0.24 * sin(uTime * 0.55 + h.y * 25.0);
+    float ray = min(q.x + 6.5 * q.y, q.y + 6.5 * q.x);
+    lit += (1.0 - smoothstep(0.0, radius * 5.6 * pulse, ray)) * 0.85;
   }
-  return lit;
+  return h.x < chance ? min(lit, 1.0) : 0.0;
 }
 
-// a cartoon spiral galaxy: g.xyz its way, g.w its size (radians)
-vec3 galaxy(vec3 d, vec4 g, vec3 col, inout float a) {
-  vec3 at = normalize(g.xyz);
-  vec3 t1 = normalize(cross(at, vec3(0.0, 1.0, 0.0)));
-  vec3 t2 = cross(at, t1);
-  vec2 q = vec2(dot(d, t1), dot(d, t2) * 1.9) / g.w; // (at a slant)
+vec3 galaxy(vec3 col, vec3 d, vec4 g, vec3 paint) {
+  vec3 at = g.xyz;
+  if (dot(d, at) < 0.98) return col;
+  vec3 right = normalize(cross(at, vec3(0, 1, 0)));
+  vec2 uv = vec2(dot(d, right), dot(d, cross(at, right))) / g.w;
+  vec2 q = vec2(uv.x, (uv.y + uv.x * 0.30) * 2.4);
   float r = length(q);
-  if (dot(d, at) < 0.0 || r > 1.2) return vec3(0.0);
-  float th = atan(q.y, q.x);
-  float arm = sin(2.0 * th - log(r + 0.05) * 3.2 + uTime * 0.02);
-  float w = fwidth(arm);
-  float armOn = smoothstep(0.35 - w, 0.35 + w, arm) * (1.0 - smoothstep(0.8, 1.0, r));
-  float coreOn = 1.0 - smoothstep(0.18 - fwidth(r), 0.18 + fwidth(r), r);
-  float on = max(armOn * 0.75, coreOn);
-  a = max(a, on);
-  return mix(col, vec3(1.0, 0.97, 0.85), coreOn) * on;
+  float taper = 1.0 - smoothstep(0.5, 1.0, r);
+  float phase = 2.0 * atan(q.y, q.x + 0.000001) - 7.2 * sqrt(r) + uTime * 0.014;
+  float arm = 0.5 + 0.5 * cos(phase);
+  col = mix(col, paint, taper * (0.04 + 0.46 * smoothstep(0.54, 0.95, arm)));
+  return mix(col, mix(paint, vec3(1.0), 0.45), 0.9 * (1.0 - smoothstep(0.02, 0.15, r)));
 }
 
 void main() {
   vec3 d = normalize(vDir);
-  // the flat sky, a little lighter toward the sun
-  vec3 col = mix(uDeep, uLift, smoothstep(0.2, 1.0, dot(d, uSun)) * 0.8);
+  vec3 col = skyPaint(d);
+  for (int i = 0; i < 3; i++) col = galaxy(col, d, uGal[i], uGalCol[i]);
 
-  // nebulae: hard-edged flat shapes where a wide noise lets them be, three kinds
-  float region = noise(d * 1.6 + 3.1);
-  float kind = noise(d * 0.9 + 17.0);
-  float n = fbm(d * 3.2 + 7.0);
-  int k = kind < 0.4 ? 0 : (kind < 0.6 ? 1 : 2);
-  vec3 fill = k == 0 ? uNeb[0] : (k == 1 ? uNeb[2] : uNeb[4]);
-  vec3 heart = k == 0 ? uNeb[1] : (k == 1 ? uNeb[3] : uNeb[5]);
-  float shape = n + (region - 0.62) * 1.3;
-  float wf = fwidth(shape);
-  float outer = smoothstep(0.5 - wf, 0.5 + wf, shape);
-  float inner = smoothstep(0.62 - wf, 0.62 + wf, shape);
-  col = mix(col, fill, outer);
-  col = mix(col, heart, inner);
-
-  // the spiral galaxies, far off
-  float ga = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float a = 0.0;
-    vec3 g = galaxy(d, uGal[i], uGalCol[i], a);
-    col = mix(col, g / max(a, 1e-3), a);
-  }
-
-  // the stars: small and many, middling, and a few big twinkles
-  float s = stars(d, 220.0, 0.07, 0.06, 0.0) * 0.7;
-  s = max(s, stars(d, 90.0, 0.08, 0.07, 0.0));
-  s = max(s, stars(d, 26.0, 0.05, 0.035, 1.0));
-  col = mix(col, vec3(1.0), s * (1.0 - inner * 0.5));
+  float dust = stars(d, 190.0, 0.070, 0.056, false);
+  float dots = stars(d, 81.0, 0.085, 0.070, false);
+  float spark = stars(d, 31.0, 0.032, 0.052, true);
+  col = mix(col, vec3(0.48, 0.64, 0.88), dust * 0.48);
+  col = mix(col, vec3(0.91, 0.83, 0.70), dots * 0.82);
+  col = mix(col, vec3(0.87, 0.97, 1.0), spark);
 
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
 
-const lin = (hex) => new THREE.Color(hex);
-
-// three spiral galaxies, each a way across the sky, a size and a colour
+// Direction and angular radius of three distant galaxies. From the Citadel
+// the first reads just above the bank, apart from the cruiser's silhouette.
 const GALAXIES = [
-  [[0.55, 0.35, -0.75], 0.05, '#d08ae0'],
-  [[-0.7, -0.2, 0.68], 0.035, '#7ad6e8'],
-  [[0.1, -0.6, 0.79], 0.028, '#f0b86a'],
+  [[-1.0, 0.27, 0.47], 0.067, '#e9bcac'],
+  [[0.62, 0.48, -0.76], 0.054, '#df9cba'],
+  [[0.1, -0.6, 0.79], 0.041, '#f5bd94'],
 ];
+const palette = (colours) => colours.map((colour) => new THREE.Color(colour));
 
 export function createSky(parent, { small = false } = {}) {
-  const sunWay = new THREE.Vector3(...SUN.at).normalize();
-  const geo = new THREE.SphereGeometry(1, small ? 48 : 64, small ? 32 : 48);
+  const geo = new THREE.SphereGeometry(1, small ? 40 : 56, small ? 24 : 32);
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
     uniforms: {
       uTime: { value: 0 },
-      uSun: { value: sunWay },
-      uDeep: { value: lin('#120c33') },
-      uLift: { value: lin('#2a1d63') },
-      uNeb: { value: ['#5b2a86', '#8e4fc4', '#1f6f78', '#39b3b0', '#8a2c6a', '#d0509a'].map(lin) },
-      uGal: { value: GALAXIES.map(([w, s]) => new THREE.Vector4(...new THREE.Vector3(...w).normalize().toArray(), s)) },
-      uGalCol: { value: GALAXIES.map(([, , c]) => lin(c)) },
+      uSun: { value: new THREE.Vector3(...SUN.at).normalize() },
+      uNight: { value: new THREE.Color('#0b1028') },
+      uDusk: { value: new THREE.Color('#35325f') },
+      uTeal: { value: palette(['#134461', '#2c9398', '#92e6cf']) },
+      uBerry: { value: palette(['#393061', '#ac5898', '#ffb2bd']) },
+      uGal: { value: GALAXIES.map(([dir, radius]) => new THREE.Vector4(...new THREE.Vector3(...dir).normalize().toArray(), radius)) },
+      uGalCol: { value: palette(GALAXIES.map(([, , colour]) => colour)) },
     },
     side: THREE.BackSide,
     depthWrite: false,

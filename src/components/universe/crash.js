@@ -25,7 +25,7 @@
 // Points are in `parent`'s space (the map's, where the ship flies).
 
 import * as THREE from 'three';
-import { SWIRL_GLSL } from '../rickmorty/swirl';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
 import { sharpen } from '../../lib/three/textures';
 import { createFlakes, createPlates, createPuffs, flakeMeshes, plateGeometry, puffTexture, softRing } from './crashBits';
 import { SMOKE, SMOKE_COUNT, createSmoke, createStreaks, createTrails, smokeColours, streakGeometry } from './crashSmoke';
@@ -90,11 +90,12 @@ const PORTAL_FRAG = `
 uniform float uT;
 uniform float uOpen;
 varying vec2 vUv;
-${SWIRL_GLSL}
+${RICK_PORTAL_GLSL}
 void main() {
-  vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, uT, uOpen, 7.0);
+  vec4 c = portalLinear((vUv * 2.0 - 1.0) * 1.22, uT, uOpen, 7.0);
   if (c.a < 0.004) discard;
-  gl_FragColor = vec4(c.rgb * 1.6, c.a);
+  gl_FragColor = c;
+  ${RICK_PORTAL_OUTPUT}
 }`;
 
 const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';

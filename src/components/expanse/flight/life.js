@@ -25,6 +25,7 @@ import { LIFE_CELL, cellKeyOf } from '../../../lib/land/flight/routes';
 import { seeded } from '../../../lib/seeded';
 import { brainFor as groundBrain } from './brains';
 import { airBrain, placeAir, prepareRoute } from './air';
+import { nearestContact, speak, contactIntent } from './groundContact';
 import { forwardOf } from './flightRules';
 
 export const LIFE_RADIUS = 2; // cells
@@ -69,7 +70,7 @@ export function createLife({ spec, life, tier = 'mid', field, rand = Math.random
   };
   // let go of: what it had done, kept for its cell's return (ships keep nothing: the clock places them)
   const letGo = (a) => {
-    if (!a.air) kept.set(a.id, { cell: a.cell, home: a.homeCell, spec: a.spec, b: { ...a.b } });
+    if (!a.air) kept.set(a.id, { cell: a.cell, home: a.homeCell, spec: a.spec, b: { ...a.b }, recognizes: a.recognizes, contact: a.contact });
     leave(a);
   };
 
@@ -81,6 +82,8 @@ export function createLife({ spec, life, tier = 'mid', field, rand = Math.random
       role: g.role,
       row: life.ground[g.row],
       spec: g,
+      recognizes: was?.recognizes,
+      contact: was?.contact,
       group: g.group,
       home: g.home,
       lift: g.lift ?? 0,
@@ -150,19 +153,27 @@ export function createLife({ spec, life, tier = 'mid', field, rand = Math.random
 
   return {
     actors,
+    contactAt: (at, target) => nearestContact(actors.values(), at, target),
+    communicate(id, action, at) {
+      const actor = actors.get(id);
+      if (!actor || !nearestContact([actor], at)) return null;
+      const response = speak(actor, action, at, t);
+      actor.intent = contactIntent(actor, t) ?? actor.intent;
+      return response;
+    },
     isDead: (id) => dead.has(id),
     died(id) {
       dead.add(id);
       forget(id);
     },
     stats: () => ({ cells: grid.loaded.size, actors: actors.size, air: [...actors.values()].filter((a) => a.air).length, kept: kept.size, dead: dead.size, broken: broken.size, ...last }),
-    update(ship, dt) {
+    update(ship, dt, observer = ship) {
       const out = { make: [], drop: pending.splice(0), moved: [], shots: [], news: [] };
       if (nothing || !ship) return out;
       frame++;
       t += dt;
       const [fx, , fz] = forwardOf(ship);
-      const { ask, drop } = grid.update({ x: ship.x, z: ship.z, heading: [fx, fz] });
+      const { ask, drop } = grid.update({ x: observer.x, z: observer.z, heading: [fx, fz] });
       if (drop.length) {
         const gone = new Set(drop);
         for (const a of [...actors.values()])
@@ -171,7 +182,7 @@ export function createLife({ spec, life, tier = 'mid', field, rand = Math.random
             out.drop.push(a.id);
           }
         // (kept actors whose own cell they're in, far off: made again as the roster has them)
-        for (const [id, was] of kept) if (was.cell === was.home && gone.has(was.cell) && Math.hypot(ship.x - was.b.x, ship.z - was.b.z) > LIFE_CELL * 6) kept.delete(id);
+        for (const [id, was] of kept) if (was.cell === was.home && gone.has(was.cell) && Math.hypot(observer.x - was.b.x, observer.z - was.b.z) > LIFE_CELL * 6) kept.delete(id);
       }
       for (const key of ask) {
         grid.began(key);
@@ -219,7 +230,7 @@ export function createLife({ spec, life, tier = 'mid', field, rand = Math.random
       const start = now();
       const awake = order.filter((id) => {
         const a = actors.get(id);
-        return a && (a.air || Math.hypot(a.b.x - ship.x, a.b.z - ship.z) < AWAKE);
+        return a && (a.air || Math.hypot(a.b.x - observer.x, a.b.z - observer.z) < AWAKE);
       });
       const least = Math.ceil(awake.length / FAIR);
       let stepped = 0;
@@ -233,7 +244,7 @@ export function createLife({ spec, life, tier = 'mid', field, rand = Math.random
         stepped++;
         try {
           const mates = a.group ? [...groups.get(a.group)] : [a];
-          a.intent = a.brain?.step({ ship, shipAlt, mates, prey, rand, t, field }, lag) ?? null;
+          a.intent = contactIntent(a, t) ?? a.brain?.step({ ship, shipAlt, mates, prey, rand, t, field }, lag) ?? null;
         } catch (e) {
           broken.add(a.id);
           leave(a);

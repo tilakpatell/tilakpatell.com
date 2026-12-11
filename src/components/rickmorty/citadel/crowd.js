@@ -122,6 +122,7 @@ export async function createCrowd(parent, { tier = 'high' } = {}) {
   const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
   // where each of the mood's crowd is drawn: { c, mesh, index }
   let placed = [];
+  let residents = [];
   const put = (p, y = 0) => {
     const { c, mesh, index } = p;
     // a walker's heading (+x to (cos, -sin)) as a figure's turn (they face +z)
@@ -138,6 +139,7 @@ export async function createCrowd(parent, { tier = 'high' } = {}) {
     // (the live ones go back to the cast, before their places change)
     for (const p of placed) if (p.fig) provider?.free(p.fig);
     placed = [];
+    residents = [];
     for (const m of meshes.values()) m.count = 0;
     for (const c of plans[key]) {
       const m = meshes.get(c.kind);
@@ -145,6 +147,8 @@ export async function createCrowd(parent, { tier = 'high' } = {}) {
       const p = { c, mesh: m, index: m.count, fig: null, hop: null };
       m.count += 1;
       placed.push(p);
+      const name = c.kind.morty ? 'A Citadel Morty' : 'A Citadel Rick';
+      residents.push({ id: `crowd-${c.x}-${c.z}`, name, kind: c.kind.name, position: c, available: () => true, line: c.group === 'rally' ? 'I’m here to hear what the candidate has to say.' : 'I’m waiting for someone. What’s up?' });
       put(p);
     }
     for (const m of meshes.values()) {
@@ -276,5 +280,5 @@ export async function createCrowd(parent, { tier = 'high' } = {}) {
     for (const o of owned) o.dispose?.();
     owned.length = 0;
   };
-  return { setMood, live, update, dispose };
+  return { setMood, live, update, dispose, get residents() { return residents; } };
 }

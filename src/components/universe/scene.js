@@ -268,7 +268,9 @@ import { AIM, nose } from './targeting';
 import { createFlightPath } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
+import { createSocialFocus } from '../../lib/ai/socialFocus';
 import { readPad } from '../games/pad';
+import { createPilotRadio } from './npcs/radio';
 import { setPadInUse } from '../../lib/padInUse';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
@@ -588,7 +590,7 @@ export async function create(canvas, ctx) {
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
   // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
   // (through the Curve Rift, its portal as it shows, for the crossing to open its mouth right on it: sectorPortals.js's onScreen)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: { frame: sectorPortals.onScreen('rmportal', camera) } } : {}) } : null));
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: sectorPortals.crossing('rmportal', camera) } : {}) } : null));
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   // (and the way out of a great portal, home from the galaxy or the Curve: the ship out of its mouth, the camera round it: emergeOutScene.js)
@@ -2720,6 +2722,9 @@ export async function create(canvas, ctx) {
     } else emit({ type: 'map' });
   };
   // a controller's press (controls.js's PAD_PRESSES), as its key
+  const pilotRadio = createPilotRadio();
+  let radioHint = null;
+  let radioInFocus = false, radioReplyUntil = -Infinity;
   let padBefore = null;
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   const padOut = [];
@@ -4927,6 +4932,20 @@ export async function create(canvas, ctx) {
     // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do
     padRead = readPad();
+    const canHail = !state.jump && !state.auto && !approach && !docking && !gunTake && !state.held && !crossing && !state.at && state.view !== 'map' && !document.hidden && document.hasFocus();
+    const radio = pilotRadio.step(padRead, npcs?.live ?? [], state.ship, solidsNow, canHail);
+    radioHint = radio.hint;
+    radioInFocus = radio.owns;
+    if (radio.message) {
+      radioReplyUntil = wall() + 2.5;
+      state.note = { text: radio.message, until: radioReplyUntil };
+    }
+    if (radio.owns && padRead) {
+      state.padSeen = true;
+      state.touchSeen = false;
+      setPadInUse(true);
+      padRead = { ...padRead, a: false, x: false, y: false, lt: false, ltv: 0, rt: false, rtv: 0 };
+    }
     for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
     if (padDump.pressed(padRead) && !onFoot()) handle.jettison(); // (View: a jettison, on a trip too; jettison() refuses in a jump)
     padBefore = padRead;
@@ -4991,7 +5010,9 @@ export async function create(canvas, ctx) {
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
     const jumping = state.jump && state.jump.phase !== 'align' && state.jump.phase !== 'strain'; // (coming round onto a jump, or straining to, it still has you)
-    const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came: state.arrived, onward: Boolean(state.then) }); // (come to a great portal, drawn in as it goes forward: pull.js's draw)
+    // finishJump parks the ship under the preceding jump's overlay. Start the Rift's draw once the drop-out is visible and complete.
+    const came = state.arrived?.id === 'rmportal' && jumpRun.dropping ? null : state.arrived;
+    const ship = pulls.step(stepped, { boost: Boolean(input.boost), throttle: state.jump ? 0 : input.throttle, dt, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came, onward: Boolean(state.then) });
     if (!state.held) state.ship = ship;
     portalShot.step({ pull: pulls.state, ship: state.ship, dt, aspect: size.w / size.h, fov: FOV, height: size.h });
     // an open rift draws a ship flown near it toward its mouth, gently (riftRules.js: the boost gets away); not on a trip
@@ -5282,19 +5303,33 @@ export async function create(canvas, ctx) {
   let seatCrew = null;
   const seated = (on) => seatCrew?.(on);
   // (the keys, the touch stick and a controller: footInput.js's; the controller's X and Y on their press, the handle's)
+  const landingFocus = createSocialFocus();
+  let landingPerson = null;
+  let focusedResident = null;
+  let landingReply = null;
   let footPad = null;
   const footPresses = [];
   const footInput = () => {
     const raw = readPad();
-    const pad = padActive(raw) ? raw : null;
-    if (pad) (state.padSeen = true), (state.touchSeen = false), setPadInUse(true);
-    for (const does of padPresses(raw, footPad, footPresses, FOOT_PRESSES)) handle[does]();
+    const available = !props.frozen && !document.hidden && document.hasFocus();
+    landingPerson = foot.phase === 'walk' ? foot.nearbyResident() : null;
+    const choice = landingFocus.step(raw, landingPerson?.id, available && foot.phase === 'walk');
+    focusedResident = choice.target;
+    if (choice.action) {
+      const reply = foot.speakTo(choice.target, choice.action);
+      if (reply) landingReply = { ...reply, id: choice.target, until: wall() + 4.5 };
+    }
+    if (landingReply && (landingReply.id !== landingPerson?.id || wall() >= landingReply.until)) landingReply = null;
+    const pad = available && !choice.owns && padActive(raw) ? raw : null;
+    if (available && padActive(raw)) (state.padSeen = true), (state.touchSeen = false), setPadInUse(true);
+    if (available && !choice.owns) for (const does of padPresses(raw, footPad, footPresses, FOOT_PRESSES)) handle[does]();
     footPad = raw;
     return footInputOf({ keys: state.keys, stick: state.stick, stickMax: STICK, run: state.boostBtn, jump: state.climbBtn > 0, pad });
   };
   const footFrame = (dt, t) => {
     const was = foot.phase;
-    foot.update(dt, t, props.frozen ? {} : footInput());
+    const input = footInput();
+    foot.update(dt, t, props.frozen ? {} : input);
     if (was !== 'walk' && foot.phase === 'walk' && state.kind === 'cruiser') seated(false);
     if (foot.phase === 'board' && state.kind === 'cruiser') seated(true);
     const m = state.model;
@@ -5636,9 +5671,15 @@ export async function create(canvas, ctx) {
     let shown = null; // (the key it says, where that isn't cap: keyCap's)
     const info = footOn() ? foot.info() : null;
     if (props.frozen) text = '';
-    else if (state.note && wall() < state.note.until && !onFoot()) {
+    else if (radioInFocus && radioHint && !onFoot() && !dock.phase && !state.crash && !state.dive && wall() >= radioReplyUntil) {
+      text = radioHint;
+      plain = true;
+    } else if (state.note && wall() < state.note.until && !onFoot()) {
       text = state.note.text;
       plain = 'note';
+    } else if (radioHint && state.padSeen && !onFoot() && !dock.phase && flying() && !state.dive && !state.crash) {
+      text = radioHint;
+      plain = true;
     } else if (dock.phase) {
       // (docking: running in, the lift's word, a room's name as you walk in, and by the ship the way back into it;
       // the launch says nothing, the ship not yet the pilot's)
@@ -5667,6 +5708,13 @@ export async function create(canvas, ctx) {
         text = d.phase === 'runIn' ? DOCK_WORDS.docking(d.station.name) : d.phase === 'lift' ? (d.lamps?.round != null ? DOCK_WORDS.ready : DOCK_WORDS.down(d.station.name)) : d.phase === 'rise' ? DOCK_WORDS.up : (d.roomName ?? '');
         plain = true;
       }
+    } else if (info && foot.phase === 'walk' && landingReply) {
+      say = landingReply.say ?? null;
+      text = say ? `${say.name}: \u201c${say.line}\u201d` : landingReply.text;
+      plain = true;
+    } else if (info && foot.phase === 'walk' && focusedResident && landingPerson) {
+      text = `${landingPerson.name} | A / Cross Talk | X / Square Greet | Y / Triangle Challenge`;
+      plain = true;
     } else if (info && foot.phase === 'walk' && info.emote?.open) {
       text = EMOTES.map((id, i) => `${i + 1} ${id}`).join(' · ');
       plain = true;
@@ -5680,6 +5728,10 @@ export async function create(canvas, ctx) {
       // (G, a door or the ship; on a pad its X: footInput.js's FOOT_PRESSES)
       text = info.near?.label ? `Go in · ${info.near.label}` : FOOT_WORDS.in(SHIP_NAMES[state.kind]);
       if (state.padSeen) shown = PAD_ACT.cap;
+    }
+    else if (info && foot.phase === 'walk' && state.padSeen && landingPerson) {
+      text = `Hold LT / L2 to speak to ${landingPerson.name}`;
+      plain = true;
     }
     else if (info && foot.phase === 'walk' && info.near?.say) {
       text = `${info.near.say.name}: “${info.near.say.line}”`;
@@ -6683,6 +6735,8 @@ export async function create(canvas, ctx) {
     }
   };
   const onBlur = () => {
+    pilotRadio.reset();
+    radioHint = null;
     held.clear();
     state.keys = {};
     handsOff();
@@ -7312,6 +7366,8 @@ export async function create(canvas, ctx) {
       // planet it was leaving, by hyperspeed after a jump there
       if ((next.selected ?? null) !== picked) select(next.selected ?? null);
       if (next.frozen) {
+        pilotRadio.reset();
+        radioHint = null;
         endDrag();
         held.clear();
         state.keys = {};

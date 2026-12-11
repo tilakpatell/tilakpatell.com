@@ -41,7 +41,7 @@
 
 /* through a door: a fade to black; through the portal, to green */
 .rm-fade { position: absolute; inset: 0; z-index: 6; background: #07040c; opacity: 0; pointer-events: none; transition: opacity 0.26s ease; }
-.rm-fade[data-kind='portal'] { background: radial-gradient(circle at 50% 55%, #e9ffb0 0%, #9dff5a 18%, #2c8a2a 46%, #07140a 78%); }
+.rm-fade[data-kind='portal'] { background: #07140a url('../../../lib/three/rick-portal.webp') center 55% / cover no-repeat; }
 /* down the hatch (green light below) and up the ladder (the garage's light above): slower */
 .rm-fade[data-kind='down'], .rm-fade[data-kind='up'] { transition-duration: 0.42s; }
 .rm-fade[data-kind='down'] { background: linear-gradient(#07040c 50%, #0b2612); }
@@ -51,8 +51,8 @@
 /* the loading line, round a little portal */
 .rm-loading { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 1rem; color: var(--rm-ink); }
 .rm-loading p { margin: 0; padding: 0.5rem 0.9rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: var(--rm-paper); font: 700 1rem/1 var(--font-sans); box-shadow: 0 3px 0 var(--rm-ink); }
-.rm-swirl { display: block; width: 4.5rem; height: 4.5rem; border: 3px solid var(--rm-ink); border-radius: 50%; background: radial-gradient(circle, #f4ffd8 0 12%, transparent 13%), conic-gradient(from 0deg, #2c8a2a, #9dff5a, #e9ffb0, #6fd23e, #2c8a2a, #9dff5a, #2c8a2a); box-shadow: 0 0 0 4px rgba(157, 255, 90, 0.35); animation: rm-spin 1.6s linear infinite; }
-.rm-swirl-sm { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.1rem; border-width: 2px; box-shadow: none; animation-duration: 3s; }
+.rm-swirl { display: block; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: url('../../../lib/three/rick-portal.webp') center / 160% no-repeat; animation: rm-spin 1.6s linear infinite; }
+.rm-swirl-sm { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.1rem; animation-duration: 3s; }
 @keyframes rm-spin { to { transform: rotate(360deg); } }
 /* over the portal's swirl while the far side loads: it shows only if the wait is more than a moment */
 .rm-opening { z-index: 7; animation: rm-opening 0.25s ease 0.35s both; }

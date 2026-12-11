@@ -1,3 +1,5 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
+import { residentPad } from './residentFocus';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import '../../../lib/faces/luckiest-guy.css';
@@ -661,7 +663,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       setFade(null);
     }, FADE_MS);
   }, [later]);
-  const act = useCallback(() => {
+  const [conversation, socialHint] = useCastConversation(gl === 'on' && inView && !open && !frozen && !list && !wardrobe && !dialing && !trial && !townMap && card == null && !menu?.open);
+  const act = useCallback((action = 'talk') => {
     const s = sim.current;
     if (!api.current) return;
     // (mid-fade or setting down: E waits for it to end, ./presses.js)
@@ -721,6 +724,15 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     else if (SAY[n.id]) {
       // (a place's clock starts only once what comes first is done: the
       // scanner finds nothing on him till he's taken the seeds)
+      const who = PEOPLE.find((p) => p.id === (TALK_TO[n.id] ?? n.id) && p.area === s.area);
+      if (who) {
+        const reply = conversation.respond(s.area + '/' + who.id, action, s.t);
+        if (reply) {
+          say({ kind: 'say', who: SAY[n.id].who, text: reply });
+          s.talk = { id: who.id, n: ++s.talkN, hold: lineHold(reply), x: who.x, z: who.z, at: s.t, area: s.area };
+          return;
+        }
+      }
       const e = ESCAPES[n.id];
       const early = e?.after && !s.used?.has(e.after);
       const line = early ? e.before : SAY[n.id];
@@ -733,7 +745,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       // someone to talk to: their head turns to him and their hands go while
       // the line plays (state.talk), his head on them; a wave from him first,
       // unless they're after him
-      const who = PEOPLE.find((p) => p.id === (TALK_TO[n.id] ?? n.id) && p.area === s.area);
       if (who) {
         s.talkN += 1;
         s.talk = { id: who.id, n: s.talkN, hold: lineHold(line?.text), x: who.x, z: who.z, at: s.t, area: s.area };
@@ -768,7 +779,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       }
       if (TALK_UNLOCK[n.id]) later(() => unlock(TALK_UNLOCK[n.id]), TALK_MS);
     }
-  }, [api, go, board, openPlace, openDial, say, complete, unlock, playMemory, shipTalk, later, startRickall, tellRickall, tell, dialOpen]);
+  }, [api, go, board, openPlace, openDial, say, complete, unlock, playMemory, shipTalk, later, startRickall, tellRickall, tell, dialOpen, conversation]);
   // what a place's people do to Morty (stage.js's NPC behaviour, through the
   // render state's emit): caught, he's put back at the way in with what the
   // catcher said, and the place settles; a bark is a line said in passing
@@ -799,6 +810,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
           setFade(null);
         }, FADE_MS);
       } else if (name === 'bark') {
+        if (conversation.respond(e.area + '/' + e.who, 'talk', s.t)) return;
         if (s.t - (s.barkAt ?? -1e9) < 6) return;
         // (nor over what someone's saying to him while it's still being said,
         // nor over a line on the toast still being read: an episode's closing one)
@@ -860,7 +872,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         } else api.current?.play('hit', { layer: 'auto' });
       }
     },
-    [api, say, reading, complete, unlock, later, loadShots, won],
+    [api, say, reading, complete, unlock, later, loadShots, won, conversation],
   );
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
@@ -1005,7 +1017,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const before = s.padBefore;
     s.padBefore = raw ?? {};
     // (the wardrobe or a place open over him: the pad's for it; the dial's, it's the dial's keys: ./dimensions/dialKey.js)
-    const pad = wardrobeRef.current || overRef.current ? null : raw;
+    const worldPad = wardrobeRef.current || overRef.current ? null : raw;
+    const available = !held && !s.fading && !s.flying && !s.rickall && !s.duel && !dialPadRef.current && !wheel.current.open;
+    const pad = residentPad({ worldPad, available, scene: a, s, done: doneRef.current, conversation, act: fns.current.act, say });
     if (dialPadRef.current) for (const key of dialPad(raw, before)) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
     // (./padActs.js: A uses, X jumps, Y and B the list, in a fight RT fires and LT locks on, any press shuts a card)
     for (const a of padActs(pad, before, { card: cardRef.current != null, list: Boolean(listRef.current), duel: Boolean(s.duel), rickall: Boolean(s.rickall), flying: Boolean(s.flying) })) {
@@ -1390,6 +1404,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       )}
 
       <RmHud
+        socialHint={socialHint}
         onMap={planet ? null : () => setTownMap(true)}
         earned={earned}
         touch={touch}

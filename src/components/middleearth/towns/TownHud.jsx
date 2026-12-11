@@ -49,8 +49,8 @@ export function QuestList({ title, ...rest }) {
 // Who's talking, over their head, and in their own voice where it's been
 // made (`who`: their id in the town's CAST; ./voicelines.js): the kit's
 // bubble in the Shire's look.
-export const Bubble = forwardRef(function Bubble({ who = null, name, line }, ref) {
-  return <KitBubble ref={ref} className="shire-bubble" voice={personVoice(who)} name={name} line={line} />;
+export const Bubble = forwardRef(function Bubble({ who = null, name, line, hint }, ref) {
+  return <KitBubble ref={ref} className="shire-bubble" voice={personVoice(who)} name={name} line={line} hint={hint} />;
 });
 
 // A conversation: who says it, what they say, and the replies to pick (with
@@ -61,7 +61,7 @@ export function Convo({ title, name, node, onPick, onNext, onLeave = null, touch
   if (!node) return null;
   const leave = onLeave && <Exit onLeave={onLeave} touch={touch} />;
   return (
-    <div className={`shire-panel town-convo ${className}`} role="dialog" aria-label={title}>
+    <div className={`shire-panel town-convo ${className}`} data-pad-menu="" role="dialog" aria-label={title}>
       <p className="shire-panel-title">{name}</p>
       <p className="shire-panel-say" aria-live="polite">
         {node.say}

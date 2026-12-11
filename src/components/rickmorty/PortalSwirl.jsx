@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { use3D } from '../../lib/gpu';
 import { prefersReducedMotion } from '../../lib/hooks';
+import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { runSwirl } from './swirl';
 
 // A portal, wherever the site wants one: the show's swirl from ./swirl.js on
-// a plain WebGL canvas (only made once it's near the screen), or a CSS swirl
+// a plain WebGL canvas (only made once it's near the screen), or a still from that shader
 // where 3D is off or WebGL won't start. It swirls open when it first
 // appears; each new `shot` snaps it shut and opens it again.
 
@@ -76,5 +77,8 @@ export default function PortalSwirl({ shot = 0, size = [0.3, 0.42], seed = 0, cl
     };
   }, [on]);
 
-  return on && !failed ? <div ref={box} className={`portal-gl ${className}`} aria-hidden="true" /> : <div key={shot} className={`portal-css ${className}`} aria-hidden="true" />;
+  if (on && !failed) return <div ref={box} className={`portal-gl ${className}`} aria-hidden="true" />;
+  // The raw shader sizes each lip radius as a fraction of the canvas height.
+  const [width, height] = size.map((radius) => `${2 * radius * RICK_PORTAL_REACH * 100}cqh`);
+  return <div key={shot} className={`portal-css ${className}`} style={{ '--portal-width': width, '--portal-height': height }} aria-hidden="true" />;
 }

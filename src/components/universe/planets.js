@@ -27,7 +27,8 @@ import { sphereGeometry } from '../../lib/three/sphere';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { gltfLoader } from '../../lib/three/gltf';
-import { SWIRL_GLSL } from '../../lib/three/swirl';
+import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
+import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
 import { globeData } from '../travel/globe3d/data';
 import { facing, fit, glowMat, orbit, paint, rng, rounded } from './kit';
 import { POSITIONS } from './layout';
@@ -600,30 +601,15 @@ const BUILDERS = {
     }
     // a portal hangs on the cruiser's orbit, so it flies through it
     const o = orbit(p.group, { radius: r * 1.55, tilt: 0.36, speed: 0.24, phase: 1 });
-    const portalMat = new THREE.ShaderMaterial({
-      transparent: true,
-      premultipliedAlpha: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      uniforms: { t: { value: 0 } },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `
-        uniform float t;
-        varying vec2 vUv;
-        ${SWIRL_GLSL}
-        void main() {
-          vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, t, 1.0, 3.0);
-          if (c.a < 0.004) discard;
-          gl_FragColor = c;
-        }`,
-    });
-    const portal = new THREE.Mesh(new THREE.PlaneGeometry(r * 0.8, r * 0.8), portalMat);
+    const portalMat = createRickPortalMaterial();
+    const width = r * 0.65 * RICK_PORTAL_REACH;
+    const portal = new THREE.Mesh(new THREE.PlaneGeometry(width, width), portalMat);
     portal.position.set(Math.cos(2.4) * r * 1.55, 0, -Math.sin(2.4) * r * 1.55);
     portal.renderOrder = 3;
     o.plane.add(portal);
     const q = new THREE.Quaternion();
     p.tick.push((t, camera) => {
-      portalMat.uniforms.t.value = t;
+      portalMat.uniforms.uTime.value = t;
       if (!camera) return;
       // always face the camera: undo the turns above it, then take the camera's
       portal.parent.getWorldQuaternion(q);

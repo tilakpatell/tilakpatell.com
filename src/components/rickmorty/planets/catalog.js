@@ -25,6 +25,9 @@ const person = (kind, tall) => ({ url: `/games/meshy/${kind}.glb`, tall, rigged:
 export const RM_MODELS = {
   // Gazorpazorp: the women's gate (as long as the landing's had it on the
   // surface: the city wall runs off its two ends) and the men's Gazorpazorpfield
+  // Poly Haven’s scanned Namaqualand formations, from the existing games kit.
+  'pit-boulder': { url: '/games/models/boulder.glb', wide: 4.6 },
+  'mesa-outcrop': { url: '/games/models/boulders.glb', wide: 9.5 },
   gazorpgate: piece('gazorpgate', { long: 16 }),
   gazorpazorpfield: piece('gazorpazorpfield', { tall: 1.5 }),
   // Planet Squanch: Squanchy's house, his party's guests, the suckulents

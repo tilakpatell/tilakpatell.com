@@ -47,7 +47,7 @@ describe('the 2017 drop’s paths', () => {
   });
 
   it('keeps the bucket’s layout on disk', () => {
-    expect(localPath('/r', 'web/models/x.glb')).toBe('/r/web/models/x.glb');
+    expect(localPath('/r', 'web/models/x.glb')).toBe(join('/r', 'web/models/x.glb'));
   });
 
   it('keeps an index of what is on disk, and reads it back', async () => {

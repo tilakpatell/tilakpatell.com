@@ -83,6 +83,7 @@ import { NPC, add, apart, nearest, sub, unit, velocityOf } from './npcs/brains/c
 import wingman from './npcs/brains/wingman';
 import bounty from './npcs/brains/bounty';
 import merchant from './npcs/brains/merchant';
+import { radioIntent } from './npcs/radio';
 import informant from './npcs/brains/informant';
 import rival from './npcs/brains/rival';
 import inspector from './npcs/brains/inspector';
@@ -227,7 +228,7 @@ export function createBrains({ rand = Math.random, firstId = 900001, brains = BR
           // one it hunts, near you: after it
           const { it: quarry } = me.you ? nearest(me.hunters, me.you, (h) => npc.relations?.hunts?.includes(h.faction)) : { it: null };
           if (quarry && apart(quarry.at, me.you) < NPC.huntFrom) intent = { to: add(quarry.at, unit(sub(me.pos, quarry.at)), 6), fire: quarry.id };
-          else intent = brains[npc.brain](npc, me, view, dt, rand) ?? {};
+          else intent = radioIntent(me) ?? brains[npc.brain](npc, me, view, dt, rand) ?? {};
         }
         if (intent.delegate) {
           me.delegated = true;

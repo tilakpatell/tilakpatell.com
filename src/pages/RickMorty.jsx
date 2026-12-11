@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ButterRobot from '../components/rickmorty/ButterRobot';
 import Cable from '../components/rickmorty/Cable';
 import CruiserFlight from '../components/rickmorty/CruiserFlight';
-import GalaxyBackdrop from '../components/rickmorty/GalaxyBackdrop';
+import DimensionBackdrop from '../components/rickmorty/DimensionBackdrop';
 import MeeseeksBox from '../components/rickmorty/MeeseeksBox';
 import PlumbusFactory from '../components/rickmorty/PlumbusFactory';
 import PortalHero from '../components/rickmorty/PortalHero';
@@ -117,55 +117,57 @@ export default function RickMorty() {
   };
 
   return (
-    <div className="relative rm-page">
-      <GalaxyBackdrop />
+    <div className="relative rm-page" style={{ '--rm-horizon': `url("/art/curve/${d.id}.webp")`, '--rm-horizon-sm': `url("/art/curve/${d.id}-sm.webp")` }}>
       <RmWorld frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} cruiser={aboard.stats} loadout={aboard.yard.loadout} skillFx={aboard.fx} powerPicks={aboard.picks} />
       <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={CRUISER} doorAt=".rm-hangar-btn" />
       <RmEarnNote note={aboard.yard.yardNote} />
       <WorldMenu menu={menu} title="Dimension C-137" sub="The Smiths’ street" where="rickmorty" chip={false} />
       <CruiserFlight />
-      <section className="shell relative z-10 grid items-center gap-10 pb-16 pt-[calc(var(--nav-h)+36px)] md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="rm-title">
-        <figure className="rm-hero m-0">
-          <div data-rm-launch className="rm-hero-launch">
-            <PortalHero firing={fired} className="rm-hero-portal" />
-          </div>
-          <figcaption className="rm-hero-caption" aria-live="polite">
-            <strong>{d.name}</strong>
-            <span>{d.note}</span>
-          </figcaption>
-        </figure>
-        <div>
-          <p className="eyebrow">Dimension C-137</p>
-          <h1 id="rm-title" className="display mt-6 text-[clamp(2.4rem,1.4rem+3.6vw,4.4rem)]">
-            Wubba lubba dub dub.
-          </h1>
-          <p className="lead mt-6 max-w-[48ch]">
-            Rick and Morty, every season of it. Fire the portal gun to see another dimension, walk about the Citadel of Ricks, play Portal panic across four of them, press the Meeseeks box, see what’s on interdimensional cable, watch a plumbus get made and give the butter robot its purpose.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" className="btn btn-primary" onClick={fire}>
-              Fire the portal gun
-            </button>
-            <Link to="/c-137/citadel" className="btn btn-ghost">
-              Enter the Citadel
-            </Link>
-            <a href="#portal-panic" className="btn btn-ghost">
-              Play Portal panic
-            </a>
-            <Link to="/" className="btn btn-ghost">
-              Back to the site
-            </Link>
-          </div>
-          {/* (this one only shows a dimension: how to get to it depends on where it is) */}
-          {fired > 0 && (
-            <p className="mt-3 text-sm opacity-80" aria-live="polite">
-              <LookNote d={d} />
+      <div className="rm-expanse">
+        <DimensionBackdrop place={d.id} />
+        <section className="rm-arrival on-photo shell relative z-10 grid items-center gap-10 pb-16 pt-[calc(var(--nav-h)+36px)] md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="rm-title">
+          <figure className="rm-hero m-0">
+            <div data-rm-launch className="rm-hero-launch">
+              <PortalHero firing={fired} className="rm-hero-portal" />
+            </div>
+            <figcaption className="rm-hero-caption" aria-live="polite">
+              <strong>{d.name}</strong>
+              <span>{d.note}</span>
+            </figcaption>
+          </figure>
+          <div className="rm-arrival-copy">
+            <p className="eyebrow">Dimension C-137</p>
+            <h1 id="rm-title" className="display mt-6 text-[clamp(2.4rem,1.4rem+3.6vw,4.4rem)]">
+              Wubba lubba dub dub.
+            </h1>
+            <p className="lead mt-6 max-w-[48ch]">
+              Rick and Morty, every season of it. Fire the portal gun to see another dimension, walk about the Citadel of Ricks, play Portal panic across four of them, press the Meeseeks box, see what’s on interdimensional cable, watch a plumbus get made and give the butter robot its purpose.
             </p>
-          )}
-          <WorldSwitcher className="mt-10" />
-        </div>
-      </section>
-
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button type="button" className="btn btn-primary" onClick={fire}>
+                Fire the portal gun
+              </button>
+              <Link to="/c-137/citadel" className="btn btn-ghost">
+                Enter the Citadel
+              </Link>
+              <a href="#portal-panic" className="btn btn-ghost">
+                Play Portal panic
+              </a>
+              <Link to="/curve" className="btn btn-ghost">Fly the Central Finite Curve</Link>
+              <Link to="/" className="btn btn-ghost">
+                Back to the site
+              </Link>
+            </div>
+            {/* (this one only shows a dimension: how to get to it depends on where it is) */}
+            {fired > 0 && (
+              <p className="mt-3 text-sm opacity-80" aria-live="polite">
+                <LookNote d={d} />
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
+      <div className="shell relative z-10"><WorldSwitcher className="pt-10" /></div>
       <section id="portal-panic" className="shell relative z-10 scroll-mt-24 py-14 md:py-20" aria-labelledby="pp-title">
         <p className="eyebrow">In 3D · WebGL</p>
         <h2 id="pp-title" className="title mt-3">
