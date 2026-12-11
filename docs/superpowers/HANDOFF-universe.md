@@ -95,6 +95,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 
 ## Checks
 
+- [Noughts and crosses](specs/2026-12-11-world-board-game-design.md) · `RELAY=fake node scripts/online-check.mjs --grid`.
 - `node scripts/close-belt-perf.mjs [checkout]` measures belt construction and updates on distant and close flybys. The close-rock check holds one mined rock’s original slot through a camera jump and respawn. [Matched asteroid views](evidence/universe-close-rocks/README.md)
 - For flight motion, `node scripts/map-flight-feel.mjs --fps 10 --json` checks chase lag at a chosen rate. `node scripts/flight-lattice-perf.mjs` times the two spatial queries at cruise and a sector corner. [Flight motion measurements](evidence/universe-flight-motion/README.md)
 
