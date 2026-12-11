@@ -113,3 +113,70 @@
   .home-card-link,
   .home-card-go { min-height: 44px; padding: 0 16px; }
 }
+
+/* ── a home bay's doors and air, as the ship comes in and goes out (BayFilm.jsx): where the way chip was, the
+   ship and the bay below it in sight; amber while the alarm sounds, the station's colour once it is safe ── */
+.bay-film {
+  --look: #9fb4ff;
+  --amber: #ffad33;
+  --lit: var(--look);
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  translate: calc(-50% - (var(--panel-w, 0px) + 24px) / 2) 0;
+  display: grid;
+  gap: 8px;
+  width: min(20rem, calc(100vw - 32px));
+  padding: 12px 16px 14px;
+  border: 1px solid color-mix(in srgb, var(--lit) 42%, transparent);
+  border-radius: 20px;
+  background: rgb(3 4 10 / 0.82);
+  box-shadow: 0 10px 32px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  pointer-events: none;
+  transition: border-color 240ms var(--ease-smooth);
+  animation: home-way-in 320ms var(--ease-out) both;
+}
+.bay-film[data-alarm] { --lit: var(--amber); }
+.bay-film-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: color-mix(in srgb, var(--lit) 80%, #fff);
+  font: 600 0.72rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bay-film-lamp { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lit); box-shadow: 0 0 10px var(--lit); }
+.bay-film[data-alarm] .bay-film-lamp { animation: bay-film-lamp 0.9s steps(2, jump-none) infinite; }
+@keyframes bay-film-lamp { 50% { opacity: 0.25; box-shadow: none; } }
+.bay-film-stage { margin: 0; color: #fff; font: 700 1.18rem/1.2 var(--font-sans); letter-spacing: -0.005em; }
+.bay-film-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
+.bay-film-steps > li {
+  padding-top: 8px;
+  border-top: 2px solid rgb(255 255 255 / 0.14);
+  color: rgb(233 237 242 / 0.5);
+  font: 600 0.68rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: border-color 240ms var(--ease-smooth), color 240ms var(--ease-smooth);
+}
+.bay-film-steps > li[data-state='done'] { border-top-color: color-mix(in srgb, var(--look) 70%, transparent); color: rgb(233 237 242 / 0.78); }
+.bay-film-steps > li[data-state='now'] { border-top-color: var(--lit); color: #fff; }
+.bay-film-gauge { display: flex; align-items: center; gap: 12px; }
+.bay-film-track { position: relative; flex: 1; height: 6px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / 0.08); }
+.bay-film-fill { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--lit) 55%, transparent), var(--lit)); transform-origin: left; transition: transform 140ms linear; }
+.bay-film-read { min-width: 4.5rem; color: rgb(233 237 242 / 0.78); font: 600 0.78rem/1 var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 720px) {
+  .bay-film { translate: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bay-film { animation: none; transition: none; }
+  .bay-film[data-alarm] .bay-film-lamp { animation: none; }
+  .bay-film-fill,
+  .bay-film-steps > li { transition: none; }
+}

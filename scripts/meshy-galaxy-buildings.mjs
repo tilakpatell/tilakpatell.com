@@ -33,7 +33,8 @@
 // model side by side, for judging). Each task's id is kept in
 // scripts/meshy-galaxy-buildings-tasks.json, so a step run again never pays
 // twice (delete a kind's entry to make it again). MESHY_API_KEY comes from
-// the environment and is never printed. Prompts never name the films (Meshy
+// the environment and is never printed (or MESHY_VIA_PROXY=1 where a proxy
+// holds the key and adds it: no key, no Authorization header sent). Prompts never name the films (Meshy
 // turns the names down; a refused task costs nothing).
 //
 // --ultra (models and fetch, scripts/ultra/cut.mjs): the ultra level's cut.
@@ -131,7 +132,8 @@ export const BUILDINGS = {
 };
 
 const key = process.env.MESHY_API_KEY;
-const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+// (no key, no header: where a proxy holds the key, it adds it)
+const headers = { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // the back lane's kinds, from their own file (scripts/meshy-galaxy-buildings-back.mjs)
 Object.assign(BUILDINGS, BACK_LANE);
@@ -494,7 +496,8 @@ async function main() {
   const { ultra, args } = takeUltra(process.argv.slice(2));
   const [step, ...only] = args;
   if (!steps[step]) throw new Error(`steps: ${Object.keys(steps).join(', ')}`);
-  if (!key && step !== 'fetch' && step !== 'sheet') throw new Error('MESHY_API_KEY is not set');
+  // (or MESHY_VIA_PROXY: a proxy that holds the key adds it to the requests, none sent from here)
+  if (!key && !process.env.MESHY_VIA_PROXY && step !== 'fetch' && step !== 'sheet') throw new Error('MESHY_API_KEY is not set');
   const names = only.length ? only : Object.keys(BUILDINGS);
   for (const n of names) if (!BUILDINGS[n]) throw new Error(`no building ${n}`);
   if (ultra && !['models', 'fetch', 'sheet'].includes(step)) throw new Error('--ultra goes with models, fetch or sheet');

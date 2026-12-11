@@ -25,12 +25,18 @@
 //   dish       Contact’s dish
 //   rack       Terminal’s server rack
 //   crt        Terminal’s old terminal on its desk
+//   door       the bay’s blast door, one half: two shut over its mouth on a
+//              ship come in, and opened on it going out
+//   beacon     the bay’s warning lamp, either side of its mouth, going
+//              round while the doors move and the air comes in or goes out
 //
 // Drawn from words first, a concept image, then a textured model from it, by
 // scripts/meshy-galaxy-buildings.mjs in its format (that script’s header has
-// the fields), into public/models/universe/home/<piece>.glb (1,024 maps, high
-// and ultra) and a light cut beside it, <piece>lo.glb (512 maps, three-fifths
-// the triangles; mid and low), its tasks the full one’s, so nothing is paid
+// the fields), into public/models/universe/home/<piece>hq.glb (Meshy’s own
+// 2,048 maps, the colour whole and the normal and metal-rough at half; high
+// and ultra), <piece>.glb (1,024 maps; mid) and a light cut, <piece>lo.glb
+// (512 maps, three-fifths the triangles; low), all three from the one model
+// task (the hq and lo entries carry the full one’s ids), so nothing is paid
 // for twice. The prompts never name a film, a show or a maker.
 //
 //   MESHY_TASKS=scripts/meshy-home-tasks.json MESHY_REVIEW=lab/meshy/home node scripts/meshy-galaxy-buildings.mjs <step> <name …>
@@ -58,6 +64,8 @@ const PIECES = {
   dish: ['A communications satellite dish on a short pylon for a space station: a large round parabolic dish with a feed horn on struts at its middle, tilted up, on a rotating geared mount and a sturdy plated pylon, cables running down it, small warning lights.', 3.2, 'h', 6000],
   rack: ['A tall server rack cabinet for a space station data room: a black metal cabinet with a perforated mesh door half open, rows of rack-mounted servers with many small green and amber status lights, neat bundles of cables, vents, a small screen at the top.', 2.2, 'h', 6000],
   crt: ['A chunky retro computer terminal on a small metal desk for a space station server room: a boxy cream and grey CRT monitor with a curved dark green screen, a thick mechanical keyboard in front of it, a desk lamp, a coiled cable, a stool tucked under the desk.', 1.8, 'w', 6000],
+  door: ['One half of a heavy armoured blast door for a spaceship hangar bay on a space station, seen from the front: a wide flat rectangular shutter panel about twice as wide as it is tall, made of thick horizontal interlocking armour slats, recessed bolts and hydraulic ribs, worn graphite and gunmetal plating, a bold band of yellow and black diagonal hazard stripes along its whole bottom edge, a thin row of small amber lights just above the stripes.', 8, 'w', 4000],
+  beacon: ['A rotating amber warning beacon lamp for a spaceship hangar on a space station: a squat round machined metal base on a small wall bracket, a ribbed amber glass dome on top with a mirrored reflector inside it, a protective wire cage over the dome, two small bolts.', 0.5, 'h', 2000],
 };
 
 export const BUILDINGS = {};
@@ -66,6 +74,8 @@ for (const [piece, [prompt, metres, along, tris]] of Object.entries(PIECES)) {
   const name = `home-${piece}`;
   BUILDINGS[name] = { prompt, look: LOOK, shot: OBJECT, metres, along, tris, tex: 1024, split: true, lod: false, out: `models/universe/home/${piece}.glb` };
   HOME_PIECES[name] = piece;
-  // (its light cut for the mid and low levels, from the same tasks: maps half the size, fewer triangles)
+  // (its light cut for the low level, from the same tasks: maps half the size, fewer triangles)
   BUILDINGS[`${name}lo`] = { ...BUILDINGS[name], tris: Math.round(tris * LIGHT), tex: 512, out: BUILDINGS[name].out.replace('.glb', 'lo.glb') };
+  // (and its high-detail cut for the high and ultra levels, the same tasks: Meshy's maps as they came, 2,048)
+  BUILDINGS[`${name}hq`] = { ...BUILDINGS[name], tex: 2048, out: BUILDINGS[name].out.replace('.glb', 'hq.glb') };
 }

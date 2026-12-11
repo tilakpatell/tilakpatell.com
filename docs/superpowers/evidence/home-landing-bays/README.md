@@ -46,3 +46,24 @@ Each 1280 × 720, with the Falcon, at Experience but for the third:
 
 - The lead’s picture on the page’s card: `leadShot.js` draws the lead alone into a target like the post’s and reads it back, and in software no picture came, so the card was seen with the names alone.
 - Frame times, on any chip.
+
+## Round two (#1965)
+
+Each 1280 × 720 at mid, in software, with the Falcon at Experience: the seal, the vent and flying in from `/tmp` probes run against the dev server, the hangar from the same run before and after its lighting.
+
+8. [Bay doors closing](8-doors-closing.jpg), the ship inside, the caption counting the steps; 0 kPa.
+9. [Pressurised · Docked](9-pressurised.jpg): the doors shut, 101 kPa, then the lift.
+10. [Depressurising](10-depressurising.jpg), back up from below, the air going.
+11. [Clear to launch](11-clear-to-launch.jpg): the doors open, the launch next.
+12. [Flown in by hand](12-flown-in-by-hand.jpg): nose in, two mouth radii out, throttle held; the run in took it at 4.3 units, no push back.
+13. [The lift](13-the-lift.jpg): the ship with its modules on a painted deck, the shaft’s ribs and lamps (it was a stretched pattern that rippled).
+14. [The hangar lit](14-the-hangar-lit.jpg): a key from the roof, the station’s colour from one side, no health over the walk.
+15. [Two ways back](15-two-ways-back.jpg): the landed card’s Back to the ship and Walk the station.
+
+The timings, read off the dock’s clock in the probe: the seal 3.4 s (doors 0.3 to 1.5 s, air 1.1 to 3.1 s), the vent 3.4 s (air 0.2 to 1.8 s, doors 1.9 to 3.1 s). The frame’s count by the bay at mid, its doors and beacons in: 62 calls and about 95,000 triangles; inside the hangar: 37 calls and about 27,000. The bay’s dressing is drawn only within 9 of its widths: one merged mesh of lamps, a pool, the field, two door leaves and two beacons.
+
+### Not seen here
+
+- The seal and the vent on a real chip, timed; the klaxon and the doors heard.
+- The Falcon’s and the X-wing’s crew as their own figures inside: their files are on the asset bucket only, so this dev server walked the built figure (the cruiser’s Rick walked as himself).
+- Shaders compiled on the lift’s first frame (about 180 ms) and the inside’s (about 630 ms) despite `prepare`, as before this round.
