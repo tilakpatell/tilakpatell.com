@@ -165,7 +165,7 @@ describe('the docs’ two numbers, on a tree made for the test', () => {
 });
 
 describe('the docs’ size, on a tree made for the test', () => {
-  it('doc-size counts the living pages and the stack pages over one read, the records and Battlefront left out', async () => {
+  it('doc-size counts the living pages and the stack pages over one read, the records, the decisions’ index and Battlefront left out', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'doc-size-'));
     const long = 'x'.repeat(ONE_READ + 1);
     const files = {
@@ -177,6 +177,7 @@ describe('the docs’ size, on a tree made for the test', () => {
       'docs/superpowers/landed/moon.md': long,
       'docs/superpowers/specs/2026-01-01-moon-design.md': long,
       'docs/decisions/2026-01-01-moon.md': long,
+      'docs/decisions/README.md': long,
     };
     for (const [file, text] of Object.entries(files)) {
       await mkdir(join(dir, file, '..'), { recursive: true });
