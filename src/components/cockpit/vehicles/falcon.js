@@ -20,6 +20,7 @@ import { loadCrew, loadGameCrew, nudge, nudgeWorld, prefetchGameCrew } from '../
 import { clamp01, plan as planOf, smooth } from '../timeline';
 import { loadPilot } from '../pilot';
 import { falconHands, falconYoke } from '../hands';
+import { falconCanopy } from './falconCanopy';
 import { falconDetail } from './falconDetail';
 import { controls } from './falconYoke';
 import { grid, numbers, scope } from './falconScreens';
@@ -76,68 +77,6 @@ export function prefetch() {
   prefetchGameCrew('han');
 }
 
-// a box from a to b, `w` wide and `d` deep, its width lying along `side`
-function beam(a, b, w, d, side) {
-  const len = a.distanceTo(b);
-  const g = new THREE.BoxGeometry(w, d, len);
-  const m = new THREE.Matrix4();
-  const z = new THREE.Vector3().subVectors(b, a).normalize();
-  const x = side.clone().sub(z.clone().multiplyScalar(side.dot(z))).normalize();
-  const y = new THREE.Vector3().crossVectors(z, x);
-  m.makeBasis(x, y, z).setPosition(a.clone().add(b).multiplyScalar(0.5));
-  return g.applyMatrix4(m);
-}
-
-// a flat ring perpendicular to the axis, `r` round, from angle a0 to a1
-function hoop(u, width, depth, a0 = -Math.PI, a1 = Math.PI, segs = 72) {
-  const r = coneR(u);
-  const s = new THREE.Shape();
-  s.absarc(0, 0, r + width / 2, a0, a1, false);
-  s.absarc(0, 0, r - width / 2, a1, a0, true);
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: segs });
-  // the shape's angle 0 is +x; ours is the top, turning towards +x
-  g.rotateZ(Math.PI / 2);
-  g.scale(-1, 1, 1);
-  g.translate(0, AXIS_Y, coneZ(u) - depth / 2);
-  return g;
-}
-
-function canopyFrame() {
-  const parts = [];
-  const RINGS = [0, 0.4, 0.74, 1];
-  parts.push(hoop(0, 0.1, 0.1));
-  parts.push(hoop(0.4, 0.045, 0.06));
-  parts.push(hoop(0.74, 0.04, 0.06));
-  parts.push(hoop(1, 0.06, 0.07));
-  // struts between the rings, staggered from one ring to the next: a web
-  const SPOKES = [12, 12, 6];
-  for (let k = 0; k < 3; k++) {
-    const n = SPOKES[k];
-    const off = k === 1 ? Math.PI / n : 0;
-    for (let i = 0; i < n; i++) {
-      const a = off + (i / n) * Math.PI * 2;
-      // below the glass the console hides them
-      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > GLASS + 0.2) continue;
-      const p = conePoint(RINGS[k], a, -0.005);
-      const q = conePoint(RINGS[k + 1], a, -0.005);
-      const side = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
-      parts.push(beam(p, q, k === 2 ? 0.03 : 0.038, 0.055, side));
-    }
-  }
-  // the front window's cross
-  for (const a of [0, Math.PI / 2]) {
-    const p = conePoint(1, a);
-    const q = conePoint(1, a + Math.PI);
-    parts.push(beam(p, q, 0.03, 0.04, new THREE.Vector3(Math.cos(a), -Math.sin(a), 0)));
-  }
-  const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)).map((p) => {
-    for (const k of Object.keys(p.attributes)) if (!['position', 'normal', 'uv'].includes(k)) p.deleteAttribute(k);
-    return p;
-  }));
-  parts.forEach((p) => p.dispose());
-  return g;
-}
-
 // the cone's surface between two of its rings, from angle a0 round to a1
 function coneShell(u0, u1, a0, a1, inset = 0, segs = 64) {
   const r0 = coneR(u0) - inset;
@@ -160,9 +99,9 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // ── materials ──
   const hullMaps = platingMaps({ base: '#8f8b82', cols: 5, rows: 4, seed: 12, grime: 0.45, scuffs: 70 });
   const darkMaps = platingMaps({ base: '#4a4b4d', cols: 3, rows: 2, seed: 4, grime: 0.3, rivets: false });
-  const hull = plated(hullMaps, { rx: 3, ry: 2, metalness: 0.3 });
-  const darkHull = plated(darkMaps, { rx: 2, ry: 2, metalness: 0.45, color: 0xd8d8d8 });
-  const frameMat = plated(darkMaps, { rx: 6, ry: 6, metalness: 0.6, color: 0xb8babd, bump: 0.3 });
+  const hull = plated(hullMaps, { rx: 3, ry: 2 });
+  const darkHull = plated(darkMaps, { rx: 2, ry: 2, color: 0xd8d8d8 });
+  const frameMat = plated(darkMaps, { rx: 6, ry: 6, color: 0xb8babd, bump: 0.3 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.5, metalness: 0.7 });
   const black = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0.3 });
   // (brushed, not a mirror: a polished one caught the jump's light as a white bar)
@@ -172,7 +111,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const faces = [0, 1, 2, 3, 4].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 30 + k, base: k % 2 ? '#2c2d30' : '#34322e', lit: 0.3 + k * 0.04 }), { glow: 1.25 }));
 
   // ── the canopy ──
-  const frame = new THREE.Mesh(canopyFrame(), frameMat);
+  const canopy = falconCanopy({ point: conePoint, radius: coneR, z: coneZ, shell: coneShell, glass: GLASS, axisY: AXIS_Y, lite: level?.id === 'low' });
+  const frame = new THREE.Mesh(canopy.frame, frameMat);
   frame.castShadow = true;
   inside.add(frame);
   const glassM = glassMat({ opacity: 0.05, rim: 0.28, smudge: 0.45 });
@@ -193,12 +133,12 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   tube.geometry.translate(0, AXIS_Y, Z0 + tubeLen / 2);
   tube.material.side = THREE.BackSide;
   inside.add(tube);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), plated(platingMaps({ base: '#3a3936', cols: 6, rows: 8, seed: 2, grime: 0.6 }), { rx: 1, ry: 1, metalness: 0.5 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), plated(platingMaps({ base: '#3a3936', cols: 6, rows: 8, seed: 2, grime: 0.6 }), { rx: 1, ry: 1 }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.02, 0.2);
   inside.add(floor);
   // and the ship round it, out of the glass: the saucer, the starboard mandible (./falconHull.js)
-  inside.add(falconHull({ mat: plated(hullMaps, { metalness: 0.3, color: 0xd6d2ca }), greeble: darkHull, lite: level?.id === 'low' }).group);
+  inside.add(falconHull({ mat: plated(hullMaps, { color: 0xd6d2ca }), greeble: darkHull, lite: level?.id === 'low' }).group);
 
   // ── overhead: switch banks arcing over your head, behind the canopy ──
   const over = new THREE.Group();
@@ -242,7 +182,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     screens.push(s);
     return placed(roundedBox(w + 0.03, h + 0.03, 0.04, 0.008), onFace(k, u, v, 0.02), faceQuat(k));
   });
-  inside.add(new THREE.Mesh(merged(hoods), black));
+  inside.add(new THREE.Mesh(merged([...hoods, ...canopy.seals]), black));
 
   // rows of toggles on the faces: one draw for all of them
   const togGeo = mergeGeometries([new THREE.CylinderGeometry(0.0028, 0.0028, 0.026, 6).translate(0, 0.013, 0), new THREE.SphereGeometry(0.005, 8, 6).translate(0, 0.027, 0)]);
@@ -321,11 +261,11 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // what the cabin's crowded with: rails, covers and labels on the rows, bezels
   // on the screens, frames on the banks, ribs and panels down the tube; and
   // every bolt in it, one draw (./falconCabin.js)
-  const panelMat = plated(hullMaps, { rx: 1, ry: 1, metalness: 0.35, color: 0xc4c0b8 });
+  const panelMat = plated(hullMaps, { rx: 1, ry: 1, color: 0xc4c0b8 });
   const lite = level?.id === 'low';
   const trims = trimmings({ onFace, faceQuat, rows, screens: SCREENS, overhead: over.children, walls, mats: { trim, red: redPlastic, black, frame: frameMat, panel: panelMat }, r0: R0, z0: Z0, axisY: AXIS_Y, lite });
   inside.add(trims.group);
-  if (!lite) inside.add(boltField([...desk.bolts, ...chairs.bolts, ...trims.bolts], trim));
+  if (!lite) inside.add(boltField([...desk.bolts, ...chairs.bolts, ...trims.bolts, ...canopy.bolts], trim));
 
   // ── Chewie ──
   // (sat up, head turned a little towards the window; as the launch comes

@@ -60,7 +60,8 @@ describe('the ride, in the scene', () => {
     expect(ship.z).toBeLessThan(-10);
     expect(ship.heading).toBe(0);
     expect(ride.pilotId()).toBe('pilot');
-    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    await vi.dynamicImportSettled();
+    expect(ride.debug().built).toBe('falcon');
     ride.dispose();
   });
   it('fires at the turret’s cadence while the trigger’s held, and locks hot', async () => {
@@ -103,7 +104,8 @@ describe('the ride, in the scene', () => {
     const e = (key) => ({ key, preventDefault() {} });
     expect(ride.key(e('w'), true)).toBe(false); // (not seated: the flight's)
     ride.tick(0, clientWith(seat('gunner')), { flying: true, kind: 'rv' });
-    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    await vi.dynamicImportSettled();
+    expect(ride.debug().built).toBe('falcon');
     expect(ride.key(e('w'), true)).toBe(true);
     expect(ride.key(e('m'), true)).toBe(false); // (the map's still yours)
     ride.key(e('Escape'), true);
@@ -120,7 +122,8 @@ describe('the ride, in the scene', () => {
     ride.tick(200, client, { flying: true, kind: 'xwing' });
     const ship = { x: 50, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0, vy: 0 };
     ride.drive(ship, 1 / 60, 300, client);
-    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    await vi.dynamicImportSettled();
+    expect(ride.debug().built).toBe('falcon');
     ride.key(e('c'), true);
     expect(act).toHaveBeenCalledWith('swap');
     // handed over: the pilot now, the ship where it was (no step out of the hold)
@@ -143,7 +146,8 @@ describe('the ride, in the scene', () => {
     ride.tick(200, client, { flying: true, kind: 'rv' });
     const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0, vy: 0 };
     ride.drive(ship, 1 / 60, 300, client);
-    await vi.waitFor(() => expect(ride.debug().built).toBe('falcon'));
+    await vi.dynamicImportSettled();
+    expect(ride.debug().built).toBe('falcon');
     // the pilot's own ship dead ahead, a foe beside it, another on the tail coming on
     const at = (x, y, z) => ({ x: ship.x + x, y: ship.y + y, z: ship.z + z });
     const targets = [
