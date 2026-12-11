@@ -5,12 +5,14 @@
 // Rift's grab). The scene hands it the stepped ship and takes back where
 // it's been pulled to; this has the gate's gravity well drawn
 // (gravityWell.js) and squashes the ship in the Rift's grab, and says so in
-// the HUD's note. Into the gate, it's the gate's own way through (the
+// the HUD's note. A ship come to either portal is drawn in to its pull as
+// it goes forward (pull.js's draw: a note, the crew left to the pull's own
+// lines as it takes over). Into the gate, it's the gate's own way through (the
 // scene's 'portal', the page's jump into /galaxy); into the Rift, the Rick
 // portal's crossing (the scene's cross, then portalThrough).
 //
 // createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship), wells(), stars(), companions() })
-//   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1),
+//   → { step(ship, { boost, dt, now, off, trip, came, onward }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1),
 //       shake (the gate's pull's, 0 … 1: gravityWell.js), maw (the
 //       pullAt there of the black hole that has it, the Maw or a well, held or not: its `well` says whose), heat (the
 //       heatAt there of the star that has it, or null), state (pull.js's), dispose() }
@@ -21,6 +23,7 @@
 //     of those drawn near), asked where the Maw's pull isn't; the hardest of them has the ship
 //   off: nothing pulls (held at a pose, on foot, mid-jump, crossing), and where the ship is after it, it was put
 //   trip: where the autopilot's taking it, or null (pull.js: a pull takes a ship on a trip only to itself)
+//   came, onward: the trip's end, and whether a trip goes on through the portal it came to (pull.js's draw)
 //   tide(ship) → { v, k } | null: an event's pull (a black hole's tide, events/playSweeps.js), asked only where the Maw's
 //     isn't (its own reach: the tide is none there), and moving the ship as the Maw's does
 
@@ -42,7 +45,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   let base = null; // (the ship's own scale, kept while it's squashed)
   let last = null;
 
-  const step = (ship, { boost = false, dt = 1 / 60, now = 0, off = false, trip = null } = {}) => {
+  const step = (ship, { boost = false, dt = 1 / 60, now = 0, off = false, trip = null, came = null, onward = false } = {}) => {
     // the Maw's gravity: drawn in, and carried round with its disk
     let g = ship ? pullAt(ship.x, ship.y, ship.z) : null;
     if (ship && !g)
@@ -71,12 +74,13 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       const [dx, dy, dz] = driftOf(heat, dt);
       s = { ...s, x: s.x + dx, y: s.y + dy, z: s.z + dz };
     }
-    const r = pullStep(st, s, { boost, dt, now, trip });
+    const r = pullStep(st, s, { boost, dt, now, trip, came, onward });
     st = r.st;
     s = r.ship;
     for (const e of r.events) {
       const words = PULL_WORDS[e.id]?.[e.type];
       if (words) note(words);
+      if (e.type === 'drawn') continue; // (the note alone: the Rift's sound and the crew's lines wait for its grab)
       if (e.type !== 'through') emit({ type: 'event', id: e.id === 'starwars' ? 'beam' : 'rift', sub: e.type });
       else if (e.id === 'starwars') emit({ type: 'portal', id: 'starwars', beam: true }); // (the gate's way through: the page's jump, joined at its flash)
       else through(e.id);

@@ -95,7 +95,9 @@ export function createTrips(deps) {
     // from its far end once through: portalThrough. nav.js legOf)
     const leg = legOf(s, id, pose);
     if (leg !== id) {
-      if (!travel(leg, drive)) return false;
+      // (flown, it parks in the portal's middle and is flown into; jumped, out past a great portal's pull,
+      // facing it, and drawn in: nav.js's parkFor, pull.js's draw)
+      if (!travel(leg, drive, { through: drive !== 'hyper' })) return false;
       state.then = { id, drive, name: pose?.name ?? null };
       return true;
     }

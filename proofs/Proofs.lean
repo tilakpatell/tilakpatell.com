@@ -40,3 +40,4 @@ public import Proofs.Cutscene
 public import Proofs.Emerge
 public import Proofs.Haggle
 public import Proofs.Well
+public import Proofs.Draw
