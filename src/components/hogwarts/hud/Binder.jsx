@@ -59,7 +59,7 @@ export default function Binder({ found = [], card = null, onClose = null }) {
 
   const rows = binder(found);
   return (
-    <div className="hogwarts-binder" role="dialog" aria-label="Chocolate Frog cards">
+    <div className="hogwarts-binder" role="dialog" data-pad-menu aria-label="Chocolate Frog cards">
       <div className="hogwarts-binder-head">
         <p className="hogwarts-binder-title">Chocolate Frog cards</p>
         <p className="hogwarts-binder-count">

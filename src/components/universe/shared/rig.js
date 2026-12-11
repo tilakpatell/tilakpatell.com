@@ -10,7 +10,7 @@
 // (handling.js's glance, scrapeSound.js's rasp).
 export { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, camFollowK, catchUp, chaseViewOf, cockpitViewOf, createShipFollow, driveShip, feelSpeed, lensOf, newView, poseShip, rushOf } from '../flightRig';
 export { FOV } from '../flight';
-export { keyFlies, readControls, steerInput, throttleMem } from '../controls';
+export { keyFlies, padAxes, readControls, steerInput, throttleMem } from '../controls';
 export { coreStats } from '../ships/profiles';
 export { SHIP, noseOf, pulsedSpace, spawn, step } from '../ship';
 export { shipEngine } from '../sounds';

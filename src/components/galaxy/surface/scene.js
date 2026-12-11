@@ -81,6 +81,10 @@ import { jobsOn } from './jobs';
 import { laidOn, regionsAround, waysideAt } from './wayside';
 import { createFinds } from './finds';
 import { spotOf, talkFor } from './talkAt';
+import { talkFor as npcLines } from './talk';
+import { readPad, stirs } from '../../games/pad';
+import { setPadInUse } from '../../../lib/padInUse';
+import { createNpcFocus, createSurfacePadGate, surfacePad } from './surfacePad';
 import { offAt, passengerSeat, seatAt } from './seats';
 import { PIN, RANK, crowded, farOf, parts, say as sayMark, wayMark, widthOf } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
@@ -1171,6 +1175,7 @@ export async function create(canvas, ctx) {
     keys: {},
     stick: { x: 0, y: 0 },
     buttons: { run: false },
+    pad: surfacePad(null, null),
     // the jump: a moment early or a moment off an edge still lands (lib/press.js)
     jumpPress,
     actQueued: false,
@@ -1318,6 +1323,7 @@ export async function create(canvas, ctx) {
     if (props.frozen && down) return; // (the page's Hangar is open over the world: nothing moves; a key let go still is)
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    if (down) setPadInUse(false);
     const k = KEYS[e.key.toLowerCase()];
     if (e.key === 'Tab' && down) {
       e.preventDefault();
@@ -1403,6 +1409,7 @@ export async function create(canvas, ctx) {
   canvas.addEventListener('pointerdown', down);
   window.addEventListener('pointermove', move);
   canvas.addEventListener('wheel', wheel, { passive: false });
+  const aiming = () => state.ads || (state.pad.block && !me().saber);
   // a drag of the page's look pad, in pixels
   function look(dx, dy) {
     turn(dx * 0.0055, dy * 0.0045);
@@ -1521,10 +1528,10 @@ export async function create(canvas, ctx) {
   function stepBody(moving, pressed, held) {
     const acted = pressed || held;
     const k = state.keys;
-    const kx = (k.right ? 1 : 0) - (k.left ? 1 : 0) + state.stick.x;
-    const ky = (k.down ? 1 : 0) - (k.up ? 1 : 0) - state.stick.y; // (down the screen)
+    const kx = (k.right ? 1 : 0) - (k.left ? 1 : 0) + state.stick.x + state.pad.x;
+    const ky = (k.down ? 1 : 0) - (k.up ? 1 : 0) - state.stick.y - state.pad.y; // (down the screen)
     const steering = Math.hypot(kx, ky) > 0.4;
-    if (emotes.open || k.emote || state.buttons.emote) {
+    if (emotes.open || k.emote || state.buttons.emote || state.pad.emoteHeld) {
       emotes.tick(state.t);
       if (emotes.open) {
         const px = (pointer.x - pointer.x0) / WHEEL_PX;
@@ -1836,6 +1843,15 @@ export async function create(canvas, ctx) {
     if (out.length || (ev.type === 'tick' && Math.ceil(was.time) !== Math.ceil(progress?.time ?? 0))) announce();
     activity.show(q, state.quest);
   }
+  const greetActor = (actor) => {
+    if (!actor) return false;
+    const line = life.say(actor);
+    if (line) {
+      emit({ type: 'talk', ...line });
+      talker = { actor, until: state.t + talkFor(line.text) };
+    }
+    return Boolean(line);
+  };
   const act = (tg) => {
     if (!tg) return;
     if (tg.kind === 'talk') {
@@ -1847,12 +1863,7 @@ export async function create(canvas, ctx) {
       if (q && !state.done.has(q.id) && !state.quest) beginQuest(q);
       else if (step?.type === 'talk' && step.actor === spec.id) questEvent({ type: 'talk', actor: spec.id });
       else {
-        const line = life.say(tg.actor);
-        if (line) {
-          emit({ type: 'talk', ...line });
-          talker = { actor: tg.actor, until: state.t + talkFor(line.text) }; // (where they stand, for a page's talkAt: stepTalkAt)
-        }
-        else if (q && state.done.has(q.id)) say(q.again ?? [[spec.name, 'Thanks again.']]);
+        if (!greetActor(tg.actor) && q && state.done.has(q.id)) say(q.again ?? [[spec.name, 'Thanks again.']]);
       }
     } else if (tg.kind === 'use') questEvent({ type: 'use', id: tg.id });
     // (a door to another of the world's maps: the page goes there, as the ship's leave does)
@@ -2031,7 +2042,7 @@ export async function create(canvas, ctx) {
   const boltOf = (p) => GUNS[weapon().kind]?.bolt ?? p.spec.bolt ?? '#ff3b30';
   // the eyes' line, scattered by the weapon (tighter down the sights)
   const scatter = (dir, w) => {
-    const sp = spreadAt(w, state.ads) * perks.spread; // (steady hands: the skill tree's)
+    const sp = spreadAt(w, aiming()) * perks.spread; // (steady hands: the skill tree's)
     return dir.clone().add(new V((Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2)).normalize();
   };
   // a shot of yours along `dir`: a bolt; the particle beam's hit at once along the line (handArms.js draws it);
@@ -2059,7 +2070,7 @@ export async function create(canvas, ctx) {
   };
   // the M60's kick walking the aim up the longer it's held (handArms.js)
   const climbed = (w) => {
-    const c = hand.climb(w, state.t, state.ads);
+    const c = hand.climb(w, state.t, aiming());
     if (c) state.cam.pitch = clamp(state.cam.pitch - c, CAM.pitch[0], CAM.pitch[1]);
   };
   // a side chosen, and onto the field at one of its posts (from the HUD, or the dev hooks)
@@ -2471,7 +2482,7 @@ export async function create(canvas, ctx) {
       state.jet.on = false;
       return;
     }
-    const hold = Boolean(state.keys.power || state.buttons.power) && !state.dodge;
+    const hold = Boolean(state.keys.power || state.buttons.power || state.pad.powerHeld) && !state.dodge;
     // (the Emperor's lightning: held G too, off its own tank, powers.js's)
     if (a.kind === 'lightning') {
       camera.getWorldDirection(camDir);
@@ -2615,7 +2626,7 @@ export async function create(canvas, ctx) {
       state.heat = heatStep(state.heat, dt, w, state.t);
       stepBurst();
       // (the gauntlet let go: fired at its charge, as a shot is; a shot that can't go now drops it)
-      const k = hand.step(state.t, w, Boolean(state.keys.fire || state.buttons.fire));
+      const k = hand.step(state.t, w, Boolean(state.keys.fire || state.buttons.fire || state.pad.fire));
       if (k != null && state.phase === 'walk') {
         state.palm = k;
         fire();
@@ -2627,7 +2638,7 @@ export async function create(canvas, ctx) {
     // the block: up while C is held, as long as the engine holds it (stamina lasting, not recoiling)
     // (a press that went down and up inside one frame, a quick click, still raises it)
     const tapped = state.blockAt != null && state.t - state.blockAt <= dt;
-    const want = Boolean(state.keys.block || state.buttons.block || tapped) && state.phase === 'walk' && !state.dodge;
+    const want = Boolean(state.keys.block || state.buttons.block || state.pad.block || tapped) && state.phase === 'walk' && !state.dodge;
     sab.block(want, want ? incomingAt(activity.targets, p.st) : null); // (on the side the nearest duellist's cut comes in on)
     const blocking = sab.sim.deflecting;
     if (blocking) state.saberAt = state.t;
@@ -2639,8 +2650,8 @@ export async function create(canvas, ctx) {
       state.swingQueued = null;
     }
     // (touch: the Swing button held past the hold is the heavy one too)
-    if (state.buttons.fire && state.pressAt == null) state.pressAt = state.t;
-    if (!state.buttons.fire && !state.keys.fire && state.pressAt != null && state.touchPress) {
+    if ((state.buttons.fire || state.pad.fire) && state.pressAt == null) state.pressAt = state.t;
+    if (!state.buttons.fire && !state.keys.fire && !state.pad.fire && state.pressAt != null && state.touchPress) {
       swing(state.t - state.pressAt >= HOLD);
       state.pressAt = null;
       state.touchPress = false;
@@ -2679,7 +2690,7 @@ export async function create(canvas, ctx) {
       cool: { power: ABILITIES[ab.power].hold ? Math.max(0, 1 - state.jet.fuel / holdOf(ABILITIES[ab.power]).tank) * HOLD_FULL : Math.max(0, state.cool.power - state.t), second: Math.max(0, state.cool.second - state.t), dodge: v.dashes > 0 ? 0 : Math.max(0, (ev.cost - v.dashBar) * ev.recharge) },
       cools: { power: ABILITIES[ab.power].hold ? HOLD_FULL : ABILITIES[ab.power].cool * perks.cooldown, second: ABILITIES[ab.second].cool * perks.cooldown, dodge: ev.cost * ev.recharge },
       lock: lock ? { name: lock.spec.kind, hp: Math.max(0, lock.hp), max: lock.spec.hp ?? 1, shield: lock.shield } : null,
-      ads: state.ads,
+      ads: aiming(),
     });
   }
   // the shot fired with the gun up: out of the muzzle, a flash, smoke and
@@ -2709,7 +2720,7 @@ export async function create(canvas, ctx) {
     fx.flash(r.muzzle, out, spec.flash);
     if (spec.smoke) fx.smoke(r.muzzle, out, spec.smoke);
     if (spec.casing && r.eject) fx.casing(r.eject, new V(-1, 0, 0).transformDirection(r.gun.matrixWorld), UP);
-    if (!reduced) state.kick.v += spec.kick.up * (w.kick ?? 1) * (state.ads ? 0.6 : 1);
+    if (!reduced) state.kick.v += spec.kick.up * (w.kick ?? 1) * (aiming() ? 0.6 : 1);
     gunSound(p.spec.gun);
     emit({ type: 'fire' });
   }
@@ -2873,15 +2884,15 @@ export async function create(canvas, ctx) {
     // (down, or choosing off the emote wheel: the keys and the stick point at
     // its slices, and go on doing nothing till they're let go)
     if (state.off || emotes.open || state.wheelKeys) return { x: 0, y: 0, run: false, heading: state.cam.yaw };
-    let x = (k.right ? 1 : 0) - (k.left ? 1 : 0) + state.stick.x;
-    let y = (k.up ? 1 : 0) - (k.down ? 1 : 0) + state.stick.y;
+    let x = (k.right ? 1 : 0) - (k.left ? 1 : 0) + state.stick.x + state.pad.x;
+    let y = (k.up ? 1 : 0) - (k.down ? 1 : 0) + state.stick.y + state.pad.y;
     const m = Math.hypot(x, y);
     if (m > 1) {
       x /= m;
       y /= m;
     }
-    const run = Boolean(k.run || state.buttons.run || Math.hypot(state.stick.x, state.stick.y) > 0.92);
-    const crouch = Boolean(k.crouch || state.buttons.crouch);
+    const run = Boolean(k.run || state.buttons.run || state.pad.run || Math.hypot(state.stick.x, state.stick.y) > 0.92);
+    const crouch = Boolean(k.crouch || state.buttons.crouch || state.pad.crouch);
     return { x, y, run, crouch, heading: state.cam.yaw };
   }
 
@@ -3025,7 +3036,7 @@ export async function create(canvas, ctx) {
     const x = state.riding;
     const inp = chase?.stalled() ? { x: 0, y: 0, run: false } : input();
     // (a flyer climbs while jump is held, not only on the press)
-    const o = ride(x.state, { ...inp, x: inp.x, y: inp.y, jump: x.spec.fly ? Boolean(state.keys.jump) : state.jumpPress }, dt, world, x.spec);
+    const o = ride(x.state, { ...inp, x: inp.x, y: inp.y, jump: x.spec.fly ? Boolean(state.keys.jump || state.pad.jumpHeld) : state.jumpPress }, dt, world, x.spec);
     if (o.hit > 20 && chaseOn()) chase.knocked();
     if (o.hit > 6) {
       state.shake = Math.min(1, o.hit / 20);
@@ -3245,7 +3256,7 @@ export async function create(canvas, ctx) {
   function firstPerson() {
     if (!firstView.on) return;
     if (state.phase !== 'walk') return firstView.leave(me().fig);
-    if (firstView.place(me().fig, state.cam.yaw, state.cam.pitch)) firstView.pose(me().fig, { gun: me().gp?.kind ?? null, ads: state.ads, sprint: Boolean(state.keys.run) });
+    if (firstView.place(me().fig, state.cam.yaw, state.cam.pitch)) firstView.pose(me().fig, { gun: me().gp?.kind ?? null, ads: aiming(), sprint: Boolean(state.keys.run) });
   }
   function follow(dt) {
     const c = state.cam;
@@ -3260,7 +3271,7 @@ export async function create(canvas, ctx) {
       if (riding) c.pitch += (0.16 - c.pitch) * Math.min(1, dt * 1.5);
     }
     // down the sights: in close over the shoulder, the field narrowed by the weapon's zoom
-    const adsWant = state.ads && !riding && state.phase === 'walk' && !me().saber ? 1 : 0;
+    const adsWant = aiming() && !riding && state.phase === 'walk' && !me().saber ? 1 : 0;
     state.adsK += (adsWant - state.adsK) * (1 - Math.exp(-dt * 10));
     if (gameCam && !riding && !state.zone) return gameFollow(dt, p, adsWant);
     const zoom = me().weapon?.zoom ?? 1.4;
@@ -3542,6 +3553,67 @@ export async function create(canvas, ctx) {
       .finally(() => (warming = false));
   }
 
+  // The surface owns its controller while it is visible; reads continue while
+  // a menu holds it so closing the menu does not replay its opening press.
+  let padBefore = null;
+  const gatePad = createSurfacePadGate();
+  const npcPad = createNpcFocus();
+  let shownNpc = null;
+  let shownNpcHint = false;
+  function npcCandidate(tg = target()) {
+    if (state.phase !== 'walk' || state.off || state.dodge || state.keys.fire || state.buttons.fire || state.ads || assaultOn() || chaseOn() || activity.targets.length || groundWar.targets.length) return null;
+    const actor = tg?.kind === 'talk' ? tg.actor : null;
+    if (!actor?.holder?.visible || (actor.spec.zone ?? null) !== (state.zone?.id ?? null) || !lineClear(world.solids, me().st, actor.holder.position)) return null;
+    const spec = actor.spec;
+    const offered = nextQuest(spec, state.done, questOf) ?? questsOf(spec).filter((id) => isOffered(questOf(id), state.done)).at(-1) ?? null;
+    const q = offered && questOf(offered);
+    const step = state.quest && questOf(state.quest.id)?.steps[state.quest.step];
+    const quest = Boolean((q && !state.done.has(q.id) && !state.quest) || (step?.type === 'talk' && step.actor === spec.id));
+    const greet = npcLines(spec.says, { era: PLACES[site.id] ?? null, owner: ctx.effects?.owner ?? null, side: ctx.effects?.side ?? null, hero: ctx.hero?.id ?? ctx.hero ?? null, done: state.done, rank: ctx.effects?.rank ?? 0 }).length > 0;
+    return greet || quest ? { actor, greet, quest, name: spec.name ?? spec.kind } : null;
+  }
+  function stepPad(dt) {
+    const raw = readPad();
+    const dialogs = [...document.querySelectorAll('[aria-modal="true"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]')];
+    const blocked = props.frozen || props.padBlocked || document.hidden || !document.hasFocus() || dialogs.some((dialog) => dialog.getClientRects().length);
+    if (blocked && padBefore?.rt && state.touchPress) {
+      state.pressAt = null;
+      state.touchPress = false;
+    }
+    if (blocked && padBefore?.down) emotes.cancel();
+    const usable = gatePad(raw, blocked);
+    if (!blocked && stirs(usable, padBefore)) setPadInUse(true);
+    const interaction = npcPad(usable, usable?.lt ? npcCandidate() : null);
+    const focus = interaction.focus;
+    const descriptor = focus ? `${focus.name}|${focus.quest}|${focus.greet}` : null;
+    if (descriptor !== shownNpc) {
+      shownNpc = descriptor;
+      emit({ type: 'npc-focus', focus: focus ? { name: focus.name, quest: focus.quest, greet: focus.greet } : null });
+    }
+    if (interaction.action === 'greet') greetActor(interaction.actor);
+    else if (interaction.action === 'quest') act({ kind: 'talk', actor: interaction.actor });
+    const pad = surfacePad(interaction.gameplay, padBefore);
+    padBefore = interaction.gameplay;
+    state.pad = pad;
+    if (blocked) return;
+    if (pad.jump || pad.act || pad.dodge || pad.fireDown || pad.power) sounds.start();
+    if (pad.lookX || pad.lookY) turn(pad.lookX * dt * 2.5, pad.lookY * dt * 2.0);
+    if (pad.jump) state.jumpPress.press();
+    if (pad.act) state.actQueued = true;
+    if (pad.dodge) state.dodgeQueued = true;
+    if (pad.throw) state.throwQueued = true;
+    if (pad.power) state.powerQueued = true;
+    if (pad.second) state.secondQueued = true;
+    if (pad.swap) swap();
+    if (pad.lock) lockOn.toggle();
+    if (pad.view) firstView.toggle(me().fig, { seated: state.phase !== 'walk' });
+    if (pad.blockDown) state.blockAt = state.t;
+    if (pad.fireDown && me().saber) state.touchPress = true;
+    if (pad.emoteDown) emoteDown();
+    if (pad.emoteUp) emoteUp();
+    if (state.phase === 'landing' && (pad.jump || pad.act || pad.dodge || pad.fireDown)) skipLanding();
+  }
+
   // the world moving on by dt seconds
   function tick(dt) {
     // a hit holds the frame a moment: time runs slow through it
@@ -3550,6 +3622,7 @@ export async function create(canvas, ctx) {
       dt *= 0.12;
     }
     state.t += dt;
+    stepPad(dt);
     gameLit?.step(dt);
     stack?.update(dt, camera);
     gameLevel?.step(dt);
@@ -3565,7 +3638,7 @@ export async function create(canvas, ctx) {
     const steer = input();
     const moving = Math.hypot(steer.x, steer.y) > 0.1;
     const pressed = Boolean(state.jumpPress.pending || state.actQueued || state.fireQueued || state.dodgeQueued || state.powerQueued || state.secondQueued || state.throwQueued || state.swingQueued);
-    const held = Boolean(state.keys.fire || state.buttons.fire || state.keys.block || state.buttons.block || state.keys.power || state.buttons.power || state.ads);
+    const held = Boolean(state.keys.fire || state.buttons.fire || state.pad.fire || state.keys.block || state.buttons.block || state.pad.block || state.keys.power || state.buttons.power || state.pad.powerHeld || state.ads);
     stepBody(moving, pressed, held);
 
     if (state.phase === 'landing') {
@@ -3591,6 +3664,8 @@ export async function create(canvas, ctx) {
         if (!state.zone) jobs.ready([me().st.x, me().st.z]); // (outdoors: a room's floor is somewhere else)
         const tg = target();
         state.tg = tg;
+        const hint = Boolean(padBefore && tg?.kind === 'talk' && npcCandidate(tg));
+        if (hint !== shownNpcHint) { shownNpcHint = hint; emit({ type: 'npc-hint', visible: hint }); }
         const text = tg?.text ?? null;
         if (text !== state.prompt) {
           state.prompt = text;
@@ -3601,7 +3676,7 @@ export async function create(canvas, ctx) {
       }
     }
     // the blaster (F, held to keep firing)
-    if ((state.fireQueued || state.keys.fire || state.buttons.fire) && (state.phase === 'walk' || (state.phase === 'ride' && chase))) fire();
+    if ((state.fireQueued || state.keys.fire || state.buttons.fire || state.pad.fire) && (state.phase === 'walk' || (state.phase === 'ride' && chase))) fire();
     state.fireQueued = false;
     if (state.dodgeQueued) dodge();
     state.dodgeQueued = false;

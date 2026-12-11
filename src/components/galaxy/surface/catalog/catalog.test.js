@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import CREDITS from '../../../../data/modelCredits.json';
 import PUBLISHED from '../../../../data/galaxyAssets.json';
@@ -13,7 +14,7 @@ const README = readFileSync(new URL('../../../../../public/cc0/README.md', impor
 const MB = 1024 * 1024;
 // A file's size, and whether it's there: on disk, or (a game-derived file git
 // ignores once published) in the public bucket's manifest, so CI needs no download.
-const PUBLIC = new URL('../../../../../public', import.meta.url).pathname;
+const PUBLIC = fileURLToPath(new URL('../../../../../public', import.meta.url));
 const bytesOf = (url) => sizeOf(url, { publicDir: PUBLIC, manifest: PUBLISHED });
 const has = (url) => existsSync(`${PUBLIC}${url}`) || Boolean(PUBLISHED[url.slice(1)]);
 

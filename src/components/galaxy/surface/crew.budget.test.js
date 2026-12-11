@@ -10,6 +10,7 @@
 // textures measured by the import that made it.
 // (docs/superpowers/specs/2026-10-10-battlefront-2017-asset-pipeline-design.md, section 6)
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { glbTextures } from '../../../lib/glbTextures';
 import { FULL_CAPS, NATIVE_CAPS } from '../../../../scripts/lib/bf2017-caps.mjs';
@@ -24,8 +25,8 @@ const CAPS = {
   lod1: { bytes: NATIVE_CAPS.lod1, gpu: 16 * MB },
   ultra: { bytes: NATIVE_CAPS.ultra, gpu: 512 * MB },
 };
-const publicDir = new URL('../../../../public', import.meta.url).pathname;
-const manifest = readManifest(new URL(`../../../../${MANIFEST}`, import.meta.url).pathname);
+const publicDir = fileURLToPath(new URL('../../../../public', import.meta.url));
+const manifest = readManifest(fileURLToPath(new URL(`../../../../${MANIFEST}`, import.meta.url)));
 const published = (url) => Boolean(manifest[url.replace(/^\/+/, '')]);
 const cutsOf = (url) => ({ plain: url, lod1: url.replace(/\.glb$/, '.lod1.glb'), ultra: url.replace(/\.glb$/, '.ultra.glb') });
 const heroes = Object.entries(CREW).filter(([, c]) => c.rig === 'walrus' && !c.full);

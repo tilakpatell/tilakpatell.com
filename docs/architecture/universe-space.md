@@ -1,6 +1,6 @@
 # Architecture: the space round the ship
 
-The space the ship flies through on the universe map, made from seeds: the Expanse’s systems and the bodies built near the ship, the places round it and their tags, the sky, the scanner, the cargo it gathers, the planet powers and the physics they set off, the black holes and the rift. The rest of `src/components/universe/` is in [the universe map](universe.md); the ship as it is flown, in [the ship in flight](universe-flight.md). Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). One of the map’s ten parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+The space the ship flies through on the universe map, made from seeds: the Expanse’s systems and the bodies built near the ship, the places round it and their tags, the sky, the scanner, the cargo it gathers, the planet powers and the physics they set off, the black holes and the rift. The rest of `src/components/universe/` is in [the universe map](universe.md); the ship as it is flown, in [the ship in flight](universe-flight.md). Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 

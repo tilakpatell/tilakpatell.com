@@ -195,7 +195,7 @@ export default function Eaglercraft({ mode = 'page', onExit = null, onTribute = 
           </button>
         </div>
       ) : (
-        <div className="mc-screen mc-dirt eg-screen">
+        <div className="mc-screen mc-dirt eg-screen" role="dialog" aria-label="Minecraft game selection" data-pad-menu>
           <h1 className="mc-logo">Minecraft</h1>
           {stage === 'starting' && <p className="mc-text">Loading…</p>}
           {stage === 'failed' && (

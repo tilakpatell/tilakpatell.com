@@ -31,13 +31,13 @@ function rig({ field = flat, walkable = true, canLeave = true, climbOut = false,
     set ship(s) {
       ship = { ...ship, ...s };
     },
-    step(dt = 0.1, { held = [], press = [], stick = { x: 0, y: 0 }, touch = 0 } = {}) {
+    step(dt = 0.1, { held = [], press = [], stick = { x: 0, y: 0 }, touch = 0, pad = null, tapped = {} } = {}) {
       t += dt;
       const { keys, axes } = landing.keys();
       const down = new Set([...held, ...press]);
       const action = (name) => (keys[name] ?? []).some((c) => down.has(c));
       const axis = (name) => (axes[name] ? (action(axes[name][1]) ? 1 : 0) - (action(axes[name][0]) ? 1 : 0) : 0);
-      const out = landing.step(ship, { keys: down, pressed: new Set(press), action, axis, stick }, dt, touch);
+      const out = landing.step(ship, { keys: down, pressed: new Set(press), action, axis, stick, pad, tapped }, dt, touch);
       ship = out.ship;
       r.walker = out.walker;
       return out;
@@ -105,6 +105,17 @@ describe('the flight’s landing: its keys', () => {
 });
 
 describe('the flight’s landing', () => {
+  it('lands, gets out and boards again with controller presses', () => {
+    const r = rig();
+    r.step(0.1, { tapped: { x: true } });
+    expect(r.landing.phase).toBe('land');
+    r.until('down');
+    r.step(0.1, { tapped: { x: true } });
+    expect(r.landing.phase).toBe('walk');
+    r.step(0.1, { tapped: { x: true } });
+    expect(r.landing.phase).toBe('down');
+  });
+
   it('sets down where L finds flat ground, and only low and slow', () => {
     const r = rig();
     r.ship = { y: FLAT + 600 };

@@ -6,6 +6,7 @@ import { Asks, DayBar, Logo, TipsJar } from './hud/Job';
 import { Line, Slip } from './hud/Tickets';
 import Seat from './hud/Seat';
 import Station from './hud/Station';
+import StationPad from './StationPad';
 import Summary from './hud/Summary';
 import { StationIcon } from './hud/icons';
 import { LAST_RANK } from './menu';
@@ -184,6 +185,7 @@ export default function TiffinHud({ party, onBusy }) {
       )}
 
       {modal && <Seat g={p.guest} act={act} pic={pic} />}
+      <StationPad party={party} />
 
       {/* (the foot, one column: what's in reach over the dock, or the seat's or the station's panel) */}
       <div className="tf-foot">
@@ -199,9 +201,10 @@ export default function TiffinHud({ party, onBusy }) {
             {p.near.id === 'manager' && !j && p.save.rank < LAST_RANK && (
               <button type="button" className="tf-prompt tf-owner" onClick={() => act('owner')} title="Work a day as the Owner: every dish and every piece of decor open">
                 <RiVipCrownFill aria-hidden="true" />
-                <span>Start as Owner</span>
+                <span>Start as Owner <small>Y/Triangle</small></span>
               </button>
             )}
+            {p.near.id === 'manager' && j && !j.summary && <span className="tf-pad-quit">Y/Triangle: hang up apron</span>}
           </div>
         )}
         {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}

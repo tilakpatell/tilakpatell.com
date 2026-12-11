@@ -92,6 +92,8 @@ export function actsFor({ mode = 'gate', focus = -1, walking = false, afoot = wa
 
 // the keys, a place at a time, for the menu's Keys tab
 export const KEY_ROWS = [
+  { where: 'Controller, gate and island', rows: [['X / Square', 'Step through, walk, use the computer or take a seat when offered'], ['Left stick', 'Walk and turn'], ['Right stick', 'Look round while walking'], ['A / Cross', 'Jump while walking'], ['Y / Triangle', 'Hero entry at the gateway; your own eyes while walking'], ['D-pad down', 'The party from the island overview'], ['D-pad left / right', 'The tour; move a seat while seated'], ['D-pad up / down', 'Move a row while seated'], ['B / Circle', 'Back out'], ['Start / Options', 'The menu']] },
+  { where: 'Controller, party', rows: [['X / Square or B / Circle', 'Skip the entry'], ['Left stick', 'Walk'], ['Right stick', 'Look around'], ['A / Cross', 'Jump'], ['X / Square', 'Walk or use what is nearby'], ['Y / Triangle', 'Your own eyes; manager action when offered'], ['D-pad up', 'Open party controls'], ['B / Circle', 'Back'], ['Start / Options', 'The menu']] },
   { where: 'The gateway', rows: [['H', 'The hero’s entry, then Dickansh’s 16th at Granby Ct'], ['Enter', 'Through the portal to the island']] },
   { where: 'The island', rows: [['P', 'Over to the party at Granby Ct']] },
   { where: 'Anywhere', rows: [['Esc', 'Back out of where you are, then the menu'], ['← →', 'The tour: the stop before, the stop after'], ['Drag', 'Look round'], ['Scroll or pinch', 'Closer, or further off']] },

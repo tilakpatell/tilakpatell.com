@@ -40,7 +40,7 @@ describe('rvNodes, the twin of rv', () => {
   it('reaches no GLSL, and each of its files is under the 800 lines a file may have', () => {
     const files = closure(here('rvNodes'), { read: (p) => readFileSync(p, 'utf8'), exists: existsSync });
     // (the renderer’s frame guard names onBeforeCompile to watch for it, and draws nothing)
-    const own = [...files].filter((f) => !/lib\/three\/(frameGuard|renderer|gpuWork)\.js$/.test(f));
+    const own = [...files].filter((f) => !/lib\/three\/(frameGuard|renderer|gpuWork)\.js$/.test(f.replaceAll('\\', '/')));
     expect(own.filter((f) => glslSites(readFileSync(f, 'utf8')).length)).toEqual([]);
     for (const p of PARTS) {
       expect(files.has(here(p))).toBe(true);

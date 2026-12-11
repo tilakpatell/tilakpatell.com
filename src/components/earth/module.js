@@ -20,6 +20,7 @@ import { HOME_CITY } from '../../data/places';
 import { countryName, globeData } from '../travel/globe3d/data';
 import { ALT, AROUND_KM, HOME_V, LOOK, ROLL, SPEED, KM, STAMPS, add, angle, arrivals, autopilot, bearingOf, bearingTo, cross, easeLook, fly, kmBetween, logTrail, newFlight, newLook, nextStamp, packPose, placeById, rotate, scale, seaName, sunVec, toLonLat, turnLook, unit } from './rules';
 import { addFlown, addStamp, readFlown, readStamps } from './stamps';
+import { createEarthPadGate } from './pad';
 
 const sounds = () => import('./sounds');
 export const SUN = 'tp-earth-sun'; // 'real' | 'day'
@@ -178,6 +179,7 @@ export default {
 
     rt.input.bind(KEYS, { axes: { turn: ['left', 'right'], climb: ['down', 'up'] } });
 
+    const padGate = createEarthPadGate();
     const keys = (input) => {
       const tap = (name) => KEYS[name].some((c) => input.pressed.has(c));
       if (tap('orbit')) {
@@ -199,7 +201,8 @@ export default {
       // the pad
       const { tapped, pad } = input;
       if (tapped.y) events.emit('passport', {});
-      if (tapped.start || tapped.x) (flying() ? rise : dive)();
+      if (tapped.start) events.emit('pad-menu', {});
+      if (tapped.x) (flying() ? rise : dive)();
       if (tapped.b) s.rollNext = true;
       if (tapped.rb) toggleCam();
       return pad;
@@ -239,6 +242,8 @@ export default {
     const step = (dt, input) => {
       if (disposed) return;
       const paused = s.paused;
+      const covered = typeof document !== 'undefined' && (document.hidden || !document.hasFocus() || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length));
+      input = padGate(input, paused || covered);
       const pad = paused ? null : keys(input);
       if (!paused) pointer(input);
       // looking round: a pad's right stick holds the view; otherwise it settles

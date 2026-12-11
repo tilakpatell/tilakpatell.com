@@ -13,10 +13,16 @@ import './map.css';
 // `built()` and `occurrences()` lists; without them the map marks none.
 //
 //   <FlightMap spec source={() => world | null} touch />
-export default function FlightMap({ spec, source, touch = false }) {
+export default function FlightMap({ spec, source, touch = false, open: controlledOpen, onOpenChange }) {
   const narrow = useMediaQuery('(max-width: 639px)');
   const [waypoint, setWaypoint] = useState(null);
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next) => {
+    const value = typeof next === 'function' ? next(open) : next;
+    if (controlledOpen === undefined) setInternalOpen(value);
+    onOpenChange?.(value);
+  };
   const way = useRef(null);
   way.current = waypoint;
   const arrow = useRef(null);
@@ -58,7 +64,7 @@ export default function FlightMap({ spec, source, touch = false }) {
     };
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
-  }, [open]);
+  });
 
   const line = waypoint && (
     <p className="fly-waypoint" role="status">

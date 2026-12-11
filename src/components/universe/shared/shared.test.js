@@ -44,7 +44,7 @@ const FACE = [
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'galaxyPort']],
-  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createShipFollow', 'driveShip', 'feelSpeed', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
+  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createShipFollow', 'driveShip', 'feelSpeed', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
   [loading, ['ShipBrief', 'crewById']],
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
@@ -81,7 +81,7 @@ async function reach(entry, { later = false } = {}) {
     const found = [...text.matchAll(FROM), ...text.matchAll(SIDE_EFFECT), ...(later ? text.matchAll(DYNAMIC) : [])];
     for (const m of found) for (const to of await resolve(m[2], f)) if (/\.jsx?$/.test(to)) seen.add(to);
   }
-  return [...seen].map((f) => f.slice(ROOT.length));
+  return [...seen].map((f) => f.slice(ROOT.length).replaceAll('\\', '/'));
 }
 
 describe('universe/shared, for a landing', () => {

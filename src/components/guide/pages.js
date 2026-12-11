@@ -4,7 +4,7 @@ import { CYBERTRON_KEYS, CYBERTRON_PAD, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 import { C137 } from './c137';
 import { CURVE } from './curve';
-import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
+import { HOGWARTS_KEYS, HOGWARTS_PAD, HOGWARTS_TOUCH } from './hogwarts';
 import { SEAT_ROW, VIEW_ROW } from '../../lib/viewMode';
 import { PAD_CAPS } from '../../lib/padInUse';
 
@@ -72,6 +72,7 @@ export const PAGES = {
         ],
       },
     ],
+    pad: [{ label: 'The Game Boy', rows: [['Left stick / cross', 'Move'], ['A / Cross and B / Circle', 'The handheld’s A and B'], ['Start / Options', 'Start'], ['View / Create', 'Select'], ['R3', 'Leave the handheld']] }],
     touch: [{ label: 'The Game Boy', rows: [['Tap', 'Its own buttons']] }],
   },
   '/experience': {
@@ -231,6 +232,25 @@ export const PAGES = {
         ],
       },
     ],
+    pad: [
+      {
+        rows: [
+          ['Left stick / L3', 'Walk or steer; click the stick to run or boost'],
+          ['Right stick / R3', 'Look around; hold the stick button to crouch'],
+          ['A / Cross', 'Jump; hold to climb on a flying ride'],
+          ['X / Square', 'Talk, ride, use a nearby object or board the ship'],
+          ['B / Circle', 'Dodge'],
+          ['Y / Triangle', 'Swap to your crewmate'],
+          ['RT / R2', 'Fire or swing; hold and release for a heavy lightsaber strike'],
+          ['LT / L2', 'Hold to aim or block; near an available person outside a fight, press to focus on them and choose Talk or Greet'],
+          ['X / Square · Y / Triangle · B / Circle', 'While focused on a person: talk, greet when offered, or leave; release LT / L2 to leave'],
+          ['LB / L1', 'Throw the lightsaber or vent heat'],
+          ['RB / R1 / D-pad right', 'First power / second power'],
+          ['D-pad left / up', 'Toggle lock-on / first-person view'],
+          ['D-pad down', 'Hold for the emote wheel, then point with the left stick'],
+        ],
+      },
+    ],
     touch: [
       {
         rows: [
@@ -263,6 +283,7 @@ export const PAGES = {
   },
   '/deathstar': {
     about: ABOUT['/deathstar'],
+    pad: [{ label: 'The trench run', rows: [['Left stick / D-pad', 'Steer'], ['RT / R2', 'Hold to fire lasers'], ['A / Cross', 'Fire a torpedo'], ['X / Square', 'Switch the targeting computer'], ['Start / Options', 'Pause']] }],
     keys: [
       {
         label: 'The trench run',
@@ -285,6 +306,21 @@ export const PAGES = {
   // planet flight: begin (scripts/flight-island.mjs removes this block)
   '/fly': {
     about: ABOUT['/fly'],
+    pad: [{ label: 'Planet flight', rows: [
+      ['Start / Options', 'Open or close the world menu'],
+      ['View / Create', 'Open or close the planet map'],
+      ['R3', 'Toggle the camera view'],
+      ['D-pad up', 'Harvest while walking, where available'],
+      ['Left stick', 'Pitch and bank; on foot, walk and step aside'],
+      ['Right stick', 'Turn; on foot, turn'],
+      ['LT / RT', 'Slower / faster'],
+      ['RB', 'Fire'],
+      ['D-pad right / left', 'Build / take down a turret'],
+      ['X / Square', 'Land, get out or board'],
+      ['Y / Triangle', 'Return to orbit'],
+      ['A / Cross', 'Rise from the ground; on foot, jump'],
+      ['L3', 'Run on foot'],
+    ] }],
     keys: [
       {
         rows: [
@@ -319,6 +355,20 @@ export const PAGES = {
   // planet flight: end
   '/deathstar/inside': {
     about: ABOUT['/deathstar/inside'],
+    pad: [{ label: 'Aboard', rows: [
+      ['Left / right stick', 'Walk / look'],
+      ['A / Cross', 'Jump'],
+      ['X / Square', 'Use a lift, console, person or hatch'],
+      ['B / Circle', 'Crouch'],
+      ['LB / L1', 'Run'],
+      ['LT / L2 and RT / R2', 'Aim and fire'],
+      ['RB / R1', 'Vent the gun'],
+      ['R3', 'Hold for the alternate or Force action'],
+      ['Y / Triangle', 'Change view'],
+      ['View / Create', 'Open or close the station map'],
+      ['Start / Options', 'Pause'],
+      ['Directional pad', 'In a conversation, choose a reply: up, right, down, left. Otherwise left changes the helmet and down roars'],
+    ] }],
     keys: [
       {
         label: 'Moving',
@@ -424,6 +474,7 @@ export const PAGES = {
   '/hogwarts': {
     about: ABOUT['/hogwarts'],
     keys: HOGWARTS_KEYS,
+    pad: HOGWARTS_PAD,
     touch: HOGWARTS_TOUCH,
     tips: [
       ['The shore', 'You come in on the shingle as the light goes, the castle lit across the water. The jetty and its boats are down the shingle on your right: walk out to them.'],
@@ -728,6 +779,7 @@ export const PAGES = {
         ],
       },
     ],
+    pad: [{ label: 'The tribute', rows: [['Left stick / Right stick', 'Walk and look'], ['A / Cross', 'Jump'], ['B / Circle', 'Sneak'], ['L3', 'Sprint'], ['RT / R2', 'Dig'], ['LT / L2', 'Use or place'], ['LB / L1 and RB / R1', 'Change hotbar slot'], ['Y / Triangle', 'Open or close the inventory'], ['R3', 'Change view'], ['Start / Options', 'Pause']] }],
     touch: [{ rows: [['Stick', 'Walk'], ['Drag', 'Look'], ['Jump', 'Jump; swim up'], ['Sneak', 'Sneak'], ['Pause', 'The game menu, and the view: first or third person']] }],
     tips: [
       ['The game itself', 'With the password, Minecraft 1.12.2 and 1.8.8 run right here (Eaglercraft): singleplayer worlds saved on this device, worlds to import and export, and Open to LAN for friends. Its controls are the game’s own.'],
@@ -742,6 +794,7 @@ export const PAGES = {
   },
   '/earth': {
     about: ABOUT['/earth'],
+    pad: [{ rows: [['Left stick / D-pad', 'Steer the plane'], ['Right stick', 'Look round'], ['A / Cross or RT / R2', 'Fly faster'], ['B / Circle', 'Barrel roll'], ['X / Square', 'Orbit or fly'], ['Y / Triangle', 'Open the passport'], ['RB / R1', 'Cockpit or chase camera'], ['Start / Options', 'Open the menu']] }],
     keys: [
       { label: 'From orbit', rows: [['Drag', 'Turn the globe'], ['Click', 'A place, to fly there'], ['M', 'Down to the globe, or back up']] },
       { label: 'Flying', rows: [['W A S D / ← ↑ ↓ →', 'Turn, climb and descend'], ['Shift / Space', 'Faster'], ['R', 'A barrel roll'], ['Drag', 'Look round'], ['V', 'Cockpit or chase camera'], ['P', 'The passport'], ['N', 'Always day'], ['Esc', 'Take the controls back from the autopilot']] },
@@ -758,6 +811,7 @@ export const PAGES = {
     keys: [{ label: 'The courtyard', rows: [['W A S D', 'Walk'], ['← →', 'Turn'], ['Drag', 'Look round'], ['E', 'Sit down to the instrument you’re by'], ['Esc', 'Get up again']] }, { label: 'The sitar and the jal tarang', rows: [['1 to = , Q to ]', 'The frets, or the bowls, in order'], ['hold Space', 'A chikari roll']] }],
     touch: [{ label: 'The courtyard', rows: [...WALK_TOUCH, ['Tap', 'An instrument’s button to play it']] }],
     tips: [
+      ['Controller', 'Focus the courtyard to walk with the left stick and look with the right. Square (PlayStation) or X (Xbox) opens a nearby instrument, Options or Start opens the menu, and Circle or B returns to the music room. In an instrument panel, use the D-pad or left stick to move between controls. With the sitar, tabla, harmonium or jal tarang focused, Cross/A, Square/X and Triangle/Y play notes; the bumpers change groups.'],
       ['Tune up', 'Pick a Sa and a raga (nearly fifty of them, or one of your own), then start the tanpura.'],
       ['The hour', 'The courtyard keeps the hour of the raga you tune to: dawn for Bhairav, the dead of night for Malkauns, rain for Megh. This hour’s raga picks one for the time it is where you are.'],
       ['Play', 'Click the sitar’s frets, the harmonium’s keys, the tabla or the jal tarang’s bowls. Everything tunes to the same Sa. Record the room keeps what you play.'],
@@ -786,6 +840,7 @@ export const SHORTCUTS = [
 
 export const SITE = [
   ['Two ways round', 'The switch at the top, Universe or Classic site: fly through the universe, or read the classic site. Either takes you to the same place in the other, and the site remembers which you picked.'],
+  ['Controller', 'On the classic site and in menus, use the D-pad or left stick to move focus, Cross (PlayStation) or A (Xbox) to select, and Circle or B to close a dialog. The right stick scrolls; left and right adjust a focused slider or list. Select a text field to open the controller keyboard. Games have their own controls, shown in their guide.'],
   ['Getting around', 'The menu at the top, or the command palette, which goes anywhere and does most things. The Terminal page takes commands too.'],
   ['Colours', 'The dot in the menu picks the site’s colours: each company I’ve worked at, any fan world’s you’ve unlocked, or your own. Each brings a background: quiet for the companies, lively for the fan worlds (click an empty part of the page). Switch them off at the bottom of the same menu.'],
   ['Settings', 'The gear beside the colours (or ⌘K, Settings) sets the quality: Auto picks what this machine can draw, or choose Low, Medium, High or Ultra yourself. Sound, motion, sharpness and what your device is doing are there too.'],

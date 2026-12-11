@@ -13,6 +13,7 @@ import { wayOut } from '../components/worlds/worlds';
 import FlightHud from '../components/expanse/flight/FlightHud';
 import { paintHud } from '../components/expanse/flight/hudNumbers';
 import flightModule from '../components/expanse/flight/module';
+import { flightPadUi } from '../components/expanse/flight/padGate';
 import NotFound from './NotFound';
 import '../components/expanse/flight/flight.css';
 
@@ -69,6 +70,8 @@ function Flight({ spec, landing, from, cover, row = null }) {
   const reduced = useReducedMotion();
   // what the landing offers the HUD (module.js's 'landing'), set only when it changes
   const [offer, setOffer] = useState(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const padUi = useRef(null);
   // walking a generated planet: H harvests it into the hold, said as a toast
   const ground = useGroundHarvest(row);
   const reaping = offer?.phase === 'walk' && ground.can;
@@ -76,6 +79,8 @@ function Flight({ spec, landing, from, cover, row = null }) {
     const said = ground.reap();
     if (said) setToast({ key: Date.now(), text: said });
   }, [ground]);
+  const padHarvest = useRef(null);
+  padHarvest.current = reaping ? reap : null;
   useEffect(() => {
     if (!reaping) return undefined;
     const onKey = (e) => {
@@ -88,7 +93,9 @@ function Flight({ spec, landing, from, cover, row = null }) {
   }, [reaping, reap]);
 
   const onEvent = useCallback((e) => {
-    if (e.type === 'hud') {
+    if (e.type === 'pad-menu' || e.type === 'pad-map') padUi.current?.(e.type);
+    else if (e.type === 'pad-harvest') padHarvest.current?.();
+    else if (e.type === 'hud') {
       const n = numbers.current;
       if (n.speed) n.speed.textContent = String(Math.round(e.speed));
       if (n.alt) n.alt.textContent = String(Math.max(0, Math.round(e.alt)));
@@ -125,10 +132,19 @@ function Flight({ spec, landing, from, cover, row = null }) {
         (id) => quipOf.current(id),
       );
   }, [status, callsign, api]);
-  const mapProps = useMemo(() => ({ spec, source: api }), [spec, api]);
+  const mapProps = useMemo(() => ({ spec, source: api, open: mapOpen, onOpenChange: setMapOpen }), [spec, api, mapOpen]);
   // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on. Esc opens it, once
   // nothing else took it (the map's own Esc, on the window's capture, closes the map first; the HUD's Menu its own)
   const menu = useWorldMenu({ enabled: status === 'on' && !leaving });
+  padUi.current = (type) => {
+    if (status !== 'on' || leaving) return;
+    const action = flightPadUi(type, { menu: menu.open, map: mapOpen, other: Boolean(document.querySelector('[aria-modal="true"], [data-pad-menu]')) });
+    if (action === 'closeMenu') menu.closeMenu();
+    else if (action === 'openMenu') menu.openMenu();
+    else if (action === 'closeMap') setMapOpen(false);
+    else if (action === 'openMap') setMapOpen(true);
+  };
+  useEffect(() => { api()?.setPadOverlay(menu.open || mapOpen); }, [api, status, menu.open, mapOpen]);
   const toMenu = menu.escape;
   useEffect(() => {
     if (status !== 'on' || leaving) return undefined;
