@@ -1,7 +1,10 @@
 /* Your crew, landed on a page from its home station (HomeLanded.jsx): a card in the page's lower
-   left (the guide's button holds the right), in the theme's own surface, its rule and button the
-   station's colour (--look); the lead's picture standing on its top edge, dropped onto it as it
-   comes. Spacing on the 4px grid; the radius the theme's panel, so the square themes square it. */
+   left (the guide's button holds the right), in the theme's own surface, its rule and first button
+   the station's colour (--look); the lead's picture standing on its top edge, dropped onto it as it
+   comes. Who on the first row, close in its corner; the two ways back on a row of their own under
+   it, side by side while they fit and one over the other on a narrow screen. The buttons are the
+   house's (.btn-sm), the first filled in the station's colour, the second a ghost. Spacing on the
+   4px grid; the radius the theme's panel, so the square themes square it. */
 .home-landed {
   --look: #9fb4ff;
   position: fixed;
@@ -10,10 +13,11 @@
   z-index: calc(var(--z-float) - 4);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'text close' 'acts acts';
   align-items: center;
   gap: 12px 16px;
   width: min(380px, calc(100vw - 92px));
-  padding: 12px 8px 12px 16px;
+  padding: 12px 8px 16px 16px;
   border: 1px solid var(--border-strong);
   border-top: 3px solid var(--look);
   border-radius: var(--r-panel);
@@ -23,8 +27,9 @@
   animation: home-landed-in 420ms var(--ease-out) both;
 }
 /* (with a picture: room on the left for them to stand) */
-.home-landed[data-picture] { grid-template-columns: 64px minmax(0, 1fr) auto; padding-left: 12px; }
+.home-landed[data-picture] { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: 'who text close' 'acts acts acts'; padding-left: 12px; }
 .home-landed-who {
+  grid-area: who;
   align-self: end;
   width: 72px;
   height: 90px;
@@ -34,32 +39,22 @@
   filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--shadow-ink) 35%, transparent));
   animation: home-landed-drop 620ms cubic-bezier(0.3, 1.35, 0.5, 1) 180ms both;
 }
-.home-landed-text { display: grid; gap: 4px; min-width: 0; }
+.home-landed-text { grid-area: text; display: grid; gap: 4px; min-width: 0; }
 .home-landed-kicker { overflow: hidden; margin: 0; color: var(--muted); font: 600 0.7rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .home-landed-name { overflow: hidden; margin: 0; font-size: 0.95rem; font-weight: 650; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.home-landed-acts { display: flex; align-items: center; gap: 4px; }
-.home-landed-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--r-btn);
-  background: var(--look);
-  color: #05070c;
-  font-size: 0.84rem;
-  font-weight: 650;
-  white-space: nowrap;
-  transition: background-color var(--t-fast) var(--ease-smooth);
-}
+.home-landed-close { grid-area: close; }
+/* (the right inset the left's: the card's own is the close button's, nearer its corner) */
+.home-landed-acts { grid-area: acts; display: flex; flex-wrap: wrap; gap: 8px; margin-right: 8px; }
+.home-landed[data-picture] .home-landed-acts { margin-right: 4px; }
+.home-landed-acts > .btn { flex: 1 1 auto; }
+.home-landed-back { background: var(--look); color: #05070c; }
 .home-landed-back:hover { background: color-mix(in srgb, var(--look) 84%, #fff); }
-.home-landed-back:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @keyframes home-landed-in { from { opacity: 0; transform: translateY(16px); } }
 @keyframes home-landed-drop {
   0% { opacity: 0; transform: translateY(-36px); }
   60% { opacity: 1; }
   100% { transform: translateY(0); }
 }
-@media (pointer: coarse) { .home-landed-back { min-height: 44px; padding: 0 16px; } }
 @media (prefers-reduced-motion: reduce) { .home-landed, .home-landed-who { animation: none; } }
 @media print { .home-landed { display: none; } }
 

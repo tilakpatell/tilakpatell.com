@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import { METRE } from '../foot';
 import { createDock } from './dockScene';
 import { LIFT } from './dockStates';
+import { INDOORS } from './insideLight';
+import { LOOKS } from './insideScene';
 
 const station = { id: 'E:1,0:w10003', name: 'Dykry Dock', size: 30, seed: 4242, type: 'mining', family: 'own' };
 const mouth = { at: [40, 3, -5], face: [1, 0, 0], r: 1.5 };
 const ship = { x: 60, y: 3, z: -5, heading: Math.PI / 2, pitch: 0, bank: 0, speed: 0.5 };
 const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };
 
-function rig({ prepare = () => Promise.resolve() } = {}) {
+function rig({ prepare = () => Promise.resolve(), reduced = true } = {}) {
   const scene = new THREE.Scene();
   const map = new THREE.Group();
   scene.add(map);
@@ -20,7 +22,7 @@ function rig({ prepare = () => Promise.resolve() } = {}) {
   let parked = null;
   const model = { group, update: () => {}, park: (on) => (parked = on) };
   // (the kit's models never come: a loader with nothing, so the inside stands in its plain walls)
-  const dock = createDock({ scene, map, prepare, load: async () => face, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
+  const dock = createDock({ scene, map, prepare, load: async () => face, reduced, inside: { load: () => null, forget: () => {}, sky: false } });
   return { scene, map, model, dock, parked: () => parked };
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -35,6 +37,83 @@ function wait(dock, until, input = {}, dt = 1 / 30) {
 }
 
 describe('docking, played', () => {
+  it('goes from one place to the next through black: the run in to the lift, the lift to the rooms, and back out', async () => {
+    const { scene, map, model, dock } = rig({ reduced: false });
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    const blink = scene.getObjectByName('home-blink');
+    // (a frame as the scene steps it: the ship or the rooms, then the view, which steps the blink)
+    const tick = (input = {}) => {
+      if (dock.owns()) dock.shipStep(1 / 30);
+      else dock.frame(1 / 30, input);
+      return dock.view(1 / 30);
+    };
+    const until = (want) => {
+      const was = dock.phase;
+      let frames = 0;
+      let black = null;
+      for (; frames < 3000 && dock.phase === was; frames++) {
+        tick();
+        if (dock.phase !== was) black = blink.material.opacity;
+      }
+      expect(dock.phase).toBe(want);
+      return black;
+    };
+    expect(until('lift')).toBe(1); // (the frame it changed on was all black)
+    expect(map.visible).toBe(false);
+    for (let i = 0; i < 30; i++) tick();
+    expect(blink.visible).toBe(false); // (and the black lifts off the lift)
+    expect(until('inside')).toBe(1);
+    for (let i = 0; i < 30; i++) tick();
+    expect(dock.board()).toBe(true);
+    expect(dock.phase).toBe('inside'); // (the rise waits for its black)
+    expect(until('rise')).toBe(1);
+    expect(until('launch')).toBe(1);
+    expect(map.visible).toBe(true);
+    expect(model.group.parent).toBe(map);
+  });
+
+  it('films a home station’s run in: the bay ahead and the ship before the camera, in the map', () => {
+    const { model, dock } = rig({ reduced: false });
+    const home = { ...station, type: 'home', home: 'experience', colour: '#ff9a3c' };
+    expect(dock.start({ station: home, mouth, ship, model, kind: 'falcon', way: 'page' })).toBe(true);
+    for (let i = 0; i < 60; i++) {
+      const at = dock.shipStep(1 / 30);
+      const v = dock.view(1 / 30);
+      expect(v.map).toBe(true);
+      const look = v.look.map((x, j) => x - v.pos[j]);
+      const toShip = [at.x, at.y, at.z].map((x, j) => x - v.pos[j]);
+      const toMouth = mouth.at.map((x, j) => x - v.pos[j]);
+      const cos = (a, b) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b);
+      expect(cos(look, toShip)).toBeGreaterThan(Math.cos((25 * Math.PI) / 180)); // (the ship well in the picture)
+      expect(cos(look, toMouth)).toBeGreaterThan(Math.cos((25 * Math.PI) / 180)); // (and the bay ahead)
+    }
+  });
+  it('rides along with a bay that moves (a home station going round the sun): the ship and the shot carried with its mouth', () => {
+    const { model, dock } = rig({ reduced: false });
+    const home = { ...station, type: 'home', home: 'experience', colour: '#ff9a3c' };
+    let gone = [0, 0, 0];
+    const moves = () => mouth.at.map((x, i) => x + gone[i]);
+    expect(dock.start({ station: home, mouth, ship, model, kind: 'falcon', way: 'page', moves })).toBe(true);
+    const a = dock.shipStep(1 / 30);
+    const shotA = dock.view(1 / 30);
+    // (the same moment of the run, the station gone on by (2, 0, −1): the ship and the shot carried by as much)
+    gone = [2, 0, -1];
+    const b = dock.shipStep(0);
+    const shotB = dock.view(0);
+    expect([b.x - a.x, b.y - a.y, b.z - a.z].map((x) => +x.toFixed(6))).toEqual([2, 0, -1]);
+    expect(shotB.pos.map((x, i) => +(x - shotA.pos[i]).toFixed(6))).toEqual([2, 0, -1]);
+    expect(shotB.look.map((x, i) => +(x - shotA.look[i]).toFixed(6))).toEqual([2, 0, -1]);
+    // (and out of it again, back from the page)
+    const { model: model2, dock: out } = rig({ reduced: false });
+    gone = [0, 0, 0];
+    expect(out.launchFrom({ station: home, mouth, ship, model: model2, kind: 'falcon', moves })).toBe(true);
+    const c = out.shipStep(0.2);
+    gone = [0, 1, 0];
+    const d = out.shipStep(0);
+    expect(d.y - c.y).toBeCloseTo(1, 6);
+    expect(d.x - c.x).toBeCloseTo(0, 6);
+  });
   it('runs the ship in, lifts it down, lets you walk, and sends it back out', async () => {
     const { scene, map, model, dock, parked } = rig();
     expect(dock.start({ station, mouth, ship, model, kind: 'falcon' })).toBe(true);
@@ -320,6 +399,42 @@ describe('docking, played', () => {
     expect(scene.getObjectByName('dock-walker')).toBeUndefined();
   });
 
+  it('asks for who walks as the build starts, and readies them behind the lift: no stand-in once you’re out', async () => {
+    const scene = new THREE.Scene();
+    const map = new THREE.Group();
+    scene.add(map);
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.26)));
+    map.add(group);
+    const model = { group, update: () => {}, park: () => {} };
+    const asked = [];
+    const posed = [];
+    const lead = { model: new THREE.Group(), update: () => {}, after: (dt, motion, frame) => posed.push(frame.forward.clone()), dispose: () => {} };
+    lead.model.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 0.3)));
+    const crew = { PARTY: { falcon: [{ id: 'chewie', src: { url: '/chewie.glb' } }] }, loadCrewFigure: async (who) => (asked.push(who.id), lead), builtFigure: () => null };
+    const readied = [];
+    const prepare = (roots) => (readied.push(roots), Promise.resolve());
+    const dock = createDock({ scene, map, prepare, load: async () => crew, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    await flush();
+    expect(asked).toEqual(['chewie']); // (asked for on the run in, not as you step out)
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    // (their shaders made with the inside's, behind the lift)
+    const walker = scene.getObjectByName('dock-walker');
+    expect(readied.some((roots) => roots.includes(walker))).toBe(true);
+    const figure = walker.getObjectByName('dock-walker-figure');
+    expect(figure.visible).toBe(true);
+    expect(walker.children.filter((c) => c.isMesh && c.visible)).toEqual([]); // (the stand-in gone)
+    // posed once placed, facing the way you walk
+    dock.frame(1 / 30, { move: 1 });
+    expect(posed.length).toBeGreaterThan(0);
+    expect(posed.at(-1).length()).toBeCloseTo(1);
+    expect(dock.lead()).toBe(walker);
+    expect(asked).toEqual(['chewie']); // (asked for once)
+  });
+
   it('sets the scene’s lights for indoors only while it hides the map', async () => {
     const { dock, model } = rig();
     const key = new THREE.DirectionalLight('#ff0000', 9);
@@ -331,7 +446,50 @@ describe('docking, played', () => {
     await flush();
     fly(dock);
     dock.light(key, fill, ambient);
-    expect(key.intensity).toBe(1.5);
-    expect(ambient.intensity).toBe(0.7);
+    expect(key.intensity).toBe(INDOORS.key.intensity);
+    expect(key.position.y).toBeGreaterThan(40); // (from the roof)
+    expect(ambient.intensity).toBe(INDOORS.ambient.intensity);
+    expect(ambient.intensity).toBeLessThan(fill.intensity); // (a lit side and a shaded one)
+  });
+
+  it('has the hangar and the ship lent to it wear a hangar’s reflections while it hides the map, never the scene', async () => {
+    const scene = new THREE.Scene();
+    const map = new THREE.Group();
+    scene.add(map);
+    const group = new THREE.Group();
+    const hull = new THREE.MeshStandardMaterial();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.26), hull));
+    map.add(group);
+    let rim = null;
+    const model = { group, update: () => {}, park: () => {}, rim: (r) => (rim = r) };
+    const made = [];
+    const indoor = new THREE.Texture();
+    const env = { make: (glow) => (made.push(glow), { texture: indoor, dispose: () => {} }), dispose: () => {} };
+    const space = new THREE.Texture();
+    scene.environment = space;
+    const dock = createDock({ scene, map, load: async () => face, reduced: true, env, inside: { load: () => null, forget: () => {}, sky: false } });
+    const key = new THREE.DirectionalLight();
+    const fill = new THREE.DirectionalLight();
+    const ambient = new THREE.AmbientLight();
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    expect(made).toEqual([LOOKS.own.glow]); // (made as the inside is built, in its glow)
+    dock.light(key, fill, ambient);
+    expect(hull.envMap).toBe(null); // (the run in: the map's)
+    fly(dock);
+    dock.frame(1 / 60, {}); // (the ship lent to the lift)
+    dock.light(key, fill, ambient);
+    expect(hull.envMap).toBe(indoor);
+    const deck = scene.getObjectByName('lift-deck');
+    expect(deck.material.envMap).toBe(indoor);
+    expect(scene.environment).toBe(space); // (the scene's own left alone)
+    expect(rim.colour.getHexString()).not.toBe('000000'); // (the ship's edges in the station's colour)
+    expect(rim.dir.dot(fill.position.clone().normalize())).toBeCloseTo(1);
+    wait(dock, () => dock.phase === 'inside');
+    dock.light(key, fill, ambient);
+    expect(hull.envMap).toBe(indoor);
+    dock.abort();
+    expect(hull.envMap).toBe(null); // (the ship back on the map with the space's)
+    expect(scene.environment).toBe(space);
   });
 });
