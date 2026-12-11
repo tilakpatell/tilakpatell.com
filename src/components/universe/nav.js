@@ -320,17 +320,23 @@ export function tourFrom(ship, ids = tourIdsIn(mapSectorOf(ship.x, ship.y ?? 0, 
 // 2026-12-10: “spawn the ships further away when we jump to the portals”, when a jump came out at its
 // rim). A trip on through it to a system in the galaxy (`through`, or a system's own id) parks at its
 // mouth as before: the page takes it on in from there, the gate filling the view as the crossing wants.
+// The Curve Rift the same, GATE_OUT of its grab's reach (the owner, 2026-12-09: “Fix the jump spawn for
+// the portals to Rick and Morty and Star Wars”: a jump to it came out in the middle of its goo, the
+// screen a flat green, and went straight through), the whole portal ahead, and drawn in as the ship
+// goes forward (pull.js's draw). The autopilot on through it (`through`: trips.js's leg, flown, not
+// jumped) still parks at its middle, so it's flown into and the grab takes it on the way.
 export const GATE_OUT = 1.25;
 export function parkFor(id, from, { park, through = false } = {}) {
   through ||= Boolean(mapDestination(id)?.via);
   id = goalOf(id);
   if (isPlaceId(id)) return (typeof park === 'function' && park(id, from)) || null;
   if (id === MAW.id) return parkNear(from);
+  // (out past a great portal's pull, facing it: pull.js's PULLS)
+  const pull = through ? null : PULLS.find((p) => p.id === id);
+  if (pull) return parkAt(id, from, { out: pull.reach * GATE_OUT });
   // (a portal: right into its middle, so the ship goes through: portals.js)
   const portal = portalById(id);
   if (portal) return { x: portal.at[0], y: portal.at[1], z: portal.at[2], heading: headingTo(portal.at[0] - from[0], portal.at[2] - from[1]) };
-  const beam = through ? null : PULLS.find((p) => p.id === id && p.kind === 'beam');
-  if (beam) return parkAt(id, from, { out: beam.reach * GATE_OUT });
   return parkAt(id, from);
 }
 
@@ -422,7 +428,7 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
     let out;
     if (drive === 'hyper') first = HYPER.length;
     else {
-      const park = parkFor(leg, [ship.x, ship.z]);
+      const park = parkFor(leg, [ship.x, ship.z], { through: true }); // (flown on through it: its middle)
       const est = longTrip(ship, park, drive);
       const od = driveById(drive).od;
       let s = { ...ship };

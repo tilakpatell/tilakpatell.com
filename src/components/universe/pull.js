@@ -39,6 +39,18 @@
 // glide out past the pull's `park` (about where the shot's camera stops),
 // then a dip and a dive into the middle.
 //
+// The draw: a ship come to a great portal (a trip's end there, `came`:
+// the jump parks it GATE_OUT of its pull's reach, facing the whole of it,
+// nav.js) is drawn in as it goes forward toward it (the owner, 2026-12-09:
+// “make it seamless with the jump and when we go forward and the portal is
+// pulling you in”): slow at first, taking hold over DRAW.wind seconds, then
+// quicker the nearer, coming to its pull's own speed at its reach, where
+// the pull has it, so the ship's way in never lurches. A trip on through it
+// (`onward`) is drawn in without the push. Turned away from it, backing off
+// or on a trip somewhere else, it lets go, and doesn't draw it again till it
+// is come to again; a ship that flies there, or comes there any other way,
+// is left to the pulls' own rules.
+//
 // Neither catches a ship that isn't closing in (one parked beside, or come
 // out of the far end and going on away): only one whose way is on toward it.
 // Nor one that didn't fly into its reach: a ship that comes to be inside it
@@ -51,10 +63,15 @@
 // SPIRALS: [{ id, at, r, colors, seed, form }]: the nebula renderer's own (nebula/); `at` is its portal's place, live
 // PULLS: [{ id, kind: 'beam' | 'rift', at, reach, gate, lane, frame, park }]
 //   frame: the radius the shot keeps in view; park: where the haul's dive begins
-// freshPull() → the state: { phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, v: 0, spared: [], seen: null }
-//   (spared: the pulls the ship came to be inside without flying in; seen: where and when it was last stepped)
-// pullStep(st, ship, { boost, dt, now, trip }) → { st, ship, events: [{ type: 'caught' | 'locked' | 'broke' | 'through', id }] }
+// freshPull() → the state: { phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, v: 0, spared: [], seen: null, came: null, near: null }
+//   (spared: the pulls the ship came to be inside without flying in; seen: where and when it was last stepped;
+//   came: the trip's end last seen; near: the pull it came to, which may draw it, till it's out of DRAW.out of it)
+//   phase: 'free', 'drawn' (the draw), 'caught' or 'locked' (the gate's), 'grabbed' (the Rift's), 'through'
+// pullStep(st, ship, { boost, dt, now, trip, came, onward }) → { st, ship, events: [{ type: 'drawn' | 'caught' | 'locked' | 'broke' | 'through', id }] }
 //   trip: where the autopilot's taking it (a place id), or null: a pull catches it only on a trip to that pull
+//   came: the trip's end (the scene's state.arrived: { id }, a new object each time), or null
+//   onward: a trip goes on through the portal it came to (the scene's state.then): drawn in without a push
+// drawTarget(d, pull) → how fast the draw wants to take the ship `d` from the pull's portal (its wind-up aside)
 //   st.k, 0 … 1: how hard it has you (the shake, the alarm, the squash)
 //   st.well, in the gate's gravity: { o, e1, e2, a0, a, rho, phi, t }, its axis (out toward where the
 //   ship was as it took it), two ways square to it, the distance along it at the start and now, the
@@ -97,6 +114,14 @@ const bump = (x) => (x <= 0 || x >= 1 ? 0 : 16 * x * x * (1 - x) * (1 - x));
 export const wellRadius = (x, gate) => WELL.wide * gate * bump(x);
 export const wellTurn = (rho, t) => Math.min(WELL.turnIn, WELL.swirl / Math.max(rho, WELL.least)) * Math.min(1, Math.max(0, t) / WELL.ease);
 
+// the draw, a ship come to a great portal: out to `out` of its pull's reach
+export const DRAW = Object.freeze({
+  out: 1.6, // its edge, in its pull's reaches (the jump parks the ship GATE_OUT, 1.25: nav.js)
+  least: 40, // how fast it draws the ship there (units a second), up to its pull's own speed at its reach
+  wind: 1.5, // seconds it takes to take hold
+  closing: 0.7, // the push that starts it: the ship going forward, its way onto the portal (a cosine) at least this
+});
+
 export const RIFT = Object.freeze({
   reach: 1600,
   through: 0.3, // the portal's radii from its middle where you're through
@@ -131,7 +156,7 @@ export const PULLS = Object.freeze([
   pull({ id: 'rmportal', kind: 'rift', at: rift.at, gate: rift.r, reach: RIFT.reach, lane: (rift.show ?? rift.r) * 2, frame: (rift.show ?? rift.r) * 1.3 }),
 ]);
 
-export const freshPull = () => ({ phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, v: 0, spared: [], seen: null });
+export const freshPull = () => ({ phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, v: 0, spared: [], seen: null, came: null, near: null });
 
 // How a ship that didn't fly where it is is told: a step longer than its
 // speed could take it (out of a portal, a jump, a respawn), or the first in
@@ -147,8 +172,8 @@ function watch(st, s, dt, now) {
   const spared = put ? PULLS.filter(inside).map((p) => p.id) : (st.spared ?? NONE).filter((id) => inside(PULLS.find((p) => p.id === id)));
   return { ...st, spared: spared.length ? spared : NONE, seen: { at, now } };
 }
-// free again, still knowing where the ship's been
-const loose = (st, more = {}) => ({ ...freshPull(), spared: st.spared, seen: st.seen, ...more });
+// free again, still knowing where the ship's been (and which trip's end it's had: let go, the draw's done with it)
+const loose = (st, more = {}) => ({ ...freshPull(), spared: st.spared, seen: st.seen, came: st.came, ...more });
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -189,6 +214,53 @@ function catchable(st, s, now, trip) {
 
 // the pull's haul `d` from the gate: harder the nearer the lock
 const hauledAt = (d) => BEAM.least + (BEAM.most - BEAM.least) * ease(clamp01((BEAM.reach - d) / (BEAM.reach - BEAM.lock)));
+
+// The draw (see DRAW): from DRAW.least at its edge up to the pull's own speed
+// at its reach, eased (proofs/Proofs/Draw.lean): the beam's haul there, and the
+// Rift's glide out past its park, which its grab goes on from
+const drawMost = (p) => (p.kind === 'beam' ? hauledAt(p.reach) : RIFT.glide);
+export const drawTarget = (d, p) => DRAW.least + (drawMost(p) - DRAW.least) * ease(clamp01((DRAW.out * p.reach - d) / ((DRAW.out - 1) * p.reach)));
+
+const pullById = (id) => PULLS.find((p) => p.id === id);
+const outOfDraw = (s, p) => len(sub([s.x, s.y, s.z], p.at)) > p.reach * DRAW.out;
+// a trip's end, seen once: come to a great portal, within its draw, it's the pull that may draw the ship (till it's out of it)
+function cameTo(st, s, came) {
+  let { near } = st;
+  if (came && came !== st.came) {
+    const p = pullById(came.id);
+    return { ...st, came, near: p && !outOfDraw(s, p) ? p.id : null };
+  }
+  if (near && outOfDraw(s, pullById(near))) near = null;
+  return near === st.near ? st : { ...st, near };
+}
+// how far the ship's way is onto p (a cosine: its nose's, astern its tail's), moving or not
+function onto(s, p) {
+  const to = sub(p.at, [s.x, s.y, s.z]);
+  const w = wayOf(s);
+  return ((w[0] * to[0] + w[1] * to[1] + w[2] * to[2]) / (len(to) || 1)) * ((s.speed ?? 0) < 0 ? -1 : 1);
+}
+function drawable(st, s, now, trip, onward) {
+  const p = st.near ? pullById(st.near) : null;
+  if (!p || now < st.restUntil || (trip != null && trip !== p.id)) return null;
+  if (len(sub([s.x, s.y, s.z], p.at)) <= p.reach) return null; // (inside its reach: the pull's own rules)
+  return onward || ((s.speed ?? 0) > 1 && onto(s, p) >= DRAW.closing) ? p : null;
+}
+// The draw, a step: straight in, at its speed wound up; into the pull's reach, the pull has it, at the speed the draw had
+function drawStep(st, ship, p, { dt, trip, events }) {
+  const to = sub(p.at, [ship.x, ship.y, ship.z]);
+  const d = len(to) || 1e-6;
+  // (turned away, backing off, on a trip somewhere else, or out of it: let go, and done with it)
+  if (d > p.reach * DRAW.out || (trip != null && trip !== p.id) || onto(ship, p) <= 0) return { st: loose(st), ship, events };
+  const t = st.t + dt;
+  const v = drawTarget(d, p) * ease(clamp01(t / DRAW.wind));
+  const step = Math.min(v * dt, d);
+  const moved = { ...ship, x: ship.x + (to[0] / d) * step, y: ship.y + (to[1] / d) * step, z: ship.z + (to[2] / d) * step };
+  if (d - step < p.reach) {
+    events.push({ type: 'caught', id: p.id });
+    return { st: { ...st, phase: p.kind === 'beam' ? 'caught' : 'grabbed', held: 0, k: 0, t: 0, v, near: null }, ship: moved, events };
+  }
+  return { st: { ...st, t, v, k: 0 }, ship: moved, events };
+}
 
 // a level way square to `o` (any, were `o` straight up or down), and the way square to both
 function squareTo(o) {
@@ -248,17 +320,25 @@ function wellStep(st, ship, p, d, { dt, t, held, events }) {
   return { st: { ...st, phase: 'locked', held, k: 1, t, v, well }, ship: moved, events };
 }
 
-export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip = null } = {}) {
+export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip = null, came = null, onward = false } = {}) {
   const events = [];
   if (!ship) return { st, ship, events };
-  st = watch(st, ship, dt, now);
+  st = cameTo(watch(st, ship, dt, now), ship, came);
+  if (st.phase === 'free') {
+    const q = drawable(st, ship, now, trip, onward);
+    if (q) {
+      st = { ...st, phase: 'drawn', id: q.id, t: 0, v: 0 };
+      events.push({ type: 'drawn', id: q.id });
+    }
+  }
+  if (st.phase === 'drawn') return drawStep(st, ship, pullById(st.id), { dt, trip, events });
   if (st.phase === 'free' || st.phase === 'through') {
     const p = st.phase === 'free' ? catchable(st, ship, now, trip) : null;
     if (!p) return { st: st.phase === 'through' ? st : { ...st, k: 0 }, ship, events };
     st = { ...st, phase: p.kind === 'beam' ? 'caught' : 'grabbed', id: p.id, held: 0, t: 0, v: p.kind === 'beam' ? 0 : Math.min(Math.abs(ship.speed ?? 0), RIFT.glide) };
     events.push({ type: 'caught', id: p.id });
   }
-  const p = PULLS.find((q) => q.id === st.id);
+  const p = pullById(st.id);
   const at = [ship.x, ship.y, ship.z];
   const to = sub(p.at, at);
   const d = len(to) || 1e-6;
@@ -325,6 +405,6 @@ export function squashOf(st) {
 
 // a word for the HUD's note when it happens
 export const PULL_WORDS = Object.freeze({
-  starwars: { caught: 'The gate’s pulling you in! Hold boost to break free', locked: 'Caught in the gate’s gravity: it’s taking you down', broke: 'Broke free of the gate’s pull' },
-  rmportal: { caught: 'The portal’s got you!' },
+  starwars: { drawn: 'The gate’s drawing you in', caught: 'The gate’s pulling you in! Hold boost to break free', locked: 'Caught in the gate’s gravity: it’s taking you down', broke: 'Broke free of the gate’s pull' },
+  rmportal: { drawn: 'The portal’s drawing you in', caught: 'The portal’s got you!' },
 });
