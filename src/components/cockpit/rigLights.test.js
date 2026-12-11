@@ -83,6 +83,16 @@ describe('bindRig', () => {
     expect(h.hemi.intensity).toBeCloseTo(0.35);
   });
 
+  it('warms the lower surfaces on boost, then returns the authored floor colour', () => {
+    const h = cockpit();
+    const ground = h.hemi.groundColor.clone();
+    const rig = bindRig(h, 'falcon');
+    rig.apply(input({ boost: 1 }));
+    expect(h.hemi.groundColor.r).toBeGreaterThan(ground.r);
+    rig.apply(input({ boost: 0 }));
+    expect(h.hemi.groundColor.equals(ground)).toBe(true);
+  });
+
   it('takes the cruiser’s flat hemisphere down', () => {
     const h = cockpit();
     const s = bindRig({ hemi: h.hemi }, 'cruiser').apply(input());
@@ -109,6 +119,15 @@ describe('bindRig', () => {
 });
 
 describe('createRigLights', () => {
+  it('keeps unlit fixtures in the baked probe when a tier drops their live lights', () => {
+    const lamps = [{ at: [0, 1, 0] }, { at: [1, 0, -1], accent: true }];
+    const rig = createRigLights({ kind: 'xwing', tier: 'low', lamps });
+    expect(rig.lamps).toHaveLength(1);
+    expect(rig.probeLamps).toHaveLength(2);
+    expect(rig.probeLamps[1].at).toEqual(lamps[1].at);
+    expect(rig.probeLamps[1].colour[0]).toBeGreaterThan(rig.probeLamps[1].colour[2]);
+  });
+
   it('lights only as many lamps as the tier does', () => {
     const lamps = [0, 1, 2, 3, 4].map((i) => ({ at: [i, 0, 0] }));
     expect(createRigLights({ kind: 'falcon', tier: 'low', lamps }).lamps).toHaveLength(1);

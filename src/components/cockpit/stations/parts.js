@@ -47,7 +47,7 @@ export function owner() {
 
 // (the kit's plating maps, cloned to repeat and kept by the station: the kit's
 // own are freed with the cockpits, not with this)
-export function plating(own, { base = '#8b8a84', cols = 4, rows = 3, seed = 3, rx = 1, ry = 1, metalness = 0.35, roughness = 1, grime = 0.35, scuffs = 40, bump = 0.6, color = 0xffffff } = {}) {
+export function plating(own, { base = '#8b8a84', cols = 4, rows = 3, seed = 3, rx = 1, ry = 1, metalness = 0.92, roughness = 1, grime = 0.35, scuffs = 40, bump = 0.6, color = 0xffffff } = {}) {
   const maps = platingMaps({ base, cols, rows, seed, grime, scuffs });
   const rep = (t) => {
     if (!t) return null;
@@ -57,7 +57,8 @@ export function plating(own, { base = '#8b8a84', cols = 4, rows = 3, seed = 3, r
     c.needsUpdate = true;
     return own.tex(c);
   };
-  return own.mat(new THREE.MeshStandardMaterial({ color, map: rep(maps.map), bumpMap: rep(maps.bump), bumpScale: bump, roughnessMap: rep(maps.rough), roughness, metalness }));
+  const finish = rep(maps.rough);
+  return own.mat(new THREE.MeshStandardMaterial({ color, map: rep(maps.map), bumpMap: rep(maps.bump), bumpScale: bump, roughnessMap: finish, metalnessMap: finish, roughness, metalness }));
 }
 
 export function grips(own, { metal, rubber, at = [0, -0.3, -0.45], apart = 0.36 } = {}) {

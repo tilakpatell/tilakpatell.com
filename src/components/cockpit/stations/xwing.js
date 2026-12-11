@@ -19,7 +19,7 @@ export function build({ tier = 'mid' } = {}) {
   const own = owner();
   const inside = new THREE.Group();
   inside.name = 'station-xwing';
-  const hullMat = plating(own, { base: '#c9c6bd', cols: 5, rows: 3, seed: 31, rx: 3, ry: 2, metalness: 0.2, grime: 0.45, scuffs: 60 });
+  const hullMat = plating(own, { base: '#c9c6bd', cols: 5, rows: 3, seed: 31, rx: 3, ry: 2, grime: 0.45, scuffs: 60 });
   const darkMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.7, metalness: 0.45 }));
   const redMat = own.mat(new THREE.MeshStandardMaterial({ color: 0xb3352b, roughness: 0.6, metalness: 0.2 }));
   const gunMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.4, metalness: 0.8 }));

@@ -220,9 +220,12 @@ export function uploadPlan(manifest, { prefix, previous = null, previousPrefix =
     const key = prefix + e.path;
     const remote = there.get(key);
     if (remote && remote.size === e.bytes && /^[0-9a-f]{64}$/.test(e.sha256 ?? '') && remote.sha256 === e.sha256) return { action: 'skip', key };
-    if (previousPrefix && was.get(e.path) === e.sha256) return { action: 'copy', key, from: previousPrefix + e.path };
+    // (every copy, same path or moved, REPLACES its metadata with this upload's, the sha256 among them: a same-path copy used to keep its
+    // source's, so chains of copies back to uploads made before the sha header carried none, and the publish run's HEAD found no sha on
+    // 44,167 of 44,611 keys and copied them all again, 10 min (1084 publish, run 47029707695). path: the manifest entry, for its sha256)
+    if (previousPrefix && was.get(e.path) === e.sha256) return { action: 'copy', key, from: previousPrefix + e.path, path: e.path, replaceMetadata: true };
     const from = moved.get(contentKey(e));
-    if (from) return { action: 'copy', key, from, replaceMetadata: true };
+    if (from) return { action: 'copy', key, from, path: e.path, replaceMetadata: true };
     return { action: 'put', key, path: e.path };
   });
   // (always put again, and last: its presence says the upload finished)
