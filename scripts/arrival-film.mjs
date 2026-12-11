@@ -131,10 +131,10 @@ async function draw({ browser, base, world, arrivals, shots, shot, film, dir, to
     // (the camera drawn where the film put it, on the canvas it marked: else what is drawn is not the film)
     // (a page whose world never takes the film's view, now and then, is refused and opened again: main)
     const held = async (i, at) => {
-      const was = await page.evaluate(() => ({ at: window.__FILM__.camera.position.toArray(), canvas: document.querySelector('canvas[data-film]') === window.__FILM__.canvas, frames: window.__filmFrames, status: window.__RUNTIME__?.status ?? null }));
+      const was = await page.evaluate(() => ({ at: window.__FILM__.camera.position.toArray(), canvas: document.querySelector('canvas[data-film]') === window.__FILM__.canvas, frames: window.__filmFrames, status: window.__RUNTIME__?.status ?? null, faces: window.__filmFaces, live: window.__RUNTIME__?.current?.world ? window.__RUNTIME__.current.world === window.__HOGWARTS__?.world : null }));
       const off = Math.hypot(...was.at.map((v, k) => v - at[k]));
       if (was.canvas && off <= 1e-3) return;
-      const e = new Error(`${film.id} ${pad(i)}: the camera drawn is not the film’s (${off.toFixed(1)} m off${was.canvas ? '' : ', another canvas'}; ${was.frames} frames run, the runtime ${was.status})`);
+      const e = new Error(`${film.id} ${pad(i)}: the camera drawn is not the film’s (${off.toFixed(1)} m off${was.canvas ? '' : ', another canvas'}; ${was.frames} frames run, the runtime ${was.status}, ${was.faces} faces set, the face’s world ${was.live === null ? 'unknown' : was.live ? 'the live one' : 'not the live one'})`);
       e.again = true;
       throw e;
     };

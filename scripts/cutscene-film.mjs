@@ -197,6 +197,17 @@ export async function openWorld(browser, world, base, width, height) {
           },
         });
       }
+      // (each face the page sets counted: a world made again under the film sets one more)
+      let face;
+      window.__filmFaces = 0;
+      Object.defineProperty(window, '__FILM__', {
+        configurable: true,
+        get: () => face,
+        set(v) {
+          face = v;
+          if (v) window.__filmFaces += 1;
+        },
+      });
       const set = (k, v) => window.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       set('tp-intro', '1');
       set('tp-3d', 'on');
