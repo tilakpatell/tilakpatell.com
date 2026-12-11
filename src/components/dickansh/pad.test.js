@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWorldPad, padAction } from './pad';
+import { createWorldPad, padAction, partyPadAction } from './pad';
 
 describe('the island controller', () => {
   it('chooses the current context instead of inventing an interaction', () => {
@@ -20,5 +20,23 @@ describe('the island controller', () => {
     sample({ index: 0 }, false);
     expect(sample(p, false).pressed.x).toBe(true);
     expect(sample(null, false).pad).toBeNull();
+  });
+});
+
+describe('party controller actions', () => {
+  it('opens the entry, navigation, and contextual actions', () => {
+    expect(partyPadAction({ x: true }, { mode: 'hero' })).toBe('skip');
+    expect(partyPadAction({ up: true }, { mode: 'party' })).toBe('dock');
+    expect(partyPadAction({ x: true }, { mode: 'party', walking: false })).toBe('walk');
+    expect(partyPadAction({ x: true }, { mode: 'party', walking: true, house: { mode: 'walk', near: { id: 'seat' } } })).toBe('near');
+    expect(partyPadAction({ y: true }, { mode: 'party', walking: true })).toBe('view');
+  });
+  it('offers the manager actions only in their matching state', () => {
+    const house = { mode: 'walk', near: { id: 'manager' }, save: { rank: 1 }, job: null };
+    const state = { mode: 'party', walking: true, house, lastRank: 3 };
+    expect(partyPadAction({ y: true }, state)).toBe('owner');
+    expect(partyPadAction({ y: true }, { ...state, house: { ...house, job: {} } })).toBe('quit');
+    expect(partyPadAction({ y: true }, { ...state, house: { ...house, save: { rank: 3 } } })).toBe('view');
+    expect(partyPadAction({ b: true }, state)).toBe('back');
   });
 });

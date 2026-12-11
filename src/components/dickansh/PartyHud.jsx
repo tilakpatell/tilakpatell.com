@@ -45,7 +45,7 @@ const FIRE = [
 ];
 const OWN = new Set(['glitter', 'hype']);
 
-export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false, quiet = false, players = null }) {
+export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false, quiet = false, players = null, padDock = false, onPadDock }) {
   // (who you walk as, for the menu's Walk as: ./WalkAs.jsx)
   const whoNow = useCallback(() => view.current?.party.who() ?? null, [view]);
   const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
@@ -55,6 +55,11 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
   const hud = useRef(null);
   const card = useRef(null);
   const opener = useRef(null);
+
+  useEffect(() => {
+    if (padDock) hud.current?.querySelector('button')?.focus({ preventScroll: true });
+    else setOpen(null);
+  }, [padDock]);
 
   // (a click anywhere but the rail and its card puts the card away)
   useEffect(() => {
@@ -94,6 +99,7 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
   const go = (id) => {
     onGo(id);
     setOpen(null);
+    onPadDock?.(false);
   };
   const fire = (id) => {
     if (id !== 'hype') view.current?.party.fire(id);
@@ -102,6 +108,7 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
   };
   const then = (fn) => () => {
     setOpen(null);
+    onPadDock?.(false);
     fn();
   };
   const place = walking ? afoot : PLACES.find(([id]) => id === here)?.[1];
@@ -143,7 +150,13 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
         )}
       </p>
 
-      <div ref={hud} className="px-dock">
+      <div ref={hud} className="px-dock" data-pad-menu={padDock || undefined} onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !padDock) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (open) close();
+        else onPadDock?.(false);
+      }}>
         <nav className="px-rail" aria-label="The party">
           {walk && (
             <button type="button" className="px-rail-btn" aria-pressed={walking} onClick={then(() => onAct('walk', here))}>

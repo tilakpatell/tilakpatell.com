@@ -32,3 +32,22 @@ export function createWorldPad() {
     return { pad, pressed };
   };
 }
+
+// Resolve one party action by context; station and dialog controls have their
+// own owner and never reach this function.
+export function partyPadAction(pressed, { mode, walking, house, lastRank }) {
+  if (mode === 'hero') return pressed.x || pressed.b ? 'skip' : null;
+  if (mode !== 'party') return null;
+  if (pressed.start) return 'menu';
+  if (pressed.up) return 'dock';
+  if (pressed.b) return 'back';
+  if (pressed.x) return house?.mode === 'walk' && house.near ? 'near' : !walking ? 'walk' : null;
+  if (pressed.y && walking) {
+    if (house?.mode === 'walk' && house.near?.id === 'manager') {
+      if (house.job && !house.job.summary) return 'quit';
+      if (!house.job && house.save.rank < lastRank) return 'owner';
+    }
+    return 'view';
+  }
+  return null;
+}

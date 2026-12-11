@@ -280,6 +280,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
       else if (pressed.b) act(backOut(where));
       else if (pressed.x) { const action = padAction(where); if (action) act(action); }
       else if (pressed.y && where.walking) act('eyes');
+      else if (pressed.y && where.mode === 'gate') act('hero');
+      else if (pressed.down && actsFor(where).acts.some((a) => a.id === 'party')) act('party');
       else if (pressed.left) { if (where.sat) view.current?.shift(-1, 0); else if (!where.walking) act('prev'); }
       else if (pressed.right) { if (where.sat) view.current?.shift(1, 0); else if (!where.walking) act('next'); }
       else if (pressed.up && where.sat) view.current?.shift(0, -1);

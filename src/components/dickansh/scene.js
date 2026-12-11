@@ -614,6 +614,7 @@ export async function create(canvas, ctx) {
       walk: (go, at) => stage.walk(go !== false, at),
       stick: (x, y) => stage.walker?.stick(x, y),
       jump: (down) => stage.walker?.jump(down),
+      look: (dx, dy) => stage.drag(dx, dy),
       first: () => stage.walker?.first() ?? false,
       where: () => (stage.walking ? stage.walker.state() : null),
       // (online: who you walk as, and everyone else on foot at the party, ./useWalkOnline.js)
@@ -630,6 +631,22 @@ export async function create(canvas, ctx) {
         act: (id, value, how) => stage.tiffin?.act(id, value, how) ?? false,
         back: () => stage.tiffin?.back() ?? false,
         thumb: (id) => stage.tiffin?.thumb(id) ?? '',
+        // The controller cursor uses the same ray picking as the pointer.
+        pointer: (kind, x, y) => {
+          if (!stage.on || !stage.tiffin?.holds) return false;
+          const box = el.getBoundingClientRect();
+          if (!box.width || !box.height) return false;
+          const unit = (n) => Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.5;
+          const event = { clientX: box.left + unit(x) * box.width, clientY: box.top + unit(y) * box.height };
+          if (kind === 'hover') return Boolean(stage.pick(event, el));
+          if (kind === 'grab') return Boolean(stage.grab(event, el));
+          if (kind === 'move') stage.carry(event, el);
+          else if (kind === 'drop') stage.carry(event, el, true);
+          else if (kind === 'cancel') stage.carry(event, el, 'cancel');
+          else if (kind === 'click') stage.click(event, el);
+          else return false;
+          return true;
+        },
       },
     },
     partyScreen(fn) {

@@ -30,7 +30,7 @@ function MenuCard({ act, pic }) {
   const drop = (k) => setItems((l) => l.filter((_, i) => i !== k));
   const full = items.length >= MAX_ITEMS;
   return (
-    <div className="tf-card tf-menu" role="dialog" aria-labelledby="tf-menu-title">
+    <div className="tf-card tf-menu" role="dialog" aria-labelledby="tf-menu-title" data-pad-menu>
       <header className="tf-menu-top">
         <h2 id="tf-menu-title" className="tf-title">
           Menu <span lang="te">{nameOf('houseTe')} టిఫిన్ రూమ్</span>
@@ -104,7 +104,7 @@ function Bill({ g, act, pic, lines }) {
   const tips = [0, 10, 20, Math.round(g.bill * 0.1)].filter((t, i, a) => a.indexOf(t) === i);
   const [tip, setTip] = useState(tips[2] ?? 0);
   return (
-    <div className="tf-card tf-bill" role="dialog" aria-labelledby="tf-bill-title">
+    <div className="tf-card tf-bill" role="dialog" aria-labelledby="tf-bill-title" data-pad-menu>
       <h2 id="tf-bill-title" className="tf-title">
         Bill
       </h2>
@@ -137,7 +137,7 @@ export default function Seat({ g, act, pic }) {
   if (g.phase === 'bill') return <Bill g={g} act={act} pic={pic} lines={lines} />;
   const at = WAY.findIndex(([p]) => p === g.phase);
   return (
-    <div className="tf-card tf-guest" role="status" data-phase={g.phase}>
+    <div className="tf-card tf-guest" role="status" data-phase={g.phase} data-pad-menu>
       <span className="tf-plates">
         {lines.map((id, i) => (
           <Thumb key={i} id={id} pic={pic} size={40} />
