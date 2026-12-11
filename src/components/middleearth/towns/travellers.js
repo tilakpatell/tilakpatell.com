@@ -174,24 +174,22 @@ export function createTravellers({ town, name, load = loadRoom, now = () => Date
       };
       room.onPeerLeave = (id) => peers.delete(id);
       room.onStatus = (s) => {
-        if (!left && status !== 'failed') status = s === 'online' ? 'online' : 'connecting';
+        if (left || status === s) return;
+        status = s;
+        if (s !== 'online') return;
+        lastStep = -Infinity;
+        hello();
+        timer ||= setInterval(() => {
+          sweep();
+          if (status === 'online' && now() - lastHello >= HELLO_MS) hello();
+        }, 1000);
       };
-      room.ready
-        .then(() => {
-          if (left) return;
-          status = 'online';
-          hello();
-          timer = setInterval(() => {
-            sweep();
-            if (now() - lastHello >= HELLO_MS) hello();
-          }, 1000);
-        })
-        .catch(() => {
-          if (!left) status = 'failed';
-        });
+      room.ready.then(() => room.onStatus('online'), () => {
+        if (!left) status = 'failed';
+      });
     })
     .catch(() => {
-      status = 'failed';
+      if (!left) status = 'failed';
     });
 
   return {
@@ -221,6 +219,9 @@ export function createTravellers({ town, name, load = loadRoom, now = () => Date
       mine = { x: h.x, z: h.z, y: motion ? (h.y ?? 0) : 0, inside: Boolean(flags.inside) };
       if (status !== 'online' || !acts.p) return;
       const t = now();
+      // World loops call pose every frame. Keep near() current above, but only
+      // build the wire step once the shortest send interval has elapsed.
+      if (!force && !moved && t - lastStep < MOVING_MS) return;
       const step = writeStep(h, { ...flags, motion });
       // (an emote going on isn't a change, its age growing; a new one is)
       const more = extraOf(step[step.length - 1]);
@@ -228,7 +229,7 @@ export function createTravellers({ town, name, load = loadRoom, now = () => Date
       const key = JSON.stringify(more?.e ? [...step.slice(0, -1), { ...more, e: e.id }] : step);
       const same = e ? lastEmote?.id === e.id && Math.abs(lastEmote.start - e.start) < 0.5 : !lastEmote;
       const changed = key !== lastSent || !same;
-      if (!force && !moved && t - lastStep < (changed ? MOVING_MS : STILL_MS)) return;
+      if (!force && !moved && !changed && t - lastStep < STILL_MS) return;
       lastStep = t;
       lastSent = key;
       lastEmote = e;
