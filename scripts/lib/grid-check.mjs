@@ -1,9 +1,16 @@
-// RELAY=fake node scripts/online-check.mjs --grid. Two profiles in Bree:
+// RELAY=fake node scripts/online-check.mjs --grid. Two profiles in the music courtyard:
 // Alpha opens Play from the roster and Bravo answers on a landscape tablet.
+export const GRID_WORLD = '/music';
+
 export async function gridCheck({ a, b, base, check }) {
-  await Promise.all([a, b].map((page) => page.goto(base + '/middle-earth/bree', { waitUntil: 'domcontentloaded' })));
-  await Promise.all([a, b].map((page) => page.locator('.town-travellers').filter({ hasText: /[1-9]\d* travellers? here/ }).waitFor({ timeout: 150000 })));
-  check(true, 'The walkers see each other in Bree');
+  await Promise.all([a, b].map((page) => page.goto(base + GRID_WORLD, { waitUntil: 'domcontentloaded' })));
+  await Promise.all([a, b].map(async (page) => {
+    const load = page.getByRole('button', { name: 'Load the courtyard' });
+    await page.locator('.mw').or(load).first().waitFor({ timeout: 90000 });
+    if (await load.isVisible()) await load.click();
+    await page.locator('.mw-chip').filter({ hasText: /[1-9]\d* listeners? here/ }).waitFor({ timeout: 240000 });
+  }));
+  check(true, 'Both visitors see another listener in the courtyard');
   const card = (page) => page.locator('.play-card[data-pack="grid"]');
   await a.locator('.universe-online-pill').first().click({ timeout: 90000 });
   await a.locator('.universe-online-party button').click();

@@ -33,7 +33,7 @@
 // Bravo's map in the ally green, then in Bree the chip counting the mate
 // and the quip heard (OUT has the shots: the bubble over the ghost):
 //   RELAY=fake node scripts/online-check.mjs --party
-// or, a game of noughts and crosses in Bree, on desktop and tablet:
+// or, a game of noughts and crosses in the music courtyard, on desktop and tablet:
 //   RELAY=fake node scripts/online-check.mjs --grid
 // (BASE=http://127.0.0.1:5188/?quality=low# for a dev server elsewhere)
 // (behind a proxy: HTTPS_PROXY, and BRIDGE=1 NODE_USE_ENV_PROXY=1 if the
@@ -51,7 +51,7 @@ import { flyCheck } from './lib/fly-check.mjs'; // planet flight
 import { stormCheck } from './lib/storm-check.mjs'; // planet flight
 import { partyCheck } from './lib/party-check.mjs';
 import { duelCheck } from './lib/duel-check.mjs';
-import { gridCheck } from './lib/grid-check.mjs';
+import { GRID_WORLD, gridCheck } from './lib/grid-check.mjs';
 import { DEVICES } from './lib/devices.mjs';
 
 const args = process.argv.slice(2);
@@ -241,7 +241,7 @@ async function warm(path, ready) {
 }
 if (universe || ride || party) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
 else if (duel) await warm('/hogwarts', () => Boolean(document.querySelector('canvas')));
-else if (grid) await warm('/middle-earth/bree', () => Boolean(document.querySelector('canvas')));
+else if (grid) await warm(GRID_WORLD, () => Boolean(document.querySelector('.mw')));
 else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('canvas')));
 
 // (on the map, Bravo's window small: software drawing is slow, and Bravo's
