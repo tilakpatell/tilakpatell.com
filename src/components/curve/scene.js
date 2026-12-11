@@ -48,7 +48,7 @@ import { PLACES, SUN, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
 import { bubbles } from './bubbles';
-import { arrival, openPortal, portalGone, portalOpen, throughPortal } from './travel';
+import { arrival, homePull, openPortal, portalGone, portalOpen, throughPortal } from './travel';
 import { lineFor } from './lines';
 import { createSky } from './sky';
 import { createWall } from './wall';
@@ -102,9 +102,9 @@ export function create(canvas, ctx) {
 
   // the light: the Curve's sun, from where it stands onto wherever the ship is (a
   // directional light, as the map's key is: the ships' liveries read one), and a
-  // little everywhere so a night side isn't black
-  scene.add(new THREE.AmbientLight('#8a86c8', 0.5));
-  const sunLight = new THREE.DirectionalLight('#f4ffd8', 2.4);
+  // cool sky and violet ground bounce so the shaded side still shows its form
+  scene.add(new THREE.HemisphereLight('#c5e9e8', '#7470a7', 1.0));
+  const sunLight = new THREE.DirectionalLight('#fff0b6', 2.35);
   sunLight.position.set(...SUN.at);
   scene.add(sunLight, sunLight.target);
 
@@ -257,6 +257,7 @@ export function create(canvas, ctx) {
   const fly = (dt, coast = 0) => {
     const input = steering(dt);
     if (coast > 0 && input.throttle === 0) input.throttle = coast;
+    if (!reduced && input.throttle === 0 && homePull(state.ship, state.portal, state.t)) input.throttle = 1;
     const before = state.ship;
     const moved = step(state.ship, input, dt * state.catchUp, space.solids, space).ship; // (the wall clock's time on a slow device)
     const kept = keepInside(moved);
@@ -372,12 +373,13 @@ export function create(canvas, ctx) {
     exhaust.update(dt, t, camera);
     engines.update(t, camera, size.h * renderer.getPixelRatio());
     const s = state.ship;
-    sky.update(camera, t);
-    wall.update(t, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
-    sun.update(t, camera);
+    const sceneryTime = reduced ? 0 : t;
+    sky.update(camera, sceneryTime);
+    wall.update(sceneryTime, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
+    sun.update(sceneryTime, camera);
     for (const w of worlds) w.update?.(t, camera);
-    if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), t);
-    else if (shot?.portal) portalDraw.show(shot.portal, shot.k, t); // (the rift’s, the ship coming out of it)
+    if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), sceneryTime);
+    else if (shot?.portal) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it)
     else portalDraw.hide();
     toScreen();
     renderer.render(scene, camera);

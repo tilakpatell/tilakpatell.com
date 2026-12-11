@@ -30,7 +30,7 @@ import { nameOf, nextLine } from './talk';
 const ON = 1e-9; // s: on a mark is at it
 const STEP = 0.04; // a hold's or a rhythm's progress the page is told again after
 
-export function createDoing({ stages, beatsOf, lines = {}, tell, say, clip = () => {}, reduced = false }) {
+export function createDoing({ stages, beatsOf, lines = {}, tell, say, replyTo = () => null, clip = () => {}, reduced = false }) {
   const marks = stages
     .flatMap((st) => (beatsOf[st.id] ?? []).filter((b) => b.deed).map((b) => ({ key: `${st.id}:${b.id}`, stage: st.id, beat: b, s: sOf(stages, st.id, b.at) })))
     .sort((a, b) => a.s - b.s);
@@ -115,6 +115,7 @@ export function createDoing({ stages, beatsOf, lines = {}, tell, say, clip = () 
         tell('talk', who ? { who, name: nameOf(who, stage) } : null);
       }
     },
+    active: () => Boolean(told),
     choosing() {
       const m = told ? marks.find((x) => x.key === told.key) : null;
       return m?.beat.deed.verb === 'choose';
@@ -123,6 +124,11 @@ export function createDoing({ stages, beatsOf, lines = {}, tell, say, clip = () 
     talk(stage, present) {
       const next = nextLine(stage, present, said);
       if (!next) return null;
+      const reply = replyTo(next.who);
+      if (reply) {
+        say(next.who, reply);
+        return { ...next, text: reply };
+      }
       said.add(next.id);
       say(next.who, next.text);
       return next;

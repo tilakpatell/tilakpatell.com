@@ -63,6 +63,7 @@ import { attachVehicleBody } from '../../../lib/three/vehicleBody';
 import { wireImpacts } from '../../../lib/three/impacts';
 import { createDust } from '../../../lib/three/dust';
 import { createStreetProps } from './roadside';
+import { roadsideSpeaker } from './streetConversation';
 import { createSeat } from './seat';
 import { LOOK } from './look';
 import { createImpacts, impactGroups } from '../../../lib/impact';
@@ -1380,6 +1381,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   return {
     render,
     prepare: stage.prepare, // (everything sent to the graphics chip before it's seen: office/stage3d)
+    speakerNear: (car) => roadsideSpeaker(cast, car, collidersNear),
     setPlaces,
     // a beam of light over a place that's just opened
     beam(id) {

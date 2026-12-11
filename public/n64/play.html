@@ -3,7 +3,7 @@
   The giant N64's insides: a Nintendo 64 emulated in the browser by
   EmulatorJS (https://emulatorjs.org, GPL-3.0) with its mupen64plus core,
   both from EmulatorJS's own CDN. It plays the ROM the page around it posts
-  here ({ type: 'n64-rom', bytes, name }): a file the player gave it from
+  here ({ type: 'n64-rom', bytes, name, title }): a file the player gave it from
   their own device. Nothing here fetches a game. It tells the page above
   when it's ready for one ('ready'), when the game is running ('running')
   and if it can't start ('failed').
@@ -42,7 +42,7 @@
           parent.postMessage({ type: 'n64', state: state, detail: detail || null }, location.origin);
         };
         var started = false;
-        var start = function (bytes, name) {
+        var start = function (bytes, name, title) {
           if (started) return;
           started = true;
           // (a File, so the emulator knows its name and type)
@@ -50,7 +50,7 @@
           window.EJS_player = '#game';
           window.EJS_core = 'n64';
           window.EJS_gameUrl = file;
-          window.EJS_gameName = name || 'N64';
+          window.EJS_gameName = title || name || 'N64';
           window.EJS_pathtodata = DATA;
           window.EJS_startOnLoaded = true;
           window.EJS_color = '#e52521';
@@ -94,6 +94,18 @@
             3: {},
           };
           window.EJS_onGameStart = function () {
+            // 4.2.3 detects pads already connected before its own connection
+            // listener is installed. Assign those through its player selectors.
+            const players = [...document.querySelectorAll('.ejs_gamepad_dropdown')];
+            const assigned = new Set(players.map(player => player.value));
+            for (const player of players) {
+              if (player.value !== 'notconnected') continue;
+              const pad = [...player.options].find(option => option.value !== 'notconnected' && !assigned.has(option.value));
+              if (!pad) break;
+              assigned.add(pad.value);
+              player.value = pad.value;
+              player.dispatchEvent(new Event('change', { bubbles: true }));
+            }
             tell('running');
           };
           var s = document.createElement('script');
@@ -104,8 +116,8 @@
           document.body.appendChild(s);
         };
         window.addEventListener('message', function (e) {
-          if (e.origin !== location.origin || !e.data || e.data.type !== 'n64-rom') return;
-          start(e.data.bytes, e.data.name);
+          if (e.source !== parent || e.origin !== location.origin || !e.data || e.data.type !== 'n64-rom') return;
+          start(e.data.bytes, e.data.name, e.data.title);
         });
         tell('ready');
       })();

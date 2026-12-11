@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ModelCredits from '../components/ModelCredits';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
@@ -20,7 +20,7 @@ export default function Mario64Page() {
   const three = use3D();
   const [view, setView] = useState('emu'); // emu | tribute
   useInWorld(view === 'emu'); // (the console: no page pointers over it; the castle's others online say so themselves)
-  const back = () => navigate('/dot-matrix');
+  const back = useCallback(() => navigate('/dot-matrix'), [navigate]);
   return (
     <div className="relative">
       <div className="pt-[var(--nav-h)]">

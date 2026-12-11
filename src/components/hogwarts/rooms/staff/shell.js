@@ -64,7 +64,7 @@ export function whereNow(who, props = {}) {
 }
 
 export function teacher({ rt, who, cast = who, at, yaw = 0, base = null, spot, props = {}, tell = () => {}, toast = () => {}, talk = null, group }) {
-  const f = figure(cast, { rt, seed: who.length * 3 + 1 });
+  const f = figure(cast, { rt, speaker: { id: who, talk: () => door.act() }, seed: who.length * 3 + 1 });
   f.group.position.set(...at);
   f.group.rotation.y = yaw;
   f.set({ base, speed: 0 });
@@ -94,6 +94,7 @@ export function teacher({ rt, who, cast = who, at, yaw = 0, base = null, spot, p
         toast(`${name} isn’t here just now.${s ? ` The Map has ${s.name.replace(/^The /, 'the ')}.` : ''}`);
         return;
       }
+      if (props.attitude?.(who) < 0) return toast(`${name} declines to speak with you.`);
       tell('line', { who, name, text: lines[said % lines.length] });
       said++;
       tell('met', { who, room: props.room ?? null });

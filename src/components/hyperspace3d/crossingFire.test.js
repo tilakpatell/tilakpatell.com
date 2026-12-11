@@ -121,7 +121,7 @@ describe('the Gromflomites in the Rift', () => {
     expect(shots.length).toBeGreaterThan(0);
     for (const sh of shots) {
       const foe = foes[sh.by];
-      const u = (sh.launch - sh.round * TRAFFIC.rift.every - foe.at) / foe.pass;
+      const u = (sh.launch - sh.round * shooters[sh.by].every - foe.at) / foe.pass;
       const p = foePlace(foe, u);
       sh.from.forEach((v, i) => expect(v).toBeCloseTo([p.x, p.y, p.z][i], 6));
       // (near, hanging in the goo where it can be seen firing)

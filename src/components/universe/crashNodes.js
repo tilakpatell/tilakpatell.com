@@ -104,7 +104,7 @@ function shellMaterial(u) {
 function portalMaterial(u) {
   const material = new MeshBasicNodeMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
   const c = swirl(uv().mul(2).sub(1).mul(1.22), u.uT, u.uOpen, float(7));
-  material.colorNode = c.rgb.mul(1.6).div(max(c.a, 0.004));
+  material.colorNode = c.rgb.div(max(c.a, 0.004));
   material.opacityNode = c.a;
   material.maskNode = c.a.greaterThanEqual(0.004);
   material.uniforms = u;

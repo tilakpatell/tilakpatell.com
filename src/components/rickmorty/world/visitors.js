@@ -180,6 +180,7 @@ export async function buildVisitors(kit, { roadY = 0 } = {}) {
     noInk,
     // where the walkers are, for Morty to walk into (./npc.js's posts)
     people: () => N.posts(),
+    npcs: () => N.list(),
     update(t, dt, state) {
       const done = state?.done ?? [];
       const met = !present({ until: 'president' }, done);

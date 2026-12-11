@@ -613,6 +613,17 @@ describe('Dot Matrix: the villagers', () => {
     expect(talk(g, 'nobody')).toBeNull();
   });
 
+  it('keeps a challenged villager’s clue until that villager is willing to share it', () => {
+    const g = newGame();
+    const [a, b] = VILLAGERS;
+    expect(talk(g, a.id, 'challenge').text).toBe('Give me some space.');
+    expect(talk(g, a.id).text).toBe('I need a minute.');
+    expect(talk(g, b.id).text).toBe(b.lines[0]);
+    g.t += 5;
+    talk(g, a.id, 'greet');
+    expect(talk(g, a.id).text).toBe(a.lines[0]);
+  });
+
   it('stand still and keep facing you while you talk, every step of the game', () => {
     const v = VILLAGERS[0];
     const g = newGame();

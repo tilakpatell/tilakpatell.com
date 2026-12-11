@@ -26,6 +26,7 @@
 // for the checks. In development, window.__REDBOOK__ = { world, info() }.
 
 import * as THREE from 'three';
+import { createBookPointer } from './padPointer';
 import { budget } from '../../../lib/device';
 import { WORLD_MB } from '../../worlds/worlds';
 import { leaf as leafOf, newBook, open as openOf, pageFromAddress, stepBook, turnTo } from './book';
@@ -323,6 +324,7 @@ export default {
       tell('room', { id: thing.id, name: thing.name, say: nextLine(thing, counts[d.id] - 1), clip: thing.clip ?? null, sound: thing.sound ?? null, told });
     };
 
+    const bookPointer = createBookPointer();
     const world = {
       ready: rt.gfx?.compile?.(scene, camera),
       scene,
@@ -332,6 +334,10 @@ export default {
         camera.updateProjectionMatrix();
       },
       step(dt, input) {
+        const covered = input?.pad && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
+          || document.activeElement?.matches('input, textarea, select')
+          || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], .hud-menu-list, #guide-panel, .loading-veil:not(.is-done)')].some(el => el.getClientRects().length));
+        bookPointer(input?.pad, input?.tapped, covered, dt, world, point => tell('pad-pointer', { point }));
         const pressed = (name) => KEYS[name].some((c) => input?.pressed?.has?.(c));
         if (pressed('prev') || pressed('next') || pressed('ring') || pressed('stone') || pressed('look') || pressed('window')) music.wake();
         if (pressed('prev')) world.turn(-1);

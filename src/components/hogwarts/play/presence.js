@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { figure } from '../cast/figures';
+import { registerSpeaker } from './speakers';
 import { ROSTER } from '../rules/people';
 import { frameYaw, toRoom } from '../rules/paths';
 
@@ -43,9 +44,14 @@ function cat(rt, house) {
   const group = new THREE.Group();
   group.name = 'hogwarts:norris';
   let gone = false;
+  let unregister;
   loadCat(rt).then((scene) => {
     if (!scene || gone) return;
     group.add(scene.clone(true));
+    unregister = registerSpeaker(rt, group, {
+      id: 'norris', name: 'Mrs Norris',
+      reply: (action, rapport) => action === 'challenge' ? 'She flattens her ears.' : action === 'greet' ? 'She sniffs your hand.' : rapport < 0 ? 'She hisses.' : 'She answers with a chirrup.',
+    }, [0, 0.35, 0]);
     house?.adopt?.(group);
   });
   let t = 0;
@@ -59,6 +65,7 @@ function cat(rt, house) {
     bone: () => null,
     dispose() {
       gone = true;
+      unregister?.();
       group.removeFromParent();
     },
   };
@@ -86,7 +93,7 @@ export function createPresence({ rt = null, scene, house = null }) {
     shown.delete(id);
   };
   const make = (id) => {
-    const f = WATCHERS[id].cat ? cat(rt, house) : figure(CAST.get(id) ?? id, { rt });
+    const f = WATCHERS[id].cat ? cat(rt, house) : figure(CAST.get(id) ?? id, { rt, speaker: { id, name: ROSTER.find((p) => p.id === id)?.name } });
     scene.add(f.group);
     f.ready?.then((ok) => ok && house?.adopt?.(f.group));
     // (the lantern in the scene, moved to his hand each frame: under a bone it would take the rig’s centimetres)

@@ -82,6 +82,9 @@ describe('the portal', () => {
       const out = portalAt(s(T.end), view);
       expect(out.grow).toBe(0);
       expect(out.open).toBe(0);
+      // The shrinking mouth shows its painted face again as the tunnel recedes.
+      expect(out.inside).toBe(0);
+      expect(portalAt(s((T.tunnel + T.end) / 2), view).inside).toBeCloseTo(0.5);
       // and it shrinks all the way out, never growing back
       let last = Infinity;
       for (let ms = T.tunnel; ms <= T.end; ms += 25) {

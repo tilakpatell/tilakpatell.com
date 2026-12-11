@@ -15,6 +15,7 @@
   cursor: default;
 }
 .redbook-stage .world-canvas { position: absolute; inset: 0; touch-action: none; }
+.redbook-pad-pointer { position: absolute; z-index: 3; pointer-events: none; width: 14px; height: 14px; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #312b22; transform: translate(-50%, -50%); }
 
 /* the wraith-world: the frame’s edges darkened and cold while the Ring is on
    (no blur: the canvas under it is drawn every frame) */

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { boardOf, priceAt, stationFor } from '../market/trade';
 import { tipsFor } from '../market/tips';
@@ -8,6 +8,10 @@ import { useWantsNear } from '../menu/useWantsNear';
 import { useMoney } from '../../../lib/useMoney';
 import { BAR, MARKET } from '../words';
 import { barTalk } from './barTalk';
+import { createConversation } from '../../../lib/ai/conversation';
+
+const respond = createConversation();
+const VERBS = { greet: 'Greet', talk: 'Ask for a tip', challenge: 'Challenge' };
 
 // A station's bartender, at its bar walking it (docks lane 4d: StallDialog.jsx
 // given the bar's spot): who keeps it, by the station's family, and what they
@@ -26,6 +30,7 @@ export default function BarTalk({ dest, crew, family = 'own' }) {
     const s = stationFor(dest);
     return s.label || !dest?.name ? s : { ...s, label: dest.name };
   }, [dest]);
+  const keeper = JSON.stringify([station.stationId, station.sector, station.pocket]);
   const wants = useWantsNear({ sector: station.sector, pocket: station.pocket ?? null });
   const talk = useMemo(() => {
     if (!(version >= 0) || !market || !economy || !crew) return null;
@@ -41,16 +46,39 @@ export default function BarTalk({ dest, crew, family = 'own' }) {
     const sell = Object.fromEntries(ids.map((id) => [id, priceAt(market, station, id, from(id), t).sell]));
     return barTalk({ tips, here: sell, wants, held, sells });
   }, [market, economy, crew, station, version, wants]);
-  if (!talk) return <p className="mt-4 text-sm text-muted">{MARKET.opening}</p>;
   const named = (x) => x && { ...x, name: goodName(x.good, 2).toLowerCase() };
+  const tips = talk && BAR.lines(family, { tip: named(talk.tip), want: named(talk.want) });
+  return <Keeper key={keeper} id={keeper} name={BAR.who(family)} tips={tips} />;
+}
+
+function Keeper({ id, name, tips }) {
+  const [reply, setReply] = useState(() => {
+    const line = respond(id, 'talk', performance.now() / 1000);
+    return { line, shares: !line };
+  });
+  const speak = (action) => {
+    const now = performance.now() / 1000;
+    const line = respond(id, action, now);
+    const shares = action === 'greet' ? !respond(id, 'talk', now) : !line;
+    setReply({ line, shares });
+  };
+  const lines = [...(reply.line ? [reply.line] : []), ...(reply.shares && tips ? tips : [])];
   return (
-    <section className="stall-bar" aria-label={BAR.who(family)}>
-      <p className="stall-bar-who">{BAR.who(family)}</p>
+    <section className="stall-bar" aria-label={name} data-sheet-actor={id}>
+      <p className="stall-bar-who">{name}</p>
+      {reply.shares && !tips && <p className="mt-4 text-sm text-muted">{MARKET.opening}</p>}
       <ul className="stall-bar-lines" role="status">
-        {BAR.lines(family, { tip: named(talk.tip), want: named(talk.want) }).map((line) => (
+        {lines.map((line) => (
           <li key={line}>“{line}”</li>
         ))}
       </ul>
+      <div className="stall-bar-actions" role="group" aria-label="Speak to the bartender">
+        {Object.entries(VERBS).map(([action, label]) => (
+          <button key={action} type="button" className="chip" data-sheet-verb={action} onClick={() => speak(action)}>{label}</button>
+        ))}
+      </div>
+      <p className="stall-bar-pad" data-family="xbox">Hold LT to address the bartender. X greets, A asks for a tip, Y challenges.</p>
+      <p className="stall-bar-pad" data-family="playstation">Hold L2 to address the bartender. Square greets, Cross asks for a tip, Triangle challenges.</p>
     </section>
   );
 }

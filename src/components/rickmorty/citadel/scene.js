@@ -491,8 +491,14 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
 
   // Where someone is on screen, for the speech bubbles: { x, y } in CSS
   // pixels of the canvas, or null when they're off it
-  const screenOf = (kind, id) => {
-    const p = kind === 'town' ? (town?.folk?.headOf(id) ?? null) : people.headOf(kind, id);
+  const socialHead = new THREE.Vector3();
+  const screenOf = (kind, id, resident = null) => {
+    let p = kind === 'town' ? town?.folk?.headOf(id) : people.headOf(kind, id);
+    if (!p && resident) {
+      const district = kind === 'town' ? town?.district.group : concourse.group;
+      const { x, z } = resident.position;
+      p = district?.localToWorld(socialHead.set(x, 2.15, z));
+    }
     if (!p) return null;
     p.project(camera);
     if (p.z > 1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) return null;
@@ -559,6 +565,7 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
     },
     // where a Mortytown walker is now (Evil Rick, to come up to)
     townAt: (id) => town?.folk?.at(id) ?? null,
+    residents: where => where === 'mortytown' ? town?.folk?.residents ?? [] : [...people.residents, crowd.residents],
     screenOf,
     resize: stage.resize,
     // behind ?debug: the stage's bloom, the shake's numbers, and what the page adds

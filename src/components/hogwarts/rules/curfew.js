@@ -115,7 +115,7 @@ function toward(from, to, pace, dt) {
   return { x: from.x + (dx / d) * s, z: from.z + (dz / d) * s, dx: dx / d, dz: dz / d, arrived: s >= d - 1e-6 };
 }
 
-export function step(state, { hour, dt, player, figures = [], house = 'gryffindor' }) {
+export function step(state, { hour, dt, player, figures = [], house = 'gryffindor', attitude }) {
   const events = [];
   const s = { ...state, t: state.t + dt };
   const night = afterHours(hour);
@@ -146,7 +146,8 @@ export function step(state, { hour, dt, player, figures = [], house = 'gryffindo
   let best = 0;
   let by = null;
   for (const w of seen) {
-    const k = sees(w, player);
+    // A familiar face gets more time to leave. A watcher you challenged calls you out sooner.
+    const k = sees(w, player) * (1 - 0.35 * (attitude?.(w.id) ?? 0));
     if (k > best) {
       best = k;
       by = w.kind;

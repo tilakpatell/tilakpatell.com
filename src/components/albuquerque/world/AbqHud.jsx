@@ -26,7 +26,7 @@ const LORE = {
   on: 'Everyone else online in Albuquerque drives about as a ghost Aztek from another world: they can’t touch your career, nor you theirs',
 };
 
-export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map, trav, hud, toast, here, inside, enter, throwPizza, washCar, runDelivery, nextTime, clock, tuning, setTuning, list, setList, onStick, wake, hand, driving, changeDriving, travel, view, turnView, menu = null }) {
+export default function AbqHud({ socialHint, touch, gl, prog, snap, rank, blue, speedo, map, trav, hud, toast, here, inside, enter, throwPizza, washCar, runDelivery, nextTime, clock, tuning, setTuning, list, setList, onStick, wake, hand, driving, changeDriving, travel, view, turnView, menu = null }) {
   const tuneId = useId();
   const { pathname } = useLocation();
   // the bottom of the whole top row, the title and its line too (the kit
@@ -137,6 +137,7 @@ export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map,
         </p>
       )}
 
+      {socialHint && !toast && <p className="abq-toast abq-social-hint">{socialHint}</p>}
       <Toast className="abq-toast" toast={toast && { key: toast.at, text: toast.text, bad: toast.bad }} />
 
       {/* the door: its name and line, then what you can do there, the key first ("E Go in") */}

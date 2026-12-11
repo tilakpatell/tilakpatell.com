@@ -14,6 +14,10 @@ export const PACK = {
     '/models/quaternius/nature/trees.glb',
     '/models/quaternius/nature/rocks.glb',
     // (and the dimensions' worlds' grass, mushrooms, city and space props: world/dimensions/surround.js's QUATERNIUS)
+    '/games/models/boulder.glb',
+    '/games/models/boulders.glb',
+    '/kit/naturemega/tallthick.glb',
+    '/kit/naturemega/deadtree.glb',
     '/models/quaternius/nature/grass.glb',
     '/models/quaternius/nature/mushrooms.glb',
     '/models/quaternius/props/city.glb',
@@ -39,6 +43,6 @@ export const PACK = {
     '/audio/clips/cool.mp3',
     '/audio/clips/cant-take-it-anymore.mp3',
   ], // single files
-  globs: ['/games/meshy/*.glb', '/games/meshy/crowd/**', '/models/c137/**', '/games/kenney**', '/models/gen3d/courier-wheel*.glb', '/models/gen3d/courier-crate*.glb'], // folders: `*` within a folder, `**` any depth (the couriers' gen3d cuts: world/town/errands.js)
+  globs: ['/art/curve/*.webp', '/games/meshy/*.glb', '/games/meshy/crowd/**', '/models/c137/**', '/games/kenney**', '/models/gen3d/courier-wheel*.glb', '/models/gen3d/courier-crate*.glb'], // folders: `*` within a folder, `**` any depth (the couriers' gen3d cuts: world/town/errands.js)
   computed: ['/games/meshy', '/models/gen3d'], // folders the source only builds paths in: what it takes (not rollout/, Cybertron's) is the globs above
 };

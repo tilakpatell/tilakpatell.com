@@ -5,7 +5,8 @@ import { FLYOVER } from './crossingFlyover';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { COVER_PAST, CROSS_JOIN, END, SEE, cornerOf, crossCovered, eyeAt, frameOf, joinIn, mouthAt, outAt } from './crossing';
-import { T } from './timeline';
+import { HOLD_AT, T, clampStart, holdStart } from './timeline';
+import { warmFoes } from './crossingBolts';
 
 const make = (look, from = CROSS_JOIN, aspect = 16 / 9) => crossingScene(look, { from, view: new THREE.Vector2(1920, 1080), aspect: () => aspect });
 const passOf = (c) => c.objects.find((o) => o.isMesh);
@@ -50,6 +51,32 @@ describe('a crossing’s scene', () => {
     expect(passOf(make('rifthome')).material.uniforms.uHome.value).toBe(1);
   });
 
+  it('keeps the Rift at cruise until its attackers finish even when the destination is ready immediately', async () => {
+    await warmFoes('rift', async () => ({ buildTraffic: () => ({ group: new THREE.Group(), update() {}, dispose() {} }) }));
+    const c = make('rift');
+    c.aim(() => ({ shown: 1, x: 0, y: 0, half: [0.1, 0.05] }));
+    let start = -CROSS_JOIN;
+    let previous = 0;
+    let clock = 0;
+    let t = CROSS_JOIN;
+    c.update(t, clock);
+    // A busy destination draws 10 frames a second and stalls for two seconds mid-volley.
+    // The scene clock advances by at most 50 ms a frame. No wall timer owns this hold.
+    for (let i = 1; i <= 200 && t < T.tunnel; i++) {
+      const now = previous + (i === 50 ? 2000 : 100);
+      start = holdStart(now, clampStart(start, previous, now), c.holding);
+      t = now - start;
+      clock += 0.05;
+      c.update(t, clock);
+      if (i === 50) expect(t).toBe(HOLD_AT);
+      previous = now;
+    }
+    expect(clock).toBeGreaterThan(4);
+    expect(t).toBeGreaterThanOrEqual(T.tunnel);
+    expect(c.holding).toBe(false);
+    c.dispose();
+  });
+
   it('covers the page from the mouth past the corners till the way out, and not after', () => {
     const c = make('gatehome', 0, 4 / 3);
     expect(c.covered(T.drift)).toBe(false);
@@ -66,19 +93,21 @@ describe('a crossing’s scene', () => {
     expect(make('rifthome', 0).shipAmount(T.drift)).toBe(1);
   });
 
-  it('swirls on from the page’s own portal where it hands its clock over, a whole turn of it at most', () => {
-    const at = (look, portal, clock) => {
-      const c = crossingScene(look, { from: CROSS_JOIN, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9, portal });
-      c.update(CROSS_JOIN, clock);
-      return passOf(c).material.uniforms.uTime.value;
-    };
-    expect(at('rifthome', { t: 3.25 }, 0)).toBeCloseTo(3.25, 9);
-    expect(at('rifthome', { t: 3.25 }, 0.5)).toBeCloseTo(3.75, 9);
-    // (an hour in the Curve, a whole number of turns left out: the swirl’s the same)
-    const hour = 3600 + 1.5;
-    expect(Math.cos(5 * at('rifthome', { t: hour }, 0))).toBeCloseTo(Math.cos(5 * hour), 6);
-    expect(at('rifthome', { t: hour }, 0)).toBeLessThan(2 * Math.PI);
-    expect(at('gate', undefined, 0.5)).toBe(0.5);
+  it('takes up the source face’s time, spin and lighting without resetting a long map visit', () => {
+    const t = 3601.5;
+    const portal = { t, seed: 4, spin: 1802, surge: 0.4, arc: 0.7, bolt: 0.3, burp: 0.5 };
+    const c = crossingScene('rift', { from: CROSS_JOIN, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9, portal });
+    const u = passOf(c).material.uniforms;
+    c.update(CROSS_JOIN, 0);
+    expect(u.uFaceTime.value).toBe(t);
+    expect(u.uFaceSeed.value).toBe(4);
+    expect(u.uFaceSpin.value).toBe(1802);
+    expect(u.uFaceEffect.value.toArray()).toEqual([0.5, 0.4, 0.7, 0.3]);
+    c.update(CROSS_JOIN + 250, 0.25);
+    expect(u.uFaceTime.value).toBe(t + 0.25);
+    expect(u.uFaceSpin.value).toBeGreaterThan(1802);
+    expect(u.uFaceEffect.value.z).toBe(0); // the original lightning strike has ended
+    c.dispose();
   });
 
   it('takes the page’s portal up where it shows, in its own frame, where it joins the page', () => {

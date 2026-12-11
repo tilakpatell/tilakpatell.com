@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import GpuGate from '../../games/GpuGate';
 import { edges, readPad, typing } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
+import { createPadRest } from '../../../lib/padRest';
 import { audioContext } from '../../../lib/audio';
 import { local, prefersReducedMotion, useMediaQuery } from '../../../lib/hooks';
 import { sayVoiced } from '../../../lib/voiced';
@@ -86,7 +88,7 @@ function Game({ soft, fail }) {
     first.current = !first.current;
     setFirst(first.current);
   }, []);
-  const padPrev = useRef(null);
+
   const hud = useRef({});
   const chart = useRef(null);
   const prefs0 = local.get(PREFS, {}) ?? {};
@@ -289,6 +291,8 @@ function Game({ soft, fail }) {
     let raf = 0;
     let last = 0;
     let visible = true;
+    const gatePad = createPadRest();
+    let previousPad = null;
     const io =
       typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(([e]) => {
@@ -308,9 +312,11 @@ function Game({ soft, fail }) {
       const attract = !g || state === 'ready';
       if (running && g) {
         const inp = g.input;
-        const pad = readPad();
-        const pe = edges(pad, padPrev.current);
-        padPrev.current = pad;
+        const raw = readPad();
+        const covered = document.activeElement !== wrap.current || !document.hasFocus() || Boolean(raw && activePadModal());
+        const pad = gatePad(raw, covered);
+        const pe = edges(pad, previousPad);
+        previousPad = pad;
         if (g.status === 'pick') {
           if (pe.x) pick(0);
           else if (pe.y) pick(1);
@@ -422,12 +428,20 @@ function Game({ soft, fail }) {
       }
     };
     raf = requestAnimationFrame(loop);
-    const onVis = () => document.hidden && pause(true);
+    const resetPad = () => { gatePad(null, true); previousPad = null; };
+    const onVis = () => {
+      resetPad();
+      if (document.hidden) pause(true);
+    };
+    window.addEventListener('blur', resetPad);
+    document.addEventListener('focusout', resetPad);
     document.addEventListener('visibilitychange', onVis);
     return () => {
       cancelAnimationFrame(raf);
       io?.disconnect();
       document.removeEventListener('visibilitychange', onVis);
+      document.removeEventListener('focusout', resetPad);
+      window.removeEventListener('blur', resetPad);
     };
     // fireAimed reads refs only
      
@@ -461,7 +475,7 @@ function Game({ soft, fail }) {
   useEffect(() => {
     if (phase !== 'running' && phase !== 'paused') return undefined;
     const down = (e) => {
-      if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!wrap.current?.contains(e.target) || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey || activePadModal()) return;
       const g = game.current;
       if (is('pause', e.key)) {
         e.preventDefault();

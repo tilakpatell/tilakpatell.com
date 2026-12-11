@@ -1,3 +1,4 @@
+import { chapterCast } from '../chapterCast';
 // Mordor and Mount Doom, in WebGL: the plain of Gorgoroth under a sky the
 // colour of a forge, the orc column on its road and the camps, the Eye on
 // its Tower sweeping the plain with its light, the mountain with its road
@@ -848,7 +849,12 @@ export function createDoomWorld(canvas, { onLost } = {}) {
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
+  const nearby = chapterCast([
+    ['Sam', sam],
+    ['Gollum', gollum],
+  ]);
   return {
+    nearSpeaker: () => nearby(frodo),
     ground: import.meta.env.DEV ? grounds[0] : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

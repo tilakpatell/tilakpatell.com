@@ -8,7 +8,7 @@ export const LOOK = {
   tone: 'none',
   bloom: false,
   why: {
-    art: 'space as the show draws it: a flat indigo sky, crisp stars and flat-colour nebulae, the Curve a green film of bubbles, the worlds the universe map’s own shaders',
+    art: 'space as the show draws it: a layered aurora, pin stars and depth-shifting landscapes in the Curve’s luminous boundary, the worlds the universe map’s own shaders',
     tone: 'flat colours drawn as they are meant: no tone mapper rounds them off',
   },
 };
