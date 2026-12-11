@@ -73,7 +73,7 @@ export default function Dickansh() {
 // straight to /dickansh without the password: the phone, and nothing else
 function Gate({ onOpen }) {
   return (
-    <div className="dk-page dk-gate">
+    <div className="dk-page dk-gate" data-pad-menu>
       <div className="dk-kolam" aria-hidden="true" />
       <h1 className="sr-only">Locked</h1>
       <PhoneLock onOpen={onOpen} />

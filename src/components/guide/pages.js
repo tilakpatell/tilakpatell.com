@@ -362,6 +362,7 @@ export const PAGES = {
       ['LB / L1', 'Run'],
       ['LT / L2 and RT / R2', 'Aim and fire'],
       ['RB / R1', 'Vent the gun'],
+      ['R3', 'Hold for the alternate or Force action'],
       ['Y / Triangle', 'Change view'],
       ['View / Create', 'Open or close the station map'],
       ['Start / Options', 'Pause'],
