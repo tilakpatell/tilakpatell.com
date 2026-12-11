@@ -586,3 +586,7 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 @media (prefers-reduced-motion: reduce) {
   .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
 }
+
+/* Controller cursor follows the canvas and never intercepts touch or mouse. */
+.tf-pad-cursor { position: fixed; z-index: 30; width: 24px; height: 24px; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 0 2px #3b1d10; transform: translate(-50%, -50%); pointer-events: none !important; }
+.tf-pad-help { position: fixed; z-index: 30; left: 50%; bottom: 9px; transform: translateX(-50%); margin: 0; padding: 5px 10px; border-radius: 8px; background: #3b1d10; color: white; font: 700 0.75rem/1.4 sans-serif; text-align: center; pointer-events: none !important; }
