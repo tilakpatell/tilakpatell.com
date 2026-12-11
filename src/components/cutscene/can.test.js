@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { canCutscene } from './can';
+import { canCutscene, canNow } from './can';
 
 const FIXTURE = new URL('../../lib/cutscene/fixtures/three.h264', import.meta.url);
 const bytes = readFileSync(FIXTURE);
@@ -11,7 +11,7 @@ const memory = (start = null) => {
 };
 
 // a browser with everything, each piece replaceable
-function browser({ offscreen = true, webgl2 = true, supported = true, decodes = true } = {}) {
+function browser({ offscreen = true, webgl2 = true, supported = true, decodes = true, hangs = false } = {}) {
   class Offscreen {
     getContext(kind) {
       return kind === 'webgl2' && webgl2 ? { getExtension: () => ({ loseContext() {} }) } : null;
@@ -31,6 +31,7 @@ function browser({ offscreen = true, webgl2 = true, supported = true, decodes = 
       this.chunk = chunk;
     }
     async flush() {
+      if (hangs) return; // (a page too busy: the frame never comes out in time)
       if (decodes) this.output({ close() {} });
       else this.error(new Error('no'));
     }
@@ -80,5 +81,25 @@ describe('whether a cutscene can play here', () => {
     expect(await canCutscene({ env, store: memory('0'), fixture: 'x' })).toBe(false);
     expect(env.VideoDecoder.isConfigSupported).not.toHaveBeenCalled();
     expect(await canCutscene({ env: browser({ supported: false }), store: memory('1'), fixture: 'x' })).toBe(true);
+  });
+
+  it('says no to a decode that only ran out of time, and keeps no answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = memory();
+      const asked = canCutscene({ env: browser({ hangs: true }), store, fixture: 'x' });
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(await asked).toBe(false);
+      expect(store.set).not.toHaveBeenCalled();
+      expect(canNow(store)).toBe(null);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('gives the answer as it stands at once, or null before there is one', () => {
+    expect(canNow(memory('1'))).toBe(true);
+    expect(canNow(memory('0'))).toBe(false);
+    expect(canNow(memory())).toBe(null);
   });
 });

@@ -4,6 +4,9 @@
 // browser that can’t play one, the world gate that would ask first, reduced motion, no ship), it
 // says so and the map goes on as it always did (jumps/wayCover.js’s coverWay).
 //
+//   readyWays({ idle }?) → asks once, as the map comes up and is quiet, whether this browser can
+//     play a scene (can.js, kept for the visit), so the answer is in before any press; idle:
+//     requestIdleCallback, for the tests
 //   nearWorld(to) → readies the way in as the ship comes within the world’s reach: its script
 //     loaded, the browser asked whether it can play one (can.js), the first clip fetched (ahead.js)
 //   pressWorld(to) → the press that goes in: the world’s page and the rest of the way’s clips fetched
@@ -17,7 +20,7 @@ import { device, worldCheck } from '../../lib/device';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { WORLD_MB } from '../worlds/worlds';
 import { fetchAhead } from './ahead';
-import { canCutscene } from './can';
+import { canCutscene, canNow } from './can';
 import { playCutscene } from './store';
 import { firstVisitOf, scriptFor } from './worlds/index';
 
@@ -30,6 +33,12 @@ export function wayReady(to, { reduced, ask, can, script, dress }) {
 
 const asks = (to) => worldCheck(WORLD_MB[to] ?? 0).ask;
 const firstOf = (to, script) => (script ? firstVisitOf(script.world)() : false);
+
+export function readyWays({ idle = globalThis.requestIdleCallback } = {}) {
+  const ask = () => void canCutscene().catch(() => {});
+  if (typeof idle === 'function') idle(ask, { timeout: 4000 });
+  else setTimeout(ask, 1500);
+}
 
 export function nearWorld(to) {
   const p = scriptFor(to);
@@ -52,7 +61,9 @@ export function pressWorld(to) {
 
 export function cutsceneWay({ to, colour, dress, arrival = null }) {
   const k = known.get(to);
-  if (!wayReady(to, { reduced: prefersReducedMotion(), ask: asks(to), can: k?.can, script: k?.script, dress })) return false;
+  // (the answer as it stands where the ship’s own ask hasn’t come back yet: readyWays asked it as the map came up)
+  const can = k?.can ?? canNow();
+  if (!wayReady(to, { reduced: prefersReducedMotion(), ask: asks(to), can, script: k?.script, dress })) return false;
   const { level, ...rest } = dress;
   playCutscene({ to, script: k.script, way: 'dive', firstVisit: firstOf(to, k.script), dress: rest, colour, arrival, level: level ?? 'high', tier: device().tier });
   return true;

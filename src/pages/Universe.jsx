@@ -23,7 +23,7 @@ import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
-import { cutsceneWay, nearWorld, pressWorld } from '../components/cutscene/wayIn';
+import { cutsceneWay, nearWorld, pressWorld, readyWays } from '../components/cutscene/wayIn';
 import { intoCurve, wayIn } from '../components/curve/wayIn';
 import { onCurveReady } from '../components/curve/ready';
 import UniverseMap from '../components/universe/UniverseMap';
@@ -228,6 +228,7 @@ export default function Universe({ ask = false }) {
   const readWhere = useCallback(() => map.current.where?.() ?? null, []);
   const look = useHudSkin({ ship, read: readWhere });
   // (within a world's reach, its entry cutscene readied: its script, whether this browser can play it, its first clip)
+  useEffect(() => readyWays(), []); // (whether this browser can play an entry cutscene, asked once the map is quiet: cutscene/wayIn.js)
   useEffect(() => void (look.world && nearWorld(byId(look.world)?.to)), [look.world]);
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
