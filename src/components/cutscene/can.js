@@ -38,7 +38,8 @@ function canDraw(env) {
   if (typeof env.OffscreenCanvas !== 'function' || typeof env.Worker !== 'function') return false;
   if (env.HTMLCanvasElement && !('transferControlToOffscreen' in env.HTMLCanvasElement.prototype)) return false;
   try {
-    const gl = new env.OffscreenCanvas(1, 1).getContext('webgl2');
+    // (the chip the worker’s renderer asks for, as every context the site makes does: lib/gpu.test.js)
+    const gl = new env.OffscreenCanvas(1, 1).getContext('webgl2', { powerPreference: 'high-performance' });
     if (!gl) return false;
     gl.getExtension?.('WEBGL_lose_context')?.loseContext();
     return true;
