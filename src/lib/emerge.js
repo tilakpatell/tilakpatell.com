@@ -11,11 +11,11 @@
 // later visit isn’t mistaken for it) and holds its ship at its portal until
 // the overlay says its way out has begun (emerge). A word that never comes
 // (an overlay that failed or was stopped says it as it goes; one that
-// didn’t) is given anyway `most` ms after the crossing began, so no page
-// waits on it for ever. Pure: no three.js and no React, the overlay and the
+// didn’t) is given anyway `most` ms after the crossing began or, through
+// a Rift, after its last drawn frame. Pure: no three.js and no React, the overlay and the
 // pages meet here as they do in lib/jumpShip.js.
 //
-// expectEmerge(name, { most }) → undo     (the overlay, as a crossing starts)
+// expectEmerge(name, { most, lastFrame }) → undo     (the overlay, as a crossing starts)
 // takeEmerge(names) → { name, onOut(fn) → unhear, tell(where) } | null
 //   (the page: `names` the crossings it can be come into by, one or a list;
 //   onOut calls fn as the way out begins, at once if it already has; tell
@@ -24,7 +24,7 @@
 // emergeWhere(name) → what the page told, while that crossing is the one
 //   under way, or null (the overlay: the galaxy’s flyover asks which system)
 
-export const EMERGE_MOST = 30000; // ms: a page held for its way out waits no longer than this, whatever came of the overlay
+export const EMERGE_MOST = 30000; // ms to release an abandoned crossing
 
 let pending = null;
 
@@ -43,10 +43,17 @@ const out = (p) => {
   }
 };
 
-export function expectEmerge(name, { most = EMERGE_MOST } = {}) {
+export function expectEmerge(name, { most = EMERGE_MOST, lastFrame } = {}) {
   if (pending) out(pending); // (one before it, never heard out: let its page go)
   const p = { name, out: false, taken: false, fns: new Set(), timer: 0, where: null };
-  p.timer = setTimeout(() => out(p), most);
+  // Check the most recent draw only when the timeout fires. A smooth ride arms one timer.
+  const check = () => {
+    const drawn = lastFrame?.();
+    const remaining = Number.isFinite(drawn) ? most - (performance.now() - drawn) : 0;
+    if (remaining > 0) p.timer = setTimeout(check, remaining);
+    else out(p);
+  };
+  p.timer = setTimeout(check, most);
   pending = p;
   return () => {
     out(p);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PORTAL, arrival, openPortal, portalGone, portalOpen, throughPortal } from './travel';
+import { PORTAL, arrival, homePull, openPortal, portalGone, portalOpen, throughPortal } from './travel';
 import { SUN, placeById } from './places';
-import { forward, noseOf } from '../universe/ship';
+import { forward, noseOf, spawn, step } from '../universe/ship';
+import { curveSpace } from './space';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 30 };
 
@@ -41,6 +42,37 @@ describe('a portal from the gun', () => {
     expect(throughPortal(a, b, p, now)).toBe(true);
     expect(throughPortal({ ...a, x: a.x + PORTAL.r * PORTAL.catch * 1.1 }, { ...b, x: b.x + PORTAL.r * PORTAL.catch * 1.1 }, p, now)).toBe(false);
     expect(throughPortal(a, b, p, 10.05)).toBe(false);
+  });
+});
+
+describe('the pull of Rick’s portal home', () => {
+  it('takes a parked cruiser through the mouth under its ordinary flight physics', () => {
+    const space = curveSpace();
+    let cruiser = spawn(null, { x: 500, y: 300, z: 500, heading: 0.7 });
+    const portal = openPortal(cruiser, 'home', 0);
+    const dt = 1 / 30;
+    let crossed = false;
+    for (let t = 0; t < PORTAL.held; t += dt) {
+      const throttle = homePull(cruiser, portal, t) ? 1 : 0;
+      const next = step(cruiser, { throttle }, dt, space.solids, space).ship;
+      if (throughPortal(cruiser, next, portal, t)) {
+        crossed = true;
+        break;
+      }
+      cruiser = next;
+    }
+    expect(crossed).toBe(true);
+  });
+
+  it('draws only at the mouth, with the nose on the opening', () => {
+    const parked = { ...ship, speed: 0 };
+    const home = openPortal(parked, 'home', 0);
+    expect(homePull(parked, home, PORTAL.open)).toBe(true);
+    expect(homePull(parked, home, 0)).toBe(false);
+    expect(homePull(parked, home, PORTAL.held + PORTAL.shut)).toBe(false);
+    expect(homePull({ ...parked, heading: Math.PI }, home, 1)).toBe(false);
+    expect(homePull({ ...parked, z: PORTAL.near }, home, 1)).toBe(false);
+    expect(homePull(parked, { ...home, to: 'birdworld' }, 1)).toBe(false);
   });
 });
 

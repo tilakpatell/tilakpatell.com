@@ -49,6 +49,16 @@ export function throughPortal(a, b, portal, now) {
   return Math.hypot(a.x + dx * k - cx, a.y + dy * k - cy, a.z + dz * k - cz) < PORTAL.r * PORTAL.catch;
 }
 
+// The home portal draws along the cruiser’s nose when its open mouth is a
+// short flight straight ahead. Use the same swept catch as the crossing, so
+// turning aside releases it and portals to places are still flown by hand.
+export function homePull(ship, portal, now) {
+  if (portal?.to !== 'home') return false;
+  const [x, y, z] = noseOf(ship);
+  const ahead = { x: ship.x + x * PORTAL.near, y: ship.y + y * PORTAL.near, z: ship.z + z * PORTAL.near };
+  return throughPortal(ship, ahead, portal, now);
+}
+
 const unit = (v) => {
   const l = Math.hypot(...v) || 1;
   return v.map((c) => c / l);

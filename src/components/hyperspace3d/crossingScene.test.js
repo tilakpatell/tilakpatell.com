@@ -5,7 +5,8 @@ import { FLYOVER } from './crossingFlyover';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { COVER_PAST, CROSS_JOIN, END, SEE, cornerOf, crossCovered, eyeAt, frameOf, joinIn, mouthAt, outAt } from './crossing';
-import { T } from './timeline';
+import { HOLD_AT, T, clampStart, holdStart } from './timeline';
+import { warmFoes } from './crossingBolts';
 
 const make = (look, from = CROSS_JOIN, aspect = 16 / 9) => crossingScene(look, { from, view: new THREE.Vector2(1920, 1080), aspect: () => aspect });
 const passOf = (c) => c.objects.find((o) => o.isMesh);
@@ -48,6 +49,32 @@ describe('a crossing’s scene', () => {
     expect(u.uOut.value).toBeCloseTo(outAt(T.tunnel + 300), 9);
     expect(u.uHome.value).toBe(0);
     expect(passOf(make('rifthome')).material.uniforms.uHome.value).toBe(1);
+  });
+
+  it('keeps the Rift at cruise until its attackers finish even when the destination is ready immediately', async () => {
+    await warmFoes('rift', async () => ({ buildTraffic: () => ({ group: new THREE.Group(), update() {}, dispose() {} }) }));
+    const c = make('rift');
+    c.aim(() => ({ shown: 1, x: 0, y: 0, half: [0.1, 0.05] }));
+    let start = -CROSS_JOIN;
+    let previous = 0;
+    let clock = 0;
+    let t = CROSS_JOIN;
+    c.update(t, clock);
+    // A busy destination draws 10 frames a second and stalls for two seconds mid-volley.
+    // The scene clock advances by at most 50 ms a frame. No wall timer owns this hold.
+    for (let i = 1; i <= 200 && t < T.tunnel; i++) {
+      const now = previous + (i === 50 ? 2000 : 100);
+      start = holdStart(now, clampStart(start, previous, now), c.holding);
+      t = now - start;
+      clock += 0.05;
+      c.update(t, clock);
+      if (i === 50) expect(t).toBe(HOLD_AT);
+      previous = now;
+    }
+    expect(clock).toBeGreaterThan(4);
+    expect(t).toBeGreaterThanOrEqual(T.tunnel);
+    expect(c.holding).toBe(false);
+    c.dispose();
   });
 
   it('covers the page from the mouth past the corners till the way out, and not after', () => {

@@ -145,6 +145,9 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
     look: own,
     hyper,
     end: flyover ? flyover.end : END,
+    get holding() {
+      return fire?.holding ?? false;
+    },
     pictures: () => [...(traffic?.pictures() ?? []), ...(fire?.pictures() ?? [])],
     // where the ship riding it is on the screen, for the fire at it
     aim(fn) {

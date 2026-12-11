@@ -48,7 +48,7 @@ import { PLACES, SUN, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
 import { bubbles } from './bubbles';
-import { arrival, openPortal, portalGone, portalOpen, throughPortal } from './travel';
+import { arrival, homePull, openPortal, portalGone, portalOpen, throughPortal } from './travel';
 import { lineFor } from './lines';
 import { createSky } from './sky';
 import { createWall } from './wall';
@@ -257,6 +257,7 @@ export function create(canvas, ctx) {
   const fly = (dt, coast = 0) => {
     const input = steering(dt);
     if (coast > 0 && input.throttle === 0) input.throttle = coast;
+    if (!reduced && input.throttle === 0 && homePull(state.ship, state.portal, state.t)) input.throttle = 1;
     const before = state.ship;
     const moved = step(state.ship, input, dt * state.catchUp, space.solids, space).ship; // (the wall clock's time on a slow device)
     const kept = keepInside(moved);
