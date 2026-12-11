@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SINK } from '../gunPull';
 import { noseOf } from '../ship';
-import { LAUNCH, RUN, dockPath, dockShipAt, fieldOf, inField, launchAt, launchClear } from './dockRun';
+import { LAUNCH, RUN, SHOT, approachView, dockPath, dockShipAt, fieldOf, inField, launchAt, launchClear, launchShot, sealShot, ventShot } from './dockRun';
 
 // a mouth 2 units across facing +x, at (40, 3, -5)
 const mouth = { at: [40, 3, -5], face: [1, 0, 0], r: 1 };
@@ -74,5 +74,74 @@ describe('the launch out of it', () => {
     while (!launchClear(mouth, t)) t += 0.01;
     expect(dist(at(launchAt(ship, mouth, t)), mouth.at)).toBeCloseTo(RUN.field, 1);
     expect(t).toBeLessThan(4);
+  });
+});
+
+describe('the way in and out, filmed', () => {
+  const sub = (a, b) => a.map((v, i) => v - b[i]);
+  const cos = (a, b) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b);
+  // (a home bay's mouth, several units across, the ship under one)
+  const bay = { at: [40, 3, -5], face: [1, 0, 0], r: 3 };
+  const parked = { x: 70, y: 6, z: 4, heading: Math.PI / 2, pitch: 0, bank: 0, speed: 0.4 };
+
+  it('keeps the ship and the bay before the camera all the way in, close behind the ship as it starts', () => {
+    for (const from of [parked, { ...parked, heading: -Math.PI / 2 }, { ...parked, z: -14 }]) {
+      const p = dockPath(from, bay);
+      const v0 = approachView(p, bay, 0);
+      expect(Math.hypot(...sub(v0.pos, at(from)))).toBeLessThan(SHOT.back + SHOT.up + SHOT.side + 0.1);
+      for (let t = 0; t <= p.arrive + 1; t += 1 / 30) {
+        const s = dockShipAt(p, t);
+        const v = approachView(p, bay, t);
+        const look = sub(v.look, v.pos);
+        expect(cos(look, sub(at(s), v.pos))).toBeGreaterThan(Math.cos((25 * Math.PI) / 180));
+        expect(cos(look, sub(bay.at, v.pos))).toBeGreaterThan(Math.cos((30 * Math.PI) / 180));
+      }
+    }
+  });
+
+  it('stops on the doorstep, never nearer the mouth, and moves without a jump', () => {
+    const p = dockPath(parked, bay);
+    let was = approachView(p, bay, 0).pos;
+    let fastest = 0;
+    for (let t = 1 / 60; t <= p.arrive + 1; t += 1 / 60) {
+      const v = approachView(p, bay, t);
+      expect(v.pos[0] - bay.at[0]).toBeGreaterThanOrEqual(SHOT.door); // (out along the face, x here)
+      fastest = Math.max(fastest, Math.hypot(...sub(v.pos, was)) * 60);
+      was = v.pos;
+    }
+    expect(fastest).toBeLessThan(RUN.speed * 4); // (no frame jumps: as fast as the ship at most, near enough)
+    const end = approachView(p, bay, p.arrive + 1).pos;
+    expect(end[0] - bay.at[0]).toBeLessThan(SHOT.door + SHOT.soft);
+    expect(Math.hypot(...sub(end, approachView(p, bay, p.arrive + 0.5).pos))).toBeLessThan(1e-3); // (still once the ship is, near enough: it settles)
+  });
+
+  it('films the launch from the doorstep, looking at the ship as it comes out', () => {
+    const stopped = dockShipAt(dockPath(parked, bay), 100);
+    for (const t of [0, 0.5, 1, 2, 4]) {
+      const s = launchAt(stopped, bay, t);
+      const v = launchShot(s, bay);
+      expect(v.pos[0] - bay.at[0]).toBeCloseTo(SHOT.out.door);
+      expect(cos(sub(v.look, v.pos), sub(at(s), v.pos))).toBeGreaterThan(Math.cos((12 * Math.PI) / 180));
+    }
+  });
+  it('draws back off the doorway as a home bay’s doors shut, and eases in onto the launch’s shot as they open', () => {
+    const p = dockPath(parked, bay);
+    const close = (a, b) => expect(dist(a, b)).toBeLessThan(1e-9);
+    // (shut: it starts where the run in stopped, and ends SHOT.seal further out and up, still looking where it did)
+    close(sealShot(p, bay, 0).pos, approachView(p, bay, p.arrive).pos);
+    const shut = sealShot(p, bay, 1);
+    close(shut.pos, sub(approachView(p, bay, p.arrive).pos, [-SHOT.seal.back, -SHOT.seal.up, 0]));
+    close(shut.look, approachView(p, bay, p.arrive).look);
+    expect(sealShot(p, bay, 2).pos).toEqual(shut.pos); // (held once it's through)
+    // (opened: from SHOT.vent further out, onto the launch's own shot, which then goes on with the ship)
+    const out = launchAt(parked, bay, 0);
+    close(ventShot(out, bay, 1).pos, launchShot(out, bay).pos);
+    close(ventShot(out, bay, 0).pos, sub(launchShot(out, bay).pos, [-SHOT.vent, 0, 0]));
+    let last = ventShot(out, bay, 0).pos;
+    for (let k = 0; k <= 1; k += 0.02) {
+      const now = ventShot(out, bay, k).pos;
+      expect(dist(now, last)).toBeLessThan(0.05); // (no jumps)
+      last = now;
+    }
   });
 });

@@ -6654,10 +6654,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-9a07-7772-b85a-2fe63dfa4ef4",
     "files": [
+      "public/models/universe/home/bayhq.glb",
       "public/models/universe/home/bay.glb",
       "public/models/universe/home/baylo.glb"
     ],
-    "name": "A home station’s landing bay, hung under it on the universe map: the hangar its ship flies into (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A home station’s landing bay, hung under it on the universe map: the hangar its ship flies into (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6667,10 +6668,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-a0b4-76ce-887a-dad7f7ea3fc5",
     "files": [
+      "public/models/universe/home/holotablehq.glb",
       "public/models/universe/home/holotable.glb",
       "public/models/universe/home/holotablelo.glb"
     ],
-    "name": "A round holographic projector table, in a home station’s atrium (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A round holographic projector table, in a home station’s atrium (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6680,10 +6682,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-a8b2-7124-b6dd-9fcd897ed032",
     "files": [
+      "public/models/universe/home/sofahq.glb",
       "public/models/universe/home/sofa.glb",
       "public/models/universe/home/sofalo.glb"
     ],
-    "name": "A curved lounge sofa, before a home station’s screen and in its atrium (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A curved lounge sofa, before a home station’s screen and in its atrium (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6693,10 +6696,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-b075-7339-ac26-4a491bf521ef",
     "files": [
+      "public/models/universe/home/shelfhq.glb",
       "public/models/universe/home/shelf.glb",
       "public/models/universe/home/shelflo.glb"
     ],
-    "name": "A wall shelf of keepsakes, in the Home station’s atrium (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A wall shelf of keepsakes, in the Home station’s atrium (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6706,10 +6710,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-b735-74ec-96bf-c3ecdd3c0902",
     "files": [
+      "public/models/universe/home/casehq.glb",
       "public/models/universe/home/case.glb",
       "public/models/universe/home/caselo.glb"
     ],
-    "name": "A display plinth with a glass case, an exhibit in the Experience and Projects stations’ halls (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A display plinth with a glass case, an exhibit in the Experience and Projects stations’ halls (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6719,10 +6724,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-c057-7643-be8c-4f96316e4142",
     "files": [
+      "public/models/universe/home/handheldhq.glb",
       "public/models/universe/home/handheld.glb",
       "public/models/universe/home/handheldlo.glb"
     ],
-    "name": "A giant handheld game console on a plinth, the Projects station’s centrepiece (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A giant handheld game console on a plinth, the Projects station’s centrepiece (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6732,10 +6738,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-c71a-75bc-b713-3449e222b182",
     "files": [
+      "public/models/universe/home/benchhq.glb",
       "public/models/universe/home/bench.glb",
       "public/models/universe/home/benchlo.glb"
     ],
-    "name": "An engineer’s workbench, in the Projects station’s workshop (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "An engineer’s workbench, in the Projects station’s workshop (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6745,10 +6752,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-ce6f-75c5-850a-8d0e0e53807d",
     "files": [
+      "public/models/universe/home/lecternhq.glb",
       "public/models/universe/home/lectern.glb",
       "public/models/universe/home/lecternlo.glb"
     ],
-    "name": "A lectern with a glowing reading top, in the Résumé station’s archive (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A lectern with a glowing reading top, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6758,10 +6766,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-d5df-703f-a3ee-b073407de462",
     "files": [
+      "public/models/universe/home/cabinethq.glb",
       "public/models/universe/home/cabinet.glb",
       "public/models/universe/home/cabinetlo.glb"
     ],
-    "name": "A tall archive cabinet of drawers, in the Résumé station’s archive (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A tall archive cabinet of drawers, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6771,10 +6780,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-ddad-74be-8798-8d3a2838c9a2",
     "files": [
+      "public/models/universe/home/consolehq.glb",
       "public/models/universe/home/console.glb",
       "public/models/universe/home/consolelo.glb"
     ],
-    "name": "A comms console with three screens, in the Contact station’s comms room (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A comms console with three screens, in the Contact station’s comms room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6784,10 +6794,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-e52a-737b-9046-094addaae088",
     "files": [
+      "public/models/universe/home/dishhq.glb",
       "public/models/universe/home/dish.glb",
       "public/models/universe/home/dishlo.glb"
     ],
-    "name": "A communications dish on a pylon, in the Contact station’s comms room (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A communications dish on a pylon, in the Contact station’s comms room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6797,10 +6808,11 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-ec63-7589-a4df-6bc66d1eb544",
     "files": [
+      "public/models/universe/home/rackhq.glb",
       "public/models/universe/home/rack.glb",
       "public/models/universe/home/racklo.glb"
     ],
-    "name": "A tall server rack, in the Terminal station’s server room (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A tall server rack, in the Terminal station’s server room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -6810,10 +6822,39 @@
     "source": "https://www.meshy.ai",
     "id": "01a26430-f54d-73c5-99bd-42c12e9f8461",
     "files": [
+      "public/models/universe/home/crthq.glb",
       "public/models/universe/home/crt.glb",
       "public/models/universe/home/crtlo.glb"
     ],
-    "name": "A retro computer terminal on a desk, in the Terminal station’s server room (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "name": "A retro computer terminal on a desk, in the Terminal station’s server room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/door": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26642-f78f-7572-99d0-2072bec1c10c",
+    "files": [
+      "public/models/universe/home/doorhq.glb",
+      "public/models/universe/home/door.glb",
+      "public/models/universe/home/doorlo.glb"
+    ],
+    "name": "One half of a landing bay’s blast door, two shut over each home station’s bay mouth on a ship come in (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/beacon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26642-ff69-7721-85d2-c4957a528f44",
+    "files": [
+      "public/models/universe/home/beaconhq.glb",
+      "public/models/universe/home/beacon.glb",
+      "public/models/universe/home/beaconlo.glb"
+    ],
+    "name": "A landing bay’s warning lamp, either side of each home station’s bay mouth (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
