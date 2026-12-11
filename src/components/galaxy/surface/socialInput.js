@@ -3,7 +3,7 @@
 // The scene supplies physical names (key:KeyW, touch:fire); no DOM or clock.
 const ATTACKS = ['fire', 'block', 'power', 'second', 'throw', 'swing', 'powerHeld', 'ads', 'aim', 'fireDown', 'fireUp', 'blockDown'];
 const ATTACK_QUEUES = ['fireQueued', 'blockQueued', 'powerQueued', 'secondQueued', 'throwQueued', 'swingQueued'];
-const INPUT_QUEUES = [...ATTACK_QUEUES, 'actQueued', 'socialQueued', 'greetQueued', 'dodgeQueued', 'jumpQueued', 'swapQueued', 'lockQueued', 'emoteQueued'];
+const INPUT_QUEUES = [...ATTACK_QUEUES, 'actQueued', 'socialQueued', 'greetQueued', 'dodgeQueued', 'swapQueued', 'lockQueued', 'emoteQueued'];
 const PAD_BUTTONS = [...ATTACKS, 'run', 'crouch', 'jump', 'jumpHeld', 'act', 'greet', 'social', 'dodge', 'swap', 'emote', 'emoteHeld', 'emoteDown', 'emoteUp', 'brake', 'boost'];
 const PAD_AXES = ['x', 'y', 'moveX', 'moveY', 'lookX', 'lookY', 'yaw', 'pitch', 'zoom'];
 const own = (object, key) => object && Object.hasOwn(object, key);

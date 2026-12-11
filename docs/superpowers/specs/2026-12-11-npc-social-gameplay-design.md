@@ -21,8 +21,9 @@ This lane owns `src/lib/ai/disposition.js`, its storage boundary and tests,
 touch integration changes `surface/scene.js`, `surface/SurfaceView.jsx` and
 the social UI in coordination with the controller lane, which owns
 `surface/surfacePad.js`, shared pad/navigation code and its active tests.
-No other session’s checkout is edited. Controller snapshot `ac149` is merged
-locally as `2d4c453e0`; browser compatibility checks are still pending. The two
+No other session’s checkout is edited. Controller snapshot `7d885c5c7` and
+the crew rendering work from #1955 are integrated in `8505dd482`; the
+rendered compatibility checks pass. The two
 PRs keep their separate gates: NPC PR #1954 waits for controller PR #1956 to
 merge before its own merge.
 
@@ -30,7 +31,8 @@ The controller’s focused mapping is wired through `surfacePad`’s optional
 social context: X/Square keeps the existing `act` and Y/Triangle opens all
 social choices. Away from a person, Y/Triangle still swaps crewmates. The
 existing D-pad/A/B menu path selects, confirms and closes choices. Held LT/L2
-or RT/R2 rejects conversation. Browser verification remains pending. NPC
+or RT/R2 rejects conversation. The rendered 40-check run passes on keyboard,
+supported tablet and simulated controller input. NPC
 behaviour consumes semantic actions, never physical button numbers. Keyboard
 and tablet touch use the same choices. Existing quest-use, door, ship and
 vehicle targeting keeps priority over conversation.

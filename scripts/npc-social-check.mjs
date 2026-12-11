@@ -30,6 +30,7 @@ for (const path of [
   'scripts/npc-social-check.mjs',
   'src/components/galaxy/surface/actors.js', 'src/components/galaxy/surface/actorSocial.js', 'src/components/galaxy/surface/actorRoutine.js',
   'src/components/galaxy/surface/scene.js', 'src/components/galaxy/surface/SurfaceView.jsx', 'src/pages/GalaxySurface.jsx',
+  'src/components/galaxy/surface/sites/desert.js',
   'src/components/galaxy/surface/SocialChoices.jsx', 'src/components/galaxy/surface/socialChoices.css', 'src/components/galaxy/surface/socialInput.js', 'src/components/galaxy/surface/socialSession.js',
   'src/components/galaxy/surface/surfacePad.js', 'src/components/games/pad.js', 'src/components/games/PadNavigation.jsx',
   'src/lib/ai/disposition.js', 'src/lib/ai/dispositionStore.js',
@@ -130,8 +131,17 @@ function observeRoute() {
       return result;
     };
   }
+  const helped = life.helped;
+  life.helped = function (actorId, questId) {
+    const actor = life.find(actorId);
+    const before = actor?.disposition?.save();
+    const result = helped.call(this, actorId, questId);
+    trace.push({ method: 'helped', actor: actorId, key: actor?.key, questId, at: window.__surface().t, before, after: actor?.disposition?.save(), result });
+    return result;
+  };
   window.__socialRoute = {
     trace: () => [...trace],
+    ledgers: () => life.actors.map((a) => ({ key: a.key, id: a.spec.id, at: a.holder.position.toArray(), visible: a.holder.visible, saved: a.disposition.save() })),
     state(id = 'owen') {
       const a = life.find(id);
       const d = window.__surface();
@@ -182,6 +192,57 @@ async function padPress(page, index, held = 180) {
   await page.waitForTimeout(held);
   await page.evaluate((index) => window.__socialPad.set(index, false), index);
   await page.waitForTimeout(220);
+}
+
+async function authoredQuest(page) {
+  console.log('route: keyboard authored power-converter quest');
+  await waitSimulation(page, 1.6);
+  const before = await nearRouteActor(page);
+  const ledgersBefore = await page.evaluate(() => window.__socialRoute.ledgers());
+  const owenBefore = ledgersBefore.find((a) => a.id === 'owen');
+  const otherBefore = ledgersBefore.filter((a) => a.key !== owenBefore.key && a.visible).sort((a, b) =>
+    Math.hypot(a.at[0] - owenBefore.at[0], a.at[2] - owenBefore.at[2]) - Math.hypot(b.at[0] - owenBefore.at[0], b.at[2] - owenBefore.at[2]))[0];
+  await page.keyboard.press('e');
+  await page.waitForFunction(() => window.__surface().quest?.id === 'converters', null, { timeout: 10000 });
+  const started = await page.evaluate(() => window.__socialRoute.state());
+  check('keyboard: the primary E action starts Owen’s authored quest', before.quest === null && started.quest?.id === 'converters' && started.quest.step === 0, { before: before.quest, started: started.quest });
+
+  const collected = [];
+  for (const [index, at] of [[-30, 322], [-8, 342], [-12, 318]].entries()) {
+    // Positioning is the only DEV seam in this quest path. Normal scene ticks
+    // collect the physical items and advance the authored quest state.
+    await page.evaluate(([x, z]) => window.__surfaceDo('teleport', x, z), at);
+    await page.waitForFunction((count) => {
+      const q = window.__surface().quest;
+      return q?.id === 'converters' && (q.step === 1 || q.count >= count);
+    }, index + 1, { timeout: 15000 });
+    collected.push({ at, state: await page.evaluate(() => window.__socialRoute.state()) });
+  }
+  check('keyboard: ordinary pickup ticks collect all three power converters', collected[0].state.quest?.count === 1 && collected[1].state.quest?.count === 2 && collected[2].state.quest?.step === 1, collected);
+
+  await page.evaluate(() => window.__surfaceDo('teleport', -154, 144));
+  await page.waitForFunction(() => /Fit the power converters/.test(window.__surface().prompt ?? ''), null, { timeout: 10000 });
+  const fitting = await page.evaluate(() => window.__socialRoute.state());
+  await shot(page, 'keyboard-quest-fit.png');
+  await page.keyboard.press('e');
+  await page.waitForFunction(() => !window.__surface().quest && window.__surfaceScene.life.find('owen').disposition.save().helped.includes('converters'), null, { timeout: 10000 });
+  const completed = await page.evaluate(() => ({ state: window.__socialRoute.state(), ledgers: window.__socialRoute.ledgers(), trace: window.__socialRoute.trace() }));
+  const owenAfter = completed.ledgers.find((a) => a.id === 'owen');
+  const otherAfter = completed.ledgers.find((a) => a.key === otherBefore?.key);
+  const credited = completed.trace.filter((t) => t.method === 'helped' && t.questId === 'converters' && t.result);
+  check('keyboard: fitting the converters credits the actual giver through quest completion', !owenBefore.saved.helped.includes('converters') && completed.state.quest === null && credited.length === 1 && credited[0].actor === 'owen' && owenAfter.saved.helped.filter((id) => id === 'converters').length === 1 && owenAfter.saved.familiarity > owenBefore.saved.familiarity, { fitting, credited, before: owenBefore, after: owenAfter });
+  const otherLedgersUntouched = completed.ledgers.filter((a) => a.key !== owenBefore.key).every((a) => JSON.stringify(a.saved.helped) === JSON.stringify(ledgersBefore.find((b) => b.key === a.key)?.saved.helped));
+  check('keyboard: completed help does not credit a nearby or unrelated NPC', otherLedgersUntouched && Boolean(otherBefore && otherAfter) && JSON.stringify(otherBefore.saved.helped) === JSON.stringify(otherAfter.saved.helped), { before: otherBefore, after: otherAfter, checkedOtherActors: completed.ledgers.length - 1 });
+  // Repeating the physical action at the completed objective cannot spend
+  // the same quest again or generate another help event.
+  await page.keyboard.press('e');
+  await page.keyboard.press('e');
+  await waitSimulation(page, 0.4);
+  const repeated = await page.evaluate(() => ({ state: window.__socialRoute.state(), ledgers: window.__socialRoute.ledgers(), trace: window.__socialRoute.trace() }));
+  const owenRepeated = repeated.ledgers.find((a) => a.id === 'owen');
+  check('keyboard: repeating the completed objective cannot earn help twice', repeated.trace.filter((t) => t.method === 'helped' && t.questId === 'converters').length === 1 && JSON.stringify(owenRepeated.saved.helped) === JSON.stringify(owenAfter.saved.helped), { after: owenAfter, repeated: owenRepeated });
+  await shot(page, 'keyboard-quest-complete.png');
+  return { before, started, collected, fitting, completed, repeated };
 }
 
 async function realRoute(browser, base, mode) {
@@ -310,7 +371,8 @@ async function realRoute(browser, base, mode) {
     const afterApology = await page.evaluate(() => window.__socialRoute.state());
     const finalTrace = await page.evaluate(() => window.__socialRoute.trace());
     check(`${mode}: earned apology through the menu repairs only part of the grievance`, finalTrace.some((t) => t.intent === 'apologise' && t.key === beforeApology.actor.key && t.result?.text) && afterApology.actor.disposition.grievance > 0 && afterApology.actor.disposition.grievance < beforeApology.actor.disposition.grievance, { before: beforeApology, after: afterApology });
-    return { before, after, trace: finalTrace, stimulus, alarmed, beforeApology, afterApology };
+    const quest = mode === 'keyboard' ? await authoredQuest(page) : null;
+    return { before, after, trace: finalTrace, stimulus, alarmed, beforeApology, afterApology, quest };
   } catch (error) {
     report.routeFailure = { mode, text: await page.locator('body').innerText().catch(() => ''), state: await page.evaluate(() => window.__socialRoute?.state() ?? window.__surface?.()).catch(() => null) };
     await shot(page, `${mode}-failure.png`).catch(() => {});
