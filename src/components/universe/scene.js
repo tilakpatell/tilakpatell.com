@@ -231,6 +231,7 @@ import { TRACE, traceDisk, traceTake } from './holeTrace';
 import { farSide } from './farSide';
 import { createPulls } from './pullScene';
 import { createPortalShot } from './portalShotScene';
+import { DIVE as RIFT_DIVE } from './portalShot';
 import { createEmergeShot } from './emergeOutScene';
 import { HEAT_WORDS, STAR_HEAT, burnOf, hotEdge } from './starHeat';
 import { TYPES as TRAFFIC_TYPES, createTraffic } from './traffic';
@@ -575,7 +576,8 @@ export async function create(canvas, ctx) {
   const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => (e.type === 'portal' && portalShot.through(e.id), emit(e)), through: (id) => (portalShot.through(id), cross(() => portalThrough(id), id)), reduced, tide: (s) => events.pull(s), wells: () => farWells(), stars: () => expanse.stars(), companions: () => expanse.solids() });
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
   // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] } } : null));
+  // (through the Curve Rift, its portal as it shows, for the crossing to open its mouth right on it: sectorPortals.js's onScreen)
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: { frame: sectorPortals.onScreen('rmportal', camera) } } : {}) } : null));
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   // (and the way out of a great portal, home from the galaxy or the Curve: the ship out of its mouth, the camera round it: emergeOutScene.js)
@@ -4697,15 +4699,35 @@ export async function create(canvas, ctx) {
   // into a Rick portal (the gun's, or a sector's): the page plays his portal
   // jump over the map from where the goo fills the view (gunPortal.js's
   // CROSS), and the ship's out the other side under its flash, when the page
-  // says (crossNow) or CROSS.most seconds on if it never does. Till then it
-  // flies on into the goo, and nothing else takes it through anything
+  // says (crossNow) or CROSS.most seconds on if it never does (CROSS.held
+  // once the page says its overlay has the jump: crossHold; still loading or
+  // slow to start, it always says in the end). Till then it flies on into
+  // the goo, and nothing else takes it through anything
   // The Curve Rift's own crossing is a ride: the page's 3D jump in the
-  // show's green, the ship through it with it (`ride`, jumps/styles.js), however it's gone into
-  let crossing = null; // { go, until }
+  // show's green, the ship through it with it (`ride`, jumps/styles.js), however it's gone into;
+  // and told the page only once the camera has dived in after the ship, the map's own portal
+  // filling the view (portalShotScene.js's dive: the owner, “just use the map one”; RIFT_DIVE.most
+  // seconds at most, the frames slow), so the page's crossing opens inside it; CROSS.most counted
+  // from then
+  let crossing = null; // { go, id, until, tellBy, told }
   const cross = (go, id = null) => {
     if (crossing) return;
-    crossing = { go, until: wall() + CROSS.most };
-    emit({ type: 'crossing', from: CROSS.from, ...(id === 'rmportal' ? { ride: 'rift' } : {}) });
+    const dive = id === 'rmportal' && !reduced;
+    crossing = { go, id, until: Infinity, tellBy: wall() + (dive ? RIFT_DIVE.most : 0), told: false };
+    // (the shot holds where it is from here, however the ship went in: flown into the Rift's drawn goo
+    // before its pull had it through, the pulls let go for the crossing and the shot swung back to the
+    // chase view under the overlay's opening mouth, the map's portal sliding out from under it)
+    if (id) portalShot.through(id, dive ? { lip: sectorPortals.lip(id) } : {});
+    if (!dive) tellCrossing();
+  };
+  const tellCrossing = () => {
+    if (!crossing || crossing.told) return;
+    crossing.told = true;
+    crossing.until = wall() + CROSS.most; // (Infinity till now: nothing takes it through before the page is told)
+    emit({ type: 'crossing', from: CROSS.from, ...(crossing.id === 'rmportal' ? { ride: 'rift' } : {}) });
+  };
+  const crossHold = () => {
+    if (crossing) crossing.until = Math.max(crossing.until, wall() + CROSS.held);
   };
   const crossNow = () => {
     const c = crossing;
@@ -4797,6 +4819,7 @@ export async function create(canvas, ctx) {
   };
 
   const fly = (dt, t) => {
+    if (crossing && !crossing.told && (portalShot.dived || wall() >= crossing.tellBy)) tellCrossing(); // (dived in, or long enough)
     if (crossing && wall() >= crossing.until) crossNow();
     if (state.crash) return (gunTake = null), dock.abort(), crashing(dt);
     if (gunTake && state.jump) gunTake = null; // (a jump asked for while it drew the ship in has it)
@@ -5942,7 +5965,7 @@ export async function create(canvas, ctx) {
         const o = state.overview;
         state.blend = { from: viewOfPose({ target: [...o.target], dist: o.dist * 1.35, pitch: o.pitch + 0.12 }), start: now, dur: 1800 };
       }
-      const kept = portalGone() ? state.cam : null; // (held as it was the frame before)
+      const kept = portalGone() ? portalShot.dove(state.cam) : null; // (held as it was the frame before, or diving on into the Rift's goo)
       const to = kept ?? jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
       let view = to;
       if (state.blend && !kept) {
@@ -7204,6 +7227,10 @@ export async function create(canvas, ctx) {
     // the page's portal jump at its flash: out the far side of the portal flown into
     crossNow() {
       crossNow();
+    },
+    // the page's overlay has the portal jump (App.jsx took it): wait on its flash, not the wall clock
+    crossHold() {
+      crossHold();
     },
     // the phone's Ship button (G on foot): a door, or back in the ship
     out() {

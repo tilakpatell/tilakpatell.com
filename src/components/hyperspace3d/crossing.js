@@ -136,11 +136,22 @@ export function eyeAt(ms, look, aspect = 16 / 9, from = 0) {
   return [x * fitOf(m, aspect) * k, y * fitOf(m, aspect) * k];
 }
 
+// How much of the page’s own portal shows through the crossing’s goo, ms
+// along: where the page has dived into its portal (universe/portalShot.js’s
+// DIVE), handing over a mouth already past the corners at the join, all of
+// it, the map’s goo filling the view, till the goo gulps open from the eye
+// (T.jump), and none SEE ms on, before the flash, where the page changes
+// under it; elsewhere none (the owner, 2026-12-10: “Why even need a overlay
+// portal for Rick and Morty jsut use the map one”).
+export const SEE = 140;
+export const seeAt = (ms, aspect, look, from = 0) =>
+  from > 0 && shotOf(aspect, look) - Math.hypot(...mouthOf(look).eye) >= cornerOf(aspect) * COVER_PAST ? 1 - ease(clamp((ms - T.jump) / SEE)) : 0;
+
 // Whether the page is under the crossing, ms along it: the mouth past every
-// corner (from where its eye is), till the way out begins. The page changes
-// only under it.
+// corner (from where its eye is), and none of the page’s own goo showing
+// through it, till the way out begins. The page changes only under it.
 export const crossCovered = (ms, aspect, look, from = 0) =>
-  ms < T.tunnel && mouthAt(ms, aspect, look) - Math.hypot(...eyeAt(ms, look, aspect, from)) >= cornerOf(aspect);
+  ms < T.tunnel && seeAt(ms, aspect, look, from) <= 0 && mouthAt(ms, aspect, look) - Math.hypot(...eyeAt(ms, look, aspect, from)) >= cornerOf(aspect);
 
 // How far the overlay has come up over the map’s own mouth (from the join on)
 export const joinIn = (ms, from = 0) => (from > 0 ? clamp((ms - from) / JOIN_IN) : 1);

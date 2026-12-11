@@ -312,6 +312,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
+      crossHold: () => view.current?.crossHold?.(), // (the page's overlay has the portal jump: the map waits on its flash)
       leave: () => view.current?.leave?.() ?? false, // (the menu's Leave the station: places/dockScene.js's leave())
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
       seat: () => view.current?.seat?.(),

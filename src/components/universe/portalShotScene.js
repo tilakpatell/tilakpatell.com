@@ -4,9 +4,9 @@
 // ship itself is under a pixel. pull.js’s haul moves the ship; this only
 // watches it.
 //
-// It starts as the Maelstrom’s beam locks on (no breaking free from there)
+// It starts as the Maelstrom’s pull locks on (no breaking free from there)
 // or as the Curve Rift grabs the ship (it never lets go), blending in from
-// the chase view over SHOT.blend seconds. At the beam the line out from the
+// the chase view over SHOT.blend seconds. At the gate the line out from the
 // gate through the ship is where it locked (the gate’s gravity well’s axis,
 // pull.js), and in the well the camera rides close behind the ship looking
 // past it into the eye (portalShot.js’s wellEye), so you see your own ship
@@ -18,17 +18,27 @@
 // under the jump’s flash. Let go any other way, or kept waiting past
 // SHOT.hold, it blends back.
 //
-// createPortalShot({ parent, blend, reduced }) → { step, view, through, drop, dispose, on, k, owns, hides }
+// Through the Curve Rift’s goo (through(id, { lip })), the camera dives
+// on in after the ship (portalShot.js’s DIVE), from wherever it was, the
+// shot’s or the chase view’s, turning to look at the middle as it comes, till
+// the map’s own portal fills the view: the page’s crossing takes over from
+// inside it (scene.js’s cross waits for `dived`). Not under reduced motion.
+//
+// createPortalShot({ parent, blend, reduced }) → { step, view, dove, through, drop, dispose, on, k, owns, hides, dived }
 //   parent: the group the ship is drawn in (the map); blend(a, b, k): the scene’s blendView
 //   step({ pull, ship, dt, aspect, fov, height }): each frame, after the pulls’ step (pull: its state;
 //   height: the view’s, in CSS pixels)
 //   view(base) → the view to draw: `base` (the chase or the cockpit) as it is, blended, or the shot
+//   dove(held) → the view to draw while the ship's gone into the mouth: `held` (the view the frame before),
+//   or the dive's, from the first it was handed
+//   through(id, { lip }): the ship's gone into that portal's mouth; `lip`, its drawn lip's radius: dive in
+//   dived: the dive's done (or there's none)
 //   on: the shot has the camera; k: how far, 0 … 1; owns: the haul has the ship (no flight step, no bumps);
 //   hides: the ship has gone into the mouth (not drawn)
 
 import * as THREE from 'three';
 import { PULLS } from './pull';
-import { SHOT, fitDistance, shotEye, turnToward, wellEye } from './portalShot';
+import { DIVE, SHOT, diveEye, diveStop, fitDistance, shotEye, turnToward, wellEye } from './portalShot';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -56,8 +66,9 @@ function sparkTexture() {
 const holds = (pull) => (pull.id === 'starwars' && pull.phase === 'locked') || (pull.id === 'rmportal' && pull.phase === 'grabbed');
 
 export function createPortalShot({ parent, blend, reduced = false }) {
-  let shot = null; // { p, out, bear, k, after, waited, leaving, view, d }
+  let shot = null; // { p, out, bear, k, after, waited, leaving, view, d, dive }
   let spark = null;
+  let lens = { aspect: 16 / 9, fov: 34 }; // (the view's, as the last step had it: the dive stops by it)
   const m = new THREE.Matrix4();
   const eyeV = new THREE.Vector3();
   const lookV = new THREE.Vector3();
@@ -104,6 +115,8 @@ export function createPortalShot({ parent, blend, reduced = false }) {
   }
 
   function step({ pull, ship, dt, aspect = 16 / 9, fov = 34, height = 1080 }) {
+    lens = { aspect, fov };
+    if (shot?.dive) shot.dive.x = Math.min(1, shot.dive.x + dt / DIVE.secs);
     if (!shot && pull && ship && holds(pull)) {
       shot = { p: PULLS.find((q) => q.id === pull.id), out: null, bear: null, k: reduced ? 1 : 0, after: false, waited: 0, leaving: false, view: null, d: Infinity, dt };
       if (!spark) makeSpark();
@@ -130,18 +143,49 @@ export function createPortalShot({ parent, blend, reduced = false }) {
     spark.material.opacity = lit;
   }
 
+  // the dive's view, x of the way in: the eye on the line from where it was to the middle, the look
+  // turned onto the middle a little ahead of it (so the portal's centred before it's all there is)
+  const diveQ = new THREE.Quaternion();
+  function diving(held) {
+    const d = shot.dive;
+    if (!d.from) {
+      fwd.set(0, 0, -1).applyQuaternion(held.quat);
+      d.from = held.target.clone().addScaledVector(fwd, -held.dist).toArray();
+      d.quat = held.quat.clone();
+    }
+    const at = shot.p.at;
+    const eye = diveEye(d.from, at, diveStop(d.lip, lens.fov, lens.aspect), d.x);
+    eyeV.set(...eye);
+    lookV.set(...at);
+    if (eyeV.distanceToSquared(lookV) > 1e-6) m.lookAt(eyeV, lookV, UP), diveQ.setFromRotationMatrix(m);
+    else diveQ.copy(d.quat);
+    const quat = d.quat.clone().slerp(diveQ, smooth(Math.min(1, d.x * 1.5)));
+    const dist = Math.min(40, Math.max(1, len(eye, at)));
+    fwd.set(0, 0, -1).applyQuaternion(quat);
+    return { target: eyeV.clone().addScaledVector(fwd, dist), quat, dist };
+  }
+
   return {
     step,
+    dove(held) {
+      if (!shot?.dive || !held) return held;
+      return diving(held);
+    },
     view(base) {
       if (!shot?.view || shot.k <= 0) return base;
       if (shot.k >= 1) return shot.view;
       return blend(base, shot.view, smooth(shot.k));
     },
-    // through the mouth: the camera waits where it is, the ship gone into it
-    through(id) {
+    // through the mouth: the camera waits where it is, the ship gone into it (or dives on in after it,
+    // given the lip: a shot made for it if the pull never had the ship, flown into the goo by hand)
+    through(id, { lip = 0 } = {}) {
+      const dive = lip > 0 && !reduced;
+      const p = PULLS.find((q) => q.id === id);
+      if (!shot && dive && p) shot = { p, out: null, bear: null, k: 0, after: true, waited: 0, leaving: false, view: null, d: Infinity, dt: 1 / 60 };
       if (!shot || shot.p.id !== id) return;
       shot.after = true;
       shot.waited = 0;
+      if (dive && !shot.dive) shot.dive = { lip, x: 0, from: null, quat: null };
     },
     // out the far side (the Rift’s crossing): the chase view, at once
     drop() {
@@ -160,6 +204,9 @@ export function createPortalShot({ parent, blend, reduced = false }) {
     },
     get hides() {
       return Boolean(shot?.after);
+    },
+    get dived() {
+      return !shot?.dive || shot.dive.x >= 1;
     },
     dispose() {
       if (!spark) return;

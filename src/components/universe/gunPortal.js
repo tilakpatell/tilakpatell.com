@@ -45,8 +45,11 @@ export const GUN = {
   shown: 5, // how far out from the world it shows you a portal into the Curve puts you, in its radii
 };
 
-// (from: the jump's portal as tall as the screen and closing in, 0.29 s short of its flash: jumps/timing.js's portalAt)
-export const CROSS = { from: 880, most: 2.5 };
+// (from: the jump's portal as tall as the screen and closing in, 0.29 s short of its flash: jumps/timing.js's portalAt;
+// most: seconds the map waits on the page's flash before it takes the ship through itself; held: and once
+// the page's overlay has the jump, still loading or slow to start, so the map never goes through first and
+// leaves the overlay's portal opening over the far side: App.jsx calls the flash however the overlay ends)
+export const CROSS = { from: 880, most: 2.5, held: 12 };
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
