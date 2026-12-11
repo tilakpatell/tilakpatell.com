@@ -600,6 +600,18 @@ export function PackStation({ order, upgrades, rank, active, live, onDone, say }
             stickers={stickers}
             size="lg"
             className="wm-board"
+            role="button"
+            tabIndex={0}
+            aria-label="Sticker position. Aim with the right stick or arrow keys, then select to place."
+            data-pad-aim=""
+            onClick={(e) => { if (!e.detail) place(cursor.x, cursor.y); }}
+            onKeyDown={(e) => {
+              if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!e.repeat) place(cursor.x, cursor.y);
+              }
+            }}
             onPointerDown={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               place((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
@@ -618,7 +630,7 @@ export function PackStation({ order, upgrades, rank, active, live, onDone, say }
               ))}
             </div>
             <p className="wm-hint">
-              {order.stickers.length ? 'Tap the pack where the ticket shows each sticker (or aim with the arrows and press Space).' : 'No stickers on this ticket. Bag it up as it is.'}
+              {order.stickers.length ? 'Tap the pack to place a sticker. With the pack focused, aim with the right stick or arrow keys, then press A, Cross or Space.' : 'No stickers on this ticket. Bag it up as it is.'}
             </p>
             <div className="wm-row wm-row-end">
               <button type="button" className="btn btn-ghost" onClick={undo} disabled={!stickers.length}>

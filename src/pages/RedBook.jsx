@@ -87,6 +87,7 @@ export default function RedBook() {
   const [cameBack] = useState(() => params.get('from') === 'road');
   const { unlock } = useAchievements();
   const tip = useRef(null);
+  const pointer = useRef(null);
   const press = useRef(null);
   const said$ = useRef(null);
   const named = useRef(new Set());
@@ -135,6 +136,14 @@ export default function RedBook() {
       } else if (e.type === 'view') {
         setView(e.view);
         setSaid(null);
+      } else if (e.type === 'pad-pointer') {
+        if (!pointer.current) return;
+        pointer.current.hidden = !e.point;
+        if (e.point) {
+          pointer.current.style.left = (50 + e.point.x * 50) + '%';
+          pointer.current.style.top = (50 - e.point.y * 50) + '%';
+          if (tip.current) tip.current.style.transform = `translate(${pointer.current.offsetLeft + 14}px, ${pointer.current.offsetTop + 14}px)`;
+        }
       } else if (e.type === 'hover') setHover(e.name);
       else if (e.type === 'met') note(`Met: ${WHO[e.who] ?? e.name}. They are in the back of the book now.`);
       else if (e.type === 'found') {
@@ -242,6 +251,7 @@ export default function RedBook() {
     }
   };
   const onPointerMove = (e) => {
+    if (pointer.current) pointer.current.hidden = true;
     const p = press.current;
     // (a press let go where the stage never heard it)
     if (p && e.pointerType === 'mouse' && e.buttons === 0) press.current = null;
@@ -456,6 +466,7 @@ export default function RedBook() {
           waiting={patience.waiting}
           onSkip={patience.onSkip}
         />
+        <span className="redbook-pad-pointer" ref={pointer} aria-hidden="true" hidden />
         <div className="redbook-wraith" aria-hidden="true" />
         <div className="redbook-eye-veil" aria-hidden="true" style={{ '--seen': stone.seen }} />
         {dark && (

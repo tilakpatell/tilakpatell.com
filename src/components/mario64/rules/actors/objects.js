@@ -6,6 +6,7 @@
 
 import { addDynamic, findFloor, removeDynamic } from '../collide';
 import { heal } from '../physics';
+import { createConversation } from '../../../../lib/ai/conversation';
 import { starTotal } from '../save';
 
 const tell = (g, type, data) => g.out.push(data ? { type, ...data } : { type });
@@ -105,7 +106,10 @@ const toad = {
     const dx = m.pos.x - a.pos.x, dz = m.pos.z - a.pos.z;
     if (dx * dx + dz * dz < 600 * 600) a.yaw = Math.atan2(dx, dz);
   },
-  talk(a, g) {
+  talk(a, g, action = 'talk') {
+    a.respond ??= createConversation();
+    const reply = a.respond(a.id, action, g.t / 30);
+    if (reply) return tell(g, 'dialog', { title: a.def.title ?? 'Toad', text: reply });
     const lines = a.def.lines ?? [];
     if (!lines.length) return;
     tell(g, 'dialog', { title: a.def.title ?? 'Toad', text: lines[a.line % lines.length] });

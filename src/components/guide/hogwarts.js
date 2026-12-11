@@ -76,7 +76,7 @@ export const HOGWARTS_PAD = [
     rows: [
       ['Left stick', 'Walk or steer the broom'],
       ['Right stick', 'Look round'],
-      ['LT / L2', 'Run or fly flat out'],
+      ['LT / L2', 'Face someone nearby and hold to focus. A / × talks, X / □ greets, and Y / △ challenges. Elsewhere, run or fly flat out.'],
       ['A / Cross', 'Do what the prompt says, or catch the Snitch'],
       ['B / Circle', 'Leave a room or open the Menu'],
       ['Start / Options', 'Leave a room or open the Menu'],

@@ -12,7 +12,7 @@ export default function merchant(npc, me, world) {
   const m = me.mind;
   m.shotBefore ??= me.memory?.shot ?? 0;
   if (nearest(world.hunters, me.pos).d < NPC.wary) return { leave: true };
-  if (m.shotBefore > 0 && !m.offered && world.you && apart(world.you, me.pos) < NPC.offer) {
+  if ((m.shotBefore > 0 || me.memory?.radioWary) && !m.offered && world.you && apart(world.you, me.pos) < NPC.offer) {
     m.offered = true;
     return { leave: true, say: 'grudge' };
   }

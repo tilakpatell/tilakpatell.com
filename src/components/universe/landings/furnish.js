@@ -61,6 +61,8 @@ import { keepDark } from './lamps';
 import { bodyOf } from './bodies';
 import { biomeAt } from './biomes';
 import { collidersOf } from '../../../lib/three/colliders';
+import { landingResident } from './resident';
+import { createDispositionStore } from '../../../lib/ai/dispositionStore';
 import { byId } from '../universes';
 
 // each planet's builders, loaded when you land there
@@ -407,6 +409,7 @@ export function furnish({ id, landing, frame, R, small = false, reduced = false,
     if (add(o)) updates.push(made.update);
   };
 
+  const memory = createDispositionStore();
   const thing = async (planet, t) => {
     const spec = specs[t.kind];
     let made = null;
@@ -418,6 +421,7 @@ export function furnish({ id, landing, frame, R, small = false, reduced = false,
     } else if (t.kind === 'figure') made = await (await import('./people.js')).figure(kit, t.opts ?? {});
     else if (planet.PROPS?.[t.kind]) made = await planet.PROPS[t.kind](kit, t.opts ?? {});
     if (!made?.object || dead) return;
+    const resident = landingResident(id, t, memory);
     const spot = spotOf(t);
     const o = made.object;
     scaleLights(o, METRE);
@@ -433,13 +437,13 @@ export function furnish({ id, landing, frame, R, small = false, reduced = false,
       o.matrix.decompose(P, Q, S);
       addBody({ object: o, position: P.toArray(), quaternion: Q.toArray(), scale: 1, box, body, solids: circles });
     } else addSolid(...circles);
-    if (made.update) updates.push(made.update);
+    if (made.update) updates.push(resident ? (time, dt, ctx) => made.update(time, dt, resident.welcomes(time) ? ctx : null) : made.update);
     // (its builder's crowns, at spots of their own on it)
     for (const k of made.crowns ?? []) crowns.push({ x: t.at[0] + (k.at?.[0] ?? 0), z: t.at[1] + (k.at?.[1] ?? 0), r: k.r, lo: k.lo, hi: k.hi });
     // a door (at a spot of its own on it, in its frame), or something to say
-    if (t.door || t.say) {
+    if (t.door || resident) {
       const at = t.door?.at ? place(spot, t.door.at[0], t.door.at[1], R).n : spot.n;
-      addSpot({ n: at, r: (t.door?.reach ?? (t.door?.at ? 3 : (t.r ?? 0) + 3)) * METRE, label: t.door?.label ?? null, say: t.say ?? null });
+      addSpot({ n: at, r: (t.door?.reach ?? (t.door?.at ? 3 : (t.r ?? 0) + 3)) * METRE, label: t.door?.label ?? null, say: t.say ?? null, resident });
     }
     // (high enough to clear what it marks: a camper van's roof, a compound's wall)
     if (beacon && t === landing.things[beacon.thing]) await putBeacon(t.door.at ? place(spot, t.door.at[0], t.door.at[1], R) : spot, Math.min(12, Math.max(4.5, (t.r ?? 0) * 0.45 + 2.5)));

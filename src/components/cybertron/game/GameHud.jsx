@@ -16,7 +16,7 @@ import { drawMap } from './map';
 // A phone's look pad is the page's, under this (the frame lets touches
 // through); its stick and buttons are here, in the frame's thumbs row.
 
-export default function GameHud({ hud, sim, playing, touch, first, toast, list, menu, more = null, yaw, others, onStick, press, hold, onLeave, onView, onList }) {
+export default function GameHud({ hud, socialHint, sim, playing, touch, first, toast, list, menu, more = null, yaw, others, onStick, press, hold, onLeave, onView, onList }) {
   const short = useMediaQuery('(max-height: 520px)');
   const narrow = useMediaQuery('(max-width: 639px)');
   // (the kit's sizes, and a smaller disc where the plate and the thumbs need the room)
@@ -49,7 +49,7 @@ export default function GameHud({ hud, sim, playing, touch, first, toast, list, 
   const offer = hud.offers[0];
   // (the key first, as every prompt; Q where the talk needs the robot)
   const near = hud.near;
-  const prompt = near ? (near.type === 'talk' ? { k: 'E', verb: 'Talk', thing: near.label } : near.type === 'shift' ? { k: 'Q', verb: 'Transform to talk', thing: near.label } : { k: 'E', verb: near.label }) : null;
+  const prompt = near ? (near.type === 'talk' ? { k: 'E', verb: socialHint || 'Talk', thing: near.label } : near.type === 'shift' ? { k: 'Q', verb: 'Transform to talk', thing: near.label } : { k: 'E', verb: near.label }) : null;
 
   const brand = (
     <div className="cyw-plate" ref={plate}>

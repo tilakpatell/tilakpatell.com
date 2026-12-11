@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { readPad } from '../games/pad';
+import { createExitHold } from './exitHold';
 import { forgetRom, loadRom, romInfo, saveRom } from './romStore';
 import './n64.css';
 
@@ -67,13 +69,42 @@ export default function N64({ mode = 'overlay', onExit = null, onTribute = null 
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow || e.data?.type !== 'n64') return;
       setState(e.data.state);
-      if (e.data.state === 'ready') e.source.postMessage({ type: 'n64-rom', bytes: rom.bytes, name: rom.info.title || rom.name }, window.location.origin);
+      if (e.data.state === 'ready') {
+        frame.current?.focus();
+        e.source.postMessage({ type: 'n64-rom', bytes: rom.bytes, name: rom.name, title: rom.info.title || rom.name }, window.location.origin);
+      }
       if (e.data.state === 'running') frame.current?.focus();
       if (e.data.state === 'failed') setNote(e.data.detail ?? 'The emulator couldn’t start.');
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [phase, rom]);
+
+  // The top document retains Gamepad API access while its same-origin
+  // emulator iframe has focus, including while that frame is fullscreen.
+  useEffect(() => {
+    if (phase !== 'playing' || !onExit) return undefined;
+    const hold = createExitHold();
+    const reset = () => hold(null, performance.now());
+    const tick = () => {
+      const active = !document.hidden && document.hasFocus() && document.activeElement === frame.current;
+      const pad = active ? readPad() : null;
+      // EmulatorJS 4.2.3 captures the next input inside its mapping popup.
+      // Wait for release after capture even if the popup closes on stick-down.
+      const mapping = pad && frame.current?.contentDocument?.querySelector('.ejs_control_body ~ .ejs_popup_container:not([hidden])')?.getClientRects().length;
+      if (hold(mapping ? null : pad, performance.now())) onExit();
+    };
+    const timer = window.setInterval(tick, 60);
+    window.addEventListener('blur', reset);
+    window.addEventListener('gamepaddisconnected', reset);
+    document.addEventListener('visibilitychange', reset);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('blur', reset);
+      window.removeEventListener('gamepaddisconnected', reset);
+      document.removeEventListener('visibilitychange', reset);
+    };
+  }, [phase, onExit]);
 
   // Esc leaves, while the keys aren't the game's
   useEffect(() => {
@@ -97,6 +128,7 @@ export default function N64({ mode = 'overlay', onExit = null, onTribute = null 
         <>
           <div className="n64-bar">
             <span className="n64-title">{title}</span>
+            {onExit && <span className="n64-status">Hold both stick buttons for 1 second to leave</span>}
             {state !== 'running' && <span className="n64-status">{state === 'failed' ? 'Couldn’t start' : 'Switching on…'}</span>}
             <span className="n64-gap" />
             <button type="button" className="n64-chip" onClick={() => setPhase('pick')}>
@@ -176,6 +208,7 @@ export default function N64({ mode = 'overlay', onExit = null, onTribute = null 
               ))}
             </dl>
             <p className="n64-small">The emulator has its own controller controls and save states. Emulation by EmulatorJS (GPL-3.0).</p>
+            {onExit && <p className="n64-small">During a game, hold both controller stick buttons for 1 second to return to the island.</p>}
             <input ref={input} type="file" accept=".z64,.n64,.v64,.rom,.bin" hidden onChange={(e) => take(e.target.files?.[0])} />
           </div>
         </div>

@@ -47,7 +47,7 @@ function ViewSwitch({ walking }) {
   return <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} words={walking ? VIEW_WORDS : SEAT_WORDS} />;
 }
 
-export default function FlightHud({ name, way, planets = [], onPlanet, toast, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding, harvest = null, menu = null }) {
+export default function FlightHud({ name, way, planets = [], onPlanet, toast, contact = null, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding, harvest = null, menu = null }) {
   const phase = landing?.phase ?? 'fly';
   const can = landing?.can ?? {};
   const take = shared?.unbuild ? <Prompt k="X" verb="Take down" thing="your turret" touch={touch} onClick={() => onShared('unbuild')} /> : null;
@@ -90,6 +90,7 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, nu
       }
       foot={
         <>
+          {phase === 'walk' && contact && <p role="status">{contact}</p>}
           {prompt}
           <p className="fly-gauge" aria-hidden="true">
             <span ref={(el) => (numbers.current.speed = el)}>0</span>

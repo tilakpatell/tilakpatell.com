@@ -1,3 +1,4 @@
+import { chapterCast } from '../chapterCast';
 // Orthanc, in WebGL: Saruman's great hall, black and polished, lit by its
 // braziers and the grey light falling from its windows, with the library of
 // lore off it; the vision in the palantír (the Eye on its tower, and the
@@ -1033,7 +1034,11 @@ export function createOrthancWorld(canvas, { onLost } = {}) {
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
+  const nearby = chapterCast([
+    ['Saruman', saruman],
+  ]);
   return {
+    nearSpeaker: () => nearby(gandalf),
     ground: import.meta.env.DEV ? grounds[0] : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

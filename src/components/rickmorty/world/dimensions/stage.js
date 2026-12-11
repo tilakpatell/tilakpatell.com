@@ -585,6 +585,8 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // `person`: one of the place's people, who turns their head to Morty as he
   // comes up and talks with their hands when he talks to them (../living.js's
   // attend); null if it won't load
+  const residents = [];
+  const socialCast = () => residents.filter(({ c, n }) => c.group.visible && !n?.dead && !n?.hunting).map(({ c, row }) => ({ ...row, x: c.group.position.x, y: c.group.position.y, z: c.group.position.z }));
   const make = (kind, { x, z, face = 0, h = null, y = 0, until = null, after = null, when = null, onPlace = null, ai = null, id = kind, who = null, name = null, person = false }) => {
     const c = kit.cast?.make?.(kind);
     if (!c) return null;
@@ -593,6 +595,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     c.group.rotation.y = face + Math.PI / 2;
     R.group.add(c.group);
     const n = ai ? N.add(c, { x, z, y, face, ai, id, who, name }) : null;
+    if (person || ai) residents.push({ c, n, row: { id, who: kind, name: who ?? name, ai, rendered: true } });
     const b = person ? {} : null;
     R.tick((t, dt, state) => {
       const done = state?.done ?? [];
@@ -616,7 +619,10 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // more for a person by id, say a `when` of their own)
   const people = ({ extras = {}, who = {} } = {}) => {
     for (const p of d.people) figure(p.who ?? p.id, { x: p.x, z: p.z, y: p.y ?? 0, face: p.face, until: p.until, after: p.after, ai: p.ai ?? null, id: p.id, who: d.say[p.id]?.who ?? null, name: nameOf(p.who ?? p.id), person: true, ...(who[p.id] ?? {}) });
-    for (const [i, e] of d.extras.entries()) figure(e.kind, { x: e.x, z: e.z, y: e.y ?? 0, face: e.face, h: e.h ?? null, ai: e.ai ?? null, id: `${e.kind}-${i}`, name: nameOf(e.kind), ...extras });
+    for (const [i, e] of d.extras.entries()) {
+      const name = nameOf(e.kind) ?? (e.kind.startsWith('jerry-') ? 'A Jerry' : null);
+      figure(e.kind, { x: e.x, z: e.z, y: e.y ?? 0, face: e.face, h: e.h ?? null, ai: e.ai ?? null, id: `${e.kind}-${i}`, name, person: Boolean(name && e.kind !== 'brainalyzer'), ...extras });
+    }
   };
 
   const done = (light, update) => {
@@ -687,7 +693,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     // (a place run on power, a deal, a freeze, a find, a sequence or a climb: its spots, where its game is for the
     // checks, its meter for the HUD, and, in development, a way for the
     // checks to set it)
-    area.actions = { calm, npcs: N.list, people: N.posts, fire: N.fire, bodies: N.bodies, hit: N.hit };
+    area.actions = { calm, npcs: N.list, residents: () => socialCast().concat(round?.residents() ?? []), people: N.posts, fire: N.fire, bodies: N.bodies, hit: N.hit };
     // (a place run on a game: its run's seed, and in development a way for the checks to set the next ones)
     if (kind) Object.assign(area.actions, { seed: () => seedNow, ...(import.meta.env.DEV && { setSeed: (n) => ((seedBase = n | 0), (dealtN = 0), afresh()) }) });
     // (a place run on a game: its run so far, for the checks)

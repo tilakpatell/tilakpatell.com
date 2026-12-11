@@ -196,10 +196,10 @@ export default function Mario64({ mode = 'page', onExit = null }) {
           </div>
         )}
 
-        {course && playing && <div className="m64-course-name">{course.name}</div>}
+        {playing && (ui.socialHint || course) && <div className="m64-course-name">{ui.socialHint || course.name}</div>}
 
         {ui.mode === 'title' && (
-          <div className="m64-title">
+          <div className="m64-title" data-pad-menu="">
             <h1 className="m64-logo" aria-label="Super Mario 64">
               <span className="m64-logo-super">Super</span>
               <span className="m64-logo-mario">
