@@ -10,13 +10,9 @@
 
 import { CURVE_EDGE } from './places';
 
-export const BUBBLE_PALETTES = Object.freeze([
-  { name: 'cronenberg', a: '#e78590', b: '#973757', rim: '#ffdfb1' },
-  { name: 'pizza', a: '#f68d53', b: '#733555', rim: '#ffe3a2' },
-  { name: 'mustard', a: '#bfcc69', b: '#3e794d', rim: '#f3ffbe' },
-  { name: 'blue', a: '#75d6eb', b: '#4c5eab', rim: '#d8f8ff' },
-  { name: 'void', a: '#8267b5', b: '#2b264c', rim: '#ffe7cd' },
-]);
+import { BUBBLE_PALETTES } from './palettes';
+
+export { BUBBLE_PALETTES };
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const SIZE = [360, 860]; // a bubble's radius on the wall, least and most
