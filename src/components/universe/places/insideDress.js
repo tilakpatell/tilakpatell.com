@@ -40,6 +40,8 @@
 //   leaves(list) → bool         the door leaves as boxes [{ x, y, z, w, h, d, yaw }] (y the foot), drawn by the leaf's
 //                               model; false while it isn't in (the caller draws its own)
 //   has(piece) → bool,          whether a piece's model is in
+//   part(piece) → partsOf's { parts, size } of a MegaKit piece, its own copy (the goods' crate and the loader's
+//                               deck and rail are cut from them: kitCrate.js, haulDraw.js), or null till the kit's in
 //   counts() → { [piece]: n },  instances drawn now
 //   dispose()
 // }
@@ -61,7 +63,7 @@ const floats = (attr) => {
 };
 
 // a model's meshes in metres, its foot's middle at the origin, and its size
-function partsOf(scene) {
+export function partsOf(scene) {
   scene.updateMatrixWorld(true);
   const parts = [];
   const box = new THREE.Box3();
@@ -145,6 +147,7 @@ export function createDress(items, { family = 'own', tier = 'high', batch = true
   const urls = new Set();
   let shown = null; // (the rooms drawn: null for every one)
   let doorLeaves = null;
+  let kitScene = null; // (the MegaKit's file once it's in: its pieces lent, part())
   let gone = false;
 
   // a batch is drawn while any of its pieces has an instance shown
@@ -221,6 +224,7 @@ export function createDress(items, { family = 'own', tier = 'high', batch = true
   const dressKit = async (pieces) => {
     const gltf = await fetch(kitUrl(family, pieces[0], tier));
     if (!gltf) return;
+    kitScene = gltf.scene;
     const groups = new Map(); // material's key → { material, parts: [{ piece, geometry }] }
     for (const piece of pieces) {
       const node = gltf.scene.children.find((o) => o.name === piece);
@@ -291,6 +295,7 @@ export function createDress(items, { family = 'own', tier = 'high', batch = true
   // (without WEBGL_multi_draw a batch is a draw an instance: the kit's pieces instanced, as the Meshy models are)
   const dressKitApart = async (pieces) => {
     const gltf = await fetch(kitUrl(family, pieces[0], tier));
+    if (gltf) kitScene = gltf.scene;
     if (gltf) for (const piece of pieces) instanced(piece, gltf.scene.children.find((o) => o.name === piece));
   };
 
@@ -313,6 +318,10 @@ export function createDress(items, { family = 'own', tier = 'high', batch = true
       return true;
     },
     has: (piece) => models.has(piece),
+    part(piece) {
+      const node = !gone && MEGA.has(piece) ? kitScene?.children.find((o) => o.name === piece) : null;
+      return node ? partsOf(node) : null;
+    },
     counts() {
       const out = {};
       for (const [piece, model] of models) out[piece] = model.n;
@@ -334,6 +343,7 @@ export function createDress(items, { family = 'own', tier = 'high', batch = true
         }
       }
       models.clear();
+      kitScene = null;
       for (const url of urls) forget(url);
     },
   };

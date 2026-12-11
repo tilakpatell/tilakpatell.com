@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- A station's goods and a loader up close, for scripts/loaders-shot.mjs (docs/superpowers/evidence/loaders/):
+     the family's kit (?family=own|rm|sw) loaded by the site's own loader, its floor tiles under a stall's three
+     crates (kitCrate.js's, or with ?old=1 the coded box they were) and a loader carrying five crates of ?good=,
+     lit as dockScene.js lights a station's inside. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#0b0f16}canvas{display:block}</style></head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { gltfLoader } from '/src/lib/three/gltf.js';
+import { partsOf } from '/src/components/universe/places/insideDress.js';
+import { cutCrate } from '/src/components/universe/places/kitCrate.js';
+import { createStallGoods } from '/src/components/universe/places/stallGoods.js';
+import { createSleds } from '/src/components/universe/places/haulDraw.js';
+import { LOOKS } from '/src/components/universe/places/insideScene.js';
+import { lookOf } from '/src/components/universe/market/looks.js';
+
+const q = new URLSearchParams(location.search);
+const family = q.get('family') ?? 'own';
+const old = q.get('old') === '1';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#141a24');
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(2.6, 2.0, 4.2);
+camera.lookAt(0.2, 0.55, 0);
+const key = new THREE.DirectionalLight('#fff4e6', 1.5); key.position.set(15, 50, 12); scene.add(key);
+const fill = new THREE.DirectionalLight(LOOKS[family].glow, 0.35); fill.position.set(-25, -15, -30); scene.add(fill);
+scene.add(new THREE.AmbientLight('#c6cede', 0.7));
+const loader = gltfLoader({ renderer });
+const gltf = await loader.loadAsync(`/models/universe/inside/kit-${family}.glb`);
+const part = (name) => { const n = gltf.scene.children.find((o) => o.name === name); return n ? partsOf(n) : null; };
+const floor = part('floor');
+// a floor of the kit's tiles
+for (const p of floor.parts) {
+  const m = new THREE.Mesh(p.geometry, p.material);
+  for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { const c = m.clone(); c.position.set(x, -floor.size[1], z); scene.add(c); }
+}
+const goods = ['coaxium', 'beskar', 'bluemilk', 'deathsticks', 'isotope322', 'timecrystals'];
+const crates = [
+  { x: -1.3, y: 0, z: -0.6, size: 0.6, colour: lookOf(goods[0]).colour },
+  { x: -1.3, y: 0.6, z: -0.6, size: 0.42, colour: lookOf(goods[1]).colour },
+  { x: -0.4, y: 0, z: -0.7, size: 0.52, colour: lookOf(goods[2]).colour },
+];
+const stack = part('crates');
+const g = createStallGoods(crates, old ? {} : { crate: cutCrate(stack.parts) });
+scene.add(g.mesh);
+const sleds = createSleds({ crate: cutCrate(part('crates').parts), deck: part('floor'), rail: part('rail'), glow: LOOKS[family].glow });
+scene.add(sleds.root);
+sleds.set([{ id: 1, x: 1.0, z: 0.5, yaw: -0.6, room: 'bay', crates: 5, colour: lookOf(q.get('good') ?? 'coaxium').colour }], 0.4);
+renderer.render(scene, camera);
+window.__done = { crate: cutCrate(part('crates').parts)?.size, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+</script></body></html>

@@ -4,7 +4,8 @@
 // station's mouth, parked; E; the run in, the lift, out on foot in the bay,
 // walked through the lobby (its outfitter, the Shipyard opened and shut: lane
 // 4d) into the concourse, its job board read, up to a stall and its dialog
-// opened, a counter haggled and shut (lanes 4b and 4c), into the bar and the
+// opened, a counter haggled, the good bought and shut (lanes 4b, 4c and 4e:
+// the loader seen taking it on at the stall for the ship), into the bar and the
 // workshop, each service opened and shut (lane 4d), back to the ship, E to
 // board;
 // the lift up and the launch, flying again. A shot at each, with the frame's
@@ -21,10 +22,13 @@
 // (places/insideWalk.test.js); this walks the main way.
 //
 //   node scripts/dock-check.mjs [--input keys|pad|touch] [--sector 0,0,3] [--quality high|auto]
-//     [--out docs/superpowers/evidence/docking] [--ship falcon] [--port 5298] [--scale 1]
+//     [--out docs/superpowers/evidence/docking] [--ship falcon] [--port 5298] [--scale 1] [--patience 1]
 //
 // Headless Chromium draws in software: a run takes some minutes, and its frame
-// times say nothing of a real chip's.
+// times say nothing of a real chip's. --patience multiplies every wait on the
+// wall's clock (a leg's walk, a phase's coming), for a machine that draws
+// slower: on two cores a walk across the bay alone takes four minutes. A
+// frame's draws and triangles don't change with --scale, only its pixels.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +50,7 @@ const ship = String(args.ship ?? 'falcon'); // (the Falcon's people are the game
 const out = resolve(ROOT, args.out ?? 'docs/superpowers/evidence/docking');
 const port = Number(args.port ?? 5298);
 const scale = Number(args.scale ?? 1);
+const patience = Math.max(1, Number(args.patience ?? 1));
 let half = null;
 await mkdir(out, { recursive: true });
 const tablet = DEVICES.find((d) => d.id === 'tablet-landscape');
@@ -74,7 +79,7 @@ if (input === 'pad') await ctx.addInitScript(PAD_SCRIPT);
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { timeout, polling: 250 }).then(
+const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { timeout: timeout * patience, polling: 250 }).then(
   () => true,
   () => false,
 );
@@ -85,7 +90,7 @@ const hands = handsFor(page, input);
 const legs = [];
 const walkTo = async (to, secs, near, done) => {
   const t0 = Date.now();
-  const me = await walk(page, hands, to, secs, near, done);
+  const me = await walk(page, hands, to, secs * patience, near, done);
   const leg = { to: [to.x, to.z].map((v) => Math.round(v * 10) / 10), at: me && [me.x, me.z].map((v) => Math.round(v * 10) / 10), room: me?.room ?? null, secs: Math.round((Date.now() - t0) / 1000) };
   legs.push(leg);
   console.log('leg', JSON.stringify(leg));
@@ -209,9 +214,28 @@ const stallLeg = async () => {
   if (!now.answer?.onVendor || !now.answer.whole) throw new Error(`${input}: the vendor's answer isn't whole on their line (${JSON.stringify(now.answer)})`);
   if (now.k !== '1') throw new Error(`${input}: Haggle made no counter (${JSON.stringify(now)})`);
   if (was.buy && now.buy && Number(now.buy) > Number(was.buy)) throw new Error(`${input}: a counter put the price up, ${was.buy} to ${now.buy}`);
+  // (lane 4e: the good bought by the hands, Buy along from Haggle or tapped, the hold one more for it)
+  const held = () => page.evaluate(() => Number((document.querySelector('.stall-dialog .stall-purse-hold b')?.textContent ?? '').split('/')[0]));
+  const before = await held();
+  const onBuy = () => page.evaluate(() => document.activeElement?.closest?.('.universe-market-rows li') && document.activeElement.dataset.price !== undefined);
+  if (input === 'touch') await page.tap('.stall-dialog .universe-market-rows li [data-price]');
+  else {
+    for (let i = 0; i < 12 && !(await onBuy()); i++) await hands.press('next');
+    if (!(await onBuy())) throw new Error(`${input}: going along the stall's buttons never reached Buy`);
+    await hands.press('pick');
+  }
+  if (!(await until((n) => Number((document.querySelector('.stall-dialog .stall-purse-hold b')?.textContent ?? '').split('/')[0]) === n + 1, before, 15000))) throw new Error(`${input}: Buy put nothing in the hold`);
+  await shot('7d2-bought', { good: now.good, hold: [before, await held()] });
   await hands.press('back');
   if (!(await until(() => !document.querySelector('.stall-dialog'), null, 10000))) throw new Error(`${input}: the stall's dialog would not shut`);
   await stepBack(stall);
+  // (a loader out from beside the ship for it: turned to the stall, it's seen come and take the crate on)
+  const me2 = (await dock()).me;
+  const want = Math.atan2(-(stall.px - me2.x), -(stall.pz - me2.z));
+  await page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me2.yaw - want), Math.cos(me2.yaw - want)));
+  if (!(await until((good) => (window.__universeDebug.dock.now().me?.sleds ?? []).some((s) => s.good === good), now.good, 10000))) throw new Error(`${input}: no loader set out for the ${now.good} bought`);
+  if (!(await until(({ good, x, z }) => (window.__universeDebug.dock.now().me?.sleds ?? []).some((s) => s.good === good && s.crates > 0 && Math.hypot(s.x - x, s.z - z) < 4), { good: now.good, x: stall.x, z: stall.z }, 300000))) throw new Error(`${input}: the loader never took the ${now.good} on at the stall`);
+  await shot('7d3-loader', { sleds: (await dock()).me?.sleds });
 };
 // a station's service (lane 4d), its room's way in walked first when it's off the concourse: the job board
 // (the deliveries and the station's orders, or the word that there's none), the bar (its keeper's word),

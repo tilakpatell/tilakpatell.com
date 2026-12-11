@@ -428,10 +428,29 @@ export const MARKET = {
   onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
   deliver: (paid) => `Deliver · ${credits(paid)}`,
   delivered: (paid) => `Delivered: ${credits(paid)}, the deposit and the pay.`,
-  jobWhy: { shop: 'The market’s opening…', taken: 'You’ve taken that one already.', most: 'Three jobs at a time: deliver one first.', room: 'Not enough room in the hold.', credits: 'Not enough credits for the deposit.', short: 'The goods for it aren’t all aboard.' },
+  // (short of money said in the ship's own, lib/money.js: Schmeckles in the cruiser, as its prices are)
+  jobWhy: {
+    shop: 'The market’s opening…',
+    taken: 'You’ve taken that one already.',
+    most: 'Three jobs at a time: deliver one first.',
+    room: 'Not enough room in the hold.',
+    get credits() {
+      return `Not enough ${moneyName()} for the deposit.`;
+    },
+    short: 'The goods for it aren’t all aboard.',
+  },
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
   tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
-  why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.', kept: 'All of that is kept aboard for a delivery.' },
+  why: {
+    shop: 'The market’s opening…',
+    unsold: 'They don’t sell that here.',
+    room: 'The hold’s full.',
+    get credits() {
+      return `Not enough ${moneyName()}.`;
+    },
+    none: 'Nothing of that to sell.',
+    kept: 'All of that is kept aboard for a delivery.',
+  },
   // the station's works (market/works.js): its refinery and its workshop
   works: 'Refinery and workshop',
   worksNone: 'Nothing aboard they can work here.',
@@ -444,7 +463,14 @@ export const MARKET = {
   fewer: 'One fewer',
   more: 'One more',
   ran: (k, out, paid) => `Made ${k} ${out.toLowerCase()}${paid ? ` for ${credits(paid)}` : ''}.`,
-  worksWhy: { shop: 'The works are opening…', unrun: 'They don’t run that here.', goods: 'Not enough aboard for a batch.', credits: 'Not enough credits for the fee.' },
+  worksWhy: {
+    shop: 'The works are opening…',
+    unrun: 'They don’t run that here.',
+    goods: 'Not enough aboard for a batch.',
+    get credits() {
+      return `Not enough ${moneyName()} for the fee.`;
+    },
+  },
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')}`,
 };
 

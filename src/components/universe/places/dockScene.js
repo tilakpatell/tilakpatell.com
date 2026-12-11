@@ -28,6 +28,13 @@
 // the rooms dressed are the ones in sight of the room you are in
 // (inside.stream, each frame).
 //
+// What you trade at a stall is carried (lane 4e): a loader, a sled, sets out
+// from beside your ship to the stall and brings what you bought back to the
+// hold, or takes what you sold out to the stall (haul.js), along the rooms
+// library's way (nav.js) with the doors opening for it as for you; the
+// stalls' goods and the loaders' crates are the kit's own crate (kitCrate.js),
+// made once the kit's in, behind the lift.
+//
 // createDock({ scene, map, prepare, load?, tier?, reduced?, inside? }) → {
 //   start({ station, mouth, ship, model, kind }) → whether it took
 //     station: { id, name, size, seed, type, family, sells }; mouth: stationKit.js's
@@ -44,7 +51,9 @@
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
 //   turn(dx, dy), first() → the look, and out of your eyes or back
 //   light(key, fill, ambient) → the scene's lights set for indoors (while it hides the map)
-//   debug() → { x, y, z, yaw, room, layout, pad, spots } while you walk, else null
+//   haul({ good, n, way, spot }) → whether a loader takes it: what was just bought ('load') or sold ('unload') at a
+//     spot, carried between the stall and the ship (haul.js, drawn by haulDraw.js); the trade itself is done already
+//   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds } while you walk, else null
 //   abort() → over at once, the ship back on the map; dispose()
 // }
 //   inside: createInside's own options ({ batch, load, forget, sky }: whether the renderer has WEBGL_multi_draw
@@ -55,6 +64,7 @@ import { createPress } from '../../../lib/press';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker';
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
+import { createNav, route } from '../../../lib/rooms/nav';
 import { CAM, METRE, chaseView, easeView } from '../foot';
 import { dockPath, dockShipAt, inField, launchAt, launchClear } from './dockRun';
 import { docking, dockStep, liftLamps } from './dockStates';
@@ -62,6 +72,10 @@ import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
 import { crateSolids, cratesOf, spotNear, spotsOf } from './spots';
 import { createStallGoods } from './stallGoods';
+import { createHaul, haulTrade, sledsOf, stepHaul } from './haul';
+import { createSleds } from './haulDraw';
+import { cutCrate } from './kitCrate';
+import { lookOf } from '../market/looks';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
@@ -70,6 +84,8 @@ const BOARD = 13; // metres from the pad's middle: by the ship (where you step o
 const STEP_OUT = 11; // where you step out, metres from the pad's middle, beside the ship
 const SAY = 2.5; // seconds a room's name is said on the way in
 const KIT_WAIT = 12; // seconds the lift holds for the kit's models, at most
+const HOME = 2.5; // metres the loaders' place is past where you step out, toward the bay's open side
+const SLED_R = 0.8; // a loader's reach, for the doors: they open for it and don't shut on it
 
 const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
 
@@ -124,15 +140,28 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       // (its stalls and its exchange, what each sells, and each stall's goods stacked before it: lane 4b)
       const spots = spotsOf(inside.kit.items, { sells: station.sells ?? [], seed: station.seed, family: station.family, layout, solids: inside.solids });
       const crates = cratesOf(spots, inside.solids);
-      const goods = createStallGoods(crates);
-      if (goods) inside.root.add(goods.mesh);
-      built = { layout, inside, doors: createDoors(layout), look: LOOKS[station.family] ?? LOOKS.own, ship: null, spots, goods, crates: crateSolids(crates) };
-      // (the kit first, so its materials are made behind the lift with the rest; no longer than KIT_WAIT)
+      const look = LOOKS[station.family] ?? LOOKS.own;
+      built = { layout, inside, doors: createDoors(layout), look, ship: null, spots, goods: null, crates: crateSolids(crates), nav: createNav(layout), haul: createHaul(), sleds: null };
+      // (the kit first, so its materials are made behind the lift with the rest; no longer than KIT_WAIT; then the
+      // stalls' goods in the kit's own crate, and the loaders from its tile, rail and crate: lane 4e)
       let late = null;
       Promise.race([inside.ready, new Promise((r) => (late = setTimeout(r, KIT_WAIT * 1000)))])
         .then(() => {
           clearTimeout(late);
-          return mine === wanted && !gone ? prepare([inside.root, inside.lift, holder], () => mine === wanted && !gone) : null;
+          if (mine !== wanted || gone) return null;
+          const dress = inside.dress;
+          // (a crate of its own for each: the stack lent is let go of once it's cut)
+          const crate = () => {
+            const stack = dress.part('crates');
+            const got = cutCrate(stack?.parts);
+            for (const x of stack?.parts ?? []) x.geometry.dispose(), x.material.dispose();
+            return got;
+          };
+          built.goods = createStallGoods(crates, { crate: crate() });
+          if (built.goods) inside.root.add(built.goods.mesh);
+          built.sleds = createSleds({ crate: crate(), deck: dress.part('floor'), rail: dress.part('rail'), glow: look.glow });
+          if (built.sleds) inside.root.add(built.sleds.root);
+          return prepare([inside.root, inside.lift, holder], () => mine === wanted && !gone);
         })
         .then(() => mine === wanted && send('ready'))
         .catch(() => mine === wanted && send('fail'));
@@ -143,6 +172,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const unbuild = () => {
     wanted++;
     built?.goods?.dispose();
+    built?.sleds?.dispose();
     built?.inside.dispose();
     built = null;
     spot = null;
@@ -258,8 +288,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     let dz = f[1] * (input.move ?? 0) + r[1] * (input.strafe ?? 0);
     const l = Math.hypot(dx, dz);
     if (l > 1) (dx /= l), (dz /= l);
-    stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }] });
-    clearDoorway(doors, layout, [{ x: body.x, z: body.z, r: body.r, y: body.y, h: body.h }]);
+    // (the loaders out: the doors open for them as for you, and don't shut on them)
+    const out = sledsOf(built.haul);
+    stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }, ...out.map((sl) => ({ x: sl.x, z: sl.z, y: 0, side: 'rebel' }))] });
+    clearDoorway(doors, layout, [{ x: body.x, z: body.z, r: body.r, y: body.y, h: body.h }, ...out.map((sl) => ({ x: sl.x, z: sl.z, r: SLED_R, y: 0, h: 1.4 }))]);
+    stepHaul(built.haul, dt, { open });
     const was = { x: body.x, z: body.z };
     if (input.jump && !jumpHeld) jumpPress.press();
     jumpHeld = Boolean(input.jump);
@@ -271,6 +304,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     spot = spotNear(built.spots, { x: body.x, z: body.z, yaw });
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
+    built.sleds?.set(sledsOf(built.haul), clock, (r) => built.inside.shows(r));
     // (the ship on its pad is most of what's drawn: not while the bay is out of sight)
     if (model && model.group.parent === built.inside.root) model.group.visible = built.inside.shows('bay');
     holder.position.set(body.x, body.y, body.z);
@@ -430,7 +464,17 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       ambient.intensity = 0.7;
     },
     // where you are and which way you face, and the rooms (the checks' and the probe's)
-    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots } : null),
+    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul) } : null),
+    haul({ good, n, way, spot } = {}) {
+      if (s?.phase !== 'inside' || !built || !spot) return false;
+      const pad = built.inside.pieces.pad ?? { x: 0, z: 0 };
+      const home = { x: pad.x + STEP_OUT, z: pad.z + HOME };
+      home.room = built.layout.roomAt(home.x, 0, home.z) ?? 'bay';
+      const solids = [...built.inside.solids, ...built.crates];
+      const solidsOf = (r) => [...solids.filter((x) => x.room === r), ...(r === home.room ? [shipSolid()] : [])];
+      const path = route(built.nav, home, { x: spot.x, z: spot.z, room: spot.room }, { solidsOf });
+      return haulTrade(built.haul, { good, n, way, colour: lookOf(good)?.colour ?? '#ffffff', path });
+    },
     abort() {
       if (!s) return;
       s = null;
