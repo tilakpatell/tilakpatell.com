@@ -142,6 +142,8 @@ function Scene({ scene }) {
       className="cutscene"
       data-shown={view.shown ? '' : undefined}
       data-going={view.dissolving ? '' : undefined}
+      data-beat={view.beat ?? undefined}
+      data-clip={view.clip ?? undefined}
       style={{ background: scene.colour, '--cutscene-dissolve': `${SCENE.dissolve}ms` }}
     >
       <canvas ref={canvas} className="cutscene-canvas" aria-hidden="true" />
