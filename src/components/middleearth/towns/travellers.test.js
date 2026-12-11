@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MAX, QUIET_MS, createTravellers, readStep, writeStep } from './travellers';
 
 // a room in memory: what one sends, the rest get
-function fakeRelay() {
+function fakeRelay(onSend = () => {}) {
   const members = new Set();
   let n = 0;
   const joinRoom = () => {
@@ -12,7 +12,13 @@ function fakeRelay() {
       selfId: id,
       ready: Promise.resolve(),
       makeAction(ns) {
-        const a = { onMessage: null, send: (data) => members.forEach((o) => o !== m && o.deliver(ns, JSON.parse(JSON.stringify(data)), id)) };
+        const a = {
+          onMessage: null,
+          send(data) {
+            onSend(ns, id);
+            members.forEach((o) => o !== m && o.deliver(ns, JSON.parse(JSON.stringify(data)), id));
+          },
+        };
         acts[ns] = a;
         return a;
       },
@@ -48,6 +54,68 @@ describe('steps', () => {
 });
 
 describe('travellers', () => {
+  it('comes online after an initial relay timeout and announces itself again on reconnect', async () => {
+    const send = vi.fn();
+    let timeout;
+    const ready = new Promise((_, reject) => { timeout = reject; });
+    const room = { ready, makeAction: () => ({ send }), leave: vi.fn() };
+    const a = createTravellers({ town: 'bree', name: 'Rosie', now: () => 1000, load: async () => () => room });
+    await settle();
+    timeout(new Error('no relay answered'));
+    await settle();
+    try {
+      expect(a.status).toBe('failed');
+      room.onStatus('online');
+      expect(a.status).toBe('online');
+      const walker = { x: 2, z: 1, face: 0 };
+      a.pose(walker);
+      room.onStatus('connecting');
+      a.pose(walker);
+      room.onStatus('online');
+      a.pose(walker);
+      expect(send.mock.calls.map(([data]) => data)).toEqual(['Rosie', writeStep(walker), 'Rosie', writeStep(walker)]);
+      a.leave();
+      room.onStatus('online');
+      expect(a.status).toBe('left');
+    } finally {
+      a.leave();
+    }
+  });
+
+  it.each([[true, 5], [false, 49]])('bounds packet builds across 60 frames in one second (walking: %s)', async (walking, budget) => {
+    let t = 0;
+    let samples = 0;
+    // Facing is sampled once by writeStep. near() still tracks position on every frame.
+    const walker = {
+      x: 0, z: 1, speed: walking ? 2 : 0,
+      get face() {
+        samples++;
+        return 0;
+      },
+    };
+    let sent = 0;
+    const load = fakeRelay((ns, id) => { if (ns === 'p' && id === 't1') sent++; });
+    const now = () => t;
+    const a = createTravellers({ town: 'bree', name: 'Rosie', load, now });
+    const b = createTravellers({ town: 'bree', name: 'Sam', load, now });
+    await settle();
+    try {
+      b.pose({ x: 0, z: 1, face: 0 });
+      for (let frame = 0; frame < 60; frame++) {
+        t = Math.round(frame * 1000 / 60);
+        walker.x = walking ? frame : 0;
+        a.pose(walker);
+        expect(a.near('t2')).toBe(walker.x);
+      }
+      expect(samples).toBeGreaterThan(0);
+      expect(samples).toBeLessThanOrEqual(budget);
+      expect(sent).toBe(walking ? 5 : 1);
+    } finally {
+      a.leave();
+      b.leave();
+    }
+  });
+
   it('in a bigger town, are seen out as far as it goes (Albuquerque’s, out to its fence)', async () => {
     const load = fakeRelay();
     const now = () => 1000;

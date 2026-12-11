@@ -28,6 +28,7 @@
 //     second; the station built or let go as the seat comes and goes
 //   gunner() → whether this client rides as a gunner now (and has the pilot's poses)
 //   pilotId() → the pilot ridden with, or null
+//   gunnerId() → the gunner aboard (to a pilot), or null
 //   drive(ship, dt, now, client) → the ship set to the pilot's, ridden (true)
 //   view(ship) → the camera's view in the map's space, as scene.js's views are: { target, quat, dist }
 //   fov(base) → the lens, closer while the sight's held
@@ -49,7 +50,7 @@
 import * as THREE from 'three';
 import { emptyFollow, emptyRide, follow, pushPose, rideAt, stepRide } from '../../../lib/flight/ride';
 import { COLD, blocked, dirOf, mountOf, stepAim, stepHeat, turnWant } from '../../../lib/flight/turret';
-import { CABIN, cabinEnvironment } from '../../cockpit/cabin';
+import { cabinEnvironment, stationProbeLook } from '../../cockpit/cabin';
 import { buildStation } from '../../cockpit/stations';
 import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
@@ -132,7 +133,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     sc.add(s.inside);
     if (renderer) {
       const pmrem = new THREE.PMREMGenerator(renderer);
-      sc.environment = cabinEnvironment(pmrem, { ...CABIN, ...s.envLook });
+      sc.environment = cabinEnvironment(pmrem, stationProbeLook(s));
       sc.environmentIntensity = 0.45;
       pmrem.dispose();
     }
@@ -194,6 +195,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     gunner: () => role === 'gunner' && ridden !== null,
     seated: () => role,
     pilotId: () => (role === 'gunner' ? (seat?.pilot?.id ?? null) : null),
+    gunnerId: () => (role === 'pilot' ? (seat?.gunner?.id ?? null) : null),
     drive(ship, dt, now, client) {
       // (a preview rides your own ship as it is, a pose a tenth of a second)
       if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...ship, shield: 100, hidden: false, at: now });

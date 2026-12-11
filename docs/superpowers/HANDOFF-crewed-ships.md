@@ -6,6 +6,7 @@ A lane of the universe map: two visitors online in one ship, one flying and one 
 
 - `specs/2026-12-09-ship-interiors-and-crewed-ships-design.md`: what was asked, the cabin rig (A1), the detail at each distance (A2), the instruments (A3), the cost (A4), the pairs and the crew pack (B1, B2), the ride (B3), the turret (B4), the stations (B5), the gunner’s HUD (B6), the pilot’s side (B7), a fight, the edges and trust (B8 to B10), the maths, the files and the owner’s questions.
 - `evidence/crewed-ships/README.md`: how smooth the ride is against the map’s line, the four stations from the seat, the four cockpits’ light.
+- [Cockpit light and materials](../research/2026-12-11-cockpit-light-and-materials.md) compares the BF2 web port and engine with the view from the seat.
 
 ## Landed
 
@@ -15,11 +16,14 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 
 - **Two browsers seated on the real relays.** The crew pack is tested on one bus with two links (`crew/rules.test.js`), and the seat is seen through the dev preview (`__universeDebug.gunner`); no two browsers have yet seated each other over Nostr. Do it as `scripts/online-check.mjs` does for the party, with the pilot flying a circle and the gunner firing at a hunter: the hit should land as the pilot’s (`hhit`), the pilot should see the bracket on it, and a swap should leave the ship flying on.
 - **On a supported tablet**, by the owner: drag to aim, the Fire, Zoom and Target buttons, and the swap.
-- **The cabin probe (A1, the fill).** The flight still lights a cockpit that brings no environment with the RoomEnvironment probe; `cockpit/cabin.js`’s `cabinEnvironment`, made once per cockpit from its look and tinted by the region’s sky, should replace it.
+- **The gunner’s side of a cruiser crew.** The pilot’s cockpit now seats who is aboard (Morty driving with Rick beside him, or two Ricks when the gunner flies a cruiser of their own: `universe/cabs.js`’s `cabCrew`); the gunner’s station and HUD still show the ship’s pair as Morty in the bubble and Rick at the wheel (`ride/pairs.js`), whoever they are. The other ships seat their pair whoever you are.
+- **The seat in flight on a real GPU.** The cover pass’s gain is measured in software GL ([the numbers](evidence/crewed-ships/README.md#the-seat-in-flight)), where a cockpit’s shading is dear and draws are cheap; on a GPU the extra draws could outweigh it. Measure with `seat.mjs` on one, and turn `post.cover.on` off by tier if so.
 
 ## Checks
 
 - `npx vitest run src/lib/flight/ride.test.js src/lib/flight/turret.test.js src/components/universe/online/expansions/crew src/components/universe/ride src/components/cockpit/rig.test.js src/components/cockpit/rigLights.test.js src/components/cockpit/stations`: the ride (its ends, its continuity, the delay, the snap, the camera at 4,000 u/s with jittered arrivals), the turret (arcs, slew, heat’s latch and how long a held trigger takes to lock and vent), the crew pack (each lie turned away, two links seated on one bus), the seat controller (the kit, the station, cadence and heat, the keys, the pilot’s turret), the HUD, the rig (the key into the ship’s frame, the glass, the tiers, the alarm, every light a real number) and the stations’ budgets.
+- `npx vitest run src/components/cockpit/vehicles/cruiserHands.test.js src/components/cockpit/vehicles/cruiserMate.test.js src/components/universe/cabs.test.js src/lib/three/depthMask.test.js src/components/universe/post.test.js`: the cruiser’s arms (the grip round the bar, the cuff at the wrist, the wrist within 16° on the rim as the wheel turns, the elbow below the shoulder), who sits where, and the cover’s mask.
+- `node docs/superpowers/evidence/crewed-ships/seat.mjs <kind> high` with the dev server up: the seat in flight with the cover on and off.
 - `cd proofs && lake build`: `Proofs/Crew.lean`, clean, no warnings.
 - `npx jiti docs/superpowers/evidence/crewed-ships/measure.mjs`: the ride against the map’s line, the evidence’s table.
 - `node scripts/crew-shots.mjs <out> high` with the dev server up: each station from the seat at three aims, no errors, and a frame’s draws and triangles; its pictures looked at.

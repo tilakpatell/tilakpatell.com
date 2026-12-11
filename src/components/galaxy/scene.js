@@ -64,12 +64,13 @@
 // front's points and wins as well: universe/economy.js's EARN keys).
 
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { HITSTOP, MAP_FEEL, atLeast, knockForce } from './mapFeel';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
+import { shipLight } from '../cockpit/rigLights';
 import { freeKit } from '../cockpit/kit';
 import { audioContext } from '../../lib/audio';
 import { setJumpShip } from '../../lib/jumpShip';
@@ -808,12 +809,9 @@ export async function create(canvas, ctx) {
   };
 
   // ── The cockpit view: the intro's cockpit, from the pilot's seat ──
-  const cabScene = new THREE.Scene();
   const camIn = new THREE.PerspectiveCamera(60, 1, 0.02, 60);
-  cabScene.add(camIn);
   let cab = null;
   let cabWanted = null;
-  let roomEnv = null;
   let seat = seatLook(0, 0); // what the swap shows this frame (seatSwap.js)
   let seatLight = 1; // the light it lets through, and the last given to the grade
   let seatLit = 1;
@@ -822,56 +820,38 @@ export async function create(canvas, ctx) {
   function dropCab() {
     post.overlay(null);
     if (!cab) return;
-    cabScene.remove(cab.built.inside);
-    cab.built.dispose?.();
-    disposeTree(cab.built.inside);
-    disposeTree(cab.built.outside);
-    if (cabScene.environment && cabScene.environment !== roomEnv) cabScene.environment.dispose?.();
-    cabScene.environment = null;
+    cab.dispose();
     freeKit();
     cab = null;
   }
   async function buildCab(kind) {
-    if (!kind || !CABS[kind] || cabWanted === kind || cab?.kind === kind) return;
-    cabWanted = kind;
+    if (!kind || !CABS[kind] || cabWanted?.kind === kind || cab?.kind === kind) return;
+    const request = { kind };
+    cabWanted = request;
+    const current = () => !disposed && cabWanted === request;
     try {
       const mod = await CABS[kind]();
-      if (disposed || cabWanted !== kind) return;
-      if (!roomEnv) {
-        const pm = new THREE.PMREMGenerator(renderer);
-        roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-        pm.dispose();
-      }
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const built = await mod.build({ renderer, pmrem, rich: tier === 'high' && !coarse, reduced, coarse, pilot: tier !== 'low', say: () => {} });
-      pmrem.dispose();
-      if (disposed || cabWanted !== kind) {
-        built.dispose?.();
-        disposeTree(built.inside);
-        disposeTree(built.outside);
+      if (!current()) return;
+      const cabin = await prepareFlightCabin({
+        build: mod.build, kind, camera: camIn, warm, current,
+        options: { renderer, tier, rich: tier === 'high' && !coarse, reduced, coarse, pilot: tier !== 'low', say: () => {} },
+      });
+      if (!cabin) return;
+      if (!current()) {
+        cabin.dispose();
         return;
       }
       dropCab();
-      cabScene.add(built.inside);
-      cabScene.environment = built.environment ?? roomEnv;
-      cabScene.environmentIntensity = built.envIntensity ?? 0.35;
+      const { built } = cabin;
+      cab = { ...cabin, kind, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH } };
       camIn.position.set(...built.eye);
-      await warm(cabScene, camIn, cabScene);
-      if (disposed || cabWanted !== kind) {
-        cabScene.remove(built.inside);
-        built.dispose?.();
-        disposeTree(built.inside);
-        disposeTree(built.outside);
-        return;
-      }
-      cab = { kind, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH } };
       cabWanted = null;
       // (built after the swap had already put you inside: it blinks in, where it would have popped)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
       ctx.invalidate();
     } catch (err) {
       if (import.meta.env.DEV) console.error('[galaxy] cockpit', err);
-      if (cabWanted === kind) cabWanted = null;
+      if (cabWanted === request) cabWanted = null;
     }
   }
   const cabReady = () => Boolean(cab && cab.kind === state.kind);
@@ -2723,7 +2703,7 @@ export async function create(canvas, ctx) {
     placeStars();
     const showCab = Boolean(cabReady() && flying() && seat.inside && !state.crash && blinkLook(state.cabB).shown);
     if (showCab) cabFrame(dt, t);
-    post.overlay(showCab ? cabScene : null, camIn);
+    post.overlay(showCab ? cab.scene : null, camIn);
     // (the shade follows the suns through an eclipse; what's come in since, taken on now and then)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     // the system's black hole: its light traced round it close in, its meshes giving way (holeDraw.js)
@@ -2756,6 +2736,15 @@ export async function create(canvas, ctx) {
     camIn.rotation.set(look.pitch + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);
     // the controls go where you're flying it (seatControls.js), and your head settles into the seat as the swap ends
     cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
+    cab.built.applyLight?.({
+      ...shipLight({ key: keys[0].position, keyColour: keys[0].color, keyIntensity: keys[0].intensity,
+        fill: keys[1].position, fillColour: keys[1].color, fillIntensity: keys[1].intensity }, s),
+      shield: state.shield,
+      boost: state.streak,
+      hit: state.clock - state.hitAt,
+      jump: state.jump?.phase === 'tunnel' ? 1 : 0,
+      t, dt,
+    });
     if (cab.built.eyeAt) cab.built.eyeAt(camIn.position);
     else camIn.position.set(...cab.built.eye);
     camIn.position.y += SIT.up * seat.settle;
@@ -3349,7 +3338,6 @@ export async function create(canvas, ctx) {
       holeFlight.stop();
       holeDraw.dispose();
       dropCab();
-      roomEnv?.dispose();
       state.model?.dispose();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);

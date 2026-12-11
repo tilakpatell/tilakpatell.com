@@ -43,7 +43,7 @@ import { levelOf, ratioFor } from './levels';
 import { lensAt, lensPass } from './lens';
 import { bakeSkies } from './bake';
 import { bloomSize, gradeOf, whiteOutAt } from './grade';
-import { cabinEnvironment } from './cabin';
+import { cabinEnvironment, pilotProbeLook } from './cabin';
 
 const BUILD = {
   falcon: () => import('./vehicles/falcon'),
@@ -121,11 +121,10 @@ export function run(canvas, opts) {
 
   // (what a vehicle without a sky of its own reflects: a dim cabin, ./cabin.js)
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const roomEnv = cabinEnvironment(pmrem);
+  let probe = null;
 
   const inside = new THREE.Scene();
   const outside = new THREE.Scene();
-  inside.environment = roomEnv;
   inside.environmentIntensity = 0.35;
 
   // one eye for both passes: the rig sits at the seat, the head turns
@@ -583,10 +582,9 @@ export function run(canvas, opts) {
     v.dispose?.();
     disposeTree(v.inside);
     disposeTree(v.outside);
-    if (inside.environment !== roomEnv) {
-      inside.environment?.dispose?.();
-      inside.environment = roomEnv;
-    }
+    inside.environment = null;
+    probe?.dispose();
+    probe = null;
     if (kit) freeKit();
     v = null;
   };
@@ -641,10 +639,9 @@ export function run(canvas, opts) {
       building = null;
       inside.add(v.inside);
       outside.add(v.outside);
-      if (v.environment) {
-        inside.environment = v.environment;
-        inside.environmentIntensity = v.envIntensity ?? 0.35;
-      } else inside.environmentIntensity = v.envIntensity ?? 0.35;
+      probe = v.environment ? null : cabinEnvironment(pmrem, pilotProbeLook(id, null, v.rig, v.eye));
+      inside.environment = v.environment ?? probe;
+      inside.environmentIntensity = v.envIntensity ?? 0.35;
       // the launch's grade (./grade.js): its curve, its exposure, its bloom
       const grade = gradeOf(id);
       renderer.toneMapping = grade.tone === 'none' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
@@ -759,7 +756,6 @@ export function run(canvas, opts) {
     // first moment the visitor flies the map
     const free = () => {
       dropVehicle({ kit: false });
-      roomEnv.dispose();
       pmrem.dispose();
       composer?.dispose();
       lens?.dispose();

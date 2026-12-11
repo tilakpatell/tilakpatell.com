@@ -99,6 +99,14 @@ describe('the director', () => {
     expect(hunts(moving)).toBeGreaterThan(hunts(still));
   });
 
+  it('lets a pilot drop out of cruise to watch a sight for a full quiet interval', () => {
+    const d = createDirector({ rand: () => 0, events: { comet: EVENTS.comet, convoy: EVENTS.convoy } });
+    const side = SIDES.starwars;
+    expect(d.update(PACE.first[0], { side, travelling: true })).toBe('comet');
+    expect(run(d, PACE.gap[0] - 1, { side })).toEqual([]);
+    expect(d.update(1, { side })).toBe('convoy');
+  });
+
   it('sends nobody after you while your shields are low', () => {
     const got = run(createDirector({ rand: seeded(7) }), 6000, { side: SIDES.starwars, heat: 6, travelling: true, calm: true });
     expect(got.length).toBeGreaterThan(10);
@@ -289,7 +297,7 @@ describe('a place out there', () => {
 
 const NEW = ['waylay', 'stranded', 'battle', 'derelict', 'wormhole', 'cometpass', 'stormfront', 'bloom', 'trader', 'migration', 'tidal', 'treasure', 'smuggler'];
 const OUT_THERE = ['flare', 'meteors', 'leviathan', 'minefield', 'escort', 'eclipse', 'rift', 'convoy', 'bounty'];
-const everywhere = { sun: true, near: ['open', 'jump', 'station', 'derelict', 'blackhole', 'merchant', 'police'] };
+const everywhere = { sun: true, near: ['open', 'jump', 'station', 'derelict', 'blackhole', 'merchant', 'police', 'nebula'] };
 
 describe('every event, everywhere', () => {
   it('has at least fifteen kinds: today’s and thirteen new', () => {
@@ -316,6 +324,16 @@ describe('every event, everywhere', () => {
   it('brings each new one where the scene says it may be', () => {
     for (const side of Object.values(SIDES)) for (const id of NEW) expect(canHave(withWhere(side, everywhere), EVENTS[id]), `${side.id} ${id}`).toBe(true);
     expect(canHave(withWhere(SIDES.starwars, { near: ['open', 'merchant'] }), EVENTS.trader)).toBe(false);
+  });
+
+  it('schedules lantern jellies only in the open gas, and leaves them there when the pilot flies away', () => {
+    const d = createDirector({ rand: () => 0, events: { bloom: EVENTS.bloom, comet: EVENTS.comet } });
+    const sideAt = (...near) => withWhere(SIDES.starwars, { near });
+    expect(d.allows('bloom', { side: sideAt('open') })).toBe(false);
+    expect(d.allows('bloom', { side: sideAt('nebula') })).toBe(false);
+    expect(d.foretell(sideAt('open', 'nebula')).id).toBe('bloom');
+    expect(d.update(PACE.first[1], { side: sideAt('open') })).toBe('comet');
+    expect(d.update(PACE.gap[1], { side: sideAt('open', 'nebula') })).toBe('bloom');
   });
 
   it('never starts a big one while a big one is going', () => {

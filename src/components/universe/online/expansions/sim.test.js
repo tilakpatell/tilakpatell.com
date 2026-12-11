@@ -78,7 +78,7 @@ afterEach(() => vi.useRealTimers());
 describe('the packs, between three pilots', () => {
   it('lists every pack in a client’s snapshot, idle', async () => {
     const { a } = await crew();
-    expect(a.snapshot().x.map((x) => x.id)).toEqual(['hunt', 'tag', 'ready', 'ping', 'duel', 'crew']);
+    expect(a.snapshot().x.map((x) => x.id)).toEqual(['hunt', 'tag', 'grid', 'ready', 'ping', 'duel', 'crew']);
     expect(a.snapshot().x.every((x) => !x.view.active)).toBe(true);
     expect(a.x.act('hunt', 'start', 3)).toBe(false); // (no party)
   });

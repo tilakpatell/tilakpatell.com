@@ -50,8 +50,7 @@
 // - cometpass: a comet passes close, in a shower of ice
 // - stormfront: an ion storm front sweeps across your way, draining the
 //   shields
-// - bloom: a drift of glowing things (twice as likely in a nebula,
-//   NEAR_TILT)
+// - bloom: lantern jellies drifting in the gas ('open', 'nebula')
 // - trader: a merchant hails you with a deal at a station near ('station',
 //   'merchant')
 // - migration: a herd of leviathans crosses, gargantuan-sized
@@ -136,7 +135,7 @@ export const EVENTS = {
   wormhole: { needs: ['open'], weight: 0.6, heat: 0, zones: VOID, big: false, gentle: false, holds: false, lasts: [60, 60] },
   cometpass: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: false, gentle: false, holds: true, lasts: [20, 40] },
   stormfront: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: true, gentle: false, holds: true, lasts: [30, 60] },
-  bloom: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [30, 60] },
+  bloom: { needs: ['open', 'nebula'], weight: 0.8, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [30, 60] },
   trader: { needs: ['open', 'merchant', 'station'], weight: 1.0, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [30, 60] },
   migration: { needs: ['open'], weight: 0.6, heat: 0, zones: VOID, big: true, gentle: true, holds: false, lasts: [40, 80] },
   tidal: { needs: ['blackhole'], weight: 1.2, heat: 0, zones: BOTH, big: true, gentle: false, holds: true, lasts: [30, 60] },
@@ -257,7 +256,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
         nextAt = clock + between(PACE.gap);
         return id;
       }
-      // travelling, the wait runs down faster
+      // Cruise spends the wait faster only while the pilot is travelling.
       if (travelling) nextAt -= dt * 1.2;
       if (clock < nextAt) return null;
       // (one foretold comes as it was told, if it still can, wherever you
@@ -272,7 +271,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
       id ??= choose(side, { heat, travelling, calm, wanted, zone, big, hazard, near, region });
       if (!id) return null;
       picked(id);
-      nextAt = clock + (between(PACE.gap) / (1 + Math.min(heat, 6) * 0.25)) * (travelling ? 0.45 : 1) / Math.max(0.25, pace);
+      nextAt = clock + between(PACE.gap) / (1 + Math.min(heat, 6) * 0.25) / Math.max(0.25, pace);
       return id;
     },
     // bring an event on next (for checking from a browser)

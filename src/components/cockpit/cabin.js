@@ -9,13 +9,15 @@
 // canopy's glass ahead and above showing the sky outside, dim; the cabin's
 // dark paint round the rest, a little lighter overhead; the consoles' warm
 // light low in front; and the lights that are really there as soft discs
-// (the sun through the glass, the dome over the seats), each about as bright
+// (the lit panel below the glass, the dome over the seats), each about as bright
 // as it lights the scene, so a glint on the chrome is where a light is and
 // no brighter than it. Made once a vehicle is built, through the scene's
 // PMREM, and the vehicle's own (scene.js frees it with the vehicle).
 //
 //   cabinLight(dir, look) → [r, g, b], linear: the cabin seen along `dir` (a
 //     unit [x, y, z]; −z ahead, +y up), without its discs. Pure, for tests.
+//   pilotProbeLook(kind, region, rig, eye) / stationProbeLook(station) → the
+//     window shapes, paint colours and reflected fixtures seen from this seat
 //   cabinEnvironment(pmrem, look) → a PMREM texture
 //
 //   look: { sky, wall, ceiling, floor, glow: [r, g, b] (all linear),
@@ -25,6 +27,7 @@
 //           angular radius in radians) }
 
 import * as THREE from 'three';
+export { pilotProbeLook, stationProbeLook } from './probeLook';
 
 export const CABIN = {
   sky: [0.025, 0.03, 0.05],
@@ -49,14 +52,27 @@ const step = (a, b, x) => {
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
 export function cabinLight(dir, look = CABIN) {
-  const d = norm(dir);
-  const o = { ...CABIN, ...look };
+  return radiance(norm(dir), { ...CABIN, ...look });
+}
+
+function radiance(d, o) {
   // the paint: the floor's dark under you, the walls round, lighter overhead
   let c = mix(o.floor, o.wall, step(-0.7, -0.1, d[1]));
   c = mix(c, o.ceiling, step(0.3, 0.9, d[1]));
-  // the glass, a soft-edged window on the sky
-  const g = step(o.glass.spread - 0.12, o.glass.spread + 0.08, dot(d, norm(o.glass.dir)));
-  c = mix(c, o.sky, g);
+  // Project onto each framed opening as seen from the seat. The dark gaps
+  // stay sharp on chrome; PMREM supplies wider highlights at each roughness.
+  let glass = 0;
+  if (o.panes) {
+    for (const pane of o.panes) {
+      const depth = dot(d, pane.normal);
+      if (depth <= 0) continue;
+      const edge = Math.max(Math.abs(dot(d, pane.right)) / pane.width, Math.abs(dot(d, pane.up)) / pane.height) / depth;
+      glass = Math.max(glass, 1 - step(0.88, 1.02, edge));
+    }
+  } else {
+    glass = step(o.glass.spread - 0.12, o.glass.spread + 0.08, dot(d, norm(o.glass.dir)));
+  }
+  c = mix(c, o.sky, glass);
   // and the consoles' light, low in front
   const f = step(o.front.spread - 0.1, o.front.spread + 0.15, dot(d, norm(o.front.dir)));
   return [c[0] + o.glow[0] * f, c[1] + o.glow[1] * f, c[2] + o.glow[2] * f];
@@ -65,10 +81,10 @@ export function cabinLight(dir, look = CABIN) {
 export function cabinEnvironment(pmrem, look = CABIN) {
   const o = { ...CABIN, ...look };
   const scene = new THREE.Scene();
-  const geo = new THREE.SphereGeometry(10, 64, 32);
+  const geo = new THREE.SphereGeometry(10, 128, 64);
   const pos = geo.attributes.position;
   const colour = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) colour.set(cabinLight([pos.getX(i), pos.getY(i), pos.getZ(i)], o), i * 3);
+  for (let i = 0; i < pos.count; i++) colour.set(radiance(norm([pos.getX(i), pos.getY(i), pos.getZ(i)]), o), i * 3);
   geo.setAttribute('color', new THREE.BufferAttribute(colour, 3));
   const owned = [geo];
   const shell = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
@@ -82,12 +98,17 @@ export function cabinEnvironment(pmrem, look = CABIN) {
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...lamp.colour), side: THREE.DoubleSide, toneMapped: false });
     owned.push(disc, mat);
     const m = new THREE.Mesh(disc, mat);
+    m.scale.x = lamp.aspect ?? 1;
     m.position.copy(d).multiplyScalar(9.5);
     m.lookAt(0, 0, 0);
     scene.add(m);
   }
-  const target = pmrem.fromScene(scene, 0.02);
-  for (const x of owned) x.dispose();
+  let target;
+  try {
+    target = pmrem.fromScene(scene, 0.02, 0.1, 20, { size: 128 });
+  } finally {
+    for (const x of owned) x.dispose();
+  }
   // (whoever frees the texture frees its target, framebuffer and all)
   const tex = target.texture;
   tex.dispose = () => target.dispose();

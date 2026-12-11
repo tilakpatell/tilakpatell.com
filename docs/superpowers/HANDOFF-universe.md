@@ -4,6 +4,8 @@
 
 ## The designs
 
+- [Discovering an encounter in flight](../research/2026-12-11-natural-space-encounters.md) covers habitat, distant cues and the time to approach a sighting.
+
 - [Survey flight](specs/2026-12-05-survey-flight-design.md) covers the home sun, belt culling, cockpit drift and sector scanning.
 
 - The map: `specs/2026-10-04-universe-map-design.md`; bigger and busier: `specs/2026-10-05-universe-expansion-design.md`; spread out: `specs/2026-10-07-universe-scale-hyperlanes-design.md` (its lanes have since been removed; its spread, regions and far fights stay).
@@ -93,6 +95,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 
 ## Checks
 
+- [Noughts and crosses](specs/2026-12-11-world-board-game-design.md) · `RELAY=fake node scripts/online-check.mjs --grid`.
 - `node scripts/close-belt-perf.mjs [checkout]` measures belt construction and updates on distant and close flybys. The close-rock check holds one mined rock’s original slot through a camera jump and respawn. [Matched asteroid views](evidence/universe-close-rocks/README.md)
 - For flight motion, `node scripts/map-flight-feel.mjs --fps 10 --json` checks chase lag at a chosen rate. `node scripts/flight-lattice-perf.mjs` times the two spatial queries at cruise and a sector corner. [Flight motion measurements](evidence/universe-flight-motion/README.md)
 

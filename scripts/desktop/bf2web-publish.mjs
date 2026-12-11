@@ -5,11 +5,11 @@
 import { appendFileSync, readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { brotliDecompressSync } from 'node:zlib';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contractProblems, rulebookProblems } from '../lib/bf2web-site.mjs';
-import { uiDataBrotli, uiDataFiles } from '../lib/bf2web-ui-files.mjs';
+import { contractProblems } from '../lib/bf2web-site.mjs';
+import { readRulebooks, verifyPublishedRulebooks } from '../lib/bf2web-upload-reuse.mjs';
+export { readRulebooks, publishedRulebook, verifyPublishedRulebooks } from '../lib/bf2web-upload-reuse.mjs';
 import { deviationLines, finishedReceipt } from '../lib/bf2web-deviations.mjs';
 import { REPO } from './lib.mjs';
 
@@ -53,42 +53,6 @@ export function verifyExportFiles(site, manifest) {
   return manifest.entries.length;
 }
 
-export function readRulebooks(directory) {
-  const entries = uiDataFiles(directory).map((path) => {
-    const bytes = readFileSync(join(directory, path));
-    if (path.endsWith('.json')) JSON.parse(bytes.toString('utf8'));
-    return { path, bytes: bytes.length, sha256: digest(bytes) };
-  });
-  const problems = rulebookProblems(entries.map((entry) => ({ key: entry.path })));
-  need(problems.length === 0, problems.join('; '));
-  return { entries, sha256: digest(JSON.stringify(entries)) };
-}
-
-// The local rulebook a published ui-data object stands for: the one at its own path, or, for <path>.br, the rulebook whose brotli
-// copy the uploader keeps beside it (scripts/lib/bf2web-ui-files.mjs uiDataBrotli + brotliCopy: the backdrop's *.tone.bin). r1076's
-// publish (run 44671253799, 19 Nov) was the first with .bin rulebooks, and its 18 *.tone.bin.br copies matched no local path.
-export function publishedRulebook(entries, prefix, key) {
-  if (typeof key !== 'string' || !key.startsWith(prefix)) return null;
-  const path = key.slice(prefix.length), own = entries.find((row) => row.path === path);
-  if (own) return { entry: own, brotli: false };
-  const base = path.endsWith('.br') ? path.slice(0, -3) : null;
-  const of = base && uiDataBrotli(base) ? entries.find((row) => row.path === base) : null;
-  return of ? { entry: of, brotli: true } : null;
-}
-
-// What a build's bucket prefix already holds of its ui-data must be this folder's: every object is a local rulebook at its size and
-// bytes, or the brotli copy of one whose decoded bytes are that rulebook's. objects: [{ key, size }]; get(key) -> { body } or null.
-export async function verifyPublishedRulebooks(entries, prefix, objects, get) {
-  for (const previous of objects) {
-    const found = publishedRulebook(entries, prefix, previous.key);
-    need(found && (found.brotli || found.entry.bytes === previous.size), 'the published rulebook selection differs');
-    const object = await get(previous.key);
-    let bytes = object?.body ?? null;
-    if (bytes && found.brotli) { try { bytes = brotliDecompressSync(bytes); } catch { bytes = null; } }
-    need(bytes && digest(bytes) === found.entry.sha256, 'published rulebook bytes differ');
-  }
-}
-
 export function validateRulebookDigest(rulebooks, expected) {
   need(/^[0-9a-f]{64}$/.test(expected ?? '') && rulebooks.sha256 === expected, 'the rulebook digest is absent or changed');
 }
@@ -116,7 +80,7 @@ export async function publish(argv, env = process.env) {
   need(!existing || digest(Buffer.from(existing)) === digest(readFileSync(manifestFile)), 'that build name already holds a different manifest');
   const prefix = `sites/${id}/ui-data/`;
   await verifyPublishedRulebooks(rulebooks.entries, prefix, await r2.files(prefix), (key) => r2.binding.get(key));
-  execFileSync(process.execPath, ['scripts/bf2web-upload.mjs', site, '--build', id, '--ui-data', ui], { cwd: REPO, env, stdio: 'inherit' });
+  execFileSync(process.execPath, ['scripts/bf2web-upload.mjs', site, '--build', id, '--ui-data', ui, '--reuse-complete'], { cwd: REPO, env, stdio: 'inherit' });
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `build=${id}\nmade=published\n`);
   return { id, files, rulebooks, checked: true, published: true };
 }
