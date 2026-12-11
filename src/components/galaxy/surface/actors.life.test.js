@@ -65,9 +65,11 @@ describe('a wanderer’s body follows its brain', () => {
     expect(side).toBeLessThan(0.3);
   });
 
-  it('stands still for you (no legs going under it), its head turned to you, a wave the first time', async () => {
+  it('briefly stands for deliberate speech, its head turned to you, a wave the first time', async () => {
     const { actors, figs } = await world([{ kind: 'villager', at: [0, 0], roam: 6, speed: 1.2, says: ['Watch yourself.'] }]);
     const you = { x: 2.5, y: 0, z: 0, yaw: -Math.PI / 2, speed: 0 };
+    actors.update(DT, you, you);
+    expect(actors.engage(actors.actors[0], { you })).toBe(true);
     for (let i = 0; i < 90; i++) actors.update(DT, you, you);
     const ups = named(figs[0].calls, 'update').slice(-30);
     for (const [, , , m] of ups) expect(Math.abs(m.speed)).toBeLessThan(1e-6);
@@ -235,7 +237,7 @@ describe('what they say, and how', () => {
     expect(named(figs[0].calls, 'react', 'say')).toHaveLength(1);
     // (he greeted you with it as you came up, and holds it high again as he howls)
     const held = named(figs[1].calls, 'play', 'cheer').length;
-    actors.say(tusken);
+    actors.say(tusken, { you: { ...you, x: 3 } });
     expect(named(figs[1].calls, 'play', 'cheer')).toHaveLength(held + 1);
     expect(named(figs[1].calls, 'react', 'say')).toHaveLength(0);
   });
