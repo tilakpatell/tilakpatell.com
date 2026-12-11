@@ -32,4 +32,10 @@ After the rendered run, an unused `jumpQueued` compatibility name was removed fr
 
 ## Integration status
 
-This branch incorporates controller snapshot `7d885c5c7` and the crew rendering work merged as PR #1955. It resolves the overlapping older LT/greeting flow into the single N/Speak/Y choice panel. X/E retains authored quest interaction; LT keeps aim/block. Full repository checks and the separate merge of controller PR #1956 remain required before #1954 can merge. Physical controller pairing and the current official enRage DLL are not claimed as verified.
+Prepared runtime `2e07836a0` incorporates controller snapshot `7d885c5c7`, the crew rendering work from #1955 and working civilian traffic from #1957. It resolves the overlapping older LT/greeting flow into the single N/Speak/Y choice panel. X/E retains authored quest interaction; LT keeps aim/block.
+
+Final local validation used Node 22 and an isolated LF checkout. All **893 tests across 77 integration/regression files** passed. Both production builds (asset-hosted and default), full lint, documentation tree, existing health budgets, all three built WASM binaries, asset coverage (80,837 rows, zero unowned) and the map audit (44 rows, zero errors) passed. The combined Lean build also passed all 18,443 jobs without warnings.
+
+The preceding full suite on `a1c2363b7` reported 28,946 passes, three timeout failures and eight existing skips. Every affected file then passed serially on `2e07836a0` with original limits and assertions: 54 passes and one existing skip. The separate checker preserves the full logs in `lab/validation/`; no tests were skipped, disabled or relaxed for this work.
+
+The owner confirmed that final integration must happen after controller PR #1956 lands. These compatibility snapshots remain local preparation: #1954 still publishes the initial research/design only. After #1956 merges, integrate its official `main` state, reconcile any further changes, run affected checks and publish the NPC implementation; its own hosted gates must pass before its separate merge. Physical controller pairing and the current official enRage DLL are not claimed as verified.
