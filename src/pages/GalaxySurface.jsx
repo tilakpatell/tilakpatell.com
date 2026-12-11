@@ -867,7 +867,7 @@ export default function GalaxySurface() {
       <div className="surface-door" aria-hidden="true" style={{ opacity: fade }} />
       {/* (a touch screen has no E: there the prompt is the button itself, the view's: surface/thumbs.css) */}
       {npcFocus && phase === 'walk' && (
-        <p className="surface-prompt" role="status">
+        <p className="surface-prompt surface-prompt--focus" role="status">
           {npcFocus.name} · <kbd>X / Square</kbd> {npcFocus.quest ? 'Talk' : 'Greet'}
           {npcFocus.quest && npcFocus.greet && <> · <kbd>Y / Triangle</kbd> Greet</>} · <kbd>B / Circle</kbd> Leave
         </p>

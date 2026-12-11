@@ -149,6 +149,11 @@
   white-space: nowrap;
   animation: surface-in 0.25s ease-out;
 }
+.surface-prompt--focus {
+  max-width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 2rem);
+  white-space: normal;
+  text-align: center;
+}
 .surface-prompt kbd {
   display: inline-grid;
   place-items: center;
