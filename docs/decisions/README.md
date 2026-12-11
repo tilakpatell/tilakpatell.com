@@ -162,3 +162,4 @@ Why the site works the way it does.
 | 2026-12-11 | [A home station is landed in at a bay, its page reached by walking its inside or straight](2026-12-11-a-home-station-lands-in-a-bay-and-walks-to-its-page.md): the way asked as you land |
 | 2026-12-11 | [Encounters belong to working ships](2026-12-11-encounters-belong-to-working-ships.md). Routes and landmarks give civilian ships a job. |
 | 2026-12-11 | [Rick’s portals draw the ship in and finish the encounter](2026-12-11-ricks-portal-crossing.md) |
+| 2026-12-11 | [The decisions’ index has no size cap](2026-12-11-the-decisions-index-has-no-size-cap.md): it only grows, and is searched |
