@@ -76,6 +76,9 @@ The tablet's real touch drag moved the player 4.881 metres. Desktop calm,
 threat and returned images and the tablet image were inspected. The actual
 route and tablet recorded no browser errors or failed requests; the fixture
 recorded a harmless favicon 404, now suppressed by the harness.
+The final fixture rerun passed all eight checks, including a strict gate for
+browser errors, failed requests and HTTP errors, with none recorded. Its five
+behaviour-source hashes match the tested files (`evidence-summary.json`).
 
 The current landing snapshot reports 151 draws and 245,372 triangles on the
 RTX 5090 through ANGLE D3D11; the four-rig fixture reports six draws and 3,356
