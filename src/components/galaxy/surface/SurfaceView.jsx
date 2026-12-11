@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../../../lib/hooks';
 import { WorldHost, useWorld } from '../../../runtime';
 import { TouchButton } from '../../../runtime/hud';
+import { Prompt } from '../../../runtime/hud';
+import SocialChoices from './SocialChoices';
 import surfaceModule from './module';
 import { heroById, heroSpec } from '../heroes';
 import { ABILITIES, abilitiesOf, kindOf } from './abilityRules';
@@ -55,6 +57,8 @@ export default function SurfaceView({ system = null, site = null, mission = null
   const [lockOn, setLockOn] = useState(false);
   // what E does now and where the landing has got to, for the touch screen's one button for it (the page draws the words for a keyboard)
   const [doing, setDoing] = useState(null);
+  const [socialOffer, setSocialOffer] = useState(null);
+  const [socialPanel, setSocialPanel] = useState(null);
   const [phase, setPhase] = useState('landing');
   // the fight's buttons (./thumbs.js): when one was last pressed, and how many are held
   const [foughtAt, setFoughtAt] = useState(-Infinity);
@@ -76,6 +80,8 @@ export default function SurfaceView({ system = null, site = null, mission = null
       if (e.type === 'lockOn') setLockOn(e.on);
       else if (e.type === 'prompt') setDoing(e.text ?? null);
       else if (e.type === 'phase') setPhase(e.phase);
+      else if (e.type === 'socialOffer') setSocialOffer(e.person ? e : null);
+      else if (e.type === 'socialChoices') setSocialPanel(e.person ? e : null);
       events.current?.(e);
     },
   });
@@ -160,6 +166,13 @@ export default function SurfaceView({ system = null, site = null, mission = null
     lookAt.current.set(e.pointerId, [e.clientX, e.clientY]);
   };
   const padUp = (e) => lookAt.current.delete(e.pointerId);
+  useEffect(() => {
+    if (!socialPanel) return;
+    stick.current.id = null;
+    lookAt.current.clear();
+    (rt?.current?.module === surfaceModule ? rt.current.world.scene : null)?.input?.stick(0, 0);
+    setHeld(0);
+  }, [socialPanel, rt]);
   const press = (name) => (e) => {
     e.preventDefault();
     view.current?.input?.press(name);
@@ -219,7 +232,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
           Landing needs 3D, and this browser has it turned off.
         </p>
       )}
-      {on && coarse && (
+      {on && coarse && !socialPanel && (
         <div className="surface-touch">
           <div className="surface-pad" onPointerDown={padDown} onPointerMove={padMove} onPointerUp={padUp} onPointerCancel={padUp} />
           <div className="surface-stick" onPointerDown={stickDown} onPointerMove={stickMove} onPointerUp={stickUp} onPointerCancel={stickUp} aria-hidden="true">
@@ -242,6 +255,20 @@ export default function SurfaceView({ system = null, site = null, mission = null
             </TouchButton>
           )}
         </div>
+      )}
+      {on && socialOffer && !socialPanel && !frozen && (
+        <div className="hud surface-social-open" data-npc-social-open>
+          <Prompt k="N" verb="Speak" thing={socialOffer.person.name} touch={coarse} onClick={() => view.current?.input?.socialOpen()} />
+        </div>
+      )}
+      {on && socialPanel && (
+        <SocialChoices
+          person={socialPanel.person}
+          options={socialPanel.options}
+          touch={coarse}
+          onChoose={(intent, key) => view.current?.input?.socialChoose(intent, key)}
+          onClose={() => view.current?.input?.socialClose()}
+        />
       )}
     </WorldHost>
   );

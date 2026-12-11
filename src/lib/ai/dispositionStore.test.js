@@ -6,7 +6,8 @@ const storage = (initial = null) => {
   const writes = [];
   return { writes, getItem: () => value, setItem: (key, next) => { writes.push([key, next]); value = next; } };
 };
-const remembered = { grievance: 0.6, familiarity: 0.2, memories: [{ kind: 'shot', by: 'player' }] };
+const markers = { repair: false, repairWait: 0, friendlyWait: 0, helped: [] };
+const remembered = { grievance: 0.6, familiarity: 0.2, memories: [{ kind: 'shot', by: 'player' }], ...markers };
 
 describe('bounded local NPC memory', () => {
   it('batches writes, scopes identities by world and restores a fresh visit', () => {
@@ -44,7 +45,7 @@ describe('bounded local NPC memory', () => {
     a.write('__proto__', { grievance: Infinity, familiarity: 4, memories: [{ kind: 'bad' }] });
     a.write('a'.repeat(600), remembered);
     a.flush();
-    expect(a.read('__proto__')).toEqual({ grievance: 0, familiarity: 1, memories: [] });
+    expect(a.read('__proto__')).toEqual({ grievance: 0, familiarity: 1, memories: [], ...markers });
     expect(a.read('a'.repeat(600))).toBe(null);
     expect({}.grievance).toBeUndefined();
   });
@@ -79,5 +80,38 @@ describe('bounded local NPC memory', () => {
     a.write('somebody', remembered);
     a.read('somebody').memories.length = 0;
     expect(a.read('somebody')).toEqual(remembered);
+  });
+
+  it('retains replay guards after the relationship levels and diary have faded', () => {
+    const disk = storage();
+    const a = createDispositionStore({ storage: disk });
+    const empty = { grievance: 0, familiarity: 0, memories: [], ...markers };
+    a.write('helper', { ...empty, helped: ['repair-vaporator'] });
+    a.write('greeter', { ...empty, friendlyWait: 12 });
+    a.write('witness', { ...empty, repair: true, repairWait: 8 });
+    expect(a.flush()).toBe(true);
+    const b = createDispositionStore({ storage: disk });
+    expect(b.read('helper').helped).toEqual(['repair-vaporator']);
+    expect(b.read('greeter').friendlyWait).toBe(12);
+    expect(b.read('witness')).toMatchObject({ repair: true, repairWait: 8 });
+    b.read('helper').helped.length = 0;
+    expect(b.read('helper').helped).toEqual(['repair-vaporator']);
+  });
+
+  it('sanitises an old record without granting a new repair opportunity', () => {
+    const old = { grievance: 0.5, familiarity: 0.3, memories: [{ kind: 'shot', by: 'player' }] };
+    const disk = storage(JSON.stringify({ version: 1, entries: [['old-friend', old]] }));
+    expect(createDispositionStore({ storage: disk }).read('old-friend')).toEqual({ ...old, ...markers });
+  });
+
+  it('retains help guards in the newest record when their encoded population reaches the size cap', () => {
+    const disk = storage();
+    const a = createDispositionStore({ storage: disk });
+    const helped = Array.from({ length: 32 }, (_, i) => `quest-${i}-${'x'.repeat(115)}`);
+    for (let i = 0; i < MEMORY_LIMIT; i++) a.write(`world:${i}`, { ...remembered, helped });
+    expect(a.flush()).toBe(true);
+    expect(disk.writes[0][1].length).toBeLessThanOrEqual(200000);
+    const b = createDispositionStore({ storage: disk });
+    expect(b.read(`world:${MEMORY_LIMIT - 1}`).helped).toEqual(helped);
   });
 });

@@ -81,6 +81,9 @@ import { jobsOn } from './jobs';
 import { laidOn, regionsAround, waysideAt } from './wayside';
 import { createFinds } from './finds';
 import { spotOf, talkFor } from './talkAt';
+import { SOCIAL } from './actorSocial';
+import { createSocialSession } from './socialSession';
+import { clearSocialInput, createSocialInputGate, socialAttack } from './socialInput';
 import { offAt, passengerSeat, seatAt } from './seats';
 import { PIN, RANK, crowded, farOf, parts, say as sayMark, wayMark, widthOf } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
@@ -188,7 +191,7 @@ const LEAVE = { lift: 3.2, away: 3.4 };
 const CAM = { dist: 4.8, up: 1.55, pitch: [-0.45, 1.15], far: 14, near: 2.2 };
 const REACH = 3.2; // metres: close enough to use something
 const ROLL_PIVOT = 0.55; // metres up from the feet: where a dodge's roll turns about (a tucked body's middle)
-const KEYS = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', shift: 'run', z: 'crouch', ' ': 'jump', e: 'act', enter: 'act', f: 'fire', r: 'throw', c: 'block', x: 'dodge', g: 'power', v: 'second', b: 'emote', p: 'view' };
+const KEYS = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', shift: 'run', z: 'crouch', ' ': 'jump', e: 'act', enter: 'act', n: 'social', f: 'fire', r: 'throw', c: 'block', x: 'dodge', g: 'power', v: 'second', b: 'emote', p: 'view' };
 const FIRE_EVERY = SHOT_FLOOR; // seconds between shots (lib/arms/handRules.js's: the universe map's planets shoot on the same)
 // the mission kinds fought as a battle, on assaultScene.js's interface
 // (missions/assault.js, and Heroes vs Villains and Blast: hvv.js, blast.js)
@@ -1313,7 +1316,10 @@ export async function create(canvas, ctx) {
   const emotes = createEmoteWheel();
   const firstView = createFirstView({ camera, phone: device().phone });
   const pointer = { x: 0, y: 0, x0: 0, y0: 0, id: null };
+  const socialInput = createSocialInputGate();
   const onKey = (down) => (e) => {
+    const physical = `key:${e.code || e.key.toLowerCase()}`;
+    if (!(down ? socialInput.press(physical, { repeat: e.repeat }) : socialInput.release(physical))) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (props.frozen && down) return; // (the page's Hangar is open over the world: nothing moves; a key let go still is)
     const tag = e.target?.tagName;
@@ -1331,6 +1337,7 @@ export async function create(canvas, ctx) {
       if (state.phase === 'landing') skipLanding();
       if (k === 'jump') state.jumpPress.press();
       if (k === 'act') state.actQueued = true;
+      if (k === 'social') state.socialQueued = true;
       if (k === 'fire') state.fireQueued = true;
       if (k === 'throw') state.throwQueued = true;
       if (k === 'dodge') state.dodgeQueued = true;
@@ -1356,8 +1363,10 @@ export async function create(canvas, ctx) {
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
   const blur = () => {
-    state.keys = {};
+    socialInput.reset();
+    clearSocialInput(state);
     emotes.cancel();
+    looker.cancel();
   };
   window.addEventListener('blur', blur);
   // the look (surfaceLook.js): a click locks the pointer, a drag where it
@@ -1366,7 +1375,7 @@ export async function create(canvas, ctx) {
     sounds.start();
     if (state.phase === 'landing') skipLanding();
   };
-  const looker = surfaceLook({ canvas, state, me: () => me(), wake, turn: (dx, dy) => turn(dx, dy), emit, invalidate: () => ctx.invalidate() });
+  const looker = surfaceLook({ canvas, state, me: () => me(), wake, turn: (dx, dy) => turn(dx, dy), emit, invalidate: () => ctx.invalidate(), active: () => !socialSession.active && !props.frozen });
   // a click wakes the sound and skips the landing, whatever else it does
   const down = (e) => {
     if (e.pointerType === 'touch') return; // (the page's own look pad, on a phone)
@@ -1411,7 +1420,7 @@ export async function create(canvas, ctx) {
   // friction, lib/combat/aim.js), and none while the emote wheel's open
   // (the locked pointer is pointing at a slice)
   function turn(dx, dy) {
-    if (emotes.open) return;
+    if (emotes.open || socialSession.active) return;
     let k = 1;
     if (state.phase === 'walk' && !me().saber) {
       camera.getWorldDirection(_lookDir);
@@ -1717,10 +1726,29 @@ export async function create(canvas, ctx) {
       }
     }
     if (best) return best;
-    const a = life.talker(p.x, p.z, REACH, p.y);
+    const a = life.talker(p.x, p.z, SOCIAL.reach, p.y, { zone: state.zone?.id ?? null, yaw: p.yaw });
     if (a) return { kind: 'talk', actor: a, text: `Talk to ${a.spec.named ? '' : 'the '}${a.spec.name ?? a.spec.kind}` };
     return null;
   };
+
+  const socialContext = () => ({ you: me().st, zone: state.zone?.id ?? null });
+  const socialSession = createSocialSession({
+    life, target, context: socialContext,
+    allowed: () => state.phase === 'walk' && !state.off && !props.frozen && !emotes.open && !socialAttack(state),
+    emit,
+    onOpen() {
+      socialInput.block(true);
+      clearSocialInput(state);
+      emotes.cancel();
+      looker.cancel();
+      ctx.invalidate();
+    },
+    onClose() { socialInput.block(false); ctx.invalidate(); },
+    onReply(actor, line) {
+      emit({ type: 'talk', ...line });
+      talker = { actor, until: state.t + talkFor(line.text) };
+    },
+  });
 
   // ── Quests ──
   // the door into somewhere a step's inside of, when you're not in it
@@ -1822,6 +1850,7 @@ export async function create(canvas, ctx) {
         effects(q.steps.at(-1).end);
         effects(q.end);
         state.done.add(q.id);
+        if (q.giver) life.helped(q.giver, q.id);
         say(q.done);
         emit({ type: 'questDone', id: q.id, achievement: q.achievement ?? null, ...(q.job ? { job: q.job, pay: q.pay, name: q.name, reward: q.reward } : {}) });
         jobs.done(q, [me().st.x, me().st.z]);
@@ -1839,6 +1868,7 @@ export async function create(canvas, ctx) {
   const act = (tg) => {
     if (!tg) return;
     if (tg.kind === 'talk') {
+      if (socialSession.active || socialAttack(state) || !life.engage(tg.actor, socialContext())) return;
       const spec = tg.actor.spec;
       // (what they offer now: their next quest not done, or their last, done)
       const offered = nextQuest(spec, state.done, questOf) ?? questsOf(spec).filter((id) => isOffered(questOf(id), state.done)).at(-1) ?? null;
@@ -1847,7 +1877,7 @@ export async function create(canvas, ctx) {
       if (q && !state.done.has(q.id) && !state.quest) beginQuest(q);
       else if (step?.type === 'talk' && step.actor === spec.id) questEvent({ type: 'talk', actor: spec.id });
       else {
-        const line = life.say(tg.actor);
+        const line = life.say(tg.actor, socialContext());
         if (line) {
           emit({ type: 'talk', ...line });
           talker = { actor: tg.actor, until: state.t + talkFor(line.text) }; // (where they stand, for a page's talkAt: stepTalkAt)
@@ -1923,7 +1953,7 @@ export async function create(canvas, ctx) {
     ground.visible = !z;
     if (water?.glow) water.glow.visible = !z;
     placer.setZone(Boolean(z));
-    life.setZone(Boolean(z));
+    life.setZone(Boolean(z), z?.id ?? null);
     gameLit?.zone(z);
     // (indoors, the room's lamps and no sun to cast a shadow; outdoors, the sun's
     // shadow unless the frame rate has had it off, lowerQuality)
@@ -3597,6 +3627,9 @@ export async function create(canvas, ctx) {
           emit({ type: 'prompt', text });
         }
         if (state.actQueued) act(tg);
+        if (state.socialQueued) socialSession.open();
+        state.socialQueued = false;
+        socialSession.update();
         places();
       }
     }
@@ -4137,8 +4170,9 @@ export async function create(canvas, ctx) {
     // from the page's touch controls
     input: {
       stick(x, y) {
-        state.stick.x = x;
-        state.stick.y = y;
+        const usable = socialInput.stick(x, y);
+        state.stick.x = usable.x;
+        state.stick.y = usable.y;
         ctx.invalidate();
       },
       look,
@@ -4148,18 +4182,23 @@ export async function create(canvas, ctx) {
         looker.send();
       },
       lookLock() {
+        if (socialSession.active) return;
         looker.request();
       },
       // the Lock button and L: the lock-on, on or off
       lockOn() {
+        if (socialSession.active) return;
         lockOn.toggle();
         ctx.invalidate();
       },
       press(name) {
+        if (!socialInput.press(`touch:${name}`)) return;
+        if (!['run', 'crouch', 'fire', 'block', 'power', 'emote'].includes(name)) socialInput.release(`touch:${name}`);
         sounds.start();
         if (state.phase === 'landing') skipLanding();
         if (name === 'jump') state.jumpPress.press();
         if (name === 'act') state.actQueued = true;
+        if (name === 'social') state.socialQueued = true;
         if (name === 'run') state.buttons.run = true;
         if (name === 'crouch') state.buttons.crouch = true;
         if (name === 'fire') state.buttons.fire = true;
@@ -4184,6 +4223,7 @@ export async function create(canvas, ctx) {
         ctx.invalidate();
       },
       release(name) {
+        if (!socialInput.release(`touch:${name}`)) return;
         if (name === 'run') state.buttons.run = false;
         if (name === 'crouch') state.buttons.crouch = false;
         if (name === 'fire') state.buttons.fire = false;
@@ -4194,6 +4234,9 @@ export async function create(canvas, ctx) {
           emoteUp();
         }
       },
+      socialOpen: () => socialSession.open(),
+      socialChoose: (intent, key) => socialSession.choose(intent, key),
+      socialClose: () => socialSession.close(),
       // an emote by name or its place on the wheel (lib/emote.js's EMOTES),
       // from the page's own wheel
       emote(id) {
@@ -4453,6 +4496,8 @@ export async function create(canvas, ctx) {
     debug: () => ({ surfaces: { level: surfaces?.level ?? null, print: groundPrint, picks: [...picks] }, sky: { zenith: '#' + sky.uniforms.uZenith.value.getHexString(), horizon: '#' + sky.uniforms.uHorizon.value.getHexString() }, site: site.id, ship: { at: shipHolder.position.toArray().map((v) => +v.toFixed(1)), y: +ship.group.position.y.toFixed(2), box: [+shipBox.w.toFixed(1), +shipBox.l.toFixed(1)], visible: ship.group.visible }, ms: state.ms, frames: state.frames, t: +state.t.toFixed(1), phase: state.phase, you: { ...me().st }, body: body ? { ready: body.ready, pose: body.pose } : null, here: state.here, found: [...state.found], prompt: state.prompt, riding: state.riding?.kind ?? null, rideY: state.riding ? +state.riding.state.y.toFixed(2) : null, quest: state.quest, questAt: state.quest ? stepTarget(questOf(state.quest.id)?.steps[state.quest.step], state.quest, actorAt) : null, zone: state.zone?.id ?? null, zoneOrigin: state.zone?.origin ?? null, health: state.health, off: state.off, mission: chase?.view() ?? assault?.view() ?? run, who: me().spec.id, saber: me().saber ? { lit: me().saber.lit, busy: me().saber.busy, thrown: me().saber.thrown, stance: me().saber.stance?.name ?? null, color: me().spec.saber?.color ?? null, ...me().saber.view(state.t) } : null, mate: other().spec.id, mods: me().spec.mods ?? [], heat: +state.heat.value.toFixed(2), locked: state.heat.locked, lock: state.lock?.spec.kind ?? null, lockGuard: state.lock?.guard ?? null, lockHp: state.lock?.hp ?? null, lockStagger: state.lock?.stagger != null ? +state.lock.stagger.toFixed(1) : null, weapon: me().weapon?.name ?? null, dodging: Boolean(state.dodge), bombs: state.bombs.length, powers: abilitiesOf(me().spec), force: powers.debug(), jet: +state.jet.fuel.toFixed(2), sprinting: state.t < state.sprint, fight: activity.debug(), people: life.debug(), net: { ...net.progress(), pool: assetPool().progress() }, rides: rides.map((x) => ({ kind: x.kind, at: [+x.state.x.toFixed(1), +x.state.z.toFixed(1)], built: Boolean(x.fig || x.body?.children.length) })) }),
     dispose() {
       disposed = true;
+      socialSession.close();
+      emit({ type: 'socialOffer', person: null, options: [] });
       gameLevel?.dispose();
       gameScatter?.dispose();
       net.end();

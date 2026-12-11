@@ -31,7 +31,7 @@ export function createDispositionStore({ storage = local() } = {}) {
       if (!identity(id)) return;
       const clean = readDisposition(value);
       if (same(entries.get(id), clean)) return;
-      if (!entries.has(id) && clean.grievance === 0 && clean.familiarity === 0 && !clean.memories.length) return;
+      if (!entries.has(id) && clean.grievance === 0 && clean.familiarity === 0 && !clean.memories.length && !clean.repair && !clean.friendlyWait && !clean.helped.length) return;
       entries.delete(id);
       entries.set(id, clean);
       while (entries.size > MEMORY_LIMIT) entries.delete(entries.keys().next().value);

@@ -6,7 +6,7 @@ in PR #1949. The next increment is a playable social encounter: people keep
 working as the player passes, acknowledge deliberate conversation, remember
 useful help and can accept a limited apology after danger has passed.
 
-## Gaps in the current game
+## Gaps at design time
 
 The shared surface actors still stop walking whenever a talker is near the
 player. `talker()` selects through walls and does not exclude flight or another
@@ -17,30 +17,32 @@ does not affect the giver's relationship. Controller work is active on
 ## Ownership and integration contract
 
 This lane owns `src/lib/ai/disposition.js`, its storage boundary and tests,
-`surface/actors.js`, pure social helpers and NPC validation. The controller lane
-owns `surface/scene.js`, `surface/SurfaceView.jsx`, `surface/surfacePad.js`,
-`pages/GalaxySurface.jsx`, shared pad/navigation code and their active tests.
-No other session's checkout is edited. A draft PR publishes this contract;
-scene integration is made only after ownership is handed over or those changes
-land. The desktop's direct cross-session UI connection is unavailable.
+`surface/actors.js`, pure social helpers and NPC validation. Its keyboard and
+touch integration changes `surface/scene.js`, `surface/SurfaceView.jsx` and
+the social UI in coordination with the controller lane, which owns
+`surface/surfacePad.js`, shared pad/navigation code and its active tests.
+No other session’s checkout is edited. Compatibility is checked against a
+controller-branch snapshot before the two PRs complete their separate gates.
 
-The controller's proposed focused mapping is X/Square for `act`, Y/Triangle
-for `greet`, with combat/swap suppressed while focusing on an eligible person.
-NPC behaviour consumes semantic actions, never physical button numbers.
-Keyboard and tablet touch use the same actions. Existing quest-use, door,
-ship and vehicle targeting keeps priority over conversation.
+The controller’s planned focused mapping is X/Square for the existing `act`
+and Y/Triangle to open all social choices. The existing D-pad/A/B menu path
+will select, confirm and close them. This mapping is not yet wired in this
+NPC branch. NPC behaviour consumes semantic actions, never physical button
+numbers. Keyboard and tablet touch use the same choices. Existing quest-use,
+door, ship and vehicle targeting keeps priority over conversation.
 
 The NPC-facing contract is:
 
 - `talker(x, z, reach, y, { zone, yaw } = {})`: a loaded, present, reachable
-  person on the same floor/zone with a clear eye ray and no active danger.
+  person within the shared 3.2 m default reach, on the same floor/zone with
+  a precise clear eye ray and no active danger.
 - `socialOptions(actor, { you, zone })`: the currently meaningful intent/label
   pairs. Ordinary greeting, asking about actual work and an eligible apology
   are distinct from the primary quest/dialogue action.
 - `social(actor, intent, { you, zone })`: revalidate at execution, apply one
   bounded semantic event and return the usual `{ who, text, voice }` line or
-  `null`. `greet(actor, context)` is a convenience for the controller's greeting
-  action. It never starts, advances or completes a quest.
+  `null`. `greet(actor, context)` is a convenience for the same greeting intent.
+  It never starts, advances or completes a quest.
 - `say(actor, context)` retains authored dialogue; explicit interaction opens
   a finite attention period. `engage(actor, context)` covers authored quest
   lines that bypass `say`.
@@ -84,11 +86,21 @@ identity/encoded-size limits and failure handling remain authoritative.
 
 ## Playable controls and checks
 
-Only actions that currently exist are offered. The primary Talk/quest action
-is preserved; social choices use the existing HUD/button/focus conventions.
-Controller focus must not fire, block or swap as a side effect of selecting a
-social action. Held input, reconnects and menu transitions must not replay it.
-Keyboard and supported touch tablets must offer the same intents.
+N and the Speak HUD button open `SocialChoices.jsx`: Greet when ready, Ask
+about their day and Apologise when eligible. E keeps authored Talk/quest
+progression. The panel uses the existing buttons and focus conventions; its
+presence does not freeze the world or extend the actor’s attention lease.
+
+`socialSession.js` retains the person it opened on and revalidates their
+identity, the current target and the offered options on every scene tick and
+again on submission. A change of target or lost eligibility closes the panel.
+`socialInput.js` rejects conversation alongside held or queued attacks, clears
+keyboard, touch and semantic pad input when it opens and latches existing
+holds until release. Closing it does not replay those holds; key releases
+still reach the scene. `surfaceLook.js` cancels the current mouse interaction
+and its active guard blocks camera and combat input while the panel is open.
+The planned controller path must keep the same exclusivity and release gates,
+including reconnects; it must not fire, block or swap when selecting a choice.
 
 Tests precede pure logic. Coverage includes movement past the player, bounded
 attention, danger preemption, exact occlusion/floor/zone gates, no remote or
@@ -97,9 +109,17 @@ apology per incident across reload, unknown noise not renewing repair, bounded
 non-evicting quest credit and authored quest safety. New scalar bounds are
 proved in Lean and the complete build remains warning-free.
 
-Browser checks exercise the actual semantic input path and controller adapter,
-visible behaviour on a real surface, persistence and genuine tablet touch.
-Simulated gamepads are reported as such; they do not prove hardware pairing.
+`scripts/npc-social-check.mjs` separates a controlled fixture using product
+actors and loaded rigs from the actual Tatooine route. The fixture checks
+attention, repair and remembered help; route modes exercise keyboard,
+supported-tablet touch and the simulated Gamepad API adapter. `--fixture-only`
+and `--route-only` select either scope, `--mode=keyboard,touch,pad` selects the
+route inputs and `--software` records the renderer choice. Route setup uses
+dev positioning, so it does not claim a quest played unaided. Source hashes,
+screenshots and reports identify what ran. Simulated gamepads are reported
+as such; they do not prove hardware pairing, and the planned controller path
+is not considered integrated until its route check passes.
+
 The PR carries the research, measurements and final repository checks before
 merge. Independent world brains and new combat/faction systems remain separate
 work, rather than being replaced by this surface interaction contract.
