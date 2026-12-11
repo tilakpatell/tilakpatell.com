@@ -378,7 +378,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const refit = () => view.current?.refit?.(); // (the grid's size changed: the scene measures the open map again)
 
   return (
-    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined}>
+    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined} data-home={(inStation && Boolean(homeIn)) || undefined}>
       {meant ? (
         <>
           {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame) */}
