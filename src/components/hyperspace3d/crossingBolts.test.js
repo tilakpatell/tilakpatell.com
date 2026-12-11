@@ -1,0 +1,129 @@
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { crossingBolts, warmFoes } from './crossingBolts';
+import { BACK, TUMBLE, foesOf, shootersOf, shotsBy } from './crossingFire';
+import { SHIP_NEAR } from './crossing';
+
+const TARGET = { at: [0, -0.6, -SHIP_NEAR], half: [0.45, 0.19] };
+// a Gromflomite as the map builds one: a group a unit long, its wings buzzing on update
+const builder = () => {
+  const made = [];
+  const make = vi.fn(() => {
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 1), new THREE.MeshStandardMaterial()));
+    const m = { group, update: vi.fn(), dispose: vi.fn() };
+    made.push(m);
+    return m;
+  });
+  return { make, made };
+};
+const half = () => 0.5;
+const seeded = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) >>> 0;
+  let t = seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const boltsShown = (f) => f.holder.children.filter((o) => !o.isMesh && !o.isPoints && o.children.length === 2 && o.visible && o.scale.y > 0.01);
+// the shots this crossing fires, as crossingBolts.js rolls them (its own random numbers: `half`)
+const shotsOf = (look, s = 9) => shotsBy(look, shootersOf(look, [], half), s);
+
+describe('the fire through a crossing, drawn', () => {
+  it('fires through the four great portals only, and through the Rift only with Gromflomites to fire', () => {
+    expect(crossingBolts('hyper')).toBeNull();
+    expect(crossingBolts('rift', { make: null })).toBeNull();
+    const gate = crossingBolts('gate', { rand: half });
+    expect(gate).not.toBeNull();
+    const { make } = builder();
+    expect(crossingBolts('rifthome', { make, rand: half })).not.toBeNull();
+    expect(make).toHaveBeenCalledWith('gromflomite');
+  });
+
+  it('has every part in the scene from the start, unseen, so its shaders link before the first frame', () => {
+    const f = crossingBolts('gate', { rand: half });
+    let meshes = 0;
+    f.holder.traverse((o) => {
+      if (o.isMesh || o.isPoints) meshes += 1;
+      if (o.isMesh || o.isPoints) expect(o.visible).toBe(true);
+    });
+    expect(meshes).toBeGreaterThan(3);
+    for (const o of f.holder.children) if (!o.isPoints) expect(o.scale.x).toBeLessThan(0.01);
+  });
+
+  it('fires a bolt from the Star Destroyer at the ship, and lets one through to the shields unless raised', () => {
+    const f = crossingBolts('gate', { rand: half });
+    const [first] = shotsOf('gate');
+    f.update(first.launch - 0.01, { target: TARGET });
+    expect(boltsShown(f)).toHaveLength(0);
+    f.update((first.launch + first.arrive) / 2, { target: TARGET });
+    const [bolt] = boltsShown(f);
+    expect(bolt).toBeTruthy();
+    expect(bolt.position.z).toBeLessThan(-SHIP_NEAR); // (on its way, between them)
+    f.update(first.arrive + 0.01, { target: TARGET });
+    expect(f.state).toMatchObject({ hit: 1, turned: 0, last: 'hit' });
+    expect(f.shake).toBeGreaterThan(0.9);
+    f.update(first.arrive + 0.31, { target: TARGET }); // (before the next lands)
+    expect(f.shake).toBeLessThan(1e-9);
+  });
+
+  it('turns a bolt back at the Star Destroyer with a timed press', () => {
+    const f = crossingBolts('gate', { rand: half });
+    const [first] = shotsOf('gate');
+    f.update(first.arrive - 0.2, { target: TARGET });
+    expect(f.state.prompt).toBe('ready');
+    expect(f.press()).toBe(true);
+    f.update(first.arrive + 0.01, { target: TARGET });
+    expect(f.state).toMatchObject({ turned: 1, hit: 0, last: 'turned' });
+    expect(f.shake).toBe(0);
+    // back the way it came, away from the ship
+    f.update(first.arrive + BACK / 2, { target: TARGET });
+    const back = boltsShown(f).find((b) => b.position.z < -SHIP_NEAR - 5);
+    expect(back).toBeTruthy();
+  });
+
+  it('presses nothing while nothing is fired, nor once the hold lets the ship go on', () => {
+    const f = crossingBolts('gate', { rand: half });
+    f.update(0.5, { target: TARGET });
+    expect(f.state.prompt).toBeNull();
+    expect(f.press()).toBe(false);
+    const [first] = shotsOf('gate');
+    f.update(first.launch - 0.3, { target: TARGET, firing: false });
+    expect(f.state.prompt).toBeNull();
+    f.update(first.arrive + 0.2, { target: TARGET, firing: false });
+    expect(f.state.hit + f.state.turned).toBe(0);
+  });
+
+  it('flies the Gromflomites down their lanes, buzzing, and one struck by its own bolt tumbles away', () => {
+    const { make, made } = builder();
+    const f = crossingBolts('rift', { make, rand: seeded(5) });
+    const foes = f.holder.children.filter((o) => o.children[0]?.children[0]?.isGroup);
+    expect(foes.length).toBeGreaterThanOrEqual(3);
+    expect(made).toHaveLength(1); // (one built, a copy for each)
+    // (the same chance again: its first shot)
+    const rand = seeded(5);
+    const [first] = shotsBy('rift', shootersOf('rift', foesOf('rift', rand), rand), 9);
+    for (let s = 0.5; s < first.arrive - 0.15; s += 0.02) f.update(s, { target: TARGET });
+    expect(foes.some((h) => h.visible)).toBe(true);
+    expect(f.press(first.arrive - 0.15)).toBe(true);
+    for (let s = first.arrive - 0.15; s < first.arrive + BACK + 0.4; s += 0.02) f.update(s, { target: TARGET });
+    expect(f.state.turned).toBeGreaterThanOrEqual(1);
+    expect(made[0].update).toHaveBeenCalled();
+    const tumbling = foes.filter((h) => h.visible && Math.abs(h.rotation.x) > 0.5);
+    expect(tumbling).toHaveLength(1);
+    for (let s = first.arrive + BACK + 0.4; s < first.arrive + BACK + TUMBLE + 0.2; s += 0.05) f.update(s, { target: TARGET });
+    expect(foes.filter((h) => h.visible && Math.abs(h.rotation.x) > 0.5)).toHaveLength(0); // (gone, tumbled away)
+    f.dispose();
+    expect(made[0].dispose).toHaveBeenCalled();
+  });
+
+  it('takes the Gromflomites’ builder as a page warms the Rift’s crossing, and none for the gates', async () => {
+    const load = vi.fn(async () => ({ buildTraffic: () => null }));
+    await warmFoes('gate', load);
+    expect(load).not.toHaveBeenCalled();
+    await warmFoes('rift', load);
+    expect(load).toHaveBeenCalledTimes(1);
+    await warmFoes('rifthome', load);
+    expect(load).toHaveBeenCalledTimes(1); // (kept)
+  });
+});

@@ -24,6 +24,7 @@ import * as holes from './holes';
 import * as rig from './rig';
 import * as loading from './loading';
 import * as ride from './ride';
+import * as foes from './foes';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
@@ -44,6 +45,7 @@ const FACE = [
   [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createShipFollow', 'driveShip', 'feelSpeed', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
   [loading, ['ShipBrief', 'crewById']],
   [ride, ['createSpaceEnvironment']],
+  [foes, ['buildTraffic']],
   [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 

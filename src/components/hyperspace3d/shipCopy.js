@@ -23,6 +23,11 @@
 //     its kind, its metal kept to what still takes the light with nothing
 //     round it to reflect.
 //
+// The figures a ship carries (the cruiser's Rick and Morty, skinned) are
+// posed by bones of the copy's own: a clone shares the page's skeleton,
+// whose bones are where the page flies them, so the copy's figures were
+// drawn there, off the overlay's screen, and the ship rode through empty.
+//
 // copyShip(object, { metal, same, adjust }) → { root, length, width, centre,
 //   materials, pictures, dispose() } | null
 // ownMaterial(m, pictures, metal) → a classic twin | null
@@ -78,6 +83,14 @@ function fadeable(out) {
   if (out.blending === THREE.NormalBlending) out.depthWrite = true;
   return out;
 }
+
+// All of the copy is see-through (above), so it is drawn in the order the
+// page drew it in another way: what the page drew solid first, then what it
+// drew see-through, each part’s renderOrder this much on (GLASS). The page
+// draws its solid parts before any glass; drawn in one sort by how far off,
+// the cruiser’s dome, which writes depth, was drawn before Rick and Morty sat
+// under it and hid them.
+export const GLASS = 0.01;
 
 // `m` as a classic material of the copy’s own: its colours, numbers and pictures
 export function ownMaterial(m, pictures = new Map(), metal = METAL) {
@@ -159,6 +172,33 @@ function shellOf(g) {
   return out;
 }
 
+// Each skinned part of the copy bound to the copy's own bones (`root` a
+// clone of `source`, its tree in the same order), as they stood when it was
+// copied; a part whose bones aren't in the ship is dropped. → its skeletons
+export function ownBones(source, root) {
+  const twin = new Map();
+  const walk = (a, b) => {
+    twin.set(a, b);
+    a.children.forEach((c, i) => b.children[i] && walk(c, b.children[i]));
+  };
+  walk(source, root);
+  const skeletons = [];
+  const lost = [];
+  root.traverse((o) => {
+    if (!o.isSkinnedMesh || !o.skeleton) return;
+    const bones = o.skeleton.bones.map((b) => twin.get(b));
+    if (!bones.length || bones.some((b) => !b?.isObject3D)) {
+      lost.push(o);
+      return;
+    }
+    const skeleton = new THREE.Skeleton(bones, o.skeleton.boneInverses.map((m) => m.clone()));
+    o.bind(skeleton, o.bindMatrix);
+    skeletons.push(skeleton);
+  });
+  for (const o of lost) o.removeFromParent();
+  return skeletons;
+}
+
 // The copy: `object`’s tree with what it shows alone (no hidden parts, no
 // lights or points or lines of its own; the line round a part only where it
 // is drawn as the page draws it), at rest (no bank, no place), its materials,
@@ -168,6 +208,7 @@ function shellOf(g) {
 export function copyShip(object, { metal = METAL, same = false, adjust = null } = {}) {
   if (!object?.isObject3D) return null;
   const root = object.clone(true);
+  const skeletons = ownBones(object, root);
   const drop = [];
   root.traverse((o) => {
     if (o === root) return;
@@ -191,7 +232,9 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null } 
       gone.push(o);
       return;
     }
+    const seeThrough = [].concat(o.material).some((m) => m?.transparent);
     o.material = mats;
+    o.renderOrder = seeThrough ? GLASS : 0;
     o.geometry = shellOf(o.geometry);
     geometries.push(o.geometry);
     // (the page’s may be shadowed, culled or ordered for its own scene)
@@ -204,6 +247,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null } 
   if (!geometries.length) {
     for (const [m] of materials) m.dispose();
     for (const t of pictures.values()) t.dispose();
+    for (const k of skeletons) k.dispose();
     return null;
   }
 
@@ -230,6 +274,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null } 
       for (const [m] of materials) m.dispose();
       for (const g of geometries) g.dispose();
       for (const t of pictures.values()) t.dispose();
+      for (const k of skeletons) k.dispose(); // (their bone pictures, this renderer's own)
     },
   };
 }
