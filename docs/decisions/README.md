@@ -161,3 +161,4 @@ The record of choices the site has made, so the next session that asks “why no
 | 2026-12-11 | [The map never shows the ship’s stand-in in its model’s place](2026-12-11-the-map-never-shows-the-stand-in.md): veiled until ready; stand-in only after 20 s or failure. |
 | 2026-12-11 | [A home station is landed in at a bay, its page reached by walking its inside or straight](2026-12-11-a-home-station-lands-in-a-bay-and-walks-to-its-page.md): the way asked as you land |
 | 2026-12-11 | [Encounters belong to working ships](2026-12-11-encounters-belong-to-working-ships.md). Routes and landmarks give civilian ships a job. |
+| 2026-12-11 | [The loading page charts the universe you are going to, and marks where in it you will be](2026-12-11-the-loading-page-charts-where-you-are-going.md): a pocket universe its own stars and systems, the Curve its ten worlds, the place you are bound for marked with its course; the veil takes the load’s progress, the map none |

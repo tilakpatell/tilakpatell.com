@@ -880,6 +880,7 @@ export default function Universe({ ask = false }) {
         key={pocket.word}
         universe={pocket.universe}
         pocket={pocket.pocket}
+        pocketName={pocket.name}
         selected={selected}
         onSelect={select}
         onOpen={(id, o) => go(byId(id), undefined, o)}

@@ -16,11 +16,9 @@ const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeWay = lazy(() => import('./places/HomeWay'));
 import { askBrief } from '../tour/brief';
-import LoadingVeil from '../worlds/LoadingVeil';
-import LoadingChart, { ChartedCount, ShipBrief } from './LoadingChart.jsx';
+import UniverseLoading from './UniverseLoading.jsx';
 import { crewById } from './crews';
-import { loadStages } from './loadSteps';
-import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
+import { forgetMap, mapDrawing, mapLoading, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
 import { onPadInUse, padInUse } from '../../lib/padInUse';
 import { setMoneyShip } from '../../lib/money';
@@ -70,7 +68,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -148,8 +146,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   events.current = onEvent;
   const reduced = useReducedMotion();
   const flier = crewById(ship) ?? null; // (whose ship the loading screen says is coming)
-  const { host, on, meant, rt, progress, status } = useWorld(universeModule, {
+  const { host, on, meant, rt, status } = useWorld(universeModule, {
     near: '0px', // (made once its box is in view, as useScene had it)
+    progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
       universe, // (the Expanse's seed: a pocket universe's, or the shared one; read once, the map is keyed on it)
       reduced,
@@ -274,9 +273,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       live = false;
     };
   }, [meant, on, status, rt]);
-  useEffect(() => {
-    if (meant && !on) mapProgress(progress.value, progress.step);
-  }, [meant, on, progress.value, progress.step]);
   useEffect(() => forgetMap, []);
 
   useEffect(() => {
@@ -381,24 +377,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined}>
       {meant ? (
         <>
-          {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame) */}
-          {/* (drawn, the bar runs on to the end as the veil fades, by its own
-              transition: the map comes in a step or two before the last of the
-              prepare's, and the bar stood at 32 or 45% as it went) */}
-          {/* (the chart is the page, how far along under it; with a ship, a brief beside them: whose it is,
-              pictured (the flight menu's portrait, on black: universe.css), and the keys for the first
-              minute, read while there's nothing else to do) */}
-          <LoadingVeil
-            className="universe-loading"
-            shown={!on}
-            progress={on ? 1 : progress.value}
-            step={progress.step}
-            title="Charting the universe"
-            backdrop={<LoadingChart k={on ? 1 : progress.value} />}
-            stages={loadStages(Boolean(flier))}
-            line={<ChartedCount k={on ? 1 : progress.value} />}
-            brief={flier ? <ShipBrief ship={ship} flier={flier} /> : null}
-          />
+          {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame;
+              drawn, the bar runs on to the end as the veil fades, by its own transition. The chart is of where the ship is
+              going, how far along under it; with a ship, a brief beside them: UniverseLoading.jsx) */}
+          <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship={ship} flier={flier} selected={selected} link={startAt} universe={universe} pocket={pocket ? pocketName : null} />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
               <li key={u.id}>
