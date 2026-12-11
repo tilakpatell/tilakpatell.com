@@ -1,6 +1,6 @@
 # Architecture: the entry cutscenes
 
-The short film a visit to a world opens with, the visitor’s own ship drawn live over it, and the thread that plays it: a Web Worker drawing on an OffscreenCanvas the page hands it, so a busy main thread never stalls the film. What each world films (`src/components/cutscene/`’s scripts and shots) is in [the shell](shell.md), beside the front door it plays from; the pure parts (the shots, the clock, the script’s checks, the film’s frames) are `src/lib/cutscene/`, in [what every part shares](shared.md); the ship is the map’s, dressed by its own code ([the universe map](universe.md)). Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+Hogwarts plays the factory Falcon’s smooth arrival or crash as native H.264 video while the destination loads. Other ships and custom fittings use the live ship drawn over the descent by a Web Worker on an OffscreenCanvas. What each world films (`src/components/cutscene/`’s scripts and shots) is in [the shell](shell.md), beside the front door it plays from; the pure parts (the shots, the clock, the script’s checks, the film’s frames) are `src/lib/cutscene/`, in [what every part shares](shared.md); the ship is the map’s, dressed by its own code ([the universe map](universe.md)). Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md); what landed, in [its record](../superpowers/landed/universe.md). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 
@@ -16,6 +16,8 @@ What plays act 2, the dive, in a worker of its own.
 What the page does while a scene plays, and the map’s way into one.
 
 - `src/components/cutscene/` — the overlay and the way in ([below](#the-overlay), [below](#the-way-in)). `store.js` (tested) is the scene playing now, one at a time, the latest winning (`playCutscene`, `endCutscene`, `cutscene`, `onCutscene`), as the way cover’s store is. `overlay.js` (tested, on a fake worker and fake timers) is what the overlay does, apart from its drawing; `Cutscene.jsx` (its markup tested) draws it and wires it to the page, mounted once by the shell beside `WayCover`, with `cutscene.css`. `can.js` (tested) says whether this browser can play one. `ahead.js` (tested) fetches a world’s film and page ahead, and `wayIn.js` (its rule tested) is the universe map’s way in.
+
+- `src/components/cutscene/arrivalFilm.js` selects the filmed Falcon by destination, outcome and fittings. `Cutscene.jsx` gives it a native video element and the same destination-ready, skip and dissolve signals used by the worker. The last frame holds while Hogwarts prepares. An unavailable decoder, media failure or reduced-motion preference retains the route handoff. The two finished films live in `public/films/arrivals/`.
 
 ## The thread, frame by frame
 
