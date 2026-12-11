@@ -52,8 +52,8 @@
 .home-way-pick > button:hover { color: #fff; }
 .home-way-pick > button[aria-pressed='true'] { background: var(--look); color: #05070c; box-shadow: 0 0 0 1px color-mix(in srgb, var(--look) 60%, #fff), 0 0 18px color-mix(in srgb, var(--look) 45%, transparent); }
 .home-way-pick > button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.home-way-keys { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: rgb(233 237 242 / 0.62); font-size: 0.72rem; }
-.home-way-keys .kbd { min-width: 1.4rem; height: 1.35rem; border-color: rgb(255 255 255 / 0.28); background: rgb(255 255 255 / 0.06); color: #fff; font-size: 0.66rem; }
+/* (its key the house cap, small, in the chip's glass: the cap's own tokens set here, not a cap of its own) */
+.home-way-keys { --border: rgb(255 255 255 / 0.28); --surface-2: rgb(255 255 255 / 0.06); --muted: #fff; display: inline-flex; align-items: center; gap: 6px; margin: 0; color: rgb(233 237 242 / 0.62); font-size: 0.72rem; }
 @media (pointer: coarse) {
   .home-way { padding: 12px; }
   .home-way-pick > button { min-width: 9.5rem; height: 44px; }

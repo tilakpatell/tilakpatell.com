@@ -458,6 +458,7 @@ export default function Universe({ ask = false }) {
     audioContext();
     if (e.from === 'inside') {
       asked.current = true;
+      setLeaving({ id: u.id, mode: 'screen', colour }); // (and the map's HUD off it: none left standing on the page's picture)
       coverWay(colour, { how: 'screen', picture: e.screen ?? null });
       navigate(to, FROM_MAP);
       return;

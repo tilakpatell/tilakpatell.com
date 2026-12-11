@@ -13,8 +13,7 @@
 // The way is asked as you land, not before: while the ship runs in, a chip
 // over the HUD shows both, the one you took last time lit (walk the first
 // time), and E, a controller’s X, a click or a tap switches it, until the
-// ship is in the mouth. The last one taken is kept (WAY_KEY), and the
-// Flight settings set it too. Pure.
+// ship is in the mouth. The last one taken is kept (WAY_KEY). Pure.
 //
 //   WAY_KEY, WAYS: 'walk', 'page'; wayOf(raw) → a way (walk for anything else); otherWay(way)
 //   BAY = { drop, w, r, depth }: in the station’s sizes, the bay’s middle under the station’s, its

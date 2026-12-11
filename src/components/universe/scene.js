@@ -5473,7 +5473,8 @@ export async function create(canvas, ctx) {
       emit({ type: 'foot', id: 'out', where: 'station', home: info?.station?.type === 'home' ? info.station.home : null, colour: info?.station?.colour ?? null });
       emit({ type: 'foot', id: 'arrive', title: info?.station?.name ?? '', sub: info?.roomName ?? '' });
     }
-    if (was === 'inside') emit({ type: 'foot', id: 'in' });
+    // (off your feet without a word into the page: “back in the ship” is for the lift up)
+    if (was === 'inside') emit({ type: 'foot', id: now === 'page' ? 'off' : 'in' });
     // (the cruiser's crew out of their seats while their lead walks the station, as on a landing: not
     // Rick seated and walking at once, and the seats' figures, outlined, not drawn under the glass)
     if (state.kind === 'cruiser' && (now === 'inside' || was === 'inside')) seated(now !== 'inside');

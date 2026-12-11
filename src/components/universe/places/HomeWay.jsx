@@ -25,7 +25,7 @@ export default function HomeWay({ way, name, colour, hands = 'keys', onPick }) {
       </div>
       {hands !== 'touch' && (
         <p className="home-way-keys" aria-hidden="true">
-          <kbd className="kbd">{hands === 'pad' ? 'X' : 'E'}</kbd>
+          <kbd className="kbd" data-size="sm">{hands === 'pad' ? 'X' : 'E'}</kbd>
           {HOME_WORDS.switch}
         </p>
       )}

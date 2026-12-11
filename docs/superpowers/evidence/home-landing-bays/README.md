@@ -1,0 +1,48 @@
+# Evidence: the home stations’ landing bays
+
+What was looked at and measured for [the design](../../specs/2026-12-11-home-landing-bays-design.md), 2026-12-11, on the dev server (`npx vite --port 5173`) in this container’s Chromium drawing in software (SwiftShader, `?quality=mid`, 1280 × 720). Every frame here is late in software, so the run-in, the blink and the dolly were looked at frame by frame, not timed; a real chip is still to see them (the docks hand-off’s lane 12).
+
+## What ships
+
+| what | files | bytes |
+| --- | --- | --- |
+| thirteen Meshy pieces, a full and a light cut each (`public/models/universe/home/`) | 26 | 5,495,048 (the bay 466 KB, its light cut 210 KB; the smallest, the case, 150 KB and 69 KB) |
+| six pages’ pictures, light and dark, full and small (`public/textures/universe/home/`) | 24 | 1,681,936 (a full one 1280 × 2048, the Terminal’s 1280 × 860; the small 640 wide; Résumé’s light 169 KB the largest, the Terminal’s small 6 KB the least) |
+
+A station loads only its own: its hall’s pieces, the bay and the sofas, and its own page’s picture in the site’s mode.
+
+## The walk to the screen
+
+- The way from where the ship stands to the screen’s ring, the rooms library’s (`route`): bay (11, 11), the lobby’s door (0, 0), the hall’s (0, −8), the screen room’s (0, −40), the ring (0, −44.7) at Experience; the door at −32 and the ring at −36.7 at the Terminal. About 60 m at Experience: 14 s at the walker’s run (4.2 m/s, `lib/rooms/walker.js`’s `BODY.run`).
+- With the blink (`homeDock.js`’s `HOP`: past 14 m, 0.14 s to black, 0.06 s held, 0.28 s back), R puts your lead at (0, −36), 4 m short of the door, facing it: 8.7 m to the ring, about 2.3 s at the run slowing for its last metre, then at most 0.45 s to face the screen and the dolly’s 1.35 s. About 4.5 s from R to the page in all, against about 16 s without.
+- In software, R at 91.5 s; the next frame at (0, −36) in the hall, the frame between all black; through the door at 96.0 s; on the ring at 101.7 s; the page at 104.7 s; the card on it at 105.6 s.
+
+## Fixed by looking
+
+- **I and O open the flight menu.** The key first given to the page inside was O, then I: both are the flight menu’s (`menu/dress.js`’s `MENU_KEYS`: I Cargo, O Settings), taken in the window’s capture before the scene hears them. The page’s key is R.
+- **A rib through the screen.** The screen room is 9 m tall, past the kit’s `TALL` (8 m), so it has ribs, pillars standing 0.95 m out from the wall (`insideKit.js`’s `PILLAR`); the screen stood at the wall units’ 0.82 m, and the rib at its middle cut the page in two down the whole dolly. Every panel and prop in a tall room now stands at 1.21 m (`homePlan.js`’s `RIB_OUT`), held by a test.
+- **The bay’s mouth on its side.** Rays cast into the loaded model from eight sides, at its middle’s height, met it at 5.25 m (+z), 5.18 m (+x), 5.24 m (−z) and, from −x, only past its middle (−4.16 m): its mouth is the file’s −x face. Turned a quarter (`homeBay.js`’s `MODEL.turn`), the ship flies into the opening instead of its plating, and the sign and guide lights, which stood inside its front frame, now stand on its face.
+- **The way chip over the ship.** At the bottom it stood over the ship running in and 3 px off the flight panel; it is high in the middle now, under the top bar.
+- **The exhibit card’s body against its head.** `stall.css` came in after `home.css` (the chip brought `home.css` first), and its body’s 0.2 rem won over the card’s 16 px at the same weight; the card’s rule now has two classes.
+- **The page’s pill on the walk.** It stayed up while your lead was already walking to the screen; it goes as the walk starts (the scene’s `homeStep`).
+- **The launch shot inside the bay.** The launch camera stood where a trader’s smaller mouth wants it, and the bay filled half the frame from close; at a home bay it stands further off.
+- **“Back in the Falcon” into the page.** Leaving the inside for the page said the crew’s line for the lift up; into the page the scene now says you are off your feet (`foot` `off`), without a word.
+- **The ship’s panel on the page’s picture.** Through the screen, the page’s picture came over the map (WayCover’s `screen`), and the flight panel and the top chips stood on it till the map went; the map is leaving now (`data-leaving='screen'`), hidden under the picture.
+- **“ rst person” on the walk’s line.** Under the Falcon’s and the X-wing’s skin the HUD’s words are in Battlefront’s Univers, which has no fi or fl: the ligature drew blank. No common ligatures under either skin (`skins.css`).
+
+## The frames
+
+Each 1280 × 720, with the Falcon, at Experience but for the third:
+
+1. [The way asked](1-the-way-asked.jpg), as the ship runs in: walk lit, the first time.
+2. [Inside the bay](2-inside-the-bay.jpg): the room’s name, the page’s pill (R) and the walk’s line.
+3. [An exhibit’s card](3-an-exhibit-card.jpg), Now at Home: its words, its way on to the page.
+4. [Onto the screen](4-onto-the-screen.jpg): the dolly, the page playing on it.
+5. [The page through it](5-the-page-through-it.jpg): the screen’s picture going as the page comes, nothing of the map’s on it.
+6. [Landed](6-landed.jpg): the crew’s card on the page, Back to the ship.
+7. [Back to the ship](7-back-to-the-ship.jpg): the launch out of the bay’s mouth.
+
+## Not seen here
+
+- The lead’s picture on the page’s card: `leadShot.js` draws the lead alone into a target like the post’s and reads it back, and in software no picture came, so the card was seen with the names alone.
+- Frame times, on any chip.
