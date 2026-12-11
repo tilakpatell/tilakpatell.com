@@ -219,16 +219,19 @@ export default function Hud({ ui, hud, say, hurt = null, hit = 0, touch, playing
           {talk.who && <p className="ds-kicker">{talk.who}</p>}
           {talk.line && <p className="ds-talk-line">{talk.line}</p>}
           {talk.choices?.length > 0 && (
-            <ol className="ds-talk-choices">
-              {talk.choices.map((c, i) => (
-                <li key={i}>
-                  <button type="button" className="ds-choice" onClick={() => onChoose(i)}>
-                    {!touch && <kbd className="kbd">{i + 1}</kbd>}
-                    <span>{c}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+            <>
+              <p className="ds-talk-line">Controller: choose with the directional pad, starting at up and going clockwise.</p>
+              <ol className="ds-talk-choices">
+                {talk.choices.map((c, i) => (
+                  <li key={i}>
+                    <button type="button" className="ds-choice" onClick={() => onChoose(i)}>
+                      {!touch && <kbd className="kbd">{i + 1}</kbd>}
+                      <span>{c}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
         </section>
       )}
@@ -250,7 +253,9 @@ export function Pause({ ui, touch, onResume, onSet, onQuit, onExit }) {
   const [help, setHelp] = useState(false);
   const s = { view: 'third', sound: true, subtitles: true, ...ui.settings };
   return (
-    <div className="ds-overlay" role="dialog" aria-modal="true" aria-label="Paused">
+    <div className="ds-overlay" role="dialog" aria-modal="true" aria-label="Paused" onKeyDown={(e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onResume(); }
+    }}>
       <div className="ds-panel ds-menu">
         <p className="ds-kicker">
           Paused
