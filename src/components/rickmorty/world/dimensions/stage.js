@@ -51,6 +51,11 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   const R = makeRoom(kit, id);
   const { x: cx, z: cz } = d.centre;
   const P = (dx, dz) => [cx + dx, cz + dz];
+  const plantings = [];
+  // Foreground plants share the world's instanced kit models and its loading lifecycle.
+  const plant = (node, dx, dz, h, turn = 0) => {
+    plantings.push({ model: `q:${node}`, x: cx + dx, z: cz + dz, h, turn, s: 1, planted: true });
+  };
   let sky = null;
   // the world round it (./worlds.js): what stands round it, who's about
   const world = WORLDS[id] ?? null;
@@ -627,6 +632,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       const fogFar = (d.kind === 'room' ? world.fog?.[2] : light?.fog?.[2]) ?? 300;
       try {
         const laid = outskirtsOf(d, world, { tier: kit.fit?.tier ?? kit.tier ?? 'high', fogFar, tris: TRIS });
+        laid.props.push(...plantings);
         groundOut?.(laid.reach);
         const fog = d.kind === 'room' ? (world.fog ?? roomFog(d, world, fogFar)) : null;
         if (fog) light = { ...light, fog };
@@ -761,6 +767,6 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   };
   // (`taken()`: what a deal's had off the shelves this run, for the builder to take away;
   // `picked()`: what a climb's had picked up this run, Bird World's crystals, for it to hide)
-  return { R, d, A, cx, cz, P, figure, people, done, hunt, npcs: N.npcs, calm, power: (o) => (glow = o.glow ?? null), freeze: (o) => (splash = o.splash ?? null), sequence: (o) => (lamps = o.lamps ?? null), climb: (o) => (stairs = o.stairs ?? null), taken: () => deal?.taken ?? [], picked: () => ascent?.picked ?? [], grant };
+  return { R, d, A, cx, cz, P, plant, figure, people, done, hunt, npcs: N.npcs, calm, power: (o) => (glow = o.glow ?? null), freeze: (o) => (splash = o.splash ?? null), sequence: (o) => (lamps = o.lamps ?? null), climb: (o) => (stairs = o.stairs ?? null), taken: () => deal?.taken ?? [], picked: () => ascent?.picked ?? [], grant };
 
 }

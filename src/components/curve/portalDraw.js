@@ -51,16 +51,22 @@ export function createPortalDraw(parent) {
   const disc = new THREE.Mesh(geo, mat);
   disc.name = 'curve-portal';
   disc.visible = false;
-  parent.add(disc);
+  // Keep the light in the rig between jumps so opening a portal needs no
+  // new lighting variant to compile. Its spill only reaches nearby hulls.
+  const spill = new THREE.PointLight('#9bff59', 0, 18);
+  parent.add(disc, spill);
   return {
     show(portal, k, t) {
       disc.visible = k > 0.001;
       disc.position.set(...portal.at);
+      spill.position.copy(disc.position);
+      spill.intensity = 42 * k;
       disc.quaternion.setFromUnitVectors(FACE, AXIS.set(...portal.normal));
       disc.scale.setScalar(Math.max(k, 0.001));
       mat.uniforms.uTime.value = t;
     },
     hide() {
+      spill.intensity = 0;
       disc.visible = false;
     },
     // Where it shows as `camera` sees it, for the crossing home to take it up
@@ -83,7 +89,8 @@ export function createPortalDraw(parent) {
       return { at, x: [x[0] - at[0], x[1] - at[1]], y: [y[0] - at[0], y[1] - at[1]] };
     },
     dispose() {
-      parent.remove(disc);
+      parent.remove(disc, spill);
+      spill.dispose();
       geo.dispose();
       mat.dispose();
     },
