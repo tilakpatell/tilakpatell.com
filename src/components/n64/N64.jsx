@@ -120,6 +120,10 @@ export default function N64({ mode = 'overlay', onExit = null, onTribute = null 
       {(phase === 'pick' || phase === 'checking') && (
         <div
           className="n64-pick"
+          role="dialog"
+          aria-label="Choose an N64 game"
+          data-pad-menu
+          onKeyDown={(e) => { if (e.key === 'Escape' && onExit) { e.preventDefault(); e.stopPropagation(); onExit(); } }}
           data-drag={drag || undefined}
           onDragOver={(e) => {
             e.preventDefault();
@@ -139,7 +143,10 @@ export default function N64({ mode = 'overlay', onExit = null, onTribute = null 
               The giant N64 runs the actual game in your browser. Give it your own copy of Super Mario 64: a <code>.z64</code>, <code>.n64</code> or <code>.v64</code> ROM file from your device. It stays in this browser for next time; nothing is uploaded, and this site doesn’t host any games. (Any N64 game works.)
             </p>
             <div className="n64-actions">
-              <button type="button" className="n64-btn" onClick={() => input.current?.click()} disabled={phase === 'checking'} autoFocus>
+              <button type="button" className="n64-btn" onClick={() => {
+                if (navigator.userActivation && !navigator.userActivation.isActive) setNote('Your browser needs a keyboard, mouse or touch to choose a file.');
+                else input.current?.click();
+              }} disabled={phase === 'checking'} autoFocus>
                 Choose a ROM file
               </button>
               {onTribute && (
@@ -168,7 +175,7 @@ export default function N64({ mode = 'overlay', onExit = null, onTribute = null 
                 </div>
               ))}
             </dl>
-            <p className="n64-small">A controller works too. The emulator’s own menu (along its bottom edge) has its controls, save states and full screen. Emulation by EmulatorJS (GPL-3.0).</p>
+            <p className="n64-small">The emulator has its own controller controls and save states. Emulation by EmulatorJS (GPL-3.0).</p>
             <input ref={input} type="file" accept=".z64,.n64,.v64,.rom,.bin" hidden onChange={(e) => take(e.target.files?.[0])} />
           </div>
         </div>
