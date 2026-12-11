@@ -144,6 +144,7 @@ const diveStation = {
 const diveLawn = {
   id: 'dive-lawn',
   seconds: 3.5,
+  ground: 33.57, // (the lawn under where it sets down, groundAt’s: the stage’s contact shadow lies on it)
   camera: [
     settled(0).camera,
     { t: 1, at: [82.79, 78.5, 78.72], look: [117.94, 86.74, 53.61], fov: 52, ease: 'in' },

@@ -1,6 +1,6 @@
 # Architecture: the worlds
 
-The fandoms’ worlds, each a page of its own (Rick and Morty’s, in [a part of their own](rickmorty.md)); then the WebGL-only games, and the three worlds with more to say than an entry: Cybertron, Albuquerque and Minecraft. Open work is in [the worlds’ hand-off](../superpowers/HANDOFF-worlds.md) (what landed, in [its record](../superpowers/landed/worlds.md)) and two lanes’, [Invincible’s page](../superpowers/HANDOFF-invincible-world.md) and [the Road](../superpowers/HANDOFF-the-road.md). One of the map’s nine parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+The fandoms’ worlds, each a page of its own (Rick and Morty’s, in [a part of their own](rickmorty.md)); then the WebGL-only games, and the three worlds with more to say than an entry: Cybertron, Albuquerque and Minecraft. Open work is in [the worlds’ hand-off](../superpowers/HANDOFF-worlds.md) (what landed, in [its record](../superpowers/landed/worlds.md)) and two lanes’, [Invincible’s page](../superpowers/HANDOFF-invincible-world.md) and [the Road](../superpowers/HANDOFF-the-road.md). One of the map’s ten parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 

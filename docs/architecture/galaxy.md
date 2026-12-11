@@ -1,6 +1,6 @@
 # Architecture: the galaxy and Battlefront
 
-The Star Wars galaxy inside the universe and its surfaces; then Battlefront, `bf2-web`’s engine and the 2017 game’s data the galaxy reads. Open work is in [the galaxy’s hand-off](../superpowers/HANDOFF-galaxy.md) (what landed, in [its record](../superpowers/landed/galaxy.md)) and [Battlefront’s](../superpowers/HANDOFF-battlefront.md). One of the map’s nine parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+The Star Wars galaxy inside the universe and its surfaces; then Battlefront, `bf2-web`’s engine and the 2017 game’s data the galaxy reads. Open work is in [the galaxy’s hand-off](../superpowers/HANDOFF-galaxy.md) (what landed, in [its record](../superpowers/landed/galaxy.md)) and [Battlefront’s](../superpowers/HANDOFF-battlefront.md). One of the map’s ten parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 

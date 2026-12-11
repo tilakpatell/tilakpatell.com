@@ -138,6 +138,7 @@ describe('Hogwarts’ dive script', () => {
     const end = shipAt(lawn, lawn.seconds).at;
     expect(Math.hypot(end[0] - SPAWN.at[0], end[2] - SPAWN.at[1])).toBeLessThan(12);
     expect(end[1] - groundAt(end[0], end[2])).toBeLessThan(2);
+    expect(lawn.ground).toBeCloseTo(groundAt(end[0], end[2]), 1);
   });
 
   it('ends the towers and the water on the pose the hold begins on', () => {
