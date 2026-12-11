@@ -6,9 +6,9 @@
 // or device: what the page knows comes in `start`.
 //
 // The page makes it with new Worker(new URL('./thread/worker.js', import.meta.url), { type: 'module' })
-// and speaks runtime/cutscene/protocol.js’s messages to it. On `start` it fetches the path’s clips’
-// indexes and skies, makes the stage, dresses the ship (shipMaps, createPlumes, dressShip, with the
-// map’s takeShip), primes the first clip and both branches, and runs the loop once the first clip’s
+// and speaks runtime/cutscene/protocol.js’s messages to it. On `start` it says `up` at once, then
+// fetches the ship’s maps (shipMaps, from the first) and the path’s clips’ indexes and skies, makes
+// the stage, dresses the ship (createPlumes, dressShip, with the map’s takeShip), primes the first clip and both branches, and runs the loop once the first clip’s
 // frames are in and the ship’s own model is on. A hull never changes on screen: if the model is not
 // on SHIP_WAIT after `start`, the scene plays through with its stand-in, and a model that comes after
 // is let go unmounted. Each frame:
@@ -244,6 +244,9 @@ function play(start) {
   }
 
   async function load() {
+    // (the ship’s pictures fetched from the first, beside the films’ indexes and the light, not after them)
+    const maps = shipMaps(level);
+    maps.catch(() => {}); // (heard where it is awaited)
     script = await scriptFor(`/${world}`);
     if (!script || script.world !== world) throw new Error(`no cutscene for ${world}`);
     path = pathOf(script, way, { firstVisit: Boolean(firstVisit) });
@@ -268,7 +271,7 @@ function play(start) {
     // every clip’s environment made now, not on the frame it cuts to; the first clip’s last, to begin in
     for (const id of [...ids.filter((id) => id !== path.first), path.first]) await light(id);
 
-    const T = await shipMaps(level);
+    const T = await maps;
     if (over) return;
     plumes = createPlumes({ parent: stage.world, small });
     const loadout = { ...dress.loadout, ...(dress.paint ? { paint: dress.paint } : {}) };
@@ -358,6 +361,7 @@ self.onmessage = (e) => {
   if (m.type === 'start') {
     if (current) return;
     current = play(m);
+    post('up'); // (before anything is fetched: the page hears the thread is alive)
     current.load();
     return;
   }

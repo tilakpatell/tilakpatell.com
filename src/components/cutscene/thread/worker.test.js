@@ -96,6 +96,13 @@ describe('the cutscene’s worker', () => {
     vi.unstubAllGlobals();
   });
 
+  it('says it is up as it hears `start`, before anything is fetched', async () => {
+    h.take = vi.fn(async () => modelFile());
+    await begin();
+    expect(posted[0]).toEqual({ type: 'up' });
+    expect(fetch).toHaveBeenCalledTimes(0);
+  });
+
   it('mounts the ship’s own model before its scene begins, and posts no beat till a frame is drawn', async () => {
     const made = modelFile();
     h.take = vi.fn(async () => made);

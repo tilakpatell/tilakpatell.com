@@ -5,9 +5,11 @@
 //
 //   scriptFor(to) → Promise<script> | null   the script for a path (`/hogwarts`), or null for a
 //     place with none; the promise is the script module’s default export
+//   scripted() → the paths that have one
 
 const SCRIPTS = {
   '/hogwarts': () => import('./hogwarts/script').then((m) => m.default),
 };
 
 export const scriptFor = (to) => (SCRIPTS[to] ? SCRIPTS[to]() : null);
+export const scripted = () => Object.keys(SCRIPTS);

@@ -8,19 +8,21 @@
 //     scene: the store’s (store.js); worker: { postMessage(m, transfer), terminate(), onmessage };
 //     canvas: the OffscreenCanvas, transferred in `start`; size: { width, height, ratio }
 //     onView(view): what to show, on every change; onDissolve(ms): the dissolve begins; onDone():
-//     the scene is over; onFallback(why): the way cover should take over (`silent`: no beat in
-//     SILENT_MS; or the worker’s error)
+//     the scene is over; onFallback(why): the way cover should take over (`silent`: not `up` in
+//     SILENT_MS; `slow`: no beat in FIRST_MS; or the worker’s error)
 //     → { view(), key(key), pad(dir), choose(option), skip(), ready(), failed(), hide(), show(),
 //         resize(width, height, ratio), end() }
 //   view: { shown, beat, clip, act, card, choice: { options, chosen } | null, skip, dissolving }
 //     shown: the worker has drawn (its first beat); card: through the first beat; choice: while the
 //     choice is open; skip: once the world is ready, before the dissolve
 //   optionFor(choice, { key?, pad? }) → the option a key or a pad’s direction picks, or null
-//   SILENT_MS: how long the worker has to draw its first frame (the design’s Review Focus 3)
+//   SILENT_MS: how long the worker has to say it is up (the design’s Review Focus 3: a thread that
+//     never started); FIRST_MS: how long it has to draw its first frame, its loading included
 
 import { message } from '../../runtime/cutscene/protocol';
 
 export const SILENT_MS = 2000;
+export const FIRST_MS = 10000;
 
 export function optionFor(choice, { key = null, pad = null } = {}) {
   if (!choice) return null;
@@ -49,7 +51,10 @@ function viewOf(view, m, choice) {
   }
 }
 
-export function createOverlay({ scene, worker, canvas, size, timers = { set: setTimeout, clear: clearTimeout }, onView, onDissolve, onDone, onFallback }) {
+// (the page’s own, each called as itself: a browser refuses setTimeout called as a method of another object)
+const TIMERS = { set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id) };
+
+export function createOverlay({ scene, worker, canvas, size, timers = TIMERS, onView, onDissolve, onDone, onFallback }) {
   const way = scene.script.ways[scene.way];
   const choice = way?.choice ?? null;
   let view = { shown: false, beat: null, clip: null, act: 2, card: false, choice: null, skip: false, dissolving: false };
@@ -57,6 +62,7 @@ export function createOverlay({ scene, worker, canvas, size, timers = { set: set
   let isReady = false;
   let isFailed = false;
   let silent = 0;
+  let slow = 0;
   const show = (next) => {
     if (next === view) return;
     view = next;
@@ -69,6 +75,7 @@ export function createOverlay({ scene, worker, canvas, size, timers = { set: set
   const end = () => {
     if (over) return;
     timers.clear(silent);
+    timers.clear(slow);
     worker.postMessage(message('stop'));
     over = true;
     worker.onmessage = null;
@@ -89,13 +96,15 @@ export function createOverlay({ scene, worker, canvas, size, timers = { set: set
       onDone?.();
       return;
     }
-    if (m.type === 'beat') timers.clear(silent);
+    if (m.type === 'up' || m.type === 'beat') timers.clear(silent);
+    if (m.type === 'beat') timers.clear(slow);
     if (m.type === 'dissolve') onDissolve?.(m.ms);
     show(viewOf(view, m, choice));
   };
   worker.onerror = () => fallback('worker');
 
   silent = timers.set(() => fallback('silent'), SILENT_MS);
+  slow = timers.set(() => fallback('slow'), FIRST_MS);
   worker.postMessage(
     message('start', {
       canvas,

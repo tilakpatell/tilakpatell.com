@@ -16,7 +16,7 @@
 // is out: the stage keeps the picture it has, and never races through the frames between.
 //
 // A film that stops is said so, never waited on: a decode error, a clip that has not its first
-// frames out in PRIME_MS, or a clip playing that gives no frame due for STALL_S of its own time
+// frames out in PRIME_MS of its bytes coming in, or a clip playing that gives no frame due for STALL_S of its own time
 // (`film-stalled`), each rejects the clip’s prime and calls onError, and frameAt gives null after.
 //
 // Exports:
@@ -172,6 +172,10 @@ export function createFilm({ base, index, small = false, loops = [], decoder: De
     c.decoder = new Decoder({ output: (frame) => took(c, frame), error: (e) => fail(c, e) });
     c.decoder.ondequeue = () => pump(c);
     c.decoder.configure(c.config);
+    // (a clip whose bytes are in but hasn’t its first frames out in PRIME_MS would hold the scene: it
+    // is stalled. Its fetch is not counted: a slow one is the first clip’s cap, the overlay’s, or a
+    // later clip’s stall as it plays.)
+    c.timer = setTimeout(() => c.primed || fail(c, stalled()), PRIME_MS);
     pump(c);
   }
 
@@ -183,8 +187,6 @@ export function createFilm({ base, index, small = false, loops = [], decoder: De
     c.ready = new Promise((resolve, reject) => Object.assign(c, { resolve, reject }));
     c.ready.catch(() => {}); // (prime’s caller hears it; frameAt goes by c.failed)
     clips.set(id, c);
-    // (a clip that hasn’t its first frames out in PRIME_MS would hold the scene: it is stalled)
-    c.timer = setTimeout(() => c.primed || fail(c, stalled()), PRIME_MS);
     load(c).catch((e) => fail(c, e));
     return c;
   }

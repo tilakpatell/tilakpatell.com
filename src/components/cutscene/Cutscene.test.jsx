@@ -19,13 +19,14 @@ describe('the cutscene’s overlay, drawn', () => {
     expect(html()).toBe('');
   });
 
-  it('is the scene’s colour at once, its canvas waiting for the thread to speak', () => {
+  it('is the scene’s colour at once, a stage for the canvas the thread is handed', () => {
     playCutscene({ to: '/hogwarts', script, way: 'dive', firstVisit: true, dress: { kind: 'xwing' } });
     const out = html();
     expect(out).toContain('class="cutscene"');
     expect(out).toContain('background:#b8c8e8');
     expect(out).toContain('--cutscene-dissolve:400ms');
-    expect(out).toContain('<canvas class="cutscene-canvas" aria-hidden="true">');
+    // (the canvas itself is made by the effect, one for each run: none is drawn here)
+    expect(out).toContain('<div class="cutscene-stage"></div>');
     expect(out).not.toContain('data-shown');
     // (no card, choice or skip before the first beat)
     expect(out).not.toContain('way-card');

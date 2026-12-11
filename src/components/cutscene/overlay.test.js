@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import script from './worlds/hogwarts/script';
-import { SILENT_MS, createOverlay, optionFor } from './overlay';
+import { FIRST_MS, SILENT_MS, createOverlay, optionFor } from './overlay';
 
 class FakeWorker {
   constructor() {
@@ -117,6 +117,34 @@ describe('the cutscene’s overlay', () => {
     expect(calls.fallback).toEqual([]);
     vi.advanceTimersByTime(1);
     expect(calls.fallback).toEqual(['silent']);
+    expect(worker.terminated).toBe(true);
+  });
+
+  it('calls the page’s timers as themselves, as a browser insists', () => {
+    // (a browser’s setTimeout called as a method of another object throws “Illegal invocation”; node’s does not)
+    const own = (f) =>
+      function (...a) {
+        if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+        return f(...a);
+      };
+    vi.stubGlobal('setTimeout', own(() => 7));
+    vi.stubGlobal('clearTimeout', own(() => {}));
+    try {
+      const { o } = overlay();
+      expect(() => o.end()).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('a thread up in time has FIRST_MS to draw its first frame, its loading included', () => {
+    const { worker, calls } = overlay();
+    worker.say('up');
+    vi.advanceTimersByTime(FIRST_MS - 1);
+    expect(calls.fallback).toEqual([]);
+    expect(calls.views).toEqual([]); // (up shows nothing: the sheet and its colour stay)
+    vi.advanceTimersByTime(1);
+    expect(calls.fallback).toEqual(['slow']);
     expect(worker.terminated).toBe(true);
   });
 

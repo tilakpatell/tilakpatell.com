@@ -4,7 +4,7 @@ import { TO_PAGE, TO_WORKER, isMessage, message } from './protocol';
 describe('the cutscene’s messages', () => {
   it('names every message the page and the worker send each other', () => {
     expect(TO_WORKER).toEqual(['start', 'size', 'choose', 'ready', 'failed', 'skip', 'hide', 'show', 'stop']);
-    expect(TO_PAGE).toEqual(['beat', 'dissolve', 'done', 'error']);
+    expect(TO_PAGE).toEqual(['up', 'beat', 'dissolve', 'done', 'error']);
   });
 
   it('every message name round-trips through isMessage', () => {

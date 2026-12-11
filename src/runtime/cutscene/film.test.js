@@ -296,6 +296,22 @@ describe('the film', () => {
     expect(onError).toHaveBeenCalledWith('dive-in', expect.objectContaining({ message: 'film-stalled' }));
   });
 
+  it('times its two seconds from the bytes in, not from the fetch’s start', async () => {
+    vi.useFakeTimers();
+    const { Decoder } = fakeDecoder();
+    const late = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const fetch = vi.fn(async (url) => {
+      await late(PRIME_MS * 2);
+      return { ok: true, status: 200, arrayBuffer: async () => stream(40).buffer, url };
+    });
+    const onError = vi.fn();
+    const f = createFilm({ base: '/films/cutscenes/hogwarts/', index: { 'dive-in': index('dive-in', 40) }, decoder: Decoder, fetch, onError });
+    const primed = f.prime('dive-in');
+    await vi.advanceTimersByTimeAsync(PRIME_MS * 2 + 50);
+    await expect(primed).resolves.toBeUndefined();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('a clip playing that gives no frame due for a second of its time is stalled', async () => {
     const { film: f, onError } = film({ stopAt: 10 });
     await f.prime('dive-in');

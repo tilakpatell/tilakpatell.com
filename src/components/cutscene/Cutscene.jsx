@@ -38,7 +38,7 @@ function padNow() {
 
 function Scene({ scene }) {
   const { pathname } = useLocation();
-  const canvas = useRef(null);
+  const stage = useRef(null); // (where the canvas of each run goes)
   const overlay = useRef(null);
   const from = useRef(pathname); // (the page the scene was started on: the map)
   const here = useRef(pathname);
@@ -46,9 +46,14 @@ function Scene({ scene }) {
   const [view, setView] = useState(() => ({ shown: false, card: false, choice: null, skip: false, dissolving: false }));
   const [touch] = useState(coarse);
 
-  // the worker, on the canvas handed over to it; let go as the scene ends however it ends
+  // the worker, on a canvas of its own handed over to it; let go as the scene ends however it ends.
+  // (Each run makes its canvas: one can be handed to a worker once only, and React in development
+  // runs an effect, cleans it up and runs it again, which on one canvas would throw on the second.)
   useEffect(() => {
-    const el = canvas.current;
+    const el = document.createElement('canvas');
+    el.className = 'cutscene-canvas';
+    el.setAttribute('aria-hidden', 'true');
+    stage.current.append(el);
     let worker = null;
     try {
       worker = new Worker(new URL('./thread/worker.js', import.meta.url), { type: 'module' });
@@ -68,8 +73,10 @@ function Scene({ scene }) {
           endCutscene(scene.id);
         },
       });
-    } catch {
+    } catch (err) {
+      if (import.meta.env?.DEV) console.warn('[cutscene] the worker would not start: the way cover instead', err);
       worker?.terminate();
+      el.remove();
       coverWay(scene.colour, scene.arrival, { up: here.current === scene.to });
       endCutscene(scene.id);
       return undefined;
@@ -83,6 +90,7 @@ function Scene({ scene }) {
       document.removeEventListener('visibilitychange', seen);
       overlay.current?.end();
       overlay.current = null;
+      el.remove();
     };
   }, [scene]);
 
@@ -146,7 +154,7 @@ function Scene({ scene }) {
       data-clip={view.clip ?? undefined}
       style={{ background: scene.colour, '--cutscene-dissolve': `${SCENE.dissolve}ms` }}
     >
-      <canvas ref={canvas} className="cutscene-canvas" aria-hidden="true" />
+      <div ref={stage} className="cutscene-stage" />
       {/* (kept through the choice, fading as it comes up, as the way cover’s card goes) */}
       {(view.card || view.beat === 'choice') && card && (
         <p className="way-card cutscene-card" data-going={view.card ? undefined : ''}>
