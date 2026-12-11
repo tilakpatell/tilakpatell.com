@@ -17,7 +17,7 @@ export function build({ tier = 'mid' } = {}) {
   const inside = new THREE.Group();
   inside.name = 'station-falcon';
   // ── the hull, fixed: a shallow dome of grey plating out to the rim ──
-  const hullMat = plating(own, { base: '#9c9a93', cols: 6, rows: 4, seed: 21, rx: 10, ry: 4, metalness: 0.25, grime: 0.5, scuffs: 70 });
+  const hullMat = plating(own, { base: '#9c9a93', cols: 6, rows: 4, seed: 21, rx: 10, ry: 4, grime: 0.5, scuffs: 70 });
   const darkMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 0.8, metalness: 0.4 }));
   const trimMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x6d6b66, roughness: 0.55, metalness: 0.6 }));
   const hull = shell(own, [[1.15, -0.62], [1.6, -0.78], [4, -1.05], [9, -1.7], [14, -2.5], [15.2, -2.9], [15.4, -3.3]], hullMat);
@@ -69,7 +69,7 @@ export function build({ tier = 'mid' } = {}) {
   // (down to 27° under the horizon, so the hull shows through it out to the rim)
   turn.add(ribbedGlass(own, { radius: 1, yaw: [-1.35, 1.35], tilt: [0.12, 2.05], ribs: 8, rings: 3, frame }));
   // the wall behind and below the glass: the well's drum, plated, open at the window
-  const wallMat = plating(own, { base: '#55524c', cols: 4, rows: 2, seed: 8, rx: 6, ry: 1, metalness: 0.4, grime: 0.6 });
+  const wallMat = plating(own, { base: '#55524c', cols: 4, rows: 2, seed: 8, rx: 6, ry: 1, grime: 0.6 });
   const drum = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(1.03, 1.03, 1.9, 48, 1, true, Math.PI + 1.35, Math.PI * 2 - 2.7)), wallMat);
   drum.material.side = THREE.DoubleSide;
   drum.position.y = 0.07;

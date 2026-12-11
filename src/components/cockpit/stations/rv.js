@@ -16,7 +16,7 @@ export function build({ tier = 'mid' } = {}) {
   const own = owner();
   const inside = new THREE.Group();
   inside.name = 'station-rv';
-  const roofMat = plating(own, { base: '#e8e1cf', cols: 2, rows: 6, seed: 51, rx: 1, ry: 4, metalness: 0.1, grime: 0.55, scuffs: 90 });
+  const roofMat = plating(own, { base: '#e8e1cf', cols: 2, rows: 6, seed: 51, rx: 1, ry: 4, grime: 0.55, scuffs: 90 });
   const brownMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.75, metalness: 0.1 }));
   const railMat = own.mat(new THREE.MeshStandardMaterial({ color: 0xb8b8b4, roughness: 0.35, metalness: 0.85 }));
   const darkMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x2e2d2b, roughness: 0.8, metalness: 0.3 }));

@@ -26,11 +26,11 @@ export function buildCab({ inside, bench, panelling, lino }) {
   };
   const std = (o) => new MeshStandardNodeMaterial(o);
   const M = {
-    tan: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.5, roughness: 0.62 }), 0.5),
-    tanDeep: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.5, color: 0xb8a080, roughness: 0.6 }), 0.5),
-    brown: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.4, color: 0x52392a, roughness: 0.52 }), 0.5),
-    pad: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.7, color: 0x93785c, roughness: 0.78 }), 0.5),
-    beige: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.15, color: 0xf4ead6, roughness: 0.36 }), 0.3),
+    tan: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, roughness: 0.62 }), 0.5),
+    tanDeep: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, color: 0xb8a080, roughness: 0.6 }), 0.5),
+    brown: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.4, color: 0x52392a, roughness: 0.52 }), 0.5),
+    pad: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.7, color: 0x93785c, roughness: 0.78 }), 0.5),
+    beige: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.15, color: 0xf4ead6, roughness: 0.36 }), 0.3),
     chrome: std({ color: 0xe2e4e8, roughness: 0.14, metalness: 1 }),
     satin: std({ color: 0xc8c2b8, roughness: 0.32, metalness: 0.85 }),
     black: std({ color: 0x171615, roughness: 0.55, metalness: 0.05 }),
