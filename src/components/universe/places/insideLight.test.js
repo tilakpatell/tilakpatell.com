@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ENV_SIZE, INDOORS, indoorLights, indoorRoom } from './insideLight';
+import { ENV_SIZE, INDOORS, indoorLights, indoorRoom, shedEnv, wearEnv } from './insideLight';
 
 describe('a hangar’s light', () => {
   it('keys from the roof, fills from one side in the station’s colour, and keeps the ambient under both', () => {
@@ -36,5 +36,25 @@ describe('a hangar’s light', () => {
     expect(hall.containsPoint(new THREE.Vector3(0, 2, 0))).toBe(true);
     room.dispose();
     expect(ENV_SIZE).toBe(256); // (the space's own: spaceEnvironment.js's fromScene)
+  });
+
+  it('has a hangar’s PBR materials wear its reflections, not its lights’ or one with its own, and takes them back', () => {
+    const root = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial();
+    const glass = new THREE.MeshPhysicalMaterial();
+    const lamp = new THREE.MeshBasicMaterial();
+    const own = new THREE.MeshStandardMaterial({ envMap: new THREE.Texture() });
+    for (const m of [steel, [glass, lamp], own]) root.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
+    const hangar = new THREE.Texture();
+    const worn = new Set();
+    wearEnv([root, null], hangar, worn);
+    expect(steel.envMap).toBe(hangar);
+    expect(glass.envMap).toBe(hangar);
+    expect(lamp.envMap).toBe(null); // (a light reflects nothing)
+    expect(own.envMap).not.toBe(hangar);
+    shedEnv(worn, hangar);
+    expect(steel.envMap).toBe(null);
+    expect(glass.envMap).toBe(null);
+    expect(worn.size).toBe(0);
   });
 });

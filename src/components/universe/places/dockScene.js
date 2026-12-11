@@ -16,7 +16,8 @@
 // station's colour from one side, the ship's edges caught by it), so no
 // material is made again for a light, and what metal reflects is a hangar's
 // room (insideLight.js's PMREM, made as the inside is built, at the space's
-// size) while the map is hidden, the space's back as it shows. The inside's
+// size), worn by the hangar's materials and the ship's while the map is
+// hidden (never the scene's environment), the ship's own back as it shows. The inside's
 // own materials are readied behind the lift's frames (prepare, scene.js's
 // prepareLanding), the lift holding, lamps going round, until they are.
 //
@@ -77,8 +78,8 @@
 //     spot: the stall, the exchange's board or the service (spots.js's) you're at and facing (spotNear), not by the ship
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
 //   turn(dx, dy), first() → the look, and out of your eyes or back
-//   light(key, fill, ambient) → the scene's lights set for indoors, the ship's rim and the scene's environment
-//     with them (while it hides the map; the space's environment back once it doesn't)
+//   light(key, fill, ambient) → the scene's lights set for indoors, the ship's rim and the hangar's reflections
+//     with them (while it hides the map; the ship's own back once it doesn't)
 //   haul({ good, n, way, spot }) → whether a loader takes it: what was just bought ('load') or sold ('unload') at a
 //     spot, carried between the stall and the ship (haul.js, drawn by haulDraw.js); the trade itself is done already
 //   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds } while you walk, else null
@@ -115,7 +116,7 @@ import { cutCrate } from './kitCrate';
 import { lookOf } from '../market/looks';
 import { CUT, STEP, buildHome, createBlink, createStep, hopOf } from './homeDock';
 import { homeSpotNear } from './homePlan';
-import { createIndoorEnv, indoorLights } from './insideLight';
+import { createIndoorEnv, indoorLights, shedEnv, wearEnv } from './insideLight';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
@@ -182,19 +183,21 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const box = new THREE.Box3();
   const v = new THREE.Vector3();
   const ahead = new THREE.Vector3();
-  // what metal reflects indoors (insideLight.js's room, made as the inside is built), on the scene while it
-  // hides the map, and the space's (`outside`, as it was the frame before) back the frame it doesn't
+  // what metal reflects indoors (insideLight.js's room, made as the inside is built), worn by what's drawn in the
+  // hangar (the rooms, the lift, who walks, the ship lent) while it hides the map, never put on the scene; the
+  // ship's own reflections, the space's, given back as it shows the map. Put on again now and then (envAt), for
+  // what comes later (a kit late past the lift, the figure)
   let indoor = null;
-  let outside = null;
+  const worn = new Set();
+  let envAt = 0;
   let lit = null; // (insideLight.js's lights for the glow they were made for)
   const envIn = () => {
-    if (!indoor) return;
-    if (scene.environment !== indoor.texture) (outside = scene.environment), (scene.environment = indoor.texture);
-    scene.environmentRotation?.set(0, 0, 0); // (the map's turn, scene.js's, is the space's)
+    if (!indoor || envAt++ % 30) return;
+    wearEnv([built?.inside.root, built?.inside.lift, holder, model?.group], indoor.texture, worn);
   };
   const envOut = () => {
-    if (indoor && scene.environment === indoor.texture) scene.environment = outside;
-    outside = null;
+    if (indoor) shedEnv(worn, indoor.texture);
+    envAt = 0;
   };
   const makeIndoor = (glow) => {
     envOut();
@@ -403,6 +406,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const hide = p === 'lift' || p === 'inside' || p === 'rise' || indoors;
     map.visible = !hide;
     if (!hide) envOut();
+    envAt = 0; // (what this phase shows wears the hangar's at once)
     if (built) {
       built.inside.lift.visible = p === 'lift' || p === 'rise';
       built.inside.root.visible = p === 'inside' || indoors;

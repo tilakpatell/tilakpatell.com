@@ -1,9 +1,12 @@
 // A station's inside, lit as a hangar is: the scene's own three lights set
 // for indoors while the dock hides the map (dockScene.js's light()), and what
 // metal reflects in there, a room of its own made into an environment map
-// once a dock (dockScene.js puts it on the scene while it hides the map, and
-// the space's back on the frame it shows it again). Nothing here adds a
-// light, so no material is made again for one.
+// once a dock (dockScene.js has the hangar's materials wear it while it
+// hides the map, and gives the ship's back the frame it shows it again). Nothing here adds a
+// light, so no material is made again for one. The room's reflections are
+// the hangar's own: worn by the materials drawn in it (the rooms, the lift,
+// who walks and the ship lent to it), never put on the scene, whose
+// environment stays the space's.
 //
 // The key straight down from the roof's strips, white and strong; the fill
 // low from one side in the station's own colour (a home station's, or the
@@ -26,6 +29,8 @@
 // indoorRoom(glow) → { scene, dispose() }: the reflections' room, in metres round the origin
 // ENV_SIZE: the PMREM's size
 // createIndoorEnv(renderer) → { make(glow) → a PMREM render target (yours to dispose), dispose() }
+// wearEnv(roots, texture, worn) → the PBR materials under roots that reflect the scene's (no envMap of their
+//   own) given this one, each added to `worn` (a Set); shedEnv(worn, texture) → each given back the scene's
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -109,4 +114,22 @@ export function createIndoorEnv(renderer) {
       pmrem.dispose();
     },
   };
+}
+
+// (a texture of the same kind and size as the scene's, worn in its place: the same program, nothing compiled)
+const pbr = (m) => m?.isMeshStandardMaterial;
+export function wearEnv(roots, texture, worn) {
+  for (const root of roots)
+    root?.traverse?.((o) => {
+      if (!o.isMesh) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material])
+        if (pbr(m) && !m.envMap) {
+          m.envMap = texture;
+          worn.add(m);
+        }
+    });
+}
+export function shedEnv(worn, texture) {
+  for (const m of worn) if (m.envMap === texture) m.envMap = null;
+  worn.clear();
 }

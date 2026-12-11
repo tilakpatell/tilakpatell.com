@@ -452,17 +452,20 @@ describe('docking, played', () => {
     expect(ambient.intensity).toBeLessThan(fill.intensity); // (a lit side and a shaded one)
   });
 
-  it('puts a hangar’s reflections on the scene while it hides the map, and the space’s back after', async () => {
+  it('has the hangar and the ship lent to it wear a hangar’s reflections while it hides the map, never the scene', async () => {
     const scene = new THREE.Scene();
     const map = new THREE.Group();
     scene.add(map);
     const group = new THREE.Group();
+    const hull = new THREE.MeshStandardMaterial();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.26), hull));
     map.add(group);
     let rim = null;
     const model = { group, update: () => {}, park: () => {}, rim: (r) => (rim = r) };
     const made = [];
-    const env = { make: (glow) => (made.push(glow), { texture: { indoor: glow }, dispose() { this.gone = true; } }), dispose: () => {} };
-    const space = { space: true };
+    const indoor = new THREE.Texture();
+    const env = { make: (glow) => (made.push(glow), { texture: indoor, dispose: () => {} }), dispose: () => {} };
+    const space = new THREE.Texture();
     scene.environment = space;
     const dock = createDock({ scene, map, load: async () => face, reduced: true, env, inside: { load: () => null, forget: () => {}, sky: false } });
     const key = new THREE.DirectionalLight();
@@ -472,16 +475,21 @@ describe('docking, played', () => {
     await flush();
     expect(made).toEqual([LOOKS.own.glow]); // (made as the inside is built, in its glow)
     dock.light(key, fill, ambient);
-    expect(scene.environment).toBe(space); // (the run in: the map's)
+    expect(hull.envMap).toBe(null); // (the run in: the map's)
     fly(dock);
+    dock.frame(1 / 60, {}); // (the ship lent to the lift)
     dock.light(key, fill, ambient);
-    expect(scene.environment).toEqual({ indoor: LOOKS.own.glow });
+    expect(hull.envMap).toBe(indoor);
+    const deck = scene.getObjectByName('lift-deck');
+    expect(deck.material.envMap).toBe(indoor);
+    expect(scene.environment).toBe(space); // (the scene's own left alone)
     expect(rim.colour.getHexString()).not.toBe('000000'); // (the ship's edges in the station's colour)
     expect(rim.dir.dot(fill.position.clone().normalize())).toBeCloseTo(1);
     wait(dock, () => dock.phase === 'inside');
     dock.light(key, fill, ambient);
-    expect(scene.environment).toEqual({ indoor: LOOKS.own.glow });
+    expect(hull.envMap).toBe(indoor);
     dock.abort();
+    expect(hull.envMap).toBe(null); // (the ship back on the map with the space's)
     expect(scene.environment).toBe(space);
   });
 });
