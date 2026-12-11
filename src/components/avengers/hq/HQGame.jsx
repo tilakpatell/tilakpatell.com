@@ -79,21 +79,26 @@ const ICON = {
 // A game's touch controls, in words and icons (shown on a touch screen, where the key list hides)
 export function TouchHelp({ game }) {
   const rows = TOUCH_HELP[game];
-  const controller = PAD_HELP[game.replace('-flat', '')];
   if (!rows?.length) return null;
+  const controller = PAD_HELP[game.replace('-flat', '')];
   return (
     <>
-    <ul className="hq-touch" aria-label="Touch controls">
-      {rows.map(({ icon, text }) => (
-        <li key={text}>
-          <svg className="hq-touch-icon" viewBox="0 0 24 24" aria-hidden="true">
-            {ICON[icon]}
-          </svg>
-          {text}
-        </li>
-      ))}
-    </ul>
-    {controller && <details className="hq-pad-help"><summary>Controller controls</summary><p>{controller}</p></details>}
+      <ul className="hq-touch" aria-label="Touch controls">
+        {rows.map(({ icon, text }) => (
+          <li key={text}>
+            <svg className="hq-touch-icon" viewBox="0 0 24 24" aria-hidden="true">
+              {ICON[icon]}
+            </svg>
+            {text}
+          </li>
+        ))}
+      </ul>
+      {controller && (
+        <details className="hq-pad-help">
+          <summary>Controller controls</summary>
+          <p>{controller}</p>
+        </details>
+      )}
     </>
   );
 }

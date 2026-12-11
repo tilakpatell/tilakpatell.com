@@ -107,7 +107,7 @@ export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette,
           <>
             {!moved && !dialog && !prompt && gl === 'on' && (
               <p className="dm-hint">
-                {touch ? 'Pad to walk · A jumps · B talks, reads and plays · drag to turn' : 'Arrows or WASD walk · Space jumps · X talks, reads and plays · Q E turn · V first person'}
+                {touch ? 'Pad to walk · A jumps · B talks, reads and plays · drag to turn' : 'Arrows or WASD walk · Space jumps · X talks, reads and plays · Q E turn · V or R3 switches view'}
                 <GuideCue touch={touch} />
               </p>
             )}

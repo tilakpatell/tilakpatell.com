@@ -9,10 +9,13 @@ The follow-up checks used standard-mapped Xbox One and DualSense profiles in Edg
 - [Flight, landings, missions and quest givers](flight-missions.md)
 - [Middle-earth chapters, activities and Hogwarts characters](middle-earth-hogwarts.md)
 - [C-137, the Citadel, Albuquerque and the Caribbean](episode-missions.md)
+- [Scranton, Cybertron, Dot Matrix, the Death Star and Mario](other-worlds.md)
+- [Music instruments and Invincible activities](music-and-invincible.md)
+- [N64 emulator controls](n64-controls.md)
 
 At the Avengers compound, View on Xbox and Create on DualSense both moved focus to the surrounding page. The D-pad moved to another control, keyboard Tab continued navigation, and switching back restored the world's input after the button was released. The world input reader returned no controller while the page owned it.
 
-In each of the eight Avengers rooms, `scripts/avengers-controller-check.mjs` positioned focus on the entrance control, started the mission using A, exercised the live mission action with both layouts and used the keyboard before returning to the controller. Repulsor Range also exposed the firing state through trigger press and release. Pause was exercised through the games that showed the pause button. Hawkeye's simple range has three individually selectable targets. The on-screen controller controls describe each three-dimensional mission.
+In each of the eight Avengers rooms, `scripts/avengers-controller-check.mjs` positioned focus on the entrance control, started the mission using A, exercised the live mission action with both layouts and used the keyboard before returning to the controller. Repulsor Range also exposed the firing state through trigger press and release. Pause was exercised through the games that showed the pause button. Both profiles shot the right target at Hawkeye's simple range. A keyboard shot the middle target and a mouse click placed the fourth arrow. Both profiles also used the 2D versions of Ricochet and Infiltration, including keyboard handoff. Their controller pause and mouse resume checks passed, and a controller throw cleared the first Ricochet room. Each mission’s start screen explains its controller bindings.
 
 These sessions sample gameplay and decisions. The lists of registered characters and authored objectives include entries that were inspected in source. Physical Bluetooth and USB devices, full campaign completions and every character encounter remain unverified.
 

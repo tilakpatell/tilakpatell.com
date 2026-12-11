@@ -1,4 +1,4 @@
-/* global window, document, location */
+/* global window, document, location, requestAnimationFrame, MutationObserver */
 // PORT=5173 CHROME=/path/to/chrome node scripts/flight-world-pad-check.mjs xbox earth
 // Repeat with ps5. The browser permissions and selectors are the site's own.
 import assert from 'node:assert/strict';
@@ -28,6 +28,7 @@ const wait = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 100000, polli
 const go = route => page.goto(`http://127.0.0.1:${process.env.PORT || '5173'}/?quality=low&gpu=webgl#${route}`, { waitUntil: 'commit', timeout: 100000 });
 async function key(i, down) {
   await page.evaluate(([index, value]) => { window.probePad.buttons[index] = value; }, [i, Number(down)]);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   await page.waitForTimeout(200);
 }
 async function tap(i) { await key(i, true); await key(i, false); }
@@ -161,7 +162,98 @@ async function universe() {
   await page.keyboard.down('AltLeft'); await page.keyboard.press('1'); await page.keyboard.up('AltLeft');
   await wait(() => document.querySelector('.universe-prompt')?.textContent.includes('declines to talk'));
 }
-async function fly() {
+async function music() {
+  await go('/music');
+  const drums = page.locator('.tabla-play').first();
+  await drums.waitFor();
+  // A real keyboard gesture grants audio permission in browsers with
+  // autoplay gating. The following notes and group switches are all on pad.
+  const focus = async (el) => { await el.focus(); await page.waitForTimeout(250); };
+  const strokes = () => page.evaluate(() => window.probeStrokes);
+  await focus(drums);
+  await page.keyboard.press('h');
+  await drums.evaluate(el => {
+    window.probeStrokes = 0;
+    new MutationObserver(records => {
+      for (const record of records) for (const item of record.addedNodes) {
+        if (item.matches?.('.tb2-drum[data-struck]')) window.probeStrokes++;
+      }
+    }).observe(el, { childList: true, subtree: true });
+  });
+  await focus(drums);
+  await tap(0);
+  await wait(() => window.probeStrokes > 0);
+  await tap(5);
+  await wait(() => document.querySelector('.tabla-play')?.innerText.includes('group (2)'));
+  const previous = await strokes();
+  await focus(drums.locator('.tabla-pad').first());
+  await tap(0);
+  await wait(n => window.probeStrokes > n, previous);
+  const reeds = page.locator('.harmonium-keys').first();
+  await focus(reeds);
+  await key(2, true);
+  await wait(() => !!document.querySelector('.harmonium-keys [data-down]'));
+  await key(2, false);
+  await wait(() => !document.querySelector('.harmonium-keys [data-down]'));
+  await focus(page.locator('.sitar-neck-svg').first());
+  await tap(2);
+  await wait(() => !!document.querySelector('.sitar-neck-svg [data-lit]'));
+  await focus(page.locator('.jal-svg').first());
+  await tap(3);
+  await wait(() => !!document.querySelector('.jal-svg .jal-ripple'));
+}
+async function invincible() {
+  await go('/invincible');
+  await page.locator('.inv-actions button').first().waitFor();
+  await page.waitForTimeout(400);
+  const files = page.locator('.inv-file');
+  await files.first().focus();
+  await tap(0);
+  await tap(15);
+  if (!await files.nth(1).evaluate(el => document.activeElement === el)) await files.nth(1).focus();
+  await tap(0);
+  await page.locator('.inv-fight').focus();
+  await tap(0);
+  await wait(() => !!document.querySelector('.inv-round[data-winner]'));
+  await page.locator('.inv-quiz-option').first().focus();
+  for (let n = 0; n < 8; n++) {
+    await wait(() => document.activeElement?.matches('.inv-quiz-option'));
+    await tap(0);
+    await page.locator('.inv-quiz-after button').focus();
+    await tap(0);
+  }
+  await page.locator('.inv-quiz-score').waitFor();
+  await wait(() => document.activeElement?.matches('.inv-quiz[data-done] button'));
+  await tap(0);
+  await wait(() => document.querySelector('.inv-quiz-n')?.textContent.includes('Question 1'));
+  await wait(() => document.activeElement?.matches('.inv-quiz-option'));
+}
+async function courtyard() {
+  await go('/music');
+  const stage = page.locator('.mw-stage');
+  await stage.focus();
+  await wait(() => !!window.__MUSIC_WORLD__?.sim && !!document.querySelector('.mw-canvas[data-on]'));
+  // Place the player in reach. Use the normal contextual action to sit down.
+  await page.evaluate(() => {
+    const s = window.__MUSIC_WORLD__.sim;
+    s.h = { ...s.h, x: -1.4, z: -3, vx: 0, vz: 0 };
+    s.yaw = 0;
+  });
+  await wait(() => window.__MUSIC_WORLD__.sim.near === 'tabla');
+  await page.keyboard.press('Shift');
+  await tap(2);
+  const panel = page.locator('#mw-panel-tabla');
+  await panel.waitFor();
+  await wait(() => document.activeElement?.matches('#mw-panel-tabla .tabla-play'));
+  await tap(0);
+  await wait(() => !!document.querySelector('#mw-panel-tabla .tb2-drum[data-struck]'));
+  await tap(1);
+  await panel.waitFor({ state: 'hidden' });
+  await wait(() => document.activeElement?.matches('.mw-stage'));
+}
+const checks = { mission, earth, curve, galaxy, surface, universe, music, courtyard, invincible };
+// planet flight: begin
+checks.fly = async function fly() {
   await go('/fly/e:1,0:0:1');
   await wait(() => !!window.__FLIGHT__?.ship);
   // Place the real ship above streamed terrain, then use its real landing
@@ -191,9 +283,9 @@ async function fly() {
   await page.mouse.move(500, 380);
   await page.mouse.down({ button: 'right' }); await page.mouse.wheel(0, 120); await page.mouse.up({ button: 'right' });
   await wait(() => [...window.__FLIGHT_LIFE__.actors.values()].find(a => a.id === window.probeSubject)?.contact?.mode === 'withdraw');
-}
+};
+// planet flight: end
 try {
-  const checks = { mission, earth, curve, fly, galaxy, surface, universe };
   assert.ok(checks[scenario], `Unknown scenario ${scenario}`);
   await checks[scenario]();
   assert.deepEqual(errors, []);

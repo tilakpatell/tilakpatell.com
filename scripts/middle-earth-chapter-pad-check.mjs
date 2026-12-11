@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+/* global window, document */
 import { chromium } from 'playwright-core';
 import { findChromium } from './lib/chromium.mjs';
 
@@ -18,11 +19,11 @@ try {
     const button = async (index, on) => page.evaluate(([i, pressed]) => {
       navigator.getGamepads()[0].buttons[i] = { pressed, value: Number(pressed) };
     }, [index, on]);
-    async function tap(index) {
+    async function pressUntil(index, condition) {
       await button(index, true);
-      await page.waitForTimeout(300);
-      await button(index, false);
-      await page.waitForTimeout(300);
+      try { await page.waitForFunction(condition, null, {timeout: 15000}); }
+      finally { await button(index, false); }
+      await page.waitForTimeout(350);
     }
     async function focusChoice(index, selector) {
       for (let attempt = 0; attempt < 4; attempt++) {
@@ -38,6 +39,12 @@ try {
     }
     await page.goto(base + '/?calibrate=off#/middle-earth/bree', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__BREE__?.sim.t > 0, null, { timeout: 90000 });
+    await pressUntil(3, () => document.querySelector('.shire-list'));
+    const quests = page.locator('.shire-list[role=dialog]');
+    await quests.waitFor();
+    await focusChoice(13, '.shire-list button');
+    await pressUntil(1, () => !document.querySelector('.shire-list'));
+    await quests.waitFor({state:'hidden'});
     await page.evaluate(() => {
       const s = window.__BREE__.sim;
       s.mode = 'inside'; s.beat = 'room'; s.talk = null;
@@ -57,7 +64,7 @@ try {
     await page.waitForFunction(() => window.__BREE__.sim.pour.pouring);
     await button(0, false);
     await page.waitForFunction(() => !window.__BREE__.sim.pour.pouring);
-    console.log(family + ' passed Bree tavern navigation and press/release pouring');
+    console.log(family + ' passed Bree quest-list open/cancel, tavern navigation and press/release pouring');
     await page.goto(base + '/?calibrate=off#/middle-earth/rivendell', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__RIVENDELL__?.sim.t > 0, null, { timeout: 90000 });
     await page.evaluate(async () => {
@@ -70,7 +77,7 @@ try {
     await focusChoice(15, '.riv-shard');
     const shard = await page.evaluate(() => [...document.querySelectorAll('.riv-shard')].indexOf(document.activeElement));
     assert(shard >= 0, 'D-pad focuses a shard');
-    await tap(0);
+    await pressUntil(0, () => window.__RIVENDELL__.sim.shards.held != null);
     assert.equal(await page.evaluate(() => window.__RIVENDELL__.sim.shards.held), shard);
     await page.keyboard.press(String(shard + 1));
     await page.waitForFunction(() => window.__RIVENDELL__.sim.shards.held == null || window.__RIVENDELL__.sim.shards.held < 0);
@@ -80,4 +87,3 @@ try {
 } finally {
   await browser.close();
 }
-

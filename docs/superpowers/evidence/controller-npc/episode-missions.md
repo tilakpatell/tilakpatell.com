@@ -26,4 +26,6 @@ In Edge, each emulated controller profile started a timed delivery to the cow ho
 
 The six interactive crew posters share one decision mechanism per character. The poster's primary action asks for help, and the visible “Speak to” control exposes Greet and Challenge to keyboard, pointer and touch users. The focused poster also accepts the controller social actions. A challenge changes whether the primary action receives help. Gibbs's primary action uses his authored voice-line handler when he agrees.
 
+An Edge check with each connected controller profile used keyboard Enter for Gibbs’s Challenge and clicked his primary action with the mouse. Each time he refused the request. The earlier held-trigger and reconciliation results are in [the character audit](README.md#character-decisions).
+
 Dead Man's Tide uses the focused active helm for ship movement, cannons, repair and interactions. R3 switches its view. Pausing yields the controller to the page and resuming waits for neutral. The same ship controls feed the patrol, treasure chests, fort, Flying Dutchman and Kraken chapters. Coverage concerns their input paths. Completing all chapters, all thirteen episodes or every pocket dimension was outside the browser runs. Edge used emulated Gamepad API devices. Physical USB and Bluetooth transport were not exercised.

@@ -46,6 +46,19 @@ describe('desktop character input', () => {
     send('pointerup', { button: 2 });
     expect(step().owns).toBe(false);
   });
+  it('drains a decision on a departing actor until release and yields to a covering panel', () => {
+    const { send, step } = setup();
+    send('pointerdown', { button: 2 });
+    step('Leia');
+    expect(send('mousedown', { button: 0 })).toBe(true);
+    send('mouseup', { button: 0 });
+    expect(send('wheel', { deltaY: 120 })).toBe(true);
+    expect(step('Leia').action).toBeNull();
+    step(null, false);
+    expect(send('keydown', { code: 'Digit1' })).toBe(false);
+    send('pointerup', { button: 2 });
+    expect(send('mousedown', { button: 0 })).toBe(false);
+  });
   it('drops a queued decision on loss of the actor, backgrounding or an overlay', () => {
     const { send, step, detach } = setup();
     for (const lose of [() => step('Leia'), () => send('blur', {}), () => step('Chewie', false)]) {

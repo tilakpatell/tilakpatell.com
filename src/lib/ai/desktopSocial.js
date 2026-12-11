@@ -39,6 +39,7 @@ export function createDesktopSocial() {
       if (!eligible || (target !== null && target !== candidate)) {
         target = null;
         actions = [];
+        if (!eligible) owner = '';
       }
       if (target === null) return IDLE;
       const action = actions.shift() ?? null;
@@ -64,9 +65,9 @@ export function createDesktopSocial() {
         consume(e);
       }
       function queue(e, action) {
-        if (!owner || target === null) return false;
+        if (!owner || e.target?.closest?.(CONTROLS)) return false;
         consume(e);
-        if (!e.repeat && actions.length < 4) actions.push(action);
+        if (target !== null && !e.repeat && actions.length < 4) actions.push(action);
         return true;
       }
       listen(win, 'keydown', e => {
@@ -106,7 +107,7 @@ export function createDesktopSocial() {
         if (suppressMenu) { suppressMenu = false; consume(e); }
       });
       listen(win, 'wheel', e => {
-        if (!owner || target === null || !e.deltaY || e.ctrlKey) return;
+        if (!owner || !e.deltaY || e.ctrlKey || e.target?.closest?.(CONTROLS)) return;
         const now = e.timeStamp;
         if (now - wheelAt > 160) queue(e, e.deltaY < 0 ? 'greet' : 'challenge');
         else consume(e);

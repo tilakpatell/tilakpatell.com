@@ -446,7 +446,7 @@ function Game({ soft, fail }) {
     };
     // fireAimed reads refs only
      
-  }, [phase, calm, touch, fail, pause, pick, drain, finish, travRef]);
+  }, [phase, calm, touch, fail, pause, pick, drain, finish, travRef, turnView]);
 
   // while the voyage is under way the page knows (html[data-playing]), so the
   // guide's ? steps out from under the fire buttons; paused, on the title or

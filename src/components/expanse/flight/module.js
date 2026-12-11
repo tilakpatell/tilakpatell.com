@@ -56,7 +56,7 @@ import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
 import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
-import { contactPrompt, createFlightSocial } from '../../universe/npcs/flightSocial';
+import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { createFlightPadGate } from './padGate';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';

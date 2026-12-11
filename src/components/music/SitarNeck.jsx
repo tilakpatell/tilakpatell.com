@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../../lib/audio';
 import { useMediaQuery } from '../../lib/hooks';
 import { capturePointer } from '../../lib/pointer';
+import { useInstrumentPad } from './useInstrumentPad';
 import { damp, holdChikari, onSitarChikari, onSitarPluck, pluck, warmNeck } from './sitar';
 import { CHIKARI, chikariLevel, chikariSpeed } from './sitarRules';
 import { fretAt, fretEdges, fretForKey, fretOf, keyForFret, meendTarget, sameNote, tarabHz } from './sitarRules';
@@ -89,6 +90,7 @@ export default function SitarNeck({ onPlay }) {
   // a count per sympathetic string, so its glow restarts each time it's set ringing
   const [ring, setRing] = useState(() => new Array(11).fill(0));
   const svg = useRef(null);
+  const padHint = useInstrumentPad(svg, 'sitar');
   const press = useRef(null);
   const keyHeld = useRef(null); // the last fret played from the keyboard, and its handle
   const spaceHeld = useRef(false); // the chikari, held from the keyboard
@@ -341,7 +343,7 @@ export default function SitarNeck({ onPlay }) {
         </div>
         <p className="text-sm text-muted">{about[fretSet]}</p>
       </div>
-      {mine && <FretBench tied={tied} sel={sel} onChange={retie} ragaId={tuning.raga} ragaName={ragaName} />}
+      {mine && <FretBench tied={tied} sel={sel} onChoose={setChosen} onChange={retie} ragaId={tuning.raga} ragaName={ragaName} />}
       <div className="sn2-chikari-bar mb-4" role="group" aria-label="Chikari">
         <span className="label">Chikari</span>
         <div className="seg">
@@ -491,6 +493,7 @@ export default function SitarNeck({ onPlay }) {
           ))}
         </div>
       </div>
+      {padHint && <p className="text-sm text-muted">{padHint} R2/RT plays chikari. Hold the right stick button to bend the last note.</p>}
       <div className="sn2-strip mt-3" aria-live="off">
         <span className="sn2-strip-label">You played</span>
         {played.length ? (

@@ -476,6 +476,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
 
     // walking: the hall and the library, the pinnacle
     const walkZone = s.zone === 'hall' ? 'hall' : s.zone === 'top' ? 'top' : null;

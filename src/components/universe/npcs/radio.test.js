@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { createBrains } from '../npcRules';
 import { NPCS } from './index';
 import { radioContact, createPilotRadio } from './radio';
-import { createFlightSocial } from './flightSocial';
+import { createFlightSocial } from '../../../lib/ai/flightSocial';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0 };
 const spawn = (brains, npc, z) => brains.add(npc, { x: 0, y: 0, z });

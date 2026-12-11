@@ -493,10 +493,11 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = readPad();
     const social = conversation.sample(rawPad, s.person, s.mode === 'walk');
-    const pad = s.talk ? null : social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
 
     if (s.mode === 'archery' && pressed('b')) leaveRange();
 

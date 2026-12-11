@@ -12,7 +12,7 @@ import { GAP } from './hud';
 // opens just below them however many chips there are, and stops above the
 // site's "?". In the frame it hangs under the top row already.
 // (Moved here from the towns' HUD, where sixteen files shared it.)
-export default function QuestList({ title = 'Things to do', label = title, sub = null, under = null, quests, next, onClose, onGo, canGo = () => false, side = [], className = '', children = null }) {
+export default function QuestList({ title = 'Things to do', label = title, sub = null, under = null, quests, next, onClose, onGo, canGo = () => false, side = [], className = '', padMenu = false, children = null }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -44,7 +44,10 @@ export default function QuestList({ title = 'Things to do', label = title, sub =
     };
   }, [under]);
   return (
-    <div ref={ref} className={`hud-list ${className}`.trim()} role="dialog" aria-label={label}>
+    <div ref={ref} className={`hud-list ${className}`.trim()} role="dialog" aria-label={label} data-pad-menu={padMenu ? '' : undefined}
+      onKeyDown={padMenu ? e => {
+        if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); }
+      } : undefined}>
       <div className="hud-list-head">
         <p>{title}</p>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>

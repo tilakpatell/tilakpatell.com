@@ -540,7 +540,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
       const k = e.key;
       const modal = activePadModal();
       if (modal && !modal.matches('.dm-convo, .dm-hoops')) {
-        if (listNow.current && modal.matches('.shire-quests, .hud-list') && (k === 'Escape' || k.toLowerCase() === 'm')) setList(false);
+        if (listNow.current && modal.matches('.shire-list') && (k === 'Escape' || k.toLowerCase() === 'm')) setList(false);
         return;
       }
       const onButton = e.target instanceof HTMLButtonElement;
@@ -1033,7 +1033,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
         </div>
       )}
 
-      {gl === 'on' && walking && !hud.moved && !here && !thingHere && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list, V for Jim’s eyes.'}<GuideCue touch={touch} /></p>}
+      {gl === 'on' && walking && !hud.moved && !here && !thingHere && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list, V or R3 for Jim’s eyes.'}<GuideCue touch={touch} /></p>}
 
       {node && mode === 'talk' && (
         <Convo
@@ -1052,7 +1052,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
 
       {walking && touch && <Stick onMove={onStick} />}
 
-      {list && <QuestList title="This week at Dunder Mifflin" quests={prog.quests.map((q) => ({ ...q, blurb: q.go }))} next={prog.next} onClose={() => setList(false)} onGo={travel} canGo={(q) => q.open && !q.done && !hud.fire && !hud.carry} />}
+      {list && <QuestList padMenu title="This week at Dunder Mifflin" quests={prog.quests.map((q) => ({ ...q, blurb: q.go }))} next={prog.next} onClose={() => setList(false)} onGo={travel} canGo={(q) => q.open && !q.done && !hud.fire && !hud.carry} />}
       <WorldMenu menu={menu} title="Dunder Mifflin · Scranton" sub={hud.room ? ROOM_NAMES[hud.room] : 'The office'} chip={false} />
     </div>
   );
@@ -1088,7 +1088,7 @@ function Hoops({ hud, touch, sim, onShoot, onLeave }) {
         <span className="dm-meter-swish" style={{ left: `${(HOOPS.sweet - HOOPS.swish) * 100}%`, width: `${HOOPS.swish * 200}%` }} />
         <span ref={needle} className="dm-meter-needle" />
       </div>
-      <p className="shire-panel-help">{touch ? 'Tap Shoot with the needle in the green.' : 'Space (or Shoot) with the needle in the green.'}</p>
+      <p className="shire-panel-help">{touch ? 'Tap Shoot with the needle in the green.' : 'Press Space or activate Shoot with A/Cross when the needle is in the green.'}</p>
       <div className="shire-panel-row">
         <button type="button" className="btn btn-primary btn-sm" disabled={hud.flying || hud.over} onPointerDown={(e) => (e.preventDefault(), onShoot())} onClick={(e) => e.detail === 0 && onShoot()}>
           Shoot

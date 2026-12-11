@@ -1,5 +1,5 @@
-import { createDesktopSocial } from '../../../lib/ai/desktopSocial';
-import { createSocialFocus } from '../../../lib/ai/socialFocus';
+import { createDesktopSocial } from './desktopSocial';
+import { createSocialFocus } from './socialFocus';
 
 // The pilot can put down one control and use the other without a second
 // conversation firing, or a held button carrying over to a different person.

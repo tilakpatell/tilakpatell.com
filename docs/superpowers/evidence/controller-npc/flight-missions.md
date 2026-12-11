@@ -8,6 +8,7 @@ This audit covers the Universe map, Galaxy flight and native surfaces, planet fl
 | --- | --- |
 | `/galaxy/dagobah/mission` | Xbox D-pad moved focus in the briefing. Keyboard focus transferred to the opening-crawl button. A opened the crawl, B closed it, and a separate B returned to the system. |
 | `/galaxy/dagobah` | DualSense left stick accelerated the ship. D-pad Right opened the chart and keyboard M dismissed it. |
+| `/galaxy/tatooine/surface` | DualSense Triangle opened Owen Lars’s conversation. Mouse selected Greet and keyboard E accepted Power Converters. After three real pickup ticks, DualSense Square fitted the converters at the vaporator and Owen’s personal ledger recorded the completed quest. Development placement shortened the walks. |
 | `/universe` | On a Middle-earth landing, Xbox LT and Y challenged Gandalf. A subsequent left Alt and 1 request produced his refusal to talk. Development placement shortened the flight and walk. |
 | `/fly/e:1,0:0:1` | On Selimo, L2 and Square greeted a streamed colonist. Left Alt and 1 produced the recognized visitor response. Holding the right mouse button and scrolling down made that same actor withdraw. Development placement shortened landing and the walk to the actor. |
 | `/earth` | DualSense Triangle opened the passport, Cross selected a destination, keyboard P reopened the passport, and Circle closed it. |

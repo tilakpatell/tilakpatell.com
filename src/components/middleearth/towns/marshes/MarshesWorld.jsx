@@ -485,6 +485,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
     // getting down, or under the cloak: C, Space held, the button
     const hiding = s.mode === 'walk' && (s.zone === 'marsh' || s.zone === 'gate') && (s.cKey || (held('space') && !s.near) || s.hide > 0 || Boolean(pad?.b));
 

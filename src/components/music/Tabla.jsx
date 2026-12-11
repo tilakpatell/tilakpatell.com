@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RiPauseFill, RiPlayFill } from 'react-icons/ri';
 import { audioContext } from '../../lib/audio';
 import { capturePointer } from '../../lib/pointer';
+import { useInstrumentPad } from './useInstrumentPad';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { BOLS, LAYA, STROKES, TAALS, beatBols, bolLabel, planTihai } from './tablaRules';
 import { playBol, setThekaLaya, setThekaTempo, startTheka, stopTheka, thekaPlaying, tihai, warmTabla } from './tabla';
@@ -185,6 +186,7 @@ export default function Tabla({ onPlay }) {
   const [ripples, setRipples] = useState([]);
   const [hover, setHover] = useState(null);
   const box = useRef(null);
+  const padHint = useInstrumentPad(box, 'tabla');
   const whole = useRef(null);
   const svg = useRef(null);
   const press = useRef(null);
@@ -398,6 +400,7 @@ export default function Tabla({ onPlay }) {
             </>
           )}
         </p>
+        {padHint && <p className="text-sm text-muted">{padHint}</p>}
         <div className="tb2-pads mt-3" role="group" aria-label="Bols">
           {PADS.map((p) => (
             <button
@@ -411,12 +414,7 @@ export default function Tabla({ onPlay }) {
                 e.preventDefault();
                 strike(p.bol);
               }}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter' && e.key !== ' ') return;
-                e.preventDefault();
-                e.stopPropagation();
-                strike(p.bol);
-              }}
+              onClick={(e) => { if (e.detail === 0) strike(p.bol); }}
             >
               <span className="text-base font-semibold text-ink">{p.bol}</span>
               <kbd className="palette-kbd">{p.key === ';' ? ';' : p.key.toUpperCase()}</kbd>

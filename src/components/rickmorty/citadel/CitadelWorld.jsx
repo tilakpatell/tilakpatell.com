@@ -10,6 +10,7 @@ import { keptOver } from '../../../lib/kept';
 import { WorldHost, useWorld } from '../../../runtime';
 import { Objective } from '../../../runtime/hud';
 import { readPad, stirs, typing } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
 import { Bubble, Convo, QuestList, Stick } from '../../middleearth/towns/TownHud';
 import { keyDown, keyUp, moveOf } from '../../middleearth/towns/keys';
 import { drawMap } from '../../middleearth/towns/map';
@@ -698,7 +699,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
-    const down = (e) => !typing(e.target) && !wardrobeRef.current && keyDown(s.keys, e); // (not while the wardrobe's open over him)
+    const down = (e) => !typing(e.target) && s.mode === 'walk' && !activePadModal() && !wardrobeRef.current && keyDown(s.keys, e); // (not while the wardrobe's open over him)
     const up = (e) => keyUp(s.keys, e);
     const blur = () => s.keys.clear();
     window.addEventListener('keydown', down);
@@ -726,6 +727,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const s = sim.current;
     const down = (e) => {
       if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey || wardrobeRef.current) return;
+      if (activePadModal()) return;
       if (isEmoteKey(e)) {
         e.preventDefault();
         if (!e.repeat && s.mode === 'walk') s.wheel.down(s.t);
@@ -784,6 +786,11 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       const k = e.key;
       const onButton = e.target instanceof HTMLButtonElement;
       if (s.mode === 'walk') {
+        const modal = activePadModal();
+        if (modal) {
+          if (listNow.current && modal.matches('.shire-list') && k.toLowerCase() === 'm') setList(false);
+          return;
+        }
         if (moveOf(e)) {
           e.preventDefault();
           audioContext();
@@ -839,7 +846,8 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const s = sim.current;
     const p = progRef.current;
     const fast = import.meta.env.DEV ? (s.speedup ?? 1) : 1;
-    const still = cardRef.current != null; // (an episode's card is up: drawn, but no clock, herd, line, Cop Rick or Loco moves on, nor does he)
+    const still = cardRef.current != null || (s.mode === 'walk' && Boolean(activePadModal()));
+    if (still) s.keys.clear();
     const dt = still ? 0 : Math.min(0.05, ms / 1000) * fast;
     s.t += dt;
     const k = s.keys;
@@ -847,7 +855,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const raw = readWalkPad(s, readPad(), s.mode !== 'walk' || listNow.current || wardrobeRef.current || menu?.open);
     const before = s.padBefore ?? {};
     s.padBefore = raw ?? {};
-    if (still && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
+    if (cardRef.current != null && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
     const holding = Boolean(raw?.lt || raw?.ltv >= 0.5);
     const town = s.where === 'mortytown';
     const resident = s.mode === 'walk' ? nearbyResident(a.residents(s.where), s.h, s.where, { face: holding, lock: holding && before.lt ? s.resident?.id : null, red: p.mood === 'red' }) : null;
@@ -1372,7 +1380,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       {walking && touch && <Stick onMove={onStick} />}
 
       <Wardrobe open={wardrobe} onClose={closeWardrobe} looks={looks} onLook={setLook} who="rick" />
-      {list && <QuestList title="Things to do in the Citadel" quests={prog.quests} next={prog.next} onClose={() => setList(false)} onGo={travel} canGo={(q) => q.open && !q.done && (q.id !== 'citadelout' || red) && (q.id !== 'locos' || !red)} />}
+      {list && <QuestList padMenu title="Things to do in the Citadel" quests={prog.quests} next={prog.next} onClose={() => setList(false)} onGo={travel} canGo={(q) => q.open && !q.done && (q.id !== 'citadelout' || red) && (q.id !== 'locos' || !red)} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { contactPrompt, createFlightSocial } from './flightSocial';
+import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { blocked } from '../hunterRules';
 import { NPC } from './brains/common';
 

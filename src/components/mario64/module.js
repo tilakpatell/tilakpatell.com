@@ -45,6 +45,7 @@ export const KEYS = {
   pause: ['Escape', 'KeyP'],
   enter: ['Enter', 'NumpadEnter'],
 };
+const MENU_KEYS = { pause: KEYS.pause };
 const ALL_STARS = COURSES.length * 3;
 
 // the sound for an event
@@ -92,7 +93,7 @@ export default {
     const detachSocial = typeof window !== 'undefined' ? desktop.attach(window) : null;
     const toadFocus = createToadFocus(desktop);
     const ownPad = createPadRest();
-    let wasMenu = false;
+    let wasMenu = true;
     let socialHint = '';
     await scene.setArea(g.areaId);
     let shown = g.areaId;
@@ -102,7 +103,7 @@ export default {
     let held = false; // (a parity view's: world.view, development's)
     let first = false; // out of his eyes (V): behind him at every start
 
-    rt.input.bind(KEYS);
+    rt.input.bind(MENU_KEYS);
     const touch = { x: 0, y: 0, held: new Set(), pressed: new Set() };
     const press = (name) => touch.pressed.add(name);
 
@@ -249,6 +250,7 @@ export default {
         // Start shortcut unless another dialog (including the guide) covers it.
         const menu = g.mode === 'title' || g.mode === 'pause';
         const leavingMenu = wasMenu && !menu;
+        if (menu !== wasMenu) rt.input.bind(menu ? MENU_KEYS : KEYS);
         wasMenu = menu;
         const covered = typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
           || [...document.querySelectorAll('[aria-modal="true"]:not(.m64-pause), [data-pad-menu]:not(.m64-title), #guide-panel, .hud-menu-list')].some(el => el.getClientRects().length));
@@ -263,6 +265,7 @@ export default {
           snap = { ...snap, pad: { ...snap.pad, ...quiet }, tapped: { ...snap.tapped, ...quiet } };
         }
         const inp = inputOf(snap);
+        if (menu) inp.ap = false;
         if (inp.viewp && g.mode === 'play') first = !first;
         inp.first = first;
         if (inp.pause && (g.mode === 'play' || g.mode === 'pause')) {

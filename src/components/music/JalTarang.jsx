@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../../lib/audio';
 import { capturePointer } from '../../lib/pointer';
+import { useInstrumentPad } from './useInstrumentPad';
 import { useMediaQuery } from '../../lib/hooks';
 import { ragaOf } from './engine';
 import { useTuning } from './useTuning';
@@ -39,6 +40,7 @@ export default function JalTarang({ onPlay }) {
   const set = useMemo(() => place(bowls(tuning.raga, tuning), narrow ? 2 : 1), [tuning, narrow]);
   const [struck, setStruck] = useState({}); // bowl -> a count, so each stroke restarts its ripple
   const svg = useRef(null);
+  const padHint = useInstrumentPad(svg, 'jaltarang');
   // its SVG's ids, its own (the music planet opens a second one)
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const stick = useRef({ id: null, at: -1, voice: null });
@@ -155,6 +157,7 @@ export default function JalTarang({ onPlay }) {
           </g>
         ))}
       </svg>
+      {padHint && <p className="text-sm text-muted">{padHint}</p>}
       <ol className="jal-notes" aria-label="The bowls, lowest first">
         {set.map((b, i) => (
           <li key={`${b.s}${b.oct}`}>

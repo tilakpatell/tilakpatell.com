@@ -485,6 +485,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
     if (s.mode === 'walk' && s.near && pressed('a')) doAct();
     let fwd = (held('up') ? 1 : 0) - (held('down') ? 1 : 0) - s.stick.y;
     let side = (held('right') ? 1 : 0) - (held('left') ? 1 : 0) + s.stick.x;

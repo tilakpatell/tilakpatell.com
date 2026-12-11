@@ -338,7 +338,7 @@ export default function PaperToss({ onDone } = {}) {
         data-pad-keys={playing ? JSON.stringify({ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', a: ' ', rt: ' ', x: 'Enter', back: 'Escape' }) : undefined}
         tabIndex={0}
         role="application"
-        aria-label="Paper toss. Drag up from the paper to throw: sideways to aim, further for more power. Or use the left and right arrows to aim and hold Space to wind up."
+        aria-label="Paper toss. Drag up from the paper to throw: sideways to aim, further for more power. Aim with the left and right arrows or D-pad. Hold Space, A/Cross or RT/R2 to wind up and release to throw."
         onKeyDown={onKey}
         onKeyUp={onKeyUp}
         onPointerDown={onDown}
@@ -401,7 +401,7 @@ export default function PaperToss({ onDone } = {}) {
           <div className="toss-card">
             <p className="toss-card-kicker">Office Olympics</p>
             <h3 className="toss-card-title">Paper toss</h3>
-            <p className="toss-card-body">Ten sheets of Dunder Mifflin’s finest, one wastebasket. Every basket moves the bin; after two, someone turns the fan on.</p>
+            <p className="toss-card-body">Ten sheets of Dunder Mifflin’s finest, one wastebasket. Every basket moves the bin; after two, someone turns the fan on. Aim with the D-pad or left stick. Hold A/Cross or the right trigger to charge and release to throw.</p>
             <button type="button" className="btn btn-primary" onClick={start}>
               Start
             </button>

@@ -520,6 +520,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
 
     // walking: the court (and the prow), the hall
     if (s.mode === 'walk' && (s.zone === 'court' || s.zone === 'hall') && !s.busy) {

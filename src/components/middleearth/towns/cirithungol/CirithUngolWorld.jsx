@@ -473,6 +473,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
     const lifting = s.zone === 'lair' && s.mode === 'walk' && (s.cKey || held('space') || s.hold > 0 || Boolean(pad?.b));
 
     // walking: the lair, the Tower

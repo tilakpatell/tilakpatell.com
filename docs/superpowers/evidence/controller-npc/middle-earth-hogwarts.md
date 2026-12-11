@@ -30,6 +30,6 @@ The named dialogue registry contains The Sorting Hat, Professor McGonagall, Hagr
 
 ## Verification
 
-The browser script seeds the current chapter activity through Vite's development fixtures and uses the same browser Gamepad API the game polls. Xbox and DualSense layouts exercised the Bree tavern menu, press/release pouring and Narsil shard selection. After selecting a shard with each controller, a keyboard digit released the same shard in the running game. The script lives in `scripts/middle-earth-chapter-pad-check.mjs`. Complete campaign playthroughs and per-character rendered encounters were outside this run.
+The browser script seeds the current chapter activity through Vite's development fixtures and uses the same browser Gamepad API the game polls. Xbox and DualSense layouts opened and cancelled the Bree quest list, then exercised the tavern menu, press/release pouring and Narsil shard selection. After selecting a shard with each controller, a keyboard digit released the same shard in the running game. The script lives in `scripts/middle-earth-chapter-pad-check.mjs`. Complete campaign playthroughs and per-character rendered encounters were outside this run.
 
 The focused Hogwarts social and Road companion tests passed seven cases. A broader 336-file run recorded 324 passing files, 12 failing files and worker shutdown timeouts. That run included unrelated renderer uniform precision assertions.

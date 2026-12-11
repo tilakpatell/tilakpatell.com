@@ -106,8 +106,9 @@ export default function PadNavigation({ pageControls, scenePointer = false, mixe
       }
       const modal = activePadModal();
       let activeElement = document.activeElement;
+      const emulator = activeElement?.matches('iframe.n64-frame');
       const field = activeElement?.matches('input, textarea, select, [contenteditable="true"]');
-      if (mixedRoute && !modal && (!field || pageMode) && modeButton?.index === pad.index && !modeButton.back && pad.back) {
+      if (mixedRoute && !modal && !emulator && (!field || pageMode) && modeButton?.index === pad.index && !modeButton.back && pad.back) {
         pageMode = !pageMode;
         clearNavigation();
         if (pageMode) {
@@ -116,23 +117,24 @@ export default function PadNavigation({ pageControls, scenePointer = false, mixe
           if (document.pointerLockElement) document.exitPointerLock?.();
           controls(document).find(el => {
             const box = el.getBoundingClientRect();
-            return box.bottom > 0 && box.top < window.innerHeight && el !== previousFocus;
+            return box.bottom > 0 && box.top < window.innerHeight && el !== previousFocus && !el.matches('[data-pad-game-owner], [data-pad-keys]');
           })?.focus({ preventScroll: true });
         } else {
-          if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+          if (previousFocus?.isConnected && previousFocus !== document.body) previousFocus.focus({ preventScroll: true });
+          else document.activeElement?.blur?.();
           window.scrollTo(0, previousScroll);
         }
       }
       activeElement = document.activeElement;
       modeButton = pad;
       if (modeLabel.current) {
-        modeLabel.current.hidden = Boolean(modal);
+        modeLabel.current.hidden = Boolean(modal || emulator);
         const name = pad.family === 'playstation' ? 'Create' : 'View';
         const label = name + (pageMode ? ' · Return to world' : ' · Browse page');
         if (modeLabel.current.textContent !== label) modeLabel.current.textContent = label;
       }
       const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen, .dt-screen[data-phase="running"], [data-pad-game-owner]') ? activeElement : null);
-      const ownsGame = Boolean(modal?.matches('.stall-dialog') || modal?.querySelector('[data-pad-game-owner]') || (gameOwner && (!modal || modal.contains(gameOwner))));
+      const ownsGame = Boolean((emulator && (!modal || modal.contains(activeElement))) || modal?.matches('.stall-dialog') || modal?.querySelector('[data-pad-game-owner]') || (gameOwner && (!modal || modal.contains(gameOwner))));
       const surface = activeElement?.matches('.hq-screen, [data-pad-keys]') && (!modal || modal.contains(activeElement)) ? activeElement.closest('[data-pad-keys]') : null;
       const config = surface?.dataset.padKeys ?? '';
       if (config !== stageConfig) { stageConfig = config; bindings = config ? JSON.parse(config) : null; }
