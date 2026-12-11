@@ -152,4 +152,26 @@ describe('dressShip, the ship the map and the cutscene both draw', () => {
     await expect(ship.ready).resolves.toBeNull();
     expect(made.parent).toBeNull();
   });
+
+  // (the cutscene’s: once its scene has begun with the stand-in, it plays the scene out with it)
+  it.each([
+    ['as it comes', false],
+    ['as it is readied', true],
+  ])('a model no longer wanted %s is never mounted, and is let go', async (_, readied) => {
+    let wanted = true;
+    let arrive;
+    const made = modelFile();
+    const freed = vi.spyOn(made.children[0].geometry, 'dispose');
+    const prepare = vi.fn(async () => {
+      wanted = false; // (the scene begun while its pictures were sent)
+    });
+    const { ship, exhaust } = dress({ take: vi.fn(() => new Promise((resolve) => (arrive = resolve))), prepare, wanted: () => wanted });
+    if (!readied) wanted = false;
+    arrive(made);
+    await expect(ship.ready).resolves.toBeNull();
+    expect(prepare).toHaveBeenCalledTimes(readied ? 1 : 0);
+    expect(ship.model.pivot.getObjectByName('model')).toBeUndefined();
+    expect(exhaust.mounted).not.toHaveBeenCalled();
+    expect(freed).toHaveBeenCalled();
+  });
 });

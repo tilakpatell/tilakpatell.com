@@ -18,11 +18,13 @@
 //   hide {}, show {}   the page hidden and shown again: the loop and the scene’s clock stop and go on
 //   stop {}    let everything go; the worker closes itself
 // Worker → page, TO_PAGE:
-//   beat { act, beat, clip, choice?, holding }   on every change (lib/cutscene/clock.js’s names);
-//     choice: the option chosen, once there is one, and the option whose branch plays
+//   beat { act, beat, clip, choice?, holding }   on every change (lib/cutscene/clock.js’s names),
+//     the first once the first frame is drawn (the page’s white lifts on it); choice: the option
+//     chosen, once there is one, and the option whose branch plays
 //   dissolve { ms }   the dissolve into the world begins, and lasts ms
 //   done {}   the scene is over (or the world failed)
-//   error { why }   the thread could not go on; the way cover takes over
+//   error { why }   the thread could not go on; the way cover takes over (why: `film-stalled` when
+//     the film stopped coming, runtime/cutscene/film.js’s)
 //
 // Exports:
 //   TO_WORKER, TO_PAGE: the names, in the order above

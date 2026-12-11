@@ -20,7 +20,7 @@
 //   readyShip({ kind, model, take, prepare, wanted, looks? }) → Promise<{ made } | { none } | null>:
 //     the model taken, dressed in `model`’s paint and readied, while wanted()
 //   goneShip(made) → lets go of a model taken and not mounted
-//   dressShip({ kind, T, build, loadout, tiers, looks?, exhaust, take, prepare, ahead?, place? }) →
+//   dressShip({ kind, T, build, loadout, tiers, looks?, exhaust, take, prepare, ahead?, place?, wanted? }) →
 //     { model, paint(loadout, tiers?), outfit(loadout, tiers), ready: Promise<{ made } | { none } | null>,
 //     dispose() }
 //     take(kind): shipLoad.js’s takeShip, or the worker’s own
@@ -29,7 +29,9 @@
 //     ahead: { model, made }, a stand-in built and readied ahead (the map’s, as the
 //       cockpit seats you: scene.js’s onBoard), worn instead of a new one
 //     place(model): the stand-in put where it flies, before its plumes go on
-//     ready settles once the model is mounted over the stand-in; dispose() lets
+//     wanted(): whether a model that comes now is still to be mounted (the map’s always is; the
+//       cutscene’s only till its scene begins: it never swaps a hull on screen), let go if not
+//     ready settles once the model is mounted over the stand-in, or refused; dispose() lets
 //     the ship go (its tree is the caller’s to free, as the map does)
 //   A caller done with a ship takes its plumes off it too, exhaust.mount(null, null),
 //   as well as dispose(): the map’s setShip does, and so does the cutscene’s worker.
@@ -89,7 +91,7 @@ export const readyShip = ({ kind, model, take, prepare, wanted, looks }) =>
     })
     .catch(() => null);
 
-export function dressShip({ kind, T, build = null, loadout, tiers = null, looks, exhaust, take, prepare, ahead = null, place = null }) {
+export function dressShip({ kind, T, build = null, loadout, tiers = null, looks, exhaust, take, prepare, ahead = null, place = null, wanted = () => true }) {
   const model = ahead?.model ?? buildShip(kind, T, { build });
   place?.(model); // (in its space before its plumes are, and its time marked there, as setShip always had it)
   exhaust.mount(kind, model);
@@ -111,14 +113,14 @@ export function dressShip({ kind, T, build = null, loadout, tiers = null, looks,
   paint(loadout);
   let gone = false;
   // a garage build is whole as it is: no model to load over it
-  const readying = ahead?.made ?? (build || !hasModel(kind) ? Promise.resolve({ none: true }) : readyShip({ kind, model, take, prepare, looks, wanted: () => !gone }));
+  const readying = ahead?.made ?? (build || !hasModel(kind) ? Promise.resolve({ none: true }) : readyShip({ kind, model, take, prepare, looks, wanted: () => !gone && wanted() }));
   // a readied model mounted over its stand-in, if that’s still the ship
   const ready = readying.then((r) => {
     if (!r?.made) return r ?? null;
     const { made } = r;
     const cruiser = kind === 'cruiser';
     const extra = cruiser ? { update: made.update, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
-    if (gone || !model.mount(shipRoot(kind, made), extra)) {
+    if (gone || !wanted() || !model.mount(shipRoot(kind, made), extra)) {
       goneShip(made);
       return null;
     }

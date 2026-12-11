@@ -9,6 +9,11 @@
 //   - the visitor’s ship over it, in the camera’s own frame (lib/cutscene/shot.js’s shipInCamera),
 //     lit by the clip’s light and tone mapping, its paint reflecting the clip’s sky, with a soft
 //     shadow on the ground under it when a clip gives the ground and the ship is within CONTACT of it.
+//     The shadow is as long and wide as the hull that shows, measured at the first draw after
+//     setShip: the worker draws nothing till the hull is settled, its model on or not to come.
+// The film is cropped to the screen’s shape (backdrop.js’s cover) and the camera’s lens narrowed by
+// the same share of it (coverFov), so the ship stays where the film’s camera put it. The renderer’s
+// pixel ratio is the page’s, by the device’s tier: the stage never watches its own frame times.
 // The world’s own frame (y up, metres) is `world`, a group the camera’s inverse carries: the sun,
 // the shadow and whatever trails behind the ship in the world (its plumes) hang there.
 //
@@ -25,7 +30,8 @@
 //     ImageBitmap, a cube’s six faces in a row (+x −x +y −y +z −z), its reflections; each sky is
 //     made into an environment once, so setting one again costs nothing
 //   stage.setShip(group, tick?) the ship, posed at each draw; tick(camera, px) after it is posed and
-//     before it is drawn (its plumes’ step; px: the drawing’s height in pixels)
+//     before it is drawn (its plumes’ step; px: the drawing’s height in pixels); its size for the
+//     shadow taken at the next draw
 //   stage.prepare(root = everything) → Promise: root’s pictures sent and its shaders made, in this light
 //   stage.draw(frame, pose, fade, burn) → Promise, once it is drawn
 //     frame: a VideoFrame, closed once copied; null draws the last one again
@@ -145,7 +151,10 @@ export function createStage(canvas, { ratio = 1, tier = 'high', onLost } = {}) {
 
   let ship = null;
   let tick = null;
+  let sized = false;
   const shipSize = new THREE.Vector3(1, 1, 1);
+  const box = new THREE.Box3();
+  const part = new THREE.Box3();
   const size = { w: 1, h: 1 };
   const film = { width: 16, height: 9 };
   let buffer = null;
@@ -226,6 +235,23 @@ export function createStage(canvas, { ratio = 1, tier = 'high', onLost } = {}) {
     return env.texture;
   }
 
+  // the hull’s size in its own frame, for its shadow: what shows of it (not the stand-in its model
+  // has hidden, which stays in the tree), and not its plumes or glow, which are see-through
+  function measure() {
+    sized = true;
+    ship.position.set(0, 0, 0);
+    ship.quaternion.identity();
+    ship.updateMatrixWorld(true);
+    box.makeEmpty();
+    ship.traverseVisible((o) => {
+      if (!o.isMesh || !o.geometry?.attributes?.position || [o.material].flat().some((m) => m?.transparent)) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+    });
+    if (box.isEmpty()) shipSize.set(1, 1, 1);
+    else box.getSize(shipSize);
+  }
+
   // the camera’s place in the world, the world carried by its inverse, and the ship in the camera’s frame
   function place(pose, fade) {
     at.fromArray(pose.camera.at);
@@ -236,13 +262,16 @@ export function createStage(canvas, { ratio = 1, tier = 'high', onLost } = {}) {
     world.position.copy(at).negate().applyQuaternion(invQ);
     scene.environmentRotation.setFromQuaternion(invQ);
 
-    const [, sy] = cover(film, { width: size.w, height: size.h });
+    // (the film cropped to the screen’s shape, and the lens narrowed to the part of it shown)
+    const [sx, sy] = cover(film, { width: size.w, height: size.h });
+    uniforms.uCover.value.set(sx, sy);
     camera.fov = coverFov(pose.camera.fov, sy);
     camera.aspect = size.w / size.h;
     camera.updateProjectionMatrix();
 
     shipAt.fromArray(pose.position).applyQuaternion(camQ).add(at); // (in the world)
     shipQ.fromArray(pose.quaternion);
+    if (ship && !sized) measure();
     if (ship) {
       ship.position.fromArray(pose.position);
       ship.quaternion.copy(shipQ);
@@ -290,10 +319,10 @@ export function createStage(canvas, { ratio = 1, tier = 'high', onLost } = {}) {
       if (ship) scene.remove(ship);
       ship = group;
       tick = nextTick;
+      sized = false;
       if (!ship) return;
       ship.position.set(0, 0, 0);
       ship.quaternion.identity();
-      new THREE.Box3().setFromObject(ship).getSize(shipSize);
       scene.add(ship);
     },
     prepare(root = scene) {
@@ -310,7 +339,6 @@ export function createStage(canvas, { ratio = 1, tier = 'high', onLost } = {}) {
       camera.updateMatrixWorld();
       tick?.(camera, size.h * gl.ratio);
       renderer.render(scene, camera);
-      gl.watch(performance.now());
     },
     dispose() {
       disposed = true;

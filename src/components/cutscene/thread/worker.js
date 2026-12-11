@@ -9,15 +9,20 @@
 // and speaks runtime/cutscene/protocol.js’s messages to it. On `start` it fetches the path’s clips’
 // indexes and skies, makes the stage, dresses the ship (shipMaps, createPlumes, dressShip, with the
 // map’s takeShip), primes the first clip and both branches, and runs the loop once the first clip’s
-// frames are in and the ship is (or SHIP_WAIT has gone by). Each frame:
+// frames are in and the ship’s own model is on. A hull never changes on screen: if the model is not
+// on SHIP_WAIT after `start`, the scene plays through with its stand-in, and a model that comes after
+// is let go unmounted. Each frame:
 //   - the scene’s ms move on by the frame’s own interval, at most STEP_MOST, from the first frame
 //     drawn: a stall pauses the scene rather than skip it, and a hidden page stops it;
 //   - lib/cutscene/clock.js’s sceneAt says the clip and the time, the film gives the newest frame
 //     decoded by then, and the ship is posed by that frame’s own time (shot.js), so the two never
 //     drift apart; nothing is drawn till a new frame comes;
 //   - a change of beat is posted, and primes what may follow it and drops what no longer may;
-//     `dissolve` and `done` are posted as the clock says.
-// `choose`, `ready`, `failed` and `skip` are stamped with the scene’s ms as they arrive.
+//     `dissolve` and `done` are posted as the clock says. No beat is posted till the first frame is
+//     drawn, the first posted with it: the page’s overlay lifts its white on the first.
+// `choose`, `ready`, `failed` and `skip` are stamped with the scene’s ms as they arrive. Once the
+// world is ready the outro is decoded ahead to where a skip lands in it. A film that fails or stalls
+// at any time (runtime/cutscene/film.js’s onError) ends the scene with `error`, its `why` the film’s.
 
 import { Box3, Vector3 } from 'three';
 import { SCENE, pathOf, sceneAt } from '../../../lib/cutscene/clock';
@@ -28,14 +33,15 @@ import { runLoop } from '../../../runtime/cutscene/loop';
 import { isMessage, message } from '../../../runtime/cutscene/protocol';
 import { createStage } from '../../../runtime/cutscene/stage';
 import { createPlumes, dressShip, shipMaps, takeShip } from '../../universe/shared/dress';
-import { scriptFor } from '../worlds';
+import { scriptFor } from '../worlds/scripts';
 
 // how long the ship is in the world, in metres: at the shots’ 15 m or so, under their 52°, it is as
 // much of the frame as the map’s chase camera makes it (a quarter of its width)
 const SHIP_M = 6;
 // the most a frame moves the scene on, in ms
 const STEP_MOST = 50;
-// how long the scene waits for the ship’s own model before it plays with its stand-in, in ms
+// the longest the scene waits for the ship’s own model, from `start`, before it plays with its
+// stand-in throughout, in ms
 const SHIP_WAIT = 3000;
 
 const post = (type, fields) => self.postMessage(message(type, fields));
@@ -54,6 +60,7 @@ async function picture(url) {
 }
 
 function play(start) {
+  const startedAt = performance.now();
   const { world, way, firstVisit, dress, level, tier } = start;
   const small = tier !== 'high';
   // the scene’s clock, and what has been heard on it
@@ -69,6 +76,7 @@ function play(start) {
   let scene = null; // (the clock’s last answer)
   let told = null;
   let dissolved = false;
+  let hullSet = false; // (the ship’s hull as it plays the scene: its model on, or not to come now)
   let size = { width: start.width, height: start.height, ratio: start.ratio };
   // what is made
   let script = null;
@@ -117,6 +125,12 @@ function play(start) {
     }
   }
 
+  // once the world is ready a skip may come: the outro decoded ahead to where a skip lands in it
+  function skippable() {
+    if (!film || heard.readyAt == null) return;
+    film.ahead(path.outro, Math.max(0, Math.round(clipOf(path.outro).seconds * 1000) - SCENE.skipTail) / 1000);
+  }
+
   function tell(s) {
     const option = s.beat === 'branch' ? options().find((o) => o.clip === s.clip)?.id : s.beat === 'choice' ? heard.chosen : null;
     const beat = { act: s.act, beat: s.beat, clip: s.clip, holding: s.holding, ...(option ? { choice: option } : {}) };
@@ -154,7 +168,7 @@ function play(start) {
     const s = sceneAt({ path, clips: script.clips, ms, ...heard });
     const changed = s.beat !== scene?.beat || s.clip !== scene?.clip;
     scene = s;
-    tell(s);
+    if (began) tell(s);
     if (changed) follow();
     if (s.done) {
       post('done');
@@ -171,7 +185,12 @@ function play(start) {
     busy = true;
     light(s.clip)
       .then(() => stage.draw(frame, { ...shipInCamera(clip, t), camera: cameraAt(clip, t), ground: clip.ground ?? null }, shipFade(clip, t), burnAt(clip, t)))
-      .then(() => (began = true), fail)
+      .then(() => {
+        if (began) return;
+        // (the first frame drawn: the scene’s clock starts, and its first beat goes with it)
+        began = true;
+        tell(scene);
+      }, fail)
       .finally(() => (busy = false));
     return true;
   }
@@ -219,7 +238,7 @@ function play(start) {
     }
     stage?.dispose();
     stage = null;
-    for (const sky of Object.values(skies)) sky.close?.();
+    for (const sky of Object.values(skies)) sky?.close?.(); // (a clip with no sky has null)
     skies = {};
     self.close();
   }
@@ -241,9 +260,10 @@ function play(start) {
 
     stage = createStage(start.canvas, { ratio: size.ratio, tier, onLost: () => fail('the drawing context was lost') });
     stage.setSize(size.width, size.height, size.ratio);
-    film = createFilm({ base, index, small, loops: [path.hold] });
+    film = createFilm({ base, index, small, loops: [path.hold], onError: (id, e) => fail(e) });
     scene = sceneAt({ path, clips: script.clips, ms: 0, ...heard });
     follow();
+    skippable();
     const first = film.prime(path.first);
     // every clip’s environment made now, not on the frame it cuts to; the first clip’s last, to begin in
     for (const id of [...ids.filter((id) => id !== path.first), path.first]) await light(id);
@@ -262,6 +282,7 @@ function play(start) {
       exhaust: plumes.exhaust,
       take: takeShip,
       prepare: (root) => stage.prepare(root),
+      wanted: () => !hullSet,
       // (the stand-in as built, before its parts: made SHIP_M long, nose along −z as every ship is)
       place: (model) => {
         const length = new Box3().setFromObject(model.group).getSize(new Vector3()).z;
@@ -269,7 +290,9 @@ function play(start) {
       },
     });
     stage.setShip(dressed.model.group, tickShip);
-    await Promise.all([first, Promise.race([dressed.ready, sleep(SHIP_WAIT)]), stage.prepare()]);
+    // (the model awaited SHIP_WAIT from `start` at most; past that, one that comes is let go)
+    const hull = Promise.race([dressed.ready, sleep(Math.max(0, SHIP_WAIT - (performance.now() - startedAt)))]).then(() => (hullSet = true));
+    await Promise.all([first, hull, stage.prepare()]);
     loaded = true;
     go();
   }
@@ -297,6 +320,7 @@ function play(start) {
           if (heard.readyAt != null) break;
           heard.readyAt = ms;
           follow();
+          skippable();
           break;
         case 'failed':
           if (heard.failedAt != null) break;
