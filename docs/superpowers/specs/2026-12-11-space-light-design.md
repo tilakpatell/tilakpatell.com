@@ -102,6 +102,7 @@ What every session’s lighting should use rather than invent. Each is reviewed 
 | exposure and tone map | `universe/post.js` with `lib/three/exposure.js` | today’s; no second tone map on the map |
 | shadows | this design’s one fitted map, plus `worldShadow.js`’s analytic shade | the first-person session owns `lights()` and the world shade; C lives beside them |
 | pure light maths | `lib/three/light/` (SH, multi-bounce, star occlusion) | this design, tested there |
+| a box-projected probe for an inside | `lib/three/light/`, from `cockpit/liveProbe.js` (#1971) | the intro session’s (Battlefront’s box projection); a face a frame, the outside from the map’s environment rather than drawn again |
 
 `scene.js`’s `lights()` is the first-person session’s while its map relight is open. A and C each need one call there, made after that work merges.
 
