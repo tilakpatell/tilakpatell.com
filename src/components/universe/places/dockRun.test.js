@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SINK } from '../gunPull';
 import { noseOf } from '../ship';
-import { LAUNCH, RUN, SHOT, approachView, dockPath, dockShipAt, fieldOf, inField, launchAt, launchClear, launchShot } from './dockRun';
+import { LAUNCH, RUN, SHOT, approachView, dockPath, dockShipAt, fieldOf, inField, launchAt, launchClear, launchShot, sealShot, ventShot } from './dockRun';
 
 // a mouth 2 units across facing +x, at (40, 3, -5)
 const mouth = { at: [40, 3, -5], face: [1, 0, 0], r: 1 };
@@ -122,6 +122,26 @@ describe('the way in and out, filmed', () => {
       const v = launchShot(s, bay);
       expect(v.pos[0] - bay.at[0]).toBeCloseTo(SHOT.out.door);
       expect(cos(sub(v.look, v.pos), sub(at(s), v.pos))).toBeGreaterThan(Math.cos((12 * Math.PI) / 180));
+    }
+  });
+  it('draws back off the doorway as a home bay’s doors shut, and eases in onto the launch’s shot as they open', () => {
+    const p = dockPath(parked, bay);
+    const close = (a, b) => expect(dist(a, b)).toBeLessThan(1e-9);
+    // (shut: it starts where the run in stopped, and ends SHOT.seal further out and up, still looking where it did)
+    close(sealShot(p, bay, 0).pos, approachView(p, bay, p.arrive).pos);
+    const shut = sealShot(p, bay, 1);
+    close(shut.pos, sub(approachView(p, bay, p.arrive).pos, [-SHOT.seal.back, -SHOT.seal.up, 0]));
+    close(shut.look, approachView(p, bay, p.arrive).look);
+    expect(sealShot(p, bay, 2).pos).toEqual(shut.pos); // (held once it's through)
+    // (opened: from SHOT.vent further out, onto the launch's own shot, which then goes on with the ship)
+    const out = launchAt(parked, bay, 0);
+    close(ventShot(out, bay, 1).pos, launchShot(out, bay).pos);
+    close(ventShot(out, bay, 0).pos, sub(launchShot(out, bay).pos, [-SHOT.vent, 0, 0]));
+    let last = ventShot(out, bay, 0).pos;
+    for (let k = 0; k <= 1; k += 0.02) {
+      const now = ventShot(out, bay, k).pos;
+      expect(dist(now, last)).toBeLessThan(0.05); // (no jumps)
+      last = now;
     }
   });
 });

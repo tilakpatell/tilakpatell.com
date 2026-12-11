@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCK_PHASES, LIFT, docking, dockStep, launching, liftLamps, liftTime, onMap, takesBack, walkable } from './dockStates';
+import { DOCK_PHASES, LIFT, SEAL, VENT, bayAt, docking, dockStep, launching, liftLamps, liftTime, onMap, takesBack, venting, walkable } from './dockStates';
 
 const station = { id: 'E:1,0:w10003', name: 'Dykry Dock', size: 'middle' };
 // a run of events from the start, each { type, now }
@@ -9,7 +9,7 @@ describe('the dock’s states', () => {
   it('starts running in, the stick still free, nothing ready', () => {
     const s = docking(station, 10);
     expect(s).toEqual({ phase: 'runIn', station, since: 10, field: false, ready: false, failed: false });
-    expect(DOCK_PHASES).toEqual(['runIn', 'lift', 'inside', 'rise', 'launch', 'page']);
+    expect(DOCK_PHASES).toEqual(['runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page']);
     expect(takesBack(s)).toBe(true);
     expect(onMap(s)).toBe(true);
     expect(walkable(s)).toBe(false);
@@ -84,6 +84,10 @@ describe('the dock’s states', () => {
   it('ends at once on abort, whatever the phase', () => {
     const states = [run([]), run([['arrived', 1]]), run([['ready', 0], ['arrived', 1], ['tick', 4]]), run([['ready', 0], ['arrived', 1], ['tick', 4], ['board', 5]])];
     states.push(dockStep(states[3], { type: 'tick', now: 9 }), dockStep(states[2], { type: 'page', now: 6 }));
+    // (and a home station's bay shut on the ship, and being let out)
+    const home = { ...station, type: 'home' };
+    states.splice(1, 0, run([['arrived', 1]], docking(home, 0)));
+    states.splice(5, 0, venting(home, 7));
     expect(states.map((s) => s.phase)).toEqual(DOCK_PHASES);
     for (const s of states) expect(dockStep(s, { type: 'abort', now: 20 })).toBe(null);
   });
@@ -129,5 +133,43 @@ describe('the dock’s states', () => {
     expect(onMap(s)).toBe(true);
     expect(takesBack(s)).toBe(false);
     expect(dockStep(s, { type: 'clear', now: 6 })).toBeNull();
+  });
+
+  it('shuts a home station’s bay on the ship and fills it before the lift, and lets it out and opens it before the launch', () => {
+    const home = { ...station, type: 'home' };
+    let s = docking(home, 0);
+    s = dockStep(s, { type: 'arrived', now: 2 });
+    expect(s.phase).toBe('seal');
+    expect(onMap(s)).toBe(true); // (filmed outside, in the map)
+    expect(bayAt(s, 2)).toEqual({ shut: 0, air: 0, stage: 'shutting', alarm: true });
+    s = dockStep(s, { type: 'ready', now: 3 });
+    expect(s.ready).toBe(true);
+    expect(dockStep(s, { type: 'tick', now: 2 + SEAL.time - 0.01 }).phase).toBe('seal');
+    const mid = bayAt(s, 2 + (SEAL.shut[0] + SEAL.shut[1]) / 2);
+    expect(mid.shut).toBeCloseTo(0.5, 6);
+    expect(bayAt(s, 2 + SEAL.shut[1] + 0.01).stage).toBe('pressurising');
+    expect(bayAt(s, 2 + SEAL.time - 0.05)).toEqual({ shut: 1, air: 1, stage: 'pressurised', alarm: false });
+    s = dockStep(s, { type: 'tick', now: 2 + SEAL.time + 1e-3 });
+    expect(s.phase).toBe('lift');
+    s = dockStep(dockStep(s, { type: 'tick', now: 9 }), { type: 'board', now: 20 });
+    s = dockStep(s, { type: 'tick', now: 23 });
+    expect(s.phase).toBe('vent');
+    expect(onMap(s)).toBe(true);
+    expect(bayAt(s, 23)).toEqual({ shut: 1, air: 1, stage: 'venting', alarm: true });
+    expect(bayAt(s, 23 + VENT.air[1]).stage).toBe('opening');
+    expect(bayAt(s, 23 + VENT.time - 0.05)).toEqual({ shut: 0, air: 0, stage: 'open', alarm: false });
+    expect(dockStep(s, { type: 'tick', now: 23 + VENT.time - 0.01 }).phase).toBe('vent');
+    s = dockStep(s, { type: 'tick', now: 23 + VENT.time + 1e-3 });
+    expect(s.phase).toBe('launch');
+    expect(bayAt(s, 30)).toBeNull();
+    // (a build that fails while it's shut: the doors opened again, and out)
+    const failed = run([['arrived', 1], ['fail', 2]], docking(home, 0));
+    expect(failed).toMatchObject({ phase: 'vent', failed: true });
+    // (back from its page: the air let out, then the launch)
+    const back = venting(home, 4);
+    expect(back).toEqual({ phase: 'vent', station: home, since: 4, field: true, ready: true, failed: false });
+    expect(dockStep(back, { type: 'tick', now: 4 + VENT.time + 1e-3 }).phase).toBe('launch');
+    // (a trader's bay has no doors: none of it)
+    expect(run([['arrived', 1]]).phase).toBe('lift');
   });
 });

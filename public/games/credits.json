@@ -6831,5 +6831,33 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/door": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26642-f78f-7572-99d0-2072bec1c10c",
+    "files": [
+      "public/models/universe/home/doorhq.glb",
+      "public/models/universe/home/door.glb",
+      "public/models/universe/home/doorlo.glb"
+    ],
+    "name": "One half of a landing bay’s blast door, two shut over each home station’s bay mouth on a ship come in (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/beacon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26642-ff69-7721-85d2-c4957a528f44",
+    "files": [
+      "public/models/universe/home/beaconhq.glb",
+      "public/models/universe/home/beacon.glb",
+      "public/models/universe/home/beaconlo.glb"
+    ],
+    "name": "A landing bay’s warning lamp, either side of each home station’s bay mouth (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

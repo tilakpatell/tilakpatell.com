@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BAY, WAYS, bayAt, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
+import { BAY, FLY_IN, WAYS, bayAt, fliesIn, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
 import { UNIVERSES, byId } from '../universes';
 import { homeUrl } from './homeDress';
 import { HOME_PIECES } from '../../../../scripts/meshy-home.mjs';
@@ -20,8 +20,23 @@ describe('a home station’s landing bay', () => {
     expect(m.face[0]).toBeCloseTo(1);
     expect(m.face[2]).toBeCloseTo(0);
     expect(m.at[0]).toBeCloseTo(BAY.depth * 10);
-    expect(m.at[1]).toBeCloseTo(-BAY.drop * 10);
+    expect(m.at[1]).toBeCloseTo(-(BAY.drop + BAY.low) * 10); // (the tunnel's middle, low in the bay)
     expect(m.r).toBeCloseTo(BAY.r * 10);
+  });
+
+  it('lands a ship flown into the mouth by hand, nose in and moving, and nothing that only passes by', () => {
+    const m = { at: [0, 0, 0], face: [0, 0, 1], r: 3 };
+    const nose = [0, 0, -1];
+    const ship = (x, y, z, speed = 2) => ({ x, y, z, speed });
+    expect(fliesIn(m, ship(0, 0, 2), nose)).toBe(true);
+    expect(fliesIn(m, ship(1.5, -1, 4), nose)).toBe(true);
+    expect(fliesIn(m, ship(0, 0, m.r * FLY_IN.ahead + 0.1), nose)).toBe(false); // (still out in front)
+    expect(fliesIn(m, ship(0, 0, -0.5), nose)).toBe(false); // (in already)
+    expect(fliesIn(m, ship(m.r * FLY_IN.reach + 0.1, 0, 2), nose)).toBe(false); // (off to the side: the frame)
+    expect(fliesIn(m, ship(0, 0, 2), [1, 0, 0])).toBe(false); // (across it)
+    expect(fliesIn(m, ship(0, 0, 2), [0, 0, 1])).toBe(false); // (backing out)
+    expect(fliesIn(m, ship(0, 0, 2, 0.05), nose)).toBe(false); // (drifting)
+    expect(fliesIn(null, ship(0, 0, 2), nose)).toBe(false);
   });
 
   it('berths at the six home stations and nowhere else', () => {

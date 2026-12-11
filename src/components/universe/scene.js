@@ -153,7 +153,7 @@ import { applyAid } from './market/aids';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { createHomeLanding } from './homeLanding';
-import { screenUrl } from './places/homeBays';
+import { fliesIn, screenUrl } from './places/homeBays';
 import { spotSign } from './places/homeWords';
 import { takeBack } from '../../lib/homeLanded';
 import { GOODS, goodName } from './market/goods';
@@ -261,7 +261,7 @@ import { createLaw } from './law';
 import { readBuildWire, readTune, tuneKey, writeBuild } from './shipyard/build';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
-import { entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
+import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
 import { AIM, nose } from './targeting';
 import { createFlightPath } from './flightPath';
@@ -5415,6 +5415,41 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
     return true;
   };
+  // flown into a home station's mouth by hand, nose in: it lands, as E would (places/homeBays.js's fliesIn),
+  // where before the bay swung round under you; its code fetched as you came to the station
+  const homeFlyIn = () => {
+    if (!dockCode.value || !state.ship) return;
+    const b = homeLandable();
+    if (b && fliesIn(b.mouth, state.ship, noseOf(state.ship))) homePress();
+  };
+  // a home station's bay as the dock has it (dockStates.js's bayAt): its doors and its lamps (homeBay.js),
+  // its word on the HUD, and its sounds as each stage starts, the klaxon again while its lamps go round
+  const BAY_SHUT = Object.freeze({ shut: 1, air: 1, alarm: false });
+  let bayWas = null; // { id, stage, air }: as last told
+  let klaxonAt = 0;
+  const homeFilm = () => {
+    const d = dock.phase ? dock.info() : null;
+    const id = d?.home ?? null;
+    const bay = d?.bay ?? null;
+    const t = performance.now() / 1000;
+    if (bayWas?.id && bayWas.id !== id) planetOf[bayWas.id]?.bay?.film(null);
+    // (down in it, and on the way back up: shut)
+    if (id) planetOf[id]?.bay?.film(bay ?? (d.phase === 'lift' || d.phase === 'inside' || d.phase === 'rise' ? BAY_SHUT : null), t);
+    const stage = bay?.stage ?? null;
+    const was = bayWas?.stage ?? null;
+    if (stage !== was) {
+      if (stage === 'shutting' || stage === 'opening') bayDoorSound(stage === 'shutting');
+      if (stage === 'pressurising' || stage === 'venting') bayAirSound(stage === 'pressurising');
+      if (stage === 'pressurised' || stage === 'open') bayClearSound();
+    }
+    const told = stage !== was || (bay && Math.abs(bay.air - bayWas.air) >= 0.04);
+    if (told) emit(bay ? { type: 'homeBay', on: true, stage, air: bay.air, alarm: bay.alarm, name: d.station.name, colour: d.station.colour } : { type: 'homeBay', on: false });
+    if (bay?.alarm && t - klaxonAt > 1.15) {
+      klaxonAt = t;
+      bayKlaxon();
+    }
+    bayWas = !id ? null : told || !bayWas ? { id, stage, air: bay?.air ?? 0 } : { ...bayWas, id };
+  };
   // back from a page: the ship in the bay's mouth, nose out, and once the dock's code is in, its launch
   const homeOut = () => {
     const b = homeLand.outOf(homeBack);
@@ -6116,6 +6151,8 @@ export async function create(canvas, ctx) {
       state.pose = poseOfView(view);
     }
     // on foot, the camera's behind you (footScene.js), eased over from where it was
+    homeFlyIn();
+    homeFilm();
     dockChanged();
     const docked = dock.phase ? dock.view(dt, camera) : null;
     if (docked) dockCamera(docked);
