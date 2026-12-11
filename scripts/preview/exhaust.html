@@ -21,10 +21,12 @@
          chain bloom), one frame from one view. The page sets
          window.__exhaust = { ready, shot(view, throttle, boost, settle) },
          shot() drawing the frame and resolving when it's drawn, and
-         frame(view, throttle, boost, { dt, sparks, weave }) one frame of a
+         frame(view, throttle, boost, { dt, sparks, weave, speed }) one frame of a
          clip on from the last (scripts/exhaust-clips.mjs): `sparks: false`
          hides the sparks (exhaustSparks.js) for a before, `weave` turns the
-         ship from side to side by that many radians, as a pilot does.
+         ship from side to side by that many radians, as a pilot does, and
+         `speed` flies it on along its nose at that many map units a second,
+         the camera riding with it (a boost's speeding up and slowing down).
            ?kind=falcon (xwing, rv, cruiser)  &w=640&h=400  &steps=18
          views: chase (the map's chase seat at cruise), close (behind and
          above, nearer), near (the flame itself, filling the frame), side, quarter (from behind and above a side), astern
@@ -117,10 +119,13 @@
       }
       // one frame of a clip, on from the last: the ship weaving as it flies, its sparks shown or not
       let clock = 0;
-      async function frame(view = 'quarter', throttle = 1, boost = 0, { dt = 1 / 30, sparks = true, weave = 0 } = {}) {
+      async function frame(view = 'quarter', throttle = 1, boost = 0, { dt = 1 / 30, sparks = true, weave = 0, speed = 0 } = {}) {
         const v = VIEWS[view] ?? VIEWS.chase;
-        camera.position.set(v[0], v[1], v[2]);
-        camera.lookAt(v[3], v[4], v[5]);
+        // (`speed`: the ship flying on along its nose at that many map units a second, the camera riding with it)
+        model.group.position.z -= speed * dt;
+        const z = model.group.position.z;
+        camera.position.set(v[0], v[1], v[2] + z);
+        camera.lookAt(v[3], v[4], v[5] + z);
         camera.updateMatrixWorld();
         t += dt;
         clock += dt;

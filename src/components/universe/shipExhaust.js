@@ -187,7 +187,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
     },
     update(dt, t, camera) {
       if (!model) return;
-      const lit = model.group.visible ? power : 0;
+      // (nothing lit on a ship that isn't seen: hidden, or its stand-in veiled while its model comes, shipSwap.js)
+      const lit = model.group.visible && model.pivot.visible ? power : 0;
       if (main) engines.set(main.handle, { throttle, boost, power: lit, reach: model.modules?.flame ?? 1 });
       if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: (main?.handle?.now?.boost ?? boost) * lit });
       if (!lit) {

@@ -14,7 +14,9 @@
 // preview. Each network profile gets a fresh browser (an empty cache): the
 // map opened at /universe flying `--ship`, the intro skipped. It reads the
 // scene's marks (scene.js's setShip: `universe:ship-stand-in` as the
-// stand-in goes in, `universe:ship-full` as the model is mounted over it)
+// stand-in goes in, veiled, `universe:ship-shown` only if it is shown after
+// all, its model 20 s late, shipSwap.js, and `universe:ship-full` as the
+// model is mounted over it)
 // against the first frame drawn (the world's box turning data-gl="on", which
 // the runtime does after its first draw), the frames' times round the swap,
 // and the bytes of the ship's files (the C-137 page's saucer, Rick and
@@ -91,7 +93,7 @@ const read = (page) =>
     const re = new RegExp(files);
     const got = performance.getEntriesByType('resource').filter((r) => re.test(r.name));
     const at = (name) => performance.getEntriesByName(name, 'mark').map((m) => ({ t: m.startTime, kind: m.detail }));
-    return { first: window.__ship.first, standIn: at('universe:ship-stand-in'), made: at('universe:ship-made'), full: at('universe:ship-full'), frames: window.__ship.frames.slice(), asked: got.length ? Math.min(...got.map((r) => r.startTime)) : null, landed: got.length ? Math.max(...got.map((r) => r.responseEnd)) : null };
+    return { first: window.__ship.first, standIn: at('universe:ship-stand-in'), shown: at('universe:ship-shown'), made: at('universe:ship-made'), full: at('universe:ship-full'), frames: window.__ship.frames.slice(), asked: got.length ? Math.min(...got.map((r) => r.startTime)) : null, landed: got.length ? Math.max(...got.map((r) => r.responseEnd)) : null };
   }, SHIP_FILES.source);
 
 const waitFor = async (page, fn, arg, ms = TIMEOUT) => {
@@ -142,6 +144,9 @@ async function run(base, net) {
     standInAtMs: Math.round(one.standIn[0]?.t ?? NaN),
     fullAtMs: full == null ? null : Math.round(full),
     fullOnFirstFrame: full != null && full <= one.first,
+    // (the stand-in drawn after all, before its model: never, but for a model 20 s late)
+    standInShown: one.shown.length > 0 && (full == null || one.shown[0].t < full),
+    // (the map seen before its ship was whole: since 2026-12-11 with no ship on it, the stand-in veiled)
     standInSeenMs: full == null ? null : Math.max(0, Math.round(full - one.first)),
     // (in the scene, seen or not: from the stand-in going in to the model mounted over it)
     standInInSceneMs: full == null ? null : Math.round(full - (one.standIn[0]?.t ?? full)),

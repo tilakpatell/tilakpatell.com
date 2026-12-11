@@ -241,7 +241,7 @@ import { createSkirmishes } from './skirmishes';
 import { createBelt, createDust } from './belt';
 import { LENGTH, buildShip } from './shipModels';
 import { crewLooks, takeShip } from './shipLoad';
-import { swapFlare } from './shipSwap';
+import { swapFlare, veilShip } from './shipSwap';
 import { createPlumes, dressShip, goneShip, hasModel, readyShip } from './shipDress';
 import { paintById } from './paint';
 import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, readLoadout, statsOf } from './outfit';
@@ -2457,21 +2457,25 @@ export async function create(canvas, ctx) {
   // the ship's own model on its way, mounted once it's in (what the first
   // frame waits on, a while: prepare, below)
   let shipIn = null;
+  let veil = null; // (the stand-in hidden while its model comes: ./shipSwap.js)
   // a readied model mounted over its stand-in (./shipDress.js mounts it, if
   // that’s still the ship), and the map’s own as it comes in
   const putOn = (kind, model, made, standInAt) => {
     const cruiser = kind === 'cruiser';
     if (disposed || state.model !== model) return; // (let go since ./shipDress.js mounted it, a promise ago)
     performance.mark?.('universe:ship-full', { detail: kind });
+    // (the ship shown as it's mounted, its stand-in never seen: ./shipSwap.js)
+    veil?.lift('mounted');
+    veil = null;
     shipMounted(kind);
     // (and its cockpit's code asked for in an idle moment, now the ship's in: the first V then waits on the
     // cockpit's building alone, not on a download before it)
     idle(() => !disposed && state.kind === kind && CABS[kind]?.().catch(() => {}));
-    // (come in where the stand-in was seen a while: the swap under a soft flare of the bloom, not a bare
+    // (come in where the map was seen a while without it: under a soft flare of the bloom, not a bare
     // pop; none under the cockpit, whose white waits for this, lib/shipReady, nor behind the Hangar: ./shipSwap.js)
     const flare = swapFlare({
       shown: !document.hidden && (ctx.rt.host ?? ctx.el)?.closest?.('[data-gl]')?.dataset.gl === 'on',
-      seenMs: performance.now() - standInAt,
+      seenMs: performance.now() - standInAt, // (the map on screen that long with no ship on it, or with its stand-in: it comes in under a flare either way)
       reduced,
       covered: Boolean(foreground()) || 'covered' in document.documentElement.dataset,
       frozen: Boolean(props.frozen),
@@ -2533,6 +2537,8 @@ export async function create(canvas, ctx) {
       scraper = null;
       quietRoar();
     }
+    veil?.drop();
+    veil = null;
     if (state.model) {
       exhaust.mount(null, null);
       hullScars?.clear(state.model.pivot); // (the marks on it go with it, before its tree is disposed of: their plate and paint are the marks' own)
@@ -2592,10 +2598,25 @@ export async function create(canvas, ctx) {
       ahead: readied,
       place: (model) => {
         map.add(model.group);
-        performance.mark?.('universe:ship-stand-in', { detail: kind }); // (scripts/ship-load-check.mjs: how long the stand-in was seen)
+        performance.mark?.('universe:ship-stand-in', { detail: kind }); // (scripts/ship-load-check.mjs: from the stand-in going in)
         standInAt = performance.now();
       },
     });
+    // (its own model to come: the stand-in veiled till it's on, ./shipSwap.js;
+    // only a model that never comes lets the stand-in show)
+    if (!state.build && hasModel(kind)) {
+      const model = dressed.model;
+      veil = veilShip(model, {
+        later: (fn, ms) =>
+          setTimeout(() => {
+            if (disposed || state.model !== model) return;
+            fn();
+            standInAt = performance.now();
+            performance.mark?.('universe:ship-shown', { detail: `${kind} stand-in` }); // (scripts/ship-load-check.mjs)
+            ctx.invalidate();
+          }, ms),
+      });
+    }
     state.model = dressed.model;
     restat();
     state.barrel = 0;
@@ -2614,7 +2635,12 @@ export async function create(canvas, ctx) {
       // first seen (dressShip’s ready, which mounts it); then put on (putOn)
       const model = state.model;
       shipIn = dressed.ready.then((r) => {
-        if (r?.none) return void (state.model === model && shipMounted(kind)); // (none to come: the stand-in is the ship)
+        // (none to come, or it failed: the stand-in is the ship, shown now)
+        if (!r?.made && state.model === model) {
+          veil?.lift('none');
+          veil = null;
+        }
+        if (r?.none) return void (state.model === model && shipMounted(kind));
         if (r?.made) putOn(kind, model, r.made, standInAt);
       });
     }
