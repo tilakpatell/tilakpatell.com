@@ -6,12 +6,15 @@ import { useWallet, useWalletValue } from './useWallet';
 import { coreOf, tiersOf } from './ships/tiers';
 import FlightSettings from './FlightSettings';
 import Hangar from './Hangar';
-import { UNIVERSES } from './universes';
+import { UNIVERSES, byId } from './universes';
+import { useNavigate } from 'react-router-dom';
 import { ORDER, keyStep } from './layout';
 import FlatMap from './FlatMap';
 import FootHint from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const StallDialog = lazy(() => import('./places/StallDialog'));
+const HomeCard = lazy(() => import('./places/HomeCard'));
+const HomeWay = lazy(() => import('./places/HomeWay'));
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
 import LoadingChart, { ChartedCount, ShipBrief } from './LoadingChart.jsx';
@@ -37,7 +40,7 @@ import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
-import { CARGO, WAY_HOME } from './words';
+import { CARGO, HOME_WORDS, WAY_HOME } from './words';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -107,6 +110,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [phoneNear, setPhoneNear] = useState(false); // at the phone out past the belt (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
   const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
+  // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
+  // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
+  const [homeWay, setHomeWay] = useState(null);
+  const [homeIn, setHomeIn] = useState(null);
+  const [homeCard, setHomeCard] = useState(null);
+  const closeHomeCard = useCallback(() => setHomeCard(null), []);
+  const navigate = useNavigate();
   const closeStall = useCallback(() => setStall(null), []);
   const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller in use: the hint on foot names its buttons)
   // the place's name as you come down on a planet (landings.js)
@@ -168,7 +178,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       cargo: cargoEl,
       sight: sightEl,
       enter: enterBtn,
-      frozen: frozen || hangar || Boolean(stall), // (the Shipyard over it: nothing moves, nothing's drawn; a stall's dialog: the walk held)
+      frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard), // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
       drive,
       charting,
       startAt,
@@ -202,13 +212,19 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setOnFoot(true);
         setInStation(e.where === 'station');
         setFootHint(true);
+        setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
       }
       if (e.type === 'foot' && (e.id === 'off' || e.id === 'in')) {
         setOnFoot(false);
         setInStation(false);
         setArrive(null);
         setStall(null);
+        setHomeIn(null);
+        setHomeCard(null);
       }
+      if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
+      if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
+      if (e.type === 'homePage') (setHomeWay(null), setHomeCard(null));
       if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
     },
@@ -534,6 +550,37 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               )}
               {onFoot && looking?.mode === 'lock' && !looking.locked && !stall && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
               {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
+              {homeWay && !onFoot && (
+                <Suspense fallback={null}>
+                  <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />
+                </Suspense>
+              )}
+              {homeIn && inStation && !homeCard && (
+                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} onClick={() => view.current?.homePage?.()}>
+                  <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
+                  <kbd className="universe-wayin-key" aria-hidden="true">
+                    O
+                  </kbd>
+                </button>
+              )}
+              {homeCard && inStation && (
+                <Suspense fallback={null}>
+                  <HomeCard
+                    card={homeCard}
+                    hands={pad ? 'pad' : touch ? 'touch' : 'keys'}
+                    onClose={closeHomeCard}
+                    onScreen={() => {
+                      setHomeCard(null);
+                      // (the walk let go first: the scene frozen under the card can't start one)
+                      setTimeout(() => view.current?.homePage?.(), 0);
+                    }}
+                    onPage={(href) => {
+                      setHomeCard(null);
+                      navigate(href, { state: { from: 'universe' } });
+                    }}
+                  />
+                </Suspense>
+              )}
               {stall && inStation && (
                 <Suspense fallback={null}>
                   <StallDialog stall={stall} crew={ship} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onClose={closeStall} onTrade={haulTrade} />

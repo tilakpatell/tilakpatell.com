@@ -35,8 +35,16 @@
 // stalls' goods and the loaders' crates are the kit's own crate (kitCrate.js),
 // made once the kit's in, behind the lift.
 //
+// A home station (the site's own pages round the sun, homeBays.js) is docked
+// at the same way, its inside its own (homeDock.js builds it): no stalls and
+// no loaders, its exhibits read where a trader's stalls would open, and its
+// screen the way on into its page (page()). Landing there you choose as the
+// ship runs in (way): walk its rooms, or straight to the page, which ends
+// the run in at the mouth's field ('page'). Back from the page, the ship
+// launches out of the bay it went in by (launchFrom).
+//
 // createDock({ scene, map, prepare, load?, tier?, reduced?, inside? }) → {
-//   start({ station, mouth, ship, model, kind }) → whether it took
+//   start({ station, mouth, ship, model, kind, way? }) → whether it took (way: a home station's, homeBays.js's)
 //     station: { id, name, size, seed, type, family, sells }; mouth: stationKit.js's
 //     mouthOf; ship: the flight's; model: scene.js's ship model { group, update, park? }
 //   phase → dockStates.js's phase, or null; owns() → it flies the ship (runIn, launch);
@@ -54,6 +62,12 @@
 //   haul({ good, n, way, spot }) → whether a loader takes it: what was just bought ('load') or sold ('unload') at a
 //     spot, carried between the stall and the ship (haul.js, drawn by haulDraw.js); the trade itself is done already
 //   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds } while you walk, else null
+//   lead() → who walks (their group, in the scene), once their figure has come, else null
+//   page() → into the page: on the run in, once in the field; inside, the walk to the screen (homeDock.js's
+//     step), and through it; false where it can't (not a home station, or before the field)
+//   way(w) → the way chosen while it runs in ('walk' | 'page'), read again at the field
+//   launchFrom({ station, mouth, ship, model, kind }) → the ship out of a bay from still, as a launch (back
+//     from a home station's page); whether it took
 //   abort() → over at once, the ship back on the map; dispose()
 // }
 //   inside: createInside's own options ({ batch, load, forget, sky }: whether the renderer has WEBGL_multi_draw
@@ -67,7 +81,7 @@ import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/roo
 import { createNav, route } from '../../../lib/rooms/nav';
 import { CAM, METRE, chaseView, easeView } from '../foot';
 import { dockPath, dockShipAt, inField, launchAt, launchClear } from './dockRun';
-import { docking, dockStep, liftLamps } from './dockStates';
+import { docking, dockStep, launching, liftLamps } from './dockStates';
 import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
 import { crateSolids, cratesOf, spotNear, spotsOf } from './spots';
@@ -76,6 +90,8 @@ import { createHaul, haulTrade, sledsOf, stepHaul } from './haul';
 import { createSleds } from './haulDraw';
 import { cutCrate } from './kitCrate';
 import { lookOf } from '../market/looks';
+import { STEP, buildHome, createStep } from './homeDock';
+import { homeSpotNear } from './homePlan';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
@@ -86,6 +102,8 @@ const SAY = 2.5; // seconds a room's name is said on the way in
 const KIT_WAIT = 12; // seconds the lift holds for the kit's models, at most
 const HOME = 2.5; // metres the loaders' place is past where you step out, toward the bay's open side
 const SLED_R = 0.8; // a loader's reach, for the doors: they open for it and don't shut on it
+const PAGE_HOLD = 10; // seconds the dock waits on the page once it has gone into it, before giving the ship back (a page that never came)
+const NO_SOLIDS = [];
 
 const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
 
@@ -116,6 +134,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let roomAt = -Infinity;
   let figure = null;
   let gone = false;
+  let way = 'walk'; // (a home station's: the way chosen as it runs in)
+  let pageFrom = null; // ('runIn' or 'inside': where the page was gone into from)
+  const step = createStep(); // (the walk to the screen)
+  let dolly = null; // { t, from }: the camera on its way to the screen
+  let camLens = { fov: 60, aspect: 16 / 9 };
+  let through = null; // (the view the dolly ended on, held while the page comes)
   const holder = new THREE.Group(); // (who walks: the stand-in, then their figure)
   holder.name = 'dock-walker';
   const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.2, 4, 12), new THREE.MeshStandardMaterial({ color: '#d9c9a7', roughness: 0.85 }));
@@ -133,6 +157,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // ── building the inside, behind the run in and the lift ──
   const build = (station) => {
     const mine = ++wanted;
+    if (station.type === 'home') return buildHomeInside(station, mine);
     try {
       const layout = buildLayout(interiorOf({ seed: station.seed, type: station.type, family: station.family, size: sizeOfStation(station.size) }));
       const inside = createInside(layout, { family: station.family, tier, seed: station.seed, ...insideOpts });
@@ -169,8 +194,33 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       send('fail');
     }
   };
+  // a home station's: its rooms, its things, the kit in its own light; the lift holding for them as for a trader's kit
+  const buildHomeInside = (station, mine) => {
+    try {
+      const home = buildHome(station, { tier, inside: insideOpts });
+      if (!home) return send('fail');
+      const { layout, inside, dress } = home;
+      scene.add(inside.root, inside.lift);
+      built = { layout, inside, dress, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: home.spots, goods: null, goodsRooms: [], crates: home.solids, nav: createNav(layout), haul: createHaul(), sleds: null, home: station.home };
+      let late = null;
+      Promise.race([home.ready, new Promise((r) => (late = setTimeout(r, KIT_WAIT * 1000)))])
+        .then(() => {
+          clearTimeout(late);
+          if (mine !== wanted || gone) return null;
+          return prepare([inside.root, inside.lift, holder], () => mine === wanted && !gone);
+        })
+        .then(() => mine === wanted && send('ready'))
+        .catch(() => mine === wanted && send('fail'));
+    } catch {
+      send('fail');
+    }
+  };
   const unbuild = () => {
     wanted++;
+    step.cancel();
+    dolly = null;
+    through = null;
+    built?.dress?.dispose();
     built?.goods?.dispose();
     built?.sleds?.dispose();
     built?.inside.dispose();
@@ -233,11 +283,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // what a change of phase shows and hides
   const changed = () => {
     const p = s?.phase ?? null;
-    const hide = p === 'lift' || p === 'inside' || p === 'rise';
+    const indoors = p === 'page' && pageFrom === 'inside';
+    const hide = p === 'lift' || p === 'inside' || p === 'rise' || indoors;
     map.visible = !hide;
     if (built) {
       built.inside.lift.visible = p === 'lift' || p === 'rise';
-      built.inside.root.visible = p === 'inside';
+      built.inside.root.visible = p === 'inside' || indoors;
     }
     eased = null;
     if (p === 'inside') stepOut();
@@ -247,6 +298,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       holder.removeFromParent();
     }
     if (!p) {
+      pageFrom = null;
+      way = 'walk';
       if (model && model.group.parent !== map) giveBack();
       holder.removeFromParent();
       unbuild();
@@ -281,11 +334,29 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
 
   const walkFrame = (dt, input) => {
     const { layout, doors } = built;
+    // (walked to the screen: any walking key takes the walk back; the camera on its way in, nothing does)
+    if (step.on && !dolly && (input.move || input.strafe || input.turn)) step.cancel();
     yaw += -(input.turn ?? 0) * TURN * dt;
-    const f = [-Math.sin(yaw), -Math.cos(yaw)];
-    const r = [Math.cos(yaw), -Math.sin(yaw)];
+    let f = [-Math.sin(yaw), -Math.cos(yaw)];
+    let r = [Math.cos(yaw), -Math.sin(yaw)];
     let dx = f[0] * (input.move ?? 0) + r[0] * (input.strafe ?? 0);
     let dz = f[1] * (input.move ?? 0) + r[1] * (input.strafe ?? 0);
+    let running = Boolean(input.run);
+    if (dolly) (dx = 0), (dz = 0);
+    else if (step.on) {
+      const go = step.steer(body, yaw, dt);
+      yaw = go.yaw;
+      f = [-Math.sin(yaw), -Math.cos(yaw)];
+      r = [Math.cos(yaw), -Math.sin(yaw)];
+      dx = go.dir.x;
+      dz = go.dir.z;
+      running = Math.hypot(body.x - (built.dress?.screen.at.x ?? 0), body.z - (built.dress?.screen.at.z ?? 0)) > 9;
+      if (go.there) {
+        step.cancel();
+        dolly = { t: 0, from: eased ? { pos: [...eased.pos], look: [...eased.look] } : null };
+        built.dress?.toTop();
+      }
+    }
     const l = Math.hypot(dx, dz);
     if (l > 1) (dx /= l), (dz /= l);
     // (the loaders out: the doors open for them as for you, and don't shut on them)
@@ -299,9 +370,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     jumpPress.ground(Boolean(body.ground), dt);
     // (the ship's and the kit's, made once: the ship's size is known once it stands on the pad)
     if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates];
-    const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: jumpPress.take() }, dt, { layout, open, solids: walkSolids });
+    const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
-    spot = spotNear(built.spots, { x: body.x, z: body.z, yaw });
+    spot = built.home ? homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
+    built.dress?.update(dt);
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
     built.sleds?.set(sledsOf(built.haul), clock, (r) => built.inside.shows(r));
@@ -325,6 +397,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
 
   // the camera behind you, pulled in where a wall comes between
   const walkView = (dt) => {
+    if (dolly) return dollyView(dt);
     const tall = eyes ? BODY.eyes : BODY.h;
     const head = [body.x, body.y + tall * 0.9, body.z];
     const want = chaseView({ head, n: [0, 1, 0], f: [-Math.sin(yaw), 0, -Math.cos(yaw)], pitch, first: eyes, metre: 1 });
@@ -346,6 +419,23 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     eased = easeView(eased, want, dt, EASE, reduced);
     holder.visible = !eyes;
     return eased;
+  };
+
+  // the camera off your shoulder to the screen, square on, till the page on it fills the view; then into it
+  const dollyView = (dt) => {
+    dolly.t += dt;
+    if (!dolly.from) dolly.from = { pos: [...(eased?.pos ?? [0, 2, 0])], look: [...(eased?.look ?? [0, 2, -1])] };
+    const at = built.dress?.screen.at ?? { x: 0, y: 4.6, z: 0 };
+    const k = reduced ? 1 : dolly.t / STEP.dolly;
+    const v = step.dollyView(dolly.from, k, camLens, at);
+    holder.visible = k < 0.6; // (your lead out of the way as the screen comes up)
+    eased = v;
+    if (k >= 1 && s?.phase === 'inside') {
+      through = v;
+      pageFrom = 'inside';
+      send('page');
+    }
+    return v;
   };
 
   // the lift's shot: from a corner of the shaft, high, coming round the ship slowly
@@ -371,18 +461,59 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     get phase() {
       return s?.phase ?? null;
     },
-    owns: () => s?.phase === 'runIn' || s?.phase === 'launch',
-    hides: () => s?.phase === 'lift' || s?.phase === 'inside' || s?.phase === 'rise',
-    start({ station, mouth: m, ship, model: md, kind: k }) {
+    owns: () => s?.phase === 'runIn' || s?.phase === 'launch' || (s?.phase === 'page' && pageFrom === 'runIn'),
+    hides: () => s?.phase === 'lift' || s?.phase === 'inside' || s?.phase === 'rise' || (s?.phase === 'page' && pageFrom === 'inside'),
+    start({ station, mouth: m, ship, model: md, kind: k, way: w = 'walk' }) {
       if (s || !station || !m || !ship) return false;
       mouth = m;
       model = md;
       kind = k;
       clock = 0;
       runT = 0;
+      way = w === 'page' && station.type === 'home' ? 'page' : 'walk';
       path = dockPath(ship, m);
       s = docking(station, clock);
-      build(station);
+      // (straight to the page: nothing inside to build, the page the way on)
+      if (way === 'walk') build(station);
+      return true;
+    },
+    way(w) {
+      if (s?.phase !== 'runIn' || s.station.type !== 'home') return false;
+      const was = way;
+      way = w === 'page' ? 'page' : 'walk';
+      if (way === 'walk' && was === 'page' && !built) build(s.station);
+      return true;
+    },
+    page() {
+      if (s?.station?.type !== 'home') return false;
+      if (s.phase === 'runIn') {
+        way = 'page';
+        if (!s.field) return true; // (at the field: shipStep)
+        pageFrom = 'runIn';
+        send('page');
+        return true;
+      }
+      if (s.phase !== 'inside' || !built || !body || dolly) return false;
+      if (step.on) return true;
+      const target = built.spots.find((x) => x.kind === 'page');
+      if (!target) return false;
+      const all = [...built.inside.solids, ...built.crates];
+      const solidsOf = (rid) => [...all.filter((x) => x.room === rid), ...(rid === 'bay' ? [shipSolid()] : NO_SOLIDS)];
+      const p = route(built.nav, { x: body.x, z: body.z, room: body.room }, { x: target.x, z: target.z, room: target.room }, { solidsOf });
+      if (!p) return false;
+      step.start(p);
+      return true;
+    },
+    launchFrom({ station, mouth: m, ship, model: md, kind: k }) {
+      if (s || !station || !m || !ship) return false;
+      mouth = m;
+      model = md;
+      kind = k;
+      clock = 0;
+      outT = 0;
+      parked = { ...ship, speed: 0 };
+      s = launching(station, clock);
+      changed();
       return true;
     },
     shipStep(dt) {
@@ -391,6 +522,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         runT += dt;
         const ship = dockShipAt(path, runT);
         if (!s.field && inField(path, runT)) send('field');
+        // (straight to the page: the run in goes on into the mouth under the page's colour)
+        if (s.field && way === 'page' && s.station.type === 'home') {
+          pageFrom = 'runIn';
+          send('page');
+          return ship;
+        }
         if (runT >= path.arrive) {
           parked = ship;
           send('arrived');
@@ -404,6 +541,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         if (launchClear(mouth, outT)) send('clear');
         return ship;
       }
+      if (s?.phase === 'page' && pageFrom === 'runIn') {
+        clock += dt;
+        runT = Math.min(runT + dt, path.arrive);
+        if (clock - s.since > PAGE_HOLD) this.abort();
+        return dockShipAt(path, runT);
+      }
       return null;
     },
     stick() {
@@ -415,6 +558,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       clock += dt;
       send('tick');
       if (!s || !built || !this.hides()) return; // (the tick may have ended it: out to the launch)
+      if (s.phase === 'page') {
+        // (through the screen: the view held on it while the page comes, the screen still going)
+        built.dress?.update(dt);
+        if (clock - s.since > PAGE_HOLD) this.abort();
+        return;
+      }
       // (the ship lent to the lift or the pad here, in the dock's own frame: the run in arrives inside the
       // scene's fly(), which poses the ship in the map's units after it, the frame it arrives)
       const holds = s.phase === 'inside' ? built.inside.root : built.inside.lift;
@@ -423,7 +572,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       else built.inside.liftAt(dt, liftLamps(s, clock), s.phase === 'lift' ? 1 : -1);
       model?.update?.(clock);
     },
-    view(dt) {
+    view(dt, cam) {
+      if (cam?.fov) camLens = { fov: cam.fov, aspect: cam.aspect || camLens.aspect };
+      if (s?.phase === 'page' && pageFrom === 'inside') return through;
       if (s?.phase === 'inside' && body) return walkView(dt);
       if ((s?.phase === 'lift' || s?.phase === 'rise') && built) return liftView(dt);
       if (s?.phase === 'launch' && mouth && parked) return launchView();
@@ -433,7 +584,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes };
+      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly) };
     },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;
@@ -465,6 +616,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       ambient.color.set('#c6cede');
       ambient.intensity = 0.7;
     },
+    // who walks, once their figure has come (not the stand-in): for a picture of them (leadShot.js)
+    lead: () => (figure && holder.parent ? holder : null),
     // where you are and which way you face, and the rooms (the checks' and the probe's)
     debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul) } : null),
     haul({ good, n, way, spot } = {}) {

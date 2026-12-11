@@ -24,6 +24,7 @@ import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
+import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
 import Cutscene from './components/cutscene/Cutscene.jsx'; // (an entry cutscene over the way in: cutscene/store.js)
 // (the way between the two views, the pages and the map: lib/viewWay.js)
 import ViewWay from './components/ViewWay';
@@ -443,6 +444,7 @@ function Shell() {
       <TourHost />
       <Lightspeed />
       <WayCover />
+      <HomeLanded />
       <Cutscene />
       <ViewWay warm={warmView} />
       <PaletteHost />

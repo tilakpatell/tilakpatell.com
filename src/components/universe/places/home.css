@@ -1,0 +1,114 @@
+/* Landing at a home station (places/homeBays.js): the way in, asked as the ship runs into the bay
+   (HomeWay.jsx) and an exhibit's card (HomeCard.jsx, on the trader's
+   counter, stall.css). --look: the station's own colour. Spacing on the 4px grid. */
+
+/* ── the way in: where the way into a world stands (.universe-wayin), over the line of what E does ── */
+.home-way {
+  --look: #9fb4ff;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 112px;
+  translate: calc(-50% - (var(--panel-w, 0px) + 24px) / 2) 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  border: 1px solid color-mix(in srgb, var(--look) 38%, transparent);
+  border-radius: 20px;
+  background: rgb(3 4 10 / 0.8);
+  box-shadow: 0 10px 32px rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  pointer-events: auto;
+  animation: home-way-in 320ms var(--ease-out) both;
+}
+@keyframes home-way-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.home-way-ask {
+  margin: 0;
+  color: color-mix(in srgb, var(--look) 80%, #fff);
+  font: 600 0.72rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* (the house pill, .switch: the one you'll take lifted out of the track in the station's colour) */
+.home-way-pick { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 999px; background: rgb(255 255 255 / 0.05); }
+.home-way-pick > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 10.5rem;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: rgb(233 237 242 / 0.74);
+  font: 600 0.86rem/1 var(--font-sans);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: background-color 200ms var(--ease-smooth), color 200ms var(--ease-smooth), box-shadow 200ms var(--ease-smooth);
+}
+.home-way-pick > button:hover { color: #fff; }
+.home-way-pick > button[aria-pressed='true'] { background: var(--look); color: #05070c; box-shadow: 0 0 0 1px color-mix(in srgb, var(--look) 60%, #fff), 0 0 18px color-mix(in srgb, var(--look) 45%, transparent); }
+.home-way-pick > button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.home-way-keys { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: rgb(233 237 242 / 0.62); font-size: 0.72rem; }
+.home-way-keys .kbd { min-width: 1.4rem; height: 1.35rem; border-color: rgb(255 255 255 / 0.28); background: rgb(255 255 255 / 0.06); color: #fff; font-size: 0.66rem; }
+@media (pointer: coarse) {
+  .home-way { bottom: calc(var(--thumbs-over, 96px) + 56px); padding: 12px; }
+  .home-way-pick > button { min-width: 9.5rem; height: 44px; }
+}
+/* (a narrow window: the two ways stacked, so neither is cut) */
+@media (max-width: 720px) {
+  .home-way { translate: -50% 0; }
+  .home-way-pick > button { min-width: 0; padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-way { animation: none; }
+  .home-way-pick > button { transition: none; }
+}
+
+/* ── an exhibit's card: the counter's sheet in the station's colour, rounded, no terminal cuts ── */
+.stall-dialog[data-look='home'] { --look-cut: 0px; border-radius: 18px; width: min(30rem, 100%); }
+.home-card-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--look) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--look) 16%, #060a12);
+  color: var(--look);
+  font: 800 1.25rem/1 var(--font-sans);
+}
+.home-card-body { display: grid; gap: 16px; padding: 16px 20px 20px; }
+.home-card-photo { display: block; width: 8.5rem; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid color-mix(in srgb, var(--look) 40%, transparent); border-radius: 12px; }
+.home-card-lines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: rgb(233 237 242 / 0.88); font-size: 0.92rem; line-height: 1.55; }
+.home-card-lines > li { position: relative; padding-left: 16px; text-wrap: pretty; }
+.home-card-lines > li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 6px; height: 6px; border-radius: 2px; background: var(--look); }
+.home-card-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
+.home-card-link,
+.home-card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--look) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--look) 10%, transparent);
+  color: #fff;
+  font: 600 0.84rem/1 var(--font-sans);
+  text-decoration: none;
+  transition: background-color 160ms var(--ease-smooth), border-color 160ms var(--ease-smooth);
+}
+.home-card-link:hover,
+.home-card-go:hover { background: color-mix(in srgb, var(--look) 22%, transparent); border-color: var(--look); }
+.home-card-go { background: var(--look); color: #05070c; border-color: var(--look); }
+.home-card-go:hover { background: color-mix(in srgb, var(--look) 86%, #fff); }
+.home-card-link > span,
+.home-card-go > span { font-weight: 400; opacity: 0.8; }
+@media (pointer: coarse) {
+  .home-card-link,
+  .home-card-go { min-height: 44px; padding: 0 16px; }
+}
