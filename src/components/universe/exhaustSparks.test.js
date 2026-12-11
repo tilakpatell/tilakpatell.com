@@ -119,7 +119,7 @@ describe('the sparks out of an exhaust', () => {
     expect(few.sparks.count).toBeLessThan(many.sparks.count * 0.7);
   });
 
-  it('keeps the ship’s motion it was shed with, so it isn’t left standing as the ship flies on', () => {
+  it('carries what it shed on with the ship, so it isn’t left standing as the ship flies on', () => {
     // both ships shed the same sparks (one seeded sequence each), for long enough that some are out,
     // then fly for less than the shortest life, so the same sparks are measured before and after
     const middle = (s) => {
@@ -183,6 +183,44 @@ describe('the sparks out of an exhaust', () => {
         expect(maxError).toBeLessThan(1e-5);
       }
     }
+  });
+
+  // The owner, 2026-12-11: “Because of the acceleration and decelerate effect the effects of the
+  // exhaust flame unique to the ships are messed up.” A spark carried at the speed it was shed
+  // with was flung off behind as the ship sped up and shot out past its nose as it slowed.
+  it.each(['embers', 'portal'])('keeps %s on its exhaust as the ship speeds up and slows, never ahead of its nozzle', (theme) => {
+    const { sparks, camera, burn, local } = fixture();
+    const bank = sparks.bank(pair, [theme, theme]);
+    const dt = 1 / 60;
+    const velocity = new THREE.Vector3();
+    const { attributes } = sparks.mesh.geometry;
+    const centre = new THREE.Vector3();
+    // (the ship flies its nose, −z; its nozzles aft of its middle by 0.16: map speeds, up to a boost's 150 a second and back)
+    const speedAt = (s) => (s < 1 ? 3.3 : s < 2.4 ? 3.3 + 146.7 * (s - 1) / 1.4 : s < 3.4 ? 150 : s < 4.6 ? 150 - 146.7 * (s - 3.4) / 1.2 : s < 5.6 ? 3.3 : Math.max(0, 3.3 - (s - 5.6) * 6.6));
+    let z = 0;
+    let steady = 0;
+    let fewest = Infinity;
+    for (let i = 0; i < 6.6 * 60; i++) {
+      const s = i * dt;
+      const speed = speedAt(s);
+      z -= speed * dt;
+      local.makeTranslation(0, 0, z);
+      camera.position.set(0, 0.3, z + 1.2);
+      camera.updateMatrixWorld();
+      sparks.shed(bank, dt, burn({ velocity: velocity.set(0, 0, -speed), boost: 1 }));
+      sparks.update(dt, s, camera);
+      if (s > 0.8 && s < 1) steady = Math.max(steady, sparks.count);
+      if (s > 1.2) fewest = Math.min(fewest, sparks.count);
+      for (let k = 0; k < sparks.mesh.geometry.instanceCount; k++) {
+        if (attributes.iData.getX(k) === 2) continue; // (a flare is held at its nozzle)
+        centre.fromBufferAttribute(attributes.iPos, k).add(sparks.mesh.position);
+        // (behind the nozzles' plane, a nozzle's radius and a spark's size of slack: never out over the hull)
+        expect(centre.z - z).toBeGreaterThan(0.16 - 0.06);
+      }
+    }
+    // (as many out speeding up, boosting and slowing as cruising: none cut away by the change of speed)
+    expect(steady).toBeGreaterThan(10);
+    expect(fewest).toBeGreaterThan(0.6 * steady);
   });
 
   it.each(['embers', 'portal'])('retires detached %s on acceleration and braking', (theme) => {

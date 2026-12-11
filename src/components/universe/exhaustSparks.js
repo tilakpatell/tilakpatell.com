@@ -4,9 +4,13 @@
 // laid by the CPU (a spark stretched by its own jet of gas, an ember
 // or a flare facing the camera, a swirl square to the flame, an arc from the
 // nozzle's rim), its look picked in the shader by its kind. What's shed lives
-// in the space the ship flies through, not on the ship: shed with the ship's
-// own motion and the exhaust's on top, so a turn leaves it curving off
-// behind and a boost leaves it falling back. A flare is held at its nozzle
+// in the space the ship flies through, not on the ship: carried on with the
+// ship's motion as it is now and the exhaust's push on top, so a turn leaves
+// it fanning off behind, and a change of speed neither flings it off behind
+// nor throws it out past the nose (carried at the speed it was shed with, it
+// did both: the owner, 2026-12-11, “because of the acceleration and
+// decelerate effect the effects of the exhaust flame unique to the ships
+// are messed up”). A flare is held at its nozzle
 // instead, laid afresh each frame it burns. The quads are written round the
 // camera, as engines.js's are (far out on the map a float32 is wider than a
 // spark).
@@ -198,7 +202,6 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     mouth: null, // the current nozzle this particle came from
     reach: 0,
     rel: new THREE.Vector3(), // the exhaust's push, which drags away
-    base: new THREE.Vector3(), // the ship's motion it was shed with, which stays
     u: new THREE.Vector3(),
     v: new THREE.Vector3(),
     ext: new THREE.Vector3(), // (an arc: from its root to its tip)
@@ -233,6 +236,7 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
   const camRight = new THREE.Vector3();
   const camUp = new THREE.Vector3();
   const inv = new THREE.Matrix4();
+  const carry = new THREE.Vector3(); // the ship's motion now (the last shed's), which carries all it has shed
 
   function slot() {
     const p = pool[next];
@@ -268,7 +272,6 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     p.drag = look.drag;
     p.streak = look.streak;
     p.swirl = look.swirl * (Math.random() < 0.5 ? 1 : 1.25);
-    p.base.copy(burn.velocity ?? vel.set(0, 0, 0));
     p.mouth = bank.mouths[i];
     p.reach = Math.max(2 * L, burn.shipLength ?? 0);
     p.u.copy(side);
@@ -397,6 +400,8 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     shed(bank, dt, burn) {
       if (!bank) return;
       for (let i = 0; i < bank.list.length; i++) bank.mouths[i].fromArray(bank.list[i].at).applyMatrix4(burn.local);
+      if (burn.velocity) carry.copy(burn.velocity);
+      else carry.set(0, 0, 0);
       if (!(dt > 0) || !(burn.power > 0)) return;
       const share = density * burn.power;
       for (const g of bank.groups) {
@@ -451,17 +456,17 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
           alive--;
           continue;
         }
-        // the exhaust's push dies away; the ship's motion it was shed with stays
+        // the exhaust's push dies away; the ship's motion, as it is now, carries it on
         const keep = Math.exp(-p.drag * step);
-        p.at.addScaledVector(p.base, carried).addScaledVector(p.rel, step);
+        p.at.addScaledVector(carry, carried).addScaledVector(p.rel, step);
         p.rel.multiplyScalar(keep);
         p.rho += p.rhoVel * step;
         p.rhoVel *= keep;
         p.phase += p.swirl * step;
         const k = p.age / p.life;
         placed(p, pos, vel);
-        // A hard brake can carry previously shed gas past the hull. Let it go dark
-        // outside the exhaust instead of drawing a second, distant trail.
+        // (a hitch, or a turn hard about, can still leave gas off its exhaust:
+        // it goes dark past its reach instead of drawing a second, distant trail)
         const distance = pos.distanceTo(p.mouth);
         if (distance >= p.reach) {
           p.live = false;
@@ -535,6 +540,7 @@ export function createExhaustSparks({ parent, max = SPARK_POOL, density = 1 } = 
     clear() {
       for (const p of pool) p.live = false;
       alive = 0;
+      carry.set(0, 0, 0);
       held = 0;
       drawn = 0;
       geo.instanceCount = 0;
