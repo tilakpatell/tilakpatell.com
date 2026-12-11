@@ -2,7 +2,7 @@
 // them): the GLSL every one shares, and each wonder's own vertex and fragment
 // shaders. Strings only, kept apart so the builder stays readable.
 
-import { SWIRL_GLSL } from '../rickmorty/swirl';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
 import { NOISE_GLSL } from './sun';
 import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { UPRIGHT_GLSL } from '../../lib/three/upright';
@@ -740,12 +740,11 @@ void main() {
 export const PORTAL_FRAG = `
 uniform float uTime;
 varying vec2 vUv;
-${SWIRL_GLSL}
+${RICK_PORTAL_GLSL}
 void main() {
   vec2 o = (vUv * 2.0 - 1.0) * 1.35 + vec2(1.3e-5, 0.7e-5);
-  vec4 c = portal(o, uTime, 1.0, 3.7);
-  gl_FragColor = vec4(c.rgb * 1.7, c.a);
-  #include <colorspace_fragment>
+  gl_FragColor = rickPortal(o, uTime);
+  ${RICK_PORTAL_OUTPUT}
 }`;
 
 // ── The names ──

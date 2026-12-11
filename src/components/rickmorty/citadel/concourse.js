@@ -10,7 +10,8 @@
 // comes from ./layout.js, so what you see is what you bump into.
 
 import * as THREE from 'three';
-import { SWIRL_GLSL } from '../swirl';
+import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
+import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
 import { toon, toonify } from '../portal/toon';
 import { bake } from '../../middleearth/towns/bake';
 import { makeCanvas } from '../../../lib/paint';
@@ -307,27 +308,6 @@ function paintHolo(c, mood) {
   for (let y = 0; y < HOLO.h; y += 6) g.fillRect(0, y, HOLO.w, 2);
 }
 
-// the portal's swirl, the show's green, as the rest of the site has it
-const portalMat = () =>
-  new THREE.ShaderMaterial({
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-    uniforms: { t: { value: 0 }, seed: { value: 3 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float t, seed;
-      varying vec2 vUv;
-      ${SWIRL_GLSL}
-      void main() {
-        vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, t, 1.0, seed);
-        if (c.a < 0.004) discard;
-        gl_FragColor = c;
-      }`,
-  });
-
 // ── the build ──
 
 export async function buildConcourse(renderer, { models, tier = 'high', cruiser = null }) {
@@ -466,7 +446,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     lights.push([Math.cos(a) * (R - 4), 4, Math.sin(a) * (R - 4), 0xf3e7b0]);
   }
   // the portal terminal: an arch and the swirl, a pad on the floor
-  const swirl = { mat: portalMat() };
+  const swirl = { mat: createRickPortalMaterial() };
   {
     // a ring standing on a plinth, the swirl in it
     const PR = ARCH.w / 2 - 0.25;
@@ -475,7 +455,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     box(ARCH.w, 0.5, ARCH.d, M.trim, ARCH.x, 0.25, ARCH.z);
     const ring = mesh(new THREE.TorusGeometry(PR, 0.07, 8, 48), M.glow);
     ring.position.set(ARCH.x, PR + 0.45, ARCH.z - 0.31);
-    const disc = mesh(new THREE.CircleGeometry(PR - 0.12, 48), swirl.mat, group);
+    const disc = mesh(new THREE.CircleGeometry(PR * RICK_PORTAL_REACH, 48), swirl.mat, group);
     disc.position.set(ARCH.x, PR + 0.45, ARCH.z - 0.02);
     hide.push(disc);
     const pad = mesh(new THREE.RingGeometry(2.1, 2.35, 48), M.glowSoft);
@@ -993,7 +973,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     fluid.uniforms.uTime.value = t;
     stemFluid.uniforms.uTime.value = t;
     fluid.uniforms.uAgitate.value = mood === 'red' ? 1 : 0;
-    swirl.mat.uniforms.t.value = t;
+    swirl.mat.uniforms.uTime.value = t;
     gateK += ((gateOpen ? 1 : 0) - gateK) * Math.min(1, dt * 3);
     for (const h of gate) h.rotation.y = -h.userData.side * gateK * 1.6; // out, to the east
     doorK += ((hangarOpen ? 1 : 0) - doorK) * Math.min(1, dt * 1.6);

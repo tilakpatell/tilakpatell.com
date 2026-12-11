@@ -410,6 +410,21 @@ describe('only a ship that flies into a pull’s reach is caught', () => {
     }
   });
 
+  it('catches a pilot flying into the Rift from a nearby spawn, but leaves coasting and passing ships alone', () => {
+    const rift = p('rmportal');
+    const ship = toward(rift.at, rift.reach / 3, 3);
+    const placed = pullStep(freshPull(), ship).st;
+    expect(placed.spared).toContain(rift.id);
+    const drive = (s, throttle, trip = null) => pullStep(placed, s, { now: 1 / 60, throttle, trip }).st.phase;
+    expect(drive(ship, 0)).toBe('free');
+    expect(drive(ship, -1)).toBe('free');
+    expect(drive({ ...ship, speed: -3 }, 1)).toBe('free');
+    expect(drive(ship, 1, 'rickmorty')).toBe('free');
+    // Its course misses the mouth, though it is inside the usual approach lane.
+    expect(drive({ ...ship, z: ship.z + rift.lane / 2 }, 1)).toBe('free');
+    expect(drive(ship, 1)).toBe('grabbed');
+  });
+
   it('still takes a ship flown in from out of its reach', () => {
     for (const id of ['rmportal', 'starwars']) {
       const q = p(id);
@@ -475,12 +490,10 @@ describe('a ship come to a great portal is drawn in as it goes forward', () => {
 
   it.each(PULLS)('draws a ship come to $id in as it goes forward, on into its pull without a lurch, and through', (q) => {
     const came = { id: q.id };
-    // out of the jump, sitting there: left be
-    const sat = steps(q.at, freshPull(), parked(q), { secs: 3, came });
-    expect(sat.seen).toEqual([]);
-    expect(dist(sat.s, q.at)).toBeCloseTo(q.reach * GATE_OUT, 6);
-    // pushed forward: drawn, its pull has it, and through
-    const on = steps(q.at, sat.st, { ...sat.s, speed: 3 }, { secs: 60, t0: sat.t, came });
+    // The Rift starts drawing at rest after a deliberate arrival. The gate waits for a push.
+    const speed = q.kind === 'rift' ? 0 : 3;
+    if (q.kind === 'beam') expect(steps(q.at, freshPull(), parked(q), { secs: 3, came }).seen).toEqual([]);
+    const on = steps(q.at, freshPull(), parked(q, speed), { secs: 60, came });
     expect(on.seen.map((e) => e.type)).toEqual(q.kind === 'beam' ? ['drawn', 'caught', 'locked', 'through'] : ['drawn', 'caught', 'through']);
     expect(on.seen.every((e) => e.id === q.id)).toBe(true);
     // (not in a blink, nor a crawl: a few seconds' drawing before the pull takes it)
@@ -504,10 +517,15 @@ describe('a ship come to a great portal is drawn in as it goes forward', () => {
     quiet({ ...parked(q, 3), heading: parked(q).heading + Math.PI }, { came }); // (going on away from it)
     quiet({ ...parked(q, 3), heading: parked(q).heading + Math.PI / 2 }, { came }); // (side on to it)
     quiet(parked(q, -3), { came }); // (backing off it)
+    quiet(parked(q), { came, throttle: -1 }); // braking before the draw takes hold
     quiet(parked(q, 3), { came, trip: 'rickmorty' }); // (on a trip somewhere else)
     // drawn, then turned away: let go, and not drawn again for turning back to it
     const drawn = steps(q.at, freshPull(), parked(q, 3), { secs: 1, came });
     expect(drawn.st.phase).toBe('drawn');
+    if (q.kind === 'rift') {
+      const brake = steps(q.at, drawn.st, drawn.s, { secs: 0.5, t0: drawn.t, came, throttle: -1 });
+      expect(brake.st.phase).toBe('free');
+    }
     const away = steps(q.at, drawn.st, { ...drawn.s, heading: drawn.s.heading + Math.PI }, { secs: 0.5, t0: drawn.t, came });
     expect(away.st.phase).toBe('free');
     expect(steps(q.at, away.st, { ...away.s, heading: drawn.s.heading }, { secs: 3, t0: away.t, came }).seen).toEqual([]);

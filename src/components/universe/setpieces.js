@@ -68,7 +68,7 @@ import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
 import { RIFT_FRAG, RIFT_QUAD, riftUniforms } from './riftLook';
 import { RIFT_GULP, RIFT_TIME, riftCrossed, riftDrift, riftPhase } from './riftRules';
-import { SWIRL_GLSL } from '../rickmorty/swirl';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
 import { createEjection } from './cme';
 import { JUMP, LENGTH, arrival, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
 import { bracketTexture, createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
@@ -97,11 +97,12 @@ const PORTAL_FRAG = `
 uniform float uT;
 uniform float uOpen;
 varying vec2 vUv;
-${SWIRL_GLSL}
+${RICK_PORTAL_GLSL}
 void main() {
-  vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, uT, uOpen, 7.0);
+  vec4 c = portalLinear((vUv * 2.0 - 1.0) * 1.22, uT, uOpen, 7.0);
   if (c.a < 0.004) discard;
-  gl_FragColor = vec4(c.rgb * 1.6, c.a);
+  gl_FragColor = c;
+  ${RICK_PORTAL_OUTPUT}
 }`;
 const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 

@@ -53,9 +53,9 @@ export function flashAt(t) {
 // held all the while any hold is, and let go on its own after `most` ms so
 // the screen is never stuck (long: the galaxy lets go itself once out, or six
 // seconds past the tunnel's length at the latest, on its own clock, which on
-// a slow machine runs slower than the wall's). holdStart(now, start) → the start a running
+// a slow machine runs slower than the wall's). holdStart(now, start, encounter) → the start a running
 // jump's clock should have now: past HOLD_AT (in the tunnel, after the
-// flash) while held, it stays there.
+// flash) while held by a page or by this overlay’s rendered encounter, it stays there.
 export const HOLD_AT = T.tunnel - 150;
 let holds = 0;
 export const jumpHeld = () => holds > 0;
@@ -71,7 +71,7 @@ export function holdJump(most = 60000) {
   }
   return letGo;
 }
-export const holdStart = (now, start) => (holds > 0 && now - start > HOLD_AT ? now - HOLD_AT : start);
+export const holdStart = (now, start, encounter = false) => ((encounter || holds > 0) && now - start > HOLD_AT ? now - HOLD_AT : start);
 
 // How far the tunnel's streaks have wound, dt s on at t ms in: on through
 // the tunnel, but not while the jump is held there. Each turn wraps the
