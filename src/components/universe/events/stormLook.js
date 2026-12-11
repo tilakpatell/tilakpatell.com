@@ -30,7 +30,7 @@
 //   peak (1) on the first of its flickers
 // strikeOf(rand) → { x, y, sheet, angle, reach, seed }: where the next
 //   strike lands (well inside the square), on which sheet, its bolt's way
-// createStormLook({ reduced }) → { mesh, show(front), place(at),
+// createStormLook({ reduced }) → { mesh, show(front), place(at, presence),
 //   step(dt, t, rand?), hide(), dispose(), strike (the one running, or null) }:
 //   show makes the sheets the first time (mesh is null till then: the
 //   player adds it to the map and warms it), turns them to the front's
@@ -87,6 +87,7 @@ const FRAG = /* glsl */ `
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform float uOpacity;
+uniform float uPresence;
 uniform float uScroll;
 uniform float uDrift;
 uniform float uNear;
@@ -153,7 +154,7 @@ void main() {
     float fork = bolt(d - vec2(cos(uBolt.x), sin(uBolt.x)) * uBolt.y * 0.35, uBolt.x + 0.7, uBolt.y * 0.5, uBolt.z + 3.1, uBoltW * 0.7);
     col += uHot * (zap + fork * 0.7) * own * uStrike.w * near;
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, uPresence);
   #include <colorspace_fragment>
 }
 `;
@@ -198,6 +199,7 @@ export function createStormLook({ reduced = false } = {}) {
     uNoise: { value: null },
     uTime: { value: 0 },
     uOpacity: { value: FRONT.opacity },
+    uPresence: { value: 0 },
     uScroll: { value: FRONT.scroll },
     uDrift: { value: FRONT.drift },
     uNear: { value: FRONT.near },
@@ -252,10 +254,12 @@ export function createStormLook({ reduced = false } = {}) {
       m.quaternion.setFromRotationMatrix(basis.makeBasis(axes[0], axes[1], axes[2]));
       m.position.fromArray(front.at);
       dark();
+      uniforms.uPresence.value = 0;
       m.visible = true;
     },
-    place(at) {
+    place(at, presence = 1) {
       mesh?.position.fromArray(at);
+      uniforms.uPresence.value = presence;
     },
     step(dt, t, rand = Math.random) {
       if (!mesh?.visible || reduced) return;

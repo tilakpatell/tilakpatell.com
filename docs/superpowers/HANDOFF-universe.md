@@ -4,7 +4,7 @@
 
 ## The designs
 
-- [Discovering an encounter in flight](../research/2026-12-11-natural-space-encounters.md) covers habitat, distant cues and the time to approach a sighting.
+- [Discoveries](../research/2026-12-11-natural-space-encounters.md) and [working traffic](../decisions/2026-12-11-encounters-belong-to-working-ships.md).
 
 - [Survey flight](specs/2026-12-05-survey-flight-design.md) covers the home sun, belt culling, cockpit drift and sector scanning.
 
