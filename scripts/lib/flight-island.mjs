@@ -85,6 +85,7 @@ export const ISLAND = {
     'scripts/health.mjs',
     'scripts/online-check.mjs',
     'scripts/phone-entry-check.mjs',
+    'scripts/flight-world-pad-check.mjs',
     'scripts/perf-probe.mjs',
     'scripts/lib/perf-routes.mjs',
     'scripts/lib/perf-routes.test.mjs',
