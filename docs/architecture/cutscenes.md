@@ -65,5 +65,7 @@ A world whose opening plays something waits for the scene (the design’s §7). 
 
 ## Station and page arrivals
 
+To review the entry over the real Projects page, open `/scripts/preview/arrivals.html` on the Vite development server. Choose a ship and either approach speed. Set `VITE_ASSET_BASE=https://assets.tilakpatell.com` when starting Vite to load the published crew models.
+
 - `src/components/arrival/` renders the selected ship and its crew above the destination’s ordinary HTML. The page keeps its links, scrolling and keyboard navigation. The parked hull and the existing return control both lead back to the ship. The station’s screen opens the page without repeating the flight.
 - `src/lib/three/arrivalLook.js` captures local light in a cube and filters it by surface roughness for diffuse fill and specular reflections. The Falcon’s 2048-pixel paint, tangent normals and packed occlusion, roughness and metalness come from the Hoth vehicle asset. The dynamic capture follows the engine’s [reflection volumes](https://github.com/tilakpatell/bf2-engine-src/blob/f42c01c1a3927f0769723d6a5c280c68e9d2e7e9/Code/Engine/World/Render/ReflectionVolumeModule.cpp#L1635) and the web port’s [native material channels](https://github.com/tilakpatell/bf2-web/blob/7e86d7d5b988b2f1d1b81a33753cba8850cbdd7f/WebPort/runtime/native-material-textures.js#L158).

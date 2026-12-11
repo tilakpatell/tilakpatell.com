@@ -5449,7 +5449,7 @@ export async function create(canvas, ctx) {
       });
       return true;
     }
-    const crash = entrySpeed > SHIP.crash;
+    const crash = entrySpeed > ENTRY.fast;
     if (!dock.start({ ...b, ship: state.ship, model: state.model, kind: state.kind, way: homeLand.way, entrySpeed, crash })) return false;
     homeLand.hold(b.station.id);
     if (crash && contact) {
