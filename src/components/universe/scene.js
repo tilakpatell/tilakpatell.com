@@ -636,7 +636,7 @@ export async function create(canvas, ctx) {
   const planetOf = Object.fromEntries(planets.map((p) => [p.id, p]));
   // landing at a home station: its bay, the way you land, the bay held while a ship's in it (homeLanding.js)
   const homeLand = createHomeLanding({ planetOf, store: remembered });
-  let homeBack = null; // (back from a home station's page: its id, then its berth, till the launch out of it starts)
+  let homeBack = null; // (back from a home station's page: takeBack's { id, way }, then its berth, till the launch out of it or the run in starts)
   // a world's own debris ring (Invincible's: planets.js's rockRing) is a rock field too, in the world's tilted, turning frame
   // (about where the world is now: it goes round its star, so the frame reads its place, not a copy)
   for (const p of planets) {
@@ -2653,7 +2653,7 @@ export async function create(canvas, ctx) {
       if (out) state.ship = { ...state.ship, ...out };
       camQOn = false;
       state.at = state.sel && orbiting(state.ship, null) === state.sel ? state.sel : null;
-      // (back from a home station's page: out of the bay you went in by, the ship in its mouth till the dock comes)
+      // (back from a home station's page: out of the bay you went in by, the ship in its mouth till the dock comes; or in again, to walk it)
       homeBack = takeBack();
       state.yaw = -state.ship.heading;
       first.started(state.ship);
@@ -5383,9 +5383,11 @@ export async function create(canvas, ctx) {
     if (reduced || !flying() || onFoot() || state.crash || state.dive || state.jump || state.auto || approach || gunTake || crossing || props.frozen || dock.phase || ride.gunner() || state.view === 'map') return null;
     return state.at ? homeLand.berth(state.at) : null;
   };
+  let homeAgain = false; // (in again from its page, to walk it: the way chosen there, so no chip and no switching it; till the next E)
   const homePress = () => {
     const b = homeLandable();
     if (!b) return false;
+    homeAgain = false;
     if (!dockCode.value) {
       dockCode.want();
       state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
@@ -5407,7 +5409,7 @@ export async function create(canvas, ctx) {
   const homeWayTold = (station = dock.info()?.station) => station && emit({ type: 'homeWay', on: true, way: homeLand.way, id: station.id, name: station.name, colour: station.colour });
   const homeSwitch = (w = null) => {
     const d = dock.phase === 'runIn' ? dock.info() : null;
-    if (!d?.home) return false;
+    if (!d?.home || homeAgain) return false;
     const way = w ? homeLand.pick(w) : homeLand.flip();
     dock.way(way);
     homeWayTold(d.station);
@@ -5415,20 +5417,35 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
     return true;
   };
-  // back from a page: the ship in the bay's mouth, nose out, and once the dock's code is in, its launch
+  // back from a page: the ship in the bay's mouth, nose out, and once the dock's code is in, its launch; or, to walk
+  // the station (the card's other way back), a little out from the mouth facing in, and once the code's in, the run in
+  // as E there runs it, on into the lift and the rooms
+  const HOME_AGAIN_OUT = 2; // mouths' radii out: inside its field (dockRun.js's RUN.field), so the stick can't take it back
   const homeOut = () => {
-    const b = homeLand.outOf(homeBack);
+    const { id, way } = homeBack;
+    const b = homeLand.outOf(id);
     if (!b || !state.ship) return void (homeBack = null);
     const f = b.mouth.face;
-    state.ship = { ...state.ship, x: b.mouth.at[0] - f[0] * 0.5, y: b.mouth.at[1], z: b.mouth.at[2] - f[2] * 0.5, heading: Math.atan2(f[0], -f[2]), pitch: 0, bank: 0, speed: 0 };
-    homeBack = b;
+    if (way === 'walk') {
+      const out = b.mouth.r * HOME_AGAIN_OUT;
+      state.ship = { ...state.ship, x: b.mouth.at[0] + f[0] * out, y: b.mouth.at[1], z: b.mouth.at[2] + f[2] * out, heading: headingTo(-f[0], -f[2]), pitch: 0, bank: 0, speed: 0 };
+    } else state.ship = { ...state.ship, x: b.mouth.at[0] - f[0] * 0.5, y: b.mouth.at[1], z: b.mouth.at[2] - f[2] * 0.5, heading: Math.atan2(f[0], -f[2]), pitch: 0, bank: 0, speed: 0 };
+    homeBack = { ...b, way };
     dockCode.want();
   };
   const homeLaunch = () => {
     if (!homeBack?.station || !dockCode.value || !state.ship || dock.phase) return;
     const b = homeBack;
     homeBack = null;
-    if (!dock.launchFrom({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, moves: homeLand.moves(b.station.id) })) homeLand.hold(null);
+    const moves = homeLand.moves(b.station.id);
+    if (b.way !== 'walk') {
+      if (!dock.launchFrom({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, moves })) homeLand.hold(null);
+      return;
+    }
+    if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, way: 'walk', moves })) return void homeLand.hold(null);
+    homeLand.hold(b.station.id);
+    homeAgain = true;
+    emit({ type: 'berth', what: 'in', id: b.station.id });
   };
   // your lead's picture, for the page (places/leadShot.js): taken as they stop at the screen, the camera's way in to it after
   let leadShot = null;
@@ -5448,7 +5465,7 @@ export async function create(canvas, ctx) {
   let homeStepping = false;
   const dockChanged = () => {
     if (!dockCode.value && (places.docked() || (state.at && homeLand.berth(state.at)))) dockCode.want(); // (parked by a station: its code fetched before E)
-    if (typeof homeBack === 'string' && state.ship) homeOut();
+    if (homeBack && !homeBack.station && state.ship) homeOut();
     if (homeBack?.station) homeLaunch();
     const info0 = dock.phase === 'inside' && dock.info();
     if (info0?.home && info0.stepping) shootHome();
