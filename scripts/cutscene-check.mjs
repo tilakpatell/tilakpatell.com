@@ -12,7 +12,7 @@
 // The flight in is the scene’s own (universe/landing’s diveAt, as scripts/entry-check.mjs flies
 // it): the ship put just off the planet’s air at cruise. Headless Chromium draws in software, so
 // the waits are long; the scene’s clock moves by its frames (at most 50 ms each), not the wall’s.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const args = process.argv.slice(2);
@@ -32,6 +32,8 @@ mkdirSync(out, { recursive: true });
 // the way cover’s readiness rule (jumps/wayCover.js’s DRAWING), and the dive’s world
 const DRAWING = 'main [data-gl="loading"], main [data-fresh], main .loading-veil:not(.is-done)';
 const WORLD = 'potter'; // (Hogwarts’ planet on the map: universes.js’s id)
+// how long the overlay gives the worker to draw its first frame before the way cover takes over (overlay.js’s FIRST_MS)
+const FIRST_MS = Number(/export const FIRST_MS = (\d+);/.exec(readFileSync(new URL('../src/components/cutscene/overlay.js', import.meta.url), 'utf8'))?.[1] ?? 0);
 const SORTED = { v: 1, data: { house: 'ravenclaw', wand: null, sorted: 1, answers: [], password: 'x', arrived: 1, landed: 1 } };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -73,7 +75,11 @@ await ctx.addInitScript(
     };
     new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-beat', 'data-clip', 'data-shown', 'data-going', 'data-gl', 'data-fresh', 'class'] });
     window.addEventListener('hashchange', look);
-    window.addEventListener('cutscene:dissolve', () => mark('dissolve-event'));
+    // (the world’s camera as the dissolve begins, its first frame held for it: read before the world hears the same event)
+    window.addEventListener('cutscene:dissolve', () => {
+      const p = window.__HOGWARTS__?.camera?.position;
+      mark('dissolve-event', p ? [p.x, p.y, p.z] : null);
+    });
     try {
       new PerformanceObserver((l) => {
         for (const e of l.getEntries()) log.tasks.push({ at: performance.timeOrigin + e.startTime, ms: e.duration });
@@ -171,35 +177,43 @@ const m = await marks();
 const first = (what, v = undefined) => m.find((x) => x.what === what && (v === undefined || x.v === v));
 const all = (what) => m.filter((x) => x.what === what);
 const t0 = first('up', true)?.at ?? 0;
+const down = m.find((x) => x.what === 'up' && x.v === false && x.at > t0); // (the overlay gone, after it came up)
 const at = (x) => (x ? `${((x.at - t0) / 1000).toFixed(2)} s` : 'never');
 const beats = all('beat').map((x) => x.v);
 const clips = all('clip').map((x) => x.v);
 console.log(`beats: ${beats.join(' → ')}; clips: ${clips.join(' → ')}`);
 ok(Boolean(first('colour')?.v) && first('colour').v !== 'rgba(0, 0, 0, 0)', `the overlay comes up in the dive’s colour (${first('colour')?.v})`);
 const firstBeat = m.find((x) => x.what === 'beat' && x.v);
-ok(firstBeat && firstBeat.at - t0 <= 2000, `the worker’s first beat within 2 s (${at(firstBeat)})`);
+ok(firstBeat && firstBeat.at - t0 <= FIRST_MS, `the worker’s first beat before the overlay gives up on it, ${FIRST_MS / 1000} s (${at(firstBeat)})`);
 ok(Boolean(first('card', true)), `the card shows (${at(first('card', true))})`);
 ok(Boolean(first('choice', true)), `the choice shows (${at(first('choice', true))})`);
 ok(clips.includes('dive-water'), `${tablet ? 'its right-hand button' : '→'} takes the water (${clips.join(', ')})`);
 const onPage = first('path', '/hogwarts');
-ok(onPage && (!first('up', false) || onPage.at < first('up', false).at), `the page under it becomes /hogwarts (${at(onPage)})`);
+ok(onPage && (!down || onPage.at < down.at), `the page under it becomes /hogwarts (${at(onPage)})`);
 const readyAt = [...all('drawing')].reverse().find((x) => x.v === false && x.at > (onPage?.at ?? 0));
 const going = first('going', true);
 ok(going && (!readyAt || readyAt.at <= going.at), `the scene holds while the world draws: built ${at(readyAt)}, the dissolve ${at(going)}`);
 if (!readyAt) console.log('note the world wasn’t drawn by the dissolve: the scene’s most (30 s of its own clock) came first');
-ok(gone, `the dissolve ends with the overlay gone (${at(first('up', false))})`);
+ok(gone && Boolean(down), `the dissolve ends with the overlay gone (${at(down)})`);
 const want = later ? 'lawn' : 'station';
+// (the arrival’s first shot is in its station set’s own frame, the set placed at SETS.station; the lawn’s is the world’s)
+const held = first('dissolve-event')?.v ?? null;
 const end = await page
-  .evaluate(async (first) => {
-    const h = window.__HOGWARTS__;
-    if (!h?.camera) return null;
-    const s = await import('/src/components/cutscene/worlds/hogwarts/script.js');
-    const pose = first ? s.default.outroEnds.first : s.default.outroEnds.later;
-    const p = h.camera.position;
-    return { at: [p.x, p.y, p.z].map((v) => +v.toFixed(2)), want: pose.at.map((v) => +v.toFixed(2)), gap: Math.hypot(p.x - pose.at[0], p.y - pose.at[1], p.z - pose.at[2]) };
-  }, !later)
+  .evaluate(
+    async ({ first, held }) => {
+      if (!held) return null;
+      const s = await import('/src/components/cutscene/worlds/hogwarts/script.js');
+      const { SETS } = await import('/src/components/hogwarts/world/arrival.js');
+      const pose = first ? s.default.outroEnds.first : s.default.outroEnds.later;
+      const o = first ? SETS.station : [0, 0, 0];
+      const want = pose.at.map((v, i) => v + o[i]);
+      const r2 = (xs) => xs.map((v) => +v.toFixed(2));
+      return { at: r2(held), want: r2(want), gap: Math.hypot(...held.map((v, i) => v - want[i])) };
+    },
+    { first: !later, held },
+  )
   .catch(() => null);
-ok(end && end.gap < 1.5, `the world opens where the scene ended, on the ${want} (camera ${JSON.stringify(end?.at)}, want ${JSON.stringify(end?.want)})`);
+ok(end && end.gap < 1.5, `the world opens where the scene ended, on the ${want} (its camera as the dissolve began ${JSON.stringify(end?.at)}, want ${JSON.stringify(end?.want)})`);
 
 // 4. the numbers: the worker’s frame intervals, building and built, and the main thread’s longest task
 const stats = (xs) => {
@@ -212,7 +226,7 @@ const cut = readyAt?.at ?? going?.at ?? Infinity;
 const building = frames.filter((f) => f < cut);
 const built = frames.filter((f) => f >= cut && f < (going?.at ?? Infinity));
 const tasks = await page.evaluate(() => window.__scene.tasks).catch(() => []);
-const during = tasks.filter((x) => x.at >= t0 && x.at <= (first('up', false)?.at ?? Infinity));
+const during = tasks.filter((x) => x.at >= t0 && x.at <= (down?.at ?? Infinity));
 const longest = during.reduce((a, x) => Math.max(a, x.ms), 0);
 console.log(`frames  building ${stats(building)}  |  built ${stats(built)}  (p50 / p95 / max)`);
 console.log(`main thread  longest task in the scene ${longest.toFixed(0)} ms (${during.length} over 50 ms)`);
