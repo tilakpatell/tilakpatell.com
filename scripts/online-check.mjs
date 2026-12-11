@@ -316,6 +316,14 @@ if (universe) {
     check(/^\d(\.\d)? ?k?m$|^\d+ m$/.test(far.dist) && far.px >= 12 && far.inside && far.level === null, `far tag at 300 units: ${JSON.stringify(far)}`);
     if (out) await a.screenshot({ path: `${out}/tags-far.png`, timeout: 120000 });
     await a.setViewportSize({ width: 360, height: 740 });
+    // CSS resizes the overlay before the scene projects its tags again. Wait
+    // for the camera to pick up the new dimensions and render a flight frame.
+    const resized = await a.waitForFunction(() => {
+      const box = document.querySelector('.universe-tags');
+      const view = window.__universeDebug.camera.view;
+      return box && view?.fullWidth === box.clientWidth && view.fullHeight === box.clientHeight && window.__universe().t;
+    }, null, { timeout: 60000 });
+    await a.waitForFunction((at) => window.__universe().t > at, await resized.jsonValue(), { timeout: 60000 });
     const phone = await waitFor(async () => {
       await placeBravo(300);
       const t = await tagOf(a, 'Bravo');
