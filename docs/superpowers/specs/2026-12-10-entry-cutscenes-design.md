@@ -308,3 +308,47 @@ Screenshots at each beat.
 - The ship drawn in the world itself after the scene.
 - Films on the bucket (§6), until the keys are there.
 - Phones.
+
+## Phase 0’s findings (the spike, 2026-12-10)
+
+Run in this container: Chrome for Testing 158 (`/opt/pw-browsers/chromium-1243/`), SwiftShader through ANGLE, three r186, 4 cores, the Vite dev server. The spike’s pages and driver were thrown away, as §10 has it; its numbers are these.
+
+**Q1, three in a worker: yes.** `new THREE.WebGLRenderer({ canvas: offscreen })` gives WebGL 2 in 31 ms and draws a lit cube; the site’s `createRenderer` works there unchanged. A worker has no `document`, `window`, `localStorage`, `Image` or `requestIdleCallback`; it has `OffscreenCanvas`, `createImageBitmap`, `requestAnimationFrame`, `VideoDecoder`, `VideoFrame` and nested workers.
+
+**Q2, the map’s ship in a worker: yes, with `lib/canvas.js`.**
+- As it stands, the cruiser (with its crew) and the RV build, load and draw; the X-wing and the Falcon fail on `document` in `hulls.js:209`.
+- The Falcon’s KTX2: `gltf.js`’s probe fails on `document`, the failure is caught, and the texture is quietly decoded to RGBA instead of BC7, several times the graphics memory.
+- Quiet fallbacks: no `window`, so `device()` never sees the page’s quality; no storage, so the crew wear default looks; the `typeof document` guards skip the garage skins, the parts’ skins, the toon ink line and the texture fitting.
+- `heroShip.js` cannot be imported in a worker (it reaches `Achievements.jsx` and React’s refresh in dev).
+- With the 14-line trial (an `OffscreenCanvas` where there is no `document`): all four ships draw, the paint and all seven fitted parts work, and the Falcon’s KTX2 becomes BC7, loading in 200–217 ms in the worker against 239 ms on the page.
+- `xwing.glb` is not in this checkout (git-ignored), so the X-wing’s own model was not tried.
+
+**Q3, codecs: H.264 decodes here** (Chrome for Testing carries it; open Chromium would not). `isConfigSupported` is true for H.264, VP9 and AV1. 120 frames to I420, in fps:
+
+| codec | 1080p | 720p |
+|---|---|---|
+| H.264 | 218 | 452 |
+| VP9 | 193 | 292 |
+| AV1 | 181 | 267 |
+
+The first frame comes out in 7–40 ms. Decoded frames are padded (H.264 1920 × 1090), so the visible size is used. The films stay H.264.
+
+**Q4, the film behind the Falcon at 1280 × 720.** The worker’s frame intervals, p50 / p95 / max in ms (SwiftShader caps the rate; compare rows):
+
+| backdrop | idle | main thread busy | the page uploading 4096² pictures |
+|---|---|---|---|
+| `VideoFrameTexture`, antialias on | 117 / 150 / 717 | 117 / 367 / 1050 | 133 / 450 / 1333 |
+| `VideoFrameTexture`, antialias off | 83 / 100 / 433 | 83 / 350 / 1050 | 217 / 383 / 800 |
+| `copyTo`, antialias off | 67 / 67 / 333 | 67 / 67 / 700 | 67 / 150 / 683 |
+| `copyTo`, antialias on | 83 / 100 / 433 | 83 / 100 / 717 | – |
+
+- Uploading a `VideoFrame` from a worker waits on a busy main thread (`texImage2D`’s p95 19 → 283 ms; `createImageBitmap(frame)` the same). It is not the CPU: the same busy loops in another worker change nothing. Copying the frame out (`copyTo`, three one-channel textures, a YUV shader) costs about 1 ms and is immune. The thread uses it (`src/runtime/cutscene/stage.js`).
+- The page’s own graphics work still slows the worker, by either path, because both share the browser’s graphics process. Hogwarts paces its settle and warm-up to a frame in two while the scene plays (`hogwarts/rules/cue.js`), and `scripts/cutscene-check.mjs` measures it. A real GPU and a tablet are measured by the owner (the hand-off).
+
+## Built otherwise than designed (2026-12-11)
+
+- **The pack is not fetched ahead** (§3). An install is the visitor’s to ask for, and the page goes up under the scene within the dive’s 2.1 s, its world fetching itself from there. The press fetches the page and everything it imports (`lib/pageAhead.js`), then the way’s clips.
+- **The overlay’s rules are a pure controller** (`cutscene/overlay.js`, tested) under `Cutscene.jsx`, which only wires it to the worker, the keys, the pad and the page. The overlay falls back to the way cover when the worker says nothing for 2 s, or errs.
+- **The fallback opens the way cover over a world already there** (`jumps/wayCover.js`’s `coverWay(colour, arrival, { up })`), so the cloud parts as soon as the world has drawn, not when its page next changes.
+- **Hogwarts’ cue is read, not passed** (§7): `HogwartsWorld.jsx` hands the world `cue()`, which reads the scene’s store, and the world is released by the dissolve’s event, by the scene ending, or at once when no scene plays. Held, its settle and warm-up go a frame in two (`hogwarts/rules/cue.js`), not half a slice.
+- **The film opens the world with `calibrate=off`.** In SwiftShader at 1080p the runtime’s calibration never settles.

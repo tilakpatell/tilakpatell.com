@@ -29,13 +29,13 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `superpowers/specs/` | designs, one per feature or lane, dated | you start on a feature and need the why and the shape |
 | `research/` | dated notes on techniques, other sites and audits | a design cites one, or you are about to research the same thing |
 | `superpowers/evidence/` | the numbers behind a lane’s claims, a folder a lane, each with a README; data and text only, the screenshots are remade by the scripts | you want the numbers behind a hand-off’s claims |
-| `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`): an entry a change, the newest at the end, searched rather than read whole | you want to know whether something was done, how, and what it measured |
+| `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`, `black-holes`, `great-portals`, `entry-cutscenes`): an entry a change, the newest at the end, searched rather than read whole | you want to know whether something was done, how, and what it measured |
 
 ## What is open: the work in hand
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and ten for lanes (`black-holes`, `crewed-ships`, `docks`, `endless-universe`, `engine-floor`, `great-portals`, `invincible-world`, `planet-powers`, `sounds`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and eleven for lanes (`black-holes`, `crewed-ships`, `docks`, `endless-universe`, `engine-floor`, `entry-cutscenes`, `great-portals`, `invincible-world`, `planet-powers`, `sounds`, `the-road`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
 
 ## Pictures, nothing to read

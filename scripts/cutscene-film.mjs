@@ -72,7 +72,7 @@ const LAB = 'lab/films';
 const WORLDS = {
   hogwarts: {
     shots: '/src/components/cutscene/worlds/hogwarts/shots.js',
-    url: '/?quality=high#/hogwarts?at=lawn',
+    url: '/?quality=high&calibrate=off#/hogwarts?at=lawn', // (calibrate=off: the frames are drawn at the sharpest step, set below, not a level this chip measured)
     hook: '__HOGWARTS__',
     hour: 19.9,
     t0: 40,
