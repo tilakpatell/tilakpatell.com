@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { join } from 'node:path';
 import { classicImportsOf, closure, glslSites, importsOf, resolveImport } from './shadingClosure';
 
 // an in-memory tree, as the file system is passed in
@@ -20,11 +21,11 @@ describe('importsOf', () => {
 });
 
 describe('resolveImport', () => {
-  const { exists } = fsOf({ 'w/look.jsx': '', 'w/parts/index.js': '', 'w/a.js': '', 'w/model.glb': '' });
+  const { exists } = fsOf({ [join('w', 'look.jsx')]: '', [join('w', 'parts', 'index.js')]: '', [join('w', 'a.js')]: '', [join('w', 'model.glb')]: '' });
   it('tries the path, .js, .jsx and the index files', () => {
-    expect(resolveImport('w/m.js', './look', { exists })).toBe('w/look.jsx');
-    expect(resolveImport('w/m.js', './parts', { exists })).toBe('w/parts/index.js');
-    expect(resolveImport('w/m.js', './a.js', { exists })).toBe('w/a.js');
+    expect(resolveImport('w/m.js', './look', { exists })).toBe(join('w', 'look.jsx'));
+    expect(resolveImport('w/m.js', './parts', { exists })).toBe(join('w', 'parts', 'index.js'));
+    expect(resolveImport('w/m.js', './a.js', { exists })).toBe(join('w', 'a.js'));
   });
   it('leaves packages, missing files and what isn’t code', () => {
     expect(resolveImport('w/m.js', 'three', { exists })).toBe(null);
@@ -39,10 +40,10 @@ describe('closure', () => {
       'a.js': "import './b'; import('./c.jsx')",
       'b.js': "export * from './d/index'",
       'c.jsx': '',
-      'd/index.js': "import './e.test.js'",
-      'd/e.test.js': '',
+      [join('d', 'index.js')]: "import './e.test.js'",
+      [join('d', 'e.test.js')]: '',
     };
-    expect([...closure('a.js', fsOf(tree))].sort()).toEqual(['a.js', 'b.js', 'c.jsx', 'd/index.js']);
+    expect([...closure('a.js', fsOf(tree))].sort()).toEqual(['a.js', 'b.js', 'c.jsx', join('d', 'index.js')]);
   });
   it('goes round a cycle once', () => {
     const tree = { 'a.js': "import './b'", 'b.js': "import './a'" };
