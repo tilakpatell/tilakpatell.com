@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { ENGINE, servePlay } from '../cloudflare/play.js';
 import { open, verifiedAtEdge } from './lib/bf2web-r2.mjs';
-import { optionalPlayPath } from './lib/bf2web-smoke.mjs';
+import { observeSmokePage } from './lib/bf2web-smoke.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -90,12 +90,7 @@ await new Promise((r) => server.listen(port, '127.0.0.1', r));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-const failed = [];
-page.on('response', (r) => {
-  const path = new URL(r.url()).pathname;
-  if (r.status() >= 400 && !optionalPlayPath(path)) failed.push(`${r.status()} ${path}`);
-});
-page.on('pageerror', (e) => failed.push(`page error: ${e.message.slice(0, 200)}`));
+const observation = observeSmokePage(page);
 const problems = [];
 const t0 = Date.now();
 try {
@@ -108,10 +103,12 @@ try {
 } catch (error) {
   problems.push(`the page: ${error.message.split('\n')[0]}`);
 } finally {
-  await browser.close();
+  await observation.close(browser);
   server.close();
 }
-problems.push(...failed);
+problems.push(...observation.failures);
+// Retain event phase, timing and stack so a teardown diagnosis is reviewable.
+for (const diagnostic of observation.diagnostics) console.log(`  smoke diagnostic: ${JSON.stringify(diagnostic)}`);
 // (the R2 reads only explain a failure: one the Worker survived, by its retry or inside its time limit, never fails the step)
 if (problems.length) problems.push(...readFailures);
 else for (const r of readFailures) console.log(`  (recovered) ${r}`);
