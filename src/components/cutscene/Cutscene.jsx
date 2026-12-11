@@ -147,35 +147,39 @@ function Scene({ scene }) {
       style={{ background: scene.colour, '--cutscene-dissolve': `${SCENE.dissolve}ms` }}
     >
       <canvas ref={canvas} className="cutscene-canvas" aria-hidden="true" />
-      {view.card && card && (
-        <p className="way-card cutscene-card">
+      {/* (kept through the choice, fading as it comes up, as the way cover’s card goes) */}
+      {(view.card || view.beat === 'choice') && card && (
+        <p className="way-card cutscene-card" data-going={view.card ? undefined : ''}>
           <span className="way-card-as">{card.as}</span>
           <span className="way-card-in">{card.world}</span>
         </p>
       )}
-      {view.choice && (
-        <div className="cutscene-choice" data-touch={touch ? '' : undefined}>
-          {view.choice.options.map((o) =>
-            touch ? (
-              <div key={o.id} className="cutscene-thumb" data-side={o.pad} data-picked={view.choice.chosen === o.id ? '' : undefined}>
-                <TouchButton size={64} onPress={() => overlay.current?.choose(o.id)} aria-label={o.words}>
-                  {ARROW[o.pad]}
-                </TouchButton>
-                <span className="cutscene-words">{o.words}</span>
-              </div>
-            ) : (
-              <div key={o.id} className="cutscene-option" data-side={o.pad} data-picked={view.choice.chosen === o.id ? '' : undefined}>
-                <Prompt k={ARROW[o.pad]} verb={o.words} onClick={() => overlay.current?.choose(o.id)} />
-              </div>
-            ),
-          )}
-        </div>
-      )}
-      {view.skip && (
-        <div className="cutscene-skip">
-          <Prompt k="Enter" verb="Skip" touch={touch} onClick={() => overlay.current?.skip()} />
-        </div>
-      )}
+      {/* (the HUD kit’s layer: its prompts and buttons take their glass, ink and face from .hud) */}
+      <div className="hud cutscene-hud">
+        {view.choice && (
+          <div className="cutscene-choice" data-touch={touch ? '' : undefined}>
+            {view.choice.options.map((o) =>
+              touch ? (
+                <div key={o.id} className="cutscene-thumb" data-side={o.pad} data-picked={view.choice.chosen === o.id ? '' : undefined}>
+                  <TouchButton size={64} onPress={() => overlay.current?.choose(o.id)} aria-label={o.words}>
+                    {ARROW[o.pad]}
+                  </TouchButton>
+                  <span className="cutscene-words">{o.words}</span>
+                </div>
+              ) : (
+                <div key={o.id} className="cutscene-option" data-side={o.pad} data-picked={view.choice.chosen === o.id ? '' : undefined}>
+                  <Prompt k={ARROW[o.pad]} verb={o.words} onClick={() => overlay.current?.choose(o.id)} />
+                </div>
+              ),
+            )}
+          </div>
+        )}
+        {view.skip && (
+          <div className="cutscene-skip">
+            <Prompt k="Enter" verb="Skip" touch={touch} onClick={() => overlay.current?.skip()} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

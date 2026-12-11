@@ -31,10 +31,23 @@
   opacity: 1;
 }
 
-/* the card, the way cover’s (wayCover.css’s .way-card), up through the first beat over the film’s cloud */
+/* the card, the way cover’s (wayCover.css’s .way-card), up through the first beat over the film’s cloud:
+   in the sky’s upper third, clear of the ship the shots keep about the middle, and fading out as the
+   choice comes up (the way card’s own [data-going]) */
 .cutscene-card {
+  top: 30%;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+/* the HUD kit’s layer over the film (hud.css’s .hud: the whole screen, its skin’s variables, no pointer
+   of its own), the choice and Skip in it taking the pointer back */
+.cutscene-hud {
+  z-index: 1;
+}
+.cutscene-choice,
+.cutscene-skip {
+  pointer-events: auto;
 }
 
 /* the choice: one prompt each side, low, where the map’s own prompt sits; by touch, a button in each thumb’s corner */

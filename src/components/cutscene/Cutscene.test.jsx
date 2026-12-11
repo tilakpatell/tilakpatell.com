@@ -32,4 +32,10 @@ describe('the cutscene’s overlay, drawn', () => {
     expect(out).not.toContain('cutscene-choice');
     expect(out).not.toContain('cutscene-skip');
   });
+
+  it('lays its prompts in the HUD kit’s layer, where they take their glass and ink', () => {
+    playCutscene({ to: '/hogwarts', script, way: 'dive', firstVisit: true, dress: { kind: 'xwing' } });
+    // (hud.css sets the kit’s variables on .hud: a prompt outside one is drawn bare)
+    expect(html()).toContain('<div class="hud cutscene-hud">');
+  });
 });
