@@ -582,7 +582,7 @@ function World({ gl, setGl, side, menuFrame }) {
 
   return (
     <section ref={box} className="cyw" data-travellers data-playing={playing ? '' : undefined} aria-label={`Cybertron: walk and drive as ${SIDES[playingSide].name}`}>
-      <WorldHost world={run} className="cyw-canvas" tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onContextMenu={(e) => e.preventDefault()} />
+      <WorldHost world={run} className="cyw-canvas" data-pad-game-owner={playing || undefined} tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onContextMenu={(e) => e.preventDefault()} />
       {gl !== 'on' && (
         <div className="cyw-loading" role="status">
           <span className="cyw-spinner" aria-hidden="true" />

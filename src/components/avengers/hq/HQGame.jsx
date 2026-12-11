@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import HQFrame from './HQFrame';
 import { GameScreen } from './screen';
-import { TOUCH_HELP, switchFor, watchHidden } from './gameScreen';
+import { GAME_PAD, TOUCH_HELP, switchFor, watchHidden } from './gameScreen';
 import { hasEarned } from './stones';
 
 // The game screen (spec 2026-10-18-avengers-hq-fix-and-hub-design, §5): a
@@ -132,7 +132,7 @@ export default function HQGame({ game, stage, three, fallback, flat = null, play
     </div>
   );
   return (
-    <div className="hq-full" data-game={game} style={{ '--hq-accent': accent ?? screen?.accent }}>
+    <div className="hq-full" data-game={game} data-pad-keys={playing && !paused ? JSON.stringify(GAME_PAD[game]) : undefined} style={{ '--hq-accent': accent ?? screen?.accent }}>
       {screen && (
         <GameBar name={screen.name} onBack={screen.onBack} backRef={backRef}>
           {sw.bar && (
@@ -144,6 +144,7 @@ export default function HQGame({ game, stage, three, fallback, flat = null, play
             <button
               type="button"
               className="btn btn-ghost btn-sm"
+              data-pad-pause
               aria-pressed={paused}
               onClick={() => {
                 onPause(!paused);

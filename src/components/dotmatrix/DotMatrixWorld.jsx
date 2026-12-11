@@ -455,7 +455,7 @@ function World({ gl, setGl }) {
     const g = s.g;
     const dt = Math.min(0.05, ms / 1000);
     const rawPad = readPad();
-    const nearBefore = rawPad && nearAction(g);
+    const nearBefore = nearAction(g);
     const social = conversation.sample(rawPad, nearBefore?.kind === 'talk' ? nearBefore.id : null, !s.warp);
     const pad = social.pad;
     const before = s.padBefore;

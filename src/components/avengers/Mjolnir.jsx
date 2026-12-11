@@ -108,6 +108,7 @@ export default function Mjolnir() {
             onPointerUp={end}
             onPointerLeave={end}
             onPointerCancel={end}
+            data-pad-hold
             onKeyDown={onKeyDown}
             onKeyUp={onKeyUp}
             onContextMenu={(e) => e.preventDefault()}

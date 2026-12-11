@@ -315,7 +315,7 @@ export default function PaperToss({ onDone } = {}) {
       e.preventDefault();
       a.charging = false;
       setPower(null);
-      fire(a.yaw, a.power);
+      if (!e.nativeEvent.padCancelled) fire(a.yaw, a.power);
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       setTimeout(() => {
         if (!aim.current.charging && !drag.current) aim.current.active = false;
@@ -335,6 +335,7 @@ export default function PaperToss({ onDone } = {}) {
       <div
         ref={wrap}
         className="toss-stage"
+        data-pad-keys={playing ? JSON.stringify({ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', a: ' ', rt: ' ', x: 'Enter', back: 'Escape' }) : undefined}
         tabIndex={0}
         role="application"
         aria-label="Paper toss. Drag up from the paper to throw: sideways to aim, further for more power. Or use the left and right arrows to aim and hold Space to wind up."

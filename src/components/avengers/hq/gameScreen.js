@@ -6,6 +6,20 @@
 // the useStage ids, which the best keys tp-hq-<id>-best already use
 export const GAMES = ['repulsor', 'lawn', 'ricochet', 'trickshot', 'widow', 'smash', 'thwip', 'tesseract'];
 
+// Each mission uses the same actions and key-release semantics as its keyboard.
+const directions = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' };
+const play = { ...directions, a: ' ', rt: ' ', start: 'Pause', back: 'Escape' };
+export const GAME_PAD = {
+  repulsor: { ...play, x: 'e' },
+  lawn: { ...play, x: 'e' },
+  ricochet: { ...play, x: 'r', lt: 'Shift' },
+  trickshot: { ...play, x: 'e', y: 'f', b: 'x', lt: 'Shift' },
+  widow: { ...play, x: 'e', y: 'h', b: 'Escape', rb: 'r' },
+  smash: { ...play, a: 'ArrowUp', x: ' ' },
+  thwip: play,
+  tesseract: { ...play, x: 'r' },
+};
+
 // the game behind each door, in the compound's order (rules.js PLACES)
 export const GAME_AT = { stark: 'repulsor', thor: 'lawn', cap: 'ricochet', hawkeye: 'trickshot', widow: 'widow', banner: 'smash', spidey: 'thwip', vault: 'tesseract' };
 

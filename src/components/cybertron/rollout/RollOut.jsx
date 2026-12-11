@@ -374,7 +374,7 @@ function Game({ soft, fail, side }) {
       const ms = last ? Math.min(100, now - last) : 16;
       last = now;
       // the hands: the keys held, a pad's numbers, a finger on the glass (./controls.js)
-      const pad = readPad();
+      const pad = document.hasFocus() && document.activeElement === wrap.current && !document.querySelector('[aria-modal="true"]') ? readPad() : null;
       const pressed = edges(pad, padPrev.current);
       padPrev.current = pad;
       const c = readControls({ phase: phaseRef.current, mode: game.current?.mode, keys: keys.current, pad, pressed, dragging: Boolean(drag.current) });
@@ -600,6 +600,7 @@ function Game({ soft, fail, side }) {
       <div
         ref={wrap}
         className="g3 ro-screen"
+        data-pad-game-owner={phase === 'running' || undefined}
         tabIndex={0}
         role="group"
         aria-label={`${S.title}. Left and right (or A and D) steer. Space or up jumps as a robot and boosts as a vehicle; keep it held as you transform to leap. Shift, T or down transforms. P pauses. On a touch screen, drag to steer.`}

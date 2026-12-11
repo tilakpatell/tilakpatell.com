@@ -18,7 +18,7 @@ export function padFamily(id = '') {
 // copies of it a frame were garbage with no pad in sight; a pad's own
 // reading stays a new object, since the worlds keep the last one to find
 // presses with edges())
-export function readPad() {
+export function readNavigationPad() {
   let pads = null;
   try {
     pads = navigator.getGamepads?.() ?? null;
@@ -70,6 +70,24 @@ export function readPad() {
     up: b(12),
     down: b(13),
   };
+}
+
+// Gameplay and page focus share the device. The page polls the raw reader
+// while it owns input; gameplay resumes after the switching press is up.
+let pageOwnsPad = false;
+let waitForRelease = false;
+export function setPagePadOwner(owns) {
+  if (pageOwnsPad && !owns) waitForRelease = true;
+  pageOwnsPad = owns;
+}
+export function readPad() {
+  if (pageOwnsPad) return null;
+  const pad = readNavigationPad();
+  if (waitForRelease && pad) {
+    if (Object.values(pad).some(v => v === true) || pad.lx || pad.ly || pad.rx || pad.ry || pad.ltv > 0.15 || pad.rtv > 0.15) return null;
+    waitForRelease = false;
+  }
+  return pad;
 }
 
 // Presses (not holds) since the last frame, for buttons that act once.
