@@ -150,6 +150,8 @@ describe('docking, played', () => {
     dock.turn(Math.PI, 0);
     dock.frame(1 / 30, {});
     expect(dock.info().spot).toBeNull();
+    // (its goods drawn while you're in their room)
+    expect(scene.getObjectByName('stall-goods').visible).toBe(true);
     dock.abort();
     expect(scene.getObjectByName('stall-goods')).toBeUndefined();
   });

@@ -100,9 +100,10 @@
 .stall-dialog .universe-market-name > .good-icon { box-sizing: content-box; flex: none; padding: 0.4rem; border-radius: 8px; background: color-mix(in srgb, var(--c, var(--look)) 22%, transparent); }
 .stall-dialog .universe-market-rows li > :not(.universe-market-name, .universe-market-acts) { grid-column: 1 / -1; }
 .stall-dialog .universe-market-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
-@media (max-width: 1100px) { .stall-dialog .universe-market-rows .universe-market-acts { grid-column: 1 / -1; } }
+/* (under the name, a line of their own: universe.css puts the presses on the first row, which would lay them over it) */
+@media (max-width: 1100px) { .stall-dialog .universe-market-rows .universe-market-acts { grid-row: 2; grid-column: 1 / -1; } }
 /* (a good aboard brings Dump one and Sell all beside the three: more than three presses go under the name, not over it) */
-.stall-dialog .universe-market-rows li:has(.universe-market-acts > .chip:nth-child(4)) .universe-market-acts { grid-column: 1 / -1; }
+.stall-dialog .universe-market-rows li:has(.universe-market-acts > .chip:nth-child(4)) .universe-market-acts { grid-row: 2; grid-column: 1 / -1; }
 
 /* the presses: square-shouldered, the face's own letters, the sums in even figures; Buy the one that spends, filled */
 .stall-dialog :is(.universe-market-acts, .universe-market-jobs, .universe-market-works, .universe-market-repair, .universe-market-kinds) .chip {

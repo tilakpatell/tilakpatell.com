@@ -140,7 +140,7 @@ let failed = false;
 const shot = async (name, extra = {}) => {
   await page.waitForTimeout(600);
   const row = { name, ...(await frame()), phase: (await dock()).phase, ...extra, shot: `${name}.jpg` };
-  await page.screenshot({ path: join(out, row.shot), quality: 82 });
+  await page.screenshot({ path: join(out, row.shot), quality: 82, timeout: 30000 * patience });
   rows.push(row);
   console.log(JSON.stringify({ ...row, draws: undefined }));
   return row;

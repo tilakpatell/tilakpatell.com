@@ -141,7 +141,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const spots = spotsOf(inside.kit.items, { sells: station.sells ?? [], seed: station.seed, family: station.family, layout, solids: inside.solids });
       const crates = cratesOf(spots, inside.solids);
       const look = LOOKS[station.family] ?? LOOKS.own;
-      built = { layout, inside, doors: createDoors(layout), look, ship: null, spots, goods: null, crates: crateSolids(crates), nav: createNav(layout), haul: createHaul(), sleds: null };
+      built = { layout, inside, doors: createDoors(layout), look, ship: null, spots, goods: null, goodsRooms: [...new Set(crates.map((c) => c.room))], crates: crateSolids(crates), nav: createNav(layout), haul: createHaul(), sleds: null };
       // (the kit first, so its materials are made behind the lift with the rest; no longer than KIT_WAIT; then the
       // stalls' goods in the kit's own crate, and the loaders from its tile, rail and crate: lane 4e)
       let late = null;
@@ -305,6 +305,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
     built.sleds?.set(sledsOf(built.haul), clock, (r) => built.inside.shows(r));
+    // (the stalls' goods only while a room they stand in is in sight: from the bay they're walls away)
+    if (built.goods) built.goods.mesh.visible = built.goodsRooms.some((r) => built.inside.shows(r));
     // (the ship on its pad is most of what's drawn: not while the bay is out of sight)
     if (model && model.group.parent === built.inside.root) model.group.visible = built.inside.shows('bay');
     holder.position.set(body.x, body.y, body.z);
