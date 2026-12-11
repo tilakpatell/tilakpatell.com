@@ -28,6 +28,9 @@
 // light, the most straight behind and none from the side or in front, wrapped
 // a little past the edge (n·l + 0.35), so a backlit hull is a silhouette drawn
 // in light instead of a dark shape on the dark (proofs/Proofs/Shadow.lean).
+// Bare metal takes it by (1 − metalness): at grazing its Fresnel is near one,
+// so the environment's star already draws that edge, and the rim would
+// draw it twice; paint (metalness 0) keeps all of it.
 //
 // createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
 //   rim({ colour, dir, key, back }), dispose() }
@@ -87,9 +90,14 @@ const RIM = `
   float graze = 1.0 - saturate(dot(normal, eyeV));
   float edge = graze * graze * graze;
   totalEmissiveRadiance += uRimColour * uRimStrength * edge * max(0.0, dot(normal, rimV));
-  // (the key from behind, the header's last part)
+  // (the key from behind, the header's last part; metal's own reflection
+  // already gives that edge, so it takes the rest)
   vec3 backV = normalize((viewMatrix * vec4(uBackDir, 0.0)).xyz);
-  totalEmissiveRadiance += uBackColour * edge * graze * saturate(-dot(backV, eyeV)) * saturate(dot(normal, backV) + 0.35);
+  float backPaint = 1.0;
+  #ifdef STANDARD
+    backPaint = 1.0 - metalnessFactor;
+  #endif
+  totalEmissiveRadiance += uBackColour * edge * graze * saturate(-dot(backV, eyeV)) * saturate(dot(normal, backV) + 0.35) * backPaint;
 }`;
 
 // in three's light loop, as each directional light's info is read: the one

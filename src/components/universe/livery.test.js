@@ -80,6 +80,9 @@ describe('the hull’s light ratio', () => {
     livery.apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
     const shader = compiled(m);
     expect(shader.fragmentShader).toContain('uBackColour * edge * graze * saturate(-dot(backV, eyeV))');
+    // (bare metal takes it by 1 − metalness, its reflection already drawing that edge;
+    // only a standard material has a metalness to read)
+    expect(shader.fragmentShader).toMatch(/#ifdef STANDARD\s+backPaint = 1\.0 - metalnessFactor;\s+#endif/);
     const key = new THREE.Color(1, 0.5, 0.25);
     livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 0, 1], key, back: { dir: [0, 1, 0], strength: 2 } });
     shader.uniforms.uBackColour.value.toArray().forEach((c, i) => expect(c).toBeCloseTo(key.toArray()[i] * BACK * 2, 6));
