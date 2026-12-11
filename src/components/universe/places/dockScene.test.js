@@ -9,7 +9,7 @@ const mouth = { at: [40, 3, -5], face: [1, 0, 0], r: 1.5 };
 const ship = { x: 60, y: 3, z: -5, heading: Math.PI / 2, pitch: 0, bank: 0, speed: 0.5 };
 const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };
 
-function rig({ prepare = () => Promise.resolve() } = {}) {
+function rig({ prepare = () => Promise.resolve(), crew = face } = {}) {
   const scene = new THREE.Scene();
   const map = new THREE.Group();
   scene.add(map);
@@ -20,7 +20,7 @@ function rig({ prepare = () => Promise.resolve() } = {}) {
   let parked = null;
   const model = { group, update: () => {}, park: (on) => (parked = on) };
   // (the kit's models never come: a loader with nothing, so the inside stands in its plain walls)
-  const dock = createDock({ scene, map, prepare, load: async () => face, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
+  const dock = createDock({ scene, map, prepare, load: async () => crew, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
   return { scene, map, model, dock, parked: () => parked };
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -366,4 +366,30 @@ describe('the approach into the open bay', () => {
     expect(map.visible).toBe(true);
     dock.dispose();
   });
+});
+
+
+it('walks both members of the selected party off the ramp and hands only the lead to the walker', async () => {
+  const crew = {
+    PARTY: { rv: [{ id: 'walt' }, { id: 'jesse' }] },
+    loadCrewFigure: async ({ id }) => { const model = new THREE.Group(); model.name = id; return { model, update() {} }; },
+  };
+  const { dock, scene, model } = rig({ crew });
+  dock.start({ station, mouth, ship, model, kind: 'rv', entrySpeed: 12 });
+  await flush();
+  fly(dock);
+  wait(dock, () => dock.info().disembarking);
+  expect(scene.getObjectByName('walt')).toBeTruthy();
+  expect(scene.getObjectByName('jesse')).toBeUndefined();
+  wait(dock, () => dock.phase === 'inside');
+  const wing = scene.getObjectByName('dock-companion');
+  expect(wing.getObjectByName('jesse')).toBeTruthy();
+  expect(wing.position.y).toBe(0);
+  expect(dock.lead().getObjectByName('walt')).toBeTruthy();
+  expect(dock.lead().getObjectByName('jesse')).toBeUndefined();
+  const parked = wing.position.clone();
+  dock.frame(.12, { move: 1 });
+  expect(wing.position.equals(parked)).toBe(true);
+  dock.dispose();
+  expect(scene.getObjectByName('dock-companion')).toBeUndefined();
 });

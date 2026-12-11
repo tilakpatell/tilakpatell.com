@@ -137,7 +137,18 @@ export function createDeckArrival(inside, bay, model, ship, { crash, speed, redu
       if (figure?.body) figure.body.position.y = 0;
     }
   }
-  return { plan, step, exit,
+  function placeCompanion(t, companion) {
+    const start = plan.step + .86;
+    if (t < start) return false;
+    const u = ease((t - start) / (plan.end - start));
+    const walked = (RAMP.run + .8) * u;
+    const side = .16 + 1.08 * ease((walked - RAMP.run * .65) / 1.5);
+    if (companion.parent !== inside.root) inside.root.add(companion);
+    companion.position.set(hatchX + outX * walked + outZ * side, RAMP.height * (1 - clamp(walked / RAMP.run)), hatchZ + outZ * walked - outX * side);
+    companion.rotation.y = face + .28 * u;
+    return true;
+  }
+  return { plan, step, exit, placeCompanion,
     get flash() { const age = seconds - plan.hit; return crash && age >= 0 && !reduced ? Math.exp(-age * 5) : 0; },
     view() {
       const b = bay.box;
