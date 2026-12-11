@@ -1,6 +1,7 @@
 # NPC memory and interrupted routines
 
-The 2026-12-11 change on `codex/living-npc-world-20261211` follows the
+[PR #1949](https://github.com/tilakpatell/tilakpatell.com/pull/1949), the 2026-12-11
+change on `codex/living-npc-world-20261211`, follows the
 [design](../../specs/2026-12-11-living-npc-memory-design.md) and the
 [RDR2/enRage investigation](../../../research/2026-12-11-rdr2-enrage-npc-systems.md).
 It extends the shared ground actors, used by generic galaxy and Rick and Morty
@@ -35,7 +36,8 @@ and close-wall recognition. No existing tests were removed or skipped.
 `proofs/Proofs/Disposition.lean` adds nineteen theorems for scalar bounds,
 monotonic recovery, timing factors, incident escalation and diary length.
 The complete pinned Lean build succeeded with `lake --wfail build` (18,441 jobs,
-no warnings). The axiom audit uses only `propext`, `Classical.choice` and
+no warnings); the full build after merging newer main also passed (18,443 jobs).
+The axiom audit uses only `propext`, `Classical.choice` and
 `Quot.sound`. These real-number proofs supplement JavaScript state-transition
 and floating-point tests; they do not prove the renderer or all game behaviour.
 
