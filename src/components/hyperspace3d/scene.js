@@ -36,6 +36,7 @@ import { rideShip } from './rideShip';
 import { crossingScene } from './crossingScene';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
+import { createPace, shows } from './pace';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
 import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, speedAt, swirlOn } from './timeline';
 
@@ -307,6 +308,8 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // the intro runs while the page is still loading, so it draws at 1x
   const gl = createRenderer(canvas, { antialias: false, ratio: entry ? 1 : 1.5, onLost: fail });
   const { renderer } = gl;
+  // (a crossing, long, steps its sharpness down while its frames run slow: pace.js)
+  const pace = createPace(gl.ratio, { on: Boolean(crossing) });
   const scene = new THREE.Scene();
   // (a crossing’s traffic comes from further off: crossing.js’s FAR)
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, crossing ? 700 : 400);
@@ -363,6 +366,8 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // held where that view has it while the galaxy is flown over round it)
   if (ship && !ship.scene) scene.add(ship.holder, ...ship.lights);
   if (ship?.fly && cross) ship.fly(cross.shipAt);
+  // (the fire through a crossing aims where the ride has the ship: crossingScene.js)
+  if (ship?.screen && cross) cross.aim(ship.screen);
 
   const fit = () => {
     const w = window.innerWidth;
@@ -456,6 +461,12 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     const t = now - start;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
+    // (a new sharpness before the draw: resized after it, the cleared buffer would show for a frame)
+    const sharper = pace.frame(now);
+    if (sharper !== null) {
+      gl.setRatio(sharper);
+      fit(); // (the screen passes read the drawing buffer’s size)
+    }
 
     const v = speedAt(t) * PACE;
     travel += v * dt;
@@ -484,9 +495,22 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
       glowU.uGlow.value *= h;
     }
     tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
+    // (each full-screen pass drawn only while it shows something: pace.js. A crossing’s own picture
+    // in their place keeps them hidden throughout; linked before the first frame all the same)
+    if (!cross || cross.hyper) {
+      const on = shows({ flash: flashU.uFlash.value, glow: glowU.uGlow.value, streaks: starU.uFade.value, amount: tunnelU.uAmount.value, hole: tunnelU.uHole.value, aspect: camera.aspect });
+      flash.visible = on.flash;
+      glow.visible = on.glow;
+      stars.visible = on.streaks;
+      tunnel.visible = on.tunnel;
+    }
     // (through a portal, its picture covers what it covers: the canvas under it clear)
-    cross?.update(t, clock);
     ship?.update(t, clock, cross ? cross.shipAmount(t) : tunnelU.uAmount.value);
+    cross?.update(t, clock); // (after the ship: its fire aims where the ship is this frame)
+    // a bolt let through to the shields shakes the view, the ship’s and the rest
+    const shook = cross ? cross.shake() : 0;
+    camera.position.set(shook * 0.035 * Math.sin(clock * 83), shook * 0.03 * Math.sin(clock * 71 + 1), 0);
+    ship?.camera?.position.set(shook * 0.012 * Math.sin(clock * 79 + 2), shook * 0.01 * Math.sin(clock * 67), 0);
     line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
     renderer.setClearAlpha(cross || out > 0 ? 0 : dark);
     // (what the tunnel’s far end opens onto first, the galaxy flown over; the ship last, over all)

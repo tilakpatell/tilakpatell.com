@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import { loadGLTF } from '../../lib/three/gltfCache';
 import { copyShip } from './rideShip';
+import { warmFoes } from './crossingBolts';
 import { TRAFFIC, kindsOf, trafficAt } from './crossing';
 import { clamp, ease } from './timeline';
 
@@ -48,8 +49,9 @@ const GONE_BY = 0.35;
 const loaded = new Map();
 
 export function warmCrossing(look, load = loadGLTF) {
-  return Promise.all(
-    kindsOf(look).map((kind) => {
+  return Promise.all([
+    warmFoes(look), // (and the Gromflomites that fire at the ship through the Rift: crossingBolts.js)
+    ...kindsOf(look).map((kind) => {
       const model = TRAFFIC_MODELS[kind];
       if (!model || loaded.has(kind)) return null;
       return Promise.resolve(load(model.url))
@@ -58,7 +60,7 @@ export function warmCrossing(look, load = loadGLTF) {
         })
         .catch(() => {}); // (a ship short: the crossing flies without it)
     }),
-  );
+  ]);
 }
 
 function shipOf(scene, ship) {
@@ -70,7 +72,7 @@ function shipOf(scene, ship) {
   root.scale.setScalar(k);
   root.position.copy(centre).multiplyScalar(-k);
   root.traverse((o) => {
-    o.renderOrder = o.isGroup ? 0 : 1.4; // (behind the ride’s ship, 1.5)
+    o.renderOrder = o.isGroup ? 0 : 1.4 + o.renderOrder; // (behind the ride’s ship, 1.5; its glass after the rest: shipCopy.js’s GLASS)
   });
   const turn = new THREE.Object3D();
   turn.rotation.y = TRAFFIC_MODELS[ship.kind]?.nose ?? 0;

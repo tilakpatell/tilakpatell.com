@@ -22,8 +22,12 @@ const SHAPE = {
   flame: <path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" />,
   swirl: <path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6" />,
   patch: <path d="M4 8h16v8H4zm4 0v8m8-8v8M11 11h2v2h-2z" />,
+  // (a stoppered vial, a jug with its handle, a stick with its smoke)
+  vial: <path d="M10 2h4v3h-4zm-1 3h6v4l2 3v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8l2-3zm-2 9h10" />,
+  jug: <path d="M8 3h6v3l3 3v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V9l2-3zm9 8h2a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h11" />,
+  stick: <path d="M5 20 16 9l2 2L7 22zm11-11 1-1m2-3c0-1 1-2 2-2m-4 1c0-1.5 1-2.5 2.5-2.5" />,
 };
-const LINED = new Set(['chip', 'leaf', 'scroll', 'swirl', 'crate', 'gem', 'cell', 'bar', 'patch', 'shell']);
+const LINED = new Set(['chip', 'leaf', 'scroll', 'swirl', 'crate', 'gem', 'cell', 'bar', 'patch', 'shell', 'vial', 'jug', 'stick']);
 
 export default function GoodIcon({ good, size = 22, className = '' }) {
   const look = lookOf(good);

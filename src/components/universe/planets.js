@@ -277,7 +277,7 @@ const BUILDERS = {
     // (`take`: the fleet makes its own instances of it)
     p.slots = {
       cruiser: { holder: far.holder, size: r * 0.14, turn: [0, -Math.PI / 2, -0.1], sway: 0.08 },
-      fleet: { take: (model) => fleet.mount(model) },
+      fleet: { take: (model, how) => fleet.mount(model, how) },
     };
   },
 
@@ -1414,10 +1414,10 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     // where the map's already seen, so it grows into its slot over GROW
     // seconds rather than popping in (not one that's the planet itself,
     // which takes the sphere's place as it is)
-    mount(model, name, { grow = false } = {}) {
+    mount(model, name, { grow = false, warm = null } = {}) {
       const s = name ? p.slots?.[name] : p.slot;
       if (!s || !model) return false;
-      if (s.take) return s.take(model); // (a spot that places the model itself)
+      if (s.take) return s.take(model, { warm }); // (a spot that places the model itself: `warm` makes what it draws it as)
       const holder = fit(model, s.size);
       holder.rotation.set(...s.turn);
       const growing = grow && !s.skin ? new THREE.Group() : null;

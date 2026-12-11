@@ -21,6 +21,25 @@ describe('the goods', () => {
     }
   });
 
+  it('has each franchise’s own goods, as the shows and films have them (docks lane 4e)', () => {
+    // Rick and Morty’s: the green rock Rick steals (S3E2), what the fleeb gives a plumbus (S2E8), the crystal the
+    // Time Cops come for (S2E1); Star Wars’: the hyperfuel of Kessel (Solo), the Imperial-stamped ingots (The
+    // Mandalorian), Tatooine’s bantha milk (A New Hope), what Elan Sleazebaggano sells (Attack of the Clones)
+    for (const id of ['isotope322', 'fleebjuice', 'timecrystals', 'coaxium', 'beskar', 'bluemilk', 'deathsticks']) expect(goodById(id), id).toMatchObject({ family: 'specialty' });
+    expect(goodById('timecrystals').contraband).toBe(true);
+    expect(goodById('deathsticks').contraband).toBe(true);
+    for (const id of ['isotope322', 'fleebjuice', 'coaxium', 'beskar', 'bluemilk']) expect(goodById(id).contraband, id).toBeFalsy();
+    // (the dear and the cheap among them: hyperfuel and the iron the Empire stamped worth more than spice, milk a staple)
+    expect(goodById('beskar').base).toBeGreaterThan(goodById('spice').base);
+    expect(goodById('coaxium').base).toBeGreaterThan(goodById('spice').base);
+    expect(goodById('bluemilk').base).toBeLessThan(goodById('food').base * 2);
+    expect(goodName('timecrystals', 1)).toBe('Time crystal');
+    expect(goodName('deathsticks', 1)).toBe('Death stick');
+    expect(goodName('beskar', 1)).toBe('Beskar ingot');
+    expect(goodName('beskar', 3)).toBe('Beskar ingots');
+    expect(goodName('coaxium', 4)).toBe('Coaxium');
+  });
+
   it('knows a good by its id only', () => {
     expect(isGood('spice')).toBe(true);
     expect(isGood('toString')).toBe(false);

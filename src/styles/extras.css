@@ -635,6 +635,17 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .hyperspace-progress[data-gone] { animation: hyperspace-progress-out var(--t-base) ease forwards; }
 @keyframes hyperspace-progress-in { from { opacity: 0; } }
 @keyframes hyperspace-progress-out { to { opacity: 0; } }
+/* the deflector's say through a great portal's crossing (components/hyperspace3d/deflect.js): low over the
+   overlay while a bolt is on its way, a word as each lands, and the count turned; over the jump's canvas,
+   taking no presses of its own (a press anywhere raises the deflector) */
+.hyperspace-deflect { position: fixed; left: 50%; bottom: 11%; z-index: calc(var(--z-cover) + 6); translate: -50% 0; display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0.9rem; border: 1px solid rgb(var(--deflect-ink) / 0.4); border-radius: 999px; background: rgb(3 7 18 / 0.55); color: rgb(var(--deflect-ink)); font: 600 0.82rem/1.2 var(--font-mono); letter-spacing: 0.02em; white-space: nowrap; pointer-events: none; --deflect-ink: 214 232 255; animation: hyperspace-progress-in var(--t-base) ease both; }
+.hyperspace-deflect:is([data-look='rift'], [data-look='rifthome']) { --deflect-ink: 232 255 190; }
+.hyperspace-deflect[data-state='turned'] { --deflect-ink: 150 255 170; }
+.hyperspace-deflect[data-state='hit'] { --deflect-ink: 255 208 138; }
+.hyperspace-deflect-line { display: inline-flex; align-items: center; gap: 0.4rem; }
+.hyperspace-deflect-tally { font-weight: 500; opacity: 0.7; }
+.hyperspace-deflect-tally:empty { display: none; }
+.hyperspace-deflect[data-gone] { animation: hyperspace-progress-out var(--t-base) ease forwards; }
 /* the colour a page left in, held over the next page till its world has drawn (components/jumps/WayCover.jsx):
    over the bar, the corner things and the next page's dialogs, under the jumps; it comes at once (the page
    leaving has faded to it) and goes as a fade */

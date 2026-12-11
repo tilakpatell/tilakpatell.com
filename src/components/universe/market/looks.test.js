@@ -13,6 +13,24 @@ describe('how the goods look', () => {
     for (const f of FAMILIES) expect(FAMILY_LOOK[f], f).toBeTruthy();
   });
 
+  it('gives each franchise’s goods a look of its own: coaxium in a vial, beskar an ingot, milk a jug, death sticks a stick', () => {
+    expect(lookOf('coaxium').shape).toBe('vial');
+    expect(lookOf('beskar').shape).toBe('bar');
+    expect(lookOf('bluemilk').shape).toBe('jug');
+    expect(lookOf('deathsticks')).toMatchObject({ shape: 'stick', grade: 'Contraband' });
+    expect(lookOf('timecrystals')).toMatchObject({ shape: 'crystal', grade: 'Contraband' });
+    expect(lookOf('isotope322').shape).toBe('gem');
+    expect(lookOf('fleebjuice').shape).toBe('drop');
+    // (no two goods of one area drawn alike: the same shape in the same colour)
+    const seen = new Set();
+    for (const id of Object.keys(GOODS).filter((g) => !g.endsWith('-pure'))) {
+      const l = lookOf(id);
+      const key = `${l.shape}${l.colour}`;
+      expect(seen.has(key), id).toBe(false);
+      seen.add(key);
+    }
+  });
+
   it('draws a pure grade as its rare, and says so', () => {
     expect(lookOf('kyber').grade).toBe(null);
     expect(lookOf('exotic')).toMatchObject({ grade: 'Rare' });

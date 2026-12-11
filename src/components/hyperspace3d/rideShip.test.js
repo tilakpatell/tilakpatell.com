@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { copyShip, ownMaterial, rideShip } from './rideShip';
+import { GLASS } from './shipCopy';
 import { CROSS_JOIN, LEAVE, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, chasePlace } from './crossing';
 import { HOLD_AT, T } from './timeline';
 
@@ -98,6 +99,74 @@ describe('the copy of the map’s ship', () => {
     copy.dispose();
     expect(freed).not.toHaveBeenCalled();
     expect(copy.root.parent).toBeNull();
+  });
+
+  // (the cruiser’s Rick and Morty: skinned figures sat aboard, their bones in the ship)
+  const crewed = () => {
+    const { pivot } = mapShip();
+    const geo = new THREE.BoxGeometry(0.04, 0.08, 0.04);
+    const n = geo.attributes.position.count;
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n * 4).fill(0), 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 1)), 4));
+    const bone = new THREE.Bone();
+    bone.position.set(0, 0.05, 0);
+    const rick = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ color: '#c8e0f0' }));
+    rick.add(bone);
+    pivot.children[0].add(rick);
+    pivot.updateMatrixWorld(true);
+    rick.bind(new THREE.Skeleton([bone]));
+    return { pivot, rick, bone };
+  };
+
+  it('seats the figures aboard on bones of its own, so they ride where the copy is, not where the page flew them', () => {
+    const { pivot, rick, bone } = crewed();
+    const copy = copyShip(pivot, { same: true });
+    const skinned = [];
+    copy.root.traverse((o) => o.isSkinnedMesh && skinned.push(o));
+    expect(skinned).toHaveLength(1);
+    const [own] = skinned;
+    expect(own.skeleton).not.toBe(rick.skeleton);
+    expect(own.skeleton.bones[0]).not.toBe(bone);
+    let inside = false;
+    copy.root.traverse((o) => (inside ||= o === own.skeleton.bones[0]));
+    expect(inside).toBe(true);
+    expect(rick.skeleton.bones[0]).toBe(bone); // (the page’s own left as it was)
+    // a corner of the figure, as drawn: by the copy, near its middle; the page’s, out where it flew
+    const holder = new THREE.Group();
+    holder.add(copy.root);
+    holder.position.set(0, 0, -1);
+    holder.updateMatrixWorld(true);
+    own.skeleton.update();
+    const at = own.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(own.matrixWorld);
+    expect(at.distanceTo(new THREE.Vector3(0, 0, -1))).toBeLessThan(0.5);
+    rick.skeleton.update();
+    const page = rick.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(rick.matrixWorld);
+    expect(page.distanceTo(new THREE.Vector3(40, 2, -7))).toBeLessThan(0.5);
+    copy.dispose();
+  });
+
+  it('draws what the page drew solid before its glass, so the crew under the dome shows through it', () => {
+    const { pivot, rick } = crewed();
+    const dome = pivot.children[0].children.find((o) => o.material?.opacity === 0.6);
+    const copy = copyShip(pivot, { same: true });
+    const order = new Map();
+    copy.root.traverse((o) => o.isMesh && order.set(o.isSkinnedMesh ? 'rick' : o.material.opacity < 1 ? 'dome' : `hull${order.size}`, o.renderOrder));
+    expect(dome).toBeTruthy();
+    expect(rick.material.transparent).toBe(false);
+    expect(order.get('rick')).toBe(0);
+    expect(order.get('dome')).toBe(GLASS);
+    copy.dispose();
+  });
+
+  it('drops a figure whose bones aren’t in the ship, rather than draw it where the page has them', () => {
+    const { pivot, rick } = crewed();
+    const away = new THREE.Bone();
+    rick.bind(new THREE.Skeleton([away]));
+    const copy = copyShip(pivot, { same: true });
+    let skinned = 0;
+    copy.root.traverse((o) => (skinned += o.isSkinnedMesh ? 1 : 0));
+    expect(skinned).toBe(0);
+    copy.dispose();
   });
 
   it('is none for nothing to show', () => {

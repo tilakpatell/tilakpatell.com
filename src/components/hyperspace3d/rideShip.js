@@ -17,7 +17,7 @@
 // already where the page’s chase view had it, and on into the way out.
 //
 // rideShip(ship, look, { crossing }) → { holder, lights, scene?, camera?,
-//   prepare(renderer)?, pictures(), update(t, clock, amount), dispose() } | null
+//   prepare(renderer)?, screen()?, pictures(), update(t, clock, amount), dispose() } | null
 //   (`ship` lib/jumpShip.js’s { object, engines, look }; `look` the tunnel’s,
 //   scene.js, or the crossing’s (its engines’ colour); `crossing` { from,
 //   name, aspect() }: the crossing’s join, which it is and the camera’s
@@ -156,7 +156,7 @@ function tunnelShip(ship, look) {
   // (after the stars, under the flash: scene.js’s order. A group sets the
   // order of all under it, so the ship’s groups keep the scene’s)
   root.traverse((o) => {
-    o.renderOrder = o.isGroup ? 0 : 1.5;
+    o.renderOrder = o.isGroup ? 0 : 1.5 + o.renderOrder; // (its glass after the rest: shipCopy.js’s GLASS)
   });
   const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
 
@@ -231,6 +231,9 @@ function crossShip(ship, look, crossing) {
   const bank = new THREE.Quaternion();
   const turn = new THREE.Euler();
   let pose = null;
+  // where it is on the screen and how big, half-heights (for the fire at it: crossingBolts.js)
+  const span = (copy.width * root.scale.x) / 2;
+  const seen = { x: 0, y: 0, half: [0, 0], shown: 0 };
 
   return {
     holder,
@@ -243,6 +246,9 @@ function crossShip(ship, look, crossing) {
       if (env) scene.environment = env;
     },
     pictures: () => [...copy.pictures, glowMat.map],
+    // where it is on the screen now ({ x, y } from the middle, `half` its half size across and up,
+    // half-heights), and how much of it shows
+    screen: () => seen,
     // the ship held where the chase view has it while another part of the
     // crossing flies the world round it (crossingFlyover.js): fn(t) → { roll,
     // fade } while it does, null when it gives the ship back
@@ -265,9 +271,14 @@ function crossShip(ship, look, crossing) {
       // and on into the way out, ahead down its view to the light it’s flying into
       const d = depth * unit * (1 + 6 * on);
       holder.position.set(sx * (1 - on) * tan * d, sy * (1 - on) * tan * d, -d);
+      const across = span / (d * tan);
+      seen.x = sx * (1 - on);
+      seen.y = sy * (1 - on);
+      seen.half = [across, across * 0.42];
       bank.setFromEuler(turn.set(0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll));
       holder.quaternion.copy(frame).multiply(bank);
-      fade(amount * (held ? held.fade : 1 - ease(pose ? clamp(out / GONE_BY) : out)));
+      seen.shown = amount * (held ? held.fade : 1 - ease(pose ? clamp(out / GONE_BY) : out));
+      fade(seen.shown);
     },
     dispose() {
       holder.removeFromParent();

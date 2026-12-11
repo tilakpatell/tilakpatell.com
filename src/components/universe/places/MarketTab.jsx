@@ -63,7 +63,7 @@ const HOUR_MS = 3600 * 1000;
 // service's, given `part` (StallDialog.jsx: the workshop's bench, the job board), its own)
 const PARTS = Object.freeze({ works: ['insure', 'repair', 'works'], jobs: ['jobs'] });
 
-export default function MarketTab({ dest = null, station: given = null, crew, onFly = null, family = null, vendor = null, part = null }) {
+export default function MarketTab({ dest = null, station: given = null, crew, onFly = null, family = null, vendor = null, part = null, onTrade = null }) {
   const { economy, market, version } = useEconomy();
   useMoney(); // (its sums in the ship's money, lib/money.js: drawn again as it changes)
   // (what a press did, and where: MarketAnswer.jsx lays it over a line at that place for ANSWER_MS, a newer one
@@ -125,13 +125,17 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     const i = rows.findIndex((x) => x.id === r.id);
     return [...(vendor ? ['vendor'] : []), ...[r.id, rows[i + 1]?.id, rows[i - 1]?.id].filter(Boolean).map((id) => `row:${id}`)];
   };
+  // (what's bought or sold face to face is carried between the stall and the ship: StallDialog.jsx's onTrade, the
+  // dock's loaders, places/haul.js)
   const buy = (r) => {
     const b = buyGood({ ...args, good: r.id, n: 1, deal: dealOf(r.id) });
     setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid) : MARKET.why[b.why], ...rowAt(r));
+    if (b.ok) onTrade?.({ good: r.id, n: b.n ?? 1, way: 'load' });
   };
   const sell = (r, n) => {
     const s = sellGood({ ...args, good: r.id, n, deal: dealOf(r.id) });
     setSaid(s.ok ? MARKET.sold(s.n, goodName(r.id, s.n), s.got) : MARKET.why[s.why], ...rowAt(r));
+    if (s.ok) onTrade?.({ good: r.id, n: s.n, way: 'unload' });
   };
   // (a counter at a stall, haggle.js's: both the row's prices a step your way, said in the vendor's words;
   // the price said is theirs to sell you it, if they do, else to buy it)

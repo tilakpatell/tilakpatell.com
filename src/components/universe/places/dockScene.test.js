@@ -150,8 +150,41 @@ describe('docking, played', () => {
     dock.turn(Math.PI, 0);
     dock.frame(1 / 30, {});
     expect(dock.info().spot).toBeNull();
+    // (its goods drawn while you're in their room)
+    expect(scene.getObjectByName('stall-goods').visible).toBe(true);
     dock.abort();
     expect(scene.getObjectByName('stall-goods')).toBeUndefined();
+  });
+
+  it('carries what you buy at a stall to your ship on a loader, through the doors, and takes nothing it has no way for', async () => {
+    const { model, dock } = rig();
+    const sells = ['iron', 'titanium', 'ice', 'food', 'medicine', 'fuelcells'];
+    dock.start({ station: { ...station, sells }, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    fly(dock);
+    wait(dock, () => dock.phase === 'inside');
+    const { spots, pad } = dock.debug();
+    const stall = spots.find((x) => x.room === 'concourse' && x.kind === 'stall');
+    expect(dock.haul({ good: 'iron', n: 2, way: 'load', spot: stall })).toBe(true);
+    // (it sets out from beside the ship, in the bay, empty)
+    let [sled] = dock.debug().sleds;
+    expect(sled).toMatchObject({ good: 'iron', crates: 0, room: 'bay' });
+    expect(Math.hypot(sled.x - pad.x, sled.z - pad.z)).toBeGreaterThan(9);
+    // (standing still by the ship while it goes: it reaches the stall, takes its crates on, and comes back)
+    let reached = false;
+    let loaded = false;
+    for (let i = 0; i < 30 * 120 && dock.debug().sleds.length; i++) {
+      dock.frame(1 / 30, {});
+      [sled] = dock.debug().sleds;
+      if (sled && Math.hypot(sled.x - stall.x, sled.z - stall.z) < 0.3) reached = true;
+      if (sled?.crates === 2) loaded = true;
+    }
+    expect(reached).toBe(true);
+    expect(loaded).toBe(true);
+    expect(dock.debug().sleds).toEqual([]);
+    // (nothing to carry, or no spot: no loader)
+    expect(dock.haul({ good: 'iron', n: 0, way: 'load', spot: stall })).toBe(false);
+    expect(dock.haul({ good: 'iron', n: 1, way: 'load', spot: null })).toBe(false);
   });
 
   it('walks round what the kit stands out from the walls: the bay’s rail stops you short of the field', async () => {

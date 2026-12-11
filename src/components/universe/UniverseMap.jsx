@@ -222,6 +222,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     }),
     [rt],
   );
+  // (what's bought or sold at a stall's counter, carried by the dock's loaders: scene.js's haul, places/haul.js)
+  const haulTrade = useCallback((t) => view.current?.haul?.(t) ?? false, [view]);
 
   // (whether the ship's in a pocket of space with a way home: looked at as the map comes up and now and then after, since a save,
   // a link or a respawn can put it there with no portal flown; the 'sector' event above says a crossing at once)
@@ -534,7 +536,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
               {stall && inStation && (
                 <Suspense fallback={null}>
-                  <StallDialog stall={stall} crew={ship} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onClose={closeStall} />
+                  <StallDialog stall={stall} crew={ship} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onClose={closeStall} onTrade={haulTrade} />
                 </Suspense>
               )}
             </>
