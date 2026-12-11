@@ -38,21 +38,24 @@ describe('a hangar’s light', () => {
     expect(ENV_SIZE).toBe(256); // (the space's own: spaceEnvironment.js's fromScene)
   });
 
-  it('has a hangar’s PBR materials wear its reflections, not its lights’ or one with its own, and takes them back', () => {
+  it('has a hangar’s PBR materials wear its reflections, not its lights’, and gives each back what it wore', () => {
     const root = new THREE.Group();
     const steel = new THREE.MeshStandardMaterial();
     const glass = new THREE.MeshPhysicalMaterial();
     const lamp = new THREE.MeshBasicMaterial();
-    const own = new THREE.MeshStandardMaterial({ envMap: new THREE.Texture() });
+    const sky = new THREE.Texture(); // (a ship's own, the map's live sky cube)
+    const own = new THREE.MeshStandardMaterial({ envMap: sky });
     for (const m of [steel, [glass, lamp], own]) root.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
     const hangar = new THREE.Texture();
-    const worn = new Set();
+    const worn = new Map();
     wearEnv([root, null], hangar, worn);
     expect(steel.envMap).toBe(hangar);
     expect(glass.envMap).toBe(hangar);
     expect(lamp.envMap).toBe(null); // (a light reflects nothing)
-    expect(own.envMap).not.toBe(hangar);
+    expect(own.envMap).toBe(hangar); // (indoors it reflects the hangar, not the sky)
+    wearEnv([root], hangar, worn); // (worn again: what it wore before is still the sky)
     shedEnv(worn, hangar);
+    expect(own.envMap).toBe(sky);
     expect(steel.envMap).toBe(null);
     expect(glass.envMap).toBe(null);
     expect(worn.size).toBe(0);

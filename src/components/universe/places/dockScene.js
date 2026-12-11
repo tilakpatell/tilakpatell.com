@@ -17,7 +17,8 @@
 // material is made again for a light, and what metal reflects is a hangar's
 // room (insideLight.js's PMREM, made as the inside is built, at the space's
 // size), worn by the hangar's materials and the ship's while the map is
-// hidden (never the scene's environment), the ship's own back as it shows. The inside's
+// hidden (never the scene's environment), each given back what it wore
+// (the ship's own sky cube, or the scene's) as the map shows. The inside's
 // own materials are readied behind the lift's frames (prepare, scene.js's
 // prepareLanding), the lift holding, lamps going round, until they are.
 //
@@ -188,7 +189,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // ship's own reflections, the space's, given back as it shows the map. Put on again now and then (envAt), for
   // what comes later (a kit late past the lift, the figure)
   let indoor = null;
-  const worn = new Set();
+  const worn = new Map();
   let envAt = 0;
   let lit = null; // (insideLight.js's lights for the glow they were made for)
   const envIn = () => {

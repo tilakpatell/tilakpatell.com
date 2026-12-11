@@ -29,8 +29,8 @@
 // indoorRoom(glow) → { scene, dispose() }: the reflections' room, in metres round the origin
 // ENV_SIZE: the PMREM's size
 // createIndoorEnv(renderer) → { make(glow) → a PMREM render target (yours to dispose), dispose() }
-// wearEnv(roots, texture, worn) → the PBR materials under roots that reflect the scene's (no envMap of their
-//   own) given this one, each added to `worn` (a Set); shedEnv(worn, texture) → each given back the scene's
+// wearEnv(roots, texture, worn) → the PBR materials under roots given this one, what each wore before kept
+//   in `worn` (a Map); shedEnv(worn, texture) → each given back what it wore (its own cube, or the scene's)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -123,13 +123,13 @@ export function wearEnv(roots, texture, worn) {
     root?.traverse?.((o) => {
       if (!o.isMesh) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material])
-        if (pbr(m) && !m.envMap) {
+        if (pbr(m) && m.envMap !== texture) {
+          worn.set(m, m.envMap ?? null); // (what it wore, the map's sky cube or the scene's, kept to give back)
           m.envMap = texture;
-          worn.add(m);
         }
     });
 }
 export function shedEnv(worn, texture) {
-  for (const m of worn) if (m.envMap === texture) m.envMap = null;
+  for (const [m, was] of worn) if (m.envMap === texture) m.envMap = was;
   worn.clear();
 }
