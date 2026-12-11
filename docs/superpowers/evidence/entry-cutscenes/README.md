@@ -10,6 +10,8 @@ Hogwarts’ dive, the first world with an entry cutscene ([the design](../../spe
 | --- | --- | --- | --- |
 | `dive-in` | 3.0 | 936 KB | 423 KB |
 
+The rest of the clips are being rendered; each is committed as it is encoded.
+
 ## In the browser
 
 `OUT=lab/cutscene-check node scripts/cutscene-check.mjs`: not run yet.
