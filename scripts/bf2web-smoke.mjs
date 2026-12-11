@@ -88,7 +88,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(port, '127.0.0.1', r));
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// Linux headless WebGPU canvas images need the Vulkan SwiftShader backend as well as ANGLE.
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const observation = observeSmokePage(page);
 const problems = [];
