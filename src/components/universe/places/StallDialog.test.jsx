@@ -5,7 +5,7 @@ import { createMarket } from '../market/store';
 import { GOODS } from '../market/goods';
 import { WalletContext } from '../useWallet';
 import { createTicker } from '../walletStore';
-import { BAR, DOCK_WORDS, HAGGLE, MARKET } from '../words';
+import { BAR, COUNTER, DOCK_WORDS, HAGGLE, MARKET } from '../words';
 import { stationFor } from '../market/trade';
 import { tradesOf } from '../market/stations';
 import { SIGNS, BOARD_SIGN, SERVICES } from './spots';
@@ -123,5 +123,42 @@ describe('a station’s services, in the same dialog (lane 4d)', () => {
   it('says it’s opening until the wallet’s in, at the bar too', () => {
     const h = renderToStaticMarkup(<StallDialog stall={{ spot: service('bar'), dest, vendor: { kind: 'barkeep', family: 'own' } }} crew="rv" onClose={() => {}} />);
     expect(h).toContain(MARKET.opening);
+  });
+});
+
+describe('drawn as the station’s counter', () => {
+  const family = GOODS[sells[0]].family;
+  const stall = { id: 'stall:0', kind: 'stall', family, sign: SIGNS[family], goods: sells.filter((id) => GOODS[id].family === family) };
+  const at = (props, w = wallet()) =>
+    renderToStaticMarkup(
+      <WalletContext.Provider value={w}>
+        <StallDialog crew="rv" onClose={() => {}} {...props} />
+      </WalletContext.Provider>,
+    );
+
+  it('wears the station’s look, the universe’s own where it isn’t said', () => {
+    for (const look of ['own', 'rm', 'sw']) expect(at({ stall: { spot: stall, dest, vendor: null, look } })).toContain(`data-look="${look}"`);
+    expect(at({ stall: { spot: stall, dest, vendor: null } })).toContain('data-look="own"');
+  });
+
+  it('heads it with the service’s mark, and the ship’s money and hold under it, the Market tab’s own head put away', () => {
+    const h = at({ stall: { spot: stall, dest, vendor: null } });
+    expect(h).toContain('class="stall-mark"');
+    expect(h).toContain('class="stall-purse"');
+    expect(h).toContain(COUNTER.money);
+    expect(h).toMatch(/<b>0 \/ [0-9]+<\/b>/); // (COUNTER.holdOf: nothing aboard, the ship's room)
+    expect(COUNTER.holdOf(3, 16)).toBe('3 / 16');
+    expect(h).toMatch(/style="--full:0"/);
+    // (the bar has no purse: nothing is bought there)
+    const bar = { id: 'bar:0', kind: 'bar', family: null, sign: 'The bar', goods: [] };
+    expect(at({ stall: { spot: bar, dest, vendor: { kind: 'barkeep', family: 'own' } } })).not.toContain('stall-purse');
+  });
+
+  it('names the hands’ keys at its foot, and none by touch', () => {
+    const keys = at({ stall: { spot: stall, dest, vendor: null }, hands: 'keys' });
+    for (const [cap, does] of COUNTER.keys.keys) expect(keys).toContain(`<kbd class="kbd">${cap}</kbd>${does}`);
+    const pad = at({ stall: { spot: stall, dest, vendor: null }, hands: 'pad' });
+    for (const [cap] of COUNTER.keys.pad) expect(pad).toContain(`<kbd class="kbd">${cap}</kbd>`);
+    expect(at({ stall: { spot: stall, dest, vendor: null }, hands: 'touch' })).not.toContain('stall-keys');
   });
 });

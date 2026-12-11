@@ -106,6 +106,18 @@ export const FOOT_WORDS = {
 
 // Docking into a station's bay (places/dockScene.js): E at a station you're
 // parked by, the lift down and up, walking its rooms, and the way out
+// A docked station's counter (places/StallDialog.jsx): its purse, and the hands' keys at its foot
+// (a key cap and what it does; none on a touch screen)
+export const COUNTER = Object.freeze({
+  money: 'Money',
+  hold: 'Hold',
+  holdOf: (used, room) => `${used} / ${room}`,
+  keys: Object.freeze({
+    keys: [['Tab', 'along'], ['Enter', 'press'], ['Esc', 'leave']],
+    pad: [['D-pad', 'along'], ['A', 'press'], ['B', 'leave']],
+  }),
+});
+
 export const DOCK_WORDS = {
   dock: (station) => `Dock · ${station}`,
   docking: (station) => `Docking · ${station}`,

@@ -5384,7 +5384,7 @@ export async function create(canvas, ctx) {
     // (a stall's vendor, by the station and your standing with its ordinary ships, market/haggle.js; the bar's
     // keeper by the station's family; the exchange's board and the other services none)
     const vendor = d.spot.kind === 'stall' ? vendorAt(d.station, standing.value('civil')) : d.spot.kind === 'bar' ? { kind: 'barkeep', family: d.station.family ?? 'own' } : null;
-    emit({ type: 'stall', spot: d.spot, dest, vendor });
+    emit({ type: 'stall', spot: d.spot, dest, vendor, look: d.station.family ?? 'own' });
     return true;
   };
   // the dock's keys while you're in: E or G by the ship gets back in it, or at a stall opens it; P or V out

@@ -17,12 +17,16 @@
 //                                           also 'next' and 'pick' (along a dialog's buttons, and one pressed: Tab and
 //                                           Enter, the D-pad's down and A), where a finger taps the button itself
 //   walkTo(page, hands, to, secs, near?, done?) → where you are when it stops (within `near` of `to`,
-//     `done(now)`, or `secs` of the wall's time gone: a frame drawn in software is slow)
+//     `done(now)`, or `secs` of the wall's time gone: a frame drawn in software is slow); held up on
+//     the way, it steps aside, one side then the other (STUCK), and walks on at the point
 //   doorOf(me, a, b) → the door between rooms a and b
 //   across(me, a, b, out?) → [a point in a, a point in b], `out` metres either side of their door, on the
 //     line through it: walked to in turn, room a to room b
 
 export const SECTOR = 120000;
+// held up: no nearer by `by` metres in `ms` of the wall's time (a frame drawn in software is slow), then
+// a step aside `aside` ms long, longer each other try
+export const STUCK = Object.freeze({ by: 0.3, ms: 4000, aside: 1500 });
 
 // (the buttons in the standard mapping's order: A 0, B 1, X 2, Y 3, …; games/pad.js reads it)
 export const PAD_SCRIPT = () => {
@@ -120,14 +124,33 @@ export function handsFor(page, input) {
 export async function walkTo(page, hands, to, secs, near = 1.2, done = null) {
   await hands.walk(true);
   const t0 = Date.now();
+  // (held up, no nearer by STUCK.by in STUCK.ms, as against a stall's crates across the line: a step
+  // aside as a hand would take, to one side and then the other, each longer, then on at the point)
+  const turnTo = async (me, want) => page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me.yaw - want), Math.cos(me.yaw - want)));
+  let best = Infinity;
+  let since = Date.now();
+  let asides = 0;
   try {
     while (Date.now() - t0 < secs * 1000) {
       const now = await dockNow(page);
       const me = now.me;
       if (!me) break;
-      if (Math.hypot(to.x - me.x, to.z - me.z) < near || done?.(now)) break;
+      const d = Math.hypot(to.x - me.x, to.z - me.z);
+      if (d < near || done?.(now)) break;
       const want = Math.atan2(-(to.x - me.x), -(to.z - me.z));
-      await page.evaluate((dx) => window.__universeDebug.dock.turn(dx, 0), Math.atan2(Math.sin(me.yaw - want), Math.cos(me.yaw - want)));
+      if (d < best - STUCK.by) [best, since] = [d, Date.now()];
+      else if (Date.now() - since > STUCK.ms) {
+        const aside = want + (asides % 2 ? -1 : 1) * (Math.PI / 2);
+        const until = Date.now() + STUCK.aside * (1 + Math.floor(asides / 2));
+        while (Date.now() < until) {
+          await turnTo((await dockNow(page)).me ?? me, aside);
+          await page.waitForTimeout(150);
+        }
+        asides++;
+        [best, since] = [Infinity, Date.now()];
+        continue;
+      }
+      await turnTo(me, want);
       await page.waitForTimeout(150);
     }
   } finally {
