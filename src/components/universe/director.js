@@ -51,6 +51,8 @@
 // - stormfront: an ion storm front sweeps across your way, draining the
 //   shields
 // - bloom: lantern jellies drifting in the gas ('open', 'nebula')
+// - salvage: a recovery tug tows an engine section away from a wreck
+// - calibration: a tender aligns a station’s navigation buoy
 // - trader: a merchant hails you with a deal at a station near ('station',
 //   'merchant')
 // - migration: a herd of leviathans crosses, gargantuan-sized
@@ -136,6 +138,8 @@ export const EVENTS = {
   cometpass: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: false, gentle: false, holds: true, lasts: [20, 40] },
   stormfront: { needs: ['open'], weight: 0.8, heat: 0, zones: BOTH, big: true, gentle: false, holds: true, lasts: [30, 60] },
   bloom: { needs: ['open', 'nebula'], weight: 0.8, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [30, 60] },
+  salvage: { needs: ['open', 'derelict'], weight: 1.3, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [96, 96] },
+  calibration: { needs: ['open', 'station'], weight: 1.2, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [96, 96] },
   trader: { needs: ['open', 'merchant', 'station'], weight: 1.0, heat: 0, zones: BOTH, big: false, gentle: true, holds: false, lasts: [30, 60] },
   migration: { needs: ['open'], weight: 0.6, heat: 0, zones: VOID, big: true, gentle: true, holds: false, lasts: [40, 80] },
   tidal: { needs: ['blackhole'], weight: 1.2, heat: 0, zones: BOTH, big: true, gentle: false, holds: true, lasts: [30, 60] },

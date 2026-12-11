@@ -103,10 +103,12 @@ export function inStorm(front, s, p) {
   return Math.abs(dot(d, front.along)) <= front.width / 2 && Math.abs(dot(d, cross(front.n, front.along))) <= front.width / 2;
 }
 
-export const stormPast = (front, s, p) => {
-  const c = stormAt(front, s);
-  return dot([p[0] - c[0], p[1] - c[1], p[2] - c[2]], front.n) * front.side < -2 * front.depth;
+// Seconds before the front has passed a pilot staying at p by two slab depths.
+export const stormRemaining = (front, s, p) => {
+  const along = dot([p[0] - front.at[0], p[1] - front.at[1], p[2] - front.at[2]], front.n) * front.side;
+  return (along + 2 * front.depth) / front.speed - s;
 };
+export const stormPast = (front, s, p) => stormRemaining(front, s, p) < 0;
 
 // ── the comet's close pass ──
 export function cometPass(ship, rand, solids = []) {

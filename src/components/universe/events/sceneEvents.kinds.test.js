@@ -30,7 +30,7 @@ const deps = () => ({
 });
 
 describe('every event, played', () => {
-  it('is the thirty kinds of the director’s table, each played by exactly one player', () => {
+  it('is the thirty-two kinds of the director’s table, each played by exactly one player', () => {
     const players = Object.entries(PLAYERS)
       .filter(([name, make]) => /^create\w+Play$/.test(name) && typeof make === 'function')
       .map(([, make]) => make(deps()));
@@ -38,7 +38,7 @@ describe('every event, played', () => {
     const events = createSceneEvents({ play, players, state: () => ({ clock: 0, kind: 'falcon' }), side: () => SIDES.starwars });
 
     const ids = Object.keys(EVENTS).sort();
-    expect(ids).toHaveLength(30);
+    expect(ids).toHaveLength(32);
     expect([...events.debug.kinds()].sort()).toEqual(ids);
     for (const id of ids) {
       const by = [play, ...players].filter((p) => p.kinds.includes(id));

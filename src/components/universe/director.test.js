@@ -295,13 +295,13 @@ describe('a place out there', () => {
   });
 });
 
-const NEW = ['waylay', 'stranded', 'battle', 'derelict', 'wormhole', 'cometpass', 'stormfront', 'bloom', 'trader', 'migration', 'tidal', 'treasure', 'smuggler'];
+const NEW = ['waylay', 'stranded', 'battle', 'derelict', 'wormhole', 'cometpass', 'stormfront', 'bloom', 'trader', 'migration', 'tidal', 'treasure', 'smuggler', 'salvage', 'calibration'];
 const OUT_THERE = ['flare', 'meteors', 'leviathan', 'minefield', 'escort', 'eclipse', 'rift', 'convoy', 'bounty'];
 const everywhere = { sun: true, near: ['open', 'jump', 'station', 'derelict', 'blackhole', 'merchant', 'police', 'nebula'] };
 
 describe('every event, everywhere', () => {
-  it('has at least fifteen kinds: today’s and thirteen new', () => {
-    expect(Object.keys(EVENTS).length).toBe(30);
+  it('registers all thirty-two kinds of encounter', () => {
+    expect(Object.keys(EVENTS).length).toBe(32);
     for (const id of [...OUT_THERE, ...NEW]) expect(EVENTS[id], id).toBeTruthy();
   });
 

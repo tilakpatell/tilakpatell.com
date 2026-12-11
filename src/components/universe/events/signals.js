@@ -3,7 +3,7 @@
 // them off), a treasure signal (a cache at the end of it, sometimes
 // guarded), a wormhole opening for a minute (fly in and it throws you far,
 // one way, by lane 4a's one rule) and a trader hailing you (the side's
-// merchant alongside, with a deal at the station near). Pure (no React, DOM
+// merchant at the station nearby, where its deal is offered). Pure (no React, DOM
 // or three.js); playSignals.js plays them.
 //
 // SIGNALS: the kinds of event the signals are (director.js's rows)
@@ -46,9 +46,8 @@
 //   exit rule of this lane's: the throw is 4a's)
 // sectorsApart(a, b) → how many sectors apart two are, straight across,
 //   rounded (as wormholeExit measures its 30 to 80)
-// TRADER = { near, beside }: a station within `near` (past its reach) is
-//   near enough to deal at; the merchant comes `beside` you, off your wing
-//   (inside NPC.offer, 15: its offer comes once it's parked)
+// TRADER.near: how far past a station’s reach it can still radio a deal.
+//   The merchant waits at a berth above its station, NPC.park clear.
 // traderPlan({ side, zones, ship }) → { npc, station: { id, name, at }, at:
 //   { x, y, z } } | null: the side's merchant (its visitor with the
 //   'merchant' brain), the nearest station zone and where the merchant
@@ -56,7 +55,8 @@
 
 import { sectorAt, sectorKey } from '../../../lib/space/address.js';
 import { hash64 } from '../../expanse/shared/gen';
-import { noseFrame } from '../lanes';
+import { clearance, noseFrame } from '../lanes';
+import { NPC } from '../npcs/brains/common';
 import { visitorsOf } from '../npcs/index';
 
 export const SIGNALS = Object.freeze(['stranded', 'treasure', 'wormhole', 'trader']);
@@ -65,7 +65,7 @@ export const STRANDED = Object.freeze({ waves: 2, gap: 20, pack: 2, bite: 0.012,
 export const TREASURE = Object.freeze({ reach: 25, pay: 5, guarded: 0.3, life: 300 });
 export const FOLLOW = Object.freeze({ distress: 'stranded', treasure: 'treasure' });
 export const WORMHOLE = Object.freeze({ life: 60, r: 12, ahead: Object.freeze([120, 220]), side: 24, clear: 18 });
-export const TRADER = Object.freeze({ near: 30000, beside: 14 });
+export const TRADER = Object.freeze({ near: 30000 });
 const TRIES = 8;
 
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -91,6 +91,18 @@ export function signalAhead(ship, solids = []) {
   const { f } = noseFrame(ship);
   const p = [0, 1, 2].map((k) => [ship.x, ship.y ?? 0, ship.z][k] + f[k] * SIGNAL.near[0]);
   return solids.some((o) => far(p, o.at) < o.r) ? null : p;
+}
+
+// A disabled ship waits at its signal, already facing the way it can fly out when rescued.
+export function strandedPath(at, ship, solids) {
+  const { r, u, f } = noseFrame(ship);
+  for (const dir of [r, u, f]) {
+    for (const sign of [1, -1]) {
+      const path = [0, SIGNAL.clear / 2, SIGNAL.clear].map((d) => at.map((v, k) => v + sign * d * dir[k]));
+      if (clearance(path, solids) > 4) return path;
+    }
+  }
+  return null;
 }
 
 export function createStranded({ at }) {
@@ -212,6 +224,6 @@ export function traderPlan({ side = null, zones = [], ship = null } = {}) {
     if (past <= best) [station, best] = [z, past];
   }
   if (!station) return null;
-  const { r } = noseFrame(ship);
-  return { npc, station: { id: station.id, name: station.name, at: station.at }, at: { x: p[0] + r[0] * TRADER.beside, y: p[1] + r[1] * TRADER.beside, z: p[2] + r[2] * TRADER.beside } };
+  const [x, y, z] = station.at;
+  return { npc, station: { id: station.id, name: station.name, at: station.at }, at: { x, y: y + station.reach + NPC.park, z } };
 }

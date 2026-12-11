@@ -1,9 +1,9 @@
 // The signals played (signals.js's rules): a distress beacon blinking out
-// ahead, and when you reach it a ship stranded there with pirates coming for
-// it in two waves; a treasure signal, and when you reach it a cache to open
+// ahead of a disabled ship, with two pirate waves if you answer; a treasure
+// signal on a drifting cache you can open
 // (with a pirate pack by it now and then); a wormhole open a minute out
 // ahead, that throws you far when you fly in; and a trader hailing you, the
-// side's merchant alongside with a deal at the station near. One player of
+// side’s merchant waiting at the station where the deal is offered. One player of
 // the events' contract (sceneEvents.js), registering each while it runs:
 // one of each kind at a time.
 //
@@ -17,17 +17,16 @@
 //     A wormhole is the set pieces' rift (`pieces.rift`), a minute open and
 //     three times the size, at wormholeSpot; false with no room or a rift
 //     already open. A trader is the station picked (`pick`: J goes there,
-//     and the trip there docks you at its shop) and traderPlan's merchant
-//     come alongside (`npcs.add`); false with no characters (reduced
+//     and the trip there docks you at its shop) and traderPlan’s merchant
+//     waiting at its berth once within flight range (`npcs.add`); false with no characters (reduced
 //     motion), that merchant already about, nothing picked (a trip on, or a
 //     place of your own picked: the scene's to say), or, with a note, no
 //     station near or no merchant on the side,
 //   update(dt, t, live) → moving (a beacon blinking), each signal's step:
-//     reached, the stranded ship put there (one of traffic's, on a path of
-//     three at HOLD: going nowhere) and the waves packed after it (hunters.js,
+//     reached, the first pirate wave sent to the disabled ship already at its beacon (hunters.js,
 //     the side's pirates); saved, a deed ('rescued') and a note; lost, a
 //     burst where it went and the crew's line for one lost (the escort's,
-//     'escortLost'); the cache shown, its guards, and opened, paid,
+//     'escortLost'); the cache’s beacon quiets up close, its guards arrive, and it pays when opened,
 //     the wormhole let go when its rift has closed, the trader when its
 //     merchant's gone or after the most it lasts,
 //   riftExit(ship) → { park, exit: null } | null: flown into while the rift
@@ -44,8 +43,8 @@
 // Its looks, made when first wanted (and made ready then, `prepare`): a
 // beacon for each kind (a sprite of a glow painted once, a fixed size on
 // screen, its colour lifted past the bloom's threshold by hot(), blinking)
-// and the cache (a small crate in the palette's grey; from mid up Meshy's
-// canister in its place, when it comes). Each is hidden at rest.
+// and the cache (Meshy’s canister if ready when discovered, else a small
+// crate in the palette’s grey). Each is hidden at rest.
 //
 // deps: values `group` (the map), `hunters`, `traffic` and `npcs` (the
 // named characters; each null with reduced motion), `pieces` (the set
@@ -65,21 +64,21 @@ import { device } from '../../../lib/device';
 import { hot } from '../../../lib/three/canvasTexture';
 import { UNIVERSE, wormholeExit } from '../../expanse/shared/gen';
 import { EVENTS } from '../director';
+import { fadeIn } from '../arrive';
+import { NPC, apart } from '../npcs/brains/common';
 import { paint, parts } from '../kit';
-import { upgrade } from '../meshyProps';
-import { noseFrame } from '../lanes';
+import { loadProp, propReady, upgrade } from '../meshyProps';
 import { NPCS } from '../npcs/index';
 import { PALETTE } from '../palette';
 import { SOLIDS } from '../ship';
 import { pick as pickFaction } from '../sides';
 import { EVENT } from '../words';
-import { SIGNALS, STRANDED, WORMHOLE, createStranded, createTreasure, sectorsApart, signalAhead, signalSpot, traderPlan, wormholeFrom, wormholeSpot } from './signals';
+import { SIGNAL, SIGNALS, STRANDED, WORMHOLE, createStranded, createTreasure, sectorsApart, signalAhead, signalSpot, strandedPath, traderPlan, wormholeFrom, wormholeSpot } from './signals';
 
 // a beacon on screen (sizeAttenuation off: a share of the view's height), how
 // far past the bloom's threshold its colour is lifted, and how fast it blinks
-export const BEACON = Object.freeze({ scale: 0.035, glow: 2.6, blink: 5 });
+export const BEACON = Object.freeze({ scale: 0.035, glow: 2.6, blink: 5, acquire: 2 });
 const COLOUR = Object.freeze({ stranded: PALETTE.shot.hex, treasure: PALETTE.sun.hex });
-const HOLD = 0.01; // the stranded ship's speed along its path of three (it holds nearly still past SIGNAL.life)
 const LOST = 1.4; // the burst where it went (the escort's)
 
 export function createSignalsPlay(deps) {
@@ -88,6 +87,7 @@ export function createSignalsPlay(deps) {
 
   const on = new Map(); // kind → { id, kind, name, at, big, from, side, rule, run }
   let n = 0;
+  const traderAtExit = new WeakMap();
 
   // ── the looks ──
   let glow = null;
@@ -121,13 +121,11 @@ export function createSignalsPlay(deps) {
     b.frustumCulled = false; // (a fixed size on screen: its bounds are no guide)
     return (beacons[kind] = made(b));
   };
-  const cacheOf = () => {
-    if (cache) return cache;
+  const makeCache = () => {
     const crate = parts([[new THREE.BoxGeometry(3, 1.9, 1.9)], [new THREE.BoxGeometry(3.2, 0.28, 2.06), [0, 0.55, 0]], [new THREE.BoxGeometry(3.2, 0.28, 2.06), [0, -0.55, 0]]]);
-    cache = new THREE.Mesh(crate, new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.7, metalness: 0.3 }));
-    cache.name = 'cache';
-    upgrade(cache, 'canister', { tier: deps.tier ?? device().tier, free: true }); // (Meshy's canister in the crate's place, from mid up: ../meshyProps.js)
-    return made(cache);
+    const mesh = new THREE.Mesh(crate, new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.7, metalness: 0.3 }));
+    mesh.name = 'cache';
+    return made(mesh);
   };
   const show = (o, at) => {
     o.position.set(at[0], at[1], at[2]);
@@ -143,9 +141,13 @@ export function createSignalsPlay(deps) {
     return Boolean(a) && Math.abs(a.x - s.at[0]) + Math.abs(a.y - s.at[1]) + Math.abs(a.z - s.at[2]) < 1e-6;
   };
   // one let go, and its looks hidden (a wormhole's rift closed)
-  const end = (kind) => {
+  const end = (kind, depart = false) => {
     const s = on.get(kind);
     on.delete(kind);
+    if (s?.run?.present) {
+      if (depart) s.run.depart();
+      else traffic.end(s.run.id);
+    }
     hide(beacons[kind]);
     if (kind === 'treasure') hide(cache);
     if (kind === 'wormhole' && open(s)) pieces.closeRift();
@@ -154,29 +156,24 @@ export function createSignalsPlay(deps) {
   // the stranded ship's frame: the pirates on it, the waves, how it ends
   const stepStranded = (s, dt, live, you) => {
     const prey = s.run?.ship ?? null;
-    // (gone another way: shot down by you, or off the end of its path)
-    if (s.rule.phase === 'defend' && !prey?.parent) return end(s.kind);
+    // A civilian shot down before anyone answers leaves no encounter behind.
+    if (!s.run.present) return end(s.kind);
     let near = 0;
-    if (prey && hunters) for (const h of hunters.wire()) if (Math.hypot(h[2] - prey.position.x, h[3] - prey.position.y, h[4] - prey.position.z) < STRANDED.near) near += 1;
+    if (s.rule.phase === 'defend') for (const h of hunters.wire()) if (Math.hypot(h[2] - prey.position.x, h[3] - prey.position.y, h[4] - prey.position.z) < STRANDED.near) near += 1;
     for (const e of s.rule.step(dt, { you, on: near, cleared: !hunters?.count })) {
-      if (e.type === 'reached') {
-        // (level beside where you've come in: a path of three, going nowhere)
-        const r = live ? noseFrame(live).r : [1, 0, 0];
-        s.run = traffic.escort([0, 1.5, 3].map((k) => s.at.map((v, i) => v + r[i] * k)), HOLD, s.side);
-        if (!s.run) return end(s.kind);
-      } else if (e.type === 'wave') {
+      if (e.type === 'wave') {
         if (live) hunters.pack(pickFaction(s.side, 'pirates'), live, { prey: s.run.ship, size: STRANDED.pack, ace: false });
       } else if (e.type === 'saved') {
         deed('rescued');
         note(EVENT.saved);
         emit({ type: 'event', id: 'saved' });
-        end(s.kind);
+        end(s.kind, true);
       } else if (e.type === 'lost') {
         const at = s.run.kill();
         if (at) burn(at, LOST);
         emit({ type: 'event', id: 'escortLost' });
         end(s.kind);
-      } else if (e.type === 'gone') end(s.kind);
+      } else if (e.type === 'gone') end(s.kind, true);
     }
   };
   // the treasure's: the cache shown, its guards, opened
@@ -184,7 +181,6 @@ export function createSignalsPlay(deps) {
     for (const e of s.rule.step(dt, { you })) {
       if (e.type === 'reached') {
         hide(beacons.treasure);
-        show(cacheOf(), s.at);
       } else if (e.type === 'guards') {
         const who = pickFaction(s.side, 'pirates');
         if (who && live && hunters) hunters.pack(who, live, { size: STRANDED.pack, ace: false });
@@ -203,9 +199,17 @@ export function createSignalsPlay(deps) {
     if (!open(s)) end(s.kind);
   };
   // the trader's: over once its merchant's gone (left, or let go), or after the most it lasts
-  const stepTrader = (s, dt) => {
+  const stepTrader = (s, dt, live) => {
     s.age += dt;
-    if (s.age > EVENTS.trader.lasts[1] || !npcs?.live.some((m) => m.n === s.n)) end(s.kind);
+    if (s.age > EVENTS.trader.lasts[1]) return end(s.kind);
+    if (s.n != null) {
+      if (!npcs.live.some((m) => m.n === s.n)) end(s.kind);
+    } else if (live && apart(live, s.berth) <= NPC.far) {
+      // The hail carries further than the ship is visible. Meet the merchant at work.
+      if (npcs.live.some((m) => m.npc.id === s.who.id)) return end(s.kind);
+      s.n = npcs.add(s.who, s.berth, { established: true });
+      if (s.n == null) end(s.kind);
+    }
   };
   const STEP = { stranded: stepStranded, treasure: stepTreasure, wormhole: stepWormhole, trader: stepTrader };
   const register = (id, ship, at, more = {}) => {
@@ -223,7 +227,7 @@ export function createSignalsPlay(deps) {
     note(EVENT.wormhole);
     return true;
   };
-  // a trader: the station its deal's at picked, and the side's merchant alongside
+  // A trader hails from the station selling the deal.
   const startTrader = (ship, side, ctx) => {
     if (!npcs) return false;
     const plan = traderPlan({ side, zones: ctx?.zones ?? [], ship });
@@ -233,8 +237,8 @@ export function createSignalsPlay(deps) {
     }
     if (npcs.live.some((m) => m.npc.id === plan.npc) || !pick(plan.station.id)) return false; // (already about; or a trip on)
     const who = NPCS[plan.npc];
-    const k = npcs.add(who, plan.at);
-    register('trader', ship, plan.station.at, { n: k, age: 0 });
+    register('trader', ship, plan.station.at, { n: null, berth: plan.at, stationId: plan.station.id, who, age: 0 });
+    stepTrader(on.get('trader'), 0, ship);
     // (and the deal's real: the station pays well for one good a while, market/events.js)
     const offer = deal(plan.station);
     note(offer ? `${EVENT.trader(who.name, plan.station.name)}. ${offer}` : EVENT.trader(who.name, plan.station.name));
@@ -255,10 +259,27 @@ export function createSignalsPlay(deps) {
       const at = ctx?.at ?? signalSpot(ship, rand, round) ?? (ctx?.force ? signalAhead(ship, round) : null);
       if (!at) return false;
       const rule = id === 'stranded' ? createStranded({ at }) : createTreasure({ at, rand });
-      register(id, ship, at, { side, rule, run: null });
-      // (a beacon followed to a cache: the cache itself there, the beacon being the one you followed)
-      if (id === 'treasure' && ctx?.at) show(cacheOf(), at);
-      else show(beaconOf(id), at);
+      let run = null;
+      if (id === 'stranded') {
+        const path = strandedPath(at, ship, round);
+        run = path && traffic.escort(path, 0, side);
+        if (!run) return false;
+      } else {
+        cache ??= makeCache();
+        const tier = deps.tier ?? device().tier;
+        // Choose the look before showing it; a late model is ready for the next cache.
+        if (tier !== 'low' && !cache.userData.prop) {
+          if (propReady('canister')) upgrade(cache, 'canister', { tier, free: true });
+          else loadProp('canister');
+        }
+        show(cache, at);
+      }
+      register(id, ship, at, { side, rule, run, age: 0 });
+      if (id === 'stranded' || !ctx?.at) {
+        const beacon = beaconOf(id);
+        beacon.material.opacity = 0;
+        show(beacon, at);
+      }
       note(EVENT[id]);
       return true;
     },
@@ -268,9 +289,31 @@ export function createSignalsPlay(deps) {
       for (const s of [...on.values()]) STEP[s.kind](s, dt, live, you);
       // (blinking, and the cache turning; held still for a visitor who asks for less motion)
       const k = reduced ? 1 : 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(t * BEACON.blink));
-      for (const b of Object.values(beacons)) if (b.visible) b.scale.setScalar(BEACON.scale * k);
+      for (const s of on.values()) {
+        const b = beacons[s.kind];
+        if (!b?.visible) continue;
+        s.age += dt;
+        const distance = you ? Math.hypot(you[0] - s.at[0], you[1] - s.at[1], you[2] - s.at[2]) : Infinity;
+        const calling = s.rule.phase === 'calling' ? fadeIn(SIGNAL.life - s.age, BEACON.acquire) : 1;
+        b.material.opacity = calling * fadeIn(s.age, BEACON.acquire) * fadeIn(distance - SIGNAL.reach, SIGNAL.reach);
+        b.scale.setScalar(BEACON.scale * k);
+      }
       if (cache?.visible && !reduced) cache.rotation.y = t * 0.4;
       return !reduced && (on.has('stranded') || on.has('treasure'));
+    },
+    // J clears the old scene in transit. Keep the merchant for this destination.
+    outOfJump(j, park) {
+      const trader = on.get('trader');
+      if (trader && j?.id === trader.stationId) traderAtExit.set(j, trader);
+      return park;
+    },
+    afterJump(j, park) {
+      const trader = traderAtExit.get(j);
+      if (!trader) return;
+      traderAtExit.delete(j);
+      trader.n = null;
+      on.set('trader', trader);
+      stepTrader(trader, 0, park);
     },
     riftExit() {
       const s = on.get('wormhole');
@@ -300,8 +343,13 @@ export function createSignalsPlay(deps) {
       for (const kind of [...on.keys()]) end(kind);
     },
     dispose() {
+      for (const kind of on.keys()) end(kind);
       glow?.dispose();
-      for (const b of Object.values(beacons)) b.material.dispose();
+      for (const b of Object.values(beacons)) {
+        b.removeFromParent();
+        b.material.dispose();
+      }
+      cache?.removeFromParent();
       cache?.geometry.dispose();
       cache?.material.dispose();
     },
