@@ -106,6 +106,17 @@
 @keyframes way-card-was { to { text-decoration-color: currentColor; color: rgb(233 237 242 / 0.6); } }
 @keyframes way-card-as { from { opacity: 0; transform: translateY(0.4em); } }
 
+/* Through a home station's screen: the page's picture as the screen had it, its top at the top, the
+   width of the view (WayCover.jsx); it goes with the cover's own fade */
+.way-screen {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
 /* Into a page: it comes up out of the distance to the screen (arrival.js's from, −1800 px, a
    third of its size at the eye's 900) as the colour goes */
 html[data-arrive='fly'] #main {

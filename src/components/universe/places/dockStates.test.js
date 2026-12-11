@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCK_PHASES, LIFT, docking, dockStep, liftLamps, liftTime, onMap, takesBack, walkable } from './dockStates';
+import { DOCK_PHASES, LIFT, docking, dockStep, launching, liftLamps, liftTime, onMap, takesBack, walkable } from './dockStates';
 
 const station = { id: 'E:1,0:w10003', name: 'Dykry Dock', size: 'middle' };
 // a run of events from the start, each { type, now }
@@ -9,7 +9,7 @@ describe('the dock’s states', () => {
   it('starts running in, the stick still free, nothing ready', () => {
     const s = docking(station, 10);
     expect(s).toEqual({ phase: 'runIn', station, since: 10, field: false, ready: false, failed: false });
-    expect(DOCK_PHASES).toEqual(['runIn', 'lift', 'inside', 'rise', 'launch']);
+    expect(DOCK_PHASES).toEqual(['runIn', 'lift', 'inside', 'rise', 'launch', 'page']);
     expect(takesBack(s)).toBe(true);
     expect(onMap(s)).toBe(true);
     expect(walkable(s)).toBe(false);
@@ -83,7 +83,7 @@ describe('the dock’s states', () => {
 
   it('ends at once on abort, whatever the phase', () => {
     const states = [run([]), run([['arrived', 1]]), run([['ready', 0], ['arrived', 1], ['tick', 4]]), run([['ready', 0], ['arrived', 1], ['tick', 4], ['board', 5]])];
-    states.push(dockStep(states[3], { type: 'tick', now: 9 }));
+    states.push(dockStep(states[3], { type: 'tick', now: 9 }), dockStep(states[2], { type: 'page', now: 6 }));
     expect(states.map((s) => s.phase)).toEqual(DOCK_PHASES);
     for (const s of states) expect(dockStep(s, { type: 'abort', now: 20 })).toBe(null);
   });
@@ -111,5 +111,23 @@ describe('the dock’s states', () => {
     expect(liftLamps(up, 5)).toEqual({ of: 8, lit: 8, round: null });
     expect(liftLamps(run([]), 1)).toBe(null);
     expect(liftLamps(null, 1)).toBe(null);
+  });
+
+  it('goes into a home station’s page from the run in past the field, or from inside, and holds there', () => {
+    expect(run([['page', 0.5]]).phase).toBe('runIn'); // (before the field: the stick still has it)
+    const straight = run([['field', 1], ['page', 1.2]]);
+    expect(straight).toMatchObject({ phase: 'page', since: 1.2 });
+    const walked = run([['field', 1], ['ready', 1.5], ['arrived', 2], ['tick', 5.5], ['page', 9]]);
+    expect(walked).toMatchObject({ phase: 'page', since: 9 });
+    for (const type of ['tick', 'board', 'leave', 'clear', 'arrived']) expect(dockStep(walked, { type, now: 10 })).toBe(walked);
+    expect(dockStep(walked, { type: 'abort', now: 10 })).toBeNull();
+  });
+
+  it('starts a launch out of the bay for a ship come back from its page, flying once clear', () => {
+    const s = launching(station, 4);
+    expect(s).toEqual({ phase: 'launch', station, since: 4, field: true, ready: true, failed: false });
+    expect(onMap(s)).toBe(true);
+    expect(takesBack(s)).toBe(false);
+    expect(dockStep(s, { type: 'clear', now: 6 })).toBeNull();
   });
 });

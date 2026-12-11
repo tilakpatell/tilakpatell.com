@@ -1,0 +1,177 @@
+// What the six home stations’ insides say: the owner’s own details, from the
+// site’s data (src/data/), so a hall never says other than its page. Each
+// exhibit has a panel (what is drawn on it, homeDress.js) and a card (what E
+// opens at it, HomeCard.jsx). Pure.
+//
+//   HALLS: { [station id]: { name, screen, sign, way } }   the hall’s and the screen room’s names, the
+//     sign over the bay’s door, the direction over the lobby’s
+//   homeCards(id) → the exhibits’ words for that station, by slot (homePlan.js places the slots):
+//     { [slot]: { panel: { title, sub, lines, foot }, card: { title, sub, lines, links, image?, alt? } } }
+//     links: [{ label, href, page? }]: page, a route of the site (the card goes there as the screen does);
+//     else a file or another site, opened beside the map
+//   crtLines() → the server room’s terminal, a session typed out on it (its help, the site’s commands)
+//   spotSign(id, slot) → what the prompt names at an exhibit (its card’s title), worked out once a station
+
+import { education, focusAreas, profile, skills } from '../../../data/profile';
+import { fmtRange, roleLink, roles } from '../../../data/roles';
+import { featuredProjects, otherProjects } from '../../../data/projects';
+import { resume } from '../../../data/resume';
+
+export const HALLS = Object.freeze({
+  home: { name: 'The atrium', screen: 'The Home screen', way: 'The atrium · the Home screen' },
+  experience: { name: 'The hall of roles', screen: 'The Experience screen', way: 'Six roles · the Experience screen' },
+  projects: { name: 'The workshop', screen: 'The Projects screen', way: 'The workshop · the Projects screen' },
+  resume: { name: 'The archive', screen: 'The Résumé screen', way: 'The archive · the Résumé screen' },
+  contact: { name: 'The comms room', screen: 'The Contact screen', way: 'The comms room · the Contact screen' },
+  terminal: { name: 'The server room', screen: 'The Terminal screen', way: 'The server room · the Terminal screen' },
+});
+
+const short = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
+const mail = { label: profile.email, href: `mailto:${profile.email}` };
+const github = { label: `github.com/${profile.github.handle}`, href: profile.github.url };
+const linkedin = { label: `linkedin.com/in/${profile.linkedin.handle}`, href: profile.linkedin.url };
+const pdf = { label: 'The résumé as a PDF', href: profile.resume.href };
+const grad = (() => {
+  const [y, m] = education.graduation.split('-').map(Number);
+  return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${y}`;
+})();
+
+// a role’s plaque and card (the hall of roles: one a case)
+function roleWords(r) {
+  const when = `${fmtRange(r)} · ${r.location}`;
+  return {
+    panel: { title: r.company, sub: r.shortTitle ?? r.title, lines: [when, short(r.summary, 120)], foot: r.result ? `${r.result.value} · ${r.result.label}` : r.sector, badge: r.short },
+    card: { title: r.company, sub: r.title, lines: [when, r.summary, ...r.bullets.map((b) => `• ${b}`), `Stack: ${r.stack.join(', ')}`], links: [{ label: `${r.short} on the Experience page`, href: roleLink(r.id), page: true }] },
+  };
+}
+
+// a project’s plaque and card (the workshop: one a case, the Game Boy’s the console)
+function projectWords(p) {
+  const source = p.links?.find((l) => /source|repository|merged/i.test(l.label));
+  return {
+    panel: { title: p.title, sub: p.subtitle, lines: [short(p.summary ?? p.subtitle, 130)], foot: p.stack.join(' · '), badge: p.title.split(/\s|\//)[0].slice(0, 8) },
+    card: {
+      title: p.title,
+      sub: p.subtitle,
+      lines: [p.summary ?? p.subtitle, ...(p.bullets ?? []).map((b) => `• ${b}`), `Stack: ${p.stack.join(', ')}`].filter(Boolean),
+      links: [{ label: 'Its page', href: `/projects/${p.id}`, page: true }, ...(source ? [{ label: source.label, href: source.href }] : [])],
+    },
+  };
+}
+
+function home() {
+  const skillPanel = (g) => ({ panel: { title: g.label, lines: [g.items.join(' · ')] }, card: { title: g.label, lines: g.items.map((s) => `• ${s}`), links: [{ label: 'The résumé, by skill', href: '/resume', page: true }] } });
+  return {
+    portrait: {
+      panel: { title: profile.name, sub: profile.identity, image: profile.photo.webp, alt: profile.photo.alt },
+      card: { title: profile.name, sub: profile.identity, image: profile.photo.webp, alt: profile.photo.alt, lines: [profile.lead, profile.focus, profile.offClock], links: [mail, github, linkedin] },
+    },
+    about: { panel: { title: 'Now', lines: [profile.lead] }, card: { title: 'Now', lines: [profile.lead, profile.focus], links: [{ label: 'The Home page', href: '/home', page: true }] } },
+    clock: { panel: { title: 'Off the clock', lines: [profile.offClock.replace(/^Off the clock:\s*/, '')] }, card: { title: 'Off the clock', lines: [profile.offClock], links: [{ label: 'The Game Boy emulator', href: '/projects/gameboy-emulator', page: true }] } },
+    study: {
+      panel: { title: education.school, sub: `${education.degree} · ${grad}`, lines: [`${education.location} · GPA ${education.gpa}`], foot: education.coursework.join(' · ') },
+      card: { title: education.school, sub: education.degree, lines: [`${education.location}`, `Graduating ${grad}`, `GPA ${education.gpa}`, `Coursework: ${education.coursework.join(', ')}`], links: [] },
+    },
+    focus: {
+      panel: { title: 'What I work on', lines: focusAreas.map((f) => f.title) },
+      card: { title: 'What I work on', lines: focusAreas.map((f) => `${f.title}: ${f.body}`), links: [{ label: 'The Experience page', href: '/experience', page: true }] },
+    },
+    skill0: skillPanel(skills[0]),
+    skill1: skillPanel(skills[1]),
+    skill2: skillPanel(skills[2]),
+    holo: { panel: { title: profile.name, sub: profile.identity }, card: null },
+  };
+}
+
+function experience() {
+  // (oldest by the lobby, the newest by the screen: walked as they were done)
+  const out = {};
+  [...roles].reverse().forEach((r, i) => (out[`role${i}`] = roleWords(r)));
+  out.timeline = { panel: { title: 'Timeline', lines: [...roles].reverse().map((r) => `${r.start.slice(0, 4)} · ${r.short}`) }, card: null };
+  return out;
+}
+
+function projects() {
+  const out = {};
+  const [lead, ...rest] = featuredProjects;
+  out.console = projectWords(lead);
+  rest.forEach((p, i) => (out[`project${i}`] = projectWords(p)));
+  out.bench = {
+    panel: { title: 'On the bench', lines: otherProjects.map((p) => p.title) },
+    card: { title: 'On the bench', sub: 'Coursework, earlier builds and past research', lines: otherProjects.map((p) => `• ${p.title}: ${p.subtitle}`), links: [{ label: 'The Projects page', href: '/projects', page: true }] },
+  };
+  return out;
+}
+
+function resumeHall() {
+  return {
+    lectern: { panel: { title: resume.name, sub: 'The résumé, one page' }, card: { title: 'The résumé', sub: 'One page, as a PDF', lines: [`${resume.experience.length} roles · ${resume.projects.length} projects · ${education.school}`], links: [pdf, { label: 'The interactive résumé', href: '/resume', page: true }] } },
+    roles: {
+      panel: { title: 'Experience', lines: resume.experience.map((e) => `${e.title} · ${e.when}`) },
+      card: { title: 'Experience', lines: resume.experience.map((e) => `${e.title}, ${e.subtitle} · ${e.when}`), links: [{ label: 'The Experience page', href: '/experience', page: true }] },
+    },
+    work: {
+      panel: { title: 'Projects', lines: resume.projects.map((p) => (p.note ? `${p.title} · ${p.note}` : p.title)) },
+      card: { title: 'Projects', lines: resume.projects.map((p) => `${p.title}${p.note ? ` (${p.note})` : ''}: ${p.stackLine}`), links: [{ label: 'The Projects page', href: '/projects', page: true }] },
+    },
+    school: { panel: { title: 'Education', sub: education.school, lines: [`${education.degree} · ${grad}`, `GPA ${education.gpa}`] }, card: { title: 'Education', sub: education.school, lines: [education.degree, `Graduating ${grad}`, `GPA ${education.gpa}`, `Coursework: ${education.coursework.join(', ')}`], links: [] } },
+    skills: { panel: { title: 'Skills', lines: skills.map((g) => `${g.label}: ${g.items.slice(0, 4).join(', ')}…`) }, card: { title: 'Skills', lines: skills.map((g) => `${g.label}: ${g.items.join(', ')}`), links: [{ label: 'The résumé, by skill', href: '/resume', page: true }] } },
+  };
+}
+
+function contact() {
+  const channel = (title, link, line) => ({ panel: { title, sub: link.label, lines: [line] }, card: { title, sub: link.label, lines: [line], links: [link] } });
+  return {
+    console: { panel: { title: 'Say hello', lines: ['Open to roles, projects and a chat'] }, card: { title: 'Say hello', sub: profile.identity, lines: ['The quickest way is email. The Contact page has a form too.'], links: [mail, { label: 'The Contact page', href: '/contact', page: true }] } },
+    email: channel('Email', mail, 'Read every day'),
+    github: channel('GitHub', github, 'The code behind this site and more'),
+    linkedin: channel('LinkedIn', linkedin, 'Roles, posts and people'),
+    site: channel('This site', { label: 'tilakpatell.com', href: '/home', page: true }, 'You are in it'),
+  };
+}
+
+export function crtLines() {
+  return [
+    `${profile.github.handle}@tilakpatell.com:~$ whoami`,
+    `${profile.name}: ${profile.identity}`,
+    `${profile.github.handle}@tilakpatell.com:~$ ls`,
+    'about  experience  projects  skills  education  contact  resume  universe',
+    `${profile.github.handle}@tilakpatell.com:~$ experience`,
+    ...roles.map((r) => `  ${r.short.padEnd(8)} ${r.shortTitle ?? r.title}`),
+    `${profile.github.handle}@tilakpatell.com:~$ open gameboy`,
+    'opening Game Boy Emulator …',
+    `${profile.github.handle}@tilakpatell.com:~$ help`,
+    '  about · experience · projects · skills · education',
+    '  contact · resume · places · universe · fly <place>',
+    `${profile.github.handle}@tilakpatell.com:~$ _`,
+  ];
+}
+
+function terminal() {
+  return {
+    crt: { panel: { title: 'tty1', lines: crtLines() }, card: { title: 'The whole site as a shell', sub: 'Type help on the Terminal page', lines: crtLines().slice(0, 6), links: [{ label: 'The Terminal page', href: '/terminal', page: true }] } },
+    help: { panel: { title: '~$ help', lines: ['about        who I am', 'experience   roles, newest first', 'projects     projects and research', 'skills       languages, tools', 'contact      email, GitHub, LinkedIn', 'fly <place>  the universe map there'] }, card: { title: '~$ help', sub: 'The Terminal page’s commands', lines: ['about, experience, projects, open <project>, skills, education, contact, resume, places, universe, fly <place>, github, achievements, clear', 'Also: whoami, date, ls, cat, echo, history, neofetch'], links: [{ label: 'The Terminal page', href: '/terminal', page: true }] } },
+    fetch: {
+      panel: { title: '~$ neofetch', lines: [`${profile.name}`, `role: ${profile.identity}`, `school: ${education.school}`, `shell: tilakpatell.com`, `focus: ${focusAreas.map((f) => f.id).join(', ')}`] },
+      card: { title: '~$ neofetch', sub: profile.name, lines: [profile.identity, `${education.degree}, ${education.school}`, profile.focus], links: [{ label: 'The Home page', href: '/home', page: true }] },
+    },
+    rack: { panel: { title: 'Rack 07', lines: ['uptime 99.98%'] }, card: { title: 'The racks', sub: 'What the shell runs on, in a manner of speaking', lines: ['This site is static: built once, served from the edge.', 'The shell is the site’s own pages, as commands.'], links: [{ label: 'The Terminal page', href: '/terminal', page: true }] } },
+  };
+}
+
+const BY = { home, experience, projects, resume: resumeHall, contact, terminal };
+
+export function homeCards(id) {
+  return BY[id]?.() ?? {};
+}
+
+const signs = new Map(); // station → { slot: title }
+export function spotSign(id, slot) {
+  if (!signs.has(id)) signs.set(id, Object.fromEntries(Object.entries(homeCards(id)).map(([k, v]) => [k, v.card?.title ?? v.panel?.title ?? ''])));
+  return signs.get(id)[slot] ?? '';
+}
+
+// the screen room’s card: what the page is (its station’s sign), and the way in
+export function screenCard(u) {
+  return { title: u.sign[0], sub: u.sign[1], lines: [], links: [{ label: `The ${u.label} page`, href: u.to, page: true }] };
+}

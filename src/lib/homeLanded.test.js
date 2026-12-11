@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BACK_FRESH, dropLanded, landedOn, noteBack, noteLanded, readBack, readLanded, takeBack } from './homeLanded';
+
+const LANDED = { id: 'experience', to: '/experience', place: 'Experience', crew: ['Han', 'Chewie'], kind: 'falcon', picture: 'data:image/webp;base64,AAAA', colour: '#ffa53d' };
+
+describe('who landed on a page, as kept', () => {
+  it('keeps a good record, and makes the rest of it good', () => {
+    expect(readLanded(LANDED)).toEqual(LANDED);
+    const odd = readLanded({ id: 'home', to: '/', crew: 'Han', picture: 'https://example.com/x.png', colour: 'orange' });
+    expect(odd).toEqual({ id: 'home', to: '/', place: 'home', crew: [], kind: null, picture: null, colour: '#9fb4ff' });
+  });
+
+  it('throws away one with no station or no page of the site', () => {
+    expect(readLanded(null)).toBeNull();
+    expect(readLanded({ to: '/experience' })).toBeNull();
+    expect(readLanded({ id: 'experience', to: 'https://example.com' })).toBeNull();
+  });
+
+  it('drops a picture too big to keep, never the rest', () => {
+    const got = readLanded({ ...LANDED, picture: `data:image/webp;base64,${'A'.repeat(400000)}` });
+    expect(got.picture).toBeNull();
+    expect(got.crew).toEqual(['Han', 'Chewie']);
+  });
+
+  it('takes the way back only while it is fresh', () => {
+    expect(readBack({ id: 'terminal', at: 1000 }, 1000 + BACK_FRESH - 1)).toBe('terminal');
+    expect(readBack({ id: 'terminal', at: 1000 }, 1000 + BACK_FRESH)).toBeNull();
+    expect(readBack({ id: 'terminal', at: 2000 }, 1000)).toBeNull();
+    expect(readBack({ at: 1000 }, 1000)).toBeNull();
+  });
+});
+
+describe('the tab’s record of a landing', () => {
+  let kept;
+  beforeEach(() => {
+    kept = new Map();
+    vi.stubGlobal('window', { sessionStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the landing on its own page and the pages under it, nowhere else', () => {
+    noteLanded(LANDED);
+    expect(landedOn('/experience')).toEqual(LANDED);
+    expect(landedOn('/experience/aws')).toEqual(LANDED);
+    expect(landedOn('/experiences')).toBeNull();
+    expect(landedOn('/projects')).toBeNull();
+    dropLanded();
+    expect(landedOn('/experience')).toBeNull();
+  });
+
+  it('gives the way back once', () => {
+    noteBack('terminal');
+    expect(takeBack()).toBe('terminal');
+    expect(takeBack()).toBeNull();
+  });
+
+  it('keeps the names when the picture will not fit in the store', () => {
+    let first = true;
+    window.sessionStorage.setItem = (k, v) => {
+      if (first) {
+        first = false;
+        throw new Error('quota');
+      }
+      kept.set(k, v);
+    };
+    noteLanded(LANDED);
+    expect(landedOn('/experience')).toEqual({ ...LANDED, picture: null });
+  });
+
+  it('is quiet with no store at all', () => {
+    vi.stubGlobal('window', {
+      get sessionStorage() {
+        throw new Error('denied');
+      },
+    });
+    expect(() => noteLanded(LANDED)).not.toThrow();
+    expect(landedOn('/experience')).toBeNull();
+    expect(takeBack()).toBeNull();
+  });
+});

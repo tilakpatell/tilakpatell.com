@@ -12,7 +12,13 @@
 // facing out, flying again once it is past the field. A build that fails, or
 // one held too long, sends the lift back up as if you had boarded.
 //
-// DOCK_PHASES: 'runIn', 'lift', 'inside', 'rise', 'launch'
+// A home station (homeBays.js) has one more way out: `page`, into its page,
+// from the run in once the ship is past the mouth's field (the way straight to
+// the page) or from inside (its screen, or O); the page then comes up over it,
+// and the dock is let go with the map. Come back from the page, the ship
+// launches out of the bay (`launching`).
+//
+// DOCK_PHASES: 'runIn', 'lift', 'inside', 'rise', 'launch', 'page'
 // LIFT = { small, middle, big, hold, lamps, round }: the seconds the lift takes
 //   down (and up) at each station size, the most it is held past that before
 //   it gives up, its lamps, and how many lamps a second the held one goes round
@@ -28,6 +34,7 @@
 //   tick    lift → inside once its time is up and the inside ready, → rise
 //           (failed) once held LIFT.hold past it; rise → launch once its time is up
 //   board, leave   inside → rise
+//   page    runIn past the field, or inside → page (held there till abort)
 //   fail    runIn → null (nothing to take down); lift → rise (failed)
 //   clear   launch: past the field → null
 //   abort   anything → null (the page leaving, a reset)
@@ -38,19 +45,25 @@
 //   `of` lamps, `lit` of them still lit as the time runs down (of at the start,
 //   0 at the end), and once the time is up and the lift held, `round` the one
 //   lamp going round (0 … of − 1), else null
+// launching(station, now) → a state already launching: the ship out of the bay's mouth (a home
+//   station's, come back from its page)
 // walkable(s) → whether you are on foot (inside)
 // onMap(s) → whether the map is drawn and stepped: no state, runIn or launch
 //   (the lift, the inside and the rise hide it)
 // takesBack(s) → whether the stick still takes the ship back (runIn, before
 //   the field)
 
-export const DOCK_PHASES = Object.freeze(['runIn', 'lift', 'inside', 'rise', 'launch']);
+export const DOCK_PHASES = Object.freeze(['runIn', 'lift', 'inside', 'rise', 'launch', 'page']);
 export const LIFT = Object.freeze({ small: 2, middle: 3, big: 4, hold: 30, lamps: 8, round: 6 });
 
 export const liftTime = (size) => (size === 'small' || size === 'middle' || size === 'big' ? LIFT[size] : LIFT.middle);
 
 export function docking(station, now) {
   return { phase: 'runIn', station, since: now, field: false, ready: false, failed: false };
+}
+
+export function launching(station, now) {
+  return { phase: 'launch', station, since: now, field: true, ready: true, failed: false };
 }
 
 const to = (s, phase, now, more) => ({ ...s, ...more, phase, since: now });
@@ -66,6 +79,7 @@ export function dockStep(s, ev) {
       if (ev.type === 'stick') return s.field ? s : null;
       if (ev.type === 'field') return s.field ? s : { ...s, field: true };
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
+      if (ev.type === 'page') return s.field ? to(s, 'page', now) : s;
       if (ev.type === 'arrived') return to(s, 'lift', now);
       if (ev.type === 'fail') return null;
       return s;
@@ -79,6 +93,7 @@ export function dockStep(s, ev) {
       return s;
     case 'inside':
       if (ev.type === 'board' || ev.type === 'leave') return to(s, 'rise', now);
+      if (ev.type === 'page') return to(s, 'page', now);
       return s;
     case 'rise':
       if (ev.type === 'tick' && t >= L) return to(s, 'launch', now);

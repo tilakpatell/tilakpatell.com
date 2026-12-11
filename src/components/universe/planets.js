@@ -50,6 +50,7 @@ import { upgrade } from './meshyProps';
 import { BANDS, DUST_OPACITY } from './ringPass';
 import { infinityStones } from './infinityStones';
 import { heldBalls } from './heldSolids';
+import { buildHomeBay } from './homeBay';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
@@ -1245,6 +1246,11 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [] };
   const sphere = body.geometry;
   BUILDERS[u.id]?.(p, { u, T, tier });
+  // a home station's landing bay, under it, turned toward you as it is (homeBay.js; places/homeBays.js)
+  if (core && typeof document !== 'undefined') {
+    p.bay = buildHomeBay(p, u, { tier });
+    p.tick.push((t, camera) => p.bay.tick(t, camera));
+  }
 
   if (!core && p.body.material?.isMeshStandardMaterial) airGlow(p.body.material, u.rim ?? u.swatch, { night: p.night, sun: sunW });
   // the clouds' shadows, the ground's detail and a sea's glint (groundHooks),
@@ -1322,6 +1328,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
         }
       : null,
     rockRing: p.rockRing ?? null, // (a debris ring's rocks, for the scene's rock fields: rockHits.js's worldRing)
+    bay: p.bay ?? null, // (a home station's landing bay: homeBay.js)
     flare: p.flare ?? null, // (the gate's: flare(k), 0 … 1, its mouth lit as a ship comes out of it, on top of its own fleet's)
     body,
     swapMaps,
