@@ -974,3 +974,45 @@ export function ringSound(f = 0.5, { pluck = false } = {}) {
   }
   if (pluck) playClip('tanpura');
 }
+
+// ── a home station's bay, shut on a ship and let out round it (homeBay.js; places/dockStates.js) ──
+
+// the bay's klaxon: one low two-tone whoop, rounded (the scene sounds it again while the lamps go round)
+export function bayKlaxon() {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.02;
+  blip(ac, out, { type: 'sawtooth', f: 330, at: t, dur: 0.42, gain: 0.03, glide: 1.45, filter: 1400 });
+  blip(ac, out, { type: 'triangle', f: 165, at: t, dur: 0.42, gain: 0.05, glide: 1.45 });
+}
+
+// the blast doors on the move: a deep servo groan and the slam of them meeting (or the clunk of them
+// opening: `shutting` false)
+export function bayDoorSound(shutting = true) {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.02;
+  blip(ac, out, { type: 'sawtooth', f: 52, at: t, dur: 1.15, gain: 0.05, glide: shutting ? 1.25 : 0.8, filter: 380 });
+  burst(ac, out, { at: t, dur: 1.1, gain: 0.025, type: 'lowpass', f: 700, q: 0.5, decay: 0.4 });
+  burst(ac, out, { at: t + 1.15, dur: 0.5, gain: shutting ? 0.16 : 0.07, type: 'lowpass', f: 260, q: 0.8, decay: 2.5 });
+  blip(ac, out, { type: 'sine', f: 70, at: t + 1.15, dur: 0.45, gain: shutting ? 0.14 : 0.06, glide: 0.6 });
+}
+
+// the air coming into the bay (`into`) or let out of it: a long hiss, rising or falling
+export function bayAirSound(into = true) {
+  if (into) whoosh(1.9, 500, 3200, 0.07);
+  else whoosh(1.6, 3600, 380, 0.1);
+}
+
+// the bay's all clear: pressurised, or open and clear to go
+export function bayClearSound() {
+  tones(
+    [
+      [587, 0, 0.18],
+      [880, 0.14, 0.34],
+    ],
+    { type: 'sine', gain: 0.045 },
+  );
+}
