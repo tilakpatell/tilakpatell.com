@@ -39,3 +39,4 @@ public import Proofs.Way
 public import Proofs.Emerge
 public import Proofs.Haggle
 public import Proofs.Well
+public import Proofs.Draw

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BEAM, PULLS, RIFT, WELL, freshPull, pullStep, squashOf, wellRadius, wellTurn } from './pull';
+import { BEAM, DRAW, PULLS, RIFT, WELL, drawTarget, freshPull, pullStep, squashOf, wellRadius, wellTurn } from './pull';
+import { GATE_OUT } from './nav';
 import { POSITIONS } from './layout';
 import { exitSpot, portalById, portalHit } from './portals';
 import { noseOf } from './ship';
@@ -434,5 +435,93 @@ describe('only a ship that flies into a pull’s reach is caught', () => {
     // and not one that comes out of it, where it comes out
     const out = exitSpot('rmportal-back', 0);
     expect(dist(out, rift.at)).toBeGreaterThan(rift.take * 2);
+  });
+});
+
+describe('a ship come to a great portal is drawn in as it goes forward', () => {
+  const dt = 1 / 60;
+  // parked where a jump to it comes out (nav.js's parkFor), nose on it, going forward at `speed` (astern, below 0)
+  const parked = (q, speed = 0) => toward(q.at, q.reach * GATE_OUT, speed);
+  // `secs` seconds of steps on from `st` and `s` (`now` on from `t0`): the events, and how fast the
+  // ship closed on `at` each step (the pull's moves alone: its own drive is the scene's) and in what phase
+  function steps(at, st, s, { secs, t0 = 0, ...opts }) {
+    const seen = [];
+    const closing = [];
+    let t = t0;
+    for (; t < t0 + secs - 1e-9 && st.phase !== 'through'; t += dt) {
+      const r = pullStep(st, s, { dt, now: t, ...opts });
+      closing.push({ v: (dist(s, at) - dist(r.ship, at)) / dt, was: st.phase, phase: r.st.phase, t });
+      seen.push(...r.events.map((e) => ({ ...e, t })));
+      st = r.st;
+      s = r.ship;
+    }
+    return { st, s, seen, closing, t };
+  }
+
+  it('wants the draw slow at its edge, quicker the nearer, and its pull’s own speed at its reach', () => {
+    for (const q of PULLS) {
+      expect(q.reach * GATE_OUT).toBeLessThan(q.reach * DRAW.out); // (where a jump parks is in it)
+      expect(drawTarget(q.reach * DRAW.out, q)).toBeCloseTo(DRAW.least, 9);
+      expect(drawTarget(q.reach * DRAW.out * 2, q)).toBeCloseTo(DRAW.least, 9);
+      // (the pull's own haul there: the beam's least, the Rift's glide out past its park)
+      expect(drawTarget(q.reach, q)).toBeCloseTo(q.kind === 'beam' ? BEAM.least : RIFT.glide, 9);
+      let last = -Infinity;
+      for (let d = q.reach * DRAW.out; d >= q.reach; d -= 5) {
+        expect(drawTarget(d, q)).toBeGreaterThanOrEqual(last);
+        last = drawTarget(d, q);
+      }
+    }
+  });
+
+  it.each(PULLS)('draws a ship come to $id in as it goes forward, on into its pull without a lurch, and through', (q) => {
+    const came = { id: q.id };
+    // out of the jump, sitting there: left be
+    const sat = steps(q.at, freshPull(), parked(q), { secs: 3, came });
+    expect(sat.seen).toEqual([]);
+    expect(dist(sat.s, q.at)).toBeCloseTo(q.reach * GATE_OUT, 6);
+    // pushed forward: drawn, its pull has it, and through
+    const on = steps(q.at, sat.st, { ...sat.s, speed: 3 }, { secs: 60, t0: sat.t, came });
+    expect(on.seen.map((e) => e.type)).toEqual(q.kind === 'beam' ? ['drawn', 'caught', 'locked', 'through'] : ['drawn', 'caught', 'through']);
+    expect(on.seen.every((e) => e.id === q.id)).toBe(true);
+    // (not in a blink, nor a crawl: a few seconds' drawing before the pull takes it)
+    const drawing = on.seen[1].t - on.seen[0].t;
+    expect(drawing).toBeGreaterThan(1.5);
+    expect(drawing).toBeLessThan(8);
+    // its speed in, from the push to a second into its pull: always in, and no lurch, nor a stop where the pull takes over
+    const into = on.closing.filter((c) => c.t <= on.seen[1].t + 1);
+    expect(into.some((c) => c.was === 'drawn' && c.phase !== 'drawn')).toBe(true);
+    for (let i = 1; i < into.length; i++) {
+      expect(into[i].v).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(into[i].v - into[i - 1].v), `${into[i].was} to ${into[i].phase}, ${into[i].t.toFixed(2)} s`).toBeLessThan(15);
+    }
+  });
+
+  it.each(PULLS)('draws only a ship come to $id going forward toward it, and lets go of one that turns away', (q) => {
+    const came = { id: q.id };
+    const quiet = (s, opts) => expect(steps(q.at, freshPull(), s, { secs: 3, ...opts }).seen).toEqual([]);
+    quiet(parked(q, 3), {}); // (parked there by hand: no trip's end)
+    quiet(parked(q, 3), { came: { id: 'rickmorty' } }); // (come to somewhere else)
+    quiet({ ...parked(q, 3), heading: parked(q).heading + Math.PI }, { came }); // (going on away from it)
+    quiet({ ...parked(q, 3), heading: parked(q).heading + Math.PI / 2 }, { came }); // (side on to it)
+    quiet(parked(q, -3), { came }); // (backing off it)
+    quiet(parked(q, 3), { came, trip: 'rickmorty' }); // (on a trip somewhere else)
+    // drawn, then turned away: let go, and not drawn again for turning back to it
+    const drawn = steps(q.at, freshPull(), parked(q, 3), { secs: 1, came });
+    expect(drawn.st.phase).toBe('drawn');
+    const away = steps(q.at, drawn.st, { ...drawn.s, heading: drawn.s.heading + Math.PI }, { secs: 0.5, t0: drawn.t, came });
+    expect(away.st.phase).toBe('free');
+    expect(steps(q.at, away.st, { ...away.s, heading: drawn.s.heading }, { secs: 3, t0: away.t, came }).seen).toEqual([]);
+    // (a trip somewhere else let go of it too)
+    expect(steps(q.at, drawn.st, drawn.s, { secs: 0.5, t0: drawn.t, came, trip: 'rickmorty' }).st.phase).toBe('free');
+    // flown out past the draw and back in, the same trip's end: the pull's own rules, not the draw's
+    const out = steps(q.at, freshPull(), parked(q), { secs: 0.5, came });
+    const gone = steps(q.at, out.st, toward(q.at, q.reach * DRAW.out * 1.2, 3), { secs: 0.5, t0: out.t + 1, came });
+    expect(steps(q.at, gone.st, parked(q, 3), { secs: 3, t0: gone.t + 1, came }).seen).toEqual([]);
+  });
+
+  it.each(PULLS)('draws a ship whose trip goes on through $id in by itself, and through', (q) => {
+    const on = steps(q.at, freshPull(), parked(q), { secs: 60, came: { id: q.id }, onward: true });
+    expect(on.seen[0].type).toBe('drawn');
+    expect(on.seen.at(-1).type).toBe('through');
   });
 });
