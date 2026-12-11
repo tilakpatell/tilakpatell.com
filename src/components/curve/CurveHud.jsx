@@ -42,7 +42,7 @@ export default function CurveHud({ touch, near, toast, picking, places, onPick, 
     >
       {!picking && <Toast toast={toast} className="curve-toast" />}
       {picking && (
-        <div className="curve-picker" role="dialog" aria-label="Where the portal opens">
+        <div className="curve-picker" role="dialog" aria-label="Where the portal opens" data-pad-menu>
           <p className="curve-picker-title">Open a portal to</p>
           <ul>
             {places.map((p) => (

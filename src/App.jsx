@@ -379,7 +379,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <PadNavigation pageControls={!bigScreenOnly(pathname) || pathname === '/music'} />
+      <PadNavigation pageControls={!bigScreenOnly(pathname) || pathname === '/music' || pathname === '/deathstar'} />
       <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}

@@ -282,6 +282,7 @@ export const PAGES = {
   },
   '/deathstar': {
     about: ABOUT['/deathstar'],
+    pad: [{ label: 'The trench run', rows: [['Left stick / D-pad', 'Steer'], ['RT / R2', 'Hold to fire lasers'], ['A / Cross', 'Fire a torpedo'], ['X / Square', 'Switch the targeting computer'], ['Start / Options', 'Pause']] }],
     keys: [
       {
         label: 'The trench run',

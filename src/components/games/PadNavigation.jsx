@@ -67,7 +67,8 @@ export default function PadNavigation({ pageControls }) {
       if (!pad) { reset(); return; }
       const dialogs = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu], .world-gate[role="dialog"], .world-unfit, .loading-veil:not(.is-done):has(.loading-veil-skip), .hogwarts-list[role="dialog"], .surface-board[role="dialog"], .surface-heroes[role="dialog"], .mode-menu[role="dialog"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]')].filter((el) => el.getClientRects().length);
       const modal = dialogs.at(-1);
-      const gameOwner = document.activeElement?.closest('.mw-stage, .gb[role="application"]');
+      const activeElement = document.activeElement;
+      const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen') ? activeElement : null);
       if (modal?.matches('.stall-dialog') || (gameOwner && (!modal || modal.contains(gameOwner))) || (!modal && !allowed.current)) { reset(); return; }
       const root = modal ?? document;
       const list = controls(root);
