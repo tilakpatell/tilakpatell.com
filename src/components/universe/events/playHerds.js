@@ -17,7 +17,8 @@
 //     for where the ship is and the crew (`ctx.species` a check's own) (forced
 //     with no room for it, a note, EVENT.noRoom, and false); the bloom on
 //     bloomPlan's middle ahead, tinted for where it is (the same with no
-//     room), half as many on a phone; the HUD says what they are,
+//     room), half as many on a small screen; the crew identifies the lit
+//     shoal when a pilot draws close,
 //   update(dt, t, live) → moving: the herd on its way (as quick as its mood
 //     makes it), each member growing onto it and shrinking off it, with a
 //     slow bob and nod (none with reduced motion), bent by its mood and turned
@@ -72,6 +73,7 @@ import { EVENT } from '../words';
 import { BLOOM, HERDS, MIGRATION, bloomPlan, herdAt, herdPast, jellyAt, migrationPath } from './herds';
 import { fadeIn } from '../arrive';
 import { SPECIES, bloomTints, migrantOf } from './species';
+import { nearestOf } from './zones';
 import { bend, createMood, gone, paceOf, sense } from './temper';
 
 // the bloom's look: how bright each thing is (its veil, and its colour lifted
@@ -304,22 +306,29 @@ export function createHerdsPlay(deps) {
     // (fading as you leave it behind, gone past BLOOM.gone)
     const d = ship ? far(ship, s.plan.at) : 0;
     const fade = 1 - smooth(BLOOM.gone[0], BLOOM.gone[1], d);
+    if (ship && d < BLOOM.notice && s.seen >= BLOOM.fade[0] && s.seen < s.plan.life - BLOOM.fade[1] && s.identifiedAt == null) {
+      s.identifiedAt = s.seen;
+      note(SPECIES.jelly.note);
+      emit({ type: 'event', id: 'bloom', species: 'jelly' });
+    }
     let near = Infinity;
     if (ship) for (const w of s.where) near = Math.min(near, far(w, ship));
     sense(s.mood, { dt, size: s.size, near, speed: live?.speed ?? 0, shot: s.shot });
     s.shot = false;
-    if (s.mood.flash > 0.9) tell(s, 'startled');
-    else if (s.mood.lure > 0.5) tell(s, 'drawn');
+    if (s.identifiedAt != null) {
+      if (s.mood.flash > 0.9) tell(s, 'startled');
+      else if (s.mood.lure > 0.5 && s.seen - s.identifiedAt >= BLOOM.fade[0]) tell(s, 'drawn');
+    }
     for (let i = 0; i < s.count; i++) {
       jellyAt(s.plan, i, s.seen, spot, reduced, s.mood.lure);
       member.at = spot.at;
       member.size = s.plan.jellies[i].size;
       member.i = i;
       bend(s.mood, member, ship, bent);
-      jelly.setMatrixAt(i, m4.compose(at.set(bent.at[0], bent.at[1], bent.at[2]), s.turns[i], size.setScalar(spot.size * bent.size * fade)));
+      jelly.setMatrixAt(i, m4.compose(at.set(bent.at[0], bent.at[1], bent.at[2]), s.turns[i], size.setScalar(spot.size * bent.size)));
       swimEach(jelly, 'jelly', i, s.seen);
       // (its light in added blending: lit from nothing, so it fades in rather than appears)
-      jelly.setColorAt(i, colour.copy(s.colours[i]).multiplyScalar(bent.glow * spot.glow));
+      jelly.setColorAt(i, colour.copy(s.colours[i]).multiplyScalar(bent.glow * spot.glow * fade));
       const w = s.where[i];
       w[0] = bent.at[0];
       w[1] = bent.at[1];
@@ -359,7 +368,8 @@ export function createHerdsPlay(deps) {
     return true;
   };
   const startBloom = (ship, rand, round, ctx) => {
-    const plan = bloomPlan(ship, rand, round);
+    const cloud = ctx?.force ? null : nearestOf(ctx?.zones, 'nebula', posOf(ship));
+    const plan = bloomPlan(ship, rand, round, cloud);
     if (!plan) {
       if (ctx?.force) note(EVENT.noRoom);
       return false;
@@ -378,11 +388,9 @@ export function createHerdsPlay(deps) {
     mesh.instanceColor.needsUpdate = true;
     const where = plan.jellies.slice(0, count).map((j) => [...j.at]);
     const mean = plan.jellies.reduce((a, j) => a + j.size, 0) / plan.jellies.length;
-    const s = register('bloom', ship, [...plan.at], { plan, count, turns, colours, where, size: mean, species: 'jelly', mood: createMood(SPECIES.jelly.temper, { id: null }), seen: 0 });
+    const s = register('bloom', ship, [...plan.at], { plan, count, turns, colours, where, size: mean, species: 'jelly', mood: createMood(SPECIES.jelly.temper, { id: null }), seen: 0, identifiedAt: null });
     mesh.count = count;
     stepBloom(s, 0, ship); // (placed, and shown once its jelly is in, before it's first drawn)
-    note(SPECIES.jelly.note);
-    emit({ type: 'event', id: 'bloom', species: 'jelly' });
     return true;
   };
 

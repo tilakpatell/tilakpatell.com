@@ -153,15 +153,12 @@ export function sense(mood, { dt = 0, size = 1, near = Infinity, speed = 0, shot
   return mood;
 }
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const norm = (a) => Math.hypot(a[0], a[1], a[2]);
-const lookOf = (out) => out._look ?? (out._look = [0, 0, 0]);
-function face(out, d, k = 1) {
-  const l = norm(d);
-  if (!(l > 1e-9)) return;
-  const v = lookOf(out);
-  for (let c = 0; c < 3; c++) v[c] = (d[c] / l) * k;
-  out.look = v;
+const UP = [0, 1, 0];
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function face(out, dir, sign = 1) {
+  const look = out._look ?? (out._look = [0, 0, 0]);
+  for (let c = 0; c < 3; c++) look[c] = dir[c] * sign;
+  out.look = look;
 }
 
 // Whatever its temper, a creature never lets the ship through it: where its
@@ -175,12 +172,14 @@ export function bend(mood, m, ship, out = { at: [0, 0, 0], size: 1, glow: 1, loo
   steer(mood, m, ship, out);
   if (!ship || !(out.size > 0) || (mood.temper === 'jumper' && mood.jumpAt !== null)) return out;
   const clear = (m.size ?? 1) * out.size * GIVE.reach + GIVE.pad;
-  const off = sub(out.at, ship);
-  const d = norm(off);
+  const d = distance(out.at, ship);
   if (d >= clear) return out;
   // (dead on the ship: out along the group's up, its own way's least likely to cross the ship's)
-  const dir = d > 1e-9 ? off.map((v) => v / d) : (m.up ?? [0, 1, 0]);
-  for (let c = 0; c < 3; c++) out.at[c] = ship[c] + dir[c] * clear;
+  const up = m.up ?? UP;
+  for (let c = 0; c < 3; c++) {
+    const dir = d > 1e-9 ? (out.at[c] - ship[c]) / d : up[c];
+    out.at[c] = ship[c] + dir * clear;
+  }
   return out;
 }
 
@@ -208,20 +207,20 @@ function steer(mood, m, ship, out) {
     return out;
   }
   if (!ship) return out;
-  const away = sub(m.at, ship);
-  const d = norm(away);
+  const d = distance(m.at, ship);
   if (!(d > 1e-9)) return out;
-  const dir = away.map((v) => v / d); // (from the ship to it)
+  const dir = out._dir ?? (out._dir = [0, 0, 0]); // shared by successive members on the drawing’s scratch result
+  for (let c = 0; c < 3; c++) dir[c] = (m.at[c] - ship[c]) / d;
   switch (mood.temper) {
     case 'curious': {
       if (m.lead && mood.lure > 0) {
         const k = ease(mood.lure);
         const keep = Math.min(d, T.keep * s);
         for (let c = 0; c < 3; c++) out.at[c] += (ship[c] + dir[c] * keep - m.at[c]) * k;
-        if (mood.lure > 0.5) face(out, away.map((v) => -v));
+        if (mood.lure > 0.5) face(out, dir, -1);
       }
       if (mood.alarm > 0) {
-        const up = m.up ?? [0, 1, 0];
+        const up = m.up ?? UP;
         for (let c = 0; c < 3; c++) out.at[c] -= up[c] * T.dive * s * mood.alarm;
       }
       return out;
@@ -237,8 +236,8 @@ function steer(mood, m, ship, out) {
       const f = m.lead ? chargeOf(mood) : 0;
       if (f > 0) {
         for (let c = 0; c < 3; c++) out.at[c] += (ship[c] + dir[c] * T.stop * s - m.at[c]) * f;
-        face(out, away.map((v) => -v));
-      } else if (mood.alarm > 0.05 || mood.charge) face(out, away.map((v) => -v));
+        face(out, dir, -1);
+      } else if (mood.alarm > 0.05 || mood.charge) face(out, dir, -1);
       return out;
     }
     case 'drawn': {
