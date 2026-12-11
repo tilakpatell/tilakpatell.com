@@ -309,6 +309,7 @@ function Sheet({ source, destination, setDestination, phase, reduced, narrow, on
       data-reduced={reduced || undefined}
       data-narrow={narrow || undefined}
       role="dialog"
+      data-pad-menu
       aria-label="The Marauder’s Map"
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={mapKey}

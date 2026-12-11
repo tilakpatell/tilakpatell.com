@@ -70,6 +70,19 @@ export default function PlanetMap({ spec, source, markers, waypoint, onWaypoint,
     return [e.clientX - r.left, e.clientY - r.top];
   };
 
+  const pan = (dx, dy) => {
+    const v = view.current;
+    const ship = source()?.ship;
+    v.centre = panBy(v.centre ?? [ship?.x ?? 0, ship?.z ?? 0], [dx, dy], FULL_SCALES[v.zoom]);
+    v.follow = false;
+    redraw();
+  };
+  const markCentre = () => {
+    const ship = source()?.ship;
+    const at = view.current.centre ?? [ship?.x ?? 0, ship?.z ?? 0];
+    onWaypoint({ id: 'marked', name: 'Marked point', at: [...at] });
+  };
+
   const onDown = (e) => {
     const h = hands.current;
     canvas.current.setPointerCapture?.(e.pointerId);
@@ -158,6 +171,13 @@ export default function PlanetMap({ spec, source, markers, waypoint, onWaypoint,
             </div>
           </div>
           <aside className="fly-map-list" aria-label={`Places on ${spec.name}`}>
+            <div className="fly-map-pan" aria-label="Move the map">
+              <button type="button" className="fly-map-btn" onClick={() => pan(0, 100)} aria-label="Pan north">North</button>
+              <button type="button" className="fly-map-btn" onClick={() => pan(100, 0)} aria-label="Pan west">West</button>
+              <button type="button" className="fly-map-btn" onClick={() => pan(-100, 0)} aria-label="Pan east">East</button>
+              <button type="button" className="fly-map-btn" onClick={() => pan(0, -100)} aria-label="Pan south">South</button>
+              <button type="button" className="fly-map-btn" onClick={markCentre}>Mark map centre</button>
+            </div>
             <h3 className="fly-map-list-head">Places</h3>
             {places.length ? (
               <ul>
@@ -173,7 +193,7 @@ export default function PlanetMap({ spec, source, markers, waypoint, onWaypoint,
                 ))}
               </ul>
             ) : (
-              <p className="fly-map-none">No named places here yet: tap the ground to mark one.</p>
+              <p className="fly-map-none">No named places here yet: tap the ground or mark the map centre.</p>
             )}
             {waypoint && (
               <button type="button" className="fly-map-btn fly-map-clear" onClick={() => onWaypoint(null)}>

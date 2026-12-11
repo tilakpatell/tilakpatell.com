@@ -70,6 +70,26 @@ export const HOGWARTS_KEYS = [
   { label: 'After dark (the cloak from Christmas)', rows: [['I', 'The invisibility cloak, on and off: Filch can’t see you under it, his cat can']] },
 ];
 
+export const HOGWARTS_PAD = [
+  {
+    label: 'Controller',
+    rows: [
+      ['Left stick', 'Walk or steer the broom'],
+      ['Right stick', 'Look round'],
+      ['LT / L2', 'Run or fly flat out'],
+      ['A / Cross', 'Do what the prompt says, or catch the Snitch'],
+      ['B / Circle', 'Leave a room or open the Menu'],
+      ['Start / Options', 'Leave a room or open the Menu'],
+      ['Y / Triangle', 'Call the broom, or come down and get off'],
+      ['X / Square', 'Climb on the broom; down on the directional pad descends'],
+      ['RT / R2', 'Cast the spell on the wand'],
+      ['LB / L1 and RB / R1', 'Previous and next spell on the wand'],
+      ['← ↑ →', 'Cast the three carried spell slots in a duel'],
+      ['L3', 'Change the view'],
+    ],
+  },
+];
+
 export const HOGWARTS_TOUCH = [
   {
     label: 'On foot',

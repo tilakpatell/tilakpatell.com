@@ -1,0 +1,11 @@
+# Controller input across the site
+
+The owner asked for PS5 and Xbox One controllers to work throughout the site and its worlds, including contextual interactions with characters. The worlds already read gamepads in several independent loops, while other experiences use the runtime, DOM controls or a separately hosted engine. A single binding cannot be assumed to cover them all.
+
+The browser's standard gamepad mapping identifies controls by position. The shared reader supplies snapshots, edges and a controller-family hint for labels; the identifier does not select a button mapping. Each world maps that snapshot to its existing actions. A dialog owns controller input while it is open; held buttons and sticks must return to rest before gameplay resumes. Ordinary site controls use spatial focus and activation. Text fields need a way to enter text without removing their native keyboard behaviour.
+
+RDR2's focus and contextual choices are useful interaction references, not evidence that the site's characters support those choices. Expose the actions a character actually has, with a visible prompt. New greeting, antagonising or memory behaviour requires the NPC systems themselves, and must not be implied by an input binding. The research and library comparison are in [the controller note](../../research/2026-12-11-controller-input.md).
+
+Tests cover mappings, press and hold behaviour, disconnects and ownership changes. Browser checks exercise focus, activation and representative gameplay; actual DualSense and Xbox One controllers, including USB and Bluetooth on supported browsers, require physical playtesting. Separate engines and canvas-based toys need their own checks. Do not call the work complete until their entry, gameplay and exit paths are playable with the controller.
+
+The first implementation still needs an end-to-end pass of every world and its panels, the external Battlefront, N64 and Eaglercraft engines, and the ROM file picker. The controller keyboard does not yet cover number, date or contenteditable fields, and the optional install pill is not separately navigable during gameplay. Music's note controls need an audio playthrough. The galaxy surface exposes its existing talk action; the separate living-NPC work has not been incorporated. A mocked controller is not a hardware compatibility check.

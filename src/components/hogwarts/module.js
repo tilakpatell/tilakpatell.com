@@ -88,6 +88,7 @@ import * as THREE from 'three';
 import { createGroundsHouse } from './world/hooks';
 import { createGrounds } from './world/grounds';
 import { KEYS, createWalker } from './play/walk';
+import { createHogwartsPad } from './play/pad';
 import { WAND_KEYS, createWand } from './play/wandfx';
 import { BROOM_KEYS, createBroom } from './play/broom';
 import { airspaceOf, createFlight } from './play/air';
@@ -126,6 +127,7 @@ import { createDementors, playNotes } from './world/grounds/dementors';
 import { drain, pull } from './rules/dementors';
 import { afterHours } from './rules/curfew';
 import { shoreAt } from './world/terrain';
+import { SPELLS } from './rules/spells';
 import { LOCAL as ROOMS_BUILT } from './rooms/host';
 import { snowAt } from './rules/hogsmeade';
 import { frameYaw, fromRoom } from './rules/paths';
@@ -188,6 +190,7 @@ export default {
     const renderer = rt.gfx?.renderer ?? null;
 
     rt.input?.bind?.({ ...KEYS, ...WAND_KEYS, ...BROOM_KEYS, ...CLOAK_KEYS, ...VIEW_KEYS });
+    const readController = createHogwartsPad();
     const touch = { x: 0, y: 0, rise: false, sink: false, catch: false };
     // what the walk stands on and goes round: the grounds (a bridge’s deck or
     // a stair’s step near the height you were at); a room has its own (rooms/host.js)
@@ -545,6 +548,12 @@ export default {
         camera.updateProjectionMatrix();
       },
       step(dt, input, now) {
+        // A dialog owns the pad while it is up, including the press that
+        // closes it; the world's own keyboard and pointer still work as before.
+        const blocked = typeof document !== 'undefined' && (document.hidden || (document.hasFocus && !document.hasFocus()) || Boolean(document.activeElement?.closest?.('input, textarea, select, [contenteditable="true"]')) || [...document.querySelectorAll('[aria-modal="true"], #guide-panel, [data-pad-menu], .hud-menu-list, .hogwarts-list[role="dialog"]')].some((el) => el.getClientRects().length));
+        const controller = readController(input, dt, blocked);
+        input = controller.input;
+        const padTouch = blocked ? { x: 0, y: 0, rise: false, sink: false, catch: false } : controller.stick ? { ...touch, x: controller.stick.x || touch.x, y: controller.stick.y || touch.y } : touch;
         if (release && (releaseIn -= dt) <= 0) {
           release();
           release = null;
@@ -569,7 +578,7 @@ export default {
           eyeNow = false;
           // (Esc on the ride is the page's menu too: the boats go on under it)
           if (pressed('menu')) tell('menu');
-          arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
+          arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') || (!blocked && input?.tapped?.a) : pressed(name)));
           if (!rooms.room) grounds.step(wall, { at: null, act: false, awake });
           return;
         }
@@ -577,7 +586,7 @@ export default {
         // The world’s time goes on in there: the people walk, the term counts, the curfew bites)
         if (rooms.room) {
           if (pressed('menu')) world.leave();
-          else classes.room(dt, input, touch, pressed, camera);
+          else classes.room(dt, input, padTouch, pressed, camera);
           // Escape and an exit door can both return to the grounds during this frame.
           if (!rooms.room) return;
           const rw = rooms.hold ? null : rooms.walker;
@@ -594,13 +603,18 @@ export default {
           return;
         }
         classes.outside();
+        if (controller.previous || controller.next) {
+          const current = SPELLS.findIndex((spell) => spell.id === wand.state().active);
+          const offset = controller.next ? 1 : -1;
+          wand.choose(SPELLS[(current + offset + SPELLS.length) % SPELLS.length].id);
+        }
         if (pressed('cloak')) wear(!cloaked);
         if (pressed('menu')) tell('menu');
         // (the walls near you, and the gates as they stand this frame)
         const s0 = walker.state;
         ground.solids = near([...castleWalls, ...boardWalls, ...solidsOf(grounds.doors?.colliders() ?? [])], s0.x, s0.z);
         const stick = input?.stick ?? touch;
-        const pad = { x: stick.x || touch.x, y: stick.y || touch.y, rise: touch.rise, sink: touch.sink, catch: touch.catch };
+        const pad = { x: controller.stick?.x || (blocked ? 0 : stick.x || touch.x), y: controller.stick?.y || (blocked ? 0 : stick.y || touch.y), rise: padTouch.rise, sink: padTouch.sink, catch: padTouch.catch };
         // (a lesson has E while it runs; let go of it is its too)
         const lessonAct = pressed('act') && lessons.act(true);
         if (lessons.active && KEYS.act.some((c) => input?.pressed && !input.keys?.has?.(c) && heldAct.has(c))) lessons.act(false);

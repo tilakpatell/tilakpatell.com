@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { WALK } from '../rules/walk';
 import { createWalker, inputOf } from './walk';
+import { hogwartsPad } from './pad';
 
 const snap = (held = [], drag = null) => ({ action: (n) => held.includes(n), pointer: { drag } });
 const FLAT = { floorAt: () => 0.5, level: 0, bounds: null, solids: [] };
@@ -28,6 +29,17 @@ describe('the player on foot', () => {
     for (let i = 0; i < 60; i++) w.step(1 / 60, snap(['forward']));
     expect(w.state.z).toBeLessThan(-1);
     w.step(1 / 60, snap([], { dx: 100, dy: 0 }));
+    expect(w.state.yaw).toBeLessThan(0);
+  });
+
+  it('walks forward and looks right with the corresponding controller sticks', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const w = createWalker({ camera, world: FLAT, at: [0, 0], yaw: 0, reduced: true });
+    const raw = { pad: { lx: 0, ly: -1, rx: 0.5, ry: 0 }, tapped: {}, keys: new Set(), pressed: new Set(), pointer: { drag: null }, action: () => false };
+    const { input, stick } = hogwartsPad(raw, 1 / 60);
+    expect(inputOf(input, stick).forward).toBe(1);
+    w.step(1 / 60, input, stick);
+    expect(w.state.z).toBeLessThan(0);
     expect(w.state.yaw).toBeLessThan(0);
   });
 });
