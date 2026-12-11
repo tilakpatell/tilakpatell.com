@@ -13,7 +13,6 @@
 - The look: `specs/2026-10-06-universe-visual-upgrade-design.md`, `specs/2026-10-08-universe-polish-design.md` (its audit is `docs/research/2026-10-08-universe-polish-audit.md`), the planets: `specs/2026-10-07-planets-and-universe-upgrade-design.md`.
 - The hangar, shipyard, wardrobe and weapons: `specs/2026-10-05-shipyard-and-wardrobe-design.md`, `specs/2026-10-08-shipyard-overhaul-design.md`; one arsenal, the Hangar, the skill tree and the unique weapons: `specs/2026-10-18-one-arsenal-and-hangar-design.md`.
 - One economy and pilots you can reach: `specs/2026-10-07-multiplayer-economy-design.md`.
-- Noughts and crosses in the worlds uses the [board game design](specs/2026-12-11-world-board-game-design.md).
 - Past the rim: `specs/2026-10-07-infinite-worlds-design.md`.
 - The tour, the basics and the house UI: `specs/2026-10-07-site-tour-design.md`, `specs/2026-10-07-audience-tours-and-ui-audit-design.md` (the verified findings: `docs/research/2026-10-07-tours-and-ui-audit/ui-shell-universe-verified.md`), `specs/2026-10-07-house-look-design.md`.
 - One feel: `specs/2026-10-08-one-feel-site-wide-design.md`, `specs/2026-10-08-game-feel-design.md` (its audit is `docs/research/2026-10-08-game-feel-audit.md`).
@@ -96,7 +95,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 
 ## Checks
 
-- With the dev server running, `RELAY=fake node scripts/online-check.mjs --grid` plays noughts and crosses across two browser sessions.
+- [Noughts and crosses](specs/2026-12-11-world-board-game-design.md) · `RELAY=fake node scripts/online-check.mjs --grid`.
 - `node scripts/close-belt-perf.mjs [checkout]` measures belt construction and updates on distant and close flybys. The close-rock check holds one mined rock’s original slot through a camera jump and respawn. [Matched asteroid views](evidence/universe-close-rocks/README.md)
 - For flight motion, `node scripts/map-flight-feel.mjs --fps 10 --json` checks chase lag at a chosen rate. `node scripts/flight-lattice-perf.mjs` times the two spatial queries at cruise and a sector corner. [Flight motion measurements](evidence/universe-flight-motion/README.md)
 
