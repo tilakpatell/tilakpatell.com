@@ -71,6 +71,19 @@ const LIST = [
   good('stellargas', 'specialty', 'Stellar gas', 30),
   good('plasma', 'specialty', 'Young-star plasma', 85),
   good('contraband', 'specialty', 'Contraband', 110, { contraband: true }),
+  // (each franchise's own, docks lane 4e; what each is and where it's from:
+  // docs/research/2026-12-11-each-familys-goods-ships-and-hands.md)
+  // Rick and Morty's: the green rock Rick lifts from the Death Stalkers (S3E2), what the fleeb gives a plumbus
+  // (S2E8), and the crystal a third-dimensional being may not hold (S2E1: the Time Cops come for it)
+  good('isotope322', 'specialty', 'Isotope 322', 160),
+  good('fleebjuice', 'specialty', 'Fleeb juice', 45),
+  good('timecrystals', 'specialty', 'Time crystals', 240, { one: 'Time crystal', contraband: true }),
+  // Star Wars': Kessel's hyperfuel (Solo), the Empire's stamped ingots of Mandalorian iron (The Mandalorian),
+  // Tatooine's bantha milk (A New Hope), and what's sold in the Outlander Club (Attack of the Clones)
+  good('coaxium', 'specialty', 'Coaxium', 210),
+  good('beskar', 'specialty', 'Beskar ingots', 260, { one: 'Beskar ingot' }),
+  good('bluemilk', 'specialty', 'Blue milk', 22),
+  good('deathsticks', 'specialty', 'Death sticks', 120, { one: 'Death stick', contraband: true }),
   // (the rares, and their pure grade, found 25 or more sectors out)
   // (each with its count's names where its own won't do for one, or for more: a mass noun has neither)
   ...[
