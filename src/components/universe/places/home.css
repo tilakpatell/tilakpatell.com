@@ -2,13 +2,13 @@
    (HomeWay.jsx) and an exhibit's card (HomeCard.jsx, on the trader's
    counter, stall.css). --look: the station's own colour. Spacing on the 4px grid. */
 
-/* ── the way in: where the way into a world stands (.universe-wayin), over the line of what E does ── */
+/* ── the way in: high in the middle, under the top bar, so the ship running in below stays in sight ── */
 .home-way {
   --look: #9fb4ff;
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 112px;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
   translate: calc(-50% - (var(--panel-w, 0px) + 24px) / 2) 0;
   display: grid;
   justify-items: center;
@@ -24,7 +24,7 @@
   pointer-events: auto;
   animation: home-way-in 320ms var(--ease-out) both;
 }
-@keyframes home-way-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes home-way-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 .home-way-ask {
   margin: 0;
   color: color-mix(in srgb, var(--look) 80%, #fff);
@@ -55,7 +55,7 @@
 .home-way-keys { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: rgb(233 237 242 / 0.62); font-size: 0.72rem; }
 .home-way-keys .kbd { min-width: 1.4rem; height: 1.35rem; border-color: rgb(255 255 255 / 0.28); background: rgb(255 255 255 / 0.06); color: #fff; font-size: 0.66rem; }
 @media (pointer: coarse) {
-  .home-way { bottom: calc(var(--thumbs-over, 96px) + 56px); padding: 12px; }
+  .home-way { padding: 12px; }
   .home-way-pick > button { min-width: 9.5rem; height: 44px; }
 }
 /* (a narrow window: the two ways stacked, so neither is cut) */
@@ -81,7 +81,8 @@
   color: var(--look);
   font: 800 1.25rem/1 var(--font-sans);
 }
-.home-card-body { display: grid; gap: 16px; padding: 16px 20px 20px; }
+/* (two classes: stall.css's .stall-body can load after this file, the way chip having brought it in first) */
+.stall-body.home-card-body { display: grid; gap: 16px; padding: 16px 20px 20px; }
 .home-card-photo { display: block; width: 8.5rem; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid color-mix(in srgb, var(--look) 40%, transparent); border-radius: 12px; }
 .home-card-lines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: rgb(233 237 242 / 0.88); font-size: 0.92rem; line-height: 1.55; }
 .home-card-lines > li { position: relative; padding-left: 16px; text-wrap: pretty; }

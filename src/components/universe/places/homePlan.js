@@ -34,6 +34,8 @@
 //   homeSpotNear(spots, { x, z, yaw }) → the spot you’re at and facing, or null
 
 import { GRID } from './interior';
+import { WALL } from './insideBuild';
+import { PILLAR, TALL } from './insideKit';
 import { HALLS } from './homeWords';
 import { byId } from '../universes';
 
@@ -42,6 +44,11 @@ export const SCREEN = Object.freeze({ w: 10, h: 6.25, y: 4.6, stand: 6.5, reach:
 const DOOR = Object.freeze({ w: 2, h: 3, wide: 4 });
 const OUT = 0.82; // metres out from a room’s edge to a wall’s face (the slab, the kit’s wall units)
 const PROP_OUT = 0.9; // and to a prop’s back
+// (a room taller than the kit’s TALL has ribs, pillars to its ceiling standing out past the units: there a
+// panel or a prop stands clear of their faces, never cut by one)
+const RIB_OUT = WALL + PILLAR.d + 0.06;
+const outOf = (b) => (b.h > TALL ? RIB_OUT : OUT);
+const propOutOf = (b) => (b.h > TALL ? RIB_OUT + 0.08 : PROP_OUT);
 const STAND = 2.3; // metres out from a panel where you stand to read it
 const READ = 1.9; // how far from there it opens
 
@@ -132,7 +139,7 @@ export function homeThingsOf(id, plan = homeInteriorOf(id)) {
 
   // a panel on a wall, and where you read it from
   const panel = (slot, rid, side, t, { y = 2.6, w = 3.4, h = 2.2, style = 'plaque', read = true } = {}) => {
-    const [x, z] = onWall(B[rid], side, t, OUT);
+    const [x, z] = onWall(B[rid], side, t, outOf(B[rid]));
     const yaw = YAW[side];
     panels.push({ id: `${rid}-${slot}`, style, room: rid, x, y, z, yaw, w, h, slot });
     if (read) {
@@ -147,7 +154,7 @@ export function homeThingsOf(id, plan = homeInteriorOf(id)) {
     if (free) [x, z] = at;
     else {
       const [side, t] = at;
-      [x, z] = onWall(B[rid], side, t, PROP_OUT + d / 2);
+      [x, z] = onWall(B[rid], side, t, propOutOf(B[rid]) + d / 2);
       yaw = YAW[side];
     }
     props.push({ piece, room: rid, x, y: 0, z, yaw, size });
@@ -161,11 +168,11 @@ export function homeThingsOf(id, plan = homeInteriorOf(id)) {
   };
 
   // ── the bay: the station’s sign over the lobby’s door, the light along the floor to it ──
-  panels.push({ id: 'bay-sign', style: 'sign', room: 'bay', x: 0, y: 8.2, z: B.bay.z0 + OUT, yaw: 0, w: 18, h: 4.5, slot: 'sign' });
+  panels.push({ id: 'bay-sign', style: 'sign', room: 'bay', x: 0, y: 8.2, z: B.bay.z0 + outOf(B.bay), yaw: 0, w: 18, h: 4.5, slot: 'sign' });
   const pad = plan.starts.rebel;
   const guide = [{ x0: -0.25, z0: B.bay.z0 + 0.6, x1: 0.25, z1: pad.z - 7.5 }];
   // ── the lobby: the way on, over the hall’s door ──
-  panels.push({ id: 'lobby-way', style: 'way', room: 'lobby', x: 0, y: 3.95, z: B.lobby.z0 + OUT, yaw: 0, w: 7, h: 1.4, slot: 'way' });
+  panels.push({ id: 'lobby-way', style: 'way', room: 'lobby', x: 0, y: 3.95, z: B.lobby.z0 + outOf(B.lobby), yaw: 0, w: 7, h: 1.4, slot: 'way' });
   guide.push({ x0: -0.25, z0: B.lobby.z0 + 0.6, x1: 0.25, z1: B.lobby.z1 - 0.6 });
 
   // ── the hall, the station’s own ──
@@ -173,7 +180,7 @@ export function homeThingsOf(id, plan = homeInteriorOf(id)) {
 
   // ── the screen room: the page on its north wall, two seats before it ──
   const S = B.screen;
-  const sz = S.z0 + OUT;
+  const sz = S.z0 + outOf(S);
   panels.push({ id: 'screen', style: 'screen', room: 'screen', x: 0, y: SCREEN.y, z: sz, yaw: 0, w: SCREEN.w, h: SCREEN.h, slot: 'screen' });
   panels.push({ id: 'screen-floor', style: 'floor', room: 'screen', x: 0, y: 0.02, z: sz + SCREEN.stand, yaw: 0, w: 2.6, h: 2.6, slot: 'screen' });
   spots.push({ id: 'screen', kind: 'page', room: 'screen', x: 0, z: sz + SCREEN.stand, px: 0, pz: sz, reach: SCREEN.reach, slot: 'screen' });
@@ -204,7 +211,7 @@ const HALL_THINGS = {
       const z = H.z1 - 4.5 - i * 4.6;
       prop('case', 'hall', [side, z], 0, 1.7, [1.3, 1.1], { slot: `role${i}`, h: 1.8 });
       panel(`role${i}`, 'hall', side, z, { y: 3.6, w: 3.6, h: 2, read: false });
-      const [x] = onWall(H, side, z, PROP_OUT + 0.55);
+      const [x] = onWall(H, side, z, propOutOf(H) + 0.55);
       panels.push({ id: `hall-role${i}-badge`, style: 'badge', room: 'hall', x, y: 1.45, z, yaw: YAW[side], w: 0.7, h: 0.7, slot: `role${i}` });
     }
     // the timeline down the floor, oldest by the lobby
@@ -218,7 +225,7 @@ const HALL_THINGS = {
     cases.forEach(([side, z], i) => {
       prop('case', 'hall', [side, z], 0, 1.7, [1.3, 1.1], { slot: `project${i}`, h: 1.8 });
       panel(`project${i}`, 'hall', side, z, { y: 3.7, w: 3.8, h: 2.1, read: false });
-      const [x] = onWall(H, side, z, PROP_OUT + 0.55);
+      const [x] = onWall(H, side, z, propOutOf(H) + 0.55);
       panels.push({ id: `hall-project${i}-badge`, style: 'badge', room: 'hall', x, y: 1.45, z, yaw: YAW[side], w: 0.7, h: 0.7, slot: `project${i}` });
     });
     prop('bench', 'hall', ['e', H.z0 + 13], 0, 2.6, [2.6, 1.2], { slot: 'bench', h: 1.2 });

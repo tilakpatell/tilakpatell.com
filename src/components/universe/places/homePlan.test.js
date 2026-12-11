@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { createNav, route } from '../../../lib/rooms/nav';
 import { createBody, stepBody } from '../../../lib/rooms/walker';
-import { piecesOf } from './insideBuild';
-import { kitOf } from './insideKit';
+import { WALL, piecesOf } from './insideBuild';
+import { PILLAR, TALL, kitOf } from './insideKit';
 import { HOME_KINDS, SCREEN, homeInteriorOf, homeSpotNear, homeThingsOf, isHome } from './homePlan';
 import { HALLS, homeCards } from './homeWords';
 import { UNIVERSES } from '../universes';
@@ -91,7 +91,8 @@ describe('the home stations’ insides', () => {
       const { panels, spots } = homeThingsOf(id, plan);
       const screen = panels.find((p) => p.style === 'screen');
       const room = layout.rooms.get('screen');
-      expect(screen.z).toBeCloseTo(room.box.z0 + 0.82);
+      // (the screen room is tall enough for ribs: the screen stands clear of their faces, insideKit.js's PILLAR)
+      expect(screen.z).toBeCloseTo(room.box.z0 + WALL + PILLAR.d + 0.06);
       expect(screen.w / screen.h).toBeCloseTo(16 / 10);
       expect(screen.y + screen.h / 2).toBeLessThan(room.h);
       const at = spots.find((s) => s.kind === 'page');
@@ -104,5 +105,24 @@ describe('the home stations’ insides', () => {
     expect(homeSpotNear(spots, { x: 0, z: 0.5, yaw: 0 })?.id).toBe('a'); // (facing −z: toward it)
     expect(homeSpotNear(spots, { x: 0, z: 0.5, yaw: Math.PI })).toBeNull(); // (turned away)
     expect(homeSpotNear(spots, { x: 0, z: 3, yaw: 0 })).toBeNull(); // (too far)
+  });
+});
+
+describe('the home stations’ panels and the kit’s ribs', () => {
+  it('stands every wall panel and prop in a room tall enough for ribs clear of their faces', () => {
+    const face = WALL + PILLAR.d;
+    for (const id of HOMES) {
+      const plan = homeInteriorOf(id);
+      const layout = buildLayout(plan);
+      const { panels, props } = homeThingsOf(id, plan);
+      for (const p of [...panels.filter((x) => x.style !== 'floor' && x.style !== 'badge' && x.style !== 'plaque'), ...props]) {
+        const room = layout.rooms.get(p.room);
+        if (room.h <= TALL) continue;
+        const b = room.box;
+        // (from the nearest wall, along the way it faces; a thing standing free is far from every wall)
+        const off = Math.min(p.z - b.z0, b.z1 - p.z, p.x - b.x0, b.x1 - p.x);
+        expect(off, `${id} ${p.id ?? p.piece}`).toBeGreaterThan(face);
+      }
+    }
   });
 });

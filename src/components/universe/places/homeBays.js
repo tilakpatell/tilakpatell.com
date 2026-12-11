@@ -6,7 +6,7 @@
 //
 //   walk   the lift down, and the station’s inside to walk (homePlan.js):
 //          its hall, its exhibits, and the screen at the end where the
-//          page plays; E there, or O anywhere inside, takes you into it
+//          page plays; E there, or R anywhere inside, takes you into it
 //   page   straight to the page: the ship into the mouth, the page coming
 //          up in the station’s colour as it goes in, your crew on it
 //

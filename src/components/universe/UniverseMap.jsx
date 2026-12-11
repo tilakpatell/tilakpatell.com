@@ -224,6 +224,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       }
       if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
+      if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
       if (e.type === 'homePage') (setHomeWay(null), setHomeCard(null));
       if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
@@ -555,11 +556,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />
                 </Suspense>
               )}
-              {homeIn && inStation && !homeCard && (
-                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} onClick={() => view.current?.homePage?.()}>
+              {homeIn && inStation && !homeCard && !homeIn.stepping && (
+                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
                   <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
                   <kbd className="universe-wayin-key" aria-hidden="true">
-                    O
+                    R
                   </kbd>
                 </button>
               )}

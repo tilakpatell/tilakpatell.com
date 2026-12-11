@@ -64,7 +64,9 @@
 //   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds } while you walk, else null
 //   lead() → who walks (their group, in the scene), once their figure has come, else null
 //   page() → into the page: on the run in, once in the field; inside, the walk to the screen (homeDock.js's
-//     step), and through it; false where it can't (not a home station, or before the field)
+//     step, behind a blink from far off), and through it; false where it can't (not a home station, or before
+//     the field)
+//   blinkAt(camera) → the blink put in front of the camera, once it has its place for the frame
 //   way(w) → the way chosen while it runs in ('walk' | 'page'), read again at the field
 //   launchFrom({ station, mouth, ship, model, kind }) → the ship out of a bay from still, as a launch (back
 //     from a home station's page); whether it took
@@ -90,7 +92,7 @@ import { createHaul, haulTrade, sledsOf, stepHaul } from './haul';
 import { createSleds } from './haulDraw';
 import { cutCrate } from './kitCrate';
 import { lookOf } from '../market/looks';
-import { STEP, buildHome, createStep } from './homeDock';
+import { STEP, buildHome, createBlink, createStep, hopOf } from './homeDock';
 import { homeSpotNear } from './homePlan';
 
 const TURN = 2.6; // radians a second, the keys turning you
@@ -140,6 +142,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let dolly = null; // { t, from }: the camera on its way to the screen
   let camLens = { fov: 60, aspect: 16 / 9 };
   let through = null; // (the view the dolly ended on, held while the page comes)
+  const blink = createBlink(); // (the long walk to the screen cut short, behind a blink)
+  scene.add(blink.mesh);
   const holder = new THREE.Group(); // (who walks: the stand-in, then their figure)
   holder.name = 'dock-walker';
   const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.2, 4, 12), new THREE.MeshStandardMaterial({ color: '#d9c9a7', roughness: 0.85 }));
@@ -218,6 +222,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const unbuild = () => {
     wanted++;
     step.cancel();
+    blink.cancel();
     dolly = null;
     through = null;
     built?.dress?.dispose();
@@ -332,17 +337,33 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const open = (id) => passable(built.doors, id);
   const ajar = (id) => (built.doors[id]?.open ?? 0) > 0; // (a door seen through: its leaves apart at all)
 
+  // you, put down somewhere else in the station (behind the blink): standing, facing on, the camera with you
+  const jumpTo = (at) => {
+    if (!built || !body) return;
+    const floor = built.layout.rooms.get(at.room)?.y ?? body.y;
+    body.x = at.x;
+    body.z = at.z;
+    body.y = floor;
+    body.vy = 0;
+    body.room = at.room;
+    body.safe = { x: at.x, y: floor, z: at.z, room: at.room };
+    yaw = at.yaw;
+    room = at.room;
+    eased = null;
+  };
+
   const walkFrame = (dt, input) => {
     const { layout, doors } = built;
-    // (walked to the screen: any walking key takes the walk back; the camera on its way in, nothing does)
-    if (step.on && !dolly && (input.move || input.strafe || input.turn)) step.cancel();
+    // (walked to the screen: any walking key takes the walk back; the blink and the camera on its way in, nothing does)
+    blink.step(dt);
+    if (step.on && !dolly && !blink.on && (input.move || input.strafe || input.turn)) step.cancel();
     yaw += -(input.turn ?? 0) * TURN * dt;
     let f = [-Math.sin(yaw), -Math.cos(yaw)];
     let r = [Math.cos(yaw), -Math.sin(yaw)];
     let dx = f[0] * (input.move ?? 0) + r[0] * (input.strafe ?? 0);
     let dz = f[1] * (input.move ?? 0) + r[1] * (input.strafe ?? 0);
     let running = Boolean(input.run);
-    if (dolly) (dx = 0), (dz = 0);
+    if (dolly || blink.on) (dx = 0), (dz = 0);
     else if (step.on) {
       const go = step.steer(body, yaw, dt);
       yaw = go.yaw;
@@ -451,8 +472,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const launchView = () => {
     const f = mouth.face;
     const side = Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [-f[2], 0, f[0]];
-    const out = mouth.r * 5;
-    const pos = [0, 1, 2].map((i) => mouth.at[i] + f[i] * out + side[i] * mouth.r * 2.2 + (i === 1 ? mouth.r * 0.8 : 0));
+    // (a home station's bay is a whole hangar hung under it, wider than a trader's mouth: the shot stands
+    // further off, so all of it is in the picture as the ship comes out)
+    const k = s?.station?.type === 'home' ? [7.5, 3.4, 1.3] : [5, 2.2, 0.8];
+    const out = mouth.r * k[0];
+    const pos = [0, 1, 2].map((i) => mouth.at[i] + f[i] * out + side[i] * mouth.r * k[1] + (i === 1 ? mouth.r * k[2] : 0));
     const ship = launchAt(parked, mouth, outT);
     return { pos, look: [ship.x, ship.y, ship.z], up: [0, 1, 0], map: true };
   };
@@ -501,8 +525,14 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const solidsOf = (rid) => [...all.filter((x) => x.room === rid), ...(rid === 'bay' ? [shipSolid()] : NO_SOLIDS)];
       const p = route(built.nav, { x: body.x, z: body.z, room: body.room }, { x: target.x, z: target.z, room: target.room }, { solidsOf });
       if (!p) return false;
-      step.start(p);
+      // (from further than a walk worth watching: a blink, and on from a few steps short of the screen room's door)
+      const hop = hopOf(p, { x: body.x, z: body.z, room: body.room }, target.room);
+      step.start(hop ? hop.rest : p);
+      if (hop) blink.start(() => jumpTo(hop.at));
       return true;
+    },
+    blinkAt(camera) {
+      blink.place(camera);
     },
     launchFrom({ station, mouth: m, ship, model: md, kind: k }) {
       if (s || !station || !m || !ship) return false;
@@ -638,6 +668,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     dispose() {
       gone = true;
       this.abort();
+      blink.dispose();
       figure?.dispose?.();
       stand.geometry.dispose();
       stand.material.dispose();

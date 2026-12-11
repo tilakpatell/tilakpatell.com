@@ -19,8 +19,9 @@ import { BAY, mouthAt } from './places/homeBays';
 import { homeUrl } from './places/homeDress';
 
 const TURN_RATE = 1.2; // the turn toward the camera, as the stations’ (stations.js’s faceCamera)
-// the bay model’s front, turned to +z (Meshy put its mouth on another face), and its width in its file
-const MODEL = Object.freeze({ turn: 0, w: 12 });
+// the bay model’s front, turned to +z (Meshy put its mouth on the file’s −x face: measured by rays in from
+// each side, only that one runs on through it), and its width in its file
+const MODEL = Object.freeze({ turn: Math.PI / 2, w: 12 });
 
 function signTexture(u) {
   if (typeof document === 'undefined') return null;
@@ -88,6 +89,8 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
     });
     hull.remove(stand);
     hull.add(model);
+    // (the sign and the guide lights out on the model’s own front, not inside its frame)
+    front(box.max.z);
   });
 
   // the mouth, lit: a haze in the station’s colour, brightest a little under its middle
@@ -105,31 +108,33 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
     ctx.fillRect(0, 0, 128, 128);
     return keep(new THREE.CanvasTexture(c));
   })();
-  const mouth = new THREE.Mesh(keep(new THREE.PlaneGeometry(r * 3.2, r * 2.1)), glow(u.accent, 1.4, { map: mouthTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  // (a breath of it, not a wall of light: the tunnel's ribs and its floor's lights read through it)
+  const mouth = new THREE.Mesh(keep(new THREE.PlaneGeometry(r * 2.6, r * 1.7)), glow(u.accent, 0.55, { map: mouthTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   mouth.position.set(0, 0, BAY.depth * s);
   mouth.renderOrder = -1;
   group.add(mouth);
 
   // the sign over the mouth
   const tex = signTexture(u);
-  if (tex) {
-    keep(tex);
-    const sign = new THREE.Mesh(keep(new THREE.PlaneGeometry(w * 0.7, w * 0.175)), keep(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })));
-    sign.position.set(0, r * 1.5, BAY.depth * s + 0.05 * s);
-    group.add(sign);
-  }
+  const sign = tex ? new THREE.Mesh(keep(new THREE.PlaneGeometry(w * 0.7, w * 0.175)), keep(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))) : null;
+  if (sign) keep(tex), group.add(sign);
 
   // guide lights either side of the mouth, chasing in
   const n = 5;
   const dots = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(s * 0.012, 8, 6)), glow(u.accent, 2.2), n * 2);
   const m4 = new THREE.Matrix4();
-  for (let i = 0; i < n; i++)
-    for (const side of [-1, 1]) {
-      m4.makeTranslation(side * r * 1.75, -r * 0.6, BAY.depth * s + (n - i) * r * 0.55);
-      dots.setMatrixAt(i * 2 + (side > 0 ? 1 : 0), m4);
-    }
-  dots.instanceMatrix.needsUpdate = true;
   group.add(dots);
+  // where the bay’s front face is, out from its middle: the plain hull’s, then the model’s once it has come
+  const front = (z) => {
+    sign?.position.set(0, r * 1.5, z + 0.02 * s);
+    for (let i = 0; i < n; i++)
+      for (const side of [-1, 1]) {
+        m4.makeTranslation(side * r * 1.75, -r * 0.6, z + (n - i) * r * 0.55);
+        dots.setMatrixAt(i * 2 + (side > 0 ? 1 : 0), m4);
+      }
+    dots.instanceMatrix.needsUpdate = true;
+  };
+  front(w * 0.35);
   const lit = new THREE.Color(u.accent).multiplyScalar(2.4);
   const dim = new THREE.Color(u.accent).multiplyScalar(0.25);
 
