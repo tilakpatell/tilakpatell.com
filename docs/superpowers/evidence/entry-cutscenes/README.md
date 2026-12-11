@@ -20,4 +20,17 @@ A visit plays four clips: the first, a branch, the hold and its outro, about 4.2
 
 ## In the browser
 
-`OUT=lab/cutscene-check node scripts/cutscene-check.mjs`: not run yet.
+`OUT=lab/cutscene-check/<run> node scripts/cutscene-check.mjs [--later] [--tablet] [--ship cruiser]` (2026-12-11), on the dev server, `quality=mid`: the ship put just off Hogwarts’ air at cruise, its dive, the scene, → (or the right-hand button) at the choice, and on into the world. Times are from the overlay coming up; frames are the worker’s own intervals (its `requestAnimationFrame`, timed inside it), while the world builds and once it has; the longest task is the main thread’s, over the scene.
+
+| run | first beat | choice | world drawn | Skip | dissolve | the world’s first frame | frames building (p50 / p95 / max) | frames built | longest task |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| desktop, first visit, the Falcon | 8.15 s | 9.73 s, → the water | 34.44 s | 37.38 s | 107.50 s | the arrival’s first shot, exactly | 86 / 565 / 1,358 ms | 683 / 906 / 1,057 ms | 4,410 ms |
+| tablet by touch, first visit, the Falcon | 7.84 s | 9.87 s, its right-hand button | 34.01 s | 35.13 s | 79.43 s | the arrival’s first shot, exactly | 77 / 487 / 831 ms | 487 / 696 / 1,047 ms | 4,027 ms |
+| desktop, first visit, the cruiser | 6.48 s | 8.32 s, → the water | 34.80 s | 36.66 s | 85.25 s | the arrival’s first shot, exactly | 50 / 497 / 882 ms | 640 / 834 / 933 ms | 4,058 ms |
+
+Every run held the scene till the world had drawn, offered Skip only after it, and dissolved onto the world’s first frame (its camera read as drawn as the dissolve began, against the script’s `outroEnds`): no console error in any. What software GL does to these:
+
+- **The worker’s first frame came 6.5 to 8.2 s after the overlay.** Inside it (timed on a probe): the stage made at 1.0 s, the ship’s maps in by 1.0 s once fetched beside everything else (3.6 s, waited for in turn, before), and the stand-in ship dressed in 3.5 to 4.2 s while the page compiled Hogwarts on every core (the same falcon builds in 43 ms warm, 417 ms cold, in a quiet worker). The overlay gives it `FIRST_MS`, 10 s.
+- **The frames are slow, and the scene slower.** The film’s frames and Hogwarts’ share one software graphics process: 0.5 to 0.7 s a frame once the world draws beside it. The scene’s clock moves by at most 50 ms a frame, so the dissolve came 45 to 73 s after the world had drawn. Nothing here says what a real chip does: [the hand-off](../../HANDOFF-entry-cutscenes.md) asks for that reading.
+- **The main thread’s longest tasks are Hogwarts building** (3.1 to 4.4 s). The film never waits on them, its thread is its own; the choice does, being the page’s to show and to hear.
+- **A tablet is asked before Hogwarts’ 39 MB loads**, and a world that asks plays no scene: the tablet ran as the visitor who said “Always load on this device”.

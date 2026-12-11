@@ -55,9 +55,17 @@ await ctx.addInitScript(
     else window.localStorage.removeItem('tp-ask-download');
     if (later) window.localStorage.setItem('tp-hogwarts', JSON.stringify(sorted));
     else window.localStorage.removeItem('tp-hogwarts');
-    // the moments, on the page’s clock as epoch ms: the overlay’s beats, the world’s drawing, the longest tasks
+    // the moments, on the page’s clock as epoch ms: the overlay’s beats, the world’s drawing, the longest tasks,
+    // and the beats the page heard from the scene’s worker as it heard them
     const now = () => performance.timeOrigin + performance.now();
-    const log = (window.__scene = { marks: [], tasks: [] });
+    const log = (window.__scene = { marks: [], tasks: [], heard: [] });
+    const W = window.Worker;
+    window.Worker = class extends W {
+      constructor(url, opts) {
+        super(url, opts);
+        if (/cutscene\/thread/.test(String(url))) this.addEventListener('message', (e) => e.data?.type === 'beat' && log.heard.push({ beat: e.data.beat, at: now() }));
+      }
+    };
     const mark = (what, v = null) => log.marks.push({ what, v, at: now() });
     let was = {};
     const look = () => {
@@ -192,18 +200,22 @@ ok(Boolean(first('colour')?.v) && first('colour').v !== 'rgba(0, 0, 0, 0)', `the
 const firstBeat = m.find((x) => x.what === 'beat' && x.v);
 ok(firstBeat && firstBeat.at - t0 <= FIRST_MS, `the worker’s first beat before the overlay gives up on it, ${FIRST_MS / 1000} s (${at(firstBeat)})`);
 ok(Boolean(first('card', true)), `the card shows (${at(first('card', true))})`);
-// (the choice is the page’s to show and to hear: a main-thread task longer than its window, here Hogwarts’ shaders
-// compiled in software, leaves nothing to press, and the fallback plays on with the film; said, not failed)
+// (the choice is the page’s to show and to hear. A page drawing a world’s warm-up in software GL can go seconds without
+// hearing the worker: the choice then comes with the branch, nothing is shown to press, and the fallback plays on with
+// the film. Said, with the fallback held to playing; a choice the page heard in time and didn’t show fails.)
 const tasks = await page.evaluate(() => window.__scene.tasks).catch(() => []);
-const firstAt = first('beat', 'first');
-const branchAt = m.find((x) => x.what === 'beat' && /^(branch|hold|outro)$/.test(x.v ?? ''));
-const blocked = firstAt && branchAt ? tasks.filter((x) => x.at < branchAt.at && x.at + x.ms > firstAt.at).reduce((a, x) => Math.max(a, x.ms), 0) : 0;
+const heard = await page.evaluate(() => window.__scene.heard).catch(() => []);
+const heardChoice = heard.find((x) => x.beat === 'choice');
+const heardAfter = heard.find((x) => /^(branch|hold|outro)$/.test(x.beat));
+const together = heardChoice && heardAfter && heardAfter.at - heardChoice.at < 100;
 const choiceShown = Boolean(first('choice', true));
-if (!choiceShown && blocked >= 2000) {
-  console.log(`note the choice never showed: its 2 s fell inside a main-thread task of ${(blocked / 1000).toFixed(1)} s, so no press could land; the fallback played (${clips.join(', ')})`);
+const firstAt = first('beat', 'first');
+const blocked = firstAt && heardAfter ? tasks.filter((x) => x.at < heardAfter.at && x.at + x.ms > firstAt.at).reduce((a, x) => Math.max(a, x.ms), 0) : 0;
+if (!choiceShown && together) {
+  console.log(`note the choice never showed: the page heard it with the ${heardAfter.beat}, in one task, its longest task over the window ${blocked.toFixed(0)} ms: no press could land; the fallback played (${clips.join(', ')})`);
   ok(clips.includes('dive-towers'), `the fallback, the towers, plays when nobody could choose (${clips.join(', ')})`);
 } else {
-  ok(choiceShown, `the choice shows (${at(first('choice', true))}${blocked ? `; the main thread’s longest task over it ${blocked.toFixed(0)} ms` : ''})`);
+  ok(choiceShown, `the choice shows (${at(first('choice', true))}; heard ${heardChoice ? at(heardChoice) : 'never'}; the main thread’s longest task over it ${blocked.toFixed(0)} ms)`);
   ok(clips.includes('dive-water'), `${tablet ? 'its right-hand button' : '→'} takes the water (${clips.join(', ')})`);
 }
 const onPage = first('path', '/hogwarts');
