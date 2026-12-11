@@ -155,7 +155,7 @@ const RUN = 3.6; // m/s on foot past which a run is heard down a corridor
 export default {
   id: 'hogwarts',
   shading: 'nodes',
-  mb: 35,
+  mb: 39, // (WORLD_MB['/hogwarts']: the pack and the entry cutscene's films a visit plays)
   label: 'Hogwarts: the castle on its crag over the Black Lake, its grounds, the lake and the forest’s edge',
   async create(rt, props = {}) {
     const reduced = Boolean(props.reduced);

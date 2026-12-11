@@ -4,7 +4,7 @@ Hogwarts’ dive, the first world with an entry cutscene ([the design](../../spe
 
 ## The films
 
-`node scripts/cutscene-film.mjs hogwarts` (2026-12-11), drawn from the world itself at 1920 × 1080, 24 frames a second, on a faked page clock. The world opens with `quality=high&calibrate=off`; each clip opens its own page, about 90 s to load, then 4 to 7 s a frame.
+`node scripts/cutscene-film.mjs hogwarts` (2026-12-11), drawn from the world itself at 1920 × 1080, 24 frames a second, on a faked page clock. The world opens with `quality=high&calibrate=off`; each clip opens its own page, about 90 s to load, then 4 to 13 s a frame.
 
 | clip | seconds | 1080p | 720p |
 | --- | --- | --- | --- |
@@ -13,8 +13,10 @@ Hogwarts’ dive, the first world with an entry cutscene ([the design](../../spe
 | `dive-water` | 3.0 | 904 KB | 421 KB |
 | `dive-hold` | 4.0 | 1,177 KB | 547 KB |
 | `dive-station` | 3.5 | 1,039 KB | 484 KB |
+| `dive-lawn` | 3.5 | 1,098 KB | 506 KB |
+| all six | 20.0 | 6.2 MB | 2.9 MB |
 
-The rest of the clips are being rendered; each is committed as it is encoded.
+A visit plays four clips: the first, a branch, the hold and its outro, about 4.2 MB at 1080p and 1.9 MB at 720p (`du -cb` over `dive-in`, `dive-towers`, `dive-hold` and `dive-station`). Drawing all six took about 80 minutes here with other work beside it, the hold the longest (24 minutes for its 108 frames, the castle close).
 
 ## In the browser
 
