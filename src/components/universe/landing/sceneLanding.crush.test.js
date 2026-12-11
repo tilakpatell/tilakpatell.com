@@ -113,6 +113,21 @@ describe('the scene’s landings: down into a fandom planet', () => {
   const p = LANDABLE[0];
   const into = (speed = SHIP.cruise) => inAir(p.at, { speed, r: p.r });
 
+  it('offers Hogwarts the first frame in its air and keeps the recorded and live approaches exclusive', () => {
+    const school = LANDABLE.find((place) => place.id === 'potter');
+    for (const accepted of [true, false]) {
+      const filmInto = vi.fn(() => accepted);
+      const w = world({ filmInto });
+      expect(w.landing.air(inAir(school.at, { r: school.r }))).toBe(true);
+      expect(filmInto).toHaveBeenCalledWith(school.id, deckOf(school.id));
+      w.ride(0.2);
+      expect(w.shows[0].start).toHaveBeenCalledTimes(accepted ? 0 : 1);
+      expect(w.shows[0].updates.length > 0).toBe(!accepted);
+      expect(w.d.flyInto).not.toHaveBeenCalled();
+      w.landing.dispose();
+    }
+  });
+
   it('dives in, through its air’s own cloud, and goes on into its world behind the white-out', () => {
     const w = world();
     expect(w.landing.air(into())).toBe(true);

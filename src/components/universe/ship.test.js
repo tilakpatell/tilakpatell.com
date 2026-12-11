@@ -648,6 +648,24 @@ describe('deep space', () => {
     }
   });
 
+  it('records incoming station speed before the hull bounces, including sideways motion', () => {
+    const body = PLANETS.find(p => p.id === 'projects');
+    const s = { ...spawn(null), x: body.at[0], y: body.at[1], z: body.at[2] + body.r + SHIP.radius + .0001, heading: 0, speed: 1, slip: [4, 0, 0] };
+    const { events } = step(s, { assist: 0 }, .01, [body]);
+    expect(events[0]).toMatchObject({ id: 'projects', type: 'bump' });
+    expect(events[0].speed).toBeLessThan(SHIP.crash);
+    expect(events[0].entrySpeed).toBeGreaterThan(SHIP.crash);
+    const slow = step({ ...s, speed: .15, slip: [] }, {}, .01, [body]).events[0];
+    expect(slow).toMatchObject({ type: 'homeContact', id: 'projects' });
+    expect(slow.entrySpeed).toBeLessThan(SHIP.crash);
+    const ordinary = step({ ...s, speed: .15, slip: [] }, {}, .01, [{ ...body, id: 'trader' }]);
+    expect(ordinary.events).toEqual([]);
+    const hard = step({ ...s, speed: SHIP.boost, slip: [] }, { throttle: 1, boost: true }, .01, [body]);
+    expect(hard.events[0]).toMatchObject({ type: 'crash', id: 'projects' });
+    expect(hard.events[0].entrySpeed).toBeGreaterThan(SHIP.crash);
+    expect(Math.abs(hard.ship.speed)).toBeLessThan(hard.events[0].entrySpeed);
+  });
+
   it('crashes into a wonder, never through it', () => {
     for (const w of WONDERS.filter((o) => o.solid !== false)) {
       // from 120 out, level with it, flat out at it (slowed by the drive dropping out as it nears)

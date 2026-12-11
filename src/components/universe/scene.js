@@ -264,7 +264,7 @@ import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
 import { AIM, nose } from './targeting';
-import { createFlightPath } from './flightPath';
+import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
 import { createSocialFocus } from '../../lib/ai/socialFocus';
@@ -638,6 +638,7 @@ export async function create(canvas, ctx) {
   const planetOf = Object.fromEntries(planets.map((p) => [p.id, p]));
   // landing at a home station: its bay, the way you land, the bay held while a ship's in it (homeLanding.js)
   const homeLand = createHomeLanding({ planetOf, store: remembered });
+  let waitingForHomeDock = false;
   let homeBack = null; // (back from a home station's page: its id, then its berth, till the launch out of it starts)
   // a world's own debris ring (Invincible's: planets.js's rockRing) is a rock field too, in the world's tilted, turning frame
   // (about where the world is now: it goes round its star, so the frame reads its place, not a copy)
@@ -728,7 +729,7 @@ export async function create(canvas, ctx) {
       state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
-  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
+  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), filmInto: (id, colour) => props.onOpen?.(id, { colour, arrivalFilm: true }) === true, crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => sendSlicedAndWarm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
@@ -1092,7 +1093,7 @@ export async function create(canvas, ctx) {
   // E there runs the ship in through its mouth, the lift takes it down, and
   // you walk its rooms; the map hidden meanwhile, the ship lent from it
   const dockCode = createLazy(
-    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })),
+    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })),
     (d) => d.dispose(),
   );
   const dock = standIn(dockCode, { props: { phase: null } });
@@ -3542,6 +3543,10 @@ export async function create(canvas, ctx) {
       retarget(reduced ? 0 : 1700);
       emit({ type: 'crash', id: e.id, swallowed: true }); // (said as the fall begins: there's no impact to wait for)
     } else {
+      if (!reduced && e.id === 'potter' && props.onCrash?.(e.id, state.crash.page, { arrivalFilm: true })) {
+        state.crash.asked = state.crash.through = true;
+        return;
+      }
       // the camera pulls back to watch it, from rest (off at once, it whipped round). From the view it
       // last drew, moved on with the ship's step since: a plunge's last step is taken the frame it
       // hits, and with the camera a frame behind, the ship dropped away from it
@@ -4530,6 +4535,7 @@ export async function create(canvas, ctx) {
   };
   const crashing = (dt) => {
     const c = state.crash;
+    if (c.through) return true;
     c.age += dt;
     const age = c.age;
     const m = state.model;
@@ -4567,7 +4573,7 @@ export async function create(canvas, ctx) {
       // the place's page (a wonder with a world of its own, the Citadel,
       // takes you into that), or on through to what's beyond the hole
       c.asked = true;
-      c.through = Boolean(props.onCrash?.(c.world ?? c.id, c.page));
+      c.through = Boolean(props.onCrash?.(c.world ?? c.id, c.page, c.speed));
     }
     if (c.through) return true; // the camera holds on the crater till the page goes
     if (age >= T.back && !c.back) {
@@ -4853,6 +4859,7 @@ export async function create(canvas, ctx) {
     if (crossing && !crossing.told && (portalShot.dived || wall() >= crossing.tellBy)) tellCrossing(); // (dived in, or long enough)
     if (crossing && wall() >= crossing.until) crossNow();
     if (state.crash) return (gunTake = null), dock.abort(), crashing(dt);
+    if (waitingForHomeDock) return true; // keep the contact pose until the dock chunk arrives
     if (gunTake && state.jump) gunTake = null; // (a jump asked for while it drew the ship in has it)
     // (a station's dock flying the ship in through its mouth, or out of it: dockRun.js; it owns the motion as the portal's pull does)
     const docking = Boolean(dock.owns()) || emergeShot.on; // (and the way out of a great portal, emergeOutScene.js: flown out as the dock's launch is)
@@ -5026,6 +5033,11 @@ export async function create(canvas, ctx) {
     scraper?.set(scrape);
     if (scrape && !reduced && Math.abs(state.ship.speed) > 0.3) state.shake = Math.max(state.shake, SCRAPE_SHAKE);
     for (const e of stepEvents) {
+      if (e.entrySpeed !== undefined && !state.held && !state.crash) {
+        const berth = homeLandable(e.id);
+        if (berth && enterHome(berth, e.entrySpeed, e)) return true;
+      }
+      if (e.type === 'homeContact') continue;
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)
       if ((e.type === 'crash' || e.type === 'bump') && byId(e.id)?.portal) {
@@ -5037,6 +5049,10 @@ export async function create(canvas, ctx) {
       else if (!state.crash) startCrash(e);
     }
     if (state.crash) return true;
+    if (canEnterHome() && !state.held) {
+      const berth = homeLand.crossed(before, state.ship);
+      if (berth && enterHome(berth, flightVelocity(state.ship, travelVelocity))) return true;
+    }
     // into another ship (shipHits.js): a glance, or a ram; a ghost (a power's) goes through, as in the galaxy
     if (!state.jump && !state.held && !state.dive && !gunTake && !approach && !docking && state.view !== 'map' && !powers.mods.ghost) shipsHit(before, state.ship, dt);
     if (state.crash) return true;
@@ -5263,12 +5279,13 @@ export async function create(canvas, ctx) {
     if (!to || !props.onOpen) return false;
     dropAuto();
     landing.forget();
+    const entrySpeed = flightVelocity(state.ship, travelVelocity);
     state.ship = { ...state.ship, speed: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
     state.streak = 0;
     state.boosting = false;
     speedFeel.reset();
     engine?.set({ speed: 0, boost: false, on: false });
-    props.onOpen(to, colour ? { colour } : undefined);
+    props.onOpen(to, { colour, entrySpeed });
     return true;
   };
   // what a planet's landing is called, as the panel's Land button has it (Middle-earth, not The Lord of the Rings)
@@ -5414,20 +5431,31 @@ export async function create(canvas, ctx) {
   };
   // a home station you're at (the site's own pages): E lands in its bay, the way you'll go in asked as the ship runs
   // in (places/homeBays.js); less motion, or a gunner's seat, and the page's own way in as before
-  const homeLandable = () => {
-    if (reduced || !flying() || onFoot() || state.crash || state.dive || state.jump || state.auto || approach || gunTake || crossing || props.frozen || dock.phase || ride.gunner() || state.view === 'map') return null;
-    return state.at ? homeLand.berth(state.at) : null;
-  };
-  const homePress = () => {
-    const b = homeLandable();
-    if (!b) return false;
+  const canEnterHome = () => !reduced && flying() && !onFoot() && !state.crash && !state.dive && !state.jump && !state.auto && !approach && !gunTake && !crossing && !props.frozen && !dock.phase && !ride.gunner() && state.view !== 'map';
+  const homeLandable = (id = state.at) => id && canEnterHome() ? homeLand.berth(id) : null;
+  const enterHome = (b, entrySpeed, contact = null) => {
     if (!dockCode.value) {
-      dockCode.want();
+      if (waitingForHomeDock) return true;
+      waitingForHomeDock = true;
+      const model = state.model;
       state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
+      dockCode.want().then((loaded) => {
+        waitingForHomeDock = false;
+        if (disposed || state.model !== model) return;
+        const berth = homeLandable(b.station.id);
+        if (loaded && berth) enterHome(berth, entrySpeed, contact);
+        else if (!loaded && berth && contact?.type === 'crash') startCrash(contact);
+        ctx.invalidate();
+      });
       return true;
     }
-    if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, way: homeLand.way })) return false;
+    const crash = entrySpeed > SHIP.crash;
+    if (!dock.start({ ...b, ship: state.ship, model: state.model, kind: state.kind, way: homeLand.way, entrySpeed, crash })) return false;
     homeLand.hold(b.station.id);
+    if (crash && contact) {
+      podDrop();
+      emit({ type: 'crash', id: b.station.id, speed: entrySpeed, loud: crashLoud(entrySpeed) });
+    }
     powers.cancel();
     dropAuto();
     state.lock = null;
@@ -5436,6 +5464,10 @@ export async function create(canvas, ctx) {
     emit({ type: 'berth', what: 'in', id: b.station.id });
     homeWayTold(b.station);
     return true;
+  };
+  const homePress = () => {
+    const b = homeLandable();
+    return b ? enterHome(b, flightVelocity(state.ship, travelVelocity)) : false;
   };
   // the way, as the ship runs in: E, a pad's X, or the chip's own buttons switch it (and the dock reads it at the field)
   const homeWayTold = (station = dock.info()?.station) => station && emit({ type: 'homeWay', on: true, way: homeLand.way, id: station.id, name: station.name, colour: station.colour });
@@ -5480,10 +5512,14 @@ export async function create(canvas, ctx) {
   // the camera eased back behind the ship once it flies again
   let dockWas = null;
   let homeStepping = false;
+  let crewDisembarking = false;
   const dockChanged = () => {
     if (!dockCode.value && (places.docked() || (state.at && homeLand.berth(state.at)))) dockCode.want(); // (parked by a station: its code fetched before E)
     if (typeof homeBack === 'string' && state.ship) homeOut();
     if (homeBack?.station) homeLaunch();
+    const arriving = dock.phase === 'arrival' && dock.info();
+    if (arriving?.disembarking && !crewDisembarking) emit({ type: 'crewArrival', kind: state.kind, mode: arriving.mode });
+    crewDisembarking = Boolean(arriving?.disembarking);
     const info0 = dock.phase === 'inside' && dock.info();
     if (info0?.home && info0.stepping) shootHome();
     // (the page's pill off while you're already on your way to the screen)
@@ -5497,7 +5533,7 @@ export async function create(canvas, ctx) {
     if (was === 'runIn' && info?.station?.type === 'home') emit({ type: 'homeWay', on: false });
     if (now === 'page') {
       const st = info.station;
-      const go = (picture) => emit({ type: 'homePage', id: st.home, to: st.to, place: st.name, colour: st.colour, from: info.from, kind: state.kind, picture: picture ?? null, screen: screenUrl(st.home, tier, document.documentElement.dataset.mode) });
+      const go = (picture) => emit({ type: 'homePage', id: st.home, to: st.to, place: st.name, colour: st.colour, from: info.from, crash: info.crash, entrySpeed: info.entrySpeed, kind: state.kind, picture: picture ?? null, screen: screenUrl(st.home, tier, document.documentElement.dataset.mode) });
       // (the picture's own wait, at most a moment: the page never held for it)
       if (leadShot && info.from === 'inside') Promise.race([leadShot, new Promise((r) => setTimeout(r, 400))]).then(go);
       else go(null);
@@ -5677,7 +5713,7 @@ export async function create(canvas, ctx) {
       // (docking: running in, the lift's word, a room's name as you walk in, and by the ship the way back into it;
       // the launch says nothing, the ship not yet the pilot's)
       const d = dock.info();
-      if (d.phase === 'launch' || d.phase === 'page') text = '';
+      if (d.phase === 'launch' || d.phase === 'page' || d.phase === 'arrival') text = '';
       else if (d.home && d.phase === 'inside' && d.stepping) {
         text = HOME_WORDS.going(byId(d.home)?.label ?? d.station.name);
         plain = true;
@@ -6871,12 +6907,22 @@ export async function create(canvas, ctx) {
     placeStick();
     canvas.style.cursor = 'grab';
   };
+  const dockRay = new THREE.Raycaster();
+  const dockPointer = new THREE.Vector2();
   const onUp = (e) => {
     if (ride.pointer(e, 'up')) return;
     const d = state.drag;
     if (!d || d.id !== e.pointerId) return;
     endDrag();
-    if (d.moved < DRAG && dock.hides()) return d.asks ? sendLook() : undefined; // (in a station: nothing to fire at)
+    if (d.moved < DRAG && dock.hides()) {
+      if (dock.phase === 'inside') {
+        const rect = canvas.getBoundingClientRect();
+        dockPointer.set(looker.locked ? 0 : 2 * (e.clientX - rect.left) / rect.width - 1, looker.locked ? 0 : 1 - 2 * (e.clientY - rect.top) / rect.height);
+        dockRay.setFromCamera(dockPointer, camera);
+        if (dock.pickShip(dockRay) && dock.board()) return ctx.invalidate();
+      }
+      return d.asks ? sendLook() : undefined;
+    }
     if (d.moved < DRAG && onFoot()) {
       // on foot, a click fires (at a trooper, if it's on one); not the one
       // that asked for the lock, nor one with the pointer locked (its left
@@ -7578,7 +7624,7 @@ export async function create(canvas, ctx) {
     // level the map's own, ./planetMaps.js's)
     shipDress() {
       if (!state.kind) return null;
-      return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: state.kind === 'cruiser' ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
+      return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
     },
     // fly into a planet; the page fades to it and goes after `ms`
     dive(id) {

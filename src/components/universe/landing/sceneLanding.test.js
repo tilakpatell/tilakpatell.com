@@ -362,7 +362,10 @@ describe('the scene’s landings in the scene', () => {
     // (the air's rumble is the scene's shake, never with reduced motion)
     expect(made).toMatch(/[{,] rumble: \(k\) => \{ if \(!reduced\) state\.shake = Math\.max\(state\.shake, k\); \},/);
     const flyInto = between('\n  const flyInto = (id, colour = null) => {', '\n  };\n');
-    expect(flyInto).toMatch(/props\.onOpen\(to, colour \? \{ colour \} : undefined\);/);
+    const measured = flyInto.indexOf('const entrySpeed = flightVelocity(state.ship, travelVelocity);');
+    expect(measured).toBeGreaterThan(-1);
+    expect(measured).toBeLessThan(flyInto.indexOf('state.ship = { ...state.ship, speed: 0'));
+    expect(flyInto).toContain('props.onOpen(to, { colour, entrySpeed });');
   });
 
   // (flown in, the page's way in follows the landing's dive: its camera's plunge never starts over it)

@@ -369,7 +369,14 @@ export function createSceneLanding(deps = {}) {
     if (way.lengthSq() < 1e-12) way.set(...e.n).negate();
     way.normalize();
     emit({ type: 'land', what: 'begin', id: b.id }); // (the page keeps its menu shut from here)
-    if (reduced) hand(dive);
+    // The film starts in orbit. Claim the entry here, before the live dive
+    // runs the same approach down to its cloud a second time.
+    if (!reduced && how === 'world' && b.id === 'potter' && deps.filmInto?.(b.id, cloud)) {
+      dive.filmed = true;
+      dive.handed = true;
+      dive.giveAt = DIVE.giveUp;
+      to = b.id;
+    } else if (reduced) hand(dive);
     else show?.start({ cloud });
   };
 
@@ -475,7 +482,7 @@ export function createSceneLanding(deps = {}) {
     const tau = Math.max(0, clock() - d.start);
     d.tau = tau;
     d.at = whereIs(d) ?? d.at; // (the body goes on round its star; gone, where it last was)
-    if (!reduced) glide(d, tau, t);
+    if (!reduced && !d.filmed) glide(d, tau, t);
     if (d.how === 'crush') {
       if (tau >= d.path.T) crashed(d);
       return true;

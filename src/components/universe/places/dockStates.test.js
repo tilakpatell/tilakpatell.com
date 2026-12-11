@@ -9,7 +9,7 @@ describe('the dock’s states', () => {
   it('starts running in, the stick still free, nothing ready', () => {
     const s = docking(station, 10);
     expect(s).toEqual({ phase: 'runIn', station, since: 10, field: false, ready: false, failed: false });
-    expect(DOCK_PHASES).toEqual(['runIn', 'lift', 'inside', 'rise', 'launch', 'page']);
+    expect(DOCK_PHASES).toEqual(['runIn', 'lift', 'inside', 'rise', 'launch', 'page', 'arrival']);
     expect(takesBack(s)).toBe(true);
     expect(onMap(s)).toBe(true);
     expect(walkable(s)).toBe(false);
@@ -84,6 +84,7 @@ describe('the dock’s states', () => {
   it('ends at once on abort, whatever the phase', () => {
     const states = [run([]), run([['arrived', 1]]), run([['ready', 0], ['arrived', 1], ['tick', 4]]), run([['ready', 0], ['arrived', 1], ['tick', 4], ['board', 5]])];
     states.push(dockStep(states[3], { type: 'tick', now: 9 }), dockStep(states[2], { type: 'page', now: 6 }));
+    states.push(run([['ontoDeck', 1]]));
     expect(states.map((s) => s.phase)).toEqual(DOCK_PHASES);
     for (const s of states) expect(dockStep(s, { type: 'abort', now: 20 })).toBe(null);
   });

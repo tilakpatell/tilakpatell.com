@@ -335,3 +335,35 @@ describe('docking, played', () => {
     expect(ambient.intensity).toBe(0.7);
   });
 });
+
+describe('the approach into the open bay', () => {
+  it.each([[4, 4.8, false], [12, 1.48, true]])('lands, walks and boards from an incoming speed of %s', async (entrySpeed, hit, crash) => {
+    const { dock, scene, map, model } = rig();
+    dock.start({ station, mouth, ship, model, kind: 'falcon', entrySpeed });
+    if (crash) expect(dock.stick()).toBe(false);
+    await flush();
+    fly(dock);
+    expect(dock.phase).toBe('arrival');
+    dock.frame(0);
+    const bay = scene.getObjectByName('station-inside');
+    expect(model.group.parent).toBe(bay);
+    expect(map.visible).toBe(false);
+    const entry = model.group.position.clone();
+    dock.frame(hit);
+    expect(model.group.position.y).toBeLessThan(entry.y);
+    expect(model.group.position.z).toBeLessThan(entry.z);
+    expect(dock.view(0).pos.length).toBe(3);
+    wait(dock, () => dock.info().disembarking);
+    expect(dock.info()).toMatchObject({ mode: crash ? 'crash' : 'smooth', entrySpeed, disembarking: true });
+    wait(dock, () => dock.phase === 'inside');
+    expect(dock.info().near).toBe(true);
+    const before = dock.debug().z;
+    dock.frame(.12, { move: 1 });
+    expect(dock.debug().z).not.toBe(before);
+    expect(dock.pickShip({ intersectObject: () => [{}] })).toBe(true);
+    expect(dock.board()).toBe(true);
+    wait(dock, () => dock.phase === 'launch');
+    expect(map.visible).toBe(true);
+    dock.dispose();
+  });
+});

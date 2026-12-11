@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { linesFor } from './crews';
+import { crewArrivalLines } from './crewArrivalLines';
 import { speakerFor } from './speakers';
 import { playClip, playFile } from '../../lib/clips';
 import { useMouth } from '../../lib/mouth';
@@ -163,7 +164,10 @@ export default function Comms({ crew, reduced, control }) {
           say(e.lines, { urgent: e.urgent !== false });
           return;
         }
-        if (e.type === 'arrive') {
+        if (e.type === 'crewArrival') {
+          const lines = crewArrivalLines(e.kind, e.mode).map(({ id, text, clip }) => [id, text, clip]);
+          say(lines, { urgent: true });
+        } else if (e.type === 'arrive') {
           const key = `arrive:${e.id}`;
           if (said.current.has(key)) return;
           said.current.add(key);
@@ -289,6 +293,7 @@ export default function Comms({ crew, reduced, control }) {
           else say(linesFor(crew, 'event', e.id, e.sub), e.calm ? { after: true } : { urgent: e.id !== 'convoy' && e.id !== 'comet' });
         } else if (e.type === 'foot') {
           // on foot: down onto a planet and out, the squads, and back in
+          if (e.id === 'out' && e.where === 'station' && e.home) return; // the crew spoke on the way down its ramp
           if (e.id === 'portal') {
             // the portal gun's kill: the swirl as it opens, a snap as it shuts
             if (e.ev === 'open') portalSound();
