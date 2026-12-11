@@ -115,6 +115,45 @@ describe('the characters’ ships, coming and going', () => {
     npcs.dispose();
   });
 
+  it('reveals a ship already at work on location without a flash or a stretched hull', () => {
+    const parent = new THREE.Group();
+    const npcs = createNpcs(parent, { fleet: fakeFleet(), rand: () => 0.5 });
+    npcs.add(friend, { x: 0, y: 0, z: -80 }, { established: true });
+    const g = shipOf(parent);
+    expect(g.visible).toBe(false);
+    expect(g.position.z).toBe(-80);
+    const w = world();
+    npcs.update(1 / 60, 0, w);
+    expect(g.visible).toBe(true);
+    expect(g.scale.x).toBeLessThan(friend.size * 0.01);
+    expect(g.scale.z).toBe(g.scale.x);
+    expect(flashesShown(parent)).toBe(0);
+    for (let i = 0; i < 160; i++) npcs.update(1 / 60, i / 60, w);
+    expect(g.scale.x).toBeCloseTo(friend.size);
+    npcs.dispose();
+  });
+
+  it('starts an established hull’s reveal when its shader is ready', () => {
+    const parent = new THREE.Group();
+    const fleet = fakeFleet();
+    const inner = new THREE.Group();
+    inner.userData.preparing = true;
+    const model = fleet.make(friend.ship);
+    model.group.add(inner);
+    fleet.make = () => model;
+    const npcs = createNpcs(parent, { fleet });
+    npcs.add(friend, { x: 0, y: 0, z: -80 }, { established: true });
+    const w = world();
+    for (let i = 0; i < 4; i++) npcs.update(1, i, w);
+    expect(model.group.scale.x).toBe(0);
+    delete inner.userData.preparing;
+    npcs.update(1 / 60, 4, w);
+    expect(model.group.scale.x).toBeGreaterThan(0);
+    expect(model.group.scale.x).toBeLessThan(friend.size * 0.01);
+    expect(flashesShown(parent)).toBe(0);
+    npcs.dispose();
+  });
+
   it('jumps out when it leaves, rather than going between two frames', () => {
     const parent = new THREE.Group();
     const npcs = createNpcs(parent, { fleet: fakeFleet(), rand: () => 0.5 });

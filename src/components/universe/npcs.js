@@ -3,13 +3,14 @@
 // way it's going and banked into its turns, and its shots as short bright
 // tracers from it to whatever it fired at. What each does is npcRules.js's
 // (plain rules, tested); who they are is npcs/index.js's. The scene voices
-// their events and puts their hits where they land. Each drops out of
+// their events and puts their hits where they land. A visitor already at work
+// resolves on its course. A ship sent to meet you drops out of
 // hyperspace where it comes in, long, behind its place and flashing, and one
 // that leaves goes the same way, out ahead along its way in a flash
 // (./arrive.js), never there or gone between two frames; one shot down is
 // the scene's to blow up.
 //
-// createNpcs(parent, { fleet, rand, memory, hulls }) → { add(npc, at) → id | null,
+// createNpcs(parent, { fleet, rand, memory, hulls }) → { add(npc, at, { established, route }?) → id | null,
 //   update(dt, t, world) → events (npcRules.js's), hit(from, to, damage) →
 //   { id, kind, at (a Vector3), size, down, normal? } | null (with `hulls`,
 //   hitHulls.js's, a shot lands on the ship's own plating or a hair off it:
@@ -18,7 +19,7 @@
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
-import { hyperIn, hyperOut } from './arrive';
+import { fadeIn, hyperIn, hyperOut } from './arrive';
 import { createJumpFlashes } from './arriveFx';
 import { createFleet } from './glbFleet';
 import { createBrains } from './npcRules';
@@ -83,8 +84,8 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
 
   return {
     // a character comes in at `at` ({ x, y, z }); its number, or null
-    add(npc, at) {
-      const id = brains.add(npc, at);
+    add(npc, at, options = {}) {
+      const id = brains.add(npc, at, options);
       if (id === null) return null;
       fleet.want([npc.ship]);
       hulls?.want([npc.ship]);
@@ -92,9 +93,11 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
       if (npc.brain !== 'wingman' && npc.brain !== 'bounty') {
         const model = fleet.make(npc.ship);
         model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1);
+        model.group.position.set(at.x, at.y, at.z);
+        model.group.visible = false;
         parent.add(model.group);
         // (age: seconds since it dropped out of hyperspace; way: the way it's going, once it is)
-        views.set(id, { model, prev: { ...at }, bank: 0, npc, age: 0, way: null, speed: 0, leave: -1, downed: false, last: { ...at } });
+        views.set(id, { model, prev: { ...at }, bank: 0, npc, established: options.established, age: 0, way: null, speed: 0, leave: -1, downed: false, last: { ...at } });
       }
       return id;
     },
@@ -156,10 +159,16 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
           g.rotateZ(-v.bank);
         }
         // (out of hyperspace: long and behind its place, flashing, then as it is)
-        v.age += dt;
-        hyperIn(v.age, pose);
-        drawJump(v, me.pos, v.npc.size ?? 0.4, -pose.back, pose.flash);
-        if (pose.k >= 1) g.scale.setScalar((v.npc.size ?? 0.4) * v.model.fit);
+        g.visible = true;
+        if (v.established) {
+          // A cold hull waits for its shaders; its reveal starts on its first drawn frame.
+          if (!g.children[0]?.userData.preparing) v.age += dt;
+          g.scale.setScalar((v.npc.size ?? 0.4) * v.model.fit * fadeIn(v.age, 2.5));
+        } else {
+          v.age += dt;
+          hyperIn(v.age, pose);
+          drawJump(v, me.pos, v.npc.size ?? 0.4, -pose.back, pose.flash);
+        }
         v.model.update(t);
       }
       flashes.sweep();

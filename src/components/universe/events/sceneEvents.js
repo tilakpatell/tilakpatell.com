@@ -116,6 +116,7 @@ import { byId } from '../universes';
 import { createHere } from './holder';
 import { trafficHere } from './life';
 import { FOLLOW, besideBeacon } from './signals';
+import { WORK, planWork, workPose } from './worksites';
 import { ZONE, systemAt, whereFor, zonesAround } from './zones';
 
 // what's round the ship, gathered again this often (s of the scene's clock) or after this much flight
@@ -339,6 +340,20 @@ export function createSceneEvents(deps) {
     if (kind === 'remover') return removerSpot(at);
     if (kind === 'tidal') return tidalSpot(at, sectorsNow(), t);
     if (kind === 'eclipse') return eclipseSpot(at);
+    if (kind in WORK) {
+      const sectors = sectorsNow();
+      const kinds = kind === 'salvage' ? ['derelict', 'debris'] : ['station'];
+      const sites = kinds.map((k) => nearestOfKind(sectors.values(), k, at, t)).filter(Boolean);
+      for (const site of sites.sort((a, b) => far(a.at, at) - far(b.at, at))) {
+        const around = zonesAround(sectors, site.at, { t, rowAt });
+        const host = around.find((z) => z.id === site.id && z.what === WORK[kind]);
+        if (!host) continue;
+        const [x, y, z] = host.at;
+        const plan = planWork(kind, { x, y: y + host.reach + 32, z }, [host], solids());
+        if (plan) return out(off(workPose(plan, t, { craft: [], target: [] }).craft, at, 220));
+      }
+      return null;
+    }
     if (kind === 'trader') return traderSpot(at, sectorsNow(), t);
     if (kind === 'derelict') return derelictSpot(at, sectorsNow(), t);
     return besideSystem(at, kind === 'council' ? 'rickmorty' : null);

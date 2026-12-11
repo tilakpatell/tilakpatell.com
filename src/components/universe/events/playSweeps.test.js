@@ -113,6 +113,22 @@ describe('an ion storm front, played', () => {
     expect(r.st.shield).toBeCloseTo(96, 6);
   });
 
+  it('comes into sight before reaching the ship and dims as its trailing edge recedes', () => {
+    const r = rig();
+    r.p.start('stormfront', r.st.ship, r.ctx());
+    const opacity = r.shown()[0].material.uniforms.uPresence;
+    expect(opacity.value).toBe(0);
+    r.run(1);
+    expect(opacity.value).toBeGreaterThan(0);
+    expect(opacity.value).toBeLessThan(1);
+    const front = r.p.front();
+    let end = 0;
+    while (!stormPast(front, end, [r.st.ship.x, r.st.ship.y, r.st.ship.z])) end += DT;
+    r.run(end - 2);
+    expect(opacity.value).toBeGreaterThan(0);
+    expect(opacity.value).toBeLessThan(1);
+  });
+
   it('is let go once it’s swept past you, its look hidden', () => {
     const r = rig();
     r.p.start('stormfront', r.st.ship, r.ctx());

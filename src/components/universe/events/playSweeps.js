@@ -49,12 +49,13 @@
 // lines), `note(text)` (the HUD's), `prepare(o)` (the scene's warm),
 // `solids()` (the frame's).
 
+import { fadeIn } from '../arrive';
 import { EVENTS } from '../director';
 import { SOLIDS } from '../ship';
 import { stormDrain } from '../things/rules';
 import { EVENT } from '../words';
 import { createStormLook } from './stormLook';
-import { COMETPASS, STORM, SWEEPS, TIDAL, cometPass, dragLanes, holeFor, iceLane, inStorm, stormAt, stormFront, stormPast, tidalPull } from './sweeps';
+import { COMETPASS, STORM, SWEEPS, TIDAL, cometPass, dragLanes, holeFor, iceLane, inStorm, stormAt, stormFront, stormRemaining, tidalPull } from './sweeps';
 
 // how hard the tide shakes the ship
 export const SHAKE = 0.3;
@@ -96,9 +97,10 @@ export function createSweepsPlay(deps) {
   const stepStorm = (s, dt, t, live) => {
     s.age += dt;
     s.at = stormAt(s.front, s.age);
-    look.place(s.at);
-    look.step(dt, t); // (its gas moving and now and then a strike; held still for a visitor who asks for less motion)
     const p = live && posOf(live);
+    const left = Math.min(lasts('stormfront')[1] - s.age, p ? stormRemaining(s.front, s.age, p) : Infinity);
+    look.place(s.at, fadeIn(Math.min(s.age, left), 4));
+    look.step(dt, t); // (its gas moving and now and then a strike; held still for a visitor who asks for less motion)
     if (p && inStorm(s.front, s.age, p)) {
       const st = state();
       const was = st.shield;
@@ -111,7 +113,7 @@ export function createSweepsPlay(deps) {
         emit({ type: 'event', id: 'stormfront' });
       }
     }
-    if ((p && stormPast(s.front, s.age, p)) || s.age > lasts('stormfront')[1]) end(s.kind);
+    if (left <= 0) end(s.kind);
   };
   const stepComet = (s, dt, t, live) => {
     s.age += dt;
