@@ -7,7 +7,7 @@ Four rules come before the shapes:
 1. **A page is a map, not a copy.** It says which file owns what, what is tested, what is saved, how to check it, and where the design is. It points at the code; it does not repeat it.
 2. **One fact, one home.** A fact is written in the one page the table below gives it, and linked from anywhere else that needs it.
 3. **A doc that stops being true is fixed or removed** in the pull request that made it untrue. The dated records are the exception: a decision, a design, a research note or an evidence folder says what was true on its day, and is answered by a new entry, never rewritten.
-4. **A living page fits one read** ([below](#a-page-fits-one-read)). What is read whole is short enough to be; what is only ever searched, the record of what landed, is kept apart.
+4. **A living page fits one read** ([below](#a-page-fits-one-read)). What is read whole is short enough to be; what is only ever searched, the record of what landed and the decisions’ index, is kept apart.
 
 ## Which page a change writes
 
@@ -83,7 +83,7 @@ A session that lands work moves its line from “Left” to the end of the area�
 
 ## A page fits one read
 
-A session learns a living page by reading it, and one read hands back so much and no more (Claude Code’s Read stops at 25,000 tokens). A page past that is read in pieces, or half read and taken for whole. So every living page (the entry files; the pages straight under `docs/`; the map’s parts; `health/`, `assets/` and `stack/`; the decisions’ index; the hand-offs) stays under 64,000 bytes, about 24,000 tokens at the 2.65 bytes a token these pages run ([the decision](decisions/2026-12-08-a-page-is-64000-bytes.md)). `doc-size` (`scripts/health/doc-size.mjs`) counts the pages over, at a budget of 0.
+A session learns a living page by reading it, and one read hands back so much and no more (Claude Code’s Read stops at 25,000 tokens). A page past that is read in pieces, or half read and taken for whole. So every living page (the entry files; the pages straight under `docs/`; the map’s parts; `health/`, `assets/` and `stack/`; the hand-offs) stays under 64,000 bytes, about 24,000 tokens at the 2.65 bytes a token these pages run ([the decision](decisions/2026-12-08-a-page-is-64000-bytes.md)). `doc-size` (`scripts/health/doc-size.mjs`) counts the pages over, at a budget of 0. The decisions’ index is the exception: it only grows, a row a decision, and is searched for the decision you want rather than read whole, so it has no cap ([the decision](decisions/2026-12-11-the-decisions-index-has-no-size-cap.md)).
 
 A page that outgrows it is split where it divides, never trimmed of what is still true:
 
