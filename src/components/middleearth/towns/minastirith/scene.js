@@ -1,3 +1,4 @@
+import { chapterCast } from '../chapterCast';
 // Minas Tirith, in WebGL: the white city of seven levels on the knee of
 // Mount Mindolluin, over the green Pelennor, with the Mountains of Shadow
 // dark across the river; the road up through its gates on Shadowfax; the
@@ -1150,7 +1151,15 @@ export function createMinasWorld(canvas, { onLost } = {}) {
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
+  const nearby = chapterCast([
+    ['Gandalf', gandalf],
+    ['Beregond', beregond],
+    ['Denethor', denethor],
+    ['Aragorn', aragorn],
+    ...friends.map(({ id, fig }) => [id[0].toUpperCase() + id.slice(1), fig]),
+  ]);
   return {
+    nearSpeaker: () => nearby(pippinGuard.group.visible ? pippinGuard : pippin),
     ground: import.meta.env.DEV ? ground : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

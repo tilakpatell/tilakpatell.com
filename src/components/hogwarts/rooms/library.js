@@ -150,7 +150,7 @@ export default commonRoom({
       kit.cyl('iron', x, 0, z, 0.08, 0.08, 0.04, { seg: 8 });
     }
     // Madam Pince behind her desk, the vulture of the place
-    const pince = figure('pince', { rt, seed: 4 });
+    const pince = figure('pince', { rt, speaker: { id: 'pince' }, seed: 4 });
     pince.group.position.set(5.6, 0, 16.2);
     pince.group.rotation.y = Math.PI;
     pince.set({ base: null, speed: 0 });

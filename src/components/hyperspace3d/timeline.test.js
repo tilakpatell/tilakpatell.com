@@ -27,7 +27,9 @@ describe('a jump held in its tunnel', () => {
   it('holds the clock in the tunnel, after the flash, and lets it run on once let go', () => {
     expect(HOLD_AT).toBeGreaterThan(T.flash);
     expect(HOLD_AT).toBeLessThan(T.tunnel);
-    // not held: the clock runs
+    // A rendered encounter holds its own overlay independently of a page's loading hold.
+    expect(5000 - holdStart(5000, 1000, true)).toBe(HOLD_AT);
+    expect(jumpHeld()).toBe(false);
     expect(holdStart(5000, 1000)).toBe(1000);
     const release = holdJump();
     // held: before the hold point, the clock runs; past it, it stays there

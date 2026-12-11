@@ -104,6 +104,7 @@ export default function HogwartsWorld() {
   const [door, setDoor] = useState(null);
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
+  const [focusName, setFocusName] = useState(null);
   const [arrival, setArrival] = useState(null);
   // (the world has said everything it held while it loaded: whether the arrival is playing, the house.
   // Until then the HUD is not shown: a first visit had the grounds' HUD over its whole load, then the ride's)
@@ -180,6 +181,7 @@ export default function HogwartsWorld() {
   up.current = { list, word: Boolean(word) };
   const onEvent = useCallback((e) => {
     if (e.type === 'near') setDoor(e.door);
+    else if (e.type === 'social-focus') setFocusName(e.name);
     else if (e.type === 'board') setList(true);
     else if (e.type === 'menu') {
       if (up.current.list) setList(false);
@@ -477,7 +479,9 @@ export default function HogwartsWorld() {
           </div>
         }
         foot={
-          onRide || room ? (
+          focusName && !onRide ? (
+            <span className="hp-social-prompt" role="status">{focusName} · A / × Talk · X / □ Greet · Y / △ Challenge</span>
+          ) : onRide || room ? (
             foot
           ) : (
             <>

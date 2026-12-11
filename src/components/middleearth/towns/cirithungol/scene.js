@@ -1,3 +1,4 @@
+import { chapterCast } from '../chapterCast';
 // Cirith Ungol, in WebGL: the shelf above the Morgul road with the dead
 // city glowing across its valley and the host pouring over its bridge; the
 // endless stairs up the black cliff; Shelob's tunnels, dark but for the
@@ -898,7 +899,13 @@ export function createCirithUngolWorld(canvas, { onLost } = {}) {
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
+  const nearby = chapterCast([
+    ['Sam', sam],
+    ['Frodo', frodo],
+    ['Gollum', gollum],
+  ]);
   return {
+    nearSpeaker: (s) => nearby(s.zone === 'tower' ? sam : frodo),
     ground: import.meta.env.DEV ? grounds[0] : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

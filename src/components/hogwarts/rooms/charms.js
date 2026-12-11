@@ -137,7 +137,7 @@ export default commonRoom({
     const board = flat(typeof document !== 'undefined' ? paintChalk('Wingardium Leviosa', ['The swish, then the flick', 'The stress on the third syllable', 'Mind the feather, not the ceiling', 'A feather is not a brick']) : null, { renderer, w: 3.6, h: 2.4, at: [0, 2.2, -L + 0.06] });
     group.add(board.mesh);
     // Professor Flitwick, on top of his books
-    const flitwick = figure('flitwick', { rt, seed: 5 });
+    const flitwick = figure('flitwick', { rt, speaker: { id: 'flitwick' }, seed: 5 });
     flitwick.group.position.set(0, top, -7.4);
     flitwick.set({ base: null, speed: 0 });
     group.add(flitwick.group);

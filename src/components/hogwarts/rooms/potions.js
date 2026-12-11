@@ -153,7 +153,7 @@ export default commonRoom({
     const board = flat(typeof document !== 'undefined' ? paintChalk(CURE_FOR_BOILS.name, CURE_FOR_BOILS.board.map((s) => s.says)) : null, { renderer, w: 3.6, h: 2.4, at: [0, 2.4, -L + 0.06] });
     group.add(board.mesh);
     // Professor Snape behind his desk, watching the door
-    const snape = figure('snape', { rt, seed: 8 });
+    const snape = figure('snape', { rt, speaker: { id: 'snape', line: LINES.snape.soup }, seed: 8 });
     snape.group.position.set(0.9, 0, -9.6);
     snape.set({ base: null, speed: 0 });
     group.add(snape.group);

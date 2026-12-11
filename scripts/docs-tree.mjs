@@ -153,7 +153,10 @@ export async function problems(root = ROOT, { asTheyAre = AS_THEY_ARE } = {}) {
     if (!missing && asTheyAre.includes(f)) add('decision-shape', 'scripts/docs-tree.mjs', `${f} is in shape now: take it off AS_THEY_ARE`);
   }
   for (const f of asTheyAre) if (!entries.includes(f)) add('decision-shape', 'scripts/docs-tree.mjs', `${f} is gone: take it off AS_THEY_ARE`);
-  const index = read('docs/decisions/README.md') ?? '';
+  // (the index is split by month, docs/decisions/index-YYYY-MM.md, the README the short page that links them:
+  // the rows are the pieces' in name order, then any the README holds)
+  const pieces = existsSync(dir) ? readdirSync(dir).filter((f) => /^index-.+\.md$/.test(f)).sort() : [];
+  const index = [...pieces.map((f) => read(`docs/decisions/${f}`) ?? ''), read('docs/decisions/README.md') ?? ''].join('\n');
   const rows = decisionRows(index);
   for (const f of entries) if (!rows.some((r) => r.file === f)) add('decision-index', 'docs/decisions/README.md', `has no row for ${f}`);
   for (const r of rows) if (!entries.includes(r.file) && !(isBattlefront(r.file) && existsSync(join(dir, r.file)))) add('decision-index', 'docs/decisions/README.md', `names ${r.file}, which is not there`);

@@ -959,6 +959,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     play: (clip, opts) => morty.play?.(clip, opts?.layer === 'auto' ? { ...opts, layer: mb.moving ? 'upper' : 'full' } : opts) ?? Promise.resolve(false),
     // an area builder's own action, if it has one (the arcade's setBoard(best)); nothing otherwise
     // (a setting asked of an area not built yet, KEPT_ACTS, is kept and given it once it is)
+    canSeeResident: (area, from, to) => !crossesWall(area, from.x, from.z, to.x, to.z),
     act(area, name, ...args) {
       if (!areas[area] && KEPT_ACTS.has(name)) (kept[area] ??= {})[name] = args;
       const actions = areas[area]?.actions;

@@ -250,7 +250,7 @@ export function reachable(g) {
   const ctx = talkCtx(g);
   let best = null;
   for (const p of g.crew.people) {
-    if (p.hp <= 0 || Math.abs(p.y - you.y) > 1.5) continue;
+    if (p.hp <= 0 || p.room !== you.room || Math.abs(p.y - you.y) > 1.5) continue;
     const d = flat(p, you);
     if (d > TALK_REACH || ahead(you, p) < FRONT || (best && d >= best.d)) continue;
     const id = talkFor(p, ctx);
@@ -289,10 +289,23 @@ export function useText(r) {
   return r.thing.text ? `read “${r.thing.text}”` : (DOES[r.thing.tag] ?? `use the ${r.thing.kind.replace(/-/g, ' ')}`);
 }
 
-export function useHere(g) {
+export function conversationTarget(item) {
+  return item?.kind === 'talk' || (item?.kind === 'step' && item.step.type !== 'use') ? item.npc?.id ?? null : null;
+}
+
+export function useHere(g, action = 'talk', target = null) {
   if (g.talk) return chooseHere(g, 0);
   const r = reachable(g);
   if (!r) return false;
+  const person = conversationTarget(r);
+  if (target != null && person !== target) return false;
+  if (person != null) {
+    const reply = g.respond(person, action, g.time);
+    if (reply) {
+      line(g, r.npc.tag ?? r.npc.kind, reply);
+      return true;
+    }
+  }
   if (r.kind === 'step') {
     // a talk or a choice opens the step's talk, there with whoever it names; a use is told
     if (r.step.type === 'use') {

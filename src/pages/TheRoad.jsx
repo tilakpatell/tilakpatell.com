@@ -61,6 +61,7 @@ export default function TheRoad() {
   const [bars, setBars] = useState(true);
   const [deed, setDeed] = useState(null);
   const [talk, setTalk] = useState(null);
+  const [companyControls, setCompanyControls] = useState('');
   const [said, setSaid] = useState(null);
   const lines = useRef([]); // the lines waiting their turn
   const saying = useRef(null); // the one shown
@@ -88,6 +89,7 @@ export default function TheRoad() {
     }
     else if (e.type === 'deed') setDeed(e.label ? e : null);
     else if (e.type === 'talk') setTalk(e.who ? e : null);
+    else if (e.type === 'company-controls') setCompanyControls(e.text);
     else if (e.type === 'line' && e.text) {
       // (queued: a beat's three voices are read one after another)
       const line = { who: e.who, text: e.text, key: `${e.who}-${Date.now()}-${lines.current.length}` };
@@ -171,6 +173,7 @@ export default function TheRoad() {
             <p className="road-brand">
               <span className="road-brand-eyebrow">The Road</span>
               <span className="road-brand-name">{stage.name}</span>
+              {companyControls && <span className="road-brand-eyebrow">{companyControls}</span>}
             </p>
           }
           tools={

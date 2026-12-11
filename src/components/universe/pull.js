@@ -46,7 +46,8 @@
 // pulling you in”): slow at first, taking hold over DRAW.wind seconds, then
 // quicker the nearer, coming to its pull's own speed at its reach, where
 // the pull has it, so the ship's way in never lurches. A trip on through it
-// (`onward`) is drawn in without the push. Turned away from it, backing off
+// (`onward`), or a deliberate arrival facing the Rift, needs no push.
+// Turned away from it, backing off
 // or on a trip somewhere else, it lets go, and doesn't draw it again till it
 // is come to again; a ship that flies there, or comes there any other way,
 // is left to the pulls' own rules.
@@ -57,7 +58,8 @@
 // some other way (out of the portal home, out of a jump, a respawn, a
 // take-off, back from a pause) is spared until it has been out of it once;
 // coming home through the Rift put you 82 units off it, and turning to look
-// round had it take you straight back in (2026-12-06). Nor one on a trip
+// round had it take you straight back in (2026-12-06). Throttling forward on
+// a course into the Rift's mouth opts back in from inside its reach. Nor one on a trip
 // somewhere else (`trip`: the autopilot's), going past it.
 //
 // SPIRALS: [{ id, at, r, colors, seed, form }]: the nebula renderer's own (nebula/); `at` is its portal's place, live
@@ -67,7 +69,7 @@
 //   (spared: the pulls the ship came to be inside without flying in; seen: where and when it was last stepped;
 //   came: the trip's end last seen; near: the pull it came to, which may draw it, till it's out of DRAW.out of it)
 //   phase: 'free', 'drawn' (the draw), 'caught' or 'locked' (the gate's), 'grabbed' (the Rift's), 'through'
-// pullStep(st, ship, { boost, dt, now, trip, came, onward }) → { st, ship, events: [{ type: 'drawn' | 'caught' | 'locked' | 'broke' | 'through', id }] }
+// pullStep(st, ship, { boost, throttle, dt, now, trip, came, onward }) → { st, ship, events: [{ type: 'drawn' | 'caught' | 'locked' | 'broke' | 'through', id }] }
 //   trip: where the autopilot's taking it (a place id), or null: a pull catches it only on a trip to that pull
 //   came: the trip's end (the scene's state.arrived: { id }, a new object each time), or null
 //   onward: a trip goes on through the portal it came to (the scene's state.then): drawn in without a push
@@ -192,22 +194,27 @@ const aim = (d) => {
 };
 
 // is it coming on toward p, moving?
-function closing(s, p, least) {
+function closing(s, p, least, lane = p.lane) {
   if (!(Math.abs(s.speed ?? 0) > 1)) return false;
   const to = sub(p.at, [s.x, s.y, s.z]);
   const l = len(to) || 1;
   const w = wayOf(s);
   const along = (w[0] * to[0] + w[1] * to[1] + w[2] * to[2]) * Math.sign(s.speed);
   // The squared miss distance keeps a flight past the gate outside its pull.
-  return along >= l * least && l * l - along * along <= p.lane * p.lane;
+  return along >= l * least && l * l - along * along <= lane * lane;
 }
 
-function catchable(st, s, now, trip) {
+function catchable(st, s, now, trip, throttle) {
   if (now < st.restUntil) return null;
   for (const p of PULLS) {
-    if (st.spared.includes(p.id) || (trip != null && trip !== p.id)) continue;
+    if (trip != null && trip !== p.id) continue;
     const d = len(sub([s.x, s.y, s.z], p.at));
-    if (d < p.reach && d > p.gate && closing(s, p, p.kind === 'beam' ? BEAM.closing : RIFT.closing)) return p;
+    if (d >= p.reach || d <= p.gate) continue;
+    if (st.spared.includes(p.id)) {
+      // A pilot placed near C-137 can fly straight back into the visible mouth.
+      // Coasting, looking round and flying past it still leave the ship free.
+      if (p.kind === 'rift' && throttle > 0 && s.speed > 0 && closing(s, p, DRAW.closing, rift.take ?? rift.r)) return p;
+    } else if (closing(s, p, p.kind === 'beam' ? BEAM.closing : RIFT.closing)) return p;
   }
   return null;
 }
@@ -239,18 +246,20 @@ function onto(s, p) {
   const w = wayOf(s);
   return ((w[0] * to[0] + w[1] * to[1] + w[2] * to[2]) / (len(to) || 1)) * ((s.speed ?? 0) < 0 ? -1 : 1);
 }
-function drawable(st, s, now, trip, onward) {
+function drawable(st, s, now, trip, onward, throttle) {
   const p = st.near ? pullById(st.near) : null;
   if (!p || now < st.restUntil || (trip != null && trip !== p.id)) return null;
   if (len(sub([s.x, s.y, s.z], p.at)) <= p.reach) return null; // (inside its reach: the pull's own rules)
-  return onward || ((s.speed ?? 0) > 1 && onto(s, p) >= DRAW.closing) ? p : null;
+  if (p.kind === 'rift' && throttle < 0) return null;
+  const approaching = p.kind === 'rift' ? (s.speed ?? 0) >= 0 : (s.speed ?? 0) > 1;
+  return onward || (approaching && onto(s, p) >= DRAW.closing) ? p : null;
 }
 // The draw, a step: straight in, at its speed wound up; into the pull's reach, the pull has it, at the speed the draw had
-function drawStep(st, ship, p, { dt, trip, events }) {
+function drawStep(st, ship, p, { dt, trip, throttle, events }) {
   const to = sub(p.at, [ship.x, ship.y, ship.z]);
   const d = len(to) || 1e-6;
   // (turned away, backing off, on a trip somewhere else, or out of it: let go, and done with it)
-  if (d > p.reach * DRAW.out || (trip != null && trip !== p.id) || onto(ship, p) <= 0) return { st: loose(st), ship, events };
+  if (d > p.reach * DRAW.out || (trip != null && trip !== p.id) || onto(ship, p) <= 0 || (p.kind === 'rift' && throttle < 0)) return { st: loose(st), ship, events };
   const t = st.t + dt;
   const v = drawTarget(d, p) * ease(clamp01(t / DRAW.wind));
   const step = Math.min(v * dt, d);
@@ -320,20 +329,20 @@ function wellStep(st, ship, p, d, { dt, t, held, events }) {
   return { st: { ...st, phase: 'locked', held, k: 1, t, v, well }, ship: moved, events };
 }
 
-export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip = null, came = null, onward = false } = {}) {
+export function pullStep(st, ship, { boost = false, throttle = 0, dt = 1 / 60, now = 0, trip = null, came = null, onward = false } = {}) {
   const events = [];
   if (!ship) return { st, ship, events };
   st = cameTo(watch(st, ship, dt, now), ship, came);
   if (st.phase === 'free') {
-    const q = drawable(st, ship, now, trip, onward);
+    const q = drawable(st, ship, now, trip, onward, throttle);
     if (q) {
       st = { ...st, phase: 'drawn', id: q.id, t: 0, v: 0 };
       events.push({ type: 'drawn', id: q.id });
     }
   }
-  if (st.phase === 'drawn') return drawStep(st, ship, pullById(st.id), { dt, trip, events });
+  if (st.phase === 'drawn') return drawStep(st, ship, pullById(st.id), { dt, trip, throttle, events });
   if (st.phase === 'free' || st.phase === 'through') {
-    const p = st.phase === 'free' ? catchable(st, ship, now, trip) : null;
+    const p = st.phase === 'free' ? catchable(st, ship, now, trip, throttle) : null;
     if (!p) return { st: st.phase === 'through' ? st : { ...st, k: 0 }, ship, events };
     st = { ...st, phase: p.kind === 'beam' ? 'caught' : 'grabbed', id: p.id, held: 0, t: 0, v: p.kind === 'beam' ? 0 : Math.min(Math.abs(ship.speed ?? 0), RIFT.glide) };
     events.push({ type: 'caught', id: p.id });

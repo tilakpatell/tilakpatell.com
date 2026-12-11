@@ -20,7 +20,8 @@
 
 import * as THREE from 'three';
 import { LANDINGS, STAIRS, createStairs, endOf, stepStairs } from '../rules/staircases';
-import { FAT_LADY, FRAMES, REACH, fatLady, hangs, passing, trick, wander } from '../rules/portraits';
+import { registerSpeaker } from '../play/speakers';
+import { FAT_LADY, FRAMES, REACH, SUBJECTS, fatLady, hangs, passing, trick, wander } from '../rules/portraits';
 import { KNOCKER, answer as answerRiddle, knock, riddleFor } from '../rules/riddles';
 import { LINES } from '../rules/lines';
 import { BARRELS, newTaps, tap as tapBarrel } from '../rules/barrels';
@@ -101,6 +102,10 @@ function build(rt, ctx = {}) {
   let pstate = hangs();
   const portraits = stairPictures({ kit, renderer, tier, rt, pstate });
   const { frameSpots } = portraits;
+  const speakers = frameSpots.map((frame) => registerSpeaker(rt, group, () => {
+    if (frame.id === 'fatlady') return { id: 'fatlady', name: FAT_LADY.name, talk: askFatLady };
+    return SUBJECTS.find((p) => p.id === pstate.at[frame.id]);
+  }, frame.at));
   for (const c of shell.torches) cresset(kit, c);
 
   const statics = kit.build(group);
@@ -226,6 +231,7 @@ function build(rt, ctx = {}) {
   // sulking after three wrong tries
   const who = () => ({ house: props.house ?? null, password: props.password ?? null, week: props.week ?? 1 });
   function askFatLady() {
+    if (props.attitude?.('fatlady') < 0) return say('fatlady', FAT_LADY.name, FAT_LADY.sulking);
     if (props.house !== 'gryffindor' && !(t < pstate.fat.sulkUntil)) say('fatlady', FAT_LADY.name, 'Not your tower, dear. Unless you know the password, of course.');
     if (t < pstate.fat.sulkUntil) return say('fatlady', FAT_LADY.name, FAT_LADY.sulking);
     pending = { kind: 'fatlady' };
@@ -466,6 +472,7 @@ function build(rt, ctx = {}) {
       env?.dispose();
       geo.stone.dispose();
       geo.coping.dispose();
+      speakers.forEach((remove) => remove());
       portraits.gallery.dispose();
       windows.dispose();
       for (const f of fires) f.dispose();

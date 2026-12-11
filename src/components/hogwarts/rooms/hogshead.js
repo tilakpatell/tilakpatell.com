@@ -108,7 +108,7 @@ function build(rt, ctx = {}) {
   kit.build(group);
 
   // the barman behind his bar, a glass in his hand
-  const barman = figure('aberforth', { rt, seed: 13 });
+  const barman = figure('aberforth', { rt, speaker: { id: 'aberforth' }, seed: 13 });
   barman.group.position.set(ASK[0] + 0.3, 0, BAR.z - 0.8);
   barman.set({ base: null, speed: 0 });
   group.add(barman.group);

@@ -319,6 +319,7 @@ function Shell() {
   const phone = useSyncExternalStore(watchScreen, handheld, handheld);
   const { pathname } = useLocation();
   const page = pageKey(pathname);
+  const controllerPath = pathname.replace(/\/+$/, '') || '/';
   const firstPage = useRef(page);
   // (the pages that are pages wear html[data-pages], from before the first
   // paint: index.html marks the address it opened at, this keeps it true)
@@ -380,7 +381,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <PadNavigation pageControls={!bigScreenOnly(pathname) || pathname === '/music' || pathname === '/deathstar' || pathname === '/invincible'} />
+      <PadNavigation scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/middle-earth', '/caribbean'].includes(controllerPath)} />
       <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}

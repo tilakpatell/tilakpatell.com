@@ -16,7 +16,7 @@ import { metric } from './context.mjs';
 
 // a file by its path, or every .md straight under a folder (HANDOFF-* alone
 // under docs/superpowers, whose other files are dated)
-export const LIVING = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/', 'docs/architecture/', 'docs/health/', 'docs/assets/', 'docs/decisions/README.md', 'docs/superpowers/HANDOFF-'];
+export const LIVING = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/', 'docs/architecture/', 'docs/health/', 'docs/assets/', 'docs/decisions/README.md', 'docs/decisions/index-', 'docs/superpowers/HANDOFF-'];
 
 export async function living(root) {
   const out = [];

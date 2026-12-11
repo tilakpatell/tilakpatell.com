@@ -411,7 +411,7 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
   };
   const step = (n, t, dt, state) => stepNpc(n, t, dt, state);
   // where everyone is, for the QA scripts
-  const list = () => npcs.map((n) => ({ id: n.id, x: +n.c.group.position.x.toFixed(1), z: +n.c.group.position.z.toFixed(1), hunting: n.hunting, visible: n.c.group.visible, hp: n.duel?.hp ?? null, dead: Boolean(n.dead) }));
+  const list = () => npcs.map((n) => ({ id: n.id, x: +n.c.group.position.x.toFixed(1), y: n.c.group.position.y, z: +n.c.group.position.z.toFixed(1), hunting: n.hunting, visible: n.c.group.visible, hp: n.duel?.hp ?? null, dead: Boolean(n.dead) }));
   // where the walkers are, for Morty to walk into rather than through (one
   // who stands where it was put is in ./rules.js's colliders already)
   const posts = () => npcs.filter((n) => !n.dead && n.c.group.visible && (n.ai.wander?.length || n.ai.hunt)).map((n) => ({ id: n.id, x: n.c.group.position.x, z: n.c.group.position.z, r: PERSON_R }));

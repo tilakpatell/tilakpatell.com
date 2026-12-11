@@ -114,10 +114,10 @@ describe('convertSkin', () => {
         { role: 'normal', flipY: true },
       ]);
       // (never larger than the game drew it; the colour's alpha, smoothness, dropped without seas)
-      const color = await sharp(join(out, 'endor', 'color-high.webp')).metadata();
+      const color = await sharp(await readFile(join(out, 'endor', 'color-high.webp'))).metadata();
       expect([color.width, color.height, color.hasAlpha]).toEqual([64, 32, false]);
       // (the normal's z rebuilt: a flat-ish normal points out, not at the 200 the fixture's blue held)
-      const { data } = await sharp(join(out, 'endor', 'normal-mid.webp')).raw().toBuffer({ resolveWithObject: true });
+      const { data } = await sharp(await readFile(join(out, 'endor', 'normal-mid.webp'))).raw().toBuffer({ resolveWithObject: true });
       expect(data[2]).toBeGreaterThan(230);
     } finally {
       await rm(out, { recursive: true, force: true });
@@ -130,7 +130,7 @@ describe('convertSkin', () => {
       const images = { color: await readFile(join(FIXTURE, 't_planet_endor_01_cs.png')) };
       const { entry } = await convertSkin({ id: 'naboo', skin: { seas: 0.38 }, images, outDir: out, encodeKtx2: stand });
       expect(entry.seas).toBe(0.38);
-      expect((await sharp(join(out, 'naboo', 'color-mid.webp')).metadata()).hasAlpha).toBe(true);
+      expect((await sharp(await readFile(join(out, 'naboo', 'color-mid.webp'))).metadata()).hasAlpha).toBe(true);
     } finally {
       await rm(out, { recursive: true, force: true });
     }

@@ -43,16 +43,24 @@ export default function CurveHud({ touch, near, toast, picking, places, onPick, 
       {!picking && <Toast toast={toast} className="curve-toast" />}
       {picking && (
         <div className="curve-picker" role="dialog" aria-label="Where the portal opens" data-pad-menu>
-          <p className="curve-picker-title">Open a portal to</p>
-          <ul>
-            {places.map((p) => (
-              <li key={p.id}>
-                <button type="button" className="curve-place" onClick={() => onJump(p.id)}>
-                  {p.label}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <h2 className="curve-picker-title">Open a portal</h2>
+          <section aria-label="Space routes">
+            <h3>Space routes</h3>
+            <ul>
+              <li><button className="curve-place" onClick={onHome}>Universe map</button></li>
+              {places.filter((p) => p.id === 'citadel').map((p) => (
+                <li key={p.id}><button className="curve-place" onClick={() => onJump(p.id)}>{p.label} <small>Space station</small></button></li>
+              ))}
+            </ul>
+          </section>
+          <section aria-label="World surfaces">
+            <h3>World surfaces</h3>
+            <ul>
+              {places.filter((p) => p.id !== 'citadel').map((p) => (
+                <li key={p.id}><button className="curve-place" onClick={() => onJump(p.id)}>{p.label}</button></li>
+              ))}
+            </ul>
+          </section>
         </div>
       )}
     </Hud>

@@ -298,10 +298,10 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
   let t = 0;
   let ms = 0;
   return {
-    step(ship, at, dt) {
+    step(ship, at, dt, observer = ship) {
       const t0 = performance.now();
       t += dt;
-      const out = streamer.update(ship, dt);
+      const out = streamer.update(ship, dt, observer);
       for (const id of out.drop) bands.delete(id);
       for (const s of out.shots) bolts.fire(s);
       // (one line, and not again within ten seconds)
@@ -311,7 +311,7 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
       }
       draws.begin();
       for (const a of streamer.actors.values()) {
-        const d = Math.hypot(a.b.x - ship.x, a.b.z - ship.z);
+        const d = Math.hypot(a.b.x - observer.x, a.b.z - observer.z);
         const band = lodBand(d, a.air ? FAR.air : FAR.ground, bands.get(a.id) ?? -1, 0.1);
         bands.set(a.id, band);
         if (band > 0) continue;
@@ -326,6 +326,8 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
     },
     // (the checks look at who's about: scripts' screenshots and the perf probe)
     actors: streamer.actors,
+    contactAt: streamer.contactAt,
+    communicate: streamer.communicate,
     stats: () => ({ ...streamer.stats(), draws: draws.count(), frameMs: ms }),
     dispose() {
       bolts.dispose();
@@ -349,9 +351,9 @@ export function withLife(spec, view) {
   const place = view.place;
   const dispose = view.dispose;
   view.life = layer;
-  view.place = (s, at, dt = 0) => {
+  view.place = (s, at, dt = 0, observer = s) => {
     place(s, at, dt);
-    layer.step(s, at, dt);
+    layer.step(s, at, dt, observer);
   };
   view.dispose = () => {
     layer.dispose();

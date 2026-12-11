@@ -27,7 +27,9 @@ describe('Gazorpazorp, finished', () => {
     expect(gate).toContain('womenswall');
     expect(gate).toContain('womenstower');
     expect(site.things_all.some((t) => t.place === 'pit' && t.kind === 'fightpit')).toBe(true);
-    for (const t of site.things_all) if (!['gazorpgate'].includes(t.kind)) expect(PROPS[t.kind] ?? null, t.kind).not.toBeNull();
+    expect(site.things_all.filter((t) => t.place === 'pit' && t.kind === 'pit-boulder')).toHaveLength(10);
+    expect(site.sky.suns).toHaveLength(2);
+    for (const t of site.things_all) expect(PROPS[t.kind] ?? RM_MODELS[t.kind], t.kind).toBeTruthy();
   });
 
   it('has a way in, under the south mesa: the burrow, a room built by the planets’ kit', () => {

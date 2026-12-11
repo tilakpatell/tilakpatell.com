@@ -34,6 +34,7 @@ import { turn } from '../../../lib/three/gait';
 import { seeded } from '../../../lib/seeded';
 import { citadelHour, createConcourse } from './ambient';
 import { buildTraders } from './tradersScene';
+import { resident } from './residents';
 import { COP_BODY, copStep, easeTurn, lookAhead, lookAt, moveFor, regard, sayFor, scanLook, stepBody, yawOf } from './bodies';
 import { CAST, RICK, castFor } from './layout';
 
@@ -199,6 +200,14 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
     const f = make(WALKERS[i % WALKERS.length], outdoors, i);
     if (f) crowd.push(f);
   }
+  const residents = [
+    ...[...cast].map(([id, f]) => resident(id, f.home.name, f.kind, f.group, null, { authored: f.home })),
+    ...crowd.map((f, i) => {
+      const morty = f.kind === 'daycare';
+      return resident('walker-' + i, morty ? 'A Citadel Morty' : 'A Citadel Rick', f.kind, f.group, morty ? 'My shift starts in a minute, Rick.' : 'I’ve got a few minutes before the next shift.');
+    }),
+    ...mortys.map((f, i) => resident('daycare-' + i, 'A Day Care Morty', f.kind, f.group, 'Do we have to go back to the pen already?')),
+  ];
   const concourse = createConcourse({ kinds: crowd.map((f) => f.kind), seed: 7 });
   // (each where its brain starts it)
   crowd.forEach((f, i) => {
@@ -388,7 +397,8 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
       f.group.visible = outside && Boolean(m);
       if (!m || !outside) return;
       const body = stepTo(f, m.x, m.z, yawOf(m.face), dt, 12);
-      if (m.scared && !f.scared) f.react('gunfire', { t, moving: true, target: rickHead });
+      if (sayNew && saying.id === 'daycare-' + i) f.react('say', { t, target: rickHead, hold: sayFor(saying.line) });
+      else if (m.scared && !f.scared) f.react('gunfire', { t, moving: true, target: rickHead });
       f.scared = m.scared;
       // (looking back at him over a shoulder as it runs)
       lookAt(f, m.scared ? rickHead : null);
@@ -430,7 +440,8 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
           f.atLoop = p.loop;
         }
         if (p.cue) f.play(p.cue, { layer: p.speed > 0.2 || p.base ? 'upper' : 'full' });
-        if (p.wave) f.react('greet', { t, target: rickHead });
+        if (sayNew && saying.id === 'walker-' + i) f.react('say', { t, target: rickHead, hold: sayFor(saying.line) });
+        else if (p.wave) f.react('greet', { t, target: rickHead });
         if (p.shove) f.react('hit', { t, where: 'chest', moving: true });
         lookAt(f, p.wave || p.shove ? rickHead : p.look);
         animate(f, t, { motion: body.motion });
@@ -553,6 +564,7 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
     clerks,
     workers,
     crowd,
+    residents: [residents, traders.residents],
     live,
     unlive,
     update,

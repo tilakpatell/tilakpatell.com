@@ -1,3 +1,4 @@
+import { createConversation } from '../../../../lib/ai/conversation';
 // The game aboard the Death Star: one station walked by you (and, as the
 // cast arrives, the people sharing it), stepped 30 times a second. It owns
 // everything that happens and nothing that is drawn: who stands where,
@@ -111,6 +112,7 @@ export function newGame({ station = 'ds1', side = 'rebel', mode = 'story', hero,
   const rand = seeded(seed);
   const nav = createNav(layout);
   const g = {
+    respond: createConversation(),
     station: id,
     side: own,
     mode: mode === 'roam' ? 'roam' : 'story',
@@ -461,6 +463,7 @@ export function step(g, input = {}, dt = STEP) {
   }
   // E and the number keys: a line picked, someone talked to, a thing used, a lift called
   if (Number.isInteger(input.choice) && g.talk) act.chooseHere(g, input.choice);
+  else if (input.social && !g.talk) act.useHere(g, input.social.action, input.social.target);
   else if (input.use && !act.useHere(g) && !g.lift) {
     const ride = rideFrom(g);
     if (ride) {

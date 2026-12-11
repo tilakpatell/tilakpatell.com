@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { furnish } from '../furnish';
 import { drain, newGame, promptOf, step, teleport } from '../game';
-import { SEATS } from './act';
+import { SEATS, conversationTarget, reachable } from './act';
 import { storySteps } from './plot';
 import { toStep } from './beats';
 import { READS, readoutOf } from './readouts';
@@ -172,6 +172,30 @@ describe('what E is at', () => {
 });
 
 describe('the crew in free roam', () => {
+  it('rechecks a focused gunner before speaking and honors a refusal on a normal use', () => {
+    const g = newGame({ station: 'ds1', side: 'imperial', mode: 'roam', seed: 5 });
+    const p = g.crew.people.find(q => q.kind === 'gunner');
+    for (let i = 0; i < 8; i++) {
+      const a = p.yaw + i * Math.PI / 4;
+      teleport(g, p.room, p.x + Math.sin(a), p.z - Math.cos(a));
+      g.you.yaw = Math.atan2(p.x - g.you.x, -(p.z - g.you.z));
+      if (conversationTarget(reachable(g)) === p.id) break;
+    }
+    expect(conversationTarget(reachable(g))).toBe(p.id);
+    const input = { dir: { x: 0, z: 0 }, yaw: g.you.yaw, pitch: 0 };
+    step(g, { ...input, social: { target: 'a departed visitor', action: 'challenge' } });
+    expect(drain(g).some(e => e.text === 'Give me some space.')).toBe(false);
+    step(g, { ...input, social: { target: p.id, action: 'challenge' } });
+    expect(drain(g)).toContainEqual(expect.objectContaining({ type: 'say', text: 'Give me some space.' }));
+    step(g, { ...input, use: true });
+    expect(g.talk).toBeNull();
+    expect(drain(g)).toContainEqual(expect.objectContaining({ type: 'say', text: 'I need a minute.' }));
+    g.time += 5;
+    step(g, { ...input, social: { target: p.id, action: 'greet' } });
+    step(g, { ...input, use: true });
+    expect(g.talk?.npc).toBe(p.id);
+  });
+
   it('talk to one of their own: the superlaser’s gunners, a TIE pilot, the Royal Guard (who says nothing)', () => {
     for (const [station, kind] of [['ds1', 'gunner'], ['ds1', 'tiepilot'], ['ds2', 'royalguard']]) {
       const g = newGame({ station, side: 'imperial', mode: 'roam', seed: 5 });
