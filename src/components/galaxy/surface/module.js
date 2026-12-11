@@ -7,6 +7,7 @@
 import { fromScene } from '../../../runtime/module';
 import { device } from '../../../lib/device';
 import { floorRatio } from '../../../lib/floorRatio';
+import { usesSoftwareRaster } from './amounts';
 
 const base = fromScene('galaxy-surface', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
   shading: 'nodes', // (everything it reaches is TSL: the twins, nodes/; the node renderer, on WebGPU or WebGL 2)
@@ -27,9 +28,6 @@ const surface = surfaceWithBudget();
 // Software rasterizes the desert, its graded sky and bloom on the CPU. Cap
 // their drawing buffer at 640 × 400 pixels; labels and controls stay native.
 const softwareDesert = surfaceWithBudget(640 * 400);
-export function usesSoftwareRaster(site, caps = device()) {
-  return Boolean(site?.softwareRaster && caps.detail === 'low' && caps.why.includes('software'));
-}
 export function surfaceFor(site, caps = device()) {
   return usesSoftwareRaster(site, caps) ? softwareDesert : surface;
 }

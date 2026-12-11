@@ -102,12 +102,11 @@ import { downAt } from './respawn';
 import { createSquash } from './squash';
 import { createKnocks, loosePlaces } from './knocks';
 import { wireImpacts } from '../../../lib/three/impacts';
-import { amountsFor, grassRoot, grassThin } from './amounts';
+import { amountsFor, grassRoot, grassThin, usesSoftwareRaster } from './amounts';
 import { groundPainter, mapAreaOf } from './groundPaint';
 import { PROPS as GALAXY_PROPS, SCATTER as GALAXY_SCATTER } from './props';
 import { createPlacer } from './placer';
 import { createNearbyDetails } from './nearbyDetails';
-import { usesSoftwareRaster } from './module';
 import { createLevel, levelBusy, levelGround, levelPlaced } from './level';
 import { createLevelScatter } from './level/levelScatter.js';
 import { anyFigure, createActors, modelFigure } from './actors';
@@ -282,7 +281,7 @@ export async function create(canvas, ctx) {
   scene.add(camera);
   canvas.setAttribute('aria-hidden', 'true');
   // (the game's chain for the level, nodes/chain.js)
-  const post = createPost(renderer, scene, camera, { small, tier: level, backend: rt.gfx.backend, softwareRaster: usesSoftwareRaster(own) });
+  const post = createPost(renderer, scene, camera, { small, tier: level, backend: rt.gfx.backend, softwareRaster: usesSoftwareRaster(own, device()) });
   // the house look (lib/three/house: shade is a colour, never grey) over
   // everything lit, from the site's look (look.js); the fog stays the
   // surface's own (skyfog.js: the dome's very colour), so the house leaves
