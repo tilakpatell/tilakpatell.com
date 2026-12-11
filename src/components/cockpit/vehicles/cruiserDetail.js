@@ -34,6 +34,16 @@ const FINE = 0.0042; // the small things' ink, metres
 // the throttle: its pivot, length, and its angle forward at full back, at
 // the cruise and the boost's extra
 export const LEVER = { at: [0.02, 0.78, -0.16], len: 0.26, back: -0.22, cruise: 0.38, boost: 0.2 };
+// the wheel: its hub’s height and how far ahead (across, it’s before the
+// driver’s eye), how far it leans back from upright, where round its rim
+// (from three o’clock) the left hand holds it, and its column’s length. Held
+// at nine on a wheel this upright, the rim across the palm (cruiserHands.js’s
+// slanted grip), a forearm reaching from the shoulder with the elbow hanging
+// below it comes in along the hand, so the wrist holds it straight
+// (cruiserHands.js’s squareElbow); this high, the wheel’s top half and the
+// hands are over the HUD’s middle; the column reaches the dash. The wraps
+// are worn where the hands go, there and opposite.
+export const WHEEL = { y: 1.06, z: -0.22, lean: 0.3, hold: Math.PI, column: 0.62 };
 
 // the show's colours for the small things
 const C = {
@@ -498,7 +508,7 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
 
   // ── on the wheel: the wraps, worn pale where hands go, a ring and a button on the hub ──
   const W = gather();
-  for (const a of [Math.PI * (5 / 6), Math.PI / 6]) W.add('paint', new THREE.TorusGeometry(0.17, 0.0262, 12, 14, 0.62), { rot: [0, 0, a - 0.31], color: C.worn });
+  for (const a of [WHEEL.hold, Math.PI - WHEEL.hold]) W.add('paint', new THREE.TorusGeometry(0.17, 0.0262, 12, 14, 0.62), { rot: [0, 0, a - 0.31], color: C.worn });
   W.add('paint', new THREE.TorusGeometry(0.046, 0.007, 10, 28), { at: [0, 0, 0.012], color: C.steel });
   W.add('paint', new THREE.CylinderGeometry(0.024, 0.026, 0.014, 20), { at: [0, 0, 0.026], rot: [Math.PI / 2, 0, 0], color: C.yellow });
   const [wheelDetail] = W.meshes({ paint });
