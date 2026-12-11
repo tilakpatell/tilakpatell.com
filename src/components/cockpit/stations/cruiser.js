@@ -17,7 +17,7 @@ export function build({ tier = 'mid' } = {}) {
   const own = owner();
   const inside = new THREE.Group();
   inside.name = 'station-cruiser';
-  const hullMat = plating(own, { base: '#8f9a8a', cols: 5, rows: 3, seed: 41, rx: 6, ry: 3, metalness: 0.35, grime: 0.55, scuffs: 50 });
+  const hullMat = plating(own, { base: '#8f9a8a', cols: 5, rows: 3, seed: 41, rx: 6, ry: 3, grime: 0.55, scuffs: 50 });
   const darkMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x2f3430, roughness: 0.65, metalness: 0.5 }));
   const glowMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x0f1a10, emissive: 0x7dff6a, emissiveIntensity: 1.6, roughness: 0.4 }));
   // ── the cruiser's underside, fixed, over your head ──

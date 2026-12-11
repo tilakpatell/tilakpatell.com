@@ -7,7 +7,7 @@ import { STALE_MS } from '../../universe/shared/online';
 function fakeJoin() {
   const made = { rooms: [] };
   made.join = (opts, roomId) => {
-    let resolveReady;
+    const ready = Promise.withResolvers();
     const room = {
       opts,
       roomId,
@@ -15,8 +15,9 @@ function fakeJoin() {
       asked: [],
       sent: [],
       actions: {},
-      ready: new Promise((r) => (resolveReady = r)),
-      open: () => resolveReady(),
+      ready: ready.promise,
+      open: ready.resolve,
+      timeout: () => ready.reject(new Error('no relay answered')),
       onPeerLeave: null,
       onStatus: null,
       makeAction(ns) {
@@ -59,6 +60,27 @@ async function online({ t = { now: 0 }, ...opts } = {}) {
 }
 
 describe('the flight’s room, heard by cell', () => {
+  it('resumes sending ship poses when the first relay arrives after the deadline', async () => {
+    const fake = fakeJoin();
+    const link = createFlightOnline({ planetId: 'hoth', name: 'Alpha', load: async () => fake.join, now: () => 0 });
+    try {
+      await flush();
+      const room = fake.rooms[0];
+      room.timeout();
+      await flush();
+      expect(link.status).toBe('failed');
+      room.onStatus('online');
+      expect(link.status).toBe('online');
+      link.update(ship(0, 0));
+      room.onStatus('connecting');
+      room.onStatus('online');
+      link.update(ship(1, 0));
+      expect(room.sent.map(([ns]) => ns)).toEqual(['hi', 'pose', 'hi', 'pose']);
+    } finally {
+      link.leave();
+    }
+  });
+
   it('joins the planet’s room with cells, and says who you are once it’s open', async () => {
     const { link, room } = await online();
     expect(room.roomId).toBe('fly-v1:hoth');

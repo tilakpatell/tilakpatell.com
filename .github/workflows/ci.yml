@@ -254,7 +254,7 @@ jobs:
   online:
     name: Multiplayer
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
-    timeout-minutes: 30 # (four checks in two browsers drawing in software)
+    timeout-minutes: 35 # five two-player checks with software rendering
     continue-on-error: true
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
@@ -314,6 +314,12 @@ jobs:
         shell: bash
         run: |
           RELAY=fake CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --party 2>&1 | tee party-check.log
+
+      - name: Play Noughts and Crosses together
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          RELAY=fake CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --grid 2>&1 | tee grid-check.log
 
       # what each said, as a note on the check (readable where the log isn't)
       - if: always()

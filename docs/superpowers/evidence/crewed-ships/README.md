@@ -43,3 +43,17 @@ Rows: the Falcon’s quad-laser well (Chewie), Artoo’s dome on the X-wing, Mor
 ![The four cockpits in flight: as seated, the star behind, the shields low](cockpits.jpg)
 
 Rows: the cruiser, the Falcon, the RV, the X-wing, each in flight from the pilot’s seat. Left, the ship as it sat, the star ahead through the glass; middle, the ship turned about, the star behind the hull, the cabin darker and lit by its lamps; right, the shields knocked under 35, the lamps pulsing red. Each cockpit hands its own lights to the rig (`cockpit/rigLights.js`’s `bindRig`), which turns its key toward the map’s star, colours it the star’s colour and scales it by the glass that faces it and the cabin’s exposure; the cruiser’s flat hemisphere is taken to 0.45 of what it was, so its shapes turn from the light. A first run drew the Falcon and the cruiser black: their fill’s colour had gone NaN. `rigLights.test.js` now holds every light a real number.
+
+## Falcon canopy and console, 2026-12-11
+
+![The Falcon from Han’s seat on a landscape tablet, before on the left and after on the right](falcon-glazing.webp)
+
+Both frames use the launch at 1024 × 768 in Chromium with SwiftShader and touch emulation. The daylight now catches the bevels between each hoop and glazing seal. The dark strip below the glass resolves into recessed vents, and the instrument lamps sit inside their bezels. The seated scene used 30 shader programs and 42 textures in both captures.
+
+![The updated launch cockpits from the four pilot seats](cockpits-2026-12.webp)
+
+The Falcon was captured with a touch viewport. The X-wing, cruiser and RV were captured at 1100 × 680. These frames show the instruments and window sightlines from the seat. Boarding fade and idle animation mean they should not be used to measure exposure.
+
+![Galaxy cockpit comparison for the Falcon and X-wing](galaxy-cabins.webp)
+
+The two imported Galaxy cockpits were also rendered against a fixed background at 720 × 440. Each row compares the previous material, the new material facing the sun and the new material with the sun behind the hull. The Falcon used 3 draws and 22,353 triangles in all three views. The X-wing used 3 draws and 15,366 triangles. In the Falcon, one amber lamp stayed at RGB (245, 152, 56) across both new light angles, while the switch beside it went from (78, 71, 72) to (36, 25, 35).

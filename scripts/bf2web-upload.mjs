@@ -8,6 +8,8 @@
 //
 //   node --env-file=.env.local scripts/bf2web-upload.mjs <site dir> --build <id> [--previous <id>] [--ui-data <dir>] [--dry]
 //     --previous: the build to copy from (default: the one src/data/bf2web/play.json names)
+//     --reuse-complete: publish can reuse a matching manifest, verified export
+//       digests and complete byte-checked UI without resending/compressing it.
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -18,6 +20,7 @@ import { encodePath, objectUrl } from './lib/bucket.mjs';
 import { BUCKET, open } from './lib/bf2web-r2.mjs';
 import { contractProblems, uploadPlan } from './lib/bf2web-site.mjs';
 import { attemptUpload, completeUploadResponse, copyUploadHeaders, shaHeader, withRecordedShas } from './lib/bf2web-upload-response.mjs';
+import { readRulebooks, reuseCompleteUpload } from './lib/bf2web-upload-reuse.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -45,6 +48,15 @@ const existing = await withRecordedShas(listed, bytesByKey, (key) => r2.fetch(ob
 if (existing.asked) console.log(`${id}: ${existing.asked} keys already there at their size, ${existing.failed} unread (sent again)`);
 const plan = uploadPlan(manifest, { prefix, previous, previousPrefix, existing, previousExisting });
 const uiDir = option('--ui-data');
+if (args.includes('--reuse-complete') && uiDir && existsSync(uiDir)) {
+  const complete = await reuseCompleteUpload({ manifest, manifestBytes: readFileSync(join(dir, 'manifest.json')),
+    publishedManifest: await r2.text(`${prefix}manifest.json`), id, listed: existing,
+    uiEntries: readRulebooks(uiDir).entries, get: (key) => r2.binding.get(key) });
+  if (complete) {
+    console.log(`${id}: manifest and export digests match; complete UI bytes verified: upload skipped`);
+    process.exit(0);
+  }
+}
 // (a ui-data file of a kind that does not go up is named, not dropped in silence: 16 Nov 2026, the backdrop tone data)
 if (uiDir && existsSync(uiDir)) for (const f of uiDataLeftOut(uiDir)) console.log(`ui-data left out (not a kind that goes up): ${f}`);
 if (uiDir && existsSync(uiDir)) for (const f of uiDataFiles(uiDir)) plan.splice(-1, 0, { action: 'put', key: `${prefix}ui-data/${f}`, file: join(uiDir, f) });

@@ -49,7 +49,7 @@
 import * as THREE from 'three';
 import { emptyFollow, emptyRide, follow, pushPose, rideAt, stepRide } from '../../../lib/flight/ride';
 import { COLD, blocked, dirOf, mountOf, stepAim, stepHeat, turnWant } from '../../../lib/flight/turret';
-import { CABIN, cabinEnvironment } from '../../cockpit/cabin';
+import { cabinEnvironment, stationProbeLook } from '../../cockpit/cabin';
 import { buildStation } from '../../cockpit/stations';
 import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
@@ -132,7 +132,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     sc.add(s.inside);
     if (renderer) {
       const pmrem = new THREE.PMREMGenerator(renderer);
-      sc.environment = cabinEnvironment(pmrem, { ...CABIN, ...s.envLook });
+      sc.environment = cabinEnvironment(pmrem, stationProbeLook(s));
       sc.environmentIntensity = 0.45;
       pmrem.dispose();
     }

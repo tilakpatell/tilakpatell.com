@@ -1690,9 +1690,9 @@ export async function create(canvas, ctx) {
   // your shots and blasts (and your mate's, and the hostiles' fire), for the
   // people about to hear them: actors.js's `hear` (they startle and run from it), a blast twice
   // as loud as a shot. `aim`: where it went (for a hearer that wants it)
-  function heardBy(from, aim = null, kind = 'shot') {
+  function heardBy(from, aim = null, kind = 'shot', by = null) {
     if (typeof life.hear !== 'function') return;
-    life.hear({ at: { x: from.x, z: from.z }, loudness: kind === 'boom' ? 2 : 1, t: state.t, ...(aim ? { aim: { x: aim.x, z: aim.z } } : {}) });
+    life.hear({ at: { x: from.x, y: from.y, z: from.z }, loudness: kind === 'boom' ? 2 : 1, kind: kind === 'boom' ? 'blast' : 'shot', by, zone: state.zone?.id ?? null, t: state.t, ...(aim ? { aim: { x: aim.x, z: aim.z } } : {}) });
   }
 
   // what E does here, now
@@ -2126,7 +2126,7 @@ export async function create(canvas, ctx) {
       camera.getWorldDirection(camDir);
       const b = state.riding.state;
       chase.fire(new V(b.x + Math.sin(b.yaw) * 1.8, b.y + 0.7, b.z + Math.cos(b.yaw) * 1.8), camDir, me().spec.bolt ?? '#ff3b30');
-      heardBy(b, { x: b.x + camDir.x * 40, z: b.z + camDir.z * 40 });
+      heardBy(b, { x: b.x + camDir.x * 40, z: b.z + camDir.z * 40 }, 'shot', 'player');
       emit({ type: 'fire' });
       return;
     }
@@ -2171,7 +2171,7 @@ export async function create(canvas, ctx) {
     climbed(w);
     groundWar.passed(from, hit.at); // (a soldier it went close by keeps its head down, and has a grudge)
     activity.heard({ x: from.x, z: from.z }, { x: from.x + camDir.x * 40, z: from.z + camDir.z * 40 }); // (the enemies hear it, and one it's aimed near knows)
-    heardBy(from, { x: from.x + camDir.x * 40, z: from.z + camDir.z * 40 }); // (and the people about: actors.js's)
+    heardBy(from, { x: from.x + camDir.x * 40, z: from.z + camDir.z * 40 }, 'shot', 'player'); // (and the people about: actors.js's)
     sounds.blast?.();
     emit({ type: 'fire' });
   }
@@ -2709,7 +2709,7 @@ export async function create(canvas, ctx) {
     }
     climbed(w);
     activity.heard({ x: o.from.x, z: o.from.z }, { x: o.from.x + o.dir.x * 40, z: o.from.z + o.dir.z * 40 }); // (as for an unrigged shot in fire())
-    heardBy(o.from, { x: o.from.x + o.dir.x * 40, z: o.from.z + o.dir.z * 40 });
+    heardBy(o.from, { x: o.from.x + o.dir.x * 40, z: o.from.z + o.dir.z * 40 }, 'shot', 'player');
     const spec = p.gp.spec;
     const out = hit.at.clone().sub(r.muzzle).normalize();
     fx.flash(r.muzzle, out, spec.flash);

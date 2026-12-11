@@ -52,7 +52,7 @@ export async function resolve(specifier, from) {
   const wild = parts.findIndex((s) => s.includes('*'));
   if (wild >= 0) return [...new Set(await expand(toPath(dirname(from), ...parts.slice(0, wild)), parts.slice(wild)))].sort();
   const base = toPath(dirname(from), spec);
-  for (const ext of TRY) if (await isFile(base + ext)) return [base + ext];
+  for (const ext of TRY) if (await isFile(base + ext)) return [toPath(base + ext)];
   return [];
 }
 
