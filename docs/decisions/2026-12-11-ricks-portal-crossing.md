@@ -10,6 +10,8 @@ Choosing the Rift as a destination starts its draw once the ship arrives facing 
 
 On both Rick crossings the next page loads behind the tunnel. Its readiness and the finish of the current Gromflomite wave together determine when the tunnel opens. The wave runs on the encounter’s animation clock, through the last shield hit or returned bolt. The destination holds its arrival shot until the reveal, including on slow frames. If the overlay stops drawing, the 30-second fallback releases the shot.
 
+Use the universe map’s Rift as the artwork for Rick’s portals at every scale. The projected mouth of a crossing samples that same face. The tunnel behind it keeps its own depth and movement. A transparent bake carries the face into the fallbacks. [Drawing a Rick portal](../architecture/shared.md#drawing-a-rick-portal).
+
 ## Consequences
 
 A ship placed inside the Rift’s reach can deliberately fly back at the opening. Coasting past it still leaves the pilot in control. A pilot may let every bolt hit the shields and still finish the crossing.

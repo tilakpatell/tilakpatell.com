@@ -93,19 +93,21 @@ describe('a crossing’s scene', () => {
     expect(make('rifthome', 0).shipAmount(T.drift)).toBe(1);
   });
 
-  it('swirls on from the page’s own portal where it hands its clock over, a whole turn of it at most', () => {
-    const at = (look, portal, clock) => {
-      const c = crossingScene(look, { from: CROSS_JOIN, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9, portal });
-      c.update(CROSS_JOIN, clock);
-      return passOf(c).material.uniforms.uTime.value;
-    };
-    expect(at('rifthome', { t: 3.25 }, 0)).toBeCloseTo(3.25, 9);
-    expect(at('rifthome', { t: 3.25 }, 0.5)).toBeCloseTo(3.75, 9);
-    // (an hour in the Curve, a whole number of turns left out: the swirl’s the same)
-    const hour = 3600 + 1.5;
-    expect(Math.cos(5 * at('rifthome', { t: hour }, 0))).toBeCloseTo(Math.cos(5 * hour), 6);
-    expect(at('rifthome', { t: hour }, 0)).toBeLessThan(2 * Math.PI);
-    expect(at('gate', undefined, 0.5)).toBe(0.5);
+  it('takes up the source face’s time, spin and lighting without resetting a long map visit', () => {
+    const t = 3601.5;
+    const portal = { t, seed: 4, spin: 1802, surge: 0.4, arc: 0.7, bolt: 0.3, burp: 0.5 };
+    const c = crossingScene('rift', { from: CROSS_JOIN, view: new THREE.Vector2(1920, 1080), aspect: () => 16 / 9, portal });
+    const u = passOf(c).material.uniforms;
+    c.update(CROSS_JOIN, 0);
+    expect(u.uFaceTime.value).toBe(t);
+    expect(u.uFaceSeed.value).toBe(4);
+    expect(u.uFaceSpin.value).toBe(1802);
+    expect(u.uFaceEffect.value.toArray()).toEqual([0.5, 0.4, 0.7, 0.3]);
+    c.update(CROSS_JOIN + 250, 0.25);
+    expect(u.uFaceTime.value).toBe(t + 0.25);
+    expect(u.uFaceSpin.value).toBeGreaterThan(1802);
+    expect(u.uFaceEffect.value.z).toBe(0); // the original lightning strike has ended
+    c.dispose();
   });
 
   it('takes the page’s portal up where it shows, in its own frame, where it joins the page', () => {

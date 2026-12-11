@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { hot } from '../stage';
 import { dotTexture } from '../../middleearth/towns/bake';
-import { SWIRL_GLSL } from '../swirl';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../../lib/three/rickPortal';
 
 // The show's portal: a swirl disc w × h, standing, that opens (0…1).
 export function portalMaterial() {
@@ -21,11 +21,14 @@ export function portalMaterial() {
     fragmentShader: `
       uniform float t, open, seed;
       varying vec2 vUv;
-      ${SWIRL_GLSL}
+      ${RICK_PORTAL_GLSL}
       void main() {
-        vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, t, open, seed);
-        if (c.a < 0.004) discard;
-        gl_FragColor = vec4(c.rgb * 1.6, c.a);
+        if (open <= 0.0) discard;
+        // The room’s door frames leave this much space around the lip.
+        const float reach = 1.22;
+        vec2 p = (vUv * 2.0 - 1.0) * reach / open;
+        gl_FragColor = rickPortalFace(p, t, seed, reach, 1.0, t * 0.5, 0.0, 0.0, 0.0);
+        ${RICK_PORTAL_OUTPUT}
       }`,
   });
 }

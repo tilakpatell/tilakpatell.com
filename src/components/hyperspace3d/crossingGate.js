@@ -32,7 +32,7 @@
 // over the map’s own mouth), uIn (seconds inside, below 0 before), uOut
 // (0 … 1, the way out), uHome, uSeed. Premultiplied colour over a clear canvas.
 
-import { SWIRL_GLSL } from '../../lib/three/swirl';
+import { SWIRL_NOISE_GLSL } from '../../lib/three/swirl';
 
 export const GATE_FRAG = /* glsl */ `
 uniform vec2 uView;
@@ -44,7 +44,7 @@ uniform float uIn;
 uniform float uOut;
 uniform float uHome;
 uniform float uSeed;
-${SWIRL_GLSL}
+${SWIRL_NOISE_GLSL}
 const float PI = 3.14159265;
 const float LENS = 0.57735; // tan of half the overlay camera's 60° view
 

@@ -4,13 +4,13 @@
 .rm-hero { display: grid; justify-items: center; gap: 1rem; }
 .rm-hero-launch { display: grid; justify-items: center; width: 100%; }
 .rm-portal { position: relative; width: min(100%, 520px); aspect-ratio: 1; }
-.rm-portal-fill.portal-gl { position: absolute; inset: 0; }
+.rm-portal-fill { position: absolute; inset: 0; }
 .rm-hero-caption { display: grid; gap: 0.2rem; max-width: 40ch; text-align: center; }
 .rm-hero-caption strong { font-size: 1.05rem; color: var(--text); }
 .rm-hero-caption span { font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
 
-/* without 3D: the CSS swirl (.portal-css, in extras.css), opening */
-.rm-portal-fill.portal-css { position: absolute; inset: 8% 20%; animation: rm-open 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both, portal-spin 4s linear infinite; }
+/* without 3D: the shared portal still, opening */
+.rm-portal-fill.portal-css { animation: rm-open 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 @keyframes rm-open { from { scale: 0.05; opacity: 0; } to { scale: 1; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rm-portal-fill.portal-css { animation: none; } }
 
@@ -131,8 +131,7 @@
 .rm-rift-gate { position: absolute; left: 0; top: 0; transform: scale(var(--open)); }
 .rm-rift-hole path { fill: #07120a; stroke: var(--text); stroke-width: 3; stroke-linejoin: round; }
 .rm-rift-swirl { position: absolute; }
-.rm-rift-fill.portal-gl { position: absolute; inset: 0; }
-.rm-rift-fill.portal-css { position: absolute; inset: 13%; }
+.rm-rift-fill { position: absolute; inset: 0; }
 .rm-rift-shards { filter: drop-shadow(0 calc(var(--open) * 6px) calc(var(--open) * 4px) rgba(10, 14, 20, 0.3)); }
 .rm-rift-shards path { fill: var(--bg); stroke: var(--text); stroke-width: 2; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; transform: translate(calc(var(--sx) * var(--open) * 14px), calc(var(--sy) * var(--open) * 14px)) rotate(calc(var(--open) * var(--turn))); opacity: calc(var(--crack) * (0.35 + 0.65 * var(--open))); }
 @media (prefers-reduced-motion: reduce) { .rm-cruiser-art, .rm-cruiser-flame { animation: none; } }
