@@ -307,7 +307,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     indoor = null;
   };
 
-  // the crew's lead, as the planet flight's walker has them (expanse/flight/walker.js): asked for as a walk's
+  // the crew's lead, the figure you walk as on a planet: asked for as a walk's
   // build starts, so they come behind the run in and the lift and their shaders are made with the inside's;
   // the stand-in walks only till they come, which a lift that waits for them (KIT_WAIT) makes rare. Hidden
   // till their shaders are made. Another ship's crew (a dock flown to in another ship) is asked for again.
