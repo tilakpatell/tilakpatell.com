@@ -4,7 +4,8 @@ import { THING_KINDS, UNIVERSE, fullSector, rowAt, thingRow, traitsOf, universeO
 import { EVENTS } from '../director';
 import { noseOf } from '../ship';
 import { SIDES } from '../sides';
-import { FOLLOW, SIGNAL, SIGNALS, STRANDED, TRADER, TREASURE, WORMHOLE, besideBeacon, createStranded, createTreasure, sectorsApart, signalAhead, signalSpot, traderPlan, wormholeFrom, wormholeSpot } from './signals';
+import { NPC } from '../npcs/brains/common';
+import { FOLLOW, SIGNAL, SIGNALS, STRANDED, TRADER, TREASURE, WORMHOLE, besideBeacon, createStranded, createTreasure, sectorsApart, signalAhead, signalSpot, strandedPath, traderPlan, wormholeFrom, wormholeSpot } from './signals';
 import { zonesAround } from './zones';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -224,15 +225,13 @@ describe('a trader’s hail', () => {
   const zonesAt = (ship) => zonesAround(new Map([[s.id, s]]), [ship.x, ship.y, ship.z], { rowAt });
   const by = { x: st.at[0] + 2000, y: st.at[1] + 300, z: st.at[2] - 1000, heading: 1.1, pitch: 0, speed: 0 };
 
-  it('brings the side’s merchant 14 off your wing, with a deal at the nearest station: Lando for Star Wars, Saul for Breaking Bad', () => {
+  it('places the side’s merchant outside the nearest station with a deal: Lando for Star Wars, Saul for Breaking Bad', () => {
     const zones = zonesAt(by);
     const lando = traderPlan({ side: SIDES.starwars, zones, ship: by });
     expect(lando.npc).toBe('lando');
     expect(lando.station).toEqual({ id: st.id, name: st.name, at: st.at });
-    const off = [lando.at.x - by.x, lando.at.y - by.y, lando.at.z - by.z];
-    expect(Math.hypot(...off)).toBeCloseTo(TRADER.beside, 6);
-    const right = [Math.cos(by.heading), 0, -Math.sin(by.heading)]; // (a level ship’s right: lanes.js’s noseFrame)
-    expect(off[0] * right[0] + off[2] * right[2]).toBeCloseTo(TRADER.beside, 6);
+    const host = zones.find((z) => z.id === st.id);
+    expect(lando.at).toEqual({ x: st.at[0], y: st.at[1] + host.reach + NPC.park, z: st.at[2] });
     expect(traderPlan({ side: SIDES.breakingbad, zones, ship: by }).npc).toBe('saul');
   });
 
@@ -244,5 +243,15 @@ describe('a trader’s hail', () => {
     expect(traderPlan({ side: SIDES.starwars, zones, ship: away })).toBeNull();
     expect(traderPlan({ side: null, zones: zonesAt(by), ship: by })).toBeNull();
     expect(traderPlan({ side: SIDES.starwars, zones: zonesAt(by), ship: null })).toBeNull();
+  });
+});
+
+describe('a rescued ship’s way out', () => {
+  const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 };
+  const at = [0, 0, -700];
+  it('takes the clear side of its beacon when its first departure path crosses rock', () => {
+    const rock = { at: [20, 0, -700], r: 12 };
+    expect(strandedPath(at, ship, [rock])[2][0]).toBe(-SIGNAL.clear);
+    expect(strandedPath(at, ship, [{ at, r: 1 }])).toBeNull();
   });
 });

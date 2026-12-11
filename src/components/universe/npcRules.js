@@ -54,7 +54,7 @@
 // of you is on the guns from then on, like an enemy. `me.hurt` is what
 // you've hit it for this meeting.
 //
-// createBrains({ rand, firstId, memory }) → { add(npc, at) → id | null, remove(id),
+// createBrains({ rand, firstId, memory }) → { add(npc, at, { route }?) → id | null, remove(id),
 //   update(dt, world) → { events }, hit(id, damage) → { id, kind, at, down } | null,
 //   live, targets }
 // world: { you: { x, y, z, heading, speed } | null, hunters: [{ id, at,
@@ -78,6 +78,7 @@ import { clearOf, turnToward, blocked } from './hunterRules';
 import { PACE } from './ship';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { SENSES } from './npcs/index';
+import { npcStation, watchPose } from './npcs/portWatch';
 import { NPC, add, apart, nearest, sub, unit, velocityOf } from './npcs/brains/common';
 import wingman from './npcs/brains/wingman';
 import bounty from './npcs/brains/bounty';
@@ -135,13 +136,13 @@ export function createBrains({ rand = Math.random, firstId = 900001, brains = BR
     live,
 
     // a character comes in at `at`: its number, or null for one without a brain
-    add(npc, at) {
+    add(npc, at, { route = null } = {}) {
       if (!brains[npc?.brain]) return null;
       const n = nextId++;
       const hp = npc.stats?.hp ?? 4;
       const mem = remember(memory, npc.id);
-      mem.met += 1;
-      live.push({ n, id: n, npc, pos: { ...at }, vel: { x: 0, y: 0, z: 0 }, hp, hpMax: hp, clock: 0, cool: 1 + rand(), far: 0, leaving: false, left: 0, delegated: false, hostile: false, hurt: 0, memory: mem, said: new Set(), mind: {}, senses: createSenses(npc.senses ?? SENSES), beliefs: {}, dir: null, met: false, sees: false, you: null, last: null, hunters: [] });
+      if (!route) mem.met += 1;
+      live.push({ n, id: n, npc, route, pos: { ...at }, vel: { x: 0, y: 0, z: 0 }, hp, hpMax: hp, clock: 0, cool: 1 + rand(), far: 0, leaving: false, left: 0, delegated: false, hostile: false, hurt: 0, memory: mem, said: new Set(), mind: {}, senses: createSenses(npc.senses ?? SENSES), beliefs: {}, dir: null, met: false, sees: false, you: null, last: null, hunters: [] });
       return n;
     },
     remove(n) {
@@ -164,6 +165,23 @@ export function createBrains({ rand = Math.random, firstId = 900001, brains = BR
         me.mind.clock = me.clock;
         let intent;
         if (me.delegated) continue; // (the wing or the hunt has it now)
+        if (me.route) {
+          watchPose(me.route, world.spaceT, me.pos, me.vel);
+          const distance = you ? apart(you, me.pos) : Infinity;
+          const threat = nearest(world.hunters, me.pos, (h) => npc.relations?.fears?.includes(h.faction));
+          if (!me.hurt && !(distance < NPC.seen && seesThrough(me.pos, you)) && threat.d >= NPC.fear) {
+            me.far = distance > NPC.far ? me.far + dt : 0;
+            if (me.far > NPC.forget) {
+              take(me);
+              events.push({ type: 'gone', n: me.n });
+            }
+            continue;
+          }
+          if (npc.brain === 'merchant') me.mind.station = npcStation(me.route.host);
+          me.route = null;
+          me.clock = me.mind.clock = 0;
+          me.memory.met += 1;
+        }
         // what it knows: sent to you, it knows where you are when it comes;
         // after that, what it perceives (and keeps, and loses)
         if (!me.met && you) {

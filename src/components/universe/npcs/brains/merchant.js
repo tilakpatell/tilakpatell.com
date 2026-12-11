@@ -22,7 +22,7 @@ export default function merchant(npc, me, world) {
     return { leave: true, say: 'shunned' };
   }
   if (!m.park) {
-    const { it: st, d } = nearest(world.stations, me.pos);
+    const { it: st, d } = nearest(m.station ? [m.station] : world.stations, me.pos);
     // just off the station, on the side it came from (or where it is, with
     // none near enough: out in deep space it would drive off and never be met)
     if (st && d - st.r < NPC.station) {

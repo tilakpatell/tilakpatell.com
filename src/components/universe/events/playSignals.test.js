@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNIVERSE, wormholeExit } from '../../expanse/shared/gen';
 import { EVENTS } from '../director';
+import { NPC } from '../npcs/brains/common';
 import { NPCS } from '../npcs/index';
 import { SIDES } from '../sides';
 import { EVENT } from '../words';
 import { createSignalsPlay } from './playSignals';
-import { SIGNAL, STRANDED, TRADER, TREASURE, WORMHOLE, signalSpot, wormholeFrom } from './signals';
+import { SIGNAL, STRANDED, TREASURE, WORMHOLE, signalSpot, wormholeFrom } from './signals';
 
 // The signals played, with fakes for the scene's hunters and traffic: a
 // distress beacon answered and defended, a treasure signal followed to its
@@ -37,8 +38,9 @@ function rig({ rand = seeded(), solids = [] } = {}) {
   r.group = new THREE.Group();
   // the stranded ship: one of traffic's, in the map, where its path starts
   r.prey = new THREE.Object3D();
-  r.run = { ship: r.prey, arrived: false, kill: vi.fn(() => (r.prey.removeFromParent(), r.prey.position.clone())) };
+  r.run = { id: 81, get present() { return Boolean(r.prey.parent); }, depart: vi.fn(), ship: r.prey, arrived: false, kill: vi.fn(() => (r.prey.removeFromParent(), r.prey.position.clone())) };
   r.traffic = {
+    end: vi.fn(() => r.prey.removeFromParent()),
     escort: vi.fn((path, speed) => {
       r.group.add(r.prey);
       r.prey.position.set(...path[0]);
@@ -101,14 +103,20 @@ describe('a distress call', () => {
     expect(beacon.isSprite).toBe(true);
     expect(beacon.position.toArray()).toEqual(run.at);
     expect(r.deps.prepare).toHaveBeenCalledWith(beacon);
+    expect(beacon.material.opacity).toBe(0);
     expect(r.frame()).toBe(true);
+    expect(beacon.material.opacity).toBeGreaterThan(0);
+    expect(beacon.material.opacity).toBeLessThan(1);
     expect(r.p.start('stranded', r.ship, r.ctx())).toBe(false); // (one call at a time)
   });
 
-  it('puts the ship there when you reach it, packs the pirates after it, and is saved once both waves are down', () => {
+  it('finds a ship waiting at the beacon, with pirates coming only when you answer and a departure when safe', () => {
     const r = rig();
     r.p.start('stranded', r.ship, r.ctx());
     const at = r.p.running()[0].at;
+    expect(r.prey.position.toArray()).toEqual(at);
+    expect(r.run.present).toBe(true);
+    expect(r.hunters.pack).not.toHaveBeenCalled();
     r.to(at.map((v, k) => v + (k === 0 ? 30 : 0)));
     r.frame();
     expect(r.traffic.escort).toHaveBeenCalledTimes(1);
@@ -125,6 +133,7 @@ describe('a distress call', () => {
     r.fly(1);
     expect(r.deps.deed).toHaveBeenCalledTimes(1);
     expect(r.deps.deed).toHaveBeenCalledWith('rescued');
+    expect(r.run.depart).toHaveBeenCalledOnce();
     expect(r.deps.note).toHaveBeenLastCalledWith(EVENT.saved);
     expect(r.deps.emit).toHaveBeenLastCalledWith({ type: 'event', id: 'saved' });
     expect(r.p.running()).toEqual([]);
@@ -150,7 +159,8 @@ describe('a distress call', () => {
     const r = rig();
     r.p.start('stranded', r.ship, r.ctx());
     r.fly(SIGNAL.life + 1, 1);
-    expect(r.traffic.escort).not.toHaveBeenCalled();
+    expect(r.run.depart).toHaveBeenCalledOnce();
+    expect(r.hunters.pack).not.toHaveBeenCalled();
     expect(r.p.running()).toEqual([]);
     expect(shown(r.group)).toEqual([]);
     expect(r.frame()).toBe(false);
@@ -183,17 +193,25 @@ describe('a distress call', () => {
 });
 
 describe('a treasure signal', () => {
-  it('shows its cache when you reach it and pays once when you open it', () => {
+  it('shows the same cache from the first signal through the approach, and pays once on collection', () => {
     const r = rig({ rand: () => 0.9 });
     expect(r.p.start('treasure', r.ship, r.ctx())).toBe(true);
     const [run] = r.p.running();
     expect(run).toMatchObject({ kind: 'treasure', name: EVENT.name.treasure, big: false });
     expect(r.p.busy).toBe(false); // (it doesn't hold the director)
     expect(r.deps.note).toHaveBeenCalledWith(EVENT.treasure);
-    expect(shown(r.group).map((o) => o.isSprite)).toEqual([true]);
+    const beacon = shown(r.group).find((o) => o.isSprite);
+    const waiting = shown(r.group).find((o) => o.isMesh);
+    expect(waiting.position.toArray()).toEqual(run.at);
+    r.fly(3);
+    expect(beacon.material.opacity).toBe(1);
+    r.to(run.at.map((v, k) => v + (k === 1 ? 60 : 0)));
+    r.frame();
+    expect(beacon.material.opacity).toBeCloseTo(0.5);
     r.to(run.at.map((v, k) => v + (k === 1 ? 35 : 0)));
     r.frame();
     const cache = shown(r.group).find((o) => o.isMesh);
+    expect(cache).toBe(waiting);
     expect(cache.position.toArray()).toEqual(run.at);
     expect(r.deps.prepare).toHaveBeenCalledWith(cache);
     expect(cache.material.color.getHexString()).toBe(new THREE.Color('#5b5550').getHexString());
@@ -243,6 +261,7 @@ describe('letting the signals go', () => {
     expect(r.p.running().map((x) => x.kind)).toEqual(['stranded']);
     expect(shown(r.group).length).toBe(1);
     r.p.clear();
+    expect(r.traffic.end).toHaveBeenCalledWith(r.run.id);
     expect(r.p.running()).toEqual([]);
     expect(r.p.count).toBe(0);
     expect(r.p.busy).toBe(false);
@@ -349,13 +368,19 @@ describe('a wormhole', () => {
 });
 
 describe('a trader', () => {
-  it('brings the side’s merchant alongside, picks the station the deal is at, and says so', () => {
+  it('hails from the deal’s station and reveals the merchant at its berth when approached', () => {
     const r = hails();
     expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(true);
+    expect(r.npcs.add).not.toHaveBeenCalled();
+    r.fly(3);
+    expect(r.npcs.add).not.toHaveBeenCalled();
+    r.to(station.at.map((v, k) => v + (k === 1 ? station.reach + 50 : 0)));
+    r.frame();
     expect(r.npcs.add).toHaveBeenCalledTimes(1);
-    const [npc, at] = r.npcs.add.mock.calls[0];
+    const [npc, at, options] = r.npcs.add.mock.calls[0];
+    expect(options).toEqual({ established: true });
     expect(npc).toBe(NPCS.lando);
-    expect(Math.hypot(at.x - r.ship.x, at.y - r.ship.y, at.z - r.ship.z)).toBeCloseTo(TRADER.beside, 6);
+    expect(Math.hypot(at.x - station.at[0], at.y - station.at[1], at.z - station.at[2])).toBeCloseTo(station.reach + NPC.park, 6);
     expect(r.deps.pick).toHaveBeenCalledWith(station.id);
     expect(r.deps.note).toHaveBeenCalledWith(EVENT.trader(NPCS.lando.name, station.name));
     expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'trader' });
@@ -363,6 +388,20 @@ describe('a trader', () => {
     expect(run).toMatchObject({ kind: 'trader', name: EVENT.name.trader, big: false, at: station.at });
     expect(r.p.busy).toBe(false);
     expect(r.p.start('trader', r.ship, r.ctx({ zones: [station] }))).toBe(false); // (one at a time)
+  });
+
+  it('finds the merchant after jumping to the selected station without issuing a second deal', () => {
+    const r = hails();
+    r.p.start('trader', r.ship, r.ctx({ zones: [station] }));
+    const jump = { id: station.id };
+    const park = { x: station.at[0], y: station.at[1] + station.reach + 10, z: station.at[2] };
+    r.p.outOfJump(jump, park);
+    r.p.clear();
+    r.p.afterJump(jump, park);
+    expect(r.npcs.add).toHaveBeenCalledOnce();
+    expect(r.deps.pick).toHaveBeenCalledOnce();
+    expect(r.deps.note).toHaveBeenCalledOnce();
+    expect(r.p.running()[0].kind).toBe('trader');
   });
 
   it('makes the deal real: the station it picks pays well for a good, said with the hail', () => {
@@ -377,6 +416,7 @@ describe('a trader', () => {
   it('is over once the merchant’s gone, or after the most it lasts', () => {
     const r = hails();
     r.p.start('trader', r.ship, r.ctx({ zones: [station] }));
+    r.to(station.at);
     r.fly(5);
     expect(r.p.count).toBe(1);
     r.npcs.live.length = 0; // (it's left: you flew off to the station)
