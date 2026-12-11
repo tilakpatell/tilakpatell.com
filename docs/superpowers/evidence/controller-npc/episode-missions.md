@@ -16,6 +16,8 @@ The thirteen story entries in `src/components/rickmorty/adventure/episodes.js` a
 
 In separate Edge runs, each profile completed all 16 crates in the Morty Mart stockroom. A location shortcut placed the player inside. For each crate the check selected the matching shelf, rotating between A/Cross on the focused shelf, its number key and a pointer click. Each step asserted that the queue decreased by exactly one. Both profiles received the stocked result and exited with B/Circle.
 
+The planet surfaces use the shared surface controls. Their things-to-do lists and odd-job rows accept shell navigation and block input to the underlying surface while a player selects a task. The eight existing RmSurface component tests passed. The surface list was inspected in source; the Citadel and arcade results above were observed in a browser.
+
 ## Albuquerque
 
 The city driving controller covers steering, throttle, brake, handbrake, recovery, camera and horn. D-pad Down starts a timed delivery. A/Cross enters or washes at the nearby location, LB/L1 throws the pizza at the house, L3 advances time, and D-pad Left/Right opens places/driving settings. A menu or covered world stops underlying inputs, and previously held controls must return to neutral when ownership changes. The guide in the driving HUD and the same authored keyboard commands remain available.

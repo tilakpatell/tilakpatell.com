@@ -342,7 +342,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
           onTab={(t) => setMenu((m) => ({ ...m, tab: readGroundTab(t) }))}
           onOpen={openMenu}
           onClose={closeMenu}
-          enabled={!frozen}
+          enabled={!frozen && !list}
           ship="cruiser"
           route={pathname}
           where="c-137"
