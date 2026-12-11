@@ -24,6 +24,7 @@
 // two stepped down together and climbed back apart.)
 
 import { device } from '../../../lib/device';
+import { softwareMoonRatio } from './boot';
 import { WORLD_MB } from '../../worlds/worlds';
 import { pageFrame, stageRatio } from '../stage';
 
@@ -47,26 +48,20 @@ export function rmWorldModule(planet = null) {
       return device().tier === 'low' ? undefined : 'own';
     },
     get ratio() {
-      return stageRatio({ soft: device().tier === 'low' });
+      const dev = device();
+      return Math.min(stageRatio({ soft: dev.tier === 'low' }), softwareMoonRatio(planet?.id, dev) ?? Infinity);
     },
-    async create(rt, { looks = null, frame = null } = {}) {
+    async create(rt, { looks = null, home = null, frame = null } = {}) {
       const { createRmWorld } = await import('./scene');
       // (a build that fails frees the stage it made, and the renderer is the runtime's as it was)
       const stages = [];
-      const api = await createRmWorld(rt, { looks, track: stages }).catch((err) => {
+      const api = await createRmWorld(rt, { looks, entry: planet ?? home, planetId: planet?.id, track: stages }).catch((err) => {
         for (const s of stages) s.dispose();
         throw err;
       });
       const { stage } = api;
-      // a planet: built before Morty's put in it, and its portal swirling open behind him
-      try {
-        if (planet) {
-          if (!api.hasArea(planet.area)) await api.ensureArea(planet.area).catch(() => {});
-          if (!api.lost) api.fx('portal', { at: planet.back });
-        }
-      } finally {
-        stage.giveBack(); // (built: the renderer is the runtime's again until the stage's next call)
-      }
+      if (planet && !api.lost) api.fx('portal', { at: planet.back });
+      stage.giveBack(); // the runtime holds the renderer for prepare and draw
       const page = pageFrame(stage, frame);
       return {
         api,

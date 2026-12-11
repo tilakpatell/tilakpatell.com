@@ -1,5 +1,5 @@
 // Dimension C-137, the world, in WebGL: the Smiths' street (./street.js),
-// the rooms (registered in AREA_BUILDERS below) and the alien street (in LAZY,
+// the rooms and the alien street (registered in LAZY below,
 // built the first time it's entered), Morty
 // walking about as the rigged Meshy Morty, and Rick's space cruiser, parked
 // in the driveway or flown with Morty at the wheel. Toon-shaded like the
@@ -11,7 +11,7 @@
 // It draws what the component hands it each frame and decides nothing;
 // ./rules.js has the rules.
 //
-// createRmWorld(rt, { looks, track }) resolves to { render(state, ms),
+// createRmWorld(rt, { looks, entry, planetId, track }) resolves to { render(state, ms),
 // resize(w, h), dispose(), lost, fx(type, data), act(area, name, ...args),
 // info(), ensureArea(id), hasArea(id), loading() (how many loads are still
 // going: an area being built, a figure being fetched), project(x, y, z) }, where state is
@@ -46,19 +46,12 @@ import { groundWorld } from '../../../lib/three/groundwork';
 import { defaultLook } from '../wardrobe/looks';
 import { bodyAsset, bodyKind, dress, withWardrobe } from '../wardrobe/wear';
 import { CANS, CREW, TALL, glassDome } from '../cruiser3d';
-import { ARCADE, AREAS, BUILDINGS, CEILING, CRUISER, FURNITURE, HOTSPOTS, LINKS, MORTY, OUTDOOR, ROAD, TREES, behindYaw, camBlocked, supportAt, wallsIn } from './rules';
+import { ARCADE, AREAS, BUILDINGS, CEILING, CRUISER, FURNITURE, HOTSPOTS, LINKS, MORTY, OUTDOOR, ROAD, ROAD_Y, TREES, behindYaw, camBlocked, supportAt, wallsIn } from './rules';
 import { gentleRamp, kitMaterials } from './kit';
-import { ROAD_Y, STREET_LIGHT, buildStreet } from './street';
-import { ANNEX_LIGHT, ANNEX_SKY, STREET_SKY, SUN_DIR, makeSky } from './sky';
+import { ANNEX_LIGHT, ANNEX_SKY, STREET_LIGHT, STREET_SKY, SUN_DIR, makeSky } from './sky';
 import { houseSky } from './houseSky';
 import { createFx, portalMaterial } from './fx';
 import { createBoltMeshes } from '../../../lib/three/combat/bolts';
-import { buildArcade } from './arcade';
-import { buildGarage, buildHouse, buildSchoolRoom, buildUpstairs } from './interiors';
-import { buildBasement } from './interiors/basement';
-import { buildMindBlowers } from './interiors/mindblowers';
-import { buildOval } from './interiors/oval';
-import { buildDiner } from './interiors/diner';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { inkReach } from '../../../lib/three/ink';
 import { applyEmote } from '../../../lib/emote';
@@ -69,7 +62,7 @@ import { wireImpacts } from '../../../lib/three/impacts';
 import { createImpacts, impactGroups } from '../../../lib/impact';
 import { createSpring, springGroups } from '../../../lib/spring';
 import { BLOOMS, CAST_INK, PLAIN } from './look';
-import { BOOT_AREA, bootModels, doorsNear, keepPlaces, toFree } from './boot';
+import { BOOT_AREA, modelsForArea, softwareMoonRatio, doorsNear, keepPlaces, toFree } from './boot';
 import { linkTarget } from './dimensions/destinations';
 import { DT_CAP } from './move';
 
@@ -93,13 +86,18 @@ export { kitMaterials };
 // The rooms add theirs here, a line each. Only the street is built before
 // the first frame; a room is built the first time it's wanted, as a LAZY
 // place is (./boot.js: behind its door's fade, or as Morty nears the door).
-export const AREA_BUILDERS = { street: buildStreet, house: buildHouse, upstairs: buildUpstairs, garage: buildGarage, school: buildSchoolRoom, arcade: buildArcade, basement: buildBasement, mindblowers: buildMindBlowers, oval: buildOval, diner: buildDiner };
-// The areas built only when they're first wanted, each with its builder in a
-// chunk of its own, so the page's first download doesn't carry them: the
-// alien street through the garage's portal now, the multiverse's places as
-// they come. ensureArea(id) builds one (RmWorld waits on it behind the
-// portal's swirl).
+// Only import the part of the world whose door opened or whose page loaded.
 export const LAZY = {
+  street: () => import('./street').then((m) => m.buildStreet),
+  house: () => import('./interiors').then((m) => m.buildHouse),
+  upstairs: () => import('./interiors').then((m) => m.buildUpstairs),
+  school: () => import('./interiors').then((m) => m.buildSchoolRoom),
+  garage: () => import('./interiors').then((m) => m.buildGarage),
+  arcade: () => import('./arcade').then((m) => m.buildArcade),
+  basement: () => import('./interiors/basement').then((m) => m.buildBasement),
+  mindblowers: () => import('./interiors/mindblowers').then((m) => m.buildMindBlowers),
+  oval: () => import('./interiors/oval').then((m) => m.buildOval),
+  diner: () => import('./interiors/diner').then((m) => m.buildDiner),
   annex: () => import('./annex').then((m) => m.buildAnnex),
   wong: () => import('./interiors/wong').then((m) => m.buildWong),
   // Szechuan Palace, through its door on the town's shop row (./interiors/szechuan.js), with the sauce rush
@@ -156,7 +154,6 @@ const EYES_STANDIN = EYES.map((e) => ({ ...e, y: 0.95, z: 1.45 }));
 const KEPT_ACTS = new Set(['setBoard']);
 
 // the models the world loads (public/models/c137/), shared with the builders by name
-const MODELS = ['smith-house', 'school', 'arcade', 'roy-cabinet', 'shoneys', 'limo', 'fedship'];
 const MORTY_H = 1.7; // how tall Morty stands here
 const SAUCER = 2.4; // the cruiser's height (it's 3.8 m across): cruiser3d.js's saucer, bigger
 const K = SAUCER / TALL; // and its measurements to match
@@ -173,11 +170,13 @@ const TMP = new THREE.Vector3();
 const EAR_DIR = new THREE.Vector3(); // (the way the camera looks, for where a knock is heard from)
 
 // looks: the wardrobe's ({ rick, morty }): Morty's is the one he wears here
-export async function createRmWorld(rt, { looks = null, track: stages = null } = {}) {
+export async function createRmWorld(rt, { looks = null, entry = null, planetId = null, track: stages = null } = {}) {
+  const initialArea = entry?.area ?? BOOT_AREA;
   const dev = device();
   const tier = dev.tier;
   const fit = budget();
-  const stage = createStage(rt, { shadows: true, fov: 55, near: 0.3, far: 1000, exposure: 1.05, bloom: BLOOMS.street, autoReset: false, track: stages }); // (counted over the whole frame, every pass)
+  const soft = softwareMoonRatio(planetId, dev) !== undefined;
+  const stage = createStage(rt, { soft, shadows: true, fov: 55, near: 0.3, far: 1000, exposure: 1.05, bloom: BLOOMS.street, autoReset: false, track: stages }); // (counted over the whole frame, every pass)
   // the shake (lib/three/feel: trauma², still under reduced motion) and the
   // knocks (a hard landing, the cruiser's bump) by the hit law, a thud where
   // it was, heard from the camera
@@ -223,7 +222,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   scene.add(hemi, sun, sun.target);
 
   const fx = createFx();
-  const bolts = createBoltMeshes(scene, { pool: 16, flashes: 6 }); // Morty's shots (./rmShots.js): state.bolts, and state.boltHits where they ended
+  let bolts = null; // the tracer and impact art is needed when a blaster is drawn
   scene.add(fx.group);
   const mats = kitMaterials(renderer);
 
@@ -252,8 +251,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
         return asked.get(key);
       }),
     );
-  // every model fetched at once, but the first frame waits only for the
-  // street's (./boot.js); an area built later waits for them all (allModels)
+  // An area requests only its own shared models when its builder runs.
   const models = new Map();
   const fetchModel = (n) =>
     loader.loadAsync(`/models/c137/${n}.glb`).then(
@@ -264,12 +262,11 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
       },
       () => models.set(n, null),
     );
-  const modelLoads = new Map(MODELS.map((n) => [n, fetchModel(n)]));
-  const allModels = Promise.all(modelLoads.values());
-  await Promise.all([
-    ...bootModels(MODELS).map((n) => modelLoads.get(n)),
-    need(['morty', 'saucer', bodyAsset(looks?.morty ?? defaultLook('morty'))], { clips: ['idle', 'walk', 'run', 'sit'] }),
-  ]);
+  const modelLoads = new Map();
+  const loadModel = (name) => {
+    if (!modelLoads.has(name)) modelLoads.set(name, fetchModel(name));
+    return modelLoads.get(name);
+  };
 
   // ── the areas ──
   const kit = { renderer, models, cast, need, track, mats, tier, camera, fit, portal: portalMaterial, adopt: (o) => house.adopt(o) };
@@ -280,10 +277,14 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   // disposed meanwhile (what was built goes with it)
   const build = async (id) => {
     const plain = OUTDOOR.includes(id) ? plainGround : plainRoom;
-    const make = LAZY[id] ? async (k, i) => (await LAZY[id]())(k, i) : (AREA_BUILDERS[id] ?? plain);
     let a = null;
     try {
-      await allModels;
+      const [make] = await Promise.all([
+        LAZY[id]?.() ?? plain,
+        ...modelsForArea(id).map(loadModel),
+        id === 'street' ? need(['saucer'], { clips: [] }) : null,
+      ]);
+      if (stage.disposed) return null;
       a = await make(kit, id);
     } catch (err) {
       if (stage.disposed) return null;
@@ -301,7 +302,10 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     for (const [name, args] of Object.entries(kept[id] ?? {})) if (a.actions && Object.hasOwn(a.actions, name)) a.actions[name](...args);
     return a;
   };
-  await build(BOOT_AREA);
+  await Promise.all([
+    build(initialArea),
+    need(['morty', bodyAsset(looks?.morty ?? defaultLook('morty'))], { clips: ['idle', 'walk', 'run', 'sit'] }),
+  ]);
 
   // ── Morty, walking, and sat at the cruiser's wheel, as the wardrobe has him ──
   let look = looks?.morty ?? defaultLook('morty');
@@ -353,11 +357,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   const hull = new THREE.Group();
   hull.position.y = -SAUCER / 2;
   cruiser.add(hull);
-  const saucer = cast.prop('saucer', SAUCER);
-  if (saucer) {
-    hull.add(saucer);
-    glassDome(saucer);
-  } else hull.add(standInSaucer(mats));
+  let saucer = null;
   // Morty at the wheel (where cruiser3d.js sits Rick), sat, as big as he'd be beside him
   const seatPilot = (l) => {
     const p = makeMorty(l);
@@ -370,7 +370,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     p.undress = dress(p, l);
     return p;
   };
-  let pilot = seatPilot(look);
+  let pilot = null;
   // the exhaust cans' glow, at the back
   const glowMat = new THREE.SpriteMaterial({ map: fx.spot, color: new THREE.Color(0x9dff6a).multiplyScalar(2.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
   const glows = CANS.map(([x, y, z]) => {
@@ -379,13 +379,11 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     hull.add(g);
     return g;
   });
-  const eyes = shipEyes(hull, saucer ? EYES : EYES_STANDIN);
-  scene.add(cruiser);
+  let eyes = null;
   const cruiserShadow = fx.blob(2.1);
 
   // the doors' rings and where a hotspot is
-  for (const l of LINKS) fx.markAt(l.id, l.x, l.area === 'street' && Math.abs(l.z) < ROAD.w / 2 ? ROAD_Y : 0, l.z).userData.area = l.area;
-  const marks = [...fx.marks];
+  let marks = [];
   const hotspots = new Map(HOTSPOTS.map((h) => [h.id, h]));
 
   // ── the camera ──
@@ -468,6 +466,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
       ensureArea(id); // (a lazy one, or a plain one, built on the way in)
       return false;
     }
+    if (id === BOOT_AREA) equipStreet(areas[id]);
     for (const [k, a] of Object.entries(areas)) a.group.visible = k === id;
     const L = areas[id].light ?? (OUTDOOR.includes(id) ? ANNEX_LIGHT : ROOM_LIGHT);
     sun.color.set(L.sun[0]);
@@ -490,8 +489,14 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     if (sky) house.sky({ low: sky.low, high: sky.top, below: 1 });
     house.light({ sun, hemi });
     house.set({ shadow: shadowFor({ hemiSky: hemi.color.getHex(), hemi: hemi.intensity }), fogMix: L.fog && sky ? 1 : 0 });
+    for (const [, mark] of marks) mark.visible = false;
+    marks = LINKS.filter((l) => l.area === id).map((l) => {
+      const y = id === 'street' && Math.abs(l.z) < ROAD.w / 2 ? ROAD_Y : 0;
+      const mark = fx.marks.get(l.id) ?? fx.markAt(l.id, l.x, y, l.z);
+      mark.visible = true;
+      return [l.id, mark];
+    });
     house.adopt(scene);
-    for (const m of fx.marks.values()) m.visible = m.userData.area === id;
     shown = id;
     return true;
   };
@@ -500,30 +505,51 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   // Simon's folio: lib/three/groundwork): soft shadows and sky occlusion on
   // the lawns, the walks and the road, a bounce off the grass, a soft blob
   // under Morty, and no shadow pass. The rooms keep their own light. ──
-  const street = areas.street;
-  const S = AREAS.street;
-  const floorLight = street?.floor
-    ? groundWorld({
+  let floorLight = null;
+  const equipStreet = (street) => {
+    if (eyes) return;
+    saucer = cast.prop('saucer', SAUCER);
+    if (saucer) {
+      hull.add(saucer);
+      glassDome(saucer);
+    } else hull.add(standInSaucer(mats));
+    pilot = seatPilot(look);
+    eyes = shipEyes(hull, saucer ? EYES : EYES_STANDIN);
+    street.group.add(cruiser);
+    if (!street.floor) return;
+    const S = AREAS.street;
+    const held = stage.hold();
+    try {
+      floorLight = groundWorld({
         renderer,
         scene,
         floor: street.floor,
         area: { x0: S.x0, z0: S.z0, w: S.x1 - S.x0, d: S.z1 - S.z0 },
         sun,
         casters: [street.group],
-        skip: [street.sky?.dome, ...(street.noInk ?? []), ghosts.group, fx.group].filter(Boolean),
+        skip: [street.sky?.dome, ...(street.noInk ?? []), cruiser, ghosts.group, fx.group].filter(Boolean),
         movers: [{ object: morty.group, size: [0.9, 0.9], contact: mortyShadow }],
         shade: 0x24402a,
         tier,
         auto: true,
         clip: true,
-      })
-    : null;
+      });
+    } finally {
+      if (held) stage.giveBack();
+    }
+  };
 
-  // the street's shaders compiled before the first frame, in its own light
-  // (one round: an area built later compiles its own as it's built, below)
-  showArea(BOOT_AREA);
-  await stage.precompile();
-  shown = null;
+  // The runtime's prepare uploads, compiles and draws this first area in
+  // its own light. A door compiles only the newly built area behind its fade.
+  if (entry) {
+    morty.group.position.set(entry.x, 0, entry.z);
+    const yaw = behindYaw(entry.face);
+    camera.position.set(entry.x + 5 * Math.sin(yaw), 2.5, entry.z + 5 * Math.cos(yaw));
+    camera.lookAt(entry.x, 1.5, entry.z);
+    sun.target.position.copy(morty.group.position);
+    sun.position.copy(sun.target.position).addScaledVector(sunDir, 70);
+  }
+  showArea(initialArea);
 
   // ── an area built later ──
   // (a lazy one, the first time it's wanted): built once, however many ask
@@ -534,10 +560,10 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   // holds the stage's frames, which on the street would be a freeze), then
   // compiled (ensureArea, behind the door's fade). Only a compiled area is
   // shown, or counted by hasArea.
-  const making = { [BOOT_AREA]: Promise.resolve(areas[BOOT_AREA]) };
-  const building = { [BOOT_AREA]: Promise.resolve() };
-  const compiled = new Set([BOOT_AREA]);
-  const seen = { [BOOT_AREA]: 0 }; // each area built, and when it was last shown or asked for (./boot.js's toFree)
+  const making = { [initialArea]: Promise.resolve(areas[initialArea]) };
+  const building = { [initialArea]: Promise.resolve() };
+  const compiled = new Set([initialArea]);
+  const seen = { [initialArea]: 0 }; // each area built, and when it was last shown or asked for (./boot.js's toFree)
   const fetchArea = (id) => {
     if (!making[id]) seen[id] = performance.now();
     return (making[id] ??= areas[id] ? Promise.resolve(areas[id]) : track(build(id).then((a) => (freeOld(), a))));
@@ -548,7 +574,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
         if (!a || stage.lost || stage.disposed) return undefined;
         const was = shown;
         showArea(id);
-        const done = stage.precompile();
+        const done = stage.precompile(a.group);
         if (was) showArea(was);
         else shown = null;
         return done.then(() => {
@@ -567,7 +593,10 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   // made: what of it nothing else in the scene still uses (a figure's
   // geometry, a kit material) is freed, and it's built anew if he goes back.
   let dial = null;
-  const resolve = (l) => (dial == null ? l : linkTarget(l, dial));
+  const resolve = (l) => {
+    if (planetId && l.id === `${planetId}-portal`) return { ...l, page: true };
+    return dial == null ? l : linkTarget(l, dial);
+  };
   const dialPlace = () => {
     if (dial == null) return null;
     const l = resolve(LINKS.find((k) => k.id === 'garage-portal'));
@@ -861,9 +890,14 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     areas[area].update?.(t, dt, state, camera);
     if (fx.portal.visible) fx.portal.rotation.y = Math.atan2(camera.position.x - fx.portal.position.x, camera.position.z - fx.portal.position.z);
     fx.update(dt, t);
-    bolts.sync(state.bolts ?? []);
-    for (const at of state.boltHits ?? []) bolts.flash(at);
-    bolts.update(dt);
+    if (!bolts && (state.sight || state.bolts?.length || state.boltHits?.length)) {
+      bolts = createBoltMeshes(scene, { pool: 16, flashes: 6 });
+    }
+    if (bolts) {
+      bolts.sync(state.bolts ?? []);
+      for (const at of state.boltHits ?? []) bolts.flash(at);
+      bolts.update(dt);
+    }
     floorLight?.update();
     hideFarInk();
     renderer.info.reset();
@@ -922,11 +956,11 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
       pilot.undress?.();
       pilot.group.removeFromParent();
     }
-    pilot = seatPilot(l);
+    if (eyes) pilot = seatPilot(l);
   };
 
   const api = {
-    ground: import.meta.env.DEV ? floorLight : null, // for the QA scripts
+    get ground() { return import.meta.env.DEV ? floorLight : null; }, // for the QA scripts
     house: import.meta.env.DEV ? house : null, // for the QA scripts
     render,
     prepare: stage.prepare, // (everything sent to the graphics chip before it's seen: ../stage)
@@ -967,7 +1001,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     },
     info() {
       const i = renderer.info;
-      return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, ink: inkShown, tier, models: MODELS.filter((n) => models.get(n)), cast: !!saucer };
+      return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, ink: inkShown, tier, models: [...models.keys()].filter((n) => models.get(n)), cast: !!saucer };
     },
     get lost() {
       return stage.lost;
@@ -983,7 +1017,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
       // models a builder never put in the scene
       for (const o of models.values()) if (o && !o.parent) disposeTree(o);
       fx.dispose();
-      bolts.dispose();
+      bolts?.dispose();
       glowMat.dispose();
       saucer?.traverse((o) => o.userData.glass?.dispose());
       cast.dispose();

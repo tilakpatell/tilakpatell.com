@@ -7,13 +7,22 @@
 
 import * as THREE from 'three';
 import { BALL } from '../interiors/shell';
-import { specks, stage } from './stage';
+import { stage } from './stage';
+import { surfacePaint } from './surfacePaint';
 
-const LIGHT = { sun: [0xffc890, 1.2], hemi: [0xb89ad8, 0x4a3a2a, 1.25], fog: [0x8a6a8a, 50, 260] };
+const LIGHT = { sun: [0xffc38a, 1.45], hemi: [0xb4a6ce, 0x494137, 0.98], fog: [0x8a6a8a, 50, 260] };
 
 export async function buildPurge(kit) {
-  const S = stage(kit, 'purge', { ground: specks('#6a7a3a', ['#5a6a32', '#7a8a46', '#6e6a3a'], 17), groundTile: 6 });
+  const S = stage(kit, 'purge', { ground: surfacePaint('purge'), groundTile: 12 });
   const { R, P } = S;
+
+  // Bundled crops outside the barn and worn cart lanes by the well.
+  for (const [dx, dz] of [[-24, 7], [-27, 5], [25, -16], [27, -15]]) {
+    S.setPiece('/games/kenney/barrels.glb', dx, dz, 1.2, dz * 0.21);
+  }
+  for (const bank of [-1, 1]) for (let i = 0; i < 9; i++) {
+    S.plant('Grass_Wispy_Short', bank * (23 + i % 3 * 1.1), -6 + Math.floor(i / 3) * 1.4, 0.72, i * 0.36);
+  }
 
   // (the cabins, the barn, the well and the siren on its pole are the
   // village's own models, its world's pieces, on their solids)

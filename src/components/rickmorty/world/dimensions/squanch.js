@@ -10,11 +10,12 @@
 
 import * as THREE from 'three';
 import { BALL } from '../interiors/shell';
-import { specks, stage } from './stage';
+import { stage } from './stage';
+import { surfacePaint } from './surfacePaint';
 
-const LIGHT = { sun: [0xfff0d8, 1.6], hemi: [0xbfefe8, 0x6a2a2a, 1.25], fog: [0x9adcd2, 60, 300] };
+const LIGHT = { sun: [0xffe6c3, 1.65], hemi: [0xbde0ec, 0x783b48, 1.02], fog: [0x9adcd2, 60, 300] };
 export async function buildSquanch(kit) {
-  const S = stage(kit, 'squanch', { ground: specks('#b83a3a', ['#a83232', '#c84a42', '#d85a4a', '#9a2c2c'], 31), groundTile: 6 });
+  const S = stage(kit, 'squanch', { ground: surfacePaint('squanch'), groundTile: 12 });
   const { R, P } = S;
 
   // the ringed planet, low in the sky
@@ -28,14 +29,9 @@ export async function buildSquanch(kit) {
   // (the suckulents round the edges are the world record's pieces: the row's
   // solid keeps Morty off the big one)
 
-  // the red grass in tufts, blades of three reds
-  const blade = R.own(new THREE.ConeGeometry(0.06, 1, 3));
-  for (let i = 0; i < 90; i++) {
-    const dx = ((i * 47) % 66) - 33;
-    const dz = ((i * 31) % 46) - 23;
-    if (Math.abs(dx - 8) < 9 && dz > -16 && dz < 2) continue;
-    const f = R.frame(...P(dx, dz), i, { list: 'fixed' });
-    for (let k = 0; k < 4; k++) f.part(blade, [0x8a2222, 0xc84a42, 0xa83232][(i + k) % 3], Math.cos(k * 1.7) * 0.14, 0.25 + (k % 2) * 0.08, Math.sin(k * 1.7) * 0.14, 0, 1, 0.5 + (k % 3) * 0.15, 1, Math.cos(k) * 0.25, Math.sin(k) * 0.25);
+  // Low suckulents in the red soil frame the wedding lawn.
+  for (const [dx, dz, h] of [[-11, 13, 1.2], [-26, 9, 1.5], [25, 12, 1.4], [18, -18, 1.2]]) {
+    S.setPiece('/models/c137/rm/sm/suckulent.glb', dx, dz, h, dx * 0.27);
   }
 
   // the wedding: two blocks of white chairs facing the arch, the aisle between

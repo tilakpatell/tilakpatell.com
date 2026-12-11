@@ -6,20 +6,58 @@ import { PROPS } from '../props';
 import { RM_RIDES } from '../rides';
 import { RM_MODELS } from '../catalog';
 import { LINES } from '../lines';
+import { makeHeight } from '../../../galaxy/surface/terrain';
+import { roamGround } from '../../../galaxy/surface/roam';
+import { WALK } from '../../../galaxy/surface/walker';
 
 const site = planetSite('gazorpazorp');
-// (the site's reach is the engine's REACH: planets.test.js holds every planet to it)
+// Leave enough margin at the edge of the authored region for a sled to turn.
 const within = (at) => Math.hypot(at[0] - site.land.at[0], at[1] - site.land.at[1]) < site.reach - 40;
 const ok = (at) => standable(site, at) && within(at);
 
 describe('Gazorpazorp, finished', () => {
-  it('has five places to find, every one on dry ground in reach, the gate among them', () => {
-    expect(site.places.map((p) => p.id).sort()).toEqual(['gate', 'glass', 'mesa', 'pit', 'sledrun'].sort());
+  it('spreads the old sites and five new destinations across a traversable region', () => {
+    expect(site.places.map((p) => p.id).sort()).toEqual(['gate', 'glass', 'mesa', 'pit', 'sledrun', 'reception', 'carrieryard', 'relay', 'narrows', 'excavation'].sort());
     for (const p of site.places) {
       expect(ok(p.at), p.id).toBe(true);
       expect(p.name && p.about, p.id).toBeTruthy();
     }
     expect(spawnProblems(site)).toEqual([]);
+  });
+
+  it('mounts every elevated radar module on the roof of a matching building', () => {
+    for (const place of site.places) {
+      for (const roof of (place.things ?? []).filter((t) => t.kind === 'Roof_Radar')) {
+        expect(place.things.some((t) => /^(House_|Building_)/.test(t.kind) && t.scale === roof.scale && t.at[0] === roof.at[0] && t.at[1] === roof.at[1])).toBe(true);
+      }
+    }
+  });
+
+  it('seats distant landmarks on their terraces and leaves a walkable approach between survey readings', () => {
+    const height = makeHeight(roamGround(site.ground, site));
+    const distant = site.things_all.filter((t) => t.loadWithin);
+    expect(distant.length).toBeGreaterThan(25);
+    for (const t of distant) {
+      expect(Math.hypot(...t.at), t.kind).toBeGreaterThan(t.loadWithin);
+      expect(height(...t.at), t.kind).toBeCloseTo(t.y);
+    }
+    const route = site.quests.find((q) => q.id === 'rangechart').steps;
+    let length = 0;
+    for (let i = 1; i < route.length; i++) {
+      const [x, z] = route[i - 1].at;
+      const dx = route[i].at[0] - x;
+      const dz = route[i].at[1] - z;
+      const leg = Math.hypot(dx, dz);
+      length += leg;
+      for (let metres = 0; metres < leg; metres += 8) {
+        const a = x + dx * metres / leg;
+        const b = z + dz * metres / leg;
+        const slopeX = (height(a + 1, b) - height(a - 1, b)) / 2;
+        const slopeZ = (height(a, b + 1) - height(a, b - 1)) / 2;
+        expect(1 / Math.hypot(1, slopeX, slopeZ), route[i].text).toBeGreaterThan(WALK.steep);
+      }
+    }
+    expect(length).toBeGreaterThan(7000);
   });
 
   it('stands the city’s walls and towers either side of the gate, and the men’s pit, from the planets’ kit', () => {
@@ -29,7 +67,18 @@ describe('Gazorpazorp, finished', () => {
     expect(site.things_all.some((t) => t.place === 'pit' && t.kind === 'fightpit')).toBe(true);
     expect(site.things_all.filter((t) => t.place === 'pit' && t.kind === 'pit-boulder')).toHaveLength(10);
     expect(site.sky.suns).toHaveLength(2);
-    for (const t of site.things_all) expect(PROPS[t.kind] ?? RM_MODELS[t.kind], t.kind).toBeTruthy();
+    const pack = JSON.parse(readFileSync(new URL('../../../../../public/kit/space/index.json', import.meta.url), 'utf8'));
+    for (const t of site.things_all) {
+      if (!t.model) {
+        expect(PROPS[t.kind] ?? RM_MODELS[t.kind], t.kind).toBeTruthy();
+        continue;
+      }
+      const entry = pack.models[t.kind];
+      expect(t.model).toBe(`kit:space/${t.kind}`);
+      expect(entry?.tris, t.kind).toBeGreaterThan(0);
+      expect(entry.rig, t.kind).toBeFalsy();
+      expect(existsSync(new URL(`../../../../../public/kit/space/${entry.file}`, import.meta.url)), t.kind).toBe(true);
+    }
   });
 
   it('has a way in, under the south mesa: the burrow, a room built by the planets’ kit', () => {
@@ -41,8 +90,9 @@ describe('Gazorpazorp, finished', () => {
     expect(room.floors.length).toBeGreaterThan(0);
   });
 
-  it('has three quests, a sled race, a collect and a ride, each given by a courier and run by the scene’s steps', () => {
-    expect(site.quests.map((q) => q.id).sort()).toEqual(['burrowrun', 'glassbeads', 'sledrace'].sort());
+  it('keeps the three courier quests and adds an untimed survey of the expanded country', () => {
+    expect(site.quests.map((q) => q.id).sort()).toEqual(['burrowrun', 'glassbeads', 'sledrace', 'rangechart'].sort());
+    expect(site.quests.find((q) => q.id === 'rangechart').steps.slice(1).map((s) => s.at)).toEqual(['carrieryard', 'relay', 'narrows', 'excavation', 'reception'].map((id) => site.places.find((p) => p.id === id).at));
     const types = (id) => site.quests.find((q) => q.id === id).steps.map((s) => s.type);
     expect(types('sledrace')).toEqual(['ride', 'reach', 'race']);
     expect(types('glassbeads')).toContain('collect');
@@ -57,9 +107,10 @@ describe('Gazorpazorp, finished', () => {
     }
   });
 
-  it('has its quests given by the site’s own couriers, R4’s models as they are, in words of their own', () => {
+  it('has its courier quests given by the site’s own couriers, R4’s models as they are, in words of their own', () => {
     const COURIER = { pim: '/models/gen3d/courier-wheel.glb', odalie: '/games/meshy/courier-moth.glb', forty: '/models/gen3d/courier-crate.glb' };
-    for (const q of site.quests) {
+    const assigned = site.quests.filter((q) => q.giver);
+    for (const q of assigned) {
       const giver = site.life.find((a) => a.id === q.giver);
       expect(giver, q.id).toBeTruthy();
       expect(giver.quest, q.id).toBe(q.id);
@@ -69,9 +120,9 @@ describe('Gazorpazorp, finished', () => {
       // (their lines theirs, by name; none of the show's cast says anything new)
       for (const l of [...(q.intro ?? []), ...(q.done ?? [])]) expect(l[0], q.id).toBe(giver.name);
     }
-    expect(new Set(site.quests.map((q) => q.giver)).size).toBe(3);
+    expect(new Set(assigned.map((q) => q.giver)).size).toBe(3);
     const men = site.life.filter((a) => a.kind === 'gazorpian');
-    expect(men).toHaveLength(1);
+    expect(men.some((a) => a.name === 'A scavenger')).toBe(true);
     expect(men[0].says).toEqual(['RAAARGH.', '(He throws a rock at a rock.)', '(He beats his chest at you, then at the sky, to be safe.)']);
   });
 

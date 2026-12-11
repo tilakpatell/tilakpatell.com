@@ -24,6 +24,10 @@ const SMALL = { n: 160, grow: 1.13, scatter: 0.6, grassSide: 120, map: 256, dept
 
 const pow2 = (v) => 2 ** Math.round(Math.log2(v));
 
+export function usesSoftwareRaster(site, caps) {
+  return Boolean(site?.softwareRaster && caps.detail === 'low' && caps.why.includes('software'));
+}
+
 export function amountsFor({ level = 'high', small = false } = {}) {
   const b = budget(level);
   const ultra = level === 'ultra' && !small;

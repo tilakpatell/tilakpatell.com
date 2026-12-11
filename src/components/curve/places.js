@@ -28,6 +28,11 @@ export const SUN = Object.freeze({ at: [0, 1000, 0], r: 80 });
 
 const BY_ID = new Map(PLACES.map((p) => [p.id, p]));
 export const placeById = (id) => BY_ID.get(id) ?? null;
+// ship.step has already distinguished an impact from a gentle bump.
+export function crashPlace(events) {
+  const impact = events.find((event) => event.type === 'crash' && BY_ID.has(event.id));
+  return impact ? placeById(impact.id) : null;
+}
 export const startOf = (id) => placeById(id) ?? CITADEL;
 
 // Where the Curve opens for a ship that came through into the map's old

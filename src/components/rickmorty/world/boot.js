@@ -1,13 +1,9 @@
 // Dimension C-137's load, as rules: what the first frame waits for, and what
 // is fetched ahead of Morty as he walks.
 //
-// The first frame waits for the street (BOOT_AREA), the models it draws
-// (STREET_MODELS: the rest of ./scene.js's MODELS are fetched after, and an
-// area that uses one waits for it before it's built) and Morty. Every other
-// area, the rooms of AREA_BUILDERS as much as the places of LAZY, is built
-// the first time it's wanted, behind the fade its door already has
-// (RmWorld's door waits on ensureArea), or before that, once Morty is within
-// NEAR_DOOR metres of the ring of a door to it (doorsNear).
+// A street visit builds the street first. A direct planet landing builds
+// that planet first. The street, annex and arcade fetch their props when
+// their area is built. A door starts its fetch NEAR_DOOR metres away.
 //
 // NEAR_DOOR is 8 m: at his run (rules.js's MORTY.run, 7 m/s) that is over a
 // second (8 / 7 ≈ 1.14 s) before he can reach the ring, and the door's fade
@@ -19,8 +15,13 @@ export const BOOT_AREA = 'street';
 export const STREET_MODELS = ['smith-house', 'school', 'shoneys', 'limo', 'fedship'];
 export const NEAR_DOOR = 8;
 
-// of the world's models, those the first frame waits for
-export const bootModels = (models) => models.filter((n) => STREET_MODELS.includes(n));
+// Only these three areas use the model files under /models/c137/.
+const AREA_MODELS = new Map([['street', STREET_MODELS], ['annex', ['arcade']], ['arcade', ['roy-cabinet']]]);
+export const modelsForArea = (id) => AREA_MODELS.get(id) ?? [];
+
+// On software graphics a standalone moon draws its 3D at 70% of each CSS
+// dimension. The HUD stays at display resolution above the game canvas.
+export const softwareMoonRatio = (planetId, dev) => (planetId && dev.tier === 'low' && dev.why.includes('software') ? 0.7 : undefined);
 
 // The areas behind the doors of Morty's area whose rings he is within
 // `near` metres of and that aren't built yet, each once (a door to a page

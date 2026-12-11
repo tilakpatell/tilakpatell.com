@@ -15,35 +15,23 @@ import * as THREE from 'three';
 import { BALL } from '../interiors/shell';
 import { mergeParts } from '../kit';
 import { CLAY_TOWERS } from './claytowers';
-import { specks, stage } from './stage';
+import { stage } from './stage';
+import { surfacePaint } from './surfacePaint';
 
-const LIGHT = { sun: [0xfff8d8, 1.7], hemi: [0xd8f2c8, 0x4a5a2a, 1.3], fog: [0xd2ecc8, 60, 320] };
+const LIGHT = { sun: [0xffe3a6, 1.62], hemi: [0xc9dfed, 0x756448, 1.08], fog: [0xd2ecc8, 60, 320] };
 const CLAY = 0xd8b88a;
 const CLAY_DARK = 0xb8946a;
 const CLAY_TOP = 0xe8cca0;
-const LEAF = 0xb8d88a;
 const PICKS = ['bcrystal-path', 'bcrystal-trees', 'bcrystal-east', 'bcrystal-west', 'bcrystal-grass'];
 
 export async function buildBirdworld(kit) {
-  const S = stage(kit, 'birdworld', { ground: specks('#8aa83a', ['#7a9a32', '#9ab84a', '#a8c45a', '#6a8a2a'], 53), groundTile: 6 });
+  const S = stage(kit, 'birdworld', { ground: surfacePaint('birdworld'), groundTile: 12 });
   const { R, P } = S;
 
   // Birdperson's house, at the end of the path
   S.figure('birdperson-house', { x: P(0, -16)[0], z: P(0, -16)[1], face: -Math.PI / 2, h: 14 });
   for (let i = 0; i < 9; i++) R.frame(...P(Math.sin(i * 0.9) * 0.8, 14 - i * 2.8), i * 0.7, { list: 'fixed' }).cyl(i % 2 ? 0xc8b48a : 0xb8a47a, 0, 0, 0, 0.7, 0.05);
 
-  // a clay tower of the city round a tree, `h` tall, under its canopy
-  const tower = (dx, dz, h, r) => {
-    const f = R.frame(...P(dx, dz), dx * 0.2, { list: 'fixed' });
-    for (let k = 0, y = 0; k < 4; k++) {
-      const seg = h / 4;
-      f.cyl(k % 2 ? CLAY : CLAY_DARK, Math.sin(k) * 0.3, y, Math.cos(k) * 0.3, r * (1 - k * 0.12), seg);
-      // round windows, dark, on the side facing the path
-      for (const a of [0.3, -0.5]) f.cyl(0x3a2a1a, Math.sin(a) * r * (1 - k * 0.12), y + seg * 0.5, Math.cos(a) * r * (1 - k * 0.12), 0.35, 0.12, Math.PI / 2);
-      y += seg;
-    }
-    f.cyl(0x7a5a3a, 0, h, 0, 0.5, 3).ball(LEAF, 0, h + 3.2, 0, r * 2.4, 0.12).ball(0xa8c87a, 0, h + 3.4, 0, r * 2, 0.1);
-  };
   // the clearing's two, climbed: each a straight column to its top, the
   // tree it's grown round out through it and its canopy well over a climber's
   // head, and its flight of drums, each a column from the ground with a pale
@@ -61,7 +49,7 @@ export async function buildBirdworld(kit) {
       for (const a of [0.3, -0.5]) f.cyl(0x3a2a1a, Math.sin(a) * o.r, (o.top * (k + 0.5)) / 4, Math.cos(a) * o.r, 0.3, 0.12, Math.PI / 2);
     }
     f.cyl(CLAY_TOP, 0, o.top - 0.06, 0, o.r + 0.05, 0.06);
-    f.cyl(0x7a5a3a, 0, o.top, 0, 0.4, 6).ball(LEAF, 0, o.top + 6, 0, wide * 2.4, 0.12).ball(0xa8c87a, 0, o.top + 6.2, 0, wide * 2, 0.1);
+    S.plant('CommonTree_5', o.dx, o.dz, wide * 3.4, o.dx * 0.2, o.top);
   }
   const crumbling = new Map(CLAY_TOWERS.stairs.flatMap((st) => st.steps.map((d) => [d, st.id])));
   const drum = (f, o, cracked) => {
@@ -87,16 +75,10 @@ export async function buildBirdworld(kit) {
     stairs[st.id] = g;
   }
   S.climb({ stairs });
-  // and the city's beyond the box, hazy
-  for (const [dx, dz, h, r] of [
-    [-55, -95, 30, 6],
-    [-18, -120, 40, 7],
-    [26, -110, 34, 6],
-    [70, -80, 26, 5],
-    [95, -20, 22, 5],
-    [-95, -10, 24, 5],
-  ])
-    tower(dx, dz, h, r);
+  // The colony beyond the clearing is made of the same moulded clay
+  // architecture as Birdperson's home. The climbable tower drums stay local.
+  S.setPiece('/models/c137/rm/birdperson-house.glb', -43, -84, 26, 0.7);
+  S.setPiece('/models/c137/rm/birdperch.glb', 37, -73, 21, -0.9);
 
   // Two carved perch trees flank the clearing (the world's pieces); fruit hangs
   // in the canopies along its outer edge.
@@ -143,14 +125,10 @@ export async function buildBirdworld(kit) {
     R.add(m, { ink: false });
     return [id, m];
   });
-  // long grass in tufts, thin blades leaning out
-  const blade = R.own(new THREE.ConeGeometry(0.07, 1, 3));
-  for (let i = 0; i < 110; i++) {
-    const dx = ((i * 47) % 64) - 32;
-    const dz = ((i * 31) % 46) - 23;
+  for (let i = 0; i < 44; i++) {
+    const dx = ((i * 47) % 64) - 32, dz = ((i * 31) % 46) - 23;
     if (Math.abs(dx) < 3 && dz > -12) continue;
-    const f = R.frame(...P(dx, dz), i, { list: 'fixed' });
-    for (let k = 0; k < 5; k++) f.part(blade, [0xa8c45a, 0x7a9a32, 0xc8d46a][(i + k) % 3], Math.cos(k * 1.3) * 0.16, 0.35 + (k % 2) * 0.1, Math.sin(k * 1.3) * 0.16, 0, 1, 0.7 + (k % 3) * 0.25, 1, Math.cos(k * 1.3) * 0.3, Math.sin(k * 1.3) * 0.3);
+    S.plant('Grass_Wispy_Short', dx, dz, 0.64 + i % 4 * 0.1, i * 0.7);
   }
 
   S.people();

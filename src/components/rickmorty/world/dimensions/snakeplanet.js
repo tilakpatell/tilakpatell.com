@@ -4,23 +4,28 @@
 // models placed from ./destinations.js, slithering their rounds (stage.js's
 // NPC behaviour) and striking at anyone who comes close.
 
-import { BALL, BOX, fitText } from '../interiors/shell';
-import { specks, stage } from './stage';
+import { BALL, fitText } from '../interiors/shell';
+import { stage } from './stage';
+import { surfacePaint } from './surfacePaint';
 
 const LIGHT = { sun: [0xffd8b0, 1.05], hemi: [0xb89ad8, 0x4a3a4a, 1.3], fog: [0x9a7a9a, 60, 280] };
 
 export async function buildSnakeplanet(kit) {
-  const S = stage(kit, 'snakeplanet', { ground: specks('#7a5a7a', ['#6a4a6a', '#8a6a8a', '#9a7a6a'], 13, 1600, 2), groundTile: 6 });
+  const S = stage(kit, 'snakeplanet', { ground: surfacePaint('snakeplanet'), groundTile: 12 });
   const { R, P } = S;
 
-  // rocks
-  for (const [dx, dz, r, c] of [
-    [-24, -12, 3, 0x5a3a5a],
-    [26, 10, 2.6, 0x6a4a5a],
-    [-6, -16, 2.2, 0x5a3a5a],
-    [-30, 10, 1.8, 0x6a4a6a],
-    [30, -6, 2, 0x5a3a5a],
-  ]) R.frame(...P(dx, dz), 0.3).ball(c, 0, 0, 0, r, 0.75).ball(c, r * 0.5, 0.1, r * 0.3, r * 0.5, 0.6);
+  // Broken basalt and desert scrub flank the hatchery; the launch centre
+  // stretches away from the player's pad towards the rocket in the distance.
+  for (const [dx, dz, h] of [[-24, -12, 3.8], [26, 10, 2.8], [-6, -16, 2.2], [-30, 10, 2.5], [30, -6, 2.6]]) {
+    S.plant('Rock_Desert_2', dx, dz, h, dx * 0.7);
+    S.plant('Grass_Wispy_Short', dx + 0.9, dz + 1.0, 0.58, dz);
+  }
+  for (const [dx, dz, h, turn] of [[-28,-48,5.5,0.2], [48,-48,8.0,-0.3], [-70,-78,6.2,0.42]]) {
+    S.setPiece('/models/galaxy/surface/sullustfactory.lod1.glb', dx, dz, h, turn);
+  }
+  S.setPiece('/games/kenney/dish.glb', -12, -40, 8, 0.72);
+  S.setPiece('/games/kenney/dish.glb', 28, -52, 11, -0.42);
+  S.setPiece('/games/kenney/hangar.glb', 10, -71, 9, 0.35);
   // the launch pad: a concrete slab, scaffold poles and a gantry light
   const [px, pz] = P(18, -18);
   const G = R.frame(px, pz, 0);
@@ -51,10 +56,6 @@ export async function buildSnakeplanet(kit) {
   const [hx, hz] = P(-20, 12);
   R.frame(hx, hz, 0).cyl(0x1a0a1a, 0, 0.01, 0, 1.4, 0.04);
   for (let k = 0; k < 7; k++) R.frame(hx, hz, 0, { list: 'fixed' }).glow(BALL, 0xffe24a, 1.5, Math.cos(k * 2.1) * 0.8, 0.06, Math.sin(k * 2.1) * 0.8, 0, 0.07);
-  // the moon, big and low in the north
-  R.frame(...P(0, -120), 0, { list: 'fixed' }).glow(BALL, 0xf6e8d8, 1.1, 0, 60, 0, 0, 34);
-  R.frame(...P(0, -119.5), 0, { list: 'fixed' }).glow(BOX, 0xd8c8b8, 1.0, -10, 68, 0, 0.3, 8, 6, 2);
-
   S.people();
   return S.done(LIGHT, () => {});
 }

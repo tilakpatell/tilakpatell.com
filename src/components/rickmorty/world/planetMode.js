@@ -26,10 +26,11 @@ export function planetOf(id) {
 // the page at a planet's address (#/c-137/<id>, pages/RmPlanet.jsx): the planet,
 // if it's one of the sector's ten on the universe map; else null, and the page
 // goes to C-137
-export function planetPage(id) {
+export function planetPage(id, from) {
   if (byId(id)?.kind !== 'moon' || !isPlanet(id)) return null;
   const d = destinationById(id);
-  return { id, name: d.name, note: d.note, space: `/universe/${id}` };
+  const space = from === 'curve' ? `/curve?at=${id}` : `/universe/${id}`;
+  return { id, name: d.name, note: d.note, space };
 }
 
 // a planet's hint, once he's on it: without the landing ('Land on Pluto in
@@ -49,7 +50,7 @@ export function planetProgress(planet, done = []) {
 // the way out of the game: back to space by the planet (in the planet's place
 // in the history, so Back from the map doesn't land him on it again), or back
 // to the site
-export const backLink = (planet) => (planet ? { to: `/universe/${planet.id}`, label: WAY_HOME, replace: true } : { to: '/', label: 'Back to the site', replace: false });
+export const backLink = (planet, space) => (planet ? { to: space ?? `/universe/${planet.id}`, label: WAY_HOME, replace: true } : { to: '/', label: 'Back to the site', replace: false });
 
 // the list (M): in C-137, every thing to do with where to go for it; on a
 // planet, its own things to do as said there, and one line for the rest. On

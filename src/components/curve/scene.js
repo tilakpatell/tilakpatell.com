@@ -44,7 +44,7 @@ import { createSpeedFx } from '../../lib/three/speedFx';
 import { disposeTree } from '../../lib/three/renderer';
 import { setJumpShip } from '../../lib/jumpShip';
 import { takeEmerge } from '../../lib/emerge';
-import { PLACES, SUN, placeById, startOf } from './places';
+import { PLACES, SUN, crashPlace, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
 import { bubbles } from './bubbles';
@@ -254,14 +254,22 @@ export function create(canvas, ctx) {
   };
 
   // (`coast`: the throttle the rift’s shot leaves it with, kept while the pilot sets none: emergeOut.js)
+  let landing = false;
+  const landAt = (place, approach) => {
+    if (!place || landing || state.crossing) return false;
+    landing = true;
+    emit({ type: 'leave', to: place.to, approach });
+    return true;
+  };
   const fly = (dt, coast = 0) => {
     const input = steering(dt);
     if (coast > 0 && input.throttle === 0) input.throttle = coast;
     if (!reduced && input.throttle === 0 && homePull(state.ship, state.portal, state.t)) input.throttle = 1;
     const before = state.ship;
-    const moved = step(state.ship, input, dt * state.catchUp, space.solids, space).ship; // (the wall clock's time on a slow device)
-    const kept = keepInside(moved);
+    const moved = step(state.ship, input, dt * state.catchUp, space.solids, space); // (the wall clock's time on a slow device)
+    const kept = keepInside(moved.ship);
     state.ship = kept.ship;
+    if (moved.events.length && landAt(crashPlace(moved.events), 'crash')) return input;
     if (kept.hit) {
       state.flareAt = kept.hit;
       state.flareBorn = state.t;
@@ -408,9 +416,7 @@ export function create(canvas, ctx) {
       return true;
     },
     land() {
-      if (!state.near) return false;
-      emit({ type: 'leave', to: state.near.to });
-      return true;
+      return landAt(state.near, 'land');
     },
     stick(x, y) {
       state.stick = x || y ? { x, y } : null;

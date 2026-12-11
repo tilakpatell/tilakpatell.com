@@ -5,6 +5,7 @@ import { FLOOR_PIXELS, floorRatio } from './floorRatio';
 // a drawing buffer of 1,280 × 720 at most, stretched to the screen
 describe('the drawing buffer at the floor', () => {
   it('holds Low to 921,600 pixels whatever the window, and leaves every other level its own ratio', () => {
+    expect(floorRatio(1.5, { w: 1280, h: 800, detail: 'low', pixels: 640 * 400 })).toBe(0.5);
     expect(FLOOR_PIXELS).toBe(1280 * 720);
     const r = floorRatio(1.25, { w: 1920, h: 1080, detail: 'low' });
     expect(Math.round(1920 * r) * Math.round(1080 * r)).toBeLessThanOrEqual(FLOOR_PIXELS + 2000);

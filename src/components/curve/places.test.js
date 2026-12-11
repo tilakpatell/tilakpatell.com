@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MOONS } from '../universe/universes';
 import { POSITIONS, SECTORS } from '../universe/layout';
-import { CURVE_EDGE, PLACES, SUN, placeById, startOf } from './places';
+import { CURVE_EDGE, PLACES, SUN, crashPlace, placeById, startOf } from './places';
 import { curveSpace } from './space';
 
 describe('the Curve’s places', () => {
@@ -18,6 +18,12 @@ describe('the Curve’s places', () => {
       expect(p.to).toBe(m.to);
       expect(p.r).toBe(m.size);
     }
+  });
+  it('lands only on a hard impact with a destination', () => {
+    expect(crashPlace([{ type: 'bump', id: 'pluto' }])).toBeNull();
+    expect(crashPlace([{ type: 'crash', id: 'sun' }])).toBeNull();
+    expect(crashPlace([{ type: 'crash', id: 'pluto' }])?.to).toBe('/c-137/pluto');
+    expect(crashPlace([{ type: 'crash', id: 'citadel' }])?.to).toBe('/c-137/citadel');
   });
   it('keeps everything inside the wall', () => {
     for (const p of [...PLACES, SUN]) expect(Math.hypot(...p.at) + p.r).toBeLessThan(CURVE_EDGE);

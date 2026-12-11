@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import Cards, { Toast } from './WorldCards';
-import { planetOf } from './planetMode';
+import { backLink, planetOf, planetPage } from './planetMode';
 import { toastLife } from './toastSlot';
 
 const REVEAL = { kind: 'say', who: 'The Morty with the eyepatch', text: 'He takes the eyepatch off. Behind it, a perfectly good eye. “He was a puppet. They all are.” A yellow portal opens behind him. “Tell your Rick I’m not done.” He steps through, and the chair is empty.', at: 1 };
@@ -23,15 +23,21 @@ describe('C-137’s toast', () => {
 // (use3D's three: no WebGL at all, so no 3D to turn on; or WebGL, with 3D off)
 const NO_GL = { can: false, on: false, held: false, set: () => {} };
 const OFF = { ...NO_GL, can: true };
-const cards = ({ three = NO_GL, planet = null } = {}) =>
+const cards = ({ three = NO_GL, planet = null, back } = {}) =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <Cards done={[]} openPlace={() => {}} three={three} gl="loading" toast={null} retry={() => {}} planet={planet} />
+      <Cards done={[]} openPlace={() => {}} three={three} gl="loading" toast={null} retry={() => {}} planet={planet} back={back} />
     </MemoryRouter>,
   );
 const STORY = 'The story, Rick’s portal gun and most of the things to do are in the 3D world.';
 
 describe('C-137 as cards', () => {
+  it.each([['curve', '/curve?at=pluto'], ['universe', '/universe/pluto']])('returns to the entering %s when 3D falls back to a card', (from, url) => {
+    const planet = planetOf('pluto');
+    const back = backLink(planet, planetPage(planet.id, from).space);
+    expect(cards({ planet, back })).toContain(`href="${url}"`);
+  });
+
   it('says so in a browser with no 3D graphics, with nothing to turn on', () => {
     const html = cards();
     expect(html).toContain('This browser has no 3D graphics, so here’s the neighbourhood as cards.');

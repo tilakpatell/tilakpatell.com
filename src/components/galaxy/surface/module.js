@@ -7,17 +7,29 @@
 import { fromScene } from '../../../runtime/module';
 import { device } from '../../../lib/device';
 import { floorRatio } from '../../../lib/floorRatio';
+import { usesSoftwareRaster } from './amounts';
 
-const surface = fromScene('galaxy-surface', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
+const base = fromScene('galaxy-surface', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
   shading: 'nodes', // (everything it reaches is TSL: the twins, nodes/; the node renderer, on WebGPU or WebGL 2)
   mb: 19, // (WORLD_MB['/galaxy'], which counts its worlds' surfaces)
   sharpness: 'own', // (the pace's steps are the post's: lowerQuality)
 });
-// (1.5 at most, read as each world starts; at Low, the floor, 1,280 × 720 at
-// most: lib/floorRatio. A getter of the module's own: fromScene reads its
-// options once)
-Object.defineProperty(surface, 'ratio', {
-  enumerable: true,
-  get: () => (typeof window === 'undefined' ? 1.5 : floorRatio(1.5, { w: window.innerWidth, h: window.innerHeight, detail: device().detail })),
-});
+function surfaceWithBudget(pixels) {
+  return {
+    ...base,
+    get ratio() {
+      if (typeof window === 'undefined') return 1.5;
+      return floorRatio(1.5, { w: window.innerWidth, h: window.innerHeight, detail: device().detail, pixels });
+    },
+  };
+}
+
+const surface = surfaceWithBudget();
+// Software rasterizes the desert, its graded sky and bloom on the CPU. Cap
+// their drawing buffer at 640 × 400 pixels; labels and controls stay native.
+const softwareDesert = surfaceWithBudget(640 * 400);
+export function surfaceFor(site, caps = device()) {
+  return usesSoftwareRaster(site, caps) ? softwareDesert : surface;
+}
+
 export default surface;

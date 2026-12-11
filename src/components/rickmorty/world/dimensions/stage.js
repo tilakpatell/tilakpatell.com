@@ -17,6 +17,7 @@
 // and each runs again once won, every win a run kept by ./records.js)
 
 import * as THREE from 'three';
+import { dressDistricts, districtPieces } from './districtScene';
 import { STREET_SKY, makeSky } from '../sky';
 import { BOX, ceilings, makeRoom, tiledPaint, wallLine } from '../interiors/shell';
 import { at, speckle } from '../kit';
@@ -47,14 +48,17 @@ export const specks = (base, specks, seed = 7, n = 1600, size = 2) => (g, w, h) 
 
 export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, wall = 0xd8d0c0, wallH = null, ceiling = 0xe9e0cc, skirt = 0x5e4734, dado = null } = {}) {
   const d = destinationById(id);
-  const A = d.area;
+  const A = d.settlement ?? d.area;
   const R = makeRoom(kit, id);
   const { x: cx, z: cz } = d.centre;
   const P = (dx, dz) => [cx + dx, cz + dz];
-  const plantings = [];
+  const plantings = [], scenery = [];
+  const setPiece = (model, dx, dz, h, turn = 0, y = 0) => {
+    scenery.push({ model, x: cx + dx, z: cz + dz, h, turn, y, piece: true });
+  };
   // Foreground plants share the world's instanced kit models and its loading lifecycle.
-  const plant = (node, dx, dz, h, turn = 0) => {
-    plantings.push({ model: `q:${node}`, x: cx + dx, z: cz + dz, h, turn, s: 1, planted: true });
+  const plant = (node, dx, dz, h, turn = 0, y = 0) => {
+    plantings.push({ model: `q:${node}`, x: cx + dx, z: cz + dz, h, turn, y, s: 1, planted: true });
   };
   let sky = null;
   // the world round it (./worlds.js): what stands round it, who's about
@@ -62,7 +66,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   let groundOut = null; // (with a world, the ground's laid once its reach is known: at done())
 
   if (d.kind === 'outdoor') {
-    sky = makeSky(560, d.sky);
+    sky = makeSky(560, d.sky, id);
     R.group.add(sky.dome);
     R.noInk.push(sky.dome);
     // the ground, out well past the box to the horizon's fog (and past the fog, with a world round it)
@@ -87,7 +91,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     wallLine(R, F, [A.x0 - 0.2, A.z1], [A.x1 + 0.2, A.z1], { ...w, into: [0, -1] }, wallOpenings(world, 's', d));
     // and a sky out there, for a room with a world outside
     if (world?.outside === 'ground') {
-      sky = makeSky(560, world.sky);
+      sky = makeSky(560, world.sky, id);
       R.group.add(sky.dome);
       R.noInk.push(sky.dome);
     }
@@ -121,7 +125,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     return fetched.get(key);
   };
   // ── the people who do something (../npc.js): the place's brains ──
-  const N = createNpcs({ id, area: A, solids: d.solids, hard: hardIn(id), words: { caught: d.caught, spotted: d.spotted } });
+  const N = createNpcs({ id, area: d.area, solids: d.solids, hard: hardIn(id), words: { caught: d.caught, spotted: d.spotted } });
 
   // what a place's game says has happened, said through the render state as
   // the hunters say it (won: its task done, with its achievement if it has
@@ -632,6 +636,11 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
       const fogFar = (d.kind === 'room' ? world.fog?.[2] : light?.fog?.[2]) ?? 300;
       try {
         const laid = outskirtsOf(d, world, { tier: kit.fit?.tier ?? kit.tier ?? 'high', fogFar, tris: TRIS });
+        if (d.districts) {
+          dressDistricts(d, R, plant);
+          laid.lots.push(...districtPieces(d));
+        }
+        laid.lots.push(...scenery);
         laid.props.push(...plantings);
         groundOut?.(laid.reach);
         const fog = d.kind === 'room' ? (world.fog ?? roomFog(d, world, fogFar)) : null;
@@ -767,6 +776,6 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   };
   // (`taken()`: what a deal's had off the shelves this run, for the builder to take away;
   // `picked()`: what a climb's had picked up this run, Bird World's crystals, for it to hide)
-  return { R, d, A, cx, cz, P, plant, figure, people, done, hunt, npcs: N.npcs, calm, power: (o) => (glow = o.glow ?? null), freeze: (o) => (splash = o.splash ?? null), sequence: (o) => (lamps = o.lamps ?? null), climb: (o) => (stairs = o.stairs ?? null), taken: () => deal?.taken ?? [], picked: () => ascent?.picked ?? [], grant };
+  return { R, d, A, cx, cz, P, plant, setPiece, figure, people, done, hunt, npcs: N.npcs, calm, power: (o) => (glow = o.glow ?? null), freeze: (o) => (splash = o.splash ?? null), sequence: (o) => (lamps = o.lamps ?? null), climb: (o) => (stairs = o.stairs ?? null), taken: () => deal?.taken ?? [], picked: () => ascent?.picked ?? [], grant };
 
 }

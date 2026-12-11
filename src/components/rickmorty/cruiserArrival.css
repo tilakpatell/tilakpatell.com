@@ -1,0 +1,118 @@
+.rm-cruiser-arrival {
+  --ship-width: clamp(168px, 26vw, 460px);
+  --ground: 22%;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cover);
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 60% 46%, #254641, #101b26 80%);
+  color: #f3faf6;
+}
+.rm-cruiser-arrival[data-state='reveal'] { opacity: 0; transition: opacity 320ms ease-in; }
+.rm-arrival-view {
+  position: absolute;
+  inset: -2%;
+  overflow: hidden;
+  animation: rm-arrival-camera var(--arrival-time) both;
+  animation-play-state: var(--arrival-play);
+}
+.rm-arrival-horizon { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 62%; }
+.rm-arrival-view picture { display: contents; }
+.rm-arrival-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #080e1de0, transparent 27%, transparent 84%, #090d191f);
+}
+.rm-arrival-cruiser, .rm-arrival-mouth, .rm-arrival-contact, .rm-arrival-dust {
+  position: absolute;
+  left: calc(63% - var(--ship-width) / 2);
+  bottom: var(--ground);
+  width: var(--ship-width);
+  transform-origin: 50% 100%;
+}
+.rm-arrival-cruiser {
+  animation: rm-arrival-land var(--arrival-time) linear both;
+  animation-play-state: var(--arrival-play);
+}
+.rm-arrival-cruiser img { display: block; width: 100%; height: auto; position: relative; }
+.rm-arrival-contact {
+  height: calc(var(--ship-width) * 0.105);
+  margin-bottom: calc(var(--ship-width) * -0.045);
+  background: radial-gradient(ellipse, #10151cdf 0, #10151c69 44%, transparent 72%);
+  animation: rm-arrival-shadow var(--arrival-time) both;
+  animation-play-state: var(--arrival-play);
+}
+.rm-arrival-exhaust {
+  position: absolute; left: 2%; top: 34%; width: 32%; height: 24%;
+  background: radial-gradient(ellipse at right, #c7fff4 5%, #53eda27a 24%, transparent 72%);
+  transform: translateX(-78%) rotate(-8deg);
+  animation: rm-arrival-brake var(--arrival-time) linear both;
+  animation-play-state: var(--arrival-play);
+}
+.rm-arrival-dust {
+  height: calc(var(--ship-width) * 0.16);
+  background: radial-gradient(ellipse at 50% 75%, #e0b998b3, #d4ba9d44 44%, transparent 73%);
+  animation: rm-arrival-dust var(--arrival-time) both;
+  animation-play-state: var(--arrival-play);
+}
+.rm-cruiser-arrival[data-arrival='crash'] .rm-arrival-view { animation-name: rm-arrival-impact; }
+.rm-cruiser-arrival[data-arrival='crash'] .rm-arrival-cruiser { animation-name: rm-arrival-crash; }
+.rm-cruiser-arrival[data-arrival='crash'] .rm-arrival-dust { animation-name: rm-arrival-skid; }
+.rm-cruiser-arrival[data-arrival='crash'] .rm-arrival-exhaust {
+  width: 62%; height: 52%; top: 7%; left: -5%;
+  background: radial-gradient(ellipse at 80% 75%, #ffa147, #7e4b46aa 15%, transparent 37%),
+    radial-gradient(ellipse at 55% 56%, #423945aa 8%, transparent 38%),
+    radial-gradient(ellipse at 27% 31%, #524854aa 8%, transparent 33%);
+  animation-name: rm-arrival-smoke;
+}
+.rm-arrival-deck {
+  position: absolute; inset: 57% -8% -12%; transform: rotate(-4deg);
+  clip-path: polygon(0 48%, 100% 6%, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(100deg, transparent 0 13%, #27313b 13.4%, transparent 13.7%),
+    linear-gradient(175deg, #718077 0 28%, #bdeddb 28.2% 28.8%, #52616b 29.4%, #323846 70%);
+}
+.rm-arrival-mouth {
+  height: calc(var(--ship-width) * 1.05);
+  background: url('../../lib/three/rick-portal.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 22px #80ff4f80);
+  animation: rm-arrival-portal var(--arrival-time) linear both;
+  animation-play-state: var(--arrival-play);
+}
+.rm-arrival-caption, .rm-arrival-skip { position: absolute; bottom: max(5.5%, env(safe-area-inset-bottom)); }
+.rm-arrival-caption { left: max(5%, env(safe-area-inset-left)); text-shadow: 0 2px 9px #000b; }
+.rm-arrival-caption span { display: block; font: 650 var(--fs-xs)/1.6 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #c6ebcb; }
+.rm-arrival-caption strong { font: 640 clamp(1.65rem, 3vw, 3rem)/1.12 system-ui, sans-serif; letter-spacing: -.045em; }
+.rm-arrival-skip { right: max(5%, env(safe-area-inset-right)); border: 1px solid #dae6dc70; border-radius: 2rem; padding: .6rem 1.1rem; min-height: 44px; color: #fff; background: #142120c9; cursor: pointer; }
+.rm-arrival-skip:focus-visible { outline: 2px solid #afffba; outline-offset: 3px; }
+
+@keyframes rm-arrival-camera { from { transform: scale(1.10) translate(1.5%, -1.7%); } to { transform: none; } }
+@keyframes rm-arrival-land {
+  0% { transform: translate(-74vw, -30vh) scale(.12) rotate(-8deg); }
+  34% { transform: translate(-38vw, -20vh) scale(.53) rotate(9deg); }
+  61% { transform: translate(-7vw, -10vh) scale(.93) rotate(-7deg); }
+  76% { transform: translate(0, -6vh) rotate(-2deg); }
+  90% { transform: translate(0, 0) scaleY(.985); }
+  to { transform: none; }
+}
+@keyframes rm-arrival-shadow { 0%, 35% { opacity: 0; transform: translateX(-28vw) scale(.44); } 66% { opacity: .3; transform: translateX(-4vw) scale(.77); } 96%, to { opacity: .85; transform: none; } }
+@keyframes rm-arrival-brake { 0%, 51% { opacity: 1; } 72% { opacity: .4; } 94%, to { opacity: 0; } }
+@keyframes rm-arrival-dust { 0%, 77% { opacity: 0; transform: scale(.25); } 89% { opacity: .66; } to { opacity: 0; transform: scale(1.75,.69); } }
+@keyframes rm-arrival-crash {
+  0% { transform: translate(-73vw, -43vh) scale(.23) rotate(16deg); }
+  35% { transform: translate(-35vw,-29vh) scale(.58) rotate(23deg); }
+  57% { transform: translate(-17vw,0) scale(.92) rotate(12deg); }
+  67% { transform: translate(-10vw,-3vh) scale(.96) rotate(-9deg); }
+  78% { transform: translate(-5vw,0) rotate(10deg); }
+  94%, to { transform: translateY(1%) rotate(5deg); }
+}
+@keyframes rm-arrival-impact { from { transform: scale(1.07); } 54% { transform: scale(1.025); } 58% { transform: translate(-.7%,1%) rotate(-.45deg); } 64% { transform: translate(.5%,-.55%); } 74%, to { transform: none; } }
+@keyframes rm-arrival-skid { 0%, 53% { opacity: 0; transform: translateX(-18vw) scale(.16); } 61% { opacity: .97; transform: translateX(-14vw) scale(1.3,1.5); } 78% { opacity: .81; transform: translateX(-7vw) scale(1.95,1.1); } to { opacity: .05; transform: translateX(-4vw) scale(2.35,.62); } }
+@keyframes rm-arrival-smoke { from { opacity: .85; } 22% { opacity: .36; } 45% { opacity: .95; } 70% { opacity: .45; } to { opacity: .27; } }
+@keyframes rm-arrival-portal { from { transform: scale(.03,.1); opacity: .1; } 30% { transform: scale(1.08,1); opacity: 1; } 67% { transform: scale(.96,1.05); } 88% { transform: scale(.14,.91); } to { transform: scale(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rm-arrival-view, .rm-arrival-view * { animation: none; }
+  .rm-arrival-dust, .rm-arrival-exhaust, .rm-arrival-mouth { opacity: 0; }
+  .rm-cruiser-arrival[data-state='reveal'] { transition: none; }
+}

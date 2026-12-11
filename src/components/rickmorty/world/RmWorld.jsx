@@ -61,6 +61,7 @@ import { createEmoteWheel, emotePacket, keepEmote, readEmote } from '../../../li
 import { pressGroups } from '../../../lib/press';
 import { lineHold } from './living';
 import LoadingVeil from '../../worlds/LoadingVeil';
+import { useGroundArrival, useGroundFrame } from '../arrivalContext';
 import { rmWorldModule } from './module';
 import { createFlightCluster } from '../../../runtime/hud';
 import { METER_OFF } from './games/meter';
@@ -122,8 +123,9 @@ const { addDone, startDone, royDone, readBest, postersRead, keepBest } = saved(l
 // `loadout`, `skillFx` and `powerPicks`: its guns and its powers, for the street's fight;
 // `menu`: the page's useWorldMenu(), the menu every world has (universe/shared/menu.js), opened by an Esc
 // nothing else here took, and from the HUD's Menu chip)
-export default function RmWorld({ start = null, onLeave = null, frozen = false, onHangar = null, menu = null, cruiser = null, loadout = null, skillFx = null, powerPicks = null }) {
+export default function RmWorld({ start = null, space = null, onLeave = null, frozen = false, onHangar = null, menu = null, cruiser = null, loadout = null, skillFx = null, powerPicks = null }) {
   const planet = useMemo(() => planetOf(start), [start]);
+  const back = backLink(planet, space);
   const three = use3D();
   const { unlock } = useAchievements();
   const [done, setDone] = useState(startDone);
@@ -251,12 +253,13 @@ export default function RmWorld({ start = null, onLeave = null, frozen = false, 
   const cabinetWon = useCallback(() => tell({ type: 'win', game: 'cabinet' }), [tell]);
 
   const world = three.on && gl !== 'failed' && gl !== 'lost';
+  const arrival = useGroundArrival(world ? 'loading' : 'flat');
   return (
     <section className="rm-world" aria-labelledby="rm-world-title" data-mode={world ? '3d' : 'cards'}>
       {world ? (
-        <World api={api} done={done} open={open} openPlace={openPlace} complete={complete} unlock={unlock} gl={gl} setGl={setGl} toast={toast} say={say} due={due} waiting={waiting} dropWaiting={dropWaiting} reading={reading} planet={planet} onLeave={onLeave} earn={earn} earned={earned} frozen={frozen} onHangar={onHangar} menu={menu} cruiser={cruiser} loadout={loadout} skillFx={skillFx} powerPicks={powerPicks} tell={tell} card={card} closeCard={closeCard} onLive={onLive} />
+        <World back={back} arrival={arrival?.showing} api={api} done={done} open={open} openPlace={openPlace} complete={complete} unlock={unlock} gl={gl} setGl={setGl} toast={toast} say={say} due={due} waiting={waiting} dropWaiting={dropWaiting} reading={reading} planet={planet} onLeave={onLeave} earn={earn} earned={earned} frozen={frozen || arrival?.showing} onHangar={onHangar} menu={menu} cruiser={cruiser} loadout={loadout} skillFx={skillFx} powerPicks={powerPicks} tell={tell} card={card} closeCard={closeCard} onLive={onLive} />
       ) : (
-        <Cards done={done} openPlace={openPlace} three={three} gl={gl} toast={toast} retry={() => setGl('loading')} planet={planet} />
+        <Cards back={back} done={done} openPlace={openPlace} three={three} gl={gl} toast={toast} retry={() => setGl('loading')} planet={planet} />
       )}
       {open && <Place id={open} onClose={close} onQuiz={quizDone} onRoy={royLeft} onSewer={sewerLeft} onWin={cabinetWon} onTask={complete} />}
     </section>
@@ -269,7 +272,7 @@ export default function RmWorld({ start = null, onLeave = null, frozen = false, 
 // hence the reach)
 const ROOM = { bound: boundOf(AREAS), motion: true };
 
-function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
+function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
   const { owns, won } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js; won: a replay's pay)
   // (the cruiser's numbers, read by the frame loop)
   const fitted = useMemo(() => cruiserOf(cruiser), [cruiser]);
@@ -380,7 +383,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   // the world: the runtime's (./module.js, one a landing), its frame the
   // page's (below), handed in as `frame` while the world's live
   const frame = useRef(null);
-  const view = useWorld(rmWorldModule(planet), { props: { looks: looksRef.current, frame }, enabled: gl !== 'failed' && gl !== 'lost' });
+  const view = useWorld(rmWorldModule(planet), { props: { looks: looksRef.current, home, frame }, enabled: gl !== 'failed' && gl !== 'lost' });
   const canvas = view.host; // (the world's box, where the canvas was)
   looksRef.current = looks;
   const [wardrobe, setWardrobe] = useState(false);
@@ -944,7 +947,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   if (status === 'loading' || status === 'ready' || status === 'on') heard.current = true;
   useEffect(() => {
     if (!heard.current) return;
-    if (status === 'failed') setGl('failed');
+    if (status === 'failed' || status === 'slow') setGl('failed');
     else if (status === 'lost') setGl('lost');
   }, [status, setGl]);
   useEffect(() => {
@@ -1013,7 +1016,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     const dt = dt0 * (api.current?.timeScale ? api.current.timeScale(dt0) : 1); // (a hitstop slows the sim: lib/three/feel.js)
     s.t += dt;
     const k = s.keys;
-    const raw = readPad();
+    const raw = arrival ? null : readPad();
     const before = s.padBefore;
     s.padBefore = raw ?? {};
     // (the wardrobe or a place open over him: the pad's for it; the dial's, it's the dial's keys: ./dimensions/dialKey.js)
@@ -1347,15 +1350,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   };
   const tickRef = useRef(tick);
   tickRef.current = tick;
-  // (live: the frame handed to the world, and the runtime's loop woken for it)
-  useEffect(() => {
-    if (!live) return undefined;
-    frame.current = (ms, now) => tickRef.current(ms, now);
-    view.rt?.invalidate();
-    return () => {
-      frame.current = null;
-    };
-  }, [live, view.rt]);
+  useGroundFrame(frame, tickRef, view.rt, live, gl === 'on' && arrival);
 
   // something open over the world: let go of the stick and the up and down buttons
   useEffect(() => {
@@ -1374,7 +1369,6 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
 
   // (the garage portal says where it's dialled; a planet's own portal is the way back to space; a game's thing what its press does now)
   const here = relabel(hud.near ? PROMPT[hud.near] : null, { planet, portal: planet ? null : portalName(portalTarget(dialRef.current, dialOpen)), bench: !planet && markRef.current?.id === 'dial', done, ...hud.play });
-  const back = backLink(planet);
   const placeName = hud.flying ? 'Over the Smiths’ street' : (hud.room ?? AREA_NAME[hud.area]);
   return (
     <div ref={box} className="rm-world-stage" data-touch={touch || undefined} data-flying={hud.flying || undefined} data-area={hud.area}>
@@ -1396,7 +1390,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
           <p>Opening a portal to {inLine(opening)}…</p>
         </div>
       )}
-      <LoadingVeil shown={gl === 'loading'} progress={view.progress.value} step={view.progress.step} title={`Opening a portal${planet ? ` to ${planet.name}` : ''}`} />
+      <LoadingVeil shown={gl === 'loading' && !arrival} progress={view.progress.value} step={view.progress.step} title={`Opening a portal${planet ? ` to ${planet.name}` : ''}`} />
       {townMap && (
         <Suspense fallback={null}>
           <TownMap sim={sim} done={done} onClose={() => setTownMap(false)} />

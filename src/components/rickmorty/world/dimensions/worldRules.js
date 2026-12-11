@@ -36,7 +36,7 @@ const outOf = (A, x, z) => Math.hypot(Math.max(A.x0 - x, x - A.x1, 0), Math.max(
 
 export function worldProblems(d, world, { tris = {}, tasks = [], blocks = [] } = {}) {
   const out = [];
-  const A = d.area;
+  const A = d.settlement ?? d.area;
   const room = d.kind === 'room';
   const W = ([dx, dz]) => [d.centre.x + dx, d.centre.z + dz];
   // who the place's people are, and who hunts or watches

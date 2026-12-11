@@ -561,7 +561,7 @@ const LEAP = 4; // metres moved between two steps that's no step: put somewhere 
 const EYES = 1.6; // metres: your eyes over your feet, for a head turned to you
 const FLOOR = 4; // metres up or down: someone on another floor isn't greeting you
 
-export function createActors({ parent, world, life = [], wants = [], talk = null, seed = 5, warm = (o) => Promise.resolve(o), small = false, kit = null, fog = () => 0, water = null, figure = null, models = SURFACE_MODELS, only = false, place = null, memory = createDispositionStore() }) {
+export function createActors({ parent, world, nearby = null, life = [], wants = [], talk = null, seed = 5, warm = (o) => Promise.resolve(o), small = false, kit = null, fog = () => 0, water = null, figure = null, models = SURFACE_MODELS, only = false, place = null, memory = createDispositionStore() }) {
   const group = new THREE.Group();
   group.name = 'life';
   parent.add(group);
@@ -638,9 +638,10 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
         foot: {}, // (the height it stands at, remembered: walker.js's footing)
       };
       actors.push(actor);
-      Promise.resolve(figureOf(spec.kind, spec, i))
+      const load = () => Promise.resolve(figureOf(spec.kind, spec, i))
         .then((fig) => {
-          if (dead || !fig) return;
+          if (!fig) return;
+          if (dead) return fig.dispose?.();
           fig.model.scale.multiplyScalar(spec.scale ?? 1);
           holder.add(fig.model);
           actor.fig = fig;
@@ -655,6 +656,8 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
           return warm(holder).then(() => (holder.visible = !actor.hidden && !actor.culled));
         })
         .catch(() => {});
+      if (nearby) nearby.add(spec, load);
+      else load();
     }
   });
   const save = () => {
