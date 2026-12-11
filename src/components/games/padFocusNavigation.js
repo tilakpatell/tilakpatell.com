@@ -33,3 +33,42 @@ export function navDirection(pad) {
   if (Math.max(Math.abs(x), Math.abs(y)) < 0.6) return null;
   return Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
 }
+
+// A held control must not follow the player into a new page or dialog, or
+// act in a window that has just regained focus. Each owner gets fresh edges
+// only after held buttons and displaced sticks have returned to rest.
+export function createPadNavigationState() {
+  let owner = null, before = null, direction = null, due = 0;
+  let buttons = new Set(), stickBlocked = false, scrollBlocked = false;
+  return (pad, root, now) => {
+    if (!pad || !root) {
+      owner = before = direction = null;
+      buttons.clear();
+      stickBlocked = scrollBlocked = false;
+      due = 0;
+      return { pressed: {}, direction: null, move: false, scroll: 0 };
+    }
+    const rawDirection = navDirection(pad);
+    if (root !== owner || !before || pad.index !== before.index) {
+      owner = root;
+      before = pad;
+      direction = null;
+      due = 0;
+      buttons = new Set(Object.keys(pad).filter((key) => typeof pad[key] === 'boolean' && pad[key]));
+      stickBlocked = Boolean(rawDirection);
+      scrollBlocked = Math.abs(pad.ry || 0) > 0.3;
+      return { pressed: {}, direction: null, move: false, scroll: 0 };
+    }
+    for (const key of buttons) if (!pad[key]) buttons.delete(key);
+    const pressed = {};
+    for (const key of Object.keys(pad)) if (typeof pad[key] === 'boolean' && pad[key] && !before[key] && !buttons.has(key)) pressed[key] = true;
+    before = pad;
+    if (!rawDirection) stickBlocked = false;
+    if (Math.abs(pad.ry || 0) <= 0.3) scrollBlocked = false;
+    const next = stickBlocked ? null : rawDirection;
+    const move = Boolean(next && (next !== direction || now >= due));
+    if (move) due = now + (next === direction ? 140 : 380);
+    direction = next;
+    return { pressed, direction: next, move, scroll: scrollBlocked ? 0 : (pad.ry || 0) };
+  };
+}

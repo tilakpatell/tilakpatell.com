@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { edges, readPad } from './pad';
-import { navDirection, nextFocus } from './padFocusNavigation';
+import { readPad } from './pad';
+import { createPadNavigationState, nextFocus } from './padFocusNavigation';
 import PadKeyboard from './PadKeyboard.jsx';
 import { isTextField } from './padText';
 import './padNavigation.css';
 
 const SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex]';
 const INTERVAL = 50;
-const REPEAT_DELAY = 380;
-const REPEAT_EVERY = 140;
 
 function controls(root) {
   return [...root.querySelectorAll(SELECTOR)].filter((el) => {
@@ -61,35 +59,28 @@ export default function PadNavigation({ pageControls }) {
   allowed.current = pageControls;
   useEffect(() => {
     let timer = null;
-    let before = null;
-    let direction = null;
-    let due = 0;
-    const reset = () => { before = null; direction = null; due = 0; };
+    const navigation = createPadNavigationState();
+    const reset = () => navigation(null, null, 0);
     const tick = () => {
-      if (document.hidden) { reset(); return; }
+      if (document.hidden || (document.hasFocus && !document.hasFocus())) { reset(); return; }
       const pad = readPad();
       if (!pad) { reset(); return; }
-      const pressed = before ? edges(pad, before) : {};
-      before = pad;
       const dialogs = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu], .world-gate[role="dialog"], .world-unfit, .loading-veil:not(.is-done):has(.loading-veil-skip), .hogwarts-list[role="dialog"], .surface-board[role="dialog"], .surface-heroes[role="dialog"], .mode-menu[role="dialog"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]')].filter((el) => el.getClientRects().length);
       const modal = dialogs.at(-1);
-      if (modal?.matches('.stall-dialog') || (!modal && (!allowed.current || document.activeElement?.closest('.mw-stage, .gb[role="application"]')))) { direction = null; return; }
+      const gameOwner = document.activeElement?.closest('.mw-stage, .gb[role="application"]');
+      if (modal?.matches('.stall-dialog') || (gameOwner && (!modal || modal.contains(gameOwner))) || (!modal && !allowed.current)) { reset(); return; }
       const root = modal ?? document;
       const list = controls(root);
       const active = document.activeElement;
-      const now = performance.now();
-      const next = navDirection(pad);
-      const move = next && (next !== direction || now >= due);
+      const { pressed, direction: next, move, scroll } = navigation(pad, root, performance.now());
       if (move) {
-        due = now + (next === direction ? REPEAT_EVERY : REPEAT_DELAY);
         if ((next === 'left' || next === 'right') && (active?.matches('input[type="range"], select'))) adjust(active, next === 'right' ? 1 : -1);
         else {
           const index = nextFocus(list.map((el) => el.getBoundingClientRect()), list.indexOf(active), next);
           if (index >= 0) list[index].focus();
         }
       }
-      direction = next;
-      if (Math.abs(pad.ry || 0) > 0.3) scrollTarget(root, active).scrollBy?.(0, pad.ry * 24);
+      if (Math.abs(scroll) > 0.3) scrollTarget(root, active).scrollBy?.(0, scroll * 24);
       if (pressed.a && list.includes(active) && isTextField(active) && !active.readOnly) setKeyboardField(active);
       else if (pressed.a && list.includes(active) && !active.matches('[data-keys]') && !active.matches('input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]')) active.click?.();
       if (pressed.b && keyboardOpen.current) setKeyboardField(null);
@@ -101,8 +92,6 @@ export default function PadNavigation({ pageControls }) {
     const start = () => {
       if (timer !== null) return;
       reset();
-      // Seed the reading so the button that opened a page cannot also press it.
-      before = readPad();
       timer = setInterval(tick, INTERVAL);
     };
     const disconnect = () => {

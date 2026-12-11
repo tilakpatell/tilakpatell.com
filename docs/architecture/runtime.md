@@ -1,6 +1,6 @@
 # Architecture: the world runtime, graphics and devices
 
-`src/runtime/`, the one runtime under the full-screen worlds; the graphics they draw with, on WebGL and on WebGPU; and what a device can afford. Open work is in [the runtime’s hand-off](../superpowers/HANDOFF-runtime.md) (what landed, in [its record](../superpowers/landed/runtime.md)) and [the engine floor’s](../superpowers/HANDOFF-engine-floor.md). One of the map’s ten parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+`src/runtime/`, the one runtime under the full-screen worlds; the graphics they draw with, on WebGL and on WebGPU; and what a device can afford. Open work is in [the runtime’s hand-off](../superpowers/HANDOFF-runtime.md) (what landed, in [its record](../superpowers/landed/runtime.md)) and [the engine floor’s](../superpowers/HANDOFF-engine-floor.md). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## The world runtime
 

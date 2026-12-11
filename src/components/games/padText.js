@@ -11,4 +11,5 @@ export function editText(value, start, end, key) {
   return { value: next, cursor: a + key.length };
 }
 
-export const isTextField = (el) => el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && ['text', 'search', 'email', 'url', 'tel', 'password'].includes(el.type));
+export const isTextField = (el) => el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && ['text', 'search', 'email', 'url', 'tel', 'password', 'color'].includes(el.type));
+export const validColour = (value) => /^#[0-9a-f]{6}$/i.test(value);

@@ -370,7 +370,7 @@ export default function Minecraft({ mode = 'page', onExit = null }) {
           </div>
         )}
         {(status === 'failed' || status === 'lost') && (
-          <div className="mc-screen mc-dirt" role="alert">
+          <div className="mc-screen mc-dirt" role="alert" data-pad-menu>
             <p className="mc-text">{status === 'lost' ? 'The graphics chip reset.' : 'The game couldn’t start its 3D here.'}</p>
             {onExit && (
               <button type="button" className="mc-btn" onClick={onExit}>
@@ -444,7 +444,7 @@ export default function Minecraft({ mode = 'page', onExit = null }) {
         )}
 
         {ui.mode === 'title' && status === 'on' && (
-          <div className="mc-screen mc-title">
+          <div className="mc-screen mc-title" role="dialog" aria-label="Minecraft title" data-pad-menu>
             <h1 className="mc-logo">Minecraft</h1>
             <p className="mc-splash">A fan tribute!</p>
             <div className="mc-menu">
