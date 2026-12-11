@@ -42,3 +42,4 @@ public import Proofs.Haggle
 public import Proofs.Well
 public import Proofs.Draw
 public import Proofs.Disposition
+public import Proofs.Encounters
