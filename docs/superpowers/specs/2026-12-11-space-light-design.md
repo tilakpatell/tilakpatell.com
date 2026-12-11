@@ -38,7 +38,7 @@ Each part is weighted by a uniform or a flag, so 0 is today, and each part lands
 
 ### A. Light from the world (global illumination)
 
-An L2 spherical-harmonic `LightProbe` takes the `AmbientLight`’s place. It holds two things.
+An L2 spherical-harmonic `LightProbe` takes the `AmbientLight`’s light. The `AmbientLight` stays as a value, hidden, its colour and intensity the probe’s mean: the house look and the crash’s smoke (#1969) read it. The probe holds two things.
 
 - **The sky**, its glow picture projected once per key star. It is scaled per channel so its average is today’s ambient: the same level, now with a direction.
 - **Planetshine.** The nearest worlds’ lit side, integrated over the cap of each that the ship sees: its map’s mean colour, the key’s light on it and Lambert. This is exact at any distance, crescent and terminator included. Low over a lit ocean the belly turns blue-green; far out it fades as the world shrinks.
