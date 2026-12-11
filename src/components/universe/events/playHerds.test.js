@@ -317,6 +317,7 @@ describe('a bloom, played', () => {
     const [jelly] = meshes;
     expect(jelly.material.isMeshBasicMaterial).toBe(true);
     expect(jelly.material.blending).toBe(THREE.AdditiveBlending);
+    expect(jelly.material.forceSinglePass).toBe(true);
     expect(jelly.count).toBe(r.p.bloom().n);
     expect(jelly.visible).toBe(true);
     expect(r.deps.prepare).toHaveBeenCalledTimes(1);

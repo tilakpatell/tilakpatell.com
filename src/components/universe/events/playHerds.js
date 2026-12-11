@@ -166,7 +166,8 @@ export function createHerdsPlay(deps) {
     if (jelly) return jelly;
     const [round, down] = small ? JELLY.small : JELLY.segments;
     const dome = new THREE.SphereGeometry(1, round, down, 0, Math.PI * 2, 0, Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: JELLY.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    // Both faces add light without writing depth, so they can be drawn together.
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, forceSinglePass: true, transparent: true, opacity: JELLY.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     jelly = new THREE.InstancedMesh(dome, mat, BLOOM.n[1]);
     jelly.name = 'a bloom';
     const first = hot(bloomTints(null)[0], JELLY.glow);
