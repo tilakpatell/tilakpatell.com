@@ -73,7 +73,7 @@ function Join({ online, afoot }) {
           </li>
           <li>
             <b>Things to play</b>
-            <span>A scavenger hunt, tag, a ready check and pings, wherever you both are.</span>
+            <span>Open the party’s Play tab for a scavenger hunt or tag. In the same place as another pilot? Challenge them to noughts and crosses.</span>
           </li>
         </ul>
       </section>

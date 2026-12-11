@@ -91,7 +91,7 @@
 
 import * as THREE from 'three';
 import { EMOTES } from '../../lib/emote';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
@@ -2197,10 +2197,8 @@ export async function create(canvas, ctx) {
   // ── The cockpit view: the intro's cockpit, from the pilot's seat ──
   // (cockpit/vehicles builds it; its outside world isn't drawn here)
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-  const cabScene = new THREE.Scene();
   const camIn = new THREE.PerspectiveCamera(60, 1, 0.02, 60);
   camIn.rotation.order = 'YXZ'; // the head turns, then nods
-  cabScene.add(camIn);
   let cab = null; // { kind, built, plan, look } once a cockpit is built
   let seat = seatLook(0, 0); // this frame's share of the swap between the seats (lib/flight/seatSwap.js)
   let seatLight = 1; // and the light it lets through (the exposure's multiplier)
@@ -2215,7 +2213,7 @@ export async function create(canvas, ctx) {
     const k = clamp01((x - a) / (b - a));
     return k * k * (3 - 2 * k);
   };
-  let cabWanted = null; // the cockpit on its way (its crewKey)
+  let cabWanted = null; // the cockpit on its way ({ kind, key }: its crewKey)
   // who's in it (cabs.js's cabCrew): you, as whoever you boarded as on foot
   // (Q's swap there), and beside you the other one, or a second Rick when
   // the gunner aboard flies a cruiser of their own; a change of either, a
@@ -2224,17 +2222,11 @@ export async function create(canvas, ctx) {
   let gunnerKind = () => null; // (once the ride's made: the gunner's own ship's kind, from the room)
   let crewSeen = 0;
   const crewNow = (kind) => cabCrew(kind, { playing: playing.kind === kind ? playing.who : null, gunnerKind: gunnerKind() });
-  let roomEnv = null;
   const dropCab = () => {
     post.overlay(null);
     if (!cab) return;
-    cabScene.remove(cab.built.inside);
     cab.rig?.dispose();
-    cab.built.dispose?.();
-    disposeTree(cab.built.inside);
-    disposeTree(cab.built.outside);
-    if (cabScene.environment && cabScene.environment !== roomEnv) cabScene.environment.dispose?.();
-    cabScene.environment = null;
+    cab.dispose();
     freeKit();
     cab = null;
   };
@@ -2242,43 +2234,26 @@ export async function create(canvas, ctx) {
     if (!kind || !CABS[kind]) return;
     const crew = crewNow(kind);
     const key = crewKey(kind, crew);
-    if (cabWanted === key || cab?.key === key) return;
-    cabWanted = key;
+    if (cabWanted?.key === key || cab?.key === key) return;
+    const request = { kind, key };
+    cabWanted = request;
+    const current = () => !disposed && cabWanted === request;
     try {
       const mod = await CABS[kind]();
-      if (disposed || cabWanted !== key) return;
-      if (!roomEnv) {
-        const pm = new THREE.PMREMGenerator(renderer);
-        const room = new RoomEnvironment();
-        roomEnv = pm.fromScene(room, 0.04).texture;
-        pm.dispose();
-      }
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      // (`pilot`: you in the seat as the cockpit has you, the Falcon's Han with his hands on the yoke, as the intro does)
-      const built = await mod.build({ renderer, pmrem, rich: tier === 'high' && !coarse, reduced, coarse, say: () => {}, pilot: tier !== 'low', crew });
-      pmrem.dispose();
-      if (disposed || cabWanted !== key) {
-        built.dispose?.();
-        disposeTree(built.inside);
-        disposeTree(built.outside);
+      if (!current()) return;
+      const cabin = await prepareFlightCabin({
+        build: mod.build, kind, camera: camIn, warm, current,
+        options: { renderer, tier, rich: tier === 'high' && !coarse, reduced, coarse, pilot: tier !== 'low', say: () => {}, crew },
+        region: state.ship && spaceLightAt([state.ship.x, state.ship.y, state.ship.z]),
+      });
+      if (!cabin) return;
+      if (!current()) {
+        cabin.dispose();
         return;
       }
       dropCab();
-      cabScene.add(built.inside);
-      cabScene.environment = built.environment ?? roomEnv;
-      cabScene.environmentIntensity = built.envIntensity ?? 0.35;
-      await warm(cabScene, camIn, cabScene); // now, and off the main thread, not on its first frame
-      if (disposed || cabWanted !== key) {
-        cabScene.remove(built.inside);
-        if (cabScene.environment === built.environment) cabScene.environment = null;
-        if (built.environment && built.environment !== roomEnv) built.environment.dispose?.();
-        built.dispose?.();
-        disposeTree(built.inside);
-        disposeTree(built.outside);
-        return;
-      }
-      // (its lights driven by the map's, where it hands them over: cockpit/rigLights.js)
-      cab = { kind, key, built, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null };
+      const { built } = cabin;
+      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
@@ -2287,7 +2262,7 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
     } catch (err) {
       if (import.meta.env.DEV) console.error('[universe] cockpit', err);
-      if (cabWanted === key) cabWanted = null;
+      if (cabWanted === request) cabWanted = null;
     }
   };
   const cabReady = () => Boolean(cab && cab.kind === state.kind);
@@ -6274,7 +6249,7 @@ export async function create(canvas, ctx) {
     if (showCab) cabFrame(dt, t);
     // (or the gunner's station, lit by the map's own light: ride/ride.js)
     const gunSeat = ride.gunner() && state.view !== 'map' ? ride.frame(dt, t, camera, { key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }) : null;
-    post.overlay(gunSeat ? gunSeat.scene : showCab ? cabScene : null, gunSeat ? gunSeat.cam : camIn);
+    post.overlay(gunSeat ? gunSeat.scene : showCab ? cab.scene : null, gunSeat ? gunSeat.cam : camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
     exhaust.update(dt, plasmaTime, camera);
     hazeFrom(post, exhaust.plume, { camera, space: map, t: plasmaTime, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
@@ -6931,7 +6906,7 @@ export async function create(canvas, ctx) {
       jump: state.jump && { id: state.jump.id, phase: state.jump.phase, age: state.jump.age },
       view: state.view,
       seat: state.seat,
-      cab: cab ? cab.kind : cabWanted ? `loading ${cabWanted}` : null,
+      cab: cab ? cab.kind : cabWanted ? `loading ${cabWanted.kind}` : null,
       crash: state.crash && { id: state.crash.id, age: state.crash.age },
       feel: feel.state(), // (the shake's trauma, the hitstop left, lib/three/feel.js)
       shield: +state.shield.toFixed(1),
@@ -7455,7 +7430,6 @@ export async function create(canvas, ctx) {
       near.dispose();
       footCode.dispose(); // (and one still on its way, when it comes)
       dropCab();
-      roomEnv?.dispose();
       dressed?.dispose();
       exhaust.dispose();
       panelRO?.disconnect();

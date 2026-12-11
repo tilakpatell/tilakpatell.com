@@ -155,8 +155,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // ── materials ──
   const whiteMaps = platingMaps({ base: '#d9d8d1', cols: 4, rows: 6, seed: 21, grime: 0.28, scuffs: 50, seam: 0.4 });
   const greyMaps = platingMaps({ base: '#5a5c60', cols: 3, rows: 3, seed: 8, grime: 0.3, rivets: false });
-  const hullWhite = plated(whiteMaps, { rx: 1, ry: 3, metalness: 0.15 });
-  const hullGrey = plated(greyMaps, { rx: 2, ry: 2, metalness: 0.4, color: 0xd0d0d0 });
+  const hullWhite = plated(whiteMaps, { rx: 1, ry: 3 });
+  const hullGrey = plated(greyMaps, { rx: 2, ry: 2, color: 0xd0d0d0 });
   // (painted gunmetal: at 0.65 metalness the frame was a mirror of Yavin's
   // warm light and read as bronze)
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.62, metalness: 0.28 });

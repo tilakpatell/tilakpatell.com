@@ -150,20 +150,19 @@ export function createFlightOnline({ planetId, name, kind = 'wedge', load = load
       };
       room.onPeerLeave = (id) => peers.delete(id);
       room.onStatus = (s) => {
-        if (!left && status !== 'failed') status = s === 'online' ? 'online' : 'connecting';
-      };
-      room.ready
-        .then(() => {
-          if (left) return;
-          status = 'online';
+        if (left || status === s) return;
+        status = s;
+        if (s === 'online') {
+          lastPose = -Infinity;
           hello();
-        })
-        .catch(() => {
-          if (!left) status = 'failed';
-        });
+        }
+      };
+      room.ready.then(() => room.onStatus('online'), () => {
+        if (!left) status = 'failed';
+      });
     })
     .catch(() => {
-      status = 'failed';
+      if (!left) status = 'failed';
     });
 
   return {

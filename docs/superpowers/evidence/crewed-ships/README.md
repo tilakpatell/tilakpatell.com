@@ -66,3 +66,16 @@ node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
 ```
 
 [seat.mjs](seat.mjs) needs the dev server up (`npx vite --port 5173`).
+## Falcon canopy and console, 2026-12-11
+
+![The Falcon from Han’s seat on a landscape tablet, before on the left and after on the right](falcon-glazing.webp)
+
+Both frames use the launch at 1024 × 768 in Chromium with SwiftShader and touch emulation. The daylight now catches the bevels between each hoop and glazing seal. The dark strip below the glass resolves into recessed vents, and the instrument lamps sit inside their bezels. The seated scene used 30 shader programs and 42 textures in both captures.
+
+![The updated launch cockpits from the four pilot seats](cockpits-2026-12.webp)
+
+The Falcon was captured with a touch viewport. The X-wing, cruiser and RV were captured at 1100 × 680. These frames show the instruments and window sightlines from the seat. Boarding fade and idle animation mean they should not be used to measure exposure.
+
+![Galaxy cockpit comparison for the Falcon and X-wing](galaxy-cabins.webp)
+
+The two imported Galaxy cockpits were also rendered against a fixed background at 720 × 440. Each row compares the previous material, the new material facing the sun and the new material with the sun behind the hull. The Falcon used 3 draws and 22,353 triangles in all three views. The X-wing used 3 draws and 15,366 triangles. In the Falcon, one amber lamp stayed at RGB (245, 152, 56) across both new light angles, while the switch beside it went from (78, 71, 72) to (36, 25, 35).

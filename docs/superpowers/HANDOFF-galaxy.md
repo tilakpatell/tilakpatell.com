@@ -4,6 +4,8 @@ The Star Wars galaxy at `/galaxy`: a map of systems joined by hyperlanes, flown 
 
 ## The designs
 
+- `docs/superpowers/specs/2026-12-11-living-npc-memory-design.md`: original ground-NPC memory and interruption recovery, based on `docs/research/2026-12-11-rdr2-enrage-npc-systems.md`.
+
 - `docs/superpowers/specs/2026-10-05-galaxy-upgrade-design.md`: the first performance pass (one parse per GLB, baked skies, far-off copies, near shadow casters).
 - `docs/superpowers/specs/2026-10-06-galaxy-phases-design.md`: the surfaces in phases (seas, bases, ground AI, living lanes, named NPCs, open systems), with the Wookieepedia facts.
 - `docs/superpowers/specs/2026-10-07-galaxy-open-systems-design.md` and `2026-10-07-universe-scale-hyperlanes-design.md`: super speed inside a system, places to find, the route finder.
@@ -24,6 +26,8 @@ The Star Wars galaxy at `/galaxy`: a map of systems joined by hyperlanes, flown 
 What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an entry a change, the newest at its end: search it for a file or a name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
 
 ## Left
+
+- **NPC continuity in independent worlds**: the shared ground actors now have temperament, local witnessed memories and activity recovery. Office, Citadel, C-137 and handmade worlds still own separate brains; their integration must preserve their schedules and authored interactions. The current official enRAGE archive and controlled RDR2 runtime behaviour remain unverified; the research records the exact static evidence and historical source boundaries.
 
 - **One loading screen, what’s left** (the owner, 2026-12-10: “loading screens etc and majority of the site should have uniformity”). The galaxy and the Curve wear the universe map’s (the record’s “wait for the ship”); the other plain text loaders (`/fly`, Earth, Cybertron’s spinner) could go onto `worlds/LoadingVeil.jsx` too, while the themed ones (Minecraft, Mario 64, Dickansh) keep theirs. The galaxy’s and the Curve’s veils have no backdrop of their own, as the map’s has its chart: what one would show is the owner’s to say.
 - **A controller in the galaxy, what’s left** (lane F1, `evidence/map-flight/README.md`). A pad flies the ship and does each key’s work in a system (`pad.js`), checked in software GL with a pad put in the page (`scripts/galaxy-pad-check.mjs`), never with a real controller. Not done: moving about inside the menu or the galaxy map with the pad (it opens and shuts them; their insides want the keys or a pointer), the ground’s and the missions’ own pads, the trench run.

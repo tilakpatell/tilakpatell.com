@@ -54,6 +54,54 @@ describe('the game’s cockpit as the cab', () => {
     expect(scene.children.find((o) => o.material?.name === 'Window_shader').renderOrder).toBe(10);
   });
 
+  it('lights only the main painted atlas and preserves the normal PBR lighting without a map', () => {
+    const { scene } = fakeCockpit();
+    const shell = scene.children[0].material;
+    const glass = scene.children[2].material;
+    dressCab(scene, 'xwing');
+    expect(shell.emissiveMap).toBeNull();
+    shell.map = new THREE.Texture();
+    shell.map.wrapS = THREE.RepeatWrapping;
+    shell.map.offset.x = 0.1;
+    dressCab(scene, 'xwing');
+    const emission = shell.emissiveMap;
+    expect(emission.wrapS).toBe(THREE.RepeatWrapping);
+    expect(emission.matrix.equals(shell.map.matrix)).toBe(true);
+    const { data, width } = emission.image;
+    const pixel = (u, v) => {
+      const offset = 4 * (Math.floor(v * width) * width + Math.floor(u * width));
+      return [...data.subarray(offset, offset + 3)];
+    };
+    expect(pixel(0.899, 0.447)[0]).toBeGreaterThan(40);
+    expect(pixel(0.88, 0.447)).toEqual([0, 0, 0]);
+    expect(glass.emissiveMap).toBeNull();
+    dressCab(scene, 'xwing');
+    expect(shell.emissiveMap).toBe(emission);
+    emission.dispose();
+  });
+
+  it.each(['xwing', 'falcon'])('lights the %s instruments on the dark side and admits sunlight through the canopy', async (kind) => {
+    const built = await cab(kind).build({ tier: 'low', load: fakeCockpit });
+    const lamps = [];
+    built.inside.traverse((object) => object.isPointLight && lamps.push(object));
+    expect(lamps).toHaveLength(1);
+    const light = {
+      key: { dir: [0, 0, -1], intensity: 2, colour: [1, 0.8, 0.6] },
+      fill: { dir: [0, 1, 0], intensity: 0, colour: [1, 1, 1] },
+      dt: 0,
+    };
+    built.applyLight(light);
+    const sun = built.inside.getObjectByProperty('isDirectionalLight', true);
+    const throughGlass = sun.intensity;
+    expect(sun.position.z).toBeLessThan(0);
+    built.applyLight({ ...light, key: { ...light.key, dir: [0, -1, 0] } });
+    expect(sun.position.y).toBeLessThan(0);
+    expect(sun.intensity).toBeLessThan(throughGlass);
+    expect(lamps[0].intensity).toBeGreaterThan(0);
+    expect(lamps[0].distance).toBeGreaterThan(0);
+    built.dispose();
+  });
+
   it('builds a cab in the built cabs’ shape from a stand-in loader, and refuses a kind the game has no cockpit for', async () => {
     const asked = [];
     const load = async (url) => (asked.push(url), fakeCockpit());

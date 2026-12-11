@@ -603,11 +603,15 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   const hemi = new THREE.HemisphereLight(0xf2f2ff, 0x6a6478, 1.9);
   const sun = new THREE.DirectionalLight(0xffe6cc, 1.6);
   sun.position.set(1.5, 2.5, 4);
-  const front = new THREE.DirectionalLight(0xc8b8ff, 0.8);
-  front.position.set(-1, 2, -3);
+  // Rick's phosphor scope lights the adjacent knobs and lip of the dash.
+  // The dome still admits the sky, while the footwell stays out of reach.
+  const scopeGlow = new THREE.PointLight(0x94f38b, 0.14, 0.68, 2);
+  scopeGlow.position.copy(scr.mesh.position);
+  scopeGlow.position.y += 0.08;
+  scopeGlow.position.z += 0.11;
   const green = new THREE.PointLight(0x8cff6a, 0, 30, 1.2);
   green.position.set(0, 1.4, -4);
-  inside.add(hemi, sun, front, green);
+  inside.add(hemi, sun, scopeGlow, green);
 
   // ── outside: the street ──
   const street = new THREE.Group();
@@ -718,7 +722,7 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
     inside,
     outside,
     // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
-    rig: { key: sun, fill: front, hemi },
+    rig: { key: sun, hemi, practicals: [scopeGlow] },
     eye: EYE,
     rest: [-0.06, -0.24],
     restShare: 1, // (in flight too, all of the look down: the wheel and your hands above the HUD's middle)

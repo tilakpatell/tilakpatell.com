@@ -420,10 +420,13 @@ function mouldedMaps(seed) {
     512,
     512,
     (g, W, H) => {
-      g.fillStyle = '#808080';
+      // Red holds the pebble relief, green the finish. The broad rubbed
+      // patches polish the surface without flattening the moulded grain.
+      g.fillStyle = 'rgb(128,248,0)';
       g.fillRect(0, 0, W, H);
+      blots(g, W, H, r, 18, ['128,150,0,0.85'], 58);
       for (let i = 0; i < 16000; i++) {
-        g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+        g.fillStyle = r() < 0.5 ? 'rgba(255,183,0,0.2)' : 'rgba(0,250,0,0.2)';
         g.beginPath();
         g.arc(r() * W, r() * H, 0.7 + r() * 1.5, 0, TAU);
         g.fill();
@@ -1780,11 +1783,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   };
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const M = {
-    tan: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.5, roughness: 0.62 }), 0.5),
-    tanDeep: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.5, color: 0xb8a080, roughness: 0.6 }), 0.5),
-    brown: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.4, color: 0x52392a, roughness: 0.52 }), 0.5),
-    pad: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.7, color: 0x93785c, roughness: 0.78 }), 0.5),
-    beige: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.15, color: 0xf4ead6, roughness: 0.36 }), 0.3),
+    tan: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, roughness: 0.62 }), 0.5),
+    tanDeep: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, color: 0xb8a080, roughness: 0.6 }), 0.5),
+    brown: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.4, color: 0x52392a, roughness: 0.52 }), 0.5),
+    pad: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.7, color: 0x93785c, roughness: 0.78 }), 0.5),
+    beige: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.15, color: 0xf4ead6, roughness: 0.36 }), 0.3),
     chrome: std({ color: 0xe2e4e8, roughness: 0.14, metalness: 1 }),
     satin: std({ color: 0xc8c2b8, roughness: 0.32, metalness: 0.85 }),
     black: std({ color: 0x171615, roughness: 0.55, metalness: 0.05 }),
@@ -2787,7 +2790,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     inside,
     outside,
     // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
-    rig: { key, hemi, practicals: [bounce] },
+    rig: { key, hemi, practicals: [bounce, dashGlow, radioGlow] },
     environment: env,
     eye: EYE,
     rest: REST,
@@ -2826,7 +2829,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       const night = smooth((k - 0.4) / 0.38);
       const starsK = smooth((k - 0.38) / 0.42);
       const lights = smooth((k - 0.3) / 0.04);
-      const glow = smooth((k - 0.26) / 0.18);
+      // In space the panel is powered even while the launch clock is idle.
+      const glow = fly ? 0.32 : smooth((k - 0.26) / 0.18);
       const lift = launching ? smooth((lt - p.lift) / (p.peak - p.lift)) : 0;
       // from outside, at the last: how far through that shot (−1 before it)
       const out = flyer && launching && lt >= p.cut ? clamp01((lt - p.cut) / (p.peak - p.cut)) : -1;
@@ -2944,7 +2948,9 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       const dim = Math.max(dusk * 0.7, night);
       hemi.intensity = 0.4 * (1 - 0.78 * dim);
       moon.intensity = 0.3 * night;
-      faceM.emissiveIntensity = 1.3 * glow;
+      // The instrument backlight is on at ignition. Only the printed
+      // ticks and numerals transmit it through the black dial faces.
+      faceM.emissiveIntensity = 0.46 + 0.84 * glow;
       needleM.emissiveIntensity = 0.25 + 1.6 * glow;
       radioM.emissiveIntensity = 0.15 + 1.2 * glow;
       dashGlow.intensity = 0.5 * glow;
