@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createSocialFocus } from '../lib/ai/socialFocus';
+import { createSocialFocus, socialHint } from '../lib/ai/socialFocus';
 import { createConversation } from '../lib/ai/conversation';
 
 // Called in the world's own frame loop, before gameplay reads the same pad.
@@ -17,10 +17,7 @@ export function useCastConversation(enabled) {
       sample(raw, id, available = true, name = null) {
         const eligible = this.enabled && available && !document.hidden && document.hasFocus();
         const choice = focus.step(raw, id, eligible);
-        const ps = raw?.family === 'playstation';
-        const next = eligible && raw && id != null
-          ? choice.target != null ? (ps ? 'Cross Talk / Square Greet / Triangle Challenge' : 'A Talk / X Greet / Y Challenge') : (ps ? 'Hold L2 to focus' : 'Hold LT to focus')
-          : '';
+        const next = eligible && raw && id != null ? socialHint(raw, choice.target != null) : '';
         const label = name && next ? name + ' · ' + next : next;
         if (label !== lastHint) { lastHint = label; setHint(label); }
         // On release, keep a held face button from becoming a jump or a shot.

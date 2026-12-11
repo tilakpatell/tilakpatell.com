@@ -3,6 +3,8 @@ import { readPad } from './pad';
 import { createPadNavigationState, nextFocus } from './padFocusNavigation';
 import PadKeyboard from './PadKeyboard.jsx';
 import { isTextField } from './padText';
+import { activePadModal } from './padModal';
+import { createControlConversation } from './padConversation';
 import './padNavigation.css';
 
 const SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
@@ -61,6 +63,7 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
     let timer = null;
     const navigation = createPadNavigationState();
     const aiming = createPadNavigationState();
+    const social = createControlConversation();
     let hold = null;
     const space = (el, type) => el.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
     const release = () => {
@@ -69,21 +72,26 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
       hold = null;
       space(el, 'keyup');
     };
-    const reset = () => { release(); navigation(null, null, 0); aiming(null, null, 0); };
+    const reset = () => { release(); navigation(null, null, 0); aiming(null, null, 0); social.reset(); };
     const tick = () => {
       if (document.hidden || (document.hasFocus && !document.hasFocus())) { reset(); return; }
       const pad = readPad();
       if (!pad) { reset(); return; }
-      const dialogs = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu], .world-gate[role="dialog"], .world-unfit, .loading-veil:not(.is-done):has(.loading-veil-skip), .hogwarts-list[role="dialog"], .surface-board[role="dialog"], .surface-heroes[role="dialog"], .mode-menu[role="dialog"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]')].filter((el) => el.getClientRects().length);
-      const modal = dialogs.at(-1);
+      const modal = activePadModal();
       const activeElement = document.activeElement;
-      const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen') ? activeElement : null);
+      const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen, .dt-screen[data-phase="running"]') ? activeElement : null);
       if (modal?.matches('.stall-dialog') || (gameOwner && (!modal || modal.contains(gameOwner))) || (!modal && !allowed.current)) { reset(); return; }
       const root = modal ?? document;
       const list = controls(root);
       const active = document.activeElement;
       if (hold && (!pad.a || hold.index !== pad.index || hold.root !== root || hold.el !== active || !list.includes(active))) release();
       const { pressed, direction: next, move, scroll } = navigation(pad, root, performance.now());
+      const character = !modal && list.includes(active) && active.hasAttribute('data-pad-conversation') ? active : null;
+      if (social.step(pad, character)) {
+        release();
+        document.documentElement.dataset.padNavigation = '';
+        return;
+      }
       if (move) {
         if ((next === 'left' || next === 'right') && (active?.matches('input[type="range"], select'))) adjust(active, next === 'right' ? 1 : -1);
         else {

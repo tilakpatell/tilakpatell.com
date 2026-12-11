@@ -1,5 +1,11 @@
 // The world supplies the identity of a currently reachable actor. A hold
 // belongs to that actor until release. Losing them cannot address a neighbour.
+export function socialHint(pad, locked) {
+  const ps = pad.family === 'playstation';
+  if (locked) return ps ? 'Cross Talk / Square Greet / Triangle Challenge' : 'A Talk / X Greet / Y Challenge';
+  return ps ? 'Hold L2 to focus' : 'Hold LT to focus';
+}
+
 const idle = Object.freeze({ target: null, action: null, owns: false });
 const draining = Object.freeze({ ...idle, owns: true });
 
