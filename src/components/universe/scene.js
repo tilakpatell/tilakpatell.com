@@ -120,7 +120,7 @@ import { layoutSceneLabels, noseClear } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
-import { detailLevel } from './planetMaps';
+import { detailLevel } from '../../lib/detail';
 import { createLazy, standIn, wanted as nearEnough } from './nearby';
 import { loadSteps } from './loadSteps';
 import { buildSun } from './sun';
