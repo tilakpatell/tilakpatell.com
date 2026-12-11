@@ -17,6 +17,7 @@ import { makeCanvas } from '../../../lib/paint';
 import { hot } from '../stage';
 import { ARCH, BALLPIT, BENCHES, BOOTH, BOOTH_BACK, CORE, DESKS, DOORS, KIOSKS, PEN, PLANTERS, PLANTER_R, SLIDE } from './layout';
 import { buildCity } from './city';
+import { dressConcourse } from './furniture';
 import { fluidMaterial } from './fluid';
 import { curveHologram } from './curve';
 
@@ -778,7 +779,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     lights.push([PEN.x, 3.5, PEN.z, 0xfff1d0]);
   }
   // Kenney's chair for the Day Care Rick (and his magazine on the desk)
-  const chair = await models?.load?.('station-chair');
+  const [chair, furniture] = await Promise.all([models?.load?.('station-chair'), dressConcourse(group, models)]);
   if (chair) {
     const c = models.single(chair, 1.15);
     toonify(c);
@@ -906,8 +907,6 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
       scr.rotation.y = a;
     }
   }
-  const leafA = toon(0x3fae8a);
-  const leafB = toon(0x7a5ad0);
   for (const [x, z] of PLANTERS) {
     const pot = mesh(
       new THREE.LatheGeometry(
@@ -926,17 +925,8 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     const band = mesh(new THREE.TorusGeometry(PLANTER_R + 0.01, 0.05, 6, 40), M.glowSoft);
     band.rotation.x = Math.PI / 2;
     band.position.set(x, 0.62, z);
-    // an alien shrub: a trunk and puffs of leaves, tall enough to hide behind
-    const trunk = mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 8), toon(0x6a4a3a));
-    trunk.position.set(x, 1.6, z);
-    for (let i = 0; i < 5; i++) {
-      const a = i * 2.4 + x;
-      const puff = mesh(new THREE.IcosahedronGeometry(0.75 - i * 0.06, 1), i % 2 ? leafB : leafA);
-      puff.position.set(x + Math.cos(a) * 0.45, 1.7 + i * 0.28, z + Math.sin(a) * 0.45);
-      puff.scale.set(1, 0.8, 1);
-    }
   }
-  for (const b of BENCHES) {
+  for (const b of furniture.seats ? [] : BENCHES) {
     box(b.w, 0.1, b.d, M.panel, b.x, 0.48, b.z, b.turn);
     for (const s of [-1, 1]) {
       const leg = box(0.12, 0.46, b.d - 0.1, M.trim, b.x, 0.23, b.z, b.turn);
@@ -949,7 +939,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     box(d.w, 1.05, d.d, M.panel, d.x, 0.525, d.z, d.turn);
     box(d.w + 0.1, 0.12, d.d + 0.1, M.trim, d.x, 1.1, d.z, d.turn);
     box(d.w, 0.08, 0.06, M.glow, d.x, 0.9, d.z + d.d / 2 + 0.01, d.turn);
-    for (const s of [-1, 1]) {
+    for (const s of furniture.computers ? [] : [-1, 1]) {
       const scr = mesh(cellPlane(0.9, 0.6, 17), M.windows);
       scr.position.set(d.x + s * 0.8, 1.45, d.z - 0.2);
       scr.rotation.y = Math.PI;
@@ -1030,6 +1020,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
   };
 
   const dispose = () => {
+    furniture.dispose();
     group.traverse((o) => {
       if (o.userData?.shared) return;
       o.geometry?.dispose?.();

@@ -987,6 +987,9 @@ export const LANDINGS = {
     ground: { style: 'sand', colors: ['#c85a3a', '#e08a5a', '#8a3a2a'] },
     sky: { zenith: '#4a1a4a', horizon: '#f2b070', sun: '#ffd8a0' },
     models: {
+      outcrop: rocks('Rock_Desert_1', { wide: 5.6 }, { tint: '#e1a48a' }),
+      shale: rocks('Rock_Desert_2', { wide: 3.1 }, { tint: '#dc997e' }),
+      quiver: { url: '/games/models/quiver-tree.glb', tall: 5.3, reach: 0.4 },
       gate: { url: '/models/c137/rm/gazorpgate.glb', tall: 9 },
     },
     things: [
@@ -996,12 +999,12 @@ export const LANDINGS = {
       { kind: 'figure', at: [22, 30], r: 0.5, say: { name: 'A Gazorpian', line: 'RAAARGH. (He throws a rock at a rock.)' }, opts: { meshy: 'gazorpian', tall: 2.8 } },
       { kind: 'figure', at: [26, 26], r: 0.5, opts: { meshy: 'gazorpian', tall: 2.8 } },
       { kind: 'figure', at: [-14, 34], r: 0.4, say: { name: 'Morty Jr.', line: 'Dad? You’re back? I wrote a book about you. It isn’t kind.' }, opts: { meshy: 'mortyjr', tall: 2.0 } },
-      { kind: 'rock', at: [16, 44], r: 2.6, face: false, opts: { seed: 3, size: 2.4 } },
-      { kind: 'rock', at: [-26, 24], r: 3, face: false, opts: { seed: 7, size: 3 } },
+      { kind: 'outcrop', at: [16, 44], r: 2.6, face: false, yaw: 0.81 },
+      { kind: 'outcrop', at: [-26, 24], r: 3, face: false, yaw: 1.89 },
     ],
     scatter: [
-      { kind: 'rock', n: 60, from: 24, to: 110, scale: range(1), opts: { color: '#8a3a2a' } },
-      { kind: 'bone', n: 30, from: 20, to: 80, scale: range(1), solid: false },
+      { kind: 'shale', n: 25, from: 24, to: 110, scale: range(1) },
+      { kind: 'quiver', n: 9, from: 44, to: 110, scale: range(1) },
     ],
   },
   squanch: {
@@ -1010,6 +1013,7 @@ export const LANDINGS = {
     ground: { style: 'grass', colors: ['#b83a3a', '#d85a4a', '#7a2a2a'] },
     sky: { zenith: '#2a8a9a', horizon: '#f2d8b8', sun: '#fff0d8' },
     models: {
+      copse: tree('CommonTree_5', { tall: 10 }, { tint: '#d2a8db' }),
       house: { url: '/models/c137/rm/squanchy-house.glb', tall: 9 },
       guest: { url: '/models/c137/rm/magdalian-a.glb', tall: 1.55 },
       guest2: { url: '/models/c137/rm/magdalian-c.glb', tall: 1.6 },
@@ -1027,7 +1031,7 @@ export const LANDINGS = {
       { kind: 'suckulent', at: [-28, 30], r: 1.2, yaw: -1.4 },
     ],
     scatter: [
-      { kind: 'cattree', n: 10, from: 40, to: 120, scale: range(1) },
+      { kind: 'copse', n: 12, from: 42, to: 115, scale: range(1) },
       { kind: 'smallsuckulent', n: 14, from: 26, to: 100, scale: range(0.8) },
     ],
   },
@@ -1037,6 +1041,9 @@ export const LANDINGS = {
     ground: { style: 'grass', colors: ['#4a8a3a', '#6aa84a', '#8a6a3a'] },
     sky: { zenith: '#3a7ad8', horizon: '#d8f0f8', sun: '#fff8e8' },
     models: {
+      outcrop: { url: '/games/models/boulders.glb', wide: 6.4 },
+      pine: tree('Pine_4', { tall: 13 }),
+      fern: flowers('Fern_2', { tall: 0.95 }),
       nest: { url: '/models/c137/rm/birdperson-house.glb', tall: 14 },
       perch: { url: '/models/c137/rm/birdperch.glb', tall: 6 },
     },
@@ -1047,11 +1054,12 @@ export const LANDINGS = {
       { kind: 'figure', at: [12, 36], r: 0.4, say: { name: 'Unity', line: 'We are all of us. Welcome to Bird World, Morty. The locals are a little quiet.' }, opts: { meshy: 'unity', tall: 1.75 } },
       { kind: 'perch', at: [20, 46], r: 2 },
       { kind: 'perch', at: [-22, 44], r: 2 },
-      { kind: 'rock', at: [26, 30], r: 3, face: false, opts: { seed: 11, size: 3, color: '#6a6a60' } },
+      { kind: 'outcrop', at: [26, 30], r: 3, face: false, yaw: 2.97 },
     ],
     scatter: [
-      { kind: 'rock', n: 40, from: 26, to: 110, scale: range(1), opts: { color: '#6a6a60' } },
-      { kind: 'feather', n: 50, from: 10, to: 70, scale: range(1), solid: false },
+      { kind: 'outcrop', n: 10, from: 36, to: 105, scale: range(1) },
+      { kind: 'pine', n: 18, from: 50, to: 112, scale: range(1) },
+      { kind: 'fern', n: 44, from: 10, to: 85, scale: range(1), solid: false },
     ],
   },
   gearworld: {
@@ -1060,6 +1068,7 @@ export const LANDINGS = {
     ground: { style: 'plating', colors: ['#b88a3a', '#d8aa5a', '#6a4a2a'] },
     sky: { zenith: '#5a4a2a', horizon: '#d8b070', sun: '#ffe8b0' },
     models: {
+      gearstack: { url: '/models/c137/rm/sm/gearcog.glb', wide: 3.2, yaw: 1.4 },
       gearperson: { url: '/models/c137/rm/gearperson-a.glb', tall: 1.8 },
       gearperson2: { url: '/models/c137/rm/gearperson-b.glb', tall: 1.8 },
       monument: { url: '/models/c137/rm/gearbig.glb', tall: 12 },
@@ -1076,8 +1085,8 @@ export const LANDINGS = {
       { kind: 'cog', at: [-26, 28], r: 2.4, yaw: 1.1 },
     ],
     scatter: [
-      { kind: 'smallcog', n: 20, from: 24, to: 110, scale: range(1) },
-      { kind: 'bolt', n: 60, from: 10, to: 80, scale: range(1), solid: false },
+      { kind: 'smallcog', n: 16, from: 24, to: 100, scale: range(1) },
+      { kind: 'gearstack', n: 7, from: 58, to: 112, scale: range(1) },
     ],
   },
   pluto: {
@@ -1086,6 +1095,8 @@ export const LANDINGS = {
     ground: { style: 'sand', colors: ['#a8b4c8', '#d0dae8', '#6a7488'] },
     sky: { zenith: '#0a0e1e', horizon: '#3a4a6a', sun: '#f0f4ff', space: 0.7 },
     models: {
+      outcrop: rocks('Rock_Medium_4', { wide: 6.5 }, { tint: '#b4d7ff' }),
+      ice: rocks('Pebble_Square_3', { wide: 1.3 }, { tint: '#b0d9ff' }),
       plutonian: { url: '/models/c137/rm/plutonian-a.glb', tall: 1.35 },
       plutonian2: { url: '/models/c137/rm/plutonian-b.glb', tall: 1.35 },
     },
@@ -1096,9 +1107,12 @@ export const LANDINGS = {
       { kind: 'plutonian', at: [-10, 38], r: 0.4 },
       { kind: 'plutonian2', at: [-16, 42], r: 0.4 },
       { kind: 'plutonian', at: [8, 50], r: 0.4 },
-      { kind: 'rock', at: [26, 30], r: 3, face: false, opts: { seed: 13, size: 3, color: '#8a94a8' } },
+      { kind: 'outcrop', at: [26, 30], r: 3, face: false, yaw: 3.51 },
     ],
-    scatter: [{ kind: 'rock', n: 50, from: 24, to: 110, scale: range(1), opts: { color: '#8a94a8' } }],
+    scatter: [
+      { kind: 'outcrop', n: 15, from: 29, to: 110, scale: range(1) },
+      { kind: 'ice', n: 38, from: 12, to: 95, scale: range(1), solid: false },
+    ],
   },
   snakeplanet: {
     title: 'Snake Planet',
@@ -1106,6 +1120,9 @@ export const LANDINGS = {
     ground: { style: 'grass', colors: ['#5a8a3a', '#7ab84a', '#3a5a2a'] },
     sky: { zenith: '#2a6a5a', horizon: '#d8f0b8', sun: '#fff8d0' },
     models: {
+      outcrop: rocks('Rock_Medium_2', { wide: 5.6 }),
+      fern: flowers('Fern_2', { tall: 1.25 }),
+      thicket: trees('Bush_Long_1', { tall: 2.3 }),
       rocket: { url: '/models/c137/rm/snakerocket.glb', tall: 12 },
       astronaut: { url: '/models/c137/rm/snakeastronaut.glb', tall: 1.2 },
       snake: { url: '/models/c137/rm/snake-a.glb', tall: 0.9 },
@@ -1119,9 +1136,12 @@ export const LANDINGS = {
       { kind: 'snake', at: [-12, 34], r: 0.5 },
       { kind: 'snake2', at: [14, 32], r: 0.5 },
       { kind: 'snake', at: [22, 44], r: 0.5 },
-      { kind: 'rock', at: [-26, 30], r: 3, face: false, opts: { seed: 17, size: 3, color: '#5a5a40' } },
+      { kind: 'outcrop', at: [-26, 30], r: 3, face: false, yaw: 4.59 },
     ],
-    scatter: [{ kind: 'rock', n: 40, from: 26, to: 110, scale: range(1), opts: { color: '#5a5a40' } }],
+    scatter: [
+      { kind: 'thicket', n: 17, from: 38, to: 104, scale: range(1) },
+      { kind: 'fern', n: 42, from: 18, to: 88, scale: range(1), solid: false },
+    ],
   },
   nuptia: {
     title: 'Nuptia 4',
@@ -1129,6 +1149,8 @@ export const LANDINGS = {
     ground: { style: 'tiles', colors: ['#d8a8c8', '#f0d0e4', '#8a5a7a'] },
     sky: { zenith: '#6a2a6a', horizon: '#ffd8ec', sun: '#fff0f8' },
     models: {
+      bloom: trees('Bush_Common_Flowers', { tall: 2.2 }, { tint: '#edd3ee' }),
+      flower: flowers('Flower_3_Single', { tall: 0.85 }),
       machine: { url: '/models/c137/rm/nuptiamachine.glb', tall: 2.2 },
       mytholog: { url: '/models/c137/rm/mytholog.glb', tall: 2.4 },
     },
@@ -1140,7 +1162,10 @@ export const LANDINGS = {
       { kind: 'mytholog', at: [24, 56], r: 1.4 },
       { kind: 'mytholog', at: [-26, 52], r: 1.4 },
     ],
-    scatter: [{ kind: 'rock', n: 30, from: 30, to: 110, scale: range(1), opts: { color: '#8a5a7a' } }],
+    scatter: [
+      { kind: 'bloom', n: 15, from: 38, to: 94, scale: range(1) },
+      { kind: 'flower', n: 47, from: 20, to: 80, scale: range(1), solid: false },
+    ],
   },
   resort: {
     title: 'Immortality Field Resort',
@@ -1148,6 +1173,8 @@ export const LANDINGS = {
     ground: { style: 'sand', colors: ['#e8d8a0', '#f4e8c0', '#b8a070'] },
     sky: { zenith: '#3a9ad8', horizon: '#e0f8ff', sun: '#fffbe8' },
     models: {
+      canopy: tree('CommonTree_4', { tall: 8.5 }),
+      flower: flowers('Flower_6', { tall: 1.1 }),
       guest: { url: '/models/c137/rm/resortguest-a.glb', tall: 1.7 },
       guest2: { url: '/models/c137/rm/resortguest-b.glb', tall: 1.95 },
       dirly: { url: '/models/c137/rm/dirlycar.glb', tall: 2.2 },
@@ -1161,7 +1188,10 @@ export const LANDINGS = {
       { kind: 'guest', at: [-18, 44], r: 0.4 },
       { kind: 'guest2', at: [24, 38], r: 0.4 },
     ],
-    scatter: [{ kind: 'rock', n: 24, from: 34, to: 110, scale: range(1), opts: { color: '#b8a070' } }],
+    scatter: [
+      { kind: 'canopy', n: 13, from: 45, to: 103, scale: range(1) },
+      { kind: 'flower', n: 38, from: 19, to: 70, scale: range(1), solid: false },
+    ],
   },
   cronenberg: {
     title: 'Cronenberg World',
@@ -1169,6 +1199,8 @@ export const LANDINGS = {
     ground: { style: 'grass', colors: ['#6a7a3a', '#8a9a4a', '#5a4a3a'] },
     sky: { zenith: '#3a2a3a', horizon: '#c8a08a', sun: '#ffc8a0' },
     models: {
+      snag: { url: '/games/models/dead-trunk.glb', tall: 5.3, reach: 0.45 },
+      scrub: { url: '/games/models/brush.glb', tall: 0.9 },
       house: { url: '/models/c137/rm/cronhouse.glb', tall: 8.6 },
       car: { url: '/models/c137/rm/croncar.glb', tall: 1.6 },
     },
@@ -1183,7 +1215,10 @@ export const LANDINGS = {
       { kind: 'figure', at: [26, 50], r: 0.6, opts: { meshy: 'cronenberg', tall: 1.45 } },
       { kind: 'figure', at: [32, 64], r: 1.6, say: { name: 'A Cronenberg', line: '(It gurgles at you from somewhere in the middle of itself.)' }, opts: { meshy: 'bigcronenberg', tall: 3.9 } },
     ],
-    scatter: [{ kind: 'rock', n: 40, from: 26, to: 110, scale: range(1), opts: { color: '#6a5a4a' } }],
+    scatter: [
+      { kind: 'snag', n: 12, from: 35, to: 105, scale: range(1) },
+      { kind: 'scrub', n: 27, from: 18, to: 85, scale: range(1), solid: false },
+    ],
   },
   purge: {
     title: 'The Purge Planet',
@@ -1191,6 +1226,8 @@ export const LANDINGS = {
     ground: { style: 'sand', colors: ['#b8945a', '#d8b878', '#7a5a3a'] },
     sky: { zenith: '#1c2350', horizon: '#f2a070', sun: '#ffd2a0' },
     models: {
+      pine: tree('Pine_5', { tall: 12.5 }),
+      grass: grass('Grass_Wispy_Short', { tall: 0.55 }, { tint: '#f6c583' }),
       cabin: { url: '/models/c137/rm/purgecottage.glb', tall: 6 },
       barn: { url: '/models/c137/rm/purgebarn.glb', tall: 9.5 },
       bell: { url: '/models/c137/rm/purgesiren.glb', tall: 7 },
@@ -1211,7 +1248,10 @@ export const LANDINGS = {
       { kind: 'villager2', at: [12, 40], r: 0.4 },
       { kind: 'villager3', at: [16, 56], r: 0.4 },
     ],
-    scatter: [{ kind: 'rock', n: 30, from: 30, to: 110, scale: range(1), opts: { color: '#8a6a4a' } }],
+    scatter: [
+      { kind: 'pine', n: 18, from: 55, to: 112, scale: range(1) },
+      { kind: 'grass', n: 84, from: 12, to: 96, scale: range(1), solid: false },
+    ],
   },
 };
 
