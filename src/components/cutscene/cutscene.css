@@ -1,0 +1,92 @@
+/* The entry cutscene’s overlay (Cutscene.jsx): a cover, as the way cover is (UI rule 10: fixed, the
+   whole screen and its safe areas, at the cover’s depth), in the scene’s colour from its first
+   frame, so the map’s white-out and the film’s cloud are one sheet. The worker’s canvas comes up
+   over the colour once it has drawn; the whole fades out over the dissolve onto the world. */
+
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cover);
+  overflow: hidden;
+  contain: strict;
+  opacity: 1;
+  transition: opacity var(--cutscene-dissolve, 400ms) linear;
+}
+.cutscene[data-going] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cutscene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  /* (300 ms: the design’s fade in on the first beat, onto the same colour the film opens in) */
+  transition: opacity 300ms var(--ease-out);
+}
+.cutscene[data-shown] .cutscene-canvas {
+  opacity: 1;
+}
+
+/* the card, the way cover’s (wayCover.css’s .way-card), up through the first beat over the film’s cloud */
+.cutscene-card {
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* the choice: one prompt each side, low, where the map’s own prompt sits; by touch, a button in each thumb’s corner */
+.cutscene-choice {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 0 max(var(--hud-pad, 1rem), env(safe-area-inset-right)) calc(max(var(--hud-pad-b, 1.25rem), env(safe-area-inset-bottom)) + 3rem) max(var(--hud-pad, 1rem), env(safe-area-inset-left));
+  animation: cutscene-in var(--t-base) var(--ease-out) both;
+}
+.cutscene-choice[data-touch] {
+  justify-content: space-between;
+  padding-bottom: calc(max(var(--hud-pad-b, 1.25rem), env(safe-area-inset-bottom)) + 1.5rem);
+}
+.cutscene-option[data-picked] .hud-prompt,
+.cutscene-thumb[data-picked] .hud-touch-btn {
+  border-color: var(--hud-accent);
+  background: var(--hud-accent);
+  color: var(--hud-accent-ink);
+}
+.cutscene-thumb {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+/* (the words under a thumb’s button sit on glass: UI rule 5, text over 3D) */
+.cutscene-words {
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--hud-pill);
+  background: var(--hud-glass-hi);
+  color: var(--hud-ink);
+  font: 600 0.8rem/1.2 var(--hud-face);
+}
+
+.cutscene-skip {
+  position: absolute;
+  right: max(var(--hud-pad, 1rem), env(safe-area-inset-right));
+  bottom: max(var(--hud-pad-b, 1.25rem), env(safe-area-inset-bottom));
+  animation: cutscene-in var(--t-base) var(--ease-out) both;
+}
+
+@keyframes cutscene-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cutscene,
+  .cutscene-canvas {
+    transition: none;
+  }
+}

@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { ARRIVAL, PART_FROM, wispsOf } from './arrival';
 import { paintPuff } from './cloudPuff';
-import { COVER, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
+import { COVER, DRAWING, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
 import './wayCover.css';
 
 // The colour a page left in, over the change to the next page until that
@@ -22,12 +22,7 @@ import './wayCover.css';
 // page flies up to the screen as the colour goes. Less motion: the colour
 // and the card, and the fade.
 
-// a world on the page that hasn't drawn its first frame: useWorld and
-// useScene mark their box data-gl="loading" till then, the runtime marks a
-// fresh mount's data-fresh, and a world fetching itself shows its loading
-// card (worlds/LoadingVeil.jsx) before either (so the cloud waits its
-// COVER.wait on it, rather than parting onto the card)
-const DRAWING = 'main [data-gl="loading"], main [data-fresh], main .loading-veil:not(.is-done)';
+// (a world on the page that hasn't drawn its first frame: wayCover.js's DRAWING)
 // ms the last colour stays in the page after the cover goes: its fade (the CSS's)
 const GONE_MS = 600;
 // ms between looks at whether it can go (a timer, not a frame loop: the
@@ -68,7 +63,8 @@ export default function WayCover() {
   const [kept, setKept] = useState(null); // { colour, arrival }: what's drawn, kept on through its going
   const last = useRef(null); // the way in of the cover last held
   const from = useRef(null); // { id, pathname, arrived }: the page each cover was taken on
-  if (held && from.current?.id !== held.id) from.current = { id: held.id, pathname, arrived: null };
+  // (taken with the next page up already, an entry cutscene's hand-over: that page counts as arrived now)
+  if (held && from.current?.id !== held.id) from.current = held.up ? { id: held.id, pathname: null, arrived: performance.now() } : { id: held.id, pathname, arrived: null };
   const reduced = prefersReducedMotion();
 
   // what's drawn, kept through its going: a parting for a world, a page's flight, or the fade

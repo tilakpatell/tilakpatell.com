@@ -11,6 +11,8 @@
 //
 // shipAhead(kind)   one made ahead, if it has a model and none is coming
 // takeShip(kind) → Promise<{ group, … } (the cruiser's) | Object3D (a model) | null>
+// crewLooks() → the crew's looks as the wardrobe has them now (the cruiser wears them; the entry
+//   cutscene's worker, which has no storage, is handed them: scene.js's shipDress)
 
 import { atPriority } from '../../lib/assetLoad';
 import { local } from '../../lib/hooks';
@@ -35,10 +37,12 @@ const spares = createSpares({
 
 export const shipAhead = (kind) => spares.want(kind);
 
+export const crewLooks = () => readLooks(local.get(LOOK_KEY));
+
 export const takeShip = (kind) =>
   spares.take(kind).then((made) => {
     performance.mark?.('universe:ship-made', { detail: kind }); // (scripts/ship-load-check.mjs: built, before its shaders)
     // (made ahead, perhaps a visit ago: the crew in the wardrobe's looks as they are now)
-    Promise.resolve(made?.setLooks?.(readLooks(local.get(LOOK_KEY)))).catch(() => {});
+    Promise.resolve(made?.setLooks?.(crewLooks())).catch(() => {});
     return made;
   });

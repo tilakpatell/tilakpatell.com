@@ -120,6 +120,7 @@ import { layoutSceneLabels, noseClear } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
+import { detailLevel } from './planetMaps';
 import { createLazy, standIn, wanted as nearEnough } from './nearby';
 import { loadSteps } from './loadSteps';
 import { buildSun } from './sun';
@@ -239,7 +240,7 @@ import { createWingmen } from './wingmen';
 import { createSkirmishes } from './skirmishes';
 import { createBelt, createDust } from './belt';
 import { LENGTH, buildShip } from './shipModels';
-import { takeShip } from './shipLoad';
+import { crewLooks, takeShip } from './shipLoad';
 import { swapFlare } from './shipSwap';
 import { createPlumes, dressShip, goneShip, hasModel, readyShip } from './shipDress';
 import { paintById } from './paint';
@@ -7344,6 +7345,13 @@ export async function create(canvas, ctx) {
       retarget(900);
       ctx.invalidate();
       return true;
+    },
+    // what the ship you fly was dressed from, for the entry cutscene's worker to dress it the same
+    // (cutscene/thread/worker.js, which has no storage: the crew's looks read here; the pictures'
+    // level the map's own, ./planetMaps.js's)
+    shipDress() {
+      if (!state.kind) return null;
+      return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: state.kind === 'cruiser' ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
     },
     // fly into a planet; the page fades to it and goes after `ms`
     dive(id) {

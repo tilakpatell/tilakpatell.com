@@ -24,6 +24,7 @@ import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
+import Cutscene from './components/cutscene/Cutscene.jsx'; // (an entry cutscene over the way in: cutscene/store.js)
 // (the way between the two views, the pages and the map: lib/viewWay.js)
 import ViewWay from './components/ViewWay';
 import Ambience from './components/ambience/Ambience';
@@ -33,6 +34,7 @@ import SettingsHost from './components/settings/SettingsHost';
 import Handheld from './components/handheld/Handheld';
 import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
+import { setPageLoaders } from './lib/pageAhead';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
 // (Windows, macOS) would pick that
@@ -42,7 +44,8 @@ const Feed = lazy(() => import('./components/feed/Feed.jsx'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 const Caribbean = lazy(() => import('./pages/Caribbean'));
 const Invincible = lazy(() => import('./pages/Invincible'));
-const Hogwarts = lazy(() => import('./pages/Hogwarts'));
+const loadHogwarts = () => import('./pages/Hogwarts');
+const Hogwarts = lazy(loadHogwarts);
 const Terminal = lazy(() => import('./pages/Terminal'));
 const DeathStar = lazy(() => import('./pages/DeathStar'));
 const DeathStarInside = lazy(() => import('./pages/DeathStarInside'));
@@ -79,6 +82,9 @@ const Hyperspace = lazy(() => import('./components/Hyperspace'));
 const PortalJump = lazy(() => import('./components/jumps/PortalJump'));
 const BlueSkyJump = lazy(() => import('./components/jumps/BlueSkyJump'));
 const JUMPS = { hyper: Hyperspace, portal: PortalJump, bluesky: BlueSkyJump };
+// the pages a world with an entry cutscene opens on, fetched ahead at the press that goes in
+// (cutscene/ahead.js through lib/pageAhead.js: only this file imports a page), by the loader its route uses
+setPageLoaders({ '/hogwarts': loadHogwarts });
 
 // A chunk fetched ahead of need, whose failure is nobody's: a 503 from
 // Pages, or a file gone in a deploy, would otherwise show as an uncaught
@@ -437,6 +443,7 @@ function Shell() {
       <TourHost />
       <Lightspeed />
       <WayCover />
+      <Cutscene />
       <ViewWay warm={warmView} />
       <PaletteHost />
       <SettingsHost />
