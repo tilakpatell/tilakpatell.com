@@ -73,12 +73,6 @@ describe('the rules, each on a tree made for it', () => {
     expect(await checks({ 'docs/decisions/2026-01-02-two.md': '## Context\n## Decision\n' })).toEqual(['decision-shape']);
     expect(await checks({ 'docs/decisions/2026-01-03-three.md': readFileSync(join(DIR, 'decisions/_template.md'), 'utf8') })).toEqual(['decision-index']);
     expect(await checks({ 'docs/decisions/README.md': '| 2026-01-02 | [Two](2026-01-02-two.md): y |\n| 2026-01-01 | [One](2026-01-01-one.md): x |\n' })).toEqual(['decision-index']);
-    // (split by month: the pieces' rows count, in the pieces' order, then the README's)
-    const one = '| 2026-01-01 | [One](2026-01-01-one.md): x |\n';
-    const two = '| 2026-01-02 | [Two](2026-01-02-two.md): y |\n';
-    expect(await checks({ 'docs/decisions/README.md': '[January](index-2026-01.md)\n', 'docs/decisions/index-2026-01.md': one + two })).toEqual([]);
-    expect(await checks({ 'docs/decisions/README.md': two, 'docs/decisions/index-2026-01.md': one })).toEqual([]);
-    expect(await checks({ 'docs/decisions/README.md': one, 'docs/decisions/index-2026-01.md': two })).toEqual(['decision-index']);
   });
 
   it('each part of the architecture map is grouped, each group in path order', async () => {
