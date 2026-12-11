@@ -20,7 +20,8 @@
 // (the touch stick), enter(roomId, from) and leave() (a room in and out; a
 // door does it itself), and `scene`, `walker`, `grounds` for the checks. In
 // development, window.__HOGWARTS__ = { state(), place(x, z, yaw), view(at, look),
-// go(placeId), time(hour), term(week), dusk(s), world, camera, and devFilm.js’s settle(), light(), puffs(), bare() }.
+// go(placeId), time(hour), term(week), dusk(s), world, camera, and devFilm.js’s settle(), light(), puffs(), bare() },
+// and window.__FILM__, the film script’s face (devFilm.js’s filmOf).
 //
 // The term (play/school.js, Lane F) keeps the week, the points and the
 // quests and hears everything the world tells the page; the notice board
@@ -304,6 +305,7 @@ export default {
 
     let shown = null; // the prompt the page has
     let fixed = null; // { at, look }: the development hook’s view, for the checks’ poses
+    let unfilm = () => {}; // (the film’s face taken away: devFilm.js, in development)
     let act = false;
     let busy = false; // (a room loading: the doors wait)
     // (the prompt's own button: the broom at your feet before the grounds' doors)
@@ -787,6 +789,7 @@ export default {
         grounds.dispose();
         post?.dispose?.();
         if (typeof window !== 'undefined' && window.__HOGWARTS__?.world === world) delete window.__HOGWARTS__;
+        unfilm();
       },
     };
 
@@ -813,6 +816,9 @@ export default {
         if (p) walker.place([p.at[0], p.at[1] + (p.kind === 'door' ? 4 : 0)], p.kind === 'door' ? (p.faces ?? 0) + Math.PI : walker.state.yaw);
         return Boolean(p);
       };
+      // (the film script’s face, window.__FILM__, and its parts in this hook: devFilm.js)
+      const film = await import('./devFilm');
+      const face = film.filmOf({ world, grounds, scene, renderer, camera, wand, view: (at, look) => (fixed = at ? { at, look } : null) });
       window.__HOGWARTS__ = {
         world,
         renderer,
@@ -870,8 +876,9 @@ export default {
         lesson: (id) => world.lesson(id),
         lessons: () => lessons.state(),
         quidditch: () => ({ ...quidditch.state(), rider: broom.rider && { p: broom.rider.p.map((v) => Math.round(v * 10) / 10), spd: Math.round(broom.rider.spd * 3.6), mode: broom.rider.mode } }),
-        ...(await import('./devFilm')).filmHook({ grounds, scene, renderer, camera, wand }), // (the film script’s: devFilm.js)
+        ...film.hookOf(face, wand), // (the film script’s: devFilm.js)
       };
+      unfilm = film.expose(face);
     }
     return world;
   },
