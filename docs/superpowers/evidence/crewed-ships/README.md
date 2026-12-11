@@ -43,3 +43,26 @@ Rows: the Falcon’s quad-laser well (Chewie), Artoo’s dome on the X-wing, Mor
 ![The four cockpits in flight: as seated, the star behind, the shields low](cockpits.jpg)
 
 Rows: the cruiser, the Falcon, the RV, the X-wing, each in flight from the pilot’s seat. Left, the ship as it sat, the star ahead through the glass; middle, the ship turned about, the star behind the hull, the cabin darker and lit by its lamps; right, the shields knocked under 35, the lamps pulsing red. Each cockpit hands its own lights to the rig (`cockpit/rigLights.js`’s `bindRig`), which turns its key toward the map’s star, colours it the star’s colour and scales it by the glass that faces it and the cabin’s exposure; the cruiser’s flat hemisphere is taken to 0.45 of what it was, so its shapes turn from the light. A first run drew the Falcon and the cruiser black: their fill’s colour had gone NaN. `rigLights.test.js` now holds every light a real number.
+
+## The seat in flight
+
+2026-12-11. The owner: “First person mode in the ships is super laggy.” From the pilot’s seat the map was shaded whole behind the cockpit, then the cockpit drawn over it. The universe’s `post.js` now lays the cockpit’s solid parts into the depth buffer at the near plane first (`src/lib/three/depthMask.js`), so the map behind the dash and the frame fails the depth test, and masks the cockpit’s own hidden faces before it is drawn.
+
+Software GL (SwiftShader), 960×540, high, the middle frame of three seconds, three rounds a mode, after 25 s of warming:
+
+| cockpit | cover on (ms) | cover off (ms) | draws on / off | parts in the cover |
+| --- | --- | --- | --- | --- |
+| Falcon | 120, 122 (34) | 158, 160 (31) | 248 / 162 | 51 |
+| X-wing | 66, 70, 34 | 85, 83, 87 | 171 / 143 | |
+| RV | 210, 153, 153 | 239, 181, 185 | 242 / 192 | |
+| cruiser | 72, 28, 80 | 49, 99, 46 | 323 / 257 | |
+
+A round in brackets is one where the map idled and drew little; the cruiser’s rounds are too scattered to call either way. The cover costs 28 to 86 draws a frame; in software GL, where a pixel’s shading is dear and a draw is cheap, it pays. On a GPU it may not: that is left (the hand-off). The Falcon’s row was taken again with `seat.mjs` once the arms were rigged; the others are from the same measure run by hand before it was a file.
+
+The cruiser’s arms were twelve rigid pieces, each with its ink; they are one skinned rig: Rick’s arms 6 draws with their ink where they were 24, Morty’s 4. A frame of the cruiser’s seat with a crew of two aboard, looking ahead, came to 304 draws and 479,845 triangles at 1280×720 on high (`__universeDebug.crewAs` seating each crew in turn).
+
+```
+node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
+```
+
+[seat.mjs](seat.mjs) needs the dev server up (`npx vite --port 5173`).
