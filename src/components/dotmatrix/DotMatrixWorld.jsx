@@ -1,3 +1,4 @@
+import { useCastConversation } from '../../runtime/useCastConversation';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -230,6 +231,7 @@ function World({ gl, setGl }) {
   const live = gl === 'on' && inView && !playing && !n64;
   // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on; Esc with nothing else up
   const menu = useWorldMenu({ enabled: live });
+  const [conversation, socialHint] = useCastConversation(live && !menu.open && !list && !dialog);
   const toMenu = menu.escape;
   const listNow = useRef(false); // (for the keys' listener, which isn't made again for it)
   listNow.current = list;
@@ -452,10 +454,13 @@ function World({ gl, setGl }) {
     const s = sim.current;
     const g = s.g;
     const dt = Math.min(0.05, ms / 1000);
-    const pad = readPad();
+    const rawPad = readPad();
+    const nearBefore = rawPad && nearAction(g);
+    const social = conversation.sample(rawPad, nearBefore?.kind === 'talk' ? nearBefore.id : null, !s.warp);
+    const pad = social.pad;
     const before = s.padBefore;
     const tapped = (b) => Boolean(pad?.[b] && !before[b]);
-    s.padBefore = pad ?? {};
+    s.padBefore = rawPad ?? {};
     const pressA = s.pressed.has('a') || tapped('a');
     const pressB = s.pressed.has('b') || tapped('b') || tapped('x');
     const turnL = s.pressed.has('turnL') || tapped('lb');
@@ -566,7 +571,13 @@ function World({ gl, setGl }) {
         sounds().then((x) => x.splash());
       }
     }
-    if (pressB) act();
+    if (social.action) {
+      const here = nearAction(g);
+      if (here?.kind === 'talk' && here.id === social.target) {
+        const said = talk(g, here.id, social.action);
+        if (said) say({ kind: 'talk', who: here.id, title: said.name, text: said.text });
+      }
+    } else if (pressB) act();
 
     // the other islanders: where you are to them, where they are, and their names
     const tv = trav.ref.current;
@@ -602,7 +613,7 @@ function World({ gl, setGl }) {
     a.render(view(), ms);
   }, live);
 
-  const prompt = hud.near && !dialog ? { sign: 'Read', talk: 'Talk', gameboy: 'Play the Game Boy', n64: 'Play the N64', craft: 'Play Minecraft', pipe: 'Go down the pipe' }[hud.near.kind] : null;
+  const prompt = hud.near && !dialog ? { sign: 'Read', talk: socialHint || 'Talk', gameboy: 'Play the Game Boy', n64: 'Play the N64', craft: 'Play Minecraft', pipe: 'Go down the pipe' }[hud.near.kind] : null;
 
   return (
     <div ref={box}>

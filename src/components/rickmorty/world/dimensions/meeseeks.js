@@ -23,12 +23,10 @@ export async function buildMeeseeks(kit) {
   const Cz = R.frame(...P(18, 10), 0.4);
   Cz.box(0xf6f6f6, 0, 0.4, 0, 3, 0.6, 1.8).box(0xf6f6f6, 0, 1, 0, 2.8, 0.1, 1.6).box(0xf6f6f6, 0, 1.8, 0, 3, 0.1, 1.8).cyl(0xf6f6f6, -1.3, 1.1, -0.8, 0.04, 0.7).cyl(0xf6f6f6, 1.3, 1.1, -0.8, 0.04, 0.7).cyl(0xf6f6f6, -1.3, 1.1, 0.8, 0.04, 0.7).cyl(0xf6f6f6, 1.3, 1.1, 0.8, 0.04, 0.7);
   for (const u of [-1, 1]) for (const v of [-0.7, 0.7]) Cz.cyl(0x1a1a1a, u, 0, v, 0.3, 0.25, Math.PI / 2);
-  for (const [dx, dz] of [
-    [-24, 6],
-    [26, -8],
-    [-28, -8],
-    [28, 12],
-  ]) R.frame(...P(dx, dz), 0).cyl(0x6a4a2a, 0, 0, 0, 0.4, 3).ball(0x3a8a3a, 0, 4.4, 0, 2.6).ball(0x4a9a4a, 0.8, 5.4, 0.4, 1.6);
+  S.plant('CommonTree_3', -24, 6, 8.1, 0.4);
+  S.plant('CommonTree_5', 26, -8, 7.3, 2.8);
+  S.plant('CommonTree_5', -28, -8, 6.9, 4.2);
+  S.plant('CommonTree_3', 28, 12, 8.6, 1.8);
   const [bx, bz] = P(14, -13.6);
   R.frame(bx, bz, 0).cyl(0x5a4a3a, 0, 0, 0, 0.1, 1.1).box(0x3a6ad8, 0, 1.1, 0, 0.6, 0.5, 0.6).box(0xc8d8f0, 0, 1.6, 0, 0.44, 0.03, 0.44).cyl(0xff3a3a, 0, 1.6, 0, 0.1, 0.08);
   R.cell('meeseekssign', 128, 48, (g, w, h) => {

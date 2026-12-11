@@ -1,3 +1,4 @@
+import { useCastConversation } from '../../../../runtime/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
@@ -8,7 +9,7 @@ import { engine } from '../../module';
 import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
-import { useTownEscape } from '../townMenu';
+import { useTownEscape, useTownMenu } from '../townMenu';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
 import { useTravellers } from '../useTravellers';
@@ -202,6 +203,8 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   }, [setGl, complete]);
 
   const live = gl === 'on' && inView;
+  const townMenu = useTownMenu();
+  const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
   // the wood's air: leaves, birds by day, the elves singing at night
   useEffect(() => {
@@ -488,11 +491,12 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     s.stepT += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const pad = readPad();
+    const rawPad = readPad();
+    const social = conversation.sample(rawPad, s.person, s.mode === 'walk');
+    const pad = s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
-    s.padBefore = pad ?? {};
-    if (pad && s.talk && pressed('a')) talkOnward(0);
+    s.padBefore = rawPad ?? {};
 
     // walking in the wood
     if (s.mode === 'walk' && s.zone === 'wood') {
@@ -642,13 +646,15 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     if (s.mode === 'archery') cast = cast.filter((c) => c.look !== 'legolas');
     let person = null;
     if (s.mode === 'walk') person = nearest(cast, s.h.x, s.h.z, 2.8)?.id ?? null;
-    if (person !== s.person) {
+    const socialAction = social.target === person ? social.action : null;
+    if (person !== s.person || socialAction) {
       s.person = person;
       if (person) {
         const c = cast.find((x) => x.id === person);
+        const reply = conversation.respond(person, socialAction, s.t);
         const n = lines.current[person] ?? 0;
-        lines.current[person] = n + 1;
-        setBubble({ id: person, name: c.name, line: c.lines[n % c.lines.length] });
+        if (!reply) lines.current[person] = n + 1;
+        setBubble({ id: person, name: c.name, line: reply ?? c.lines[n % c.lines.length] });
       } else setBubble(null);
     }
 
@@ -845,7 +851,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           {toast.text}
         </p>
       )}
-      {bubble && walking && <Bubble ref={bubbleRef} who={bubble.id} name={bubble.name} line={bubble.line} />}
+      {bubble && walking && <Bubble ref={bubbleRef} who={bubble.id} name={bubble.name} line={bubble.line} hint={socialHint} />}
       {here && walking && (
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>

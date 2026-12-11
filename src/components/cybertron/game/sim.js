@@ -13,6 +13,7 @@
 //   sim.use() → what happened        (talk, or go through a bridge)
 //   sim.enter(areaId, spawnId)       (a bridge's other side)
 
+import { createConversation } from '../../../lib/ai/conversation';
 import { AREAS, MISSIONS, areaOf, wayTo } from './areas';
 import { createTokens } from '../../../lib/ai/squad';
 import { ENEMY_KINDS, MEND, ROBOT, available, buildWorld, damage, feedMission, fire, hurtEnemy, newEnemy, newMissions, newPlayer, startMission, stepEnemies, stepPickups, stepPlayer, stepShots, nearby } from './rules';
@@ -31,6 +32,7 @@ const RESPAWN = 3; // seconds down before Optimus is back on his feet
 const SAFE = 2.5; // …and seconds nothing hurts him once he is: he gets up where he fell, among the same guns
 
 export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], active = null, step: at = 0, energon = 0, rand = Math.random } = {}) {
+  const respond = createConversation();
   const missions = newMissions();
   missions.done.push(...done);
   // (a mission that was on when the last visit ended: back at the start of
@@ -283,10 +285,10 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     return out;
   };
 
-  sim.use = () => {
+  sim.use = (action = 'talk', target = null) => {
     const out = [];
     const n = nearby(sim.player, sim.area);
-    if (!n || n.type === 'shift') return out;
+    if (!n || n.type === 'shift' || (target != null && (n.type !== 'talk' || n.id !== target))) return out;
     if (n.type === 'exit') {
       const x = sim.area.exits.find((e) => e.id === n.id);
       sim.exit = { to: x.to, at: x.at };
@@ -295,6 +297,11 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
       return out;
     }
     const person = sim.area.people.find((q) => q.id === n.id);
+    const reply = respond(person.id, action, sim.clock);
+    if (reply) {
+      sim.talk = { id: person.id, name: person.name, line: reply };
+      return [{ type: 'talk', id: person.id, advanced: false }];
+    }
     // a mission this person has for you, if you're free to take it
     let said = null;
     if (!missions.active) {

@@ -154,5 +154,29 @@
   "home-handheldhq": {
     "image": "01a2642f-db11-72ab-93c2-5d6f398630ed",
     "model": "01a26430-c057-7643-be8c-4f96316e4142"
+  },
+  "home-door": {
+    "image": "01a26642-88ea-7157-bd49-e383c296e570",
+    "model": "01a26642-f78f-7572-99d0-2072bec1c10c"
+  },
+  "home-beacon": {
+    "image": "01a26642-8a76-740a-89d9-ee86ed47fc7e",
+    "model": "01a26642-ff69-7721-85d2-c4957a528f44"
+  },
+  "home-doorhq": {
+    "image": "01a26642-88ea-7157-bd49-e383c296e570",
+    "model": "01a26642-f78f-7572-99d0-2072bec1c10c"
+  },
+  "home-doorlo": {
+    "image": "01a26642-88ea-7157-bd49-e383c296e570",
+    "model": "01a26642-f78f-7572-99d0-2072bec1c10c"
+  },
+  "home-beaconhq": {
+    "image": "01a26642-8a76-740a-89d9-ee86ed47fc7e",
+    "model": "01a26642-ff69-7721-85d2-c4957a528f44"
+  },
+  "home-beaconlo": {
+    "image": "01a26642-8a76-740a-89d9-ee86ed47fc7e",
+    "model": "01a26642-ff69-7721-85d2-c4957a528f44"
   }
 }

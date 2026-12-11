@@ -4,13 +4,13 @@
 .rm-hero { display: grid; justify-items: center; gap: 1rem; }
 .rm-hero-launch { display: grid; justify-items: center; width: 100%; }
 .rm-portal { position: relative; width: min(100%, 520px); aspect-ratio: 1; }
-.rm-portal-fill.portal-gl { position: absolute; inset: 0; }
+.rm-portal-fill { position: absolute; inset: 0; }
 .rm-hero-caption { display: grid; gap: 0.2rem; max-width: 40ch; text-align: center; }
 .rm-hero-caption strong { font-size: 1.05rem; color: var(--text); }
 .rm-hero-caption span { font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
 
-/* without 3D: the CSS swirl (.portal-css, in extras.css), opening */
-.rm-portal-fill.portal-css { position: absolute; inset: 8% 20%; animation: rm-open 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both, portal-spin 4s linear infinite; }
+/* without 3D: the shared portal still, opening */
+.rm-portal-fill.portal-css { animation: rm-open 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 @keyframes rm-open { from { scale: 0.05; opacity: 0; } to { scale: 1; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rm-portal-fill.portal-css { animation: none; } }
 
@@ -131,8 +131,7 @@
 .rm-rift-gate { position: absolute; left: 0; top: 0; transform: scale(var(--open)); }
 .rm-rift-hole path { fill: #07120a; stroke: var(--text); stroke-width: 3; stroke-linejoin: round; }
 .rm-rift-swirl { position: absolute; }
-.rm-rift-fill.portal-gl { position: absolute; inset: 0; }
-.rm-rift-fill.portal-css { position: absolute; inset: 13%; }
+.rm-rift-fill { position: absolute; inset: 0; }
 .rm-rift-shards { filter: drop-shadow(0 calc(var(--open) * 6px) calc(var(--open) * 4px) rgba(10, 14, 20, 0.3)); }
 .rm-rift-shards path { fill: var(--bg); stroke: var(--text); stroke-width: 2; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; transform: translate(calc(var(--sx) * var(--open) * 14px), calc(var(--sy) * var(--open) * 14px)) rotate(calc(var(--open) * var(--turn))); opacity: calc(var(--crack) * (0.35 + 0.65 * var(--open))); }
 @media (prefers-reduced-motion: reduce) { .rm-cruiser-art, .rm-cruiser-flame { animation: none; } }
@@ -184,5 +183,42 @@
   .rm-butter-bot, .rm-butter-head, .rm-butter-arm, .rm-butter-lid, .rm-butter-eye { transition: none; }
 }
 
-/* the galaxy behind the page (GalaxyBackdrop.jsx), fixed, under everything */
-.rm-galaxy { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+/* Carry the current world down the page under a theme-coloured reading surface.
+   Both layers reuse the same file selected for the arrival view. */
+.rm-page {
+  --rm-wash: color-mix(in srgb, var(--bg) 89%, transparent);
+  background: linear-gradient(var(--rm-wash), var(--rm-wash)), var(--rm-horizon) center / cover fixed;
+}
+@media (max-width: 900px) {
+  .rm-page { background-image: linear-gradient(var(--rm-wash), var(--rm-wash)), var(--rm-horizon-sm); }
+}
+
+/* The gun's destination fills the horizon immediately below the walkable world. */
+.rm-expanse { position: relative; isolation: isolate; background: #151327; overflow: clip; }
+.rm-vista, .rm-vista img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rm-vista img { object-fit: cover; object-position: 40% 50%; }
+.rm-expanse::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 24%, rgba(13, 12, 31, .15) 43%, rgba(13, 12, 31, .94) 78%),
+              linear-gradient(0deg, rgba(10, 9, 25, .8), transparent 35%);
+}
+.rm-arrival { min-height: min(820px, 96svh); }
+.rm-arrival-copy { text-shadow: 0 2px 7px #090819; }
+.rm-arrival-copy .btn { text-shadow: none; }
+.rm-arrival-copy .eyebrow { color: #c7ff93; }
+.rm-arrival-copy .btn-primary { --btn-bg: #c7ff93; --btn-ink: #172617; }
+.rm-arrival .rm-portal { width: min(75%, 360px); filter: drop-shadow(0 0 17px rgba(153, 255, 61, .38)); }
+.rm-arrival .rm-hero-launch { position: relative; }
+.rm-arrival .rm-hero-launch::before {
+  content: ''; position: absolute; bottom: 2%; left: 18%; width: 64%; height: 12%;
+  background: radial-gradient(ellipse closest-side, rgba(182,255,88,.66), rgba(95,217,40,.22) 58%, transparent);
+}
+.rm-arrival .rm-hero-caption { padding: .55rem 1rem; background: rgba(18,15,33,.88); border-radius: .5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .rm-vista { animation: rm-reveal .55s ease-out both; }
+  @keyframes rm-reveal { from { opacity: .3; transform: scale(1.025); } }
+}
+@media (max-width: 1023px) {
+  .rm-expanse::after { background: linear-gradient(0deg, #131123 3%, rgba(19,17,35,.95) 42%, transparent 76%); }
+  .rm-arrival .rm-hero-launch { max-width: 380px; }
+}

@@ -43,7 +43,7 @@ export function portalAt(t, view, through = false) {
   if (through) return { grow: cover, open: 1, inside: 1, reveal: 1 - (1 - k) ** 2.2 };
   const grow = cover * (1 - ease(k)) ** 1.6;
   const open = 1 - clamp((k - 0.82) / 0.18) ** 2;
-  return { grow, open, inside: 1, reveal: 0 };
+  return { grow, open, inside: 1 - ease(k), reveal: 0 };
 }
 
 // The cook's numbers, t seconds in: haze (the desert heat, 0…1), front (how

@@ -37,6 +37,15 @@ describe('toonNodes, the twin of toon', () => {
     });
   });
 
+  it.each([glsl, nodes])('preserves both sides and the texture mask on a painted leaf card', (renderer) => {
+    const map = new THREE.Texture();
+    const leaf = new THREE.MeshStandardMaterial({ map, alphaTest: 0.48, side: THREE.DoubleSide, vertexColors: true });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(), leaf);
+    renderer.toonify(mesh);
+    expect(mesh.material.map).toBe(map);
+    expect(mesh.material).toMatchObject({ alphaTest: 0.48, side: THREE.DoubleSide, vertexColors: true });
+  });
+
   it('greens a leaf the same', () => {
     expect(nodes.releaf(new THREE.Color(0x55cc88), 0xaa3300).getHex()).toBe(glsl.releaf(new THREE.Color(0x55cc88), 0xaa3300).getHex());
   });

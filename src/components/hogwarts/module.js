@@ -89,6 +89,7 @@ import { createGroundsHouse } from './world/hooks';
 import { createGrounds } from './world/grounds';
 import { KEYS, createWalker } from './play/walk';
 import { createHogwartsPad } from './play/pad';
+import { createSchoolSocial, consumeSocialPad } from './play/social';
 import { WAND_KEYS, createWand } from './play/wandfx';
 import { BROOM_KEYS, createBroom } from './play/broom';
 import { airspaceOf, createFlight } from './play/air';
@@ -332,7 +333,8 @@ export default {
     // (every room is told the house and the Sorting’s password, the common rooms’ doors ask for it; and
     // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
+    const social = createSchoolSocial({ rt, camera, scene, tell, objective: () => school.view().objective });
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ attitude: social.attitude, house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
@@ -407,7 +409,7 @@ export default {
       if (rooms.room) rooms.leave();
       walker.place(SPAWN.at, SPAWN.yaw);
     };
-    const curfew = createCurfew({ tell, onCaught: toBed });
+    const curfew = createCurfew({ attitude: social.attitude, tell, onCaught: toBed });
     const COME = 'The lake has gone flat and still, and a cold is coming off it.';
     let coldWas = 0;
     const dementorsStep = (dt) => {
@@ -551,6 +553,8 @@ export default {
         // A dialog owns the pad while it is up, including the press that
         // closes it; the world's own keyboard and pointer still work as before.
         const blocked = typeof document !== 'undefined' && (document.hidden || (document.hasFocus && !document.hasFocus()) || Boolean(document.activeElement?.closest?.('input, textarea, select, [contenteditable="true"]')) || [...document.querySelectorAll('[aria-modal="true"], #guide-panel, [data-pad-menu], .hud-menu-list, .hogwarts-list[role="dialog"]')].some((el) => el.getClientRects().length));
+        const canSpeak = !blocked && rooms.room && !rooms.hold && !arrival.active && !lessons.active && !grimoire.duelists?.active && !cloaked && !(typeof document !== 'undefined' && document.querySelector('.hw-wheel[role="menu"], .hogwarts-choices'));
+        if (social.step(dt, input, Boolean(canSpeak), rooms.room?.group)) input = consumeSocialPad(input);
         const controller = readController(input, dt, blocked);
         input = controller.input;
         const padTouch = blocked ? { x: 0, y: 0, rise: false, sink: false, catch: false } : controller.stick ? { ...touch, x: controller.stick.x || touch.x, y: controller.stick.y || touch.y } : touch;

@@ -1,3 +1,4 @@
+import { chapterCast } from '../chapterCast';
 // The Emyn Muil, the Dead Marshes and the Black Gate, in WebGL: jagged rock
 // under a storm, the cliff and the rope, Gollum coming down head first by
 // night; the marshes in their grey mist, the lights in the pools and the
@@ -846,7 +847,12 @@ export function createMarshesWorld(canvas, { onLost } = {}) {
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
+  const nearby = chapterCast([
+    ['Sam', sam],
+    ['Gollum', gollum],
+  ]);
   return {
+    nearSpeaker: () => nearby(frodo),
     ground: import.meta.env.DEV ? grounds[0] : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

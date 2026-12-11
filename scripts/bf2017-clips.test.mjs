@@ -162,8 +162,8 @@ describe('an own rig’s pack', () => {
     expect(skeletonsFor('b1').test('Characters/Rigs/Droids/D_Assault_Preq_01_Ske')).toBe(true);
     expect(skeletonsFor('b1').test('Characters/Rigs/Humanoids/Walrus_HumanMale')).toBe(false);
     expect(skeletonsFor('humanoid').test('Characters/Rigs/Humanoids/Walrus_HumanMale')).toBe(true);
-    expect(skeletonFileFor('b1', '/r')).toBe('/r/public/models/galaxy/bf2017/crew/battledroid.lod1.glb');
-    expect(skeletonFileFor('luke', '/r')).toBe('/r/public/models/galaxy/bf2017/walrus.glb');
+    expect(skeletonFileFor('b1', '/r')).toBe(join('/r', 'public/models/galaxy/bf2017/crew/battledroid.lod1.glb'));
+    expect(skeletonFileFor('luke', '/r')).toBe(join('/r', 'public/models/galaxy/bf2017/walrus.glb'));
   });
 });
 

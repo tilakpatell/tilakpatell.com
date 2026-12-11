@@ -1204,19 +1204,17 @@ html:not([data-mode='dark']):is([data-theme='portal'], [data-theme='morty'], [da
 [data-theme='summer'] :is(h1, [data-page-title]).display { color: #ff8fb1; text-shadow: 2px 2px 0 #1b1424, -2px 2px 0 #1b1424, 2px -2px 0 #1b1424, -2px -2px 0 #1b1424, 5px 6px 0 #e2733a; }
 [data-theme='beth'] :is(h1, [data-page-title]).display { color: #f1cf6a; text-shadow: 2px 2px 0 #1b1424, -2px 2px 0 #1b1424, 2px -2px 0 #1b1424, -2px -2px 0 #1b1424, 5px 6px 0 #8e2b48; }
 
-/* a portal (rickmorty/PortalSwirl.jsx): the swirl on a WebGL canvas, or this
-   CSS one without 3D: solid green, wound arms, a lime lip, a bright eye */
+/* Both page renderers frame the same portal in fractions of the canvas height. */
 .portal-gl canvas { display: block; width: 100%; height: 100%; }
-.portal-css { border-radius: 50%; background: radial-gradient(closest-side, #e6f27a 0%, #bfe24e 16%, rgba(150, 214, 60, 0) 44%), repeating-conic-gradient(from 10deg, #2f8a1e 0deg 16deg, #6cc32a 16deg 34deg, #9bd83c 34deg 46deg, #6cc32a 46deg 60deg), #6cc32a; box-shadow: inset 0 0 0 5px #c9ef6a, inset 0 0 18px 8px rgba(214, 255, 140, 0.55), 0 0 26px rgba(140, 230, 70, 0.55); animation: portal-spin 4s linear infinite; }
+.portal-css { container-type: size; overflow: hidden; }
+.portal-css::before { content: ''; position: absolute; inset: 0; background: url('../lib/three/rick-portal.webp') center / var(--portal-width) var(--portal-height) no-repeat; }
 @keyframes portal-spin { to { transform: rotate(1turn); } }
 
 /* picking a Smith's colors: a portal opens behind the line, and closes */
 .tt[data-kind='portal'] { background: radial-gradient(circle at 50% 45%, rgba(10, 30, 12, 0.92), rgba(4, 7, 5, 0.96) 70%); }
-.tt-portal > .portal-gl { position: absolute; inset: 0; }
-.tt-portal > .portal-css { position: absolute; inset: 9% 21%; }
+.tt-portal > :is(.portal-gl, .portal-css) { position: absolute; inset: 0; }
 @keyframes tt-portal { 0% { transform: scale(0.04) rotate(-140deg); opacity: 0; } 22%, 78% { transform: none; opacity: 1; } 100% { transform: scale(0.04) rotate(140deg); opacity: 0; } }
-.rmc-portal.portal-gl { position: absolute; inset: 0 0 22px; }
-.rmc-portal.portal-css { position: absolute; top: 14px; left: 50%; width: 100px; height: 128px; margin-left: -50px; }
+.rmc-portal { position: absolute; inset: 0 0 22px; }
 @media (prefers-reduced-motion: reduce) { .portal-css, .dock-btn[data-icon='portal']:hover .dock-swirl { animation: none; } }
 
 /* a Meeseeks shook the page */

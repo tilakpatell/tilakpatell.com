@@ -3,6 +3,8 @@ import { readPad } from './pad';
 import { createPadNavigationState, nextFocus } from './padFocusNavigation';
 import PadKeyboard from './PadKeyboard.jsx';
 import { isTextField } from './padText';
+import { activePadModal } from './padModal';
+import { createControlConversation } from './padConversation';
 import './padNavigation.css';
 
 const SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
@@ -51,7 +53,7 @@ function adjust(el, by) {
 
 // A page's gameplay owns the pad unless a modal is up. The station's counter
 // already has its own pad navigation and is deliberately left to that dialog.
-export default function PadNavigation({ pageControls }) {
+export default function PadNavigation({ pageControls, scenePointer = false }) {
   const [keyboardField, setKeyboardField] = useState(null);
   const keyboardOpen = useRef(false);
   keyboardOpen.current = Boolean(keyboardField);
@@ -60,20 +62,36 @@ export default function PadNavigation({ pageControls }) {
   useEffect(() => {
     let timer = null;
     const navigation = createPadNavigationState();
-    const reset = () => navigation(null, null, 0);
+    const aiming = createPadNavigationState();
+    const social = createControlConversation();
+    let hold = null;
+    const space = (el, type) => el.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+    const release = () => {
+      if (!hold) return;
+      const { el } = hold;
+      hold = null;
+      space(el, 'keyup');
+    };
+    const reset = () => { release(); navigation(null, null, 0); aiming(null, null, 0); social.reset(); };
     const tick = () => {
       if (document.hidden || (document.hasFocus && !document.hasFocus())) { reset(); return; }
       const pad = readPad();
       if (!pad) { reset(); return; }
-      const dialogs = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu], .world-gate[role="dialog"], .world-unfit, .loading-veil:not(.is-done):has(.loading-veil-skip), .hogwarts-list[role="dialog"], .surface-board[role="dialog"], .surface-heroes[role="dialog"], .mode-menu[role="dialog"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]')].filter((el) => el.getClientRects().length);
-      const modal = dialogs.at(-1);
+      const modal = activePadModal();
       const activeElement = document.activeElement;
-      const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen') ? activeElement : null);
+      const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen, .dt-screen[data-phase="running"]') ? activeElement : null);
       if (modal?.matches('.stall-dialog') || (gameOwner && (!modal || modal.contains(gameOwner))) || (!modal && !allowed.current)) { reset(); return; }
       const root = modal ?? document;
       const list = controls(root);
       const active = document.activeElement;
+      if (hold && (!pad.a || hold.index !== pad.index || hold.root !== root || hold.el !== active || !list.includes(active))) release();
       const { pressed, direction: next, move, scroll } = navigation(pad, root, performance.now());
+      const character = !modal && list.includes(active) && active.hasAttribute('data-pad-conversation') ? active : null;
+      if (social.step(pad, character)) {
+        release();
+        document.documentElement.dataset.padNavigation = '';
+        return;
+      }
       if (move) {
         if ((next === 'left' || next === 'right') && (active?.matches('input[type="range"], select'))) adjust(active, next === 'right' ? 1 : -1);
         else {
@@ -81,8 +99,17 @@ export default function PadNavigation({ pageControls }) {
           if (index >= 0) list[index].focus();
         }
       }
-      if (Math.abs(scroll) > 0.3) scrollTarget(root, active).scrollBy?.(0, scroll * 24);
-      if (pressed.a && list.includes(active) && isTextField(active) && !active.readOnly) setKeyboardField(active);
+      const aimAt = list.includes(active) && active === document.activeElement && active.hasAttribute('data-pad-aim') ? active : null;
+      const aim = aiming(aimAt ? { index: pad.index, lx: pad.rx, ly: pad.ry } : null, aimAt, performance.now());
+      if (aim.move) {
+        const key = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[aim.direction];
+        aimAt.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }));
+      }
+      if (!aimAt && Math.abs(scroll) > 0.3 && (!scenePointer || modal)) scrollTarget(root, active).scrollBy?.(0, scroll * 24);
+      if (pressed.a && list.includes(active) && active.matches('[data-pad-hold]') && document.activeElement === active) {
+        hold = { el: active, root, index: pad.index };
+        space(active, 'keydown');
+      } else if (pressed.a && list.includes(active) && isTextField(active) && !active.readOnly) setKeyboardField(active);
       else if (pressed.a && list.includes(active) && !active.matches('[data-keys]') && !active.matches('input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]')) active.click?.();
       if (pressed.b && keyboardOpen.current) setKeyboardField(null);
       else if (pressed.b && modal) {
@@ -110,6 +137,9 @@ export default function PadNavigation({ pageControls }) {
       setKeyboardField(null);
     };
     window.addEventListener('gamepadconnected', start);
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', reset);
+    document.addEventListener('focusout', release);
     window.addEventListener('gamepaddisconnected', disconnect);
     window.addEventListener('keydown', otherInput);
     window.addEventListener('keydown', closeKeyboard, true);
@@ -117,6 +147,10 @@ export default function PadNavigation({ pageControls }) {
     if (readPad()) start();
     return () => {
       clearInterval(timer);
+      release();
+      window.removeEventListener('blur', reset);
+      document.removeEventListener('visibilitychange', reset);
+      document.removeEventListener('focusout', release);
       window.removeEventListener('gamepadconnected', start);
       window.removeEventListener('gamepaddisconnected', disconnect);
       window.removeEventListener('keydown', otherInput);
@@ -124,6 +158,6 @@ export default function PadNavigation({ pageControls }) {
       window.removeEventListener('pointerdown', otherInput);
       delete document.documentElement.dataset.padNavigation;
     };
-  }, []);
+  }, [scenePointer]);
   return keyboardField ? <PadKeyboard field={keyboardField} onClose={() => setKeyboardField(null)} /> : null;
 }

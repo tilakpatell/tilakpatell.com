@@ -32,6 +32,20 @@ describe('where Rick’s portal shows, for the crossing home to take it up', () 
     d.dispose();
   });
 
+  it('moves the spill to the open portal and extinguishes it on close', () => {
+    const g = new THREE.Group();
+    const d = createPortalDraw(g);
+    const spill = g.children.find((o) => o.isPointLight);
+    expect(spill.intensity).toBe(0);
+    d.show({ at: [4, 1, -2], normal: [0, 1, 0] }, 0.7, 2);
+    expect(spill.position.toArray()).toEqual([4, 1, -2]);
+    expect(spill.intensity).toBeGreaterThan(0);
+    d.hide();
+    expect(spill.intensity).toBe(0);
+    d.dispose();
+    expect(g.children).toHaveLength(0);
+  });
+
   it('is none while it isn’t shown, or not all before the camera', () => {
     const g = new THREE.Group();
     const d = createPortalDraw(g);

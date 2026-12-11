@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createSectorPortals } from './sectorPortals';
 import { PORTALS } from './portals';
-import { SHOWS, gooAt, sinceSurge, spinAt, surgeAt } from './portalShow';
+import { SHOWS, crackleAt, gooAt, sinceSurge, spinAt, surgeAt } from './portalShow';
 
 const make = (o) => {
   const parent = new THREE.Group();
@@ -87,6 +87,9 @@ describe('the sector portals, drawn', () => {
     camera.lookAt(...rift.at);
     portals.update(3, camera);
     const seen = portals.onScreen('rmportal', camera);
+    const crossing = portals.crossing('rmportal', camera);
+    expect(crossing).toEqual({ frame: seen, t: 3, seed: 2.3, spin: spinAt(SHOWS.rift, 3), burp: 1, surge: 0, arc: crackleAt(SHOWS.rift, 3).k, bolt: crackleAt(SHOWS.rift, 3).bolt });
+    expect(portals.crossing('nowhere', camera)).toBeNull();
     const half = 1 / (4 * Math.tan((17 * Math.PI) / 180)); // (a lip radius 4 off, in half-heights)
     const g = portals.group.children[PORTALS.indexOf(rift)];
     expect(seen.at[0]).toBeCloseTo(0, 9);
