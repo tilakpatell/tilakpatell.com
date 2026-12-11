@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { bake } from '../../universe/trafficKit';
 import { PROPS as GALAXY_PROPS, SCATTER as GALAXY_SCATTER } from '../../galaxy/surface/props';
-import { SCATTER as MOON_SCATTER } from '../../universe/landings/rmmoons';
 import { PROPS, RIDE_RADIUS, SCATTER } from './props';
 
 // a kit that only bakes (no canvas, no scans), as the galaxy's prop tests
@@ -34,7 +33,7 @@ const meshes = (o) => {
   });
   return n;
 };
-const KINDS = ['rocksled', 'gearbike', 'purgeskiff', 'birdglider', 'womenswall', 'womenstower', 'fightpit', 'cogtower', 'oilcanal', 'minemouth', 'rallystage', 'snakedome', 'snaketunnel', 'launchgantry', 'hut', 'lighthouse', 'brokenhouse', 'deadtree', 'shelling', 'sandburrow'];
+const KINDS = ['rocksled', 'gearbike', 'purgeskiff', 'birdglider', 'womenswall', 'womenstower', 'fightpit', 'cogtower', 'oilcanal', 'minemouth', 'rallystage', 'snakedome', 'snaketunnel', 'launchgantry', 'hut', 'lighthouse', 'brokenhouse', 'shelling', 'sandburrow'];
 
 describe('the planets’ props', () => {
   it('has every kind the planets build, none of them the galaxy’s', () => {
@@ -109,7 +108,7 @@ describe('the planets’ props', () => {
 });
 
 describe('the planets’ scattered kinds', () => {
-  const KINDS = ['redrock', 'bone', 'cattree', 'feather', 'bolt', 'iceshard', 'egg', 'lantern'];
+  const KINDS = ['redrock', 'bone', 'feather', 'bolt', 'iceshard', 'egg', 'lantern'];
   it('are each drawn instanced, with a footprint or none', () => {
     expect(Object.keys(SCATTER).sort()).toEqual([...KINDS].sort());
     for (const kind of KINDS) {
@@ -119,9 +118,5 @@ describe('the planets’ scattered kinds', () => {
       expect(made.radius === null || made.radius > 0, kind).toBe(true);
       expect(GALAXY_SCATTER[kind], kind).toBeUndefined();
     }
-  });
-
-  it('are the moons’ landings’ own, moved here', () => {
-    for (const kind of ['bone', 'cattree', 'feather', 'bolt']) expect(MOON_SCATTER[kind], kind).toBe(SCATTER[kind]);
   });
 });

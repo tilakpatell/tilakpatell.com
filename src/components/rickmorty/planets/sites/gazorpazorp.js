@@ -26,18 +26,21 @@ export const SITE = {
   line: 'Red dunes to the mesas, and the women’s gate shut against all of it.',
   sky: {
     // (the landing's dusk: a bruised violet overhead going to a hot orange
-    // at the dunes, one swollen sun low over them)
+    // at the dunes, the second sun cooler and higher over the first)
     zenith: '#4a1a4a',
     horizon: '#f2b070',
     below: '#b8603c',
     haze: 0.9,
     hazeColor: '#f0a878',
-    suns: [{ az: 0.8, el: 0.22, color: '#ffd8a0', size: 0.026, glow: 1.6 }],
+    suns: [
+      { az: 0.8, el: 0.22, color: '#ffd8a0', size: 0.026, glow: 1.6 },
+      { az: 0.58, el: 0.34, color: '#ffe9dc', size: 0.013, glow: 0.7 },
+    ],
     clouds: { cover: 0.08, color: '#ffd0b0', shade: '#a05a50', scale: 0.6, speed: 0.003 },
     bodies: [{ az: -1.1, el: 0.5, size: 0.03, color: '#d88aa8', color2: '#9a5a7a', bands: 2 }],
   },
   fog: { color: '#e8a07a', density: 0.0009 },
-  light: { sun: 2.9, sky: '#e8b0c0', ground: '#a0482a', ambient: 0.75 },
+  light: { sun: 2.6, second: 0.55, sky: '#d6aed5', ground: '#ad593b', ambient: 0.68 },
   ground: {
     detail: 'sand',
     detailLook: { color: 0.7, normal: 0.8, metres: 6 },
@@ -103,7 +106,16 @@ export const SITE = {
       r: 24,
       flat: { r: 20 },
       about: 'A ring of boulders round a hollow of trampled sand. The men come here to shout at each other, and sometimes at the sand.',
-      things: [{ kind: 'fightpit', at: [0, 0], opts: { r: 12 } }],
+      // The gap at +z is the entrance. A second formation on the western
+      // rim breaks up the silhouette without closing the path.
+      things: [
+        { kind: 'fightpit', at: [0, 0], opts: { r: 12 } },
+        ...Array.from({ length: 10 }, (_, i) => {
+          const angle = ((i + 1) / 11) * Math.PI * 2;
+          return { kind: 'pit-boulder', at: [13 * Math.sin(angle), 13 * Math.cos(angle)], yaw: angle, scale: 0.82 + (i % 3) * 0.14 };
+        }),
+        { kind: 'mesa-outcrop', at: [-18, -6], yaw: 0.9 },
+      ],
     },
     {
       id: 'sledrun',
@@ -117,6 +129,7 @@ export const SITE = {
       name: 'Under the east mesa',
       at: [150, 60],
       r: 26,
+      things: [{ kind: 'mesa-outcrop', at: [16, 9], yaw: 1.4 }, { kind: 'pit-boulder', at: [18, -6], yaw: -0.7 }],
       about: 'The east mesa’s cliff throws the only shade for a mile. The sand under it is cool enough to stand on barefoot.',
     },
     {
