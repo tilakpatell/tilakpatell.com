@@ -83,7 +83,7 @@ import { createFinds } from './finds';
 import { spotOf, talkFor } from './talkAt';
 import { readPad, stirs } from '../../games/pad';
 import { setPadInUse } from '../../../lib/padInUse';
-import { surfacePad } from './surfacePad';
+import { createSurfacePadGate, surfacePad } from './surfacePad';
 import { offAt, passengerSeat, seatAt } from './seats';
 import { PIN, RANK, crowded, farOf, parts, say as sayMark, wayMark, widthOf } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
@@ -3551,7 +3551,7 @@ export async function create(canvas, ctx) {
   // The surface owns its controller while it is visible; reads continue while
   // a menu holds it so closing the menu does not replay its opening press.
   let padBefore = null;
-  const padBlocked = new Set();
+  const gatePad = createSurfacePadGate();
   function stepPad(dt) {
     const raw = readPad();
     const dialog = document.querySelector('[aria-modal="true"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]');
@@ -3561,16 +3561,7 @@ export async function create(canvas, ctx) {
       state.touchPress = false;
     }
     if (blocked && padBefore?.down) emotes.cancel();
-    // A button held through a panel must be released before it can act in
-    // the world again, especially the trigger used to confirm a choice.
-    for (const key of Object.keys(raw ?? {})) {
-      if (typeof raw[key] !== 'boolean') continue;
-      if (blocked && raw[key]) padBlocked.add(key);
-      else if (!raw[key]) padBlocked.delete(key);
-    }
-    if (!raw) padBlocked.clear();
-    const usable = raw && !blocked ? { ...raw } : null;
-    if (usable) for (const key of padBlocked) usable[key] = false;
+    const usable = gatePad(raw, blocked);
     if (!blocked && stirs(usable, padBefore)) setPadInUse(true);
     const pad = surfacePad(usable, padBefore);
     padBefore = usable;
