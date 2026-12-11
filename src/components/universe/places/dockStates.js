@@ -53,7 +53,7 @@
 // takesBack(s) → whether the stick still takes the ship back (runIn, before
 //   the field)
 
-export const DOCK_PHASES = Object.freeze(['runIn', 'lift', 'inside', 'rise', 'launch', 'page', 'arrival']);
+export const DOCK_PHASES = Object.freeze(['runIn', 'lift', 'inside', 'rise', 'launch', 'page']);
 export const LIFT = Object.freeze({ small: 2, middle: 3, big: 4, hold: 30, lamps: 8, round: 6 });
 
 export const liftTime = (size) => (size === 'small' || size === 'middle' || size === 'big' ? LIFT[size] : LIFT.middle);
@@ -80,14 +80,8 @@ export function dockStep(s, ev) {
       if (ev.type === 'field') return s.field ? s : { ...s, field: true };
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
       if (ev.type === 'page') return s.field ? to(s, 'page', now) : s;
-      if (ev.type === 'ontoDeck') return to(s, 'arrival', now);
       if (ev.type === 'arrived') return to(s, 'lift', now);
       if (ev.type === 'fail') return null;
-      return s;
-    case 'arrival':
-      if (ev.type === 'ready') return { ...s, ready: true };
-      if (ev.type === 'landed' && s.ready) return to(s, 'inside', now);
-      if (ev.type === 'fail' || (ev.type === 'tick' && t >= LIFT.hold)) return to(s, 'rise', now, { failed: true });
       return s;
     case 'lift':
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };

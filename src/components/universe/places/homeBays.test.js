@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BAY, WAYS, bayAt, crossesMouth, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
+import { BAY, WAYS, bayAt, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
 import { UNIVERSES, byId } from '../universes';
 
 describe('a home station’s landing bay', () => {
@@ -20,15 +20,6 @@ describe('a home station’s landing bay', () => {
     expect(m.at[0]).toBeCloseTo(BAY.depth * 10);
     expect(m.at[1]).toBeCloseTo(-BAY.drop * 10);
     expect(m.r).toBeCloseTo(BAY.r * 10);
-  });
-
-  it('takes a flight through the open face, even between frames, and lets a launch clear it', () => {
-    const m = mouthAt([14, 25, 6], 10, Math.PI / 2);
-    const end = (dx, dy, dz) => ({ x: m.at[0] + dx, y: m.at[1] + dy, z: m.at[2] + dz });
-    expect(crossesMouth(end(12, 0, 0), end(-8, 0, 0), m)).toBe(true);
-    expect(crossesMouth(end(-8, 0, 0), end(12, 0, 0), m)).toBe(false);
-    expect(crossesMouth(end(12, m.r + .2, 0), end(-8, m.r + .2, 0), m)).toBe(false);
-    expect(crossesMouth(end(12, 0, 0), end(2, 0, 0), m)).toBe(false);
   });
 
   it('berths at the six home stations and nowhere else', () => {
