@@ -15,10 +15,12 @@
 //     settle()  → Promise: what is near the camera built and loaded; the default yields a few times
 //     act(name, o) → Promise: something of the world’s own the film shows (Hogwarts’ arrival)
 //   The face adds:
+//     act('ship', o) → a ship set into the world for the film (./filmShip.js: loaded, posed, its
+//               reflections taken), for any world: its own acts are asked for every other name
 //     light()   → { sun: { dir, colour, intensity }, ambient: { colour, intensity }, toneMapping,
 //               exposure }, as the scene’s own sun and sky light stand now (dir points from the
 //               ground to the sun; colours are '#rrggbb'): what the ship drawn over the film is lit by
-//     puffs(on, { kind, around, to, level, canvas, tint, scale })
+//     puffs(on, { kind, around, to, level, canvas, tint, scale, list })
 //       on: add the sprites of `kind` (replacing that kind’s last set), or remove them. `kind` is
 //       'cloud' (a tube of puffs from `around` to `to`, dense at the start and gone by three in five
 //       of the way: the dive’s cloud break) or 'steam' (a ball of puffs about `around`, the cover
@@ -26,7 +28,9 @@
 //       own); `scale` the cloud’s width and its puffs’ size (1: Hogwarts’ 350 m dive); `canvas` is the puff, painted by the script with jumps/cloudPuff.js’s paintPuff (a
 //       world may not import that folder). Asked again for the same place, a set only has its
 //       opacity changed, so a fade costs no new shader. With `on` false and no kind, every kind is
-//       taken away. A node renderer’s puffs are node sprites, any other’s plain ones.
+//       taken away. A node renderer’s puffs are node sprites, any other’s plain ones. `list` places
+//       the puffs itself, [{ at, size, opacity, turn }] (a crash’s smoke and dust, each puff where it
+//       was left), in place of the kind’s own field.
 //   expose(face) → () => void: window.__FILM__ set to the face; the function takes it away again,
 //     if it is still that face (a world unmounted, another mounted after it)
 //   readLight({ scene, renderer }) → light(), as above
@@ -36,9 +40,10 @@
 
 import * as THREE from 'three';
 import { SpriteNodeMaterial } from 'three/webgpu';
+import { filmShip } from './filmShip';
 
-// the tint of each kind: the cloud a cool white, the steam a warm white
-const TINT = { cloud: 0xe4ecff, steam: 0xf2f1ee };
+// the tint of each kind: the cloud a cool white, the steam a warm white, a crash’s smoke and dust
+const TINT = { cloud: 0xe4ecff, steam: 0xf2f1ee, smoke: 0x4c4f55, dust: 0x8a7354 };
 
 // a small seeded generator (mulberry32), so the field is the same on every run
 function seeded(seed) {
@@ -136,17 +141,18 @@ function puffSets({ scene, renderer }) {
     sets.delete(kind);
   };
   const Material = renderer?.isWebGPURenderer ? SpriteNodeMaterial : THREE.SpriteMaterial;
-  return (on, { kind = null, around = [0, 0, 0], to = null, level = 1, canvas = null, tint = null, scale = 1 } = {}) => {
+  return (on, { kind = null, around = [0, 0, 0], to = null, level = 1, canvas = null, tint = null, scale = 1, list = null } = {}) => {
     if (!on) {
       for (const k of kind ? [kind] : [...sets.keys()]) drop(k);
       return;
     }
     const k = kind ?? 'cloud';
-    const key = JSON.stringify([around, to, tint, scale]);
+    const key = JSON.stringify([around, to, tint, scale, list]);
+    const field = () => list?.map((p) => ({ turn: 0, opacity: 1, ...p })) ?? puffField(k, around, to, scale);
     const had = sets.get(k);
     if (had && had.userData.key === key) {
       // (the same place: only the fade)
-      for (const [i, p] of puffField(k, around, to, scale).entries()) had.children[i].material.opacity = p.opacity * clamp01(level);
+      for (const [i, p] of field().entries()) had.children[i].material.opacity = p.opacity * clamp01(level);
       return;
     }
     drop(k);
@@ -159,7 +165,7 @@ function puffSets({ scene, renderer }) {
     group.renderOrder = 5000;
     group.userData.key = key;
     group.userData.map = map;
-    for (const p of puffField(k, around, to, scale)) {
+    for (const p of field()) {
       const material = new Material({ map, color: tint ?? TINT[k] ?? 0xffffff, transparent: true, depthWrite: false, fog: false });
       material.opacity = p.opacity * clamp01(level);
       material.rotation = p.turn;
@@ -191,6 +197,7 @@ function setCamera(camera) {
 }
 
 export function filmFace({ id, scene, camera, renderer = null, canvas = renderer?.domElement ?? null, open = null, step = null, view = null, settle = null, act = null }) {
+  let ship = null;
   return {
     id,
     scene,
@@ -206,6 +213,7 @@ export function filmFace({ id, scene, camera, renderer = null, canvas = renderer
       return undefined;
     },
     act: async (name, o) => {
+      if (name === 'ship') return (ship ??= filmShip({ scene, renderer })).act(o ?? {});
       if (!act) throw new Error(`${id}: the film asked for “${name}”, and this world has no acts`);
       return act(name, o);
     },

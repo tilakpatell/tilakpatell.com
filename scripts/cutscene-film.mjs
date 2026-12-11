@@ -49,7 +49,8 @@
 //              (heldStill), as a world stepped down is not stepped up again
 //     hour     what open() is given: the hour the film is lit at, for a world that keeps one
 //     acts     the face’s acts run once the world is open, for every frame (a lasting change the
-//              film makes to the world; no table names one now)
+//              film makes to the world): a name, or [name, options] (the arrival films’ ship, loaded
+//              while the page’s clock still runs)
 //     t0, starts  where T0 is (seconds of steps the world has taken: far enough on that no load has
 //              gone past it), and where each clip stands on the world’s clock, seconds after T0
 //     hold     the clip that loops (default `dive-hold`): rendered 0.5 s longer, the extra twelve
@@ -166,7 +167,7 @@ export async function heldStill(page, world) {
   if (steps.length) throw new Error(`${world.id}: the runtime’s governor stepped (to ${steps.join(', ')}) though held: its frames would be a rung down`);
 }
 
-async function openWorld(browser, world, base, width, height) {
+export async function openWorld(browser, world, base, width, height) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   ctx.setDefaultNavigationTimeout(600000);
   await ctx.addInitScript(
@@ -256,7 +257,7 @@ async function openWorld(browser, world, base, width, height) {
     [world.hour ?? null, Boolean(world.runtime)],
   );
   // (what the film adds to the world for every frame: the face’s acts the table names)
-  for (const a of world.acts ?? []) await page.evaluate((n) => window.__FILM__.act(n), a);
+  for (const a of world.acts ?? []) await page.evaluate(([n, o]) => window.__FILM__.act(n, o), [].concat(a));
   await page.clock.pauseAt(new Date(Date.now() + 2000));
   // nothing but the world’s canvas is shown
   await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas[data-film] { visibility: visible !important; position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 2147483647 !important; }' });
@@ -269,7 +270,7 @@ async function openWorld(browser, world, base, width, height) {
 }
 
 // the world’s steps taken, undrawn, until it has had `target` seconds of them
-const stepTo = (page, from, target) =>
+export const stepTo = (page, from, target) =>
   page.evaluate(
     ([a, b]) => {
       for (let left = b - a; left > 1e-9; ) {
