@@ -102,5 +102,57 @@
   "home-handheldlo": {
     "image": "01a2642f-db11-72ab-93c2-5d6f398630ed",
     "model": "01a26430-c057-7643-be8c-4f96316e4142"
+  },
+  "home-bayhq": {
+    "image": "01a2642f-4b6b-7425-a8e6-9994a6662865",
+    "model": "01a26430-9a07-7772-b85a-2fe63dfa4ef4"
+  },
+  "home-holotablehq": {
+    "image": "01a2642f-4d00-7380-bbfd-f7edea0f4c84",
+    "model": "01a26430-a0b4-76ce-887a-dad7f7ea3fc5"
+  },
+  "home-sofahq": {
+    "image": "01a2642f-4e6d-75b8-87c6-d0a4700cc9ef",
+    "model": "01a26430-a8b2-7124-b6dd-9fcd897ed032"
+  },
+  "home-shelfhq": {
+    "image": "01a2642f-4fc8-77cb-99e8-dec4f31f1b7c",
+    "model": "01a26430-b075-7339-ac26-4a491bf521ef"
+  },
+  "home-casehq": {
+    "image": "01a2642f-514f-765f-88db-b8e586c6443e",
+    "model": "01a26430-b735-74ec-96bf-c3ecdd3c0902"
+  },
+  "home-benchhq": {
+    "image": "01a2642f-54ba-778f-b5d2-3570714005a0",
+    "model": "01a26430-c71a-75bc-b713-3449e222b182"
+  },
+  "home-lecternhq": {
+    "image": "01a2642f-5616-73c0-a348-2bc9ed74d183",
+    "model": "01a26430-ce6f-75c5-850a-8d0e0e53807d"
+  },
+  "home-cabinethq": {
+    "image": "01a2642f-57a0-727d-bca3-ca5cc7a87443",
+    "model": "01a26430-d5df-703f-a3ee-b073407de462"
+  },
+  "home-consolehq": {
+    "image": "01a2642f-5908-7737-87cd-c4f6fb0669f1",
+    "model": "01a26430-ddad-74be-8798-8d3a2838c9a2"
+  },
+  "home-dishhq": {
+    "image": "01a2642f-5a8c-70d9-9e6e-044fce9e3d11",
+    "model": "01a26430-e52a-737b-9046-094addaae088"
+  },
+  "home-rackhq": {
+    "image": "01a2642f-5bfc-76e1-b771-99cc3e17f647",
+    "model": "01a26430-ec63-7589-a4df-6bc66d1eb544"
+  },
+  "home-crthq": {
+    "image": "01a2642f-5d1a-72c7-ac53-ebf9090b1762",
+    "model": "01a26430-f54d-73c5-99bd-42c12e9f8461"
+  },
+  "home-handheldhq": {
+    "image": "01a2642f-db11-72ab-93c2-5d6f398630ed",
+    "model": "01a26430-c057-7643-be8c-4f96316e4142"
   }
 }

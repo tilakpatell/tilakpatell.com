@@ -5391,7 +5391,8 @@ export async function create(canvas, ctx) {
       state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
       return true;
     }
-    if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, way: homeLand.way })) return false;
+    if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, way: homeLand.way, moves: homeLand.moves(b.station.id) })) return false;
+    handOff(900); // (the camera eased over from behind the ship to the run in's own shot, the bay ahead: dockRun.js's approachView)
     homeLand.hold(b.station.id);
     powers.cancel();
     dropAuto();
@@ -5427,7 +5428,7 @@ export async function create(canvas, ctx) {
     if (!homeBack?.station || !dockCode.value || !state.ship || dock.phase) return;
     const b = homeBack;
     homeBack = null;
-    if (!dock.launchFrom({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind })) homeLand.hold(null);
+    if (!dock.launchFrom({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, moves: homeLand.moves(b.station.id) })) homeLand.hold(null);
   };
   // your lead's picture, for the page (places/leadShot.js): taken as they stop at the screen, the camera's way in to it after
   let leadShot = null;
@@ -6121,7 +6122,7 @@ export async function create(canvas, ctx) {
     else if (footOn()) footCamera(dt);
     else reach(FAR);
     easeCamera(now);
-    if (docked) dock.blinkAt(camera);
+    if (dock.phase) dock.blinkAt(camera); // (its blink before the eye, wherever the camera is: a change of place goes through it)
     // into the cockpit and out of it: the ship fades from view and the
     // cockpit takes its place, and your head turns a little (the cockpit
     // with it); the horizon rolls with the ship, all the way round

@@ -28,9 +28,11 @@
 //
 // Drawn from words first, a concept image, then a textured model from it, by
 // scripts/meshy-galaxy-buildings.mjs in its format (that script’s header has
-// the fields), into public/models/universe/home/<piece>.glb (1,024 maps, high
-// and ultra) and a light cut beside it, <piece>lo.glb (512 maps, three-fifths
-// the triangles; mid and low), its tasks the full one’s, so nothing is paid
+// the fields), into public/models/universe/home/<piece>hq.glb (Meshy’s own
+// 2,048 maps, the colour whole and the normal and metal-rough at half; high
+// and ultra), <piece>.glb (1,024 maps; mid) and a light cut, <piece>lo.glb
+// (512 maps, three-fifths the triangles; low), all three from the one model
+// task (the hq and lo entries carry the full one’s ids), so nothing is paid
 // for twice. The prompts never name a film, a show or a maker.
 //
 //   MESHY_TASKS=scripts/meshy-home-tasks.json MESHY_REVIEW=lab/meshy/home node scripts/meshy-galaxy-buildings.mjs <step> <name …>
@@ -66,6 +68,8 @@ for (const [piece, [prompt, metres, along, tris]] of Object.entries(PIECES)) {
   const name = `home-${piece}`;
   BUILDINGS[name] = { prompt, look: LOOK, shot: OBJECT, metres, along, tris, tex: 1024, split: true, lod: false, out: `models/universe/home/${piece}.glb` };
   HOME_PIECES[name] = piece;
-  // (its light cut for the mid and low levels, from the same tasks: maps half the size, fewer triangles)
+  // (its light cut for the low level, from the same tasks: maps half the size, fewer triangles)
   BUILDINGS[`${name}lo`] = { ...BUILDINGS[name], tris: Math.round(tris * LIGHT), tex: 512, out: BUILDINGS[name].out.replace('.glb', 'lo.glb') };
+  // (and its high-detail cut for the high and ultra levels, the same tasks: Meshy's maps as they came, 2,048)
+  BUILDINGS[`${name}hq`] = { ...BUILDINGS[name], tex: 2048, out: BUILDINGS[name].out.replace('.glb', 'hq.glb') };
 }

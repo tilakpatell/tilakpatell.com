@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BAY, WAYS, bayAt, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
 import { UNIVERSES, byId } from '../universes';
+import { homeUrl } from './homeDress';
+import { HOME_PIECES } from '../../../../scripts/meshy-home.mjs';
 
 describe('a home station’s landing bay', () => {
   it('has two ways in, walk the first', () => {
@@ -44,5 +46,15 @@ describe('a home station’s landing bay', () => {
     for (const u of UNIVERSES.filter((x) => x.kind === 'core'))
       for (const mode of ['light', 'dark'])
         for (const tier of ['high', 'low']) expect(existsSync(`public${screenUrl(u.id, tier, mode)}`), `${u.id} ${mode} ${tier}`).toBe(true);
+  });
+
+  it('has every piece’s three cuts made, the sharpest for high and ultra (scripts/meshy-home.mjs)', () => {
+    expect(homeUrl('bay', 'ultra')).toBe('/models/universe/home/bayhq.glb');
+    expect(homeUrl('bay', 'high')).toBe('/models/universe/home/bayhq.glb');
+    expect(homeUrl('bay', 'mid')).toBe('/models/universe/home/bay.glb');
+    expect(homeUrl('bay', 'low')).toBe('/models/universe/home/baylo.glb');
+    const pieces = [...new Set(Object.values(HOME_PIECES))];
+    expect(pieces).toContain('bay');
+    for (const piece of pieces) for (const tier of ['ultra', 'high', 'mid', 'low']) expect(existsSync(`public${homeUrl(piece, tier)}`), `${piece} ${tier}`).toBe(true);
   });
 });

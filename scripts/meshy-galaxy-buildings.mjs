@@ -131,7 +131,8 @@ export const BUILDINGS = {
 };
 
 const key = process.env.MESHY_API_KEY;
-const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+// (no key, no header: where a proxy holds the key, it adds it)
+const headers = { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // the back lane's kinds, from their own file (scripts/meshy-galaxy-buildings-back.mjs)
 Object.assign(BUILDINGS, BACK_LANE);
