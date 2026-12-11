@@ -241,6 +241,8 @@ export default function GalaxySurface() {
     if (card.id !== 'free' || mission) navigate(option?.to ?? card.to);
   };
   const [prompt, setPrompt] = useState(null);
+  const [npcFocus, setNpcFocus] = useState(null);
+  const [npcHint, setNpcHint] = useState(false);
   const padActive = useSyncExternalStore(onPadInUse, padInUse, padInUse);
   const [here, setHere] = useState(null);
   const [talk, setTalk] = useState(null); // { who, text, voice?, n }
@@ -408,6 +410,8 @@ export default function GalaxySurface() {
         }
         if (e.phase === 'ride') comms.current?.handle({ type: 'event', id: `surface:ride` });
       } else if (e.type === 'prompt') setPrompt(e.text);
+      else if (e.type === 'npc-focus') setNpcFocus(e.focus);
+      else if (e.type === 'npc-hint') setNpcHint(e.visible);
       else if (e.type === 'here') setHere(e.id);
       else if (e.type === 'talk') {
         setTalk((t) => ({ who: e.who, text: e.text, voice: e.voice ?? null, n: (t?.n ?? 0) + 1 }));
@@ -862,9 +866,15 @@ export default function GalaxySurface() {
       )}
       <div className="surface-door" aria-hidden="true" style={{ opacity: fade }} />
       {/* (a touch screen has no E: there the prompt is the button itself, the view's: surface/thumbs.css) */}
-      {prompt && !coarse && phase !== 'landing' && phase !== 'leaving' && (
+      {npcFocus && phase === 'walk' && (
         <p className="surface-prompt" role="status">
-          <kbd>{padActive ? 'X / Square' : 'E'}</kbd> {prompt}
+          {npcFocus.name} · <kbd>X / Square</kbd> {npcFocus.quest ? 'Talk' : 'Greet'}
+          {npcFocus.quest && npcFocus.greet && <> · <kbd>Y / Triangle</kbd> Greet</>} · <kbd>B / Circle</kbd> Leave
+        </p>
+      )}
+      {prompt && !npcFocus && !coarse && phase !== 'landing' && phase !== 'leaving' && (
+        <p className="surface-prompt" role="status">
+          <kbd>{padActive ? 'X / Square' : 'E'}</kbd> {prompt}{padActive && npcHint && ' · hold LT / L2 for choices'}
         </p>
       )}
       {talk && (

@@ -81,9 +81,10 @@ import { jobsOn } from './jobs';
 import { laidOn, regionsAround, waysideAt } from './wayside';
 import { createFinds } from './finds';
 import { spotOf, talkFor } from './talkAt';
+import { talkFor as npcLines } from './talk';
 import { readPad, stirs } from '../../games/pad';
 import { setPadInUse } from '../../../lib/padInUse';
-import { createSurfacePadGate, surfacePad } from './surfacePad';
+import { createNpcFocus, createSurfacePadGate, surfacePad } from './surfacePad';
 import { offAt, passengerSeat, seatAt } from './seats';
 import { PIN, RANK, crowded, farOf, parts, say as sayMark, wayMark, widthOf } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
@@ -1842,6 +1843,15 @@ export async function create(canvas, ctx) {
     if (out.length || (ev.type === 'tick' && Math.ceil(was.time) !== Math.ceil(progress?.time ?? 0))) announce();
     activity.show(q, state.quest);
   }
+  const greetActor = (actor) => {
+    if (!actor) return false;
+    const line = life.say(actor);
+    if (line) {
+      emit({ type: 'talk', ...line });
+      talker = { actor, until: state.t + talkFor(line.text) };
+    }
+    return Boolean(line);
+  };
   const act = (tg) => {
     if (!tg) return;
     if (tg.kind === 'talk') {
@@ -1853,12 +1863,7 @@ export async function create(canvas, ctx) {
       if (q && !state.done.has(q.id) && !state.quest) beginQuest(q);
       else if (step?.type === 'talk' && step.actor === spec.id) questEvent({ type: 'talk', actor: spec.id });
       else {
-        const line = life.say(tg.actor);
-        if (line) {
-          emit({ type: 'talk', ...line });
-          talker = { actor: tg.actor, until: state.t + talkFor(line.text) }; // (where they stand, for a page's talkAt: stepTalkAt)
-        }
-        else if (q && state.done.has(q.id)) say(q.again ?? [[spec.name, 'Thanks again.']]);
+        if (!greetActor(tg.actor) && q && state.done.has(q.id)) say(q.again ?? [[spec.name, 'Thanks again.']]);
       }
     } else if (tg.kind === 'use') questEvent({ type: 'use', id: tg.id });
     // (a door to another of the world's maps: the page goes there, as the ship's leave does)
@@ -3552,10 +3557,25 @@ export async function create(canvas, ctx) {
   // a menu holds it so closing the menu does not replay its opening press.
   let padBefore = null;
   const gatePad = createSurfacePadGate();
+  const npcPad = createNpcFocus();
+  let shownNpc = null;
+  let shownNpcHint = false;
+  function npcCandidate(tg = target()) {
+    if (state.phase !== 'walk' || state.off || state.dodge || state.keys.fire || state.buttons.fire || state.ads || assaultOn() || chaseOn() || activity.targets.length || groundWar.targets.length) return null;
+    const actor = tg?.kind === 'talk' ? tg.actor : null;
+    if (!actor?.holder?.visible || (actor.spec.zone ?? null) !== (state.zone?.id ?? null) || !lineClear(world.solids, me().st, actor.holder.position)) return null;
+    const spec = actor.spec;
+    const offered = nextQuest(spec, state.done, questOf) ?? questsOf(spec).filter((id) => isOffered(questOf(id), state.done)).at(-1) ?? null;
+    const q = offered && questOf(offered);
+    const step = state.quest && questOf(state.quest.id)?.steps[state.quest.step];
+    const quest = Boolean((q && !state.done.has(q.id) && !state.quest) || (step?.type === 'talk' && step.actor === spec.id));
+    const greet = npcLines(spec.says, { era: PLACES[site.id] ?? null, owner: ctx.effects?.owner ?? null, side: ctx.effects?.side ?? null, hero: ctx.hero?.id ?? ctx.hero ?? null, done: state.done, rank: ctx.effects?.rank ?? 0 }).length > 0;
+    return greet || quest ? { actor, greet, quest, name: spec.name ?? spec.kind } : null;
+  }
   function stepPad(dt) {
     const raw = readPad();
-    const dialog = document.querySelector('[aria-modal="true"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]');
-    const blocked = props.frozen || props.padBlocked || !document.hasFocus() || Boolean(dialog && dialog.getClientRects().length);
+    const dialogs = [...document.querySelectorAll('[aria-modal="true"], .assault-card[role="dialog"], .assault-spawn[role="dialog"], .chase-result[role="dialog"]')];
+    const blocked = props.frozen || props.padBlocked || document.hidden || !document.hasFocus() || dialogs.some((dialog) => dialog.getClientRects().length);
     if (blocked && padBefore?.rt && state.touchPress) {
       state.pressAt = null;
       state.touchPress = false;
@@ -3563,8 +3583,17 @@ export async function create(canvas, ctx) {
     if (blocked && padBefore?.down) emotes.cancel();
     const usable = gatePad(raw, blocked);
     if (!blocked && stirs(usable, padBefore)) setPadInUse(true);
-    const pad = surfacePad(usable, padBefore);
-    padBefore = usable;
+    const interaction = npcPad(usable, usable?.lt ? npcCandidate() : null);
+    const focus = interaction.focus;
+    const descriptor = focus ? `${focus.name}|${focus.quest}|${focus.greet}` : null;
+    if (descriptor !== shownNpc) {
+      shownNpc = descriptor;
+      emit({ type: 'npc-focus', focus: focus ? { name: focus.name, quest: focus.quest, greet: focus.greet } : null });
+    }
+    if (interaction.action === 'greet') greetActor(interaction.actor);
+    else if (interaction.action === 'quest') act({ kind: 'talk', actor: interaction.actor });
+    const pad = surfacePad(interaction.gameplay, padBefore);
+    padBefore = interaction.gameplay;
     state.pad = pad;
     if (blocked) return;
     if (pad.jump || pad.act || pad.dodge || pad.fireDown || pad.power) sounds.start();
@@ -3635,6 +3664,8 @@ export async function create(canvas, ctx) {
         if (!state.zone) jobs.ready([me().st.x, me().st.z]); // (outdoors: a room's floor is somewhere else)
         const tg = target();
         state.tg = tg;
+        const hint = Boolean(padBefore && tg?.kind === 'talk' && npcCandidate(tg));
+        if (hint !== shownNpcHint) { shownNpcHint = hint; emit({ type: 'npc-hint', visible: hint }); }
         const text = tg?.text ?? null;
         if (text !== state.prompt) {
           state.prompt = text;
