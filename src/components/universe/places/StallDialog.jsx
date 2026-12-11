@@ -35,10 +35,11 @@ import './stall.css';
 // line a bubble from their badge, the goods a row each, the hands' keys at its foot; the station's look
 // (`look`: its family's) dressing the frame.
 //
-//   <StallDialog stall={{ spot, dest, vendor, look }} crew hands onClose />
+//   <StallDialog stall={{ spot, dest, vendor, look }} crew hands onClose onTrade? />
 //     spot: spots.js's; dest: the docked station's place row (MarketTab's dest); vendor: a stall's
 //     (haggle.js's vendorAt), at the bar { kind: 'barkeep', family } (the station's), else null;
 //     look: the station's family ('own', 'rm', 'sw'); hands: 'keys' | 'pad' | 'touch' (the keys shown)
+//     onTrade({ good, n, way, spot }): a good bought ('load') or sold ('unload') here, for the dock's loaders to carry
 
 // (how often it looks at a controller: a press is longer, as the scene's own poll has it; no frame of its own,
 // the frames being the runtime's, docs/health/RULES.md)
@@ -49,7 +50,7 @@ const PART = Object.freeze({ bench: 'works', jobs: 'jobs' });
 const MARK = Object.freeze({ stall: IconStall, board: IconExchange, bench: IconWorkshop, jobs: IconJobs, bar: IconBar });
 const focusables = (el) => [...el.querySelectorAll('button, a[href], input, [tabindex]')].filter((x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length > 0);
 
-export default function StallDialog({ stall, crew, hands = 'keys', onClose }) {
+export default function StallDialog({ stall, crew, hands = 'keys', onClose, onTrade = null }) {
   const { spot, dest, vendor = null, look = 'own' } = stall;
   const sheet = useRef(null);
   const id = useId();
@@ -116,7 +117,7 @@ export default function StallDialog({ stall, crew, hands = 'keys', onClose }) {
           <CloseButton onClick={onClose} />
         </div>
         {spot.kind !== 'bar' && <Purse crew={crew} />}
-        <div className="stall-body">{spot.kind === 'bar' ? <BarTalk dest={dest} crew={crew} family={vendor?.family ?? 'own'} /> : <MarketTab dest={dest} crew={crew} family={spot.family} vendor={spot.kind === 'stall' ? vendor : null} part={PART[spot.kind] ?? null} />}</div>
+        <div className="stall-body">{spot.kind === 'bar' ? <BarTalk dest={dest} crew={crew} family={vendor?.family ?? 'own'} /> : <MarketTab dest={dest} crew={crew} family={spot.family} vendor={spot.kind === 'stall' ? vendor : null} part={PART[spot.kind] ?? null} onTrade={onTrade ? (t) => onTrade({ ...t, spot }) : null} />}</div>
         {COUNTER.keys[hands] && (
           <p className="stall-keys" aria-hidden="true">
             {COUNTER.keys[hands].map(([cap, does]) => (

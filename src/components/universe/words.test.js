@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR, DOCK_WORDS, HAGGLE, THINGS } from './words';
+import { BAR, DOCK_WORDS, HAGGLE, MARKET, THINGS } from './words';
 import { setMoneyShip } from '../../lib/money';
 
 describe('the line said as a thing comes in reach', () => {
@@ -7,6 +7,19 @@ describe('the line said as a thing comes in reach', () => {
     expect(THINGS.prompt('mine', 'Aleba Belt')).toBe('E: Mine · Aleba Belt');
     expect(THINGS.prompt('mine', 'Aleba Belt', 'rich', 'X')).toBe('X: Mine · Aleba Belt · rich');
     expect(THINGS.prompt('salvage', 'Hulk 7', null, null)).toBe('Salvage · Hulk 7'); // (a touch screen: no key)
+  });
+});
+
+describe('short of money, in the money of the ship you fly', () => {
+  it('says Schmeckles in the cruiser and dollars in the RV, as their prices are, and credits with no ship', () => {
+    setMoneyShip('cruiser');
+    expect(MARKET.why.credits).toBe('Not enough Schmeckles.');
+    expect(MARKET.jobWhy.credits).toBe('Not enough Schmeckles for the deposit.');
+    expect(MARKET.worksWhy.credits).toBe('Not enough Schmeckles for the fee.');
+    setMoneyShip('rv');
+    expect(MARKET.why.credits).toBe('Not enough dollars.');
+    setMoneyShip(null);
+    expect(MARKET.why.credits).toBe('Not enough credits.');
   });
 });
 

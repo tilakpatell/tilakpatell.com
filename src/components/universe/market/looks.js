@@ -13,7 +13,7 @@
 import { areaOf, distanceOf } from './areas';
 import { GOODS } from './goods';
 
-export const SHAPES = Object.freeze(['ore', 'crystal', 'drop', 'cloud', 'leaf', 'gear', 'chip', 'bar', 'cell', 'cross', 'crate', 'gem', 'shell', 'disc', 'scroll', 'flame', 'swirl', 'patch']);
+export const SHAPES = Object.freeze(['ore', 'crystal', 'drop', 'cloud', 'leaf', 'gear', 'chip', 'bar', 'cell', 'cross', 'crate', 'gem', 'shell', 'disc', 'scroll', 'flame', 'swirl', 'patch', 'vial', 'jug', 'stick']);
 
 export const FAMILY_LOOK = Object.freeze({
   raw: { name: 'Raw', colour: '#b48a5a' },
@@ -72,6 +72,15 @@ const LOOK = {
   stellargas: ['cloud', '#ffb27a'],
   plasma: ['flame', '#ff7a5a'],
   contraband: ['crate', '#e04a4a'],
+  // (the green rock of S3E2; fleeb juice and the time crystal have no colour on screen to go by: ours)
+  isotope322: ['gem', '#5ef06a'],
+  fleebjuice: ['drop', '#d8ec7a'],
+  timecrystals: ['crystal', '#f5c542'],
+  // (refined coaxium blue, as Solo's vials are before it goes red; beskar's dull silver; bantha milk's blue)
+  coaxium: ['vial', '#3f8cff'],
+  beskar: ['bar', '#aab2bc'],
+  bluemilk: ['jug', '#8fc8ff'],
+  deathsticks: ['stick', '#ff6a5a'],
   exotic: ['swirl', '#ff5ae0'],
   voidcrystal: ['crystal', '#8a7aff'],
   relics: ['scroll', '#e8c060'],
