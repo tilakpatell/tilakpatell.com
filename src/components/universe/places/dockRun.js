@@ -52,7 +52,7 @@ import { headingTo, noseOf } from '../ship';
 
 export const RUN = Object.freeze({ speed: 5, min: 3, max: 8, hand: 1.2, field: 3, settle: 0.8 });
 export const LAUNCH = Object.freeze({ accel: 2.5, speed: 3.3 });
-export const SHOT = Object.freeze({ back: 1.35, up: 0.38, side: 0.3, door: 2.4, soft: 1.2, deep: 2, lead: 0.5, out: Object.freeze({ door: 2.8, up: 0.5, side: 1.25 }), seal: Object.freeze({ back: 1.6, up: 0.3 }), vent: 1.4 });
+export const SHOT = Object.freeze({ back: 1.35, up: 0.38, side: 0.3, door: 2.4, soft: 1.2, deep: 2, lead: 0.5, out: Object.freeze({ door: 2.8, up: 0.5, side: 1.25 }), seal: Object.freeze({ back: 3.2, up: 0.5 }), vent: 1.4 });
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

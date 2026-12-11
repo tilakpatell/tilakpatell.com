@@ -45,7 +45,8 @@ const TUNNEL = Object.freeze({ floor: 1.6, roof: 6.67, half: 4.1, front: 5.68, b
 const NEAR = 1.7; // bay widths: nearer than this it doesn't turn to face the camera
 const FAR = 9; // bay widths: further than this its tunnel's lights, its field, its doors and lamps aren't drawn
 const WHITE = '#eef4ff'; // the hangar's own light
-const AMBER = '#ffad33'; // the warning lamps'
+const AMBER = '#ffad33';
+const FIELD = 0.2; // (the mouth's air field: a shimmer you see the bay through, not a wash) // the warning lamps'
 
 function signTexture(u) {
   if (typeof document === 'undefined') return null;
@@ -163,7 +164,7 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
   const dress = new THREE.Group();
   dress.visible = false;
   group.add(dress);
-  const fieldMat = glow(new THREE.Color(u.accent).lerp(new THREE.Color('#a8d8ff'), 0.7), 0.5, { map: bands, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const fieldMat = glow(new THREE.Color(u.accent).lerp(new THREE.Color('#a8d8ff'), 0.7), 0.5, { map: bands, transparent: true, opacity: FIELD, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const poolMat = glow(WHITE, 0.26, { map: spot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const pool0 = poolMat.color.clone();
   const poolAlarm = new THREE.Color(AMBER).multiplyScalar(0.34);
@@ -187,7 +188,7 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
     };
     for (const side of [-1, 1]) bar(0.3 * k, 0.05 * k, deep - 1.4 * k, side * 1.9 * k, T.y1 - 0.04 * k, (T.z0 + T.z1) / 2 - 0.2 * k, WHITE, 2.4);
     for (let z = T.z0 + 0.8 * k; z < T.z1 - 0.3 * k; z += 1.3 * k) for (const side of [-1, 1]) bar(0.22 * k, 0.05 * k, 0.22 * k, side * (T.x - 0.35 * k), T.y0 + 0.03 * k, z, u.accent, 1.8);
-    for (const y of [mid + 0.9 * k, mid + 0.3 * k, mid - 0.3 * k]) bar(T.x * 1.3, 0.1 * k, 0.04 * k, 0, y, T.z0 + 0.05 * k, '#cfdcf2', 0.9);
+    for (const y of [mid + 0.9 * k, mid + 0.45 * k, mid]) bar(T.x * 0.8, 0.05 * k, 0.04 * k, 0, y, T.z0 + 0.05 * k, new THREE.Color('#cfdcf2').lerp(new THREE.Color(u.accent), 0.35), 0.5);
     const lip = 0.07 * k;
     bar(2 * T.x + 0.3 * k, lip, lip, 0, T.y1 + 0.12 * k, T.z1 + 0.03 * k, u.accent, 1.3);
     bar(2 * T.x + 0.3 * k, lip, lip, 0, T.y0 - 0.12 * k, T.z1 + 0.03 * k, u.accent, 1.3);
@@ -293,7 +294,7 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
       leaf.scale.y = Math.max(0.001, shut);
       leaf.visible = shut > 0.002;
     }
-    fieldMat.opacity = 0.55 * (1 - shut);
+    fieldMat.opacity = FIELD * (1 - shut);
     // (a turning lamp: a flash as its mirror comes round, the two half a turn apart)
     let flash = 0;
     for (const b of beacons) {
