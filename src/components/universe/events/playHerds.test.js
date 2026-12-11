@@ -310,13 +310,14 @@ describe('a bloom, played', () => {
     const [run] = r.p.running();
     expect(run).toMatchObject({ kind: 'bloom', name: EVENT.name.bloom, big: false });
     expect(r.p.busy).toBe(false);
-    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.jelly.note);
-    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'bloom', species: 'jelly' });
+    expect(r.deps.note).not.toHaveBeenCalled();
+    expect(r.deps.emit).not.toHaveBeenCalled();
     const meshes = r.meshes();
     expect(meshes).toHaveLength(1);
     const [jelly] = meshes;
     expect(jelly.material.isMeshBasicMaterial).toBe(true);
     expect(jelly.material.blending).toBe(THREE.AdditiveBlending);
+    expect(jelly.material.forceSinglePass).toBe(true);
     expect(jelly.count).toBe(r.p.bloom().n);
     expect(jelly.visible).toBe(true);
     expect(r.deps.prepare).toHaveBeenCalledTimes(1);
@@ -332,6 +333,11 @@ describe('a bloom, played', () => {
     r.run(BLOOM.light + BLOOM.fade[0] - 5 + 1);
     jelly.getColorAt(0, c);
     expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(1);
+    expect(r.deps.note).not.toHaveBeenCalled();
+    const [x, y, z] = r.p.bloom().at;
+    r.run(1, () => ({ ...r.ship, x, y, z }));
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.jelly.note);
+    expect(r.deps.emit.mock.calls).toEqual([[{ type: 'event', id: 'bloom', species: 'jelly' }]]);
     r.run(BLOOM.life);
     expect(r.p.running()).toEqual([]);
     expect(jelly.visible).toBe(false);
@@ -399,7 +405,9 @@ describe('a bloom, played', () => {
     const ship = { ...r.ship, x: middle[0], y: middle[1], z: middle[2] };
     const [mesh] = r.meshes();
     const c = new THREE.Color();
-    r.run(4, () => ship);
+    r.run(BLOOM.fade[0], () => ship);
+    expect(r.deps.note.mock.calls).toEqual([[SPECIES.jelly.note]]);
+    r.run(BLOOM.fade[0], () => ship);
     const mood = r.p.mood('bloom');
     expect(mood.temper).toBe('drawn');
     expect(mood.lure).toBeGreaterThan(0.5);
@@ -425,6 +433,10 @@ describe('a bloom, played', () => {
     r.p.start('bloom', r.ship, r.ctx());
     const [mesh] = r.meshes();
     expect(r.shown()).toHaveLength(0); // (not drawn as the domes first)
+    const [x, y, z] = r.p.bloom().at;
+    r.run(5, () => ({ ...r.ship, x, y, z }));
+    expect(r.deps.note).not.toHaveBeenCalled();
+    expect(r.deps.emit).not.toHaveBeenCalled();
     await settle();
     r.run(1);
     expect(mesh.geometry.getAttribute('color')).toBeTruthy();

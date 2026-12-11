@@ -30,22 +30,16 @@
 //   asks for less motion); size its length now (0 off its way), nod how far
 //   its nose dips
 // herdPast(path, s) → whether the last of them is beyond the far end
-// BLOOM = { n, spread, ahead, drift, life, size, aside, inner, clear, bob,
-//   pulse, swell, fade, light, gone }: `n` glowing things within `spread` of a
-//   middle `ahead` along the nose, drifting at up to `drift` a second for
-//   `life` seconds, each `size` across, pulsing every `pulse` seconds by
-//   `swell` of its size, fading in and out over `fade`, each lighting at its
-//   own moment in the bloom's first `light` seconds (not all in one frame);
-//   the middle clear of anything solid by its spread and `clear`; let go once
-//   you're `gone` off
-// bloomPlan(ship, rand, solids = []) → { at, n, seed, up, jellies, life } |
-//   null: from eight tries, further off the nose each time; null with no room
-// jellyAt(plan, i, s, out = { at, size, glow }, still = false, sync = 0) → out: jelly i,
-//   s seconds on, round the middle with its own slow drift and pulse (none
-//   `still`), glow how lit it is (0 … 1: its light in and out, the size
-//   with it); `sync` (0 … 1) pulls its pulse into step with the bloom's one
-//   beat, BLOOM.beat (temper.js's: lantern jellies drawn to a ship's lights)
-// lightOf(jelly) → the seconds into the bloom it starts to light, 0 … BLOOM.light
+// BLOOM: the shoal's population, spread and distance ahead and aside; its
+//   lifetime, drift, size and beat; its light crossing the shoal and fading;
+//   the distance at which a pilot can identify it and the distance it goes dark.
+// bloomPlan(ship, rand, solids = [], cloud = null) → { at, n, seed, up,
+//   jellies, life } | null: tries eight places beside the flight path with
+//   room for a whole shoal inside its host cloud.
+// jellyAt(plan, i, s, out = { at, size, glow }, still = false, sync = 0) → out:
+//   its world position and physical size, its light between zero and one.
+//   With reduced motion the bell holds still. Otherwise it drifts and pulses,
+//   more in step with the shoal as it draws near a ship's lights (temper.js).
 
 import { noseFrame } from '../lanes';
 
@@ -65,20 +59,20 @@ export const MIGRATION = Object.freeze({
   edge: 0.08,
 });
 export const BLOOM = Object.freeze({
-  n: Object.freeze([40, 90]),
+  n: Object.freeze([18, 34]),
   spread: 160,
-  ahead: Object.freeze([140, 280]),
+  ahead: Object.freeze([420, 560]),
   drift: 0.6,
   life: 60,
   size: Object.freeze([0.8, 2.4]),
-  aside: 0.25,
-  inner: 0.7,
+  aside: Object.freeze([1.08, 1.35]),
+  notice: 220,
   clear: 10,
   bob: 2,
   pulse: Object.freeze([3, 6]),
   swell: 0.25,
-  fade: Object.freeze([3, 6]),
-  light: 4,
+  fade: Object.freeze([4, 8]),
+  light: 9,
   gone: Object.freeze([800, 1200]),
   beat: 4,
 });
@@ -92,8 +86,7 @@ const LOOSE = Object.freeze({ along: 0.1, aside: 0.1, depth: 0.3 });
 const BOB = Object.freeze({ rate: 0.35, amp: 0.15, nod: 0.08 });
 const TILT = 0.45; // (how far the wedge leans off straight toward you, up: radians)
 const SPREAD_ROW = Math.sqrt(3) / 2; // (rows a triangle's height apart)
-const BLOOM_STEP = 0.35; // (how much further off the nose, in spreads, each try puts a bloom)
-const FLAT = 0.6; // (a bloom's height, of its width)
+const GOLDEN_TURN = (Math.sqrt(5) - 1) / 2; // the first half, drawn at lower detail, covers the whole shoal too
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -200,31 +193,36 @@ export function herdAt(path, s, i, out = { at: [0, 0, 0], size: 0, nod: 0 }, sti
 export const herdPast = (path, s) => s * path.speed - path.last >= path.length;
 
 // ── a bloom ──
-export function bloomPlan(ship, rand, solids = []) {
+export function bloomPlan(ship, rand, solids = [], cloud = null) {
   const { f, r, u } = noseFrame(ship);
   const p = posOf(ship);
   const { spread } = BLOOM;
   for (let k = 0; k < TRIES; k++) {
     const ahead = between(rand, BLOOM.ahead);
-    const a = rand() * Math.PI * 2;
-    const off = (rand() * BLOOM.aside + k * BLOOM_STEP) * spread;
-    const at = [0, 1, 2].map((c) => p[c] + f[c] * ahead + (r[c] * Math.cos(a) + u[c] * Math.sin(a)) * off);
+    const side = rand() < 0.5 ? -1 : 1;
+    const bank = (rand() - 0.5) * 0.7;
+    const current = r.map((x, c) => side * (x * Math.cos(bank) + u[c] * Math.sin(bank)));
+    const up = unit(cross(current, f));
+    const offset = between(rand, BLOOM.aside) * spread;
+    const at = p.map((x, c) => x + f[c] * ahead + current[c] * offset);
+    if (cloud && far(at, cloud.at) + spread > cloud.reach) continue;
     if (solids.some((o) => far(at, o.at) <= o.r + spread + BLOOM.clear)) continue;
     const n = Math.min(BLOOM.n[1], Math.floor(between(rand, [BLOOM.n[0], BLOOM.n[1] + 1])));
     const jellies = [];
+    const curve = rand() * Math.PI * 2;
     for (let i = 0; i < n; i++) {
-      // (a point in a flattened ball round the middle, and a slow drift its own way)
-      let q;
-      do q = [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1];
-      while (dot(q, q) > 1);
-      const o = [0, 1, 2].map((c) => (r[c] * q[0] + u[c] * q[1] * FLAT + f[c] * q[2]) * BLOOM.inner * spread);
-      let v;
-      do v = [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1];
-      while (dot(v, v) > 1 || dot(v, v) < 1e-6);
-      const pace = BLOOM.drift * (0.3 + 0.7 * rand());
+      // A winding strand with some space above, below and behind it. The
+      // same coordinate sets each animal's turn in the wave of light.
+      const along = (i * GOLDEN_TURN + rand() / n) % 1;
+      const x = (along - 0.5) * 1.3;
+      const y = 0.13 * Math.sin(curve + along * Math.PI * 2) + (rand() - 0.5) * 0.14;
+      const z = (rand() - 0.5) * 0.35;
+      const pace = BLOOM.drift * (0.65 + rand() * 0.3);
+      const rise = (rand() - 0.5) * 0.16;
       jellies.push({
-        at: o.map((x, c) => at[c] + x),
-        v: unit(v).map((x) => x * pace),
+        at: at.map((v, c) => v + spread * (current[c] * x + up[c] * y + f[c] * z)),
+        v: current.map((v, c) => (v + up[c] * rise) * pace),
+        light: along * BLOOM.light,
         size: between(rand, BLOOM.size),
         phase: rand() * Math.PI * 2,
         pulse: between(rand, BLOOM.pulse),
@@ -237,9 +235,6 @@ export function bloomPlan(ship, rand, solids = []) {
   return null;
 }
 
-// (from its own phase, so the plan's dice are thrown as they always were)
-export const lightOf = (j) => BLOOM.light * ((j.phase * 0.6180339887) % 1);
-
 export function jellyAt(plan, i, s, out = { at: [0, 0, 0], size: 0, glow: 0 }, still = false, sync = 0) {
   const j = plan.jellies[i];
   const own = (s * Math.PI * 2) / j.pulse + j.phase;
@@ -247,9 +242,8 @@ export function jellyAt(plan, i, s, out = { at: [0, 0, 0], size: 0, glow: 0 }, s
   const bob = still ? 0 : Math.sin(w / 2) * BLOOM.bob;
   const t = still ? 0 : s;
   for (let c = 0; c < 3; c++) out.at[c] = j.at[c] + j.v[c] * t + plan.up[c] * bob;
-  const on = lightOf(j);
-  const fade = smooth(on, on + BLOOM.fade[0], s) * (1 - smooth(plan.life - BLOOM.fade[1], plan.life, s));
-  out.size = j.size * (still ? 1 : 1 + BLOOM.swell * Math.sin(w)) * fade;
-  out.glow = fade;
+  const end = plan.life - BLOOM.light + j.light;
+  out.size = j.size * (still ? 1 : 1 + BLOOM.swell * Math.sin(w));
+  out.glow = smooth(j.light, j.light + BLOOM.fade[0], s) * (1 - smooth(end - BLOOM.fade[1], end, s));
   return out;
 }
