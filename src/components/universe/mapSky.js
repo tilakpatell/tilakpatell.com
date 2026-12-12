@@ -33,6 +33,7 @@
 //   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }),
 //   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
 //   looked up again every LOOK the ship flies), focus(id | null) (the one aimed at or gone to: it beats),
+//   settled() → whether the sky is whole as it lies from here (made, and no jump's making it again),
 //   nameOf(id) → the galaxy's name, where a target's id is the way into one, galaxy() → the id of the one you are in,
 //   tintOf(id) → a star of the sky's tint ([r, g, b], linear) | null,
 //   lead(msg): the Expanse's asker for the far stars (expanse/shared/space.js's leadAsk; null until there is one),
@@ -261,6 +262,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
     nameOf: (id) => (gone ? null : galaxies.nameOf(id)),
     tintOf: (id) => (gone ? null : stars.tintOf(id)),
     galaxy: () => vantage.galaxy,
+    settled: () => ready && !jump && !gone,
     setStep(step) {
       slow = 1 + Math.max(0, Math.min(3, Math.floor(step) || 0));
       gas.setSlow(slow);
