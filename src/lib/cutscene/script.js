@@ -20,7 +20,8 @@
 //     every clip it names is in `clips`; a choice’s window is at least CHOICE_LEAST and ends by
 //     the first clip’s end; its fallback is one of its options; both outros are named; every
 //     branch begins on the pose the first clip ends on and ends on the pose the hold begins on
-//     (camera and ship keys equal); the hold’s last keys are its first (a seamless loop); each outro begins on the hold’s keys and ends on
+//     (camera and ship keys equal, a heading whole turns from another counted the same: the ship
+//     points the same way, so a branch may loop round once); the hold’s last keys are its first (a seamless loop); each outro begins on the hold’s keys and ends on
 //     the world’s opening pose for its visit; the ship is faded out at every camera cut (`cut: true`
 //     keys, ./shot.js) and every cut is at least SCENE.dissolve before its clip’s end; and the first clip with the longest branch is over
 //     within SCENE.most, before the hold is ever needed
@@ -33,13 +34,15 @@ export const SAME = 1e-6;
 
 const near = (a, b) => Math.abs(a - b) <= SAME;
 const nearAll = (a, b) => a.length === b.length && a.every((v, i) => near(v, b[i]));
+// headings a whole number of turns apart point the same way
+const nearTurn = (a, b) => near(a - b - 2 * Math.PI * Math.round((a - b) / (2 * Math.PI)), 0);
 
 const CAMERA = ['at', 'look', 'fov'];
 const SHIP = ['at', 'heading', 'bank', 'pitch', 'throttle'];
 
 // whether two keys agree on every number of the pose: `t` and `ease` are left out, they say when and how
 function sameKey(a, b, fields) {
-  return fields.every((f) => (Array.isArray(a[f]) ? nearAll(a[f], b[f]) : near(a[f], b[f])));
+  return fields.every((f) => (Array.isArray(a[f]) ? nearAll(a[f], b[f]) : f === 'heading' ? nearTurn(a[f], b[f]) : near(a[f], b[f])));
 }
 
 const ends = (clip) => ({ camera: clip.camera.at(0), ship: clip.ship.at(0) });

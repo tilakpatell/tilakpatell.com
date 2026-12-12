@@ -66,7 +66,7 @@ export function build({ road, heightAt, rt, weather, tier = 'high' }) {
   mats.ashlar.color.set(0xc8beae);
   mats.trunk.color.set(0x8a7a66);
   mats.barnwood.color.set(0x6a5644);
-  mats.window.emissive = hot(0xffa448, 2.8);
+  mats.window.emissive = hot(0xffcc88, 1.6); // its middle: the kit falls it to amber at the frame
   town.setNight(1);
   const props = buildProps({ K: town.K, material, heightAt });
   group.add(props.group);

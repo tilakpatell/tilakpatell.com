@@ -27,6 +27,7 @@ import { device, pixelRatio } from '../../lib/device';
 import { houseOn } from '../../lib/three/house';
 import { loadGltfFile } from '../../lib/three/gltf';
 import { sharpen } from '../../lib/three/textures';
+import { glowMap } from '../../lib/three/glowMaps';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { BLOOMS } from './look';
 
@@ -79,7 +80,7 @@ function buildXwing() {
   const droid = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshStandardMaterial({ color: 0x3a6ad8, roughness: 0.4 }));
   droid.position.set(0, 0.045, 0.08);
   shell.add(droid);
-  const glowMat = new THREE.MeshBasicMaterial({ color: hot(0xff8a5a, 1.8), toneMapped: false });
+  const glowMat = new THREE.MeshBasicMaterial({ color: hot(0xff8a5a, 3), toneMapped: false });
   const tipMat = new THREE.MeshBasicMaterial({ color: hot(0xff4030, 0.4), toneMapped: false });
   const tips = [];
   const glows = [];
@@ -402,7 +403,8 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
       normalMap: texture(p.normal, rx, ry, renderer, false),
       roughnessMap: texture(p.rough, rx, ry, renderer, false),
       emissiveMap: texture(p.lit, rx, ry, renderer),
-      emissive: new THREE.Color(1.5, 1.25, 0.95),
+      // (the lit windows a little over white, so the bloom finds them and not the plating)
+      emissive: new THREE.Color(1.72, 1.44, 1.09),
       metalness: 0.32,
       roughness: 1,
       normalScale: new THREE.Vector2(1.1, 1.1),
@@ -563,7 +565,7 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
     port.position.set(0, -0.985, -portZ());
     scene.add(port);
   }
-  const portGlowMat = new THREE.MeshBasicMaterial({ color: hot(0xffb347, 2), toneMapped: false, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+  const portGlowMat = new THREE.MeshBasicMaterial({ color: hot(0xffb347, 2.2), toneMapped: false, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
   const portGlow = new THREE.Group();
   for (const [a, b] of [[0.42, 0.46], [0.6, 0.63]]) portGlow.add(new THREE.Mesh(new THREE.RingGeometry(a, b, 40), portGlowMat));
   portGlow.rotation.x = -Math.PI / 2;
@@ -630,7 +632,7 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
 
   // ── what flies: lasers, bolts, torpedoes, explosions ──
   const laserGeo = new THREE.BoxGeometry(0.014, 0.014, 1.1);
-  const laserMat = new THREE.MeshBasicMaterial({ color: hot(0xff3a26, 4), toneMapped: false });
+  const laserMat = new THREE.MeshBasicMaterial({ color: hot(0xff3a26, 4.5), toneMapped: false });
   const boltGeo = new THREE.BoxGeometry(0.02, 0.02, 1.3);
   const boltMat = new THREE.MeshBasicMaterial({ color: hot(0x7dff5a, 3.4), toneMapped: false });
   const pool = (n, geo, mat) =>
@@ -644,23 +646,11 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   const bolts = pool(48, boltGeo, boltMat);
   const torpMat = new THREE.MeshBasicMaterial({ color: hot(0xb8dcff, 5), toneMapped: false });
   const torps = pool(4, new THREE.SphereGeometry(0.05, 12, 10), torpMat);
-  // the station going up: a soft fireball, and a shockwave across the floor
-  const fireTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const x = c.getContext('2d');
-    const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(255,255,240,1)');
-    gr.addColorStop(0.25, 'rgba(255,214,140,0.95)');
-    gr.addColorStop(0.55, 'rgba(255,120,40,0.55)');
-    gr.addColorStop(1, 'rgba(255,60,10,0)');
-    x.fillStyle = gr;
-    x.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(c);
-    sharpen(t);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
+  // the station going up: a soft fireball, and a shockwave across the floor.
+  // Every fire here is drawn with glowMap's falloff, white and tinted by its
+  // sprite: a canvas gradient of linear stops showed its kinks and its edge
+  // as a disc once the bloom lifted it.
+  const fireTex = glowMap();
   // torpedoes in flight (a glow and a trail), the fireballs where they go
   // off, and the scorch marks they leave on the floor and walls
   const flightGlow = Array.from({ length: 2 }, () => {
@@ -673,7 +663,7 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   const trailGeo = new THREE.CylinderGeometry(0.004, 0.022, 1.6, 8, 1, true);
   trailGeo.rotateX(Math.PI / 2); // along z, thin end trailing
   trailGeo.translate(0, 0, 0.8);
-  const trailMat = new THREE.MeshBasicMaterial({ color: hot(0x88bbff, 2.4), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const trailMat = new THREE.MeshBasicMaterial({ color: hot(0x88bbff, 2.8), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const trails = pool(2, trailGeo, trailMat);
   const blastSprites = Array.from({ length: 6 }, () => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: hot(0xffc890, 2.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
@@ -709,7 +699,9 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   const scorchMat = new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
   const scorchGeo = new THREE.PlaneGeometry(1, 1);
   const scorches = pool(TRENCH.torpedo.scorches, scorchGeo, scorchMat);
-  const boom = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: hot(0xffe0b0, 2.4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  // (the fireball a glare round the port, under 1.3: at 2.4 and 26 m it was
+  // a white disc over the whole trench; the blast light below does the rest)
+  const boom = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: hot(0xffe0b0, 1.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
   boom.visible = false;
   scene.add(boom);
   const shock = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 96), new THREE.MeshBasicMaterial({ color: hot(0xbfe2ff, 2.2), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
@@ -735,7 +727,7 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
     band: new THREE.MeshStandardMaterial({ color: 0x3a3f47, metalness: 0.4, roughness: 0.6 }),
     wall: new THREE.MeshStandardMaterial({ color: 0x8e949c, metalness: 0.35, roughness: 0.6 }),
     tower: new THREE.MeshStandardMaterial({ color: 0x7c828a, metalness: 0.35, roughness: 0.6 }),
-    gun: new THREE.MeshBasicMaterial({ color: hot(0xff6a4a, 2.4), toneMapped: false }),
+    gun: new THREE.MeshBasicMaterial({ color: hot(0xff6a4a, 3.4), toneMapped: false }),
     turret: new THREE.MeshStandardMaterial({ color: 0x5c626c, metalness: 0.5, roughness: 0.5 }),
   };
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -1066,14 +1058,14 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
     const inWindow = toPort > lo && toPort < hi;
     const lined = Math.abs(g.px) < TRENCH.lined.x && g.py < TRENCH.lined.y;
     portGlow.visible = (g.status === 'running' || g.status === 'winning') && toPort < 30;
-    portGlowMat.color.copy(inWindow && lined ? hot(0x78ffa0, 2.6) : hot(0xffb347, 2));
+    portGlowMat.color.copy(inWindow && lined ? hot(0x78ffa0, 2.6) : hot(0xffb347, 2.2));
     portGlowMat.opacity = inWindow ? 0.55 + 0.45 * Math.sin(t * 10) : 0.5;
     // the station goes up
     if (g.win?.boom) {
       const e = Math.max(0, g.win.t - 0.6);
       boom.visible = true;
       boom.position.set(0, -0.6, -portZ());
-      boom.scale.setScalar(0.6 + Math.min(1, e / 1.1) * 26);
+      boom.scale.setScalar(0.6 + Math.min(1, e / 1.1) * 16);
       boom.material.opacity = Math.max(0, 1 - e / 1.9);
       shock.visible = true;
       shock.position.set(0, -0.95, -portZ());

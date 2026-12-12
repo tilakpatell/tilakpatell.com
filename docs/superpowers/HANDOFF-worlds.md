@@ -31,9 +31,9 @@ Left by the pass of 2026-12-12 ([the decision](../decisions/2026-12-12-a-glow-is
 
 - The house look’s shade step (`lib/three/houseNodes.js`’s `edge`) bends a real lamp’s falloff into a rim, so lamps in the Shire, the towns, the Road and Hogwarts still read as lit discs: the owner’s call ([the house style](../decisions/2026-12-06-the-house-style.md)).
 - Not seen on a real chip: Albuquerque’s six pooled street lights, the Red Book’s three, the towns’ softer bloom from 1; Hogwarts’ multiplying pools (bank 2.4, station 1.6) at 13:00 and at night; Earth’s sun at ×1.
-- Bloom under 1 still: the Death Star (0.85, 0.9), the 64 (0.92), Cybertron’s backdrop (0.92).
-- Decays under 2, or lights made per area or hidden: Cybertron’s stages, Dickansh’s gate and stalls, the Citadel’s two, the 64’s chandeliers, Moria’s and Doom’s pools, Hogwarts’ rooms (a fixed pool for rooms and grounds).
-- Flat round windows at emissive 2.6 (`shire/build.js`, `road/townKit.js`, Edoras’ `pane`); metals with no environment (the Shire, Hogsmeade’s iron).
+- Not seen in a browser: the Death Star’s, the 64’s and Cybertron’s bloom from 1 and their lifted emitters (the 64 outdoors under its sun, the trench’s boom and torpedo blasts, the beacon at 40 m, Cybertron’s base under decay-2 strips).
+- Decays under 2, or lights hidden or made per area: Dickansh’s gate and stalls, the Citadel’s two, Moria’s and Doom’s pools, Cybertron’s hero light (1.4), the 64’s sun (`.visible` between areas), Hogwarts’ rooms (a fixed pool for rooms and grounds).
+- Flat round windows in the Shire (`shire/build.js`, `props.js`) and Rivendell’s `pane` (`road/townKit.js`); metals with no environment (the Shire, Hogsmeade’s iron); the station’s canvas glows (`DeathStar3D.js`).
 
 ### Albuquerque
 
