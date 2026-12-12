@@ -77,6 +77,14 @@ const theHill = {
   },
 };
 
+// the lanterns strung through the party tree's boughs, two rows, where each hangs from
+const LANTERN_ROWS = [
+  [[0.2, 0.52], [0.3, 0.47], [0.4, 0.44], [0.5, 0.43], [0.6, 0.44], [0.7, 0.47], [0.8, 0.52]],
+  [[0.3, 0.3], [0.4, 0.27], [0.5, 0.26], [0.6, 0.27], [0.7, 0.3]],
+];
+// (each lantern's middle, under its hook: its body is an oval 0.03 below)
+const LANTERNS = LANTERN_ROWS.flat().map(([x, y]) => [x, y + 0.03]);
+
 const partyTree = (() => {
   const t = treeArt('oak', { seed: 5, leaf: '#56782e' });
   return {
@@ -84,8 +92,7 @@ const partyTree = (() => {
     draw(b) {
       t.draw(b);
       // lanterns strung through the boughs, unlit till they are touched
-      const at = [[0.2, 0.52], [0.3, 0.47], [0.4, 0.44], [0.5, 0.43], [0.6, 0.44], [0.7, 0.47], [0.8, 0.52]];
-      const hi = [[0.3, 0.3], [0.4, 0.27], [0.5, 0.26], [0.6, 0.27], [0.7, 0.3]];
+      const [at, hi] = LANTERN_ROWS;
       for (const row of [at, hi]) {
         b.curve(row, { width: 0.00025, alpha: 0.7, twice: false });
         row.forEach(([x, y], i) => {
@@ -408,10 +415,12 @@ export const SCENES = {
     pieces: [
       { id: 'sky', kind: 'flat', at: [0, -0.155], w: 0.47, h: 0.22, fold: 'in', lift: 1, art: bagEndSky, shadow: false },
       { id: 'hill', kind: 'flat', at: [0.03, -0.11], w: 0.42, h: 0.16, fold: 'in', lift: 0.9, art: theHill, toy: 'door', does: [{ act: 'knock' }, { act: 'light', target: ['door'] }] },
-      { id: 'door', kind: 'glow', at: [0.012, -0.105], y: 0.03, size: 0.07, colour: '#ffcf6a', on: false },
+      // (a lamp lit inside: the round windows either side of the door glow, and their light falls on the garden)
+      { id: 'door', kind: 'glow', at: [0.012, -0.105], of: 'hill', bulbs: [[0.33, 0.7], [0.555, 0.7]], lightAt: [0.44, 0.74], glare: 0.026, size: 0.07, colour: '#ffcf6a', on: false },
       { id: 'pavilion', kind: 'card', at: [0.13, -0.05], h: 0.05, turn: -0.2, lift: 0.75, art: pavilion },
       { id: 'tree', kind: 'card', at: [-0.15, -0.04], h: 0.17, turn: 0.35, lift: 0.7, art: partyTree, toy: 'lanterns', does: [{ act: 'light', target: ['lanterns'] }] },
-      { id: 'lanterns', kind: 'glow', at: [-0.15, -0.035], y: 0.11, size: 0.16, colour: '#ffcf5a', on: false },
+      // (the lanterns painted in its boughs, ./shire.js's partyTree, lit one by one from the lowest)
+      { id: 'lanterns', kind: 'glow', at: [-0.15, -0.035], of: 'tree', bulbs: LANTERNS, glare: 0.03, size: 0.1, colour: '#ffcf5a', colours: ['#ff9a6a', '#ffd86a', '#c8f08a', '#ffb45a'], on: false },
       { id: 'hedge', kind: 'flat', at: [0, 0.04], w: 0.46, h: 0.035, fold: 'in', lift: 0.4, art: bagEndHedge },
       { id: 'gandalf', kind: 'card', at: [0.1, 0.075], h: 0.12, turn: -0.25, lift: 0.2, art: wizard({ robe: '#8a8e98' }), toy: 'gandalf', does: [{ act: 'hop' }] },
       { id: 'bilbo', kind: 'card', at: [-0.04, 0.085], h: 0.062, turn: 0.15, lift: 0.1, art: hobbit({ coat: '#5a6a3a', vest: '#c8402a' }), does: [{ act: 'hop' }] },

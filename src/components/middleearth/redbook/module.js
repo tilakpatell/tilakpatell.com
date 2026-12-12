@@ -46,6 +46,7 @@ import { createPalantir, createRing, envArt, RADIUS } from './palantir';
 import { createMusic } from './music';
 import { LINES, lineFor } from './sauron';
 import { warmUntilQuiet } from '../../../lib/three/warmNodes';
+import { choose, createLightPool } from '../../../lib/three/light/lightPool';
 import { BOOT, shaderShare } from '../road/boot';
 
 export const KEYS = {
@@ -66,6 +67,7 @@ const SIZE = { low: 0.5, mid: 0.75, high: 1 };
 const FIRE_FOR = 7; // s the Ring lies in the fire before it is taken out
 const KEEP_SPREADS = 4; // spreads kept painted; the oldest go
 const HEARTH = new THREE.Vector3(-1.06, -0.6, -0.05); // in the flames
+const POP_LIGHTS = 3; // the pop-up's point lights, lit or not
 const BLOOM_WAIT = 4000; // ms the veil waits on the bloom chain's own shaders
 const inHand = new THREE.Vector3();
 
@@ -95,6 +97,12 @@ export default {
     const ringArt = createRing({ mats, env });
     ringArt.group.position.set(...RING_AT);
     scene.add(study.group, book.group, stoneArt.group, ringArt.group);
+    // the pop-up's lights: a fixed few point lights (a change of count would
+    // make every lit material again), handed each frame to the lit lanterns,
+    // windows and fires on the open spread that shine most (./spread.js)
+    const pool = createLightPool(scene, POP_LIGHTS);
+    const popLit = [];
+    let focal = 600;
     // the music, every call to it guarded: a sound that fails is let go, and
     // the picture goes on (a world whose step throws is taken down)
     const score = createMusic(rt, { on: props.music !== false, reduced });
@@ -330,6 +338,7 @@ export default {
       scene,
       resize(w, h) {
         aspect = w / Math.max(1, h);
+        focal = h / 2 / Math.tan((camera.fov * Math.PI) / 360);
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
       },
@@ -430,7 +439,12 @@ export default {
 
         // the drawing
         lay();
-        for (const sp of new Set([book.shown.left, book.shown.right])) sp?.tick(dt, ring.vision);
+        popLit.length = 0;
+        for (const sp of new Set([book.shown.left, book.shown.right])) {
+          sp?.tick(dt, ring.vision);
+          sp?.lights(popLit);
+        }
+        pool.set(choose(popLit, POP_LIGHTS, { eye: camera.position, focal }));
         study.tick(dt, { dread: ring.dread, vision: ring.vision, camera, view });
         stoneArt.tick(dt, { held: stone.held, eye: stone.eye, seen: stone.seen, look: eyeLook, camera, reduced });
         const carry = ringHeld ? camera.localToWorld(inHand.set(0.06, 0.02, -0.17)) : ringFire > 0 ? HEARTH : null;
@@ -716,6 +730,7 @@ export default {
         rt.input?.unbind?.();
         save();
         music.dispose();
+        pool.dispose();
         for (const s of spreads.values()) s.dispose();
         spreads.clear();
         study.dispose();
