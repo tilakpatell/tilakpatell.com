@@ -12,7 +12,9 @@
 // same doors, pipes and wreckage Iacon has (stage/dress.js), under bladed
 // arches. Drawn from areas/kaon.js's numbers.
 //
-// buildStage(area, { tier }) → Promise<{ group, update(t), dispose }>
+// buildStage(area, { tier }) → Promise<{ group, lamps, update(t), dispose }>
+//   (lamps: the fires' and the vats' point lights as numbers, out of the
+//   scene; ../scene.js's fixed set takes them up each frame)
 
 import * as THREE from 'three';
 import { makeThing } from '../bots';
@@ -23,6 +25,8 @@ import { sharpen } from '../../../../lib/three/textures';
 const DARK = '#b06bff'; // dark energon
 const RED = '#ff3326';
 const FIRE = '#ff4a1a';
+const FIRE_LIGHT = 2430; // a fire's light, its candela
+const VAT_LIGHT = 12700; // the vats' glow
 
 // The Decepticons' mark, painted once, to burn on the fortress
 function mark(color) {
@@ -293,17 +297,18 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   ]);
   const burnt = small ? null : makePools(scorch, { dark: true });
   for (const p of [burnt, light]) if (p) group.add(p.mesh);
+  // (decay 2, as light falls off, each as bright where it does its work as
+  // it was at 1.5 or 1.6: a fire's 900 on a robot 12 m off, × 12^0.4; the
+  // vats' 2600 on the deck 24 m under it, × 24^0.5)
   const fireLights = fire.slice(0, small ? 1 : 4).map(([x, y, z]) => {
-    const l = new THREE.PointLight(FIRE, 900, 120, 1.6);
+    const l = new THREE.PointLight(FIRE, FIRE_LIGHT, 120, 2);
     l.position.set(x, y + 8, z);
-    group.add(l);
     return l;
   });
   // the vats' glow
   const R = S.refinery;
-  const vatLight = new THREE.PointLight(DARK, 2600, 140, 1.5);
+  const vatLight = new THREE.PointLight(DARK, VAT_LIGHT, 140, 2);
   vatLight.position.set(R.x, 26, R.z);
-  group.add(vatLight);
 
   // red searchlights sweeping from the fortress and the towers
   const beamMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a5a').multiplyScalar(0.22), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -320,12 +325,13 @@ export async function buildStage(area, { tier = 'high' } = {}) {
 
   return {
     group,
+    lamps: [...fireLights, vatLight],
     floor: [ground], // what the area's light is baked on (lib/three/groundwork)
     update(t) {
       sky.userData.uniforms.uTime.value = t;
       fires.update(t);
-      fireLights.forEach((l, k) => (l.intensity = 700 + 300 * Math.sin(t * 9 + k) * Math.sin(t * 5.3 + k * 2)));
-      vatLight.intensity = 2200 + 500 * Math.sin(t * 1.7);
+      fireLights.forEach((l, k) => (l.intensity = FIRE_LIGHT * (0.78 + 0.33 * Math.sin(t * 9 + k) * Math.sin(t * 5.3 + k * 2))));
+      vatLight.intensity = VAT_LIGHT * (0.85 + 0.19 * Math.sin(t * 1.7));
       for (const { m, i } of flyers) {
         // (in formation, a wide circle, banking into it)
         const a = t * 0.11 + i * 0.35;

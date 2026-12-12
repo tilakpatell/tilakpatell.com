@@ -7,7 +7,7 @@ import { makeLook, passesFor } from './looks.js';
 // The look’s chain (the runtime’s node post: rt.gfx.post) against the
 // EffectComposer it replaces (scripts/twin-parity/originals/mario64.js’s
 // makeLook): the same passes in the
-// same order and the same bloom, now read from the look.
+// same order and the same bloom but its threshold, now read from the look.
 
 // (the composer reads only its size and ratio off the renderer when it is made)
 const stubRenderer = () => ({ getSize: (v) => v.set(1280, 800), getPixelRatio: () => 1 });
@@ -40,14 +40,17 @@ describe('the look’s chain', () => {
     expect(passesFor(scene, camera, false)[0].samples).toBe(0);
   });
 
-  it('blooms with the composer’s three numbers, read from the look', () => {
+  it('blooms with the composer’s strength and radius and the house’s threshold, read from the look', () => {
     const glow = composerLook(stubRenderer(), scene, camera).composer.passes[1];
     const bloom = passesFor(scene, camera, true)[1];
     // (and asks for the composer’s glow, runtime/webgpu.js’s composerGlow)
     expect(bloom).toEqual({ kind: 'bloom', ...LOOK.bloom, composer: true });
     expect(bloom.strength).toBe(glow.strength);
     expect(bloom.radius).toBe(glow.radius);
-    expect(bloom.threshold).toBe(glow.threshold);
+    // (all but the threshold, raised from the composer's 0.92 to the house's
+    // 1 on purpose, so a lit wall no longer glows: ./look.js)
+    expect(bloom.threshold).toBe(1);
+    expect(glow.threshold).toBeLessThan(bloom.threshold);
   });
 
   it('leaves the bloom out where the composer turned it off (a small screen, a lowered quality)', () => {

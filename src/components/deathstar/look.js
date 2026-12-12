@@ -8,15 +8,17 @@
 // The house’s tone: houseOn maps both Neutral at their exposure of 1.05
 // times the house’s 1.4 (what ACES lifted mid-grey by), so they are as
 // bright as under the ACES they were first lit with. The bloom: each scene
-// keeps the numbers it was lit by (BLOOMS), under white, so the beam, the
-// lasers, the engines and the fire glow as they did; the house’s threshold
-// of 1 wants those lifted with hot() and looked at on a real GPU first.
+// keeps the strength and the radius it was lit by (BLOOMS) at the house’s
+// threshold of 1, so only what is lifted over white glows (the beam, its
+// lens, the lasers, the engines, the windows, the fire: each with hot() or
+// a colour over 1, as far over 1 as it was over the 0.85 and 0.9 the scenes
+// had) and the sunlit hull and the trench’s lit walls do not.
 
 import { BLOOM } from '../../lib/three/bloom';
 
 export const BLOOMS = Object.freeze({
-  station: Object.freeze({ strength: 0.55, radius: 0.55, threshold: 0.85 }),
-  trench: Object.freeze({ strength: 0.7, radius: 0.38, threshold: 0.9 }),
+  station: Object.freeze({ strength: 0.55, radius: 0.55, threshold: 1 }),
+  trench: Object.freeze({ strength: 0.7, radius: 0.38, threshold: 1 }),
 });
 
 export const LOOK = {
@@ -25,6 +27,6 @@ export const LOOK = {
   bloom: BLOOM,
   why: {
     art: 'drawn in code: the plating, the trench and its catwalks and turrets, the beam; models for the X-wing and the TIEs',
-    bloom: 'the station and the trench draw with their own bloom (BLOOMS), thresholds 0.85 and 0.9, until their glows are lifted over white with hot()',
+    bloom: 'the station and the trench keep their own strength and radius (BLOOMS) at the house threshold of 1; their emitters are lifted over white with hot()',
   },
 };
