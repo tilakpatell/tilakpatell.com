@@ -52,6 +52,8 @@
 // (Its workings are ./liveryCore.js's, shared with liveryNodes.js, the same
 // on the node renderer; the GLSL below is this file's alone.)
 
+import * as THREE from 'three';
+import { SPATIAL } from '../../lib/three/mipBias';
 import { createLiveryWith } from './liveryCore';
 
 export { complement } from './liveryCore';
@@ -113,22 +115,33 @@ void liveryDirectional( const in DirectionalLight dl, out IncidentLight il ) {
 }
 #define getDirectionalLightInfo( dl, il ) liveryDirectional( dl, il )`;
 
+// Its maps sampled at the picture's mip bias (lib/three/mipBias.js's
+// spatialBias): drawn under the screen and brought up by FSR1, a texel's
+// mip is the screen's again, not one the upscale blurs further. Each chunk
+// is three's own with the bias put in its sample; WebGL has no sampler bias.
+const SAMPLE = /texture2D\( (map|normalMap|roughnessMap|metalnessMap), (v\w+Uv) \)/g;
+export const BIASED = ['map_fragment', 'normal_fragment_maps', 'roughnessmap_fragment', 'metalnessmap_fragment'];
+export const biased = (chunk) => THREE.ShaderChunk[chunk].replace(SAMPLE, 'texture2D( $1, $2, uMipBias )');
+
 // A material taught the paint, on top of whatever it's already taught.
 function teach(m, uniforms) {
   const before = m.onBeforeCompile;
   const key = m.customProgramCacheKey;
   m.onBeforeCompile = function (shader, renderer) {
     before.call(this, shader, renderer);
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, { uMipBias: SPATIAL });
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>${DECLARE}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>${PAINT}`)
+      .replace('#include <common>', `#include <common>${DECLARE}\nuniform float uMipBias;`)
+      .replace('#include <map_fragment>', `${biased('map_fragment')}${PAINT}`)
+      .replace('#include <normal_fragment_maps>', biased('normal_fragment_maps'))
+      .replace('#include <roughnessmap_fragment>', biased('roughnessmap_fragment'))
+      .replace('#include <metalnessmap_fragment>', biased('metalnessmap_fragment'))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>${RIM}`)
       .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>${FILL}`);
   };
   // (its own changes still tell its programs apart)
   m.customProgramCacheKey = function () {
-    return `${key.call(this)}|paint`;
+    return `${key.call(this)}|paint|bias`;
   };
   m.needsUpdate = true;
   m.userData.painted = true;
