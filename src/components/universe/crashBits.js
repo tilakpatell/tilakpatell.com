@@ -15,13 +15,17 @@
 // softRing() → a RingGeometry with a colour on its corners: bright in its middle, nothing at its edges
 // createPuffs(mesh, { kind }) → { emit({ point, normal, scale, colour, hot }), step(dt, faceQ) → busy, shift(d), clear() }
 //   mesh: an InstancedMesh of a unit quad (the side's own material, additive, its colour the instance's)
-// createPlates(mesh) → { emit({ point, normal, scale }), step(dt) → busy, shift(d), clear(), heat }
+// createPlates(mesh) → { emit({ point, normal, scale, ground }), step(dt) → busy, shift(d), clear(), piece(i) }
+//   ground: thrown up off a body's ground, so they fall back onto it and skip off it (crashSmoke.js's
+//   fallOn); off it (a ship gone up in space) they fly straight on. piece(i): the i-th plate's
+//   { p, life, max, size }, for its trail of smoke
 // createFlakes({ flat, light, chunks, ready }) and flakeMeshes(parent, …): what a crash throws up that
 //   is its planet's own, and a ring's spray (crashFlavour.js), at the end of this file
 
 import * as THREE from 'three';
 import { sharpen } from '../../lib/three/textures';
 import { CHUNK_PROPS, COUNT, MOTION, cellRect, drift } from './crashFlavour';
+import { fallOn } from './crashSmoke';
 
 // (a seeded stream: the same billow every time, made once)
 function rng(seed) {
@@ -115,15 +119,18 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 export function createPuffs(mesh, { kind = 'fire' } = {}) {
   const n = mesh.count;
   const fire = kind === 'fire';
-  const puffs = Array.from({ length: n }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), age: 0, max: 1, s0: 0, s1: 1, spin: 0, turn: 0, live: false }));
+  const puffs = Array.from({ length: n }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), up: new THREE.Vector3(), age: 0, max: 1, s0: 0, s1: 1, spin: 0, turn: 0, live: false }));
   const tint = new THREE.Color();
   for (let i = 0; i < n; i++) {
     mesh.setMatrixAt(i, ZERO);
     mesh.setColorAt(i, col.setRGB(0, 0, 0)); // (its colour made before its first draw: the program needs it)
   }
   let hot = 1;
-  const emit = ({ point, normal, scale = 1, colour = null, heat = 1 }) => {
+  let rise = 0;
+  // (rise: how far a puff goes on rising off the ground, of its size a second: hot air, a crash's fireball)
+  const emit = ({ point, normal, scale = 1, colour = null, heat = 1, rise: up = 0 }) => {
     hot = heat;
+    rise = up;
     if (colour) tint.copy(colour);
     else tint.copy(DUST);
     for (const pf of puffs) {
@@ -153,6 +160,7 @@ export function createPuffs(mesh, { kind = 'fire' } = {}) {
       }
       pf.spin = rand(0, Math.PI * 2);
       pf.turn = rand(-0.6, 0.6);
+      pf.up.copy(normal);
     }
     mesh.visible = true;
   };
@@ -178,6 +186,7 @@ export function createPuffs(mesh, { kind = 'fire' } = {}) {
       any = true;
       pf.v.multiplyScalar(Math.exp(-dt * (fire ? 2.4 : 1.1)));
       pf.p.addScaledVector(pf.v, dt);
+      if (rise) pf.p.addScaledVector(pf.up, pf.s1 * rise * dt);
       pf.spin += pf.turn * dt;
       const grow = 1 - Math.exp(-pf.age * (fire ? 5 : 1.6));
       const size = pf.s0 + (pf.s1 - pf.s0) * grow;
@@ -224,7 +233,11 @@ export function createPlates(mesh) {
     // (each its own shade of the hull: a painted plate, a bare one, a scorched one)
     mesh.setColorAt(i, grey.setHSL(0.6, 0.06, 0.32 + (i % 5) * 0.07));
   }
-  const emit = ({ point, normal, scale = 1 }) => {
+  const ground = { on: false, at: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0) };
+  const emit = ({ point, normal, scale = 1, ground: on = false }) => {
+    ground.on = on;
+    ground.at.copy(point);
+    ground.n.copy(normal);
     for (const pl of plates) {
       pl.p.copy(point).addScaledVector(normal, 0.05 * scale);
       randomDir(pl.v)
@@ -249,7 +262,8 @@ export function createPlates(mesh) {
       const k = Math.max(0, 1 - pl.life / pl.max);
       if (k > 0) any = true;
       pl.v.multiplyScalar(Math.exp(-dt * 0.8));
-      pl.p.addScaledVector(pl.v, dt);
+      if (ground.on) fallOn(pl.p, pl.v, ground, dt);
+      else pl.p.addScaledVector(pl.v, dt);
       pl.q.multiply(qz.setFromAxisAngle(pl.axis, pl.spin * dt));
       // (it shrinks away only at the very end, and smoothly)
       mesh.setMatrixAt(i, m4.compose(pl.p, pl.q, s3.setScalar(pl.size * Math.min(1, k * 4))));
@@ -260,11 +274,12 @@ export function createPlates(mesh) {
   };
   const shift = (d) => {
     for (const pl of plates) pl.p.add(d);
+    ground.at.add(d);
   };
   const clear = () => {
     mesh.visible = false;
   };
-  return { emit, step, shift, clear };
+  return { emit, step, shift, clear, piece: (i) => (mesh.visible ? (plates[i] ?? null) : null) };
 }
 
 // ── what a crash throws up that is its planet's own, and a ring's spray (crashFlavour.js) ──

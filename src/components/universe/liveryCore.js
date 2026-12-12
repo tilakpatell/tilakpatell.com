@@ -6,10 +6,15 @@
 // hand back the material's node twin, so a mesh is given what comes back).
 //
 // createLiveryWith(teach, { light }) → { apply(root, fit, { clone, only }), set(paint),
-//   rim({ colour, dir, key }), dispose() }
-//   light: { key, fill, rim }, how the hull takes the light (SHIP_PROFILE.light,
-//   a hero ship's, unless it's given another: a capital ship's, capitalLight.js)
+//   rim({ colour, dir, key, back }), dispose() }
+//   light: { key, fill, rim, back }, how the hull takes the light (SHIP_PROFILE.light,
+//   a hero ship's, unless it's given another: a capital ship's, capitalLight.js;
+//   `back`, the starlight rim's strength, BACK where it gives none)
+//   back: { dir (the way toward the key, in the world), strength (the key's
+//   intensity) }, the key's own light round the edges as it comes from behind
+//   the ship (livery.js says how), each frame; none, none of it
 // complement(key) → [r, g, b]
+// BACK: the starlight rim's strength, of the key's light
 
 import * as THREE from 'three';
 import { SHIP_PROFILE } from '../../lib/three/gltf';
@@ -17,6 +22,12 @@ import { SHIP_PROFILE } from '../../lib/three/gltf';
 const lit = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 
 const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+// The key behind a ship lights a thin line round it, as a sun behind a
+// spacecraft does in every film and in Squadrons (grazing light, scattered
+// toward you off its edges): this much of the key's own light, at the most,
+// on an edge that faces it straight behind the ship (livery.js's RIM)
+export const BACK = 0.55;
 
 // The key's opposite hue at the key's own brightness: 1 − the key (taken at
 // its brightest channel, so a dim key isn't read as a dark one), scaled back
@@ -41,7 +52,10 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
     uRimDir: { value: new THREE.Vector3(0, 1, 0) },
     uRimStrength: { value: light.rim },
     uFillScale: { value: light.fill / light.key },
+    uBackColour: { value: new THREE.Color(0, 0, 0) },
+    uBackDir: { value: new THREE.Vector3(0, 1, 0) },
   };
+  const backK = light.back ?? BACK;
   const copies = [];
   // (a material taught in place but handed back as another, its node twin:
   // the next mesh that shares it is given the same one)
@@ -75,7 +89,7 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
       shared.paintTrim.value.set(paint.trim);
     },
     // the light on its edges (lighting.js's fill), each frame
-    rim({ colour, dir, key }) {
+    rim({ colour, dir, key, back = null }) {
       if (Array.isArray(colour)) shared.uRimColour.value.setRGB(colour[0], colour[1], colour[2]);
       else shared.uRimColour.value.copy(colour);
       if (key) {
@@ -85,6 +99,16 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
       }
       if (Array.isArray(dir)) shared.uRimDir.value.set(dir[0], dir[1], dir[2]);
       else shared.uRimDir.value.copy(dir);
+      // (the key's light, its colour as the key is, from behind)
+      const bc = shared.uBackColour.value;
+      if (!back || !key) bc.setRGB(0, 0, 0);
+      else {
+        const k = backK * Math.max(0, back.strength ?? 1);
+        if (Array.isArray(key)) bc.setRGB(key[0] * k, key[1] * k, key[2] * k);
+        else bc.copy(key).multiplyScalar(k);
+        if (Array.isArray(back.dir)) shared.uBackDir.value.set(back.dir[0], back.dir[1], back.dir[2]);
+        else shared.uBackDir.value.copy(back.dir);
+      }
     },
     dispose() {
       for (const m of copies) m.dispose();

@@ -22,10 +22,19 @@
 // themselves are untouched), and the rim is half the fill's colour and half
 // the key's complement, warm when the key is cool and cool when it's warm,
 // so the outline is a line of light against whatever lights the rest.
+// And the key's own light round it from behind (liveryCore.js's BACK): with
+// the star beyond the ship, its edges that turn toward it (n·v grazing, to the
+// fourth, a sharper line than the fill's) catch a thin line of the star's
+// light, the most straight behind and none from the side or in front, wrapped
+// a little past the edge (n·l + 0.35), so a backlit hull is a silhouette drawn
+// in light instead of a dark shape on the dark (proofs/Proofs/Shadow.lean).
+// Bare metal takes it by (1 − metalness): at grazing its Fresnel is near one,
+// so the environment's star already draws that edge, and the rim would
+// draw it twice; paint (metalness 0) keeps all of it.
 //
 // createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
-//   rim({ colour, dir, key }), dispose() }
-// light: { key, fill, rim }, how the hull takes the light (SHIP_PROFILE.light
+//   rim({ colour, dir, key, back }), dispose() }
+// light: { key, fill, rim, back }, how the hull takes the light (SHIP_PROFILE.light
 //   when none is given; a capital ship's is capitalLight.js's)
 // rim: colour (a THREE.Color or linear [r, g, b]: the fill's), dir (the way
 //   toward the fill, in the world) and key (the key's colour, optional: the
@@ -56,6 +65,8 @@ uniform vec4 paintDark;
 uniform vec3 uRimColour;
 uniform vec3 uRimDir;
 uniform float uRimStrength;
+uniform vec3 uBackColour;
+uniform vec3 uBackDir;
 uniform float uFillScale;`;
 
 // after the texture's been read into diffuseColor (linear)
@@ -75,8 +86,18 @@ if (paintOn > 0.0) {
 const RIM = `
 {
   vec3 rimV = normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz);
-  float edge = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+  vec3 eyeV = normalize(vViewPosition);
+  float graze = 1.0 - saturate(dot(normal, eyeV));
+  float edge = graze * graze * graze;
   totalEmissiveRadiance += uRimColour * uRimStrength * edge * max(0.0, dot(normal, rimV));
+  // (the key from behind, the header's last part; metal's own reflection
+  // already gives that edge, so it takes the rest)
+  vec3 backV = normalize((viewMatrix * vec4(uBackDir, 0.0)).xyz);
+  float backPaint = 1.0;
+  #ifdef STANDARD
+    backPaint = 1.0 - metalnessFactor;
+  #endif
+  totalEmissiveRadiance += uBackColour * edge * graze * saturate(-dot(backV, eyeV)) * saturate(dot(normal, backV) + 0.35) * backPaint;
 }`;
 
 // in three's light loop, as each directional light's info is read: the one
