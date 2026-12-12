@@ -16,9 +16,13 @@ Through the Rift the tunnel held until the Gromflomites’ wave was done ([Rick�
 
 **The ship answers the fire.** It weaves while the fire is on, banked into its slide, flicks its roll toward a bolt as the deflector goes up, and is knocked aside by one let through, on critically damped springs (`rideShip.js`’s `react` and `evade`); the fire aims where it is.
 
+**The Rift’s tunnel ends in a portal, not a picture of one.** The flume runs on to a lip in depth, inked and cel-shaded, with the shared Rick portal’s face down a funnel inside it (`crossingRift.js`’s `exitView`, `riftExit.js`), so the end comes nearer as a mouth and not a flat disc; the way home through Rick’s portal rides the same flume.
+
+**The way back is the way you came.** Out of a Rick portal into the Curve, the portal stays open behind the cruiser and is its portal home (`curve/emergeOut.js`’s `homeFrom`, `keepHome`): it takes nothing till the ship is clear of its mouth, stays open while the ship is within 120 units, and shuts as a left portal does past that, or when the gun or U opens another. Through it, a short goo tunnel runs away from its face (`curve/portalTunnel.js`), so it reads as a way in. Out of the gate into the galaxy, the gate home hangs straight behind the ship, the mouth it has just burst out of, with its own tunnel already in it (`galaxy/homeGate.js`’s `gateBehind`), where there is room; else in view, as before.
+
 ## Consequences
 
-A gate crossing lasts as long as a Rift crossing whatever the galaxy’s load; a pilot may let every bolt through and still arrive. The foes’ module is now fetched as either great portal warms, not only the Rift.
+A gate crossing lasts as long as a Rift crossing whatever the galaxy’s load; a pilot may let every bolt through and still arrive. The foes’ module is now fetched as either great portal warms, not only the Rift. Come into the Curve, the portal home is behind the ship rather than ahead, so U still opens one ahead for a pilot who has flown on; come into the galaxy, the first gate home is behind you, and in view only in a system where the spot behind has no room.
 
 ## Revisit when
 
