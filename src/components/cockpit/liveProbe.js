@@ -275,11 +275,14 @@ function glazed(m, texture, uniforms) {
 }
 
 // A lit material reading the cabin’s cube through its box (boxReflect), its
-// own shader changes kept and run first, and its programs apart from the
-// unboxed one’s.
+// own shader changes kept and run first, its programs apart from the
+// unboxed one’s, and still safe for a depth mask if it was.
 function boxed(m, uniforms) {
   m.userData.boxed = true;
   const before = m.onBeforeCompile;
+  // (only the fragment shader's reflection changes: a material whose depth
+  // lib/three/depthMask.js could draw before still draws the same depth)
+  if (before === THREE.Material.prototype.onBeforeCompile || m.userData.maskSafe) m.userData.maskSafe = true;
   const ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
   const was = ownKey ? null : String(before ?? '');
   m.onBeforeCompile = (shader, renderer) => {

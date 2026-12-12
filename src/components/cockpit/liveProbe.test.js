@@ -97,4 +97,20 @@ describe('the cabin’s live probe', () => {
     probe.face(outside, inside, new THREE.Vector3());
     expect(r.drawn[0]).toEqual(['outside', 0]);
   });
+
+  it('keeps a boxed material safe for a depth mask if it was, and no other', () => {
+    const r = counting();
+    const probe = createLiveProbe({ renderer: r.renderer, pmrem: r.pmrem, size: 16 });
+    const plain = new THREE.MeshStandardMaterial();
+    const said = new THREE.MeshStandardMaterial();
+    said.onBeforeCompile = () => {};
+    said.userData.maskSafe = true;
+    const own = new THREE.MeshStandardMaterial();
+    own.onBeforeCompile = () => {};
+    const root = new THREE.Group();
+    for (const m of [plain, said, own]) root.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
+    probe.fit(root);
+    expect([plain, said, own].map((m) => m.userData.boxed)).toEqual([true, true, true]);
+    expect([plain, said, own].map((m) => m.userData.maskSafe === true)).toEqual([true, true, false]);
+  });
 });
