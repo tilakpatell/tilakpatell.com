@@ -168,6 +168,8 @@ export const HOME_WORDS = {
   bay: (station) => `${station} · Landing bay`,
   stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Docked', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
   steps: { in: ['Doors', 'Air', 'Docked'], out: ['Air', 'Doors', 'Clear'] },
+  // (how it came in, past the cruise: bayEntry.js's fast and hot; and out between doors still opening, its burst)
+  rough: { fast: 'Hard landing · Retros on the deck', hot: 'Crash landing · Hull on the deck', burst: 'Through the doors · Full burn' },
   air: 'Bay pressure',
   kpa: (n) => `${n} kPa`,
 };

@@ -27,7 +27,8 @@
 //
 // DOCK_PHASES: 'runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page'
 // SEAL = { time, shut: [from, to], air: [from, to] }: the seconds the seal takes, the doors shutting and
-//   the air coming in, in its seconds; VENT = { time, air, open }: the air going out, then the doors opening
+//   the air coming in, in its seconds; VENT = { time, air, open, burst, jam }: the air going out, then the doors
+//   opening; from `burst` seconds in the boost takes the ship out through them, and they open at `jam` of the pace
 // LIFT = { small, middle, big, hold, lamps, round }: the seconds the lift takes
 //   down (and up) at each station size, the most it is held past that before
 //   it gives up, its lamps, and how many lamps a second the held one goes round
@@ -47,6 +48,8 @@
 //   page    runIn past the field, or inside → page (held there till abort)
 //   fail    runIn → null (nothing to take down); seal → vent (failed: the doors opened again); lift → rise
 //           (failed)
+//   burst   vent, once its air is out and its doors are on the way open (VENT.burst): → launch, burst: true,
+//           opened: the seconds into the vent it went (the boost held: out between doors still opening)
 //   clear   launch: past the field → null
 //   abort   anything → null (the page leaving, a reset)
 //   Anything else, or an event a phase has no way out by, is the same state
@@ -61,7 +64,9 @@
 //   (come back from its page)
 // bayAt(s, now) → { shut, air, stage, alarm } in seal and vent (null otherwise): the doors, 0 open … 1
 //   shut, eased; the air in the bay, 0 … 1; stage: 'shutting', 'pressurising', 'pressurised' (seal) or
-//   'venting', 'opening', 'open' (vent); alarm: the lamps going round (the doors or the air on the move)
+//   'venting', 'opening', 'open' (vent); alarm: the lamps going round (the doors or the air on the move).
+//   A launch that burst out of the vent goes on opening its doors, at VENT.jam of the vent's pace (the ship
+//   shoving through them), null once they're open
 // walkable(s) → whether you are on foot (inside)
 // onMap(s) → whether the map is drawn and stepped: no state, runIn, seal, vent or launch
 //   (the lift, the inside and the rise hide it)
@@ -71,7 +76,7 @@
 export const DOCK_PHASES = Object.freeze(['runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page']);
 export const LIFT = Object.freeze({ small: 2, middle: 3, big: 4, hold: 30, lamps: 8, round: 6 });
 export const SEAL = Object.freeze({ time: 3.4, shut: Object.freeze([0.3, 1.5]), air: Object.freeze([1.1, 3.1]) });
-export const VENT = Object.freeze({ time: 3.4, air: Object.freeze([0.2, 1.8]), open: Object.freeze([1.9, 3.1]) });
+export const VENT = Object.freeze({ time: 3.4, air: Object.freeze([0.2, 1.8]), open: Object.freeze([1.9, 3.1]), burst: 2.15, jam: 0.5 });
 
 // (a home station's bay has doors: its going in and out filmed)
 const doors = (s) => s?.station?.type === 'home';
@@ -129,6 +134,7 @@ export function dockStep(s, ev) {
       return s;
     case 'vent':
       if (ev.type === 'tick' && t >= VENT.time) return to(s, 'launch', now);
+      if (ev.type === 'burst' && t >= VENT.burst) return to(s, 'launch', now, { burst: true, opened: t });
       return s;
     case 'launch':
       if (ev.type === 'clear') return null;
@@ -152,6 +158,11 @@ const span = (t, [a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 const ease = (k) => k * k * (3 - 2 * k);
 
 export function bayAt(s, now) {
+  if (s?.phase === 'launch' && s.burst) {
+    // (shoved as the ship goes through them: they grind open at VENT.jam of their pace)
+    const v = bayAt({ ...s, phase: 'vent', since: 0 }, s.opened + Math.max(0, now - s.since) * VENT.jam);
+    return v && v.shut > 0 ? v : null;
+  }
   if (s?.phase !== 'seal' && s?.phase !== 'vent') return null;
   const t = Math.max(0, now - s.since);
   if (s.phase === 'seal') {
