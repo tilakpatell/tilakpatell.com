@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POOL, loadCitadel } from './boot';
+import { POOL, loadCitadel, nearestLamps } from './boot';
 
 // a step that resolves when told to, and says when it started
 const step = (log, name, value = name) => {
@@ -43,5 +43,21 @@ describe('the Citadel’s load', () => {
 
   it('lends two lamps on mid, three on low and six on high', () => {
     expect(POOL).toEqual({ low: 3, mid: 2, high: 6 });
+  });
+});
+
+describe('the lamps lent round Rick', () => {
+  const lamps = [
+    [10, 4, 0, 'a'],
+    [1, 4, 1, 'b'],
+    [-3, 4, 0, 'c'],
+    [0, 4, 30, 'd'],
+  ];
+  it('picks as many as the pool holds, nearest first', () => {
+    expect(nearestLamps(lamps, 0, 0, 2).map((p) => p[3])).toEqual(['b', 'c']);
+    for (const n of Object.values(POOL)) expect(nearestLamps(lamps, 0, 0, n)).toHaveLength(Math.min(n, lamps.length));
+  });
+  it('measures on the floor, from where it is asked', () => {
+    expect(nearestLamps(lamps, 0, 28, 1)[0][3]).toBe('d');
   });
 });

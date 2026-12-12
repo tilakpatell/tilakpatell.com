@@ -19,7 +19,8 @@ import { MeshBasicNodeMaterial, PointsNodeMaterial } from 'three/webgpu';
 import { attribute, float, fract, length, positionGeometry, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { canvasTexture, hot } from '../../../lib/three/canvasTexture';
 import { greyFromField, normalFromField } from '../../../lib/paint';
-import { ashlarCanvas, basaltCanvas, carvingCanvas, floorCanvas, glowCanvas, hollyCanvas, rockCanvas } from '../towns/moria/canvases';
+import { glowMap } from '../../../lib/three/glowMaps';
+import { ashlarCanvas, basaltCanvas, carvingCanvas, floorCanvas, hollyCanvas, rockCanvas } from '../towns/moria/canvases';
 import { GATE, ithildinCanvas, tentacleCanvas } from '../towns/moria/gate';
 import { mailCanvas, pageCanvas, tombCanvas } from '../towns/moria/chamber';
 import { wartCanvas } from '../towns/moria/orcs';
@@ -63,7 +64,7 @@ export function addMoria(town, road, renderer, { gate = false, deep = false } = 
   const tex = {
     rock: keep(T(rock.c)),
     rockN: keep(T(normalFromField(rock.field, S, S, 3), { srgb: false })),
-    glow: keep(T(glowCanvas(), { wrap: false })),
+    glow: keep(glowMap()),
   };
   // the fire and the smoke: the cards a cloud is drawn with, each risen from
   // its emitter (aEmit) over its life and gone, a soft round sprite

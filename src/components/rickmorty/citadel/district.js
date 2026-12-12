@@ -199,7 +199,11 @@ function paintStreet(k) {
   return c;
 }
 
-// The neon's light on the wet street under it: soft pools of colour
+// The neon's light on the wet street under it: soft pools of colour, each
+// faded to nothing before the ellipse that squashes it ends (a gradient cut
+// off at its clip is a rim), and eased, bright under the sign and a long
+// soft tail, as light falls off a lamp
+const POOL_FALL = [0, 0.15, 0.35, 0.6, 1].map((s) => [s, (1 - s) ** 2 / (1 + 6 * s * s)]);
 function paintStreetGlow(k, pools) {
   const px = 4 * k;
   const c = makeCanvas(Math.round(W * px), Math.round(D * px));
@@ -212,13 +216,17 @@ function paintStreetGlow(k, pools) {
     const cz = (z - MORTYTOWN.z0) * px;
     const col = new THREE.Color(hex);
     const rgb = `${Math.round(col.r * 255)}, ${Math.round(col.g * 255)}, ${Math.round(col.b * 255)}`;
-    const gr = g.createRadialGradient(cx, cz, 0, cx, cz, r * px);
-    gr.addColorStop(0, `rgba(${rgb}, ${a})`);
-    gr.addColorStop(1, `rgba(${rgb}, 0)`);
+    // (drawn round and squashed, so the falloff fits the ellipse on both axes)
+    g.save();
+    g.translate(cx, cz);
+    g.scale(1, 0.7);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * px);
+    for (const [s, v] of POOL_FALL) gr.addColorStop(s, `rgba(${rgb}, ${a * v})`);
     g.fillStyle = gr;
     g.beginPath();
-    g.ellipse(cx, cz, r * px, r * px * 0.7, 0, 0, Math.PI * 2);
+    g.arc(0, 0, r * px, 0, Math.PI * 2);
     g.fill();
+    g.restore();
   }
   return c;
 }
