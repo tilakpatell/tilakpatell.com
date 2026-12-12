@@ -12,6 +12,7 @@
 // the street’s sign, painted when its fonts are in)
 
 import * as THREE from 'three';
+import { glowMap } from '../../lib/three/glowMaps';
 import { COURT, lotOf } from './granbyplan';
 import { heartGeometry, paint } from './herokit';
 import { asphaltTexture, hipRoof, kolamMaterial, pavingTexture, tileTexture, toran } from './housekit';
@@ -91,6 +92,9 @@ function stripes(points, len) {
 }
 
 // a soft round of light, or of shade, for the ground
+// (the house's soft round glow, for the light under the lamps: made once)
+let roundGlow = null;
+
 function blobTexture(rgb) {
   return paint(128, 128, (g, w) => {
     const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -135,11 +139,13 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
   const tyre = kit.mat('tyre', { color: 0x121214, roughness: 0.85 });
   const tail = kit.glow('tailLight', 0xd01020, 0.9);
   const head = kit.glow('headLight', 0xfff4dc, 3);
+  // a lamp's light on the road: a faint warm round under it, bright in the
+  // middle with a long soft tail (the house's glow), no wider than its reach
   const pool = kit.mat(
     'lightPool',
     new THREE.MeshBasicMaterial({
-      map: kit.keep(blobTexture('255, 196, 120')),
-      color: 0x9a7a50,
+      map: (roundGlow ??= glowMap()),
+      color: 0x705534,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -233,7 +239,7 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
     kit.add('box', pole, { p: [x + ux * 0.8, 6.45, z + uz * 0.8], r: [0, Math.atan2(ux, uz), 0], s: [0.08, 0.08, 1.7] });
     kit.add('box', frame, { p: [x + ux * 1.6, 6.42, z + uz * 1.6], r: [0, Math.atan2(ux, uz), 0], s: [0.3, 0.12, 0.6] });
     kit.add('box', streetGlow, { p: [x + ux * 1.6, 6.35, z + uz * 1.6], r: [0, Math.atan2(ux, uz), 0], s: [0.24, 0.03, 0.5] });
-    if (!low) kit.addGeo(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), pool, { p: [x + ux * 1.6, KERB + 0.02, z + uz * 1.6] });
+    if (!low) kit.addGeo(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), pool, { p: [x + ux * 1.6, KERB + 0.02, z + uz * 1.6] });
   }
 
   // the street’s name on its post (painted when the fonts are in)

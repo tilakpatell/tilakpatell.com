@@ -25,6 +25,16 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 
 ## Left
 
+### Lighting, across the worlds
+
+Left by the pass of 2026-12-12 ([the decision](../decisions/2026-12-12-a-glow-is-a-glare-and-the-light-is-a-light.md)), most wanted first:
+
+- The house look’s shade step (`lib/three/houseNodes.js`’s `edge`) bends a real lamp’s falloff into a rim, so lamps in the Shire, the towns, the Road and Hogwarts still read as lit discs: the owner’s call ([the house style](../decisions/2026-12-06-the-house-style.md)).
+- Not seen on a real chip: Albuquerque’s six pooled street lights, the Red Book’s three, the towns’ softer bloom from 1; Hogwarts’ multiplying pools (bank 2.4, station 1.6) at 13:00 and at night; Earth’s sun at ×1.
+- Bloom under 1 still: the Death Star (0.85, 0.9), the 64 (0.92), Cybertron’s backdrop (0.92).
+- Decays under 2, or lights made per area or hidden: Cybertron’s stages, Dickansh’s gate and stalls, the Citadel’s two, the 64’s chandeliers, Moria’s and Doom’s pools, Hogwarts’ rooms (a fixed pool for rooms and grounds).
+- Flat round windows at emissive 2.6 (`shire/build.js`, `road/townKit.js`, Edoras’ `pane`); metals with no environment (the Shire, Hogsmeade’s iron).
+
 ### Albuquerque
 
 - A visual pass on the city: residential streets, the strip’s set-back car parks, downtown from above, night (lit windows, sign glow, lamp pools), dawn and noon, the RV out west, Walt’s spawn. Likely tuning: facade contrast, sign placement for `PLACES`, tree density, lamp pools. Done: screenshots of each that read right, no console errors.
