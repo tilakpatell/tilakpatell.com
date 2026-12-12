@@ -168,7 +168,7 @@ describe('the registry', () => {
     globalThis.window = { localStorage: { getItem: () => (value === undefined ? null : JSON.stringify(value)) } };
   };
 
-  it('has a script for /hogwarts only', async () => {
+  it('has Hogwarts’ script for /hogwarts, and none for a place without one', async () => {
     expect(scriptFor('/elsewhere')).toBeNull();
     expect(await scriptFor('/hogwarts')).toBe(script);
   });

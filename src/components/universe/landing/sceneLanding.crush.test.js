@@ -113,6 +113,36 @@ describe('the scene’s landings: down into a fandom planet', () => {
   const p = LANDABLE[0];
   const into = (speed = SHIP.cruise) => inAir(p.at, { speed, r: p.r });
 
+  it('takes a ship come too fast into Hogwarts down all the same, out of hand, and on into the world to crash there', () => {
+    const school = LANDABLE.find((place) => place.id === 'potter');
+    const w = world();
+    const hot = inAir(school.at, { r: school.r, speed: SHIP.boost * 1.5 });
+    expect(entering(hot, [school]).kind).toBe('hot');
+    expect(w.landing.air(hot)).toBe(true);
+    expect(w.said()).toContain(LAND_WORDS.plunge(`Place ${school.id}`));
+    w.ride(DIVE.hand + 0.1);
+    expect(w.d.flyInto).toHaveBeenCalledWith(school.id, deckOf(school.id), 'crash');
+    expect(w.d.crash).not.toHaveBeenCalled();
+    // (its fire harder than a landing’s, the ship shaken)
+    const calm = world();
+    calm.landing.air(inAir(school.at, { r: school.r }));
+    calm.ride(DIVE.hand + 0.1);
+    expect(calm.d.flyInto).toHaveBeenCalledWith(school.id, deckOf(school.id), 'smooth');
+    const peak = (x, k) => Math.max(...x.shows[0].updates.map((u) => u.fx[k]));
+    expect(peak(w, 'burn')).toBeGreaterThanOrEqual(peak(calm, 'burn'));
+    expect(peak(w, 'shake')).toBeGreaterThan(peak(calm, 'shake'));
+    w.landing.dispose();
+    calm.landing.dispose();
+  });
+
+  it('still says too fast, and takes nothing, for a world that brings no crash down itself', () => {
+    const other = LANDABLE.find((place) => place.id !== 'potter');
+    const w = world();
+    expect(w.landing.air(inAir(other.at, { r: other.r, speed: SHIP.boost * 1.5 }))).toBe(false);
+    expect(w.said()).toContain(LAND_WORDS.hot(`Place ${other.id}`));
+    w.landing.dispose();
+  });
+
   it('dives in, through its air’s own cloud, and goes on into its world behind the white-out', () => {
     const w = world();
     expect(w.landing.air(into())).toBe(true);
@@ -131,7 +161,7 @@ describe('the scene’s landings: down into a fandom planet', () => {
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(DIVE.hover * p.r - 1e-9);
     w.ride(DIVE.hand + 0.2);
     expect(w.d.flyInto).toHaveBeenCalledTimes(1);
-    expect(w.d.flyInto).toHaveBeenCalledWith(p.id, deckOf(p.id));
+    expect(w.d.flyInto).toHaveBeenCalledWith(p.id, deckOf(p.id), 'smooth');
     // (the white-out at its thickest as it goes)
     expect(Math.max(...w.shows[0].updates.map((u) => u.fx.white))).toBeGreaterThan(0.8);
     // (nothing said of a hand-off: the page's own way in says it, as E's does)
@@ -173,7 +203,7 @@ describe('the scene’s landings: down into a fandom planet', () => {
   it('goes on into its world at once with reduced motion', () => {
     const w = world({ reduced: true });
     expect(w.landing.air(into())).toBe(true);
-    expect(w.d.flyInto).toHaveBeenCalledWith(p.id, deckOf(p.id));
+    expect(w.d.flyInto).toHaveBeenCalledWith(p.id, deckOf(p.id), 'smooth');
     expect(w.shows).toEqual([]);
   });
 
