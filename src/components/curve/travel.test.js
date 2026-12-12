@@ -45,6 +45,29 @@ describe('a portal from the gun', () => {
   });
 });
 
+describe('a portal held longer than the gun holds one', () => {
+  const p = { ...openPortal(ship, 'home', 10), held: 60 };
+  it('holds open its own while, then shuts on the gun’s shut', () => {
+    expect(portalOpen(p, 10 + PORTAL.held + 1)).toBe(1);
+    expect(portalGone(p, 10 + PORTAL.held + PORTAL.shut + 1)).toBe(false);
+    expect(portalOpen(p, 70 + PORTAL.shut / 2)).toBeGreaterThan(0);
+    expect(portalOpen(p, 70 + PORTAL.shut / 2)).toBeLessThan(1);
+    expect(portalGone(p, 70 + PORTAL.shut + 0.01)).toBe(true);
+  });
+  it('held for good never shuts', () => {
+    const q = { ...p, held: Infinity };
+    expect(portalOpen(q, 1e7)).toBe(1);
+    expect(portalGone(q, 1e7)).toBe(false);
+  });
+  it('takes nothing while it is not yet clear of the ship it let out', () => {
+    const now = 10 + PORTAL.open;
+    const a = { x: p.at[0], y: 0, z: p.at[2] + 20 };
+    const b = { x: p.at[0], y: 0, z: p.at[2] - 20 };
+    expect(throughPortal(a, b, { ...p, clear: false }, now)).toBe(false);
+    expect(throughPortal(a, b, { ...p, clear: true }, now)).toBe(true);
+  });
+});
+
 describe('the pull of Rick’s portal home', () => {
   it('takes a parked cruiser through the mouth under its ordinary flight physics', () => {
     const space = curveSpace();
