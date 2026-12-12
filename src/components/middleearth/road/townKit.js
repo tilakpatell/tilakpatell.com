@@ -23,6 +23,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { float, length, materialEmissive, mix, smoothstep, uv, vec3 } from 'three/tsl';
 import { canvasTexture, hot } from '../../../lib/three/canvasTexture';
 import { normalFromField } from '../../../lib/paint';
 import { glowMap } from '../../../lib/three/glowMaps';
@@ -44,6 +45,19 @@ const S = 256; // the painted canvases’ size, the Shire kit’s
 // material are dropped, its colour, maps and glow kept)
 const LAMBERT = new Set(['color', 'map', 'alphaTest', 'normalMap', 'normalScale', 'vertexColors', 'side', 'emissive', 'emissiveIntensity', 'transparent', 'opacity', 'depthWrite', 'polygonOffset', 'polygonOffsetFactor']);
 const lambert = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => LAMBERT.has(k)));
+
+// A lit window is glass with a room behind it, not a disc of one colour: one
+// lit evenly at over white blooms whole, and a round one is a yellow circle.
+// So it is brightest in its middle, just over the bloom’s line, and falls to
+// six tenths and to amber at its frame, by how far out from the pane’s middle
+// it is in its own uv (a round hobbit window to its rim, a square one to its
+// sides, each pane its own however many are merged). The colour and how lit
+// it is stay the material’s, so setNight and a stage’s own colour still work.
+const EDGE = vec3(1, 0.7, 0.45);
+const paneGlow = () => {
+  const middle = float(1).sub(smoothstep(0, 1, length(uv().sub(0.5)).mul(2)));
+  return materialEmissive.mul(mix(EDGE, vec3(1), middle)).mul(mix(0.6, 1, middle));
+};
 
 export function createTownKit(road, renderer, { wild = false, elven = false } = {}) {
   const T = (c, o) => canvasTexture(c, renderer, o);
@@ -92,7 +106,7 @@ export function createTownKit(road, renderer, { wild = false, elven = false } = 
     slate: M({ map: tex.slate, normalMap: tex.slateN }),
     brass: M({ color: 0xd9a845 }),
     iron: M({ color: 0x2e2b28 }),
-    window: M({ color: 0x2c4656, emissive: hot(0xffa040, 2.6), emissiveIntensity: 0 }),
+    window: M({ color: 0x2c4656, emissive: hot(0xffd090, 1.6), emissiveIntensity: 0 }),
     inside: M({ color: 0x1e140c, emissive: hot(0xff9a48, 1.4), emissiveIntensity: 0.1 }),
     lantern: M({ color: 0xf2c27a, emissive: hot(0xff9438, 3.2), emissiveIntensity: 0.05 }),
     foliage: M({ map: tex.leaves, normalMap: tex.leavesN, vertexColors: true }),
@@ -119,6 +133,7 @@ export function createTownKit(road, renderer, { wild = false, elven = false } = 
     flower: M({ vertexColors: true, side: THREE.DoubleSide }),
   };
   made.push(mats.void);
+  mats.window.emissiveNode = paneGlow();
   mats.crown = mats.foliage;
   mats.hedge = mats.foliage;
   const paints = new Map();
