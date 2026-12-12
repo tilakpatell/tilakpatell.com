@@ -97,6 +97,7 @@ import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
 import { freeKit } from '../cockpit/kit';
 import { bindRig, shipLight } from '../cockpit/rigLights';
+import { createSeatProbe, createSeatSky, seatProbeLevel } from './seatProbe';
 import { audioContext } from '../../lib/audio';
 import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, texturesUnder, uploadTextures } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
@@ -178,6 +179,7 @@ import { createOwnHull } from './ownHull';
 import { createBucket } from '../../lib/combat/bucket';
 import { createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
 import { ECLIPSE } from './eclipse';
+import { createKeyShade } from './keyShade';
 import { createSetPieces } from './setpieces';
 import { createLeviathans } from './leviathans';
 import { createMeteors } from './meteors';
@@ -191,6 +193,7 @@ import { tonesOf } from './planetTone';
 import { universeBudget } from './budget';
 import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
+import { SKY_REFLECT, createSkyReflect, reflectTier } from './skyReflect';
 import { spaceLightAt } from './sky/place';
 import { RING_CLEAR, createTwinkle, lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
@@ -228,6 +231,7 @@ import { createWorldCarry } from './worldCarry';
 import { createCrash } from './crash';
 import { bodyFlavour, flavourOf } from './crashFlavour';
 import { createExplosions } from '../../lib/three/explosions';
+import { createSpaceLight } from './spaceLight';
 import { createInfall } from './infall';
 import { DISK_N, MAW, captured, fallAt, fallWatch, plungeAt, startFall, wellOf } from './maw';
 import { pullFrom } from './wellFall';
@@ -426,11 +430,16 @@ export async function create(canvas, ctx) {
   fill.position.set(0.7, -0.4, -0.3).multiplyScalar(50);
   const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
   scene.add(key, fill, ambient);
+  // the key's whole light, before a world's shadow takes any (keyShade.js): what
+  // the house measures shade against, so a ship in shadow is in shade, and what
+  // the worlds still in their stars' light are given back (keyFix: lib/three/keySun.js)
+  const keyFull = { color: key.color.clone(), intensity: key.intensity };
+  const keyFix = { value: new THREE.Color(1, 1, 1) };
   // the house look (lib/three/house) on the map's ships, stations and
   // landmarks: their shade the colour of the space light, as in every world.
   // (The post pass tone-maps the house's way itself, and space has no fog:
   // both left as they are. The planets draw in shaders of their own.)
-  const house = houseOn({ renderer, scene, sun: key, ambient, toneMap: false, look: { fog: false } });
+  const house = houseOn({ renderer, scene, sun: keyFull, ambient, toneMap: false, look: { fog: false } });
   let houseFrames = 0;
   // the key's direction in world space, shared with every planet, which
   // puts its own sun in the key's place (planets.js's keyHook)
@@ -513,6 +522,11 @@ export async function create(canvas, ctx) {
   let env = envMaker.make();
   await breathe();
   scene.environment = env.texture;
+  // the space light (./spaceLight.js), made before anything in the scene is
+  // compiled: the ambient's light from a probe with the near worlds' in it,
+  // the finish on what the house look takes on, the ship's own shadow, its
+  // live reflections and its engines' and the blasts' light, by the detail
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky: T['sky-glow'], detail: device().detail, hero: () => state.model?.group ?? null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -557,6 +571,16 @@ export async function create(canvas, ctx) {
   const leadThunk = (msg) => (skyLead ? skyLead(msg) : null);
   const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk });
   const { sky, followDrawn } = mapSky;
+  // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
+  const reflectAt = reflectTier({ small, level: device().detail });
+  const skyReflect = reflectAt ? createSkyReflect({ renderer, sky: sky.group, root: scene, ...reflectAt }) : null; // (stepped by the space light, just after the frame is drawn: ./spaceLight.js)
+  const reflectWhole = () => {
+    envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);
+    const next = envMaker.again();
+    scene.environment = next.texture;
+    env.dispose();
+    env = next;
+  };
   await breathe();
 
   // deep space, out past the home system: its wonders, and the trench run
@@ -629,7 +653,7 @@ export async function create(canvas, ctx) {
   const worldLit = Object.fromEntries(BODIES.map((id) => [id, { value: 1 }]));
   const planets = [];
   for (const id of BODIES) {
-    const p = buildPlanet(byId(id), T, { sun: new THREE.Vector3(...sunInMap[id]), tier, key: keyW, spin: systemOf(id)?.spin ?? null, share: worldLit[id] });
+    const p = buildPlanet(byId(id), T, { sun: new THREE.Vector3(...sunInMap[id]), tier, key: keyW, spin: systemOf(id)?.spin ?? null, share: worldLit[id], fix: keyFix });
     p.group.position.set(...POSITIONS[id]);
     map.add(p.group);
     planets.push(p);
@@ -2225,6 +2249,9 @@ export async function create(canvas, ctx) {
     return k * k * (3 - 2 * k);
   };
   let cabWanted = null; // the cockpit on its way ({ kind, key }: its crewKey)
+  // (null where there's none: low, the node renderer; development: window.__tpNoLive keeps the painted one, for a before and after)
+  const seatLive = import.meta.env.DEV && typeof window !== 'undefined' && window.__tpNoLive ? null : seatProbeLevel(tier, renderer);
+  const seatSky = createSeatSky();
   // who's in it (cabs.js's cabCrew): you, as whoever you boarded as on foot
   // (Q's swap there), and beside you the other one, or a second Rick when
   // the gunner aboard flies a cruiser of their own; a change of either, a
@@ -2256,6 +2283,8 @@ export async function create(canvas, ctx) {
         build: mod.build, kind, camera: camIn, warm, current,
         options: { renderer, tier, rich: tier === 'high' && !coarse, reduced, coarse, pilot: tier !== 'low', say: () => {}, crew },
         region: state.ship && spaceLightAt([state.ship.x, state.ship.y, state.ship.z]),
+        // (the seat's live reflections: ./seatProbe.js, over the map's own environment)
+        live: seatLive && { ...seatLive, outside: () => seatSky.set({ env: scene.environment, ship: state.ship }) },
       });
       if (!cabin) return;
       if (!current()) {
@@ -2264,7 +2293,7 @@ export async function create(canvas, ctx) {
       }
       dropCab();
       const { built } = cabin;
-      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null };
+      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
@@ -2326,8 +2355,9 @@ export async function create(canvas, ctx) {
     // the cockpit has one, and a little up and back of that as you sit down: seatSwap.js's settle)
     cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
     // the cabin lit by the star you see through its glass, its lamps red with the shields low
+    const seatLit = shipLight({ key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }, s);
     cab.rig?.apply({
-      ...shipLight({ key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }, s),
+      ...seatLit,
       shield: state.shield,
       boost: state.boosting ? 1 : 0,
       hit: state.clock - state.hitAt,
@@ -2335,6 +2365,9 @@ export async function create(canvas, ctx) {
       t,
       dt,
     });
+    // and what its metal and glass reflect, taken again a face a frame when the light's moved (./seatProbe.js)
+    const got = cab.probe?.step({ sky: seatSky, cabin: cab.scene, eye: camIn.position, key: seatLit.key.dir, at: state.clock, env: scene.environment, ship: s });
+    if (got) cab.scene.environment = got;
     if (cab.built.eyeAt) cab.built.eyeAt(camIn.position);
     else camIn.position.set(...cab.built.eye);
     camIn.position.y += SIT.up * seat.settle;
@@ -4472,11 +4505,13 @@ export async function create(canvas, ctx) {
     const at = crashAt.copy(crashMoved(c)).add(c.point);
     // (out of the surface at the spot as it is now: the body turns under it)
     const n = c.surface ? crashEye.copy(at).sub(map.worldToLocal(c.surface.getWorldPosition(crashUp))).normalize() : crashEye.copy(c.normal);
-    const out = crashUp.copy(n).multiplyScalar(1.3);
+    // (up off the ground at about 45° toward where it watched from, so the smoke is seen standing up off it)
+    const out = crashUp.copy(n).multiplyScalar(0.9);
     if (c.seen) out.add(c.seen);
     out.normalize().applyAxisAngle(n, (reduced ? 0 : 0.07) * c.age);
-    // (near enough on a giant that the fire and the cloud it throws up fill the frame, the wave running off its edges)
-    const dist = Math.min(c.radius * 1.4 + 2.6, 9 + c.radius * 0.25);
+    // (in close enough that the column of smoke stands up into the frame, and on a giant the fire and the
+    // cloud it throws up fill it, the wave running off its edges)
+    const dist = Math.min(c.radius * 1.1 + 2, 4.5 + c.radius * 0.12);
     crashEye.copy(at).addScaledVector(out, dist);
     const quat = new THREE.Quaternion().setFromRotationMatrix(lookM.lookAt(crashEye, at, Math.abs(out.y) > 0.97 ? Z_AXIS : Y_AXIS));
     return { target: at.clone(), quat, dist };
@@ -4557,7 +4592,8 @@ export async function create(canvas, ctx) {
       // (and your ship goes up as theirs do, into the shockwave)
       if (!c.sun) burn(hitAt, LENGTH * 2);
       state.shake = reduced ? 0 : c.kind === 'giant' ? 1.4 : 1;
-      state.flare = reduced ? 1 : c.sun ? 2.6 : 2;
+      // (the bloom's kick: the sun's a white-out, as it should be; a crash's a flash over its own fire, not over the whole screen)
+      state.flare = reduced ? 1 : c.sun ? 2.6 : 1.4;
       feel.hitstop(HITSTOP.crash);
       if (!c.shot) emit({ type: 'crash', id: c.id, kind: c.kind ?? undefined, speed: c.speed, loud: crashLoud(c.speed) }); // (shot down said so as it began)
     }
@@ -5937,6 +5973,13 @@ export async function create(canvas, ctx) {
   // (what lit the last frame: the flares are drawn for its key and fill)
   let litBy = { key: null, fill: null };
   let envStar = null; // (the star the reflections' glow was made for)
+  // a world between the ship and the star that lights it: its shadow on the ship (keyShade.js)
+  const keyShade = createKeyShade({ solids: SOLIDS, lights: LIGHTS.map((o) => o.id), airOf: (id) => (byId(id)?.airless ? null : (byId(id)?.air ?? null)), generated: () => expanse.bodies() });
+  const shadeEye = [0, 0, 0];
+  const backLight = { dir: lightNow.key, strength: 1 }; // (the key behind the ship: its rim, livery.js)
+  const smokeLight = { dir: new THREE.Vector3(0, 1, 0), colour: new THREE.Color(), ambient: new THREE.Color() }; // (what lights a crash's smoke: crashSmoke.js)
+  // (what a world's shadow took from the key at the ship, a channel at a time, given back to the worlds)
+  const fixOf = (c) => Math.min(200, (keyFull.color[c] * keyFull.intensity) / Math.max(1e-4, key.color[c] * key.intensity));
   const lightTo = new THREE.Vector3();
   const footSun = new THREE.Vector3(); // (the landed planet's, for the crew's day: its own vector, kept)
   const lightColour = new THREE.Color();
@@ -5997,16 +6040,27 @@ export async function create(canvas, ctx) {
     fill.position.copy(lightNow.fill).multiplyScalar(50);
     // (on the ground by day, in the sky's colours, not the star's: landings/daylight.js)
     const day = daylit(l, footOn() ? foot.sky : null, dayLight);
-    tint(key.color, lightColour.setRGB(...day.key), k);
+    tint(keyFull.color, lightColour.setRGB(...day.key), k);
     tint(fill.color, lightColour.setRGB(...day.fill), k);
     // (dimmed by a moon across it: the eclipse)
     const covered = play.eclipse && l.key.id === play.eclipse.star.id ? 1 - ECLIPSE.dim * play.eclipseK : 1;
-    key.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - key.intensity));
+    keyFull.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - keyFull.intensity));
     fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
+    // and a world between the ship and its star: its shadow, the key dimmed and
+    // tinted at the ship (never quite nothing: keySun.js's fix divides by it),
+    // not on foot, where the key is the ground's day
+    const sh = state.ship;
+    shadeEye[0] = sh ? sh.x : camAt[0];
+    shadeEye[1] = sh ? sh.y : camAt[1];
+    shadeEye[2] = sh ? sh.z : camAt[2];
+    const shadow = keyShade.update({ eye: shadeEye, star: footOn() ? null : (starOf[l.key.id] ?? lightsNow.find((o) => o.id === l.key.id) ?? null), dt, reduced });
+    key.color.copy(keyFull.color).multiply(shadow.colour);
+    key.intensity = keyFull.intensity * Math.max(0.01, shadow.gain);
+    keyFix.value.setRGB(fixOf('r'), fixOf('g'), fixOf('b'));
     // each world in its own star's light by how far out it is, whatever the key is where the camera is
     for (const p of planets) {
       const sys = systemOf(p.id);
-      worldLit[p.id].value = (KEY_FULL * sys.share * (covered < 1 && sys.light === l.key.id ? covered : 1)) / Math.max(0.05, key.intensity);
+      worldLit[p.id].value = (KEY_FULL * sys.share * (covered < 1 && sys.light === l.key.id ? covered : 1)) / Math.max(0.05, keyFull.intensity);
     }
     ambient.color.setRGB(...day.ambient);
     ambient.intensity = 1;
@@ -6014,8 +6068,17 @@ export async function create(canvas, ctx) {
     for (const p of planets) p.light(key.color, post.ratio);
     // and your ship's edges catch the fill's light, so it stands off the dark
     // (livery.js: in the key's complement, so the outline is a line of light)
-    state.model?.rim({ colour: fill.color, dir: lightNow.fill, key: key.color });
-    capitalLight.rim({ colour: fill.color, dir: lightNow.fill, key: key.color });
+    // and the key's own light round them from behind, the star beyond the ship (liveryCore.js's BACK)
+    backLight.strength = key.intensity;
+    state.model?.rim({ colour: fill.color, dir: lightNow.fill, key: key.color, back: backLight });
+    capitalLight.rim({ colour: fill.color, dir: lightNow.fill, key: key.color, back: backLight });
+    // a crash's smoke and dust lit as a lit surface is (three's Lambert: the light over π), from the
+    // key's star where the camera is, in the map's frame (the impact's near it), shadow and all
+    smokeLight.dir.set(-l.key.dir[0], -l.key.dir[1], -l.key.dir[2]);
+    smokeLight.colour.copy(key.color).multiplyScalar(key.intensity / Math.PI);
+    smokeLight.ambient.copy(ambient.color).multiplyScalar(ambient.intensity / Math.PI);
+    crashFx.light(smokeLight);
+    pops.light(smokeLight);
   };
 
   // the runtime’s quality level on everything that follows it (./qualityStep.js)
@@ -6035,6 +6098,7 @@ export async function create(canvas, ctx) {
     events.setStep(at.step, at.floor); // (the events at once: budget.js)
     deep.nebulae.setLevel(at.step); // (fewer steps near: nebula/budget.js's nebulaAtStep)
     mapSky.setStep(at.step); // (its makings in the open in finer strips: mapSky.js)
+    spaceLit.setStep(at.step); // (the live probe, then the shadow's sharpness, then the lights: ./spaceLight.js)
     return at;
   };
   // The hand-made worlds that go round their stars (systems.js's MOVERS), put where the shared
@@ -6408,6 +6472,7 @@ export async function create(canvas, ctx) {
     map.worldToLocal(camLocal.copy(eye.position));
     lights(dt);
     dock.light(key, fill, ambient); // (in a station: the scene's lights set for indoors)
+    spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides()), dt }); // (the probe's light from them: ./spaceLight.js)
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
@@ -6490,7 +6555,7 @@ export async function create(canvas, ctx) {
     engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
-    drawn(() => post.render(size.w, size.h));
+    drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     last = now;
 
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
@@ -7118,7 +7183,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -7763,10 +7828,12 @@ export async function create(canvas, ctx) {
       podMark.geometry.dispose();
       for (const m of [podMark.material].flat()) m.dispose();
       for (const f of flares) f.dispose();
+      spaceLit.dispose();
       disposeTree(scene);
       post.dispose();
       env.dispose();
       envMaker.dispose();
+      skyReflect?.dispose();
       // (the renderer and its canvas are the runtime's: put as they were once
       // the map has gone, unless the next world has them by then. A handover
       // makes the next world before it lets the map go, and places it in the

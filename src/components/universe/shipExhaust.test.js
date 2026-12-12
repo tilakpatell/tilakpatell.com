@@ -209,4 +209,19 @@ describe('the player ship’s exhaust on the flight maps', () => {
     frame();
     expect(exhaust.plume.k).toBe(0);
   });
+
+  it('says how bright its engines burn, for their light: with the throttle, more boosting, none powered down', () => {
+    const { exhaust, frame } = fixture();
+    exhaust.set(1, 0);
+    for (let i = 0; i < 30; i++) frame();
+    const cruise = exhaust.plume.heat;
+    expect(cruise).toBeGreaterThan(0.5);
+    exhaust.set(1, 1);
+    for (let i = 0; i < 60; i++) frame();
+    expect(exhaust.plume.heat).toBeGreaterThan(cruise);
+    expect(exhaust.plume.heat).toBeLessThanOrEqual(1);
+    exhaust.set(1, 1, 0);
+    frame();
+    expect(exhaust.plume.heat).toBe(0);
+  });
 });

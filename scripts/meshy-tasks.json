@@ -1459,5 +1459,17 @@
   "curiokey": {
     "image": "01a25b8b-9da0-7499-a9c4-139706eed9a8",
     "model": "01a25b8f-76b4-70c4-87d2-3eb59427abb2"
+  },
+  "suburb-colonial": {
+    "image": "01a2659f-6b03-766f-b5c7-2ab807899e53",
+    "model": "01a2659f-f84e-76ff-b4ab-fde0c43640da"
+  },
+  "suburb-ranch": {
+    "image": "01a2659f-6b67-73d7-8b49-16407d7bdc43",
+    "model": "01a2659f-f91c-75b0-8469-7cc876cff090"
+  },
+  "suburb-split": {
+    "image": "01a2659f-6b74-742d-88ad-acc474e797fa",
+    "model": "01a2659f-f91a-723d-bc34-ff058d643fc0"
   }
 }

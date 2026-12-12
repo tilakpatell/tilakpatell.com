@@ -6859,5 +6859,32 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/suburb-colonial": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2659f-f84e-76ff-b4ab-fde0c43640da",
+    "name": "suburb-colonial, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/suburb-ranch": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2659f-f91c-75b0-8469-7cc876cff090",
+    "name": "suburb-ranch, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/suburb-split": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2659f-f91a-723d-bc34-ff058d643fc0",
+    "name": "suburb-split, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

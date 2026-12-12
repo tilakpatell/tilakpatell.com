@@ -17,6 +17,12 @@
 // the chip (in software GL a click on the tour's Next waited a second for
 // its paint, behind the map's calibration draws).
 //
+// Unless the map itself is what’s waited on (html[data-arriving]: the
+// arrival’s card, or the cockpit flying on in its jump till the map is made,
+// components/cockpit’s cruise): then a step is the next frame, covered or
+// not. A cockpit drawing every frame leaves no idle moment, and a map that
+// stepped only on the half-second’s timeout took twenty seconds to make.
+//
 // prepFrame({ doc, idle, frame, clear, held, quiet }) → Promise (the parts passed in for a test)
 
 import { nextFrame } from '../../lib/three/gpuWork';
@@ -53,7 +59,7 @@ export const afterPress = ({ last = pressed, now = typeof performance !== 'undef
 export function prepFrame({ doc = typeof document !== 'undefined' ? document : null, idle = whenIdle, frame = nextFrame, clear = whenClear, held = foreground, quiet = () => afterPress() } = {}) {
   const step = () =>
     clear('launch')
-      .then(() => (coveredIn(doc) ? quiet().then(() => new Promise((resolve) => idle(() => resolve()))) : frame()))
+      .then(() => (readingIn(doc) ? quiet().then(() => new Promise((resolve) => idle(() => resolve()))) : frame()))
       .then((v) => (held() === 'launch' ? step() : v));
   return step();
 }

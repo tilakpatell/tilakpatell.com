@@ -136,6 +136,9 @@
 .cockpit-go-ring { position: absolute; inset: -6px; border: 1.5px solid rgb(255 244 222 / 0.55); border-radius: calc(var(--r-btn) + 6px); pointer-events: none; animation: cockpit-ring 2.4s ease-out infinite; }
 .cockpit-go[aria-disabled='true']:not([data-queued]) .cockpit-go-ring { display: none; }
 @keyframes cockpit-ring { 0% { opacity: 0.9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
+/* flying on in the jump while the universe is made (Cockpit.jsx's cruise): its progress, a hairline along the button's foot */
+.cockpit-go-bar { position: absolute; left: 22px; right: 22px; bottom: 9px; height: 3px; border-radius: 2px; /* a hairline's ends */ background: rgb(0 0 0 / 0.12); overflow: hidden; }
+.cockpit-go-bar::after { content: ''; position: absolute; inset: 0; background: #0b0c10; transform-origin: left; transform: scaleX(var(--cruise, 0)); transition: transform var(--t-slow) ease-out; }
 
 .cockpit-hint { justify-self: end; margin-bottom: 10px; color: rgb(244 241 234 / 0.55); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.04em; text-shadow: 0 1px 8px rgb(0 0 0 / 0.8); }
 .cockpit-hint-touch { display: none; }

@@ -1195,8 +1195,10 @@ export { orbitSolids } from './heldSolids';
 // `spin` (systems.js's, lib/space/spin.js): its day and how its axis leans, the same for every
 // pilot; with one it turns by the shared clock (update's `clock`) and its axis leans, without
 // one as it always did. `share` ({ value }): how much of the key light it takes, written by the
-// scene from how far it is from its own star (lighting.js's worldShare; keySun.js).
-export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null } = {}) {
+// scene from how far it is from its own star (lighting.js's worldShare; keySun.js); `fix`
+// ({ value: THREE.Color }, shared): what the key lost to a world's shadow at the ship, given
+// back to a world still in its own star's light (keySun.js, universe/keyShade.js).
+export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null, fix = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
   // sunFor, turned with the map by the scene each frame): one vector its
@@ -1268,7 +1270,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // before it swaps (none where the planet keeps its shape)
   const nearShapes = (level) => (nearGeometry ? [() => make(body, sphere, level), ...(cloudSphere ? [() => make(cloudMesh, cloudSphere, level)] : [])] : []);
   const ground = !core && p.body.material?.isMeshStandardMaterial ? groundHooks(p.body.material, { ...style, clouds: cloudMesh ? style.clouds : null }) : null;
-  if (key && !core && p.body.material?.isMeshStandardMaterial) keyHook(p.body.material, key, sunW, share);
+  if (key && !core && p.body.material?.isMeshStandardMaterial) keyHook(p.body.material, key, sunW, share, fix);
   // (with real air round it, the air draws the limb: the rim in its ground goes)
   const rimGlow = () => p.body.material?.userData?.air;
   if (shell && rimGlow()) rimGlow().uRimStrength.value = 0;
