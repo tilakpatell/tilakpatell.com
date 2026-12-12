@@ -32,7 +32,7 @@ on:
         description: 'Which job (all runs the first six in turn, stream requires a separate receiver)'
         required: true
         type: choice
-        options: [panoramas, atlases, textures, uastc, depots, gate, all, stream, horizon]
+        options: [panoramas, atlases, textures, uastc, depots, gate, all, stream, horizon, ships]
       name:
         description: 'A name for this run, shown in the list (optional)'
         required: false
