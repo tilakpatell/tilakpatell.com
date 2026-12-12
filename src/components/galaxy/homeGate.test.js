@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_GATE, gateSolid, gateSpot, homeNoteDue, intoGate, throughGate } from './homeGate';
+import { GATE_BEHIND, HOME_GATE, gateBehind, gateSolid, gateSpot, homeNoteDue, intoGate, throughGate } from './homeGate';
 import { SYSTEMS, arrival, reachOf } from './systems';
 import { placesOf, spaceGoals } from './places';
 import { EDGE, atGoal, makeSpace } from './space';
+import { noseOf } from '../universe/ship';
 
 // a system's solids as far as pure numbers know them: its planet, its places and its space level's
 const solidsOf = (sys) => [{ id: 'planet', at: [0, 0, 0], r: sys.body?.r ?? 0.01, reach: reachOf(sys), goal: true, planet: true }, ...placesOf(sys), ...spaceGoals(sys.id)];
@@ -99,6 +100,44 @@ describe('gateSpot, in view of where you come out', () => {
     const a = arrival(sys, null, () => 0.5, 16 / 9);
     const wall = [...solidsOf(sys), { id: 'shell', at: [a.x, a.y, a.z], r: 4, reach: 1600 }];
     expect(gateSpot(sys, wall, { at: [a.x, a.y, a.z], aspect: 16 / 9 })).toEqual(gateSpot(sys, wall));
+  });
+});
+
+describe('gateBehind, come out of the gate itself', () => {
+  const room = (at, solids) => Math.min(...solids.map((o) => Math.hypot(at[0] - o.at[0], at[1] - o.at[1], at[2] - o.at[2]) - (o.reach ?? o.r) - HOME_GATE.reach));
+  it('hangs it straight behind the ship in every system, its mouth just clear of the ship, and clear of everything solid', () => {
+    for (const sys of SYSTEMS) {
+      const a = arrival(sys, null, () => 0.5, 16 / 9);
+      const solids = solidsOf(sys);
+      const at = gateBehind(a, solids);
+      expect(at, sys.id).not.toBeNull();
+      const n = noseOf(a);
+      const off = [at[0] - a.x, at[1] - a.y, at[2] - a.z];
+      expect(Math.hypot(...off), sys.id).toBeCloseTo(GATE_BEHIND.dist, 9);
+      expect((off[0] * n[0] + off[1] * n[1] + off[2] * n[2]) / GATE_BEHIND.dist, sys.id).toBeCloseTo(-1, 9); // (along −nose)
+      expect(room(at, solids), sys.id).toBeGreaterThanOrEqual(GATE_BEHIND.clear);
+    }
+  });
+  it('stands the ship just outside its mouth, so flying on takes it away and not home, and backing into it does', () => {
+    const a = { x: 300, y: 40, z: -200, heading: 0.9, pitch: 0 };
+    const gate = gateSolid(gateBehind(a, []));
+    const n = noseOf(a);
+    const on = (k) => ({ x: a.x + n[0] * k, y: a.y + n[1] * k, z: a.z + n[2] * k });
+    expect(GATE_BEHIND.dist).toBeGreaterThan(HOME_GATE.r * HOME_GATE.mouth);
+    expect(GATE_BEHIND.dist).toBeLessThan(HOME_GATE.r * 1.2); // (by the rim: the chase camera starts right at the mouth)
+    expect(throughGate(a, on(46 / 60), gate)).toBe(false);
+    expect(throughGate(a, on(-4), gate)).toBe(true);
+  });
+  it('follows the nose up or down too', () => {
+    const a = { x: 0, y: 0, z: 400, heading: 0, pitch: 0.4 };
+    const at = gateBehind(a, []);
+    expect(at[1]).toBeCloseTo(-Math.sin(0.4) * GATE_BEHIND.dist, 9);
+  });
+  it('is none where something solid is in the way, so the scene hangs it in view instead; never in its own way', () => {
+    const a = { x: 300, y: 40, z: -200, heading: 0.9, pitch: 0 };
+    const at = gateBehind(a, []);
+    expect(gateBehind(a, [{ id: 'hulk', at, r: 30, reach: 40 }])).toBeNull();
+    expect(gateBehind(a, [gateSolid(at)])).toEqual(at);
   });
 });
 
