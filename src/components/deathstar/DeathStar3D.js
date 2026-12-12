@@ -240,8 +240,11 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
     [0.5, 'rgba(255,255,255,0.25)'],
     [1, 'rgba(255,255,255,0)'],
   ]);
-  const beamMat = new THREE.MeshBasicMaterial({ color: BEAM.clone().multiplyScalar(1.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.92, 1, 0.88), transparent: true, depthWrite: false, toneMapped: false });
+  // (the beam, its core, the lens and the fire each lifted as far over the
+  // house's threshold of 1 as they were over the 0.85 they were lit by, so
+  // they glow as they did and the sunlit hull does not)
+  const beamMat = new THREE.MeshBasicMaterial({ color: BEAM.clone().multiplyScalar(1.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.06, 1.15, 1.01), transparent: true, depthWrite: false, toneMapped: false });
   const unitBeam = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
   unitBeam.translate(0, 0.5, 0);
   const span = (m, from, to, r) => {
@@ -261,7 +264,7 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
   const beamCore = new THREE.Mesh(unitBeam, coreMat);
   beam.visible = beamCore.visible = false;
   scene.add(beam, beamCore);
-  const focusGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: BEAM.clone().multiplyScalar(1.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+  const focusGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: BEAM.clone().multiplyScalar(1.8), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
   focusGlow.visible = false;
   scene.add(focusGlow);
   const hitGlow = focusGlow.clone();
@@ -361,8 +364,8 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
     return t;
   })();
   const makeBlast = () => {
-    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
-    const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: ringTex, color: new THREE.Color(1.5, 1.35, 1.05), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: new THREE.Color().setScalar(1.15), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: ringTex, color: new THREE.Color(1.66, 1.5, 1.17), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     const n = 220;
     // faceted: broken shards flung out by the blast, gone in a moment
     const debris = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.2, emissive: new THREE.Color(0.6, 0.25, 0.08) }), n);
@@ -418,7 +421,7 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
     });
     b.debris.instanceMatrix.needsUpdate = true;
     // white-hot at first, cooling to the colour of what it was
-    b.debris.material.emissive.setRGB(1.4, 0.75, 0.3);
+    b.debris.material.emissive.setRGB(1.64, 0.88, 0.35);
     b.debris.material.emissiveIntensity = Math.max(0, 1 - t / 1.4) ** 1.5;
   };
 
@@ -635,7 +638,7 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
       emitters[i].getWorldPosition(emitterWorld);
       span(m, emitterWorld, focusAt, 1.1 + Math.sin(clock * 40 + i) * 0.25);
     });
-    lensMat.color.setRGB(charging ? 0.6 : 0.18, charging ? 1.6 : 0.2, charging ? 0.5 : 0.22);
+    lensMat.color.setRGB(charging ? 0.67 : 0.18, charging ? 1.8 : 0.2, charging ? 0.56 : 0.22);
     focusGlow.visible = charging;
     focusGlow.position.copy(focusAt);
     focusGlow.scale.setScalar(firing ? 46 : 14 + Math.min(1, since / 1.1) * 26);
