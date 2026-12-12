@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // The films an entry cutscene plays, rendered from the world’s own engine, a frame at a time:
 // each clip of a world’s dive (src/components/cutscene/worlds/<world>/shots.js) drawn along its
 // camera keys, encoded as H.264 and indexed so the worker can decode it frame by frame
@@ -280,6 +280,21 @@ export async function openWorld(browser, world, base, width, height) {
   return { ctx, page, spent: spent + 0.05 };
 }
 
+// how many times a page whose world would not take the film’s view is opened again
+export const AGAIN = 4;
+
+// the camera drawn where the film put it (`at`), on the canvas the film marked: else what is drawn is
+// not the film (now and then a page’s world never takes the face’s view), and the error says so, with
+// `again` set for the page to be opened again
+export async function filmHeld(page, at, what) {
+  const was = await page.evaluate(() => ({ at: window.__FILM__.camera.position.toArray(), canvas: document.querySelector('canvas[data-film]') === window.__FILM__.canvas, faces: window.__filmFaces, status: window.__RUNTIME__?.status ?? null, live: window.__RUNTIME__?.current?.world ? window.__RUNTIME__.current.world === window.__HOGWARTS__?.world : null }));
+  const off = Math.hypot(...was.at.map((v, k) => v - at[k]));
+  if (was.canvas && off <= 1e-3) return;
+  const e = new Error(`${what}: the camera drawn is not the film’s (${off.toFixed(1)} m off${was.canvas ? '' : ', another canvas'}; the runtime ${was.status}, ${was.faces} faces set, the face’s world ${was.live === null ? 'unknown' : was.live ? 'the live one' : 'not the live one'})`);
+  e.again = true;
+  throw e;
+}
+
 // the world’s steps taken, undrawn, until it has had `target` seconds of them
 export const stepTo = (page, from, target) =>
   page.evaluate(
@@ -300,18 +315,27 @@ async function renderClip({ browser, base, worldId, world, clip, cameraAt, shipA
   mkdirSync(dir, { recursive: true });
   const frames = framesOf(clip, world.starts[clip.id] ?? 0, fps, world.hold);
   const only = typeof frames_ === 'string' ? frames_.split('-').map(Number) : null;
-  const todo = frames.filter((f) => !existsSync(join(dir, `${f.name}.png`)) && (!only || (f.i >= only[0] && f.i <= only[1])));
+  const todoNow = () => frames.filter((f) => !existsSync(join(dir, `${f.name}.png`)) && (!only || (f.i >= only[0] && f.i <= only[1])));
+  const todo = todoNow();
   const skyFile = join(dir, 'sky.webp');
   const lightFile = join(dir, 'light.json');
   if (!todo.length && existsSync(skyFile) && existsSync(lightFile)) return { dir, frames };
   if (only && !todo.length) return { dir, frames };
   console.log(`${clip.id}: ${todo.length} of ${frames.length} frames to draw`);
   const t0 = Date.now();
-  // (a clip drawn from more than one world, a run of frames from each: the table’s scenes)
-  for (const run of runsOf(todo, (t) => world.sceneOf?.(clip, t) ?? null)) {
-    const w = sceneWorld(world, worldId, run.scene);
-    if (run.scene) console.log(`  ${clip.id}: ${run.frames.length} frames from the ${run.scene}`);
-    await drawRun({ browser, base, w, world, clip, cameraAt, shipAt, fps, width, height, dir, run: run.frames, skyFile, lightFile, t0 });
+  // (a clip drawn from more than one world, a run of frames from each: the table’s scenes; a page that
+  // would not take the film’s view opened again, from the frames not yet drawn)
+  for (let tries = 1, left = todo; left.length; tries++, left = todoNow()) {
+    try {
+      for (const run of runsOf(left, (t) => world.sceneOf?.(clip, t) ?? null)) {
+        const w = sceneWorld(world, worldId, run.scene);
+        if (run.scene) console.log(`  ${clip.id}: ${run.frames.length} frames from the ${run.scene}`);
+        await drawRun({ browser, base, w, world, clip, cameraAt, shipAt, fps, width, height, dir, run: run.frames, skyFile, lightFile, t0 });
+      }
+    } catch (e) {
+      if (!e.again || tries >= AGAIN) throw e;
+      console.log(`  ${e.message}: opened again`);
+    }
   }
   console.log(`${clip.id}: drawn in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   return { dir, frames };
@@ -404,6 +428,7 @@ async function drawRun({ browser, base, w, world, clip, cameraAt, shipAt, fps, w
       if (cloud) await once('cloud', () => puffs(true, { kind: 'cloud', around: cameraAt(clip, 0).at, to: cameraAt(clip, clip.seconds).at, tint: cloud.tint ?? null, scale: cloud.scale ?? 1 }));
       const placed = world.frame ? await world.frame({ page, clip, t, cam, cameraAt, look, puffs, act, once }) : false;
       if (!placed) await look(cam);
+      return placed ? null : cam.at;
     };
     for (let k = 0; k < warm; k++) {
       await setUp(first.t);
@@ -411,12 +436,13 @@ async function drawRun({ browser, base, w, world, clip, cameraAt, shipAt, fps, w
     }
     for (const f of run) {
       const t = f.t;
-      await setUp(t);
+      const at = await setUp(t);
       if (!light) {
         light = await page.evaluate(() => window.__FILM__.light());
         writeFileSync(lightFile, JSON.stringify(light));
       }
       await tick();
+      if (at) await filmHeld(page, at, `${clip.id} ${f.name}`);
       await heldStill(page, w);
       if (process.env.FILM_DIAG) console.log('  DIAG', f.name, JSON.stringify(await page.evaluate(() => window.__FILM__.groundStats?.() ?? null)));
       const file = join(dir, `${f.name}.png`);

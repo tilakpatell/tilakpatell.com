@@ -1,5 +1,5 @@
 // The world’s day (the design’s §4.13): twenty-four real minutes from one
-// midnight to the next, a world hour a real minute, starting on the night
+// midnight to the next, a world hour a real minute, starting on the day
 // the first-years come. Pure, so the sky, the light on the grounds, the
 // castle’s windows, the bell and the enchanted ceiling all read one clock,
 // and a test can ride a whole day in a loop.
@@ -26,7 +26,7 @@
 
 export const DAY = 24 * 60; // real seconds
 export const HOUR = DAY / 24;
-export const ARRIVE = 19.9; // (the blue hour on the first night: the sun just down behind the forest, the windows coming on)
+export const ARRIVE = 13; // (early afternoon, the sun high in the south over the lake: the owner’s, who would not open on the castle black against the dusk)
 
 export function newClock({ hour = ARRIVE, day = 0, rate = 1 } = {}) {
   return { t: day * 24 + wrap(hour), rate };

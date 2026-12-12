@@ -43,14 +43,12 @@ import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs
 import { join } from 'node:path';
 import { parseArgs } from './lib/args.mjs';
 import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
-import { heldStill, openWorld, stepTo, warmOf, worldOf } from './cutscene-film.mjs';
+import { AGAIN, filmHeld, heldStill, openWorld, stepTo, warmOf, worldOf } from './cutscene-film.mjs';
 
 const FPS = 24;
 const [W, H] = [1280, 720];
 // the cross-fade from the kept frames into the world’s: frames, from the first drawn
 export const BLEND = 10;
-// how many times a page that would not take the film's view is opened again
-const AGAIN = 4;
 const pad = (n) => String(n).padStart(5, '0');
 
 // the film’s frames: the kept ones before `from`, the world’s from there to its end
@@ -128,25 +126,6 @@ async function draw({ browser, base, world, arrivals, shots, shot, film, dir, to
       );
       return at;
     };
-    // (the camera drawn where the film put it, on the canvas it marked: else what is drawn is not the film)
-    // (a page whose world never takes the film's view, now and then, is refused and opened again: main)
-    const held = async (i, at) => {
-      const was = await page.evaluate(() => ({ at: window.__FILM__.camera.position.toArray(), canvas: document.querySelector('canvas[data-film]') === window.__FILM__.canvas, frames: window.__filmFrames, status: window.__RUNTIME__?.status ?? null, faces: window.__filmFaces, live: window.__RUNTIME__?.current?.world ? window.__RUNTIME__.current.world === window.__HOGWARTS__?.world : null }));
-      const off = Math.hypot(...was.at.map((v, k) => v - at[k]));
-      if (was.canvas && off <= 1e-3) return;
-      const e = new Error(`${film.id} ${pad(i)}: the camera drawn is not the film’s (${off.toFixed(1)} m off${was.canvas ? '' : ', another canvas'}; ${was.frames} frames run, the runtime ${was.status}, ${was.faces} faces set, the face’s world ${was.live === null ? 'unknown' : was.live ? 'the live one' : 'not the live one'})`);
-      e.again = true;
-      throw e;
-    };
-    // (the page's frames counted, to say whether its loop runs)
-    await page.evaluate(() => {
-      const raf = window.requestAnimationFrame.bind(window);
-      window.__filmFrames = 0;
-      window.requestAnimationFrame = (cb) => raf((now) => {
-        window.__filmFrames += 1;
-        cb(now);
-      });
-    });
     // the clock to the first frame, warmed on frames not kept (cutscene-film.mjs’s warmOf)
     const first = todo[0] / FPS;
     const warm = warmOf(w.t0 + first, taken, FPS);
@@ -164,7 +143,7 @@ async function draw({ browser, base, world, arrivals, shots, shot, film, dir, to
       }
       const at = await frame(i);
       await tick();
-      await held(i, at);
+      await filmHeld(page, at, `${film.id} ${pad(i)}`);
       await heldStill(page, w);
       // (a page the dev server reloaded, a module it had not seen before found, is the world afresh: refused)
       if (!(await page.evaluate(() => Boolean(document.querySelector('canvas[data-film]'))))) throw new Error(`${film.id}: the page was reloaded under the film; run it again`);

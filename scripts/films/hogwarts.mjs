@@ -1,5 +1,5 @@
 // Hogwarts’ film table (scripts/cutscene-film.mjs): where its shots are, the hour its film is lit at
-// (the world’s own opening hour, the blue hour, held), where each clip stands on the world’s clock
+// (the world’s own opening hour, early afternoon, held), where each clip stands on the world’s clock
 // (seconds after T0), where T0 is, and the save it is opened with (sorted, arrived: the lawn, not
 // the arrival). Its own, in frame(): the Express’s steam over `dive-station`, the same puffs as the
 // cloud tinted, filling the frame from 0.3 s before the camera’s cut to 0.3 s after it, and clearing
@@ -23,7 +23,7 @@ export default {
   shots: '/src/components/cutscene/worlds/hogwarts/shots.js',
   url: '/?quality=high&calibrate=off#/hogwarts?at=lawn', // (calibrate=off: the frames are drawn at the sharpest step, not a level this chip measured)
   runtime: true,
-  hour: 19.9,
+  hour: 13, // (rules/clock.js’s ARRIVE: the hand-over into the world is at its own hour)
   t0: 40,
   starts: { 'dive-in': 0, 'dive-towers': 3, 'dive-water': 3, 'dive-hold': 6, 'dive-station': 6, 'dive-lawn': 6 },
   save: { key: 'tp-hogwarts', value: { v: 1, data: { arrived: 1, house: 'gryffindor', sorted: 1 } } },
