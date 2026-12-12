@@ -16,7 +16,7 @@ A `LightProbe` takes the ambient’s place: the sky’s glow at the ambient’s 
 
 ## Consequences
 
-No program changes mid-flight: the probe, the shadow map and the pool are set at the start for the tier, and the dev switch turns each off by a uniform or an intensity. The shadow draws the ship once more (about 66,000 triangles more on the Falcon at high); a capture frame draws the scene into one cube face more. On low the probe’s light (the sky’s alone), the finish and the baked occlusion are on, and no more. The maths is proved in `proofs/Proofs/SpaceLight.lean`. Everything was seen in software GL only; frame times on a real GPU are still to be measured.
+No program changes mid-flight: the probe, the shadow map and the pool are set at the start for the tier, and the dev switch turns each off by a uniform or an intensity. The shadow draws the ship once more (on the Falcon at high, two draws and 38,505 triangles into the key’s depth map); a capture frame draws the scene into one cube face more. On low the probe’s light (the sky’s alone), the finish and the baked occlusion are on, and no more. The maths is proved in `proofs/Proofs/SpaceLight.lean`. Everything was seen in software GL only; frame times on a real GPU are still to be measured.
 
 ## Revisit when
 
