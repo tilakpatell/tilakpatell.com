@@ -107,7 +107,7 @@ What every session’s lighting should use rather than invent. Each is reviewed 
 | exposure and tone map | `universe/post.js` with `lib/three/exposure.js` | today’s; no second tone map on the map |
 | shadows | this design’s one fitted map, plus `worldShadow.js`’s analytic shade | the first-person session owns `lights()` and the world shade; C lives beside them |
 | pure light maths | `lib/three/light/` (SH, multi-bounce, star occlusion) | this design, tested there |
-| a box-projected probe for an inside | `lib/three/light/boxReflect.js`, moved there from `cockpit/liveProbe.js` by this design once #1971 merges | the intro session’s (Battlefront’s box projection), a face a frame; the hangar’s inside to use it |
+| a box-projected probe for an inside | `lib/three/light/boxReflect.js`, moved there from `cockpit/liveProbe.js` by this design after #1971 merged | the intro session’s (Battlefront’s box projection), a face a frame; the hangar’s inside to use it |
 
 `scene.js`’s `lights()` was the first-person session’s while its map relight was open (#1969). As built, the space light changes nothing in it: it is called after it and the dock’s lights, and reads what they set.
 
@@ -139,7 +139,7 @@ Phones use the Classic site, and nothing here reaches them. Tablets run low or m
   | low over an ocean world | 60.5 | 62.1 |
   | dusk | 48.3 | 48.2 |
   | deep space | 59.2 | 57.0 |
-- **Proofs.** The maths is stated and proved in `proofs/Proofs/SpaceLight.lean` (`docs/health/RULES.md`): the window keeps light from one way at or above black on every face; the lift keeps the ambient’s area-weighted average (a model’s mean above 1/1.35) and never brightens a model; the multi-bounce fit is inside [0, 1.0001] before its clamp; and the pool’s fade is inside [0, 1] and never falls as a light grows. The star’s seen share is the first-person session’s (`keyShade.js`). The box projection’s ray to the wall is proved when `boxReflect.js` moves into `lib/three/light/`.
+- **Proofs.** The maths is stated and proved in `proofs/Proofs/SpaceLight.lean` (`docs/health/RULES.md`): the window keeps light from one way at or above black on every face; the lift keeps the ambient’s area-weighted average (a model’s mean above 1/1.35) and never brightens a model; the multi-bounce fit is inside [0, 1.0001] before its clamp; and the pool’s fade is inside [0, 1] and never falls as a light grows. The star’s seen share is the first-person session’s (`keyShade.js`). The box projection’s ray to the wall and its fades are proved there too, since `boxReflect.js` moved into `lib/three/light/` after #1971.
 - **Pace.** `universeStress` before and after on the owner’s machine, each tier within its frame.
 
 ## Not in scope
