@@ -91,9 +91,10 @@ Software GL (SwiftShader), 960×540, high, the middle frame of three seconds, th
 | cockpit | painted sphere, cover on (ms) | live cube, cover on (ms) | draws painted / live | parts in the cover |
 | --- | --- | --- | --- | --- |
 | Falcon | 126.6, 126.7, 136.7 | 140.7, 134.7, 141.1 | 270 / 278 | 51 / 51 |
-| X-wing | 70.0, 72.6 (31.3) | still running | 205 / … | 37 / … |
+| X-wing | 70.0, 72.6 (31.3) | (31.2) 76.0, 75.6 | 205 / 213 | 37 / 37 |
+| RV | 153.7, (31.0), 154.6 | 224.6, 155.3, 156.0 | 260 / 261 | 33 / 33 |
 
-A round in brackets is one where the map idled. The cube’s first take is behind the blink. After that a retake is a face a frame for six frames, at most every three seconds flying straight: one background draw and the cabin’s draws within that face. A frame with no retake draws nothing extra. The rest of the Falcon’s cost, about 8 to 14 ms in software GL, is the box projection’s arithmetic on every pixel of the cabin, which SwiftShader pays on the CPU. A first run without the cover’s mask safety drew 0 parts in the cover and took 181 to 267 ms: `cockpit/liveProbe.js`’s `boxed()` now marks what it boxes as safe to cover.
+A round in brackets is one where the map idled. The RV’s first live round, 224.6 ms, is one run’s first: its other two sit within 2 ms of the painted sphere’s. The cube’s first take is behind the blink. After that a retake is a face a frame for six frames, at most every three seconds flying straight: one background draw and the cabin’s draws within that face. A frame with no retake draws nothing extra: the draws above differ by no more than the map alone does from one run to the next (with the cockpit not drawn, 134 / 124, 152 / 150 and 144 / 148 painted / live), since a run does not start from quite the same place. The Falcon’s painted row is from the run before the last; the last one’s was too scattered to read (206.7, 30.6, 132.1). The X-wing pays about 3 to 6 ms and the RV about 2 ms. The Falcon pays most, about 8 to 14 ms in software GL, and that cost is the box projection’s arithmetic on every pixel of the cabin, which SwiftShader pays on the CPU. A first run without the cover’s mask safety drew 0 parts in the cover and took 181 to 267 ms: `cockpit/liveProbe.js`’s `boxed()` now marks what it boxes as safe to cover.
 
 ```
 NOLIVE=1 node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
