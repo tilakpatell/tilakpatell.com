@@ -81,7 +81,7 @@ describe('the hero ships’ finish', () => {
     root.add(new THREE.Mesh(new THREE.BoxGeometry(), hull), new THREE.Mesh(new THREE.BoxGeometry(), [trim, hull]));
     tuneTree(root, SHIP_PROFILE);
     expect(hull.roughness).toBe(0.6);
-    expect(hull.metalness).toBe(0.1);
+    expect(hull.metalness).toBe(0);
     expect(trim.roughness).toBe(0.42);
     expect(trim.metalness).toBe(0.65);
     expect(hull.envMapIntensity).toBe(1.3);
