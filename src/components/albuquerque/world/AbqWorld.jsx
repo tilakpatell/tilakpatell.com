@@ -4,7 +4,9 @@ import { audioContext } from '../../../lib/audio';
 import { use3D } from '../../../lib/gpu';
 import { local, useFrameLoop, useInView, useMediaQuery } from '../../../lib/hooks';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
-import { readPad, typing } from '../../games/pad';
+import { edges, readPad, typing } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
+import { createPadRest } from '../../../lib/padRest';
 import { useCastConversation } from '../../../runtime/useCastConversation';
 import { roadsideLine, streetName } from './streetConversation';
 import { fitCanvas } from '../../../runtime/hud';
@@ -352,6 +354,13 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
   const near = hud.near;
   const acts = useRef(null);
   acts.current = { near, enter, nextTime, runDelivery, throwPizza, washCar, recover, turnView };
+  const [gatePad] = useState(() => createPadRest());
+  useEffect(() => {
+    const reset = () => gatePad(null, true);
+    if (!live || list || tuning) reset();
+    window.addEventListener('blur', reset);
+    return () => window.removeEventListener('blur', reset);
+  }, [gatePad, live, list, tuning]);
   const liveRef = useRef(live);
   liveRef.current = live;
   // the engine starts with the first key or touch (a browser plays nothing before one)
@@ -366,6 +375,8 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
     const down = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = keyOf(e);
+      const modal = activePadModal();
+      if (modal && (!modal.matches('.abq-drive, .abq-list') || !['Escape', 'm', 'o'].includes(key))) return;
       // a slider in the Driving panel takes its own arrows; a text box, everything
       const t = e.target;
       const slider = t instanceof HTMLInputElement && t.type === 'range';
@@ -436,11 +447,15 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
     const dt = Math.min(0.05, ms / 1000);
     const k = s.keys;
     const held = (name) => KEYS[name].some((key) => k.has(key));
-    const raw = readPad();
-    const id = raw && !list && !tuning ? a.speakerNear(s.car) : null;
+    const covered = list || tuning || document.hidden || !document.hasFocus() || Boolean(activePadModal());
+    const raw = gatePad(readPad(), covered);
+    if (covered) { s.keys.clear(); s.hand = false; s.edgePad = null; return; }
+    const id = a.speakerNear(s.car);
     if (id !== s.speaker) { s.speaker = id; setSpeaker(id); }
     const social = conversation.sample(raw, id);
     const pad = social.pad;
+    const pressed = edges(pad, s.edgePad);
+    s.edgePad = pad;
     if (social.action && social.target === id) {
       const places = progRef.current.places;
       const reply = conversation.respond(id, social.action, s.t) ?? roadsideLine(places, places.find(p => p.id === s.near));
@@ -458,14 +473,18 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
       throttle += Math.max(pad.rtv ?? 0, pad.rt ? 1 : 0) - Math.max(pad.ltv ?? 0, pad.lt ? 1 : 0) - pad.ly;
       stick -= pad.lx;
       handbrake ||= pad.x || pad.b || pad.rb;
-      if (pad.a && !s.padA && s.near) enter(s.near);
+      if (pressed.a) { if (s.near) enter(s.near); else washCar(); }
       // (a press of the pad's own is the nearest it has to a key: try the engine then, once)
-      if ((pad.a && !s.padA) || (pad.rt && !s.padRt)) startSound();
+      if (pressed.a || pressed.rt) startSound();
       // (Y: back on the road, as B is on the keys)
-      if (pad.y && !s.padY) recover();
-      s.padA = pad.a;
-      s.padRt = pad.rt;
-      s.padY = pad.y;
+      if (pressed.y) recover();
+      if (pressed.down) runDelivery();
+      if (pressed.lb) throwPizza();
+      if (pressed.r3) honk();
+      if (pressed.up) turnView();
+      if (pressed.l3) nextTime();
+      if (pressed.left) setList(true);
+      if (pressed.right) setTuning(true);
     }
     throttle = Math.max(-1, Math.min(1, throttle));
     const analog = keyed === 0 && stick !== 0;

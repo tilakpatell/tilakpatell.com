@@ -107,7 +107,7 @@ export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette,
           <>
             {!moved && !dialog && !prompt && gl === 'on' && (
               <p className="dm-hint">
-                {touch ? 'Pad to walk · A jumps · B talks, reads and plays · drag to turn' : 'Arrows or WASD walk · Space jumps · X talks, reads and plays · Q E turn · V first person'}
+                {touch ? 'Pad to walk · A jumps · B talks, reads and plays · drag to turn' : 'Arrows or WASD walk · Space jumps · X talks, reads and plays · Q E turn · V or R3 switches view'}
                 <GuideCue touch={touch} />
               </p>
             )}
@@ -151,7 +151,7 @@ export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette,
         {banner && <p className="dm-banner">{banner}</p>}
 
         {list && (
-          <div className="dm-list" role="dialog" aria-label="Cartridges">
+          <div className="dm-list" data-pad-menu role="dialog" aria-label="Cartridges">
             <div className="dm-list-head">
               <p>
                 Cartridges · {p.found}/{p.of}
@@ -184,7 +184,7 @@ export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette,
       </Hud>
 
       {dialog && (
-        <div className="dm-dialog" role="dialog" aria-live="polite" aria-label={dialog.title}>
+        <div className="dm-dialog" data-pad-menu role="dialog" aria-live="polite" aria-label={dialog.title}>
           {dialog.kicker && <p className="dm-dialog-kicker">{dialog.kicker}</p>}
           <p className="dm-dialog-title">{dialog.title}</p>
           <p className="dm-dialog-text">
@@ -197,7 +197,7 @@ export default function DotMatrixHud({ touch, gl, hud, sim, palette, setPalette,
                 Open the project ▸
               </Link>
             )}
-            <button type="button" className="dm-dialog-next" onClick={() => (shown < dialog.text.length ? setShown(dialog.text.length) : closeDialog())}>
+            <button type="button" className="dm-dialog-next" autoFocus onClick={() => (shown < dialog.text.length ? setShown(dialog.text.length) : closeDialog())}>
               {shown < dialog.text.length ? '…' : '▼'}
               <span className="sr-only">{shown < dialog.text.length ? 'Show it all' : 'Next'}</span>
             </button>

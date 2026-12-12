@@ -480,10 +480,11 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = readPad();
     const social = conversation.sample(rawPad, s.person, s.mode === 'walk');
-    const pad = s.talk ? null : social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
 
     // walking: the shore, the halls, the chamber, the dash
     const walking = s.mode === 'walk' || s.mode === 'dash' || s.mode === 'troll';
@@ -645,6 +646,8 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     if (s.fallen > 0) s.fallen = Math.min(1, s.fallen + dt * 0.35);
 
     // on the side: out along the plank over the old shaft
+    if (s.mode === 'plank' && pressed('b')) leavePlank();
+    if (s.mode === 'plank' && s.plank?.state === 'fell' && pressed('a')) enter('plank');
     if (s.mode === 'plank' && s.plank) {
       const pl = s.plank;
       const walkOn = held('up') || s.plankWalk > 0 || (pad?.ly ?? 0) < -0.4 || Boolean(pad?.a);
@@ -1018,7 +1021,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       )}
 
       {mode === 'end' && (
-        <div className="shire-panel moria-end" role="dialog" aria-label="Out of Moria">
+        <div className="shire-panel moria-end" role="dialog" data-pad-menu aria-label="Out of Moria">
           <p className="shire-panel-title">Fly, you fools</p>
           <p className="shire-panel-say">Out of the east gate into the daylight, and Gandalf is gone. Aragorn gets them up and on: by nightfall, these hills will be swarming with orcs. To the woods of Lothlórien.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

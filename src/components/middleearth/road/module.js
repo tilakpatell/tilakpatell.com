@@ -46,6 +46,7 @@ import { createScenes } from './scenes';
 import { createLamps } from './lamps';
 import { CASTS } from './stages/parts';
 import { createDoing } from './doing';
+import { createDesktopSocial } from '../../../lib/ai/desktopSocial';
 import { createRoadPad } from './roadPad';
 import { createPadRest } from '../../../lib/padRest';
 import { createConversation } from '../../../lib/ai/conversation';
@@ -253,7 +254,9 @@ export default {
     const respond = createConversation();
     const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), replyTo: who => respond(who, 'talk', padTime), clip: (id) => ambience.clip(id), reduced });
     doing.jumped(clock.s);
-    const roadPad = createRoadPad(respond);
+    const desktopSocial = createDesktopSocial();
+    const detachSocial = desktopSocial.attach(window);
+    const roadPad = createRoadPad(respond, desktopSocial);
     const ownPad = createPadRest();
     let padHint = '';
     let present = []; // the ids walking now, as the last frame had them
@@ -559,13 +562,13 @@ export default {
         // (while the resume card waits, nothing walks: Enter, under reduced
         // motion, is its yes; the card's own buttons take the rest)
         const raw = input?.pad;
-        const covered = offerOpen || (raw && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
+        const covered = offerOpen || (typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
           || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], .hud-menu-list, #guide-panel')].some(el => el.getClientRects().length)));
         const pad = ownPad(raw, covered);
         const taps = pad ? input.tapped ?? {} : {};
         padTime += dt;
         const stage = lineAt(STAGES, clock.s).stage;
-        const social = roadPad({ pad, tapped: taps }, stage, present, !covered && !doing.active(), padTime);
+        const social = roadPad({ pad, tapped: taps, pressed: input?.pressed }, stage, present, !covered && !doing.active(), padTime);
         if (social.hint !== padHint) {
           padHint = social.hint;
           tell('company-controls', { text: padHint });
@@ -733,6 +736,7 @@ export default {
         others = typeof get === 'function' ? get : null;
       },
       dispose() {
+        detachSocial();
         save();
         rt.input?.unbind?.();
         lands.dispose();

@@ -468,10 +468,11 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = readPad();
     const social = conversation.sample(rawPad, s.person, s.mode === 'walk');
-    const pad = s.talk ? null : social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
 
     // walking
     if (s.mode === 'walk' && !s.busy) {
@@ -606,7 +607,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     // ducks and drakes
     const sk = s.mode === 'skipping' ? s.skip : null;
     if (sk) {
-      if (pad && pressed('a')) doSkip();
+      if (pressed('a')) doSkip();
+      if (pressed('x')) otherStone();
+      if (pressed('b')) leaveSkipping();
       for (const e of stepSkipping(sk, dt)) {
         if (e.type === 'touch') {
           const k = Math.max(0, 1 - e.i / 10);
@@ -944,7 +947,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </div>
       )}
       {mode === 'end' && (
-        <div className="shire-panel amonhen-end" role="dialog" aria-label="Across the lake">
+        <div className="shire-panel amonhen-end" role="dialog" data-pad-menu aria-label="Across the lake">
           <p className="shire-panel-title">The Fellowship is broken</p>
           <p className="shire-panel-say">Frodo and Sam cross Nen Hithoel alone, into the Emyn Muil, a maze of razor-sharp rock. Behind them, Aragorn, Legolas and Gimli set off after the Uruk-hai who took Merry and Pippin. Ahead: the Dead Marshes, and something following in the dark.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

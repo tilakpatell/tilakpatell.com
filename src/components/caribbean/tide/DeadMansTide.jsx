@@ -366,6 +366,7 @@ function Game({ soft, fail }) {
         if (keys.current.fire || m.down || pad?.a) fireAimed(g);
         if (inp.port && !inp.star) glance.current = { side: -1, until: now + 1800 };
         else if (inp.star && !inp.port) glance.current = { side: 1, until: now + 1800 };
+        if (pe.r3) turnView();
         if (pe.start) pause(true);
         if (import.meta.env.DEV && window.__TIDE_BOT__) autopilot(g); // the browser tests' crew
         step(g, ms / 1000);
@@ -445,7 +446,7 @@ function Game({ soft, fail }) {
     };
     // fireAimed reads refs only
      
-  }, [phase, calm, touch, fail, pause, pick, drain, finish, travRef]);
+  }, [phase, calm, touch, fail, pause, pick, drain, finish, travRef, turnView]);
 
   // while the voyage is under way the page knows (html[data-playing]), so the
   // guide's ? steps out from under the fire buttons; paused, on the title or

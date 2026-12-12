@@ -544,7 +544,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = live ? readPad() : null;
     const social = conversation.sample(rawPad, s.person, s.mode === 'walk');
-    const pad = social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
@@ -628,6 +628,8 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     if (s.mode === 'inside') {
       s.stepT += dt;
       if (s.beat === 'pints') {
+        if (pressed('a')) { s.padPour = true; pour(true); }
+        if (s.padPour && !pad?.a) { s.padPour = false; pour(false); }
         for (const e of stepPour(s.pour, dt)) {
           if (e.type === 'spilt') {
             s.pourStop?.();
@@ -644,6 +646,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           }
         }
       }
+      if (s.beat === 'slip' && s.wearing && pressed('x')) putRing(false);
       if (s.beat === 'slip' && !s.wearing && s.stepT > 2.15 && s.stepT < 2.3 && !s.slipped) {
         s.slipped = true;
         putRing(true);
@@ -871,7 +874,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       {node && (mode === 'talk' || inside) && <Convo title={hud.talking === 'gate' ? 'At the West Gate' : 'In the Prancing Pony'} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
       {inside && hud.beat === 'room' && (
-        <div className="shire-panel bree-room">
+        <div className="shire-panel bree-room" role="dialog" data-pad-menu aria-label="The Prancing Pony">
           <p className="shire-panel-title">The Prancing Pony</p>
           <p className="shire-panel-say">{prog.sky === 'dawn' ? 'Morning, and Butterbur is clearing up. The hobbits want one more song before the road.' : 'Smoke, firelight and a roomful of Big Folk. Pippin is eyeing the beer; in the dark corner, a hooded man is watching you.'}</p>
           <div className="shire-panel-row">

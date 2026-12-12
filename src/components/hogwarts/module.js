@@ -334,6 +334,7 @@ export default {
     // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
     const social = createSchoolSocial({ rt, camera, scene, tell, objective: () => school.view().objective });
+    const detachSocial = social.attach(window);
     const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ attitude: social.attitude, house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
@@ -766,6 +767,7 @@ export default {
       broom,
       quidditch,
       dispose() {
+        detachSocial();
         rt.input?.unbind?.();
         arrivalGrade.off();
         arrival.dispose();

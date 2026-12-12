@@ -46,4 +46,21 @@ describe('the Curve’s keys', () => {
     win.dispatchEvent(key('keydown', 'w'));
     expect(k.keys.up).toBeFalsy();
   });
+  it('requires a fresh steering press when the portal picker gives the keyboard back', () => {
+    const { win, doc } = fake();
+    let blocked = false;
+    const k = createKeys(MAP, { win, doc, blocked: () => blocked });
+    win.dispatchEvent(key('keydown', 'w'));
+    blocked = true;
+    k.clear();
+    win.dispatchEvent(key('keydown', 'Shift'));
+    blocked = false;
+    win.dispatchEvent(Object.assign(key('keydown', 'w'), { repeat: true }));
+    expect(k.keys.up).toBeFalsy();
+    expect(k.keys.boost).toBeFalsy();
+    win.dispatchEvent(key('keyup', 'w'));
+    win.dispatchEvent(key('keydown', 'w'));
+    expect(k.keys.up).toBe(true);
+    k.dispose();
+  });
 });

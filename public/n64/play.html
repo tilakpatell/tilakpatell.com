@@ -93,6 +93,22 @@
             2: {},
             3: {},
           };
+          // EmulatorJS captures these keys for the ROM even when its toolbar
+          // owns keyboard focus. Let its own Pause and Play buttons activate.
+          window.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const button = document.activeElement;
+            const pair = window.EJS_emulator?.elements?.bottomBar?.playPause;
+            if (event.target !== button || !pair?.includes(button) || !button.getClientRects().length) return;
+            if (document.querySelector('.ejs_control_body ~ .ejs_popup_container:not([hidden])')?.getClientRects().length) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (event.repeat) return;
+            button.click();
+            const next = pair.find(el => el !== button && el.getClientRects().length);
+            next?.focus();
+          }, true);
           window.EJS_onGameStart = function () {
             // 4.2.3 detects pads already connected before its own connection
             // listener is installed. Assign those through its player selectors.

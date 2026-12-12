@@ -70,7 +70,7 @@ import { SEAT_WORDS, VIEW_WORDS } from '../../../lib/viewMode';
 import { stepRmLockOn } from './rmLockOn';
 import { MORTY_BEST } from './roy/rules';
 import { POSTERS_READ, saved } from './saved';
-import { padActs, padFiring, stickCurve } from './padActs';
+import { padActs, padFiring, sampleRmPad, stickCurve } from './padActs';
 import { dialPad } from './dimensions/dialKey';
 import { madeIt } from './escape';
 import { newsHeard } from './news';
@@ -1008,17 +1008,17 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     // the world waits while the list of things to do, the wardrobe, the dial
     // or an episode's card is open over it: it's drawn, but no clock runs
     // (an escape's, a game's, the chase's), no hunter moves and nor does he
-    const held = Boolean(listRef.current || wardrobeRef.current || cardRef.current != null);
+    const held = Boolean(listRef.current || wardrobeRef.current || overRef.current || dialPadRef.current || townMap || cardRef.current != null);
     const dt0 = held ? 0 : Math.min(DT_CAP, ms / 1000);
     const dt = dt0 * (api.current?.timeScale ? api.current.timeScale(dt0) : 1); // (a hitstop slows the sim: lib/three/feel.js)
     s.t += dt;
     const k = s.keys;
-    const raw = readPad();
+    const raw = sampleRmPad(s, readPad(), { blocked: wardrobeRef.current || overRef.current || townMap || menu?.open, card: cardRef.current != null, list: Boolean(listRef.current), dial: dialPadRef.current });
     const before = s.padBefore;
     s.padBefore = raw ?? {};
     // (the wardrobe or a place open over him: the pad's for it; the dial's, it's the dial's keys: ./dimensions/dialKey.js)
-    const worldPad = wardrobeRef.current || overRef.current ? null : raw;
-    const available = !held && !s.fading && !s.flying && !s.rickall && !s.duel && !dialPadRef.current && !wheel.current.open;
+    const worldPad = dialPadRef.current ? null : raw;
+    const available = !held && !overRef.current && !s.fading && !s.flying && !s.rickall && !s.duel && !dialPadRef.current && !wheel.current.open;
     const pad = residentPad({ worldPad, available, scene: a, s, done: doneRef.current, conversation, act: fns.current.act, say });
     if (dialPadRef.current) for (const key of dialPad(raw, before)) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
     // (./padActs.js: A uses, X jumps, Y and B the list, in a fight RT fires and LT locks on, any press shuts a card)
@@ -1028,7 +1028,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         s.press.press();
       } else ({ closeCard, act: () => fns.current.act(), cycle: () => fns.current.cycle(), view: () => fns.current.view(), gun: () => !planet && fns.current.gun(), emote: () => fns.current.emote(), wardrobe: () => fns.current.wardrobe(), power1: () => playPowerRef.current('primary'), power2: () => playPowerRef.current('ultimate'), weapon: () => fightRef.current?.cycle(1), shoot: () => fns.current.shoot(), fire: () => fns.current.fire(), lock: toggleLock, openList: () => setList(true), closeList })[a]();
     }
-    s.padFiring = padFiring(pad, { flying: Boolean(s.flying) });
+    s.padFiring = !held && padFiring(pad, { flying: Boolean(s.flying) });
     stepPresses(s, dt, { act: () => fns.current.act(), fire: () => fns.current.fire() });
 
     // the emote wheel's look, when it changes; Morty's emote, over once its

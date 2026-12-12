@@ -576,7 +576,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = readPad();
     const social = conversation.sample(rawPad, s.person, s.mode === 'walk');
-    const pad = s.talk ? null : social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
@@ -904,7 +904,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
 
       {/* the shards of Narsil */}
       {mode === 'narsil' && hud.shards && !node && (
-        <div className="shire-panel riv-game" role="group" aria-label="The shards of Narsil">
+        <div className="shire-panel riv-game" role="group" data-pad-menu aria-label="The shards of Narsil">
           <p className="shire-panel-title">The blade that was broken</p>
           <div className="riv-blade" role="list">
             {hud.shards.order.map((piece, i) => (
@@ -964,7 +964,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       )}
 
       {mode === 'end' && (
-        <div className="shire-panel riv-end" role="dialog" aria-label="The Fellowship sets out">
+        <div className="shire-panel riv-end" role="dialog" data-pad-menu aria-label="The Fellowship sets out">
           <p className="shire-panel-title">The Fellowship sets out</p>
           <p className="shire-panel-say">Nine walkers go out of the south gate and down the valley, into the wild: four hobbits, two Men, an Elf, a Dwarf and a Wizard. South, then east, to the mountains and the long dark of Moria.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>
@@ -1000,7 +1000,7 @@ function RiddlePanel({ game, hud, touch, onAnswer, onLeave }) {
   const q = game ? asked(game) : null;
   const over = hud.state !== 'ask';
   return (
-    <div className="shire-panel riv-game riv-riddles" role="group" aria-label="Riddles with Bilbo">
+    <div className="shire-panel riv-game riv-riddles" data-pad-menu role="group" aria-label="Riddles with Bilbo">
       <p className="shire-panel-title">
         Riddle {Math.min(RIDDLE.ask, hud.at + 1)} of {RIDDLE.ask}
       </p>

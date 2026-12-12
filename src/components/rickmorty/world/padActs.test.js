@@ -28,6 +28,8 @@ describe('C-137 on a controller', () => {
 
   it('with Things to do open over the world, neither jumps, fires nor locks on', () => {
     expect(padActs(press('x'), up, { list: true })).toEqual([]);
+    expect(padActs(press('a'), up, { list: true })).toEqual([]);
+    expect(padActs(press('rt'), up, { rickall: true, list: true })).toEqual([]);
     expect(padActs(press('rt'), up, { duel: true, list: true })).toEqual([]);
     expect(padActs(press('lt'), up, { duel: true, list: true })).toEqual([]);
   });
@@ -39,11 +41,12 @@ describe('C-137 on a controller', () => {
     expect(padActs(press('right'), up, { list: true })).toEqual([]);
     expect(padActs(press('right'), press('right'))).toEqual([]);
   });
-  it('on foot: up turns the view, left the portal gun, down the last emote, Back the wardrobe', () => {
+  it('on foot: up turns the view, left the portal gun, down the last emote, L3 the wardrobe', () => {
     expect(padActs(press('up'), up)).toEqual(['view']);
     expect(padActs(press('left'), up)).toEqual(['gun']);
     expect(padActs(press('down'), up)).toEqual(['emote']);
-    expect(padActs(press('back'), up)).toEqual(['wardrobe']);
+    expect(padActs(press('l3'), up)).toEqual(['wardrobe']);
+    expect(padActs(press('back'), up)).toEqual([]);
     // (none under the list, nor the emote and wardrobe in a fight)
     expect(padActs(press('left'), up, { list: true })).toEqual([]);
     expect(padActs(press('down'), up, { duel: true })).toEqual([]);

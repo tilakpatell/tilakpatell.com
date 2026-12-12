@@ -77,7 +77,7 @@ function Restock({ touch, onLeave, onWin }) {
   }, [put, again, onLeave]);
   const good = (id) => GOODS.find((g) => g.id === id);
   return (
-    <div className="shire-panel citadel-shop" data-room="mart">
+    <div className="shire-panel citadel-shop" data-room="mart" data-pad-menu role="dialog" aria-label="Morty Mart’s stockroom">
       <p className="shire-panel-title">Morty Mart’s stockroom</p>
       <p className="shire-panel-stats">
         <span>
@@ -182,7 +182,7 @@ function Table({ touch, onLeave, onWin }) {
   }, [play, again, onLeave]);
   const on = t.state === 'on';
   return (
-    <div className="shire-panel citadel-shop" data-room="club">
+    <div className="shire-panel citadel-shop" data-room="club" data-pad-menu role="dialog" aria-label="The back table">
       <p className="shire-panel-title">The back table</p>
       <p className="shire-panel-stats">
         <span>

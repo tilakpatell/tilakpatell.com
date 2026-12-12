@@ -473,6 +473,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
     const lifting = s.zone === 'lair' && s.mode === 'walk' && (s.cKey || held('space') || s.hold > 0 || Boolean(pad?.b));
 
     // walking: the lair, the Tower
@@ -625,6 +626,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     if (s.mode === 'walk' && p.next === 'tower' && !s.orcs) startTower();
 
     // the night on the stair: your hand over the cloak, and Frodo waking
+    if (s.mode === 'crumbs' && pressed('b')) leaveCrumbs();
     if (s.mode === 'crumbs' && s.crumbs) {
       const c = s.crumbs;
       const hx = (held('right') ? 1 : 0) - (held('left') ? 1 : 0) + (pad ? pad.lx : 0);
@@ -932,7 +934,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
               </div>
             </>
           ) : (
-            <div className="shire-panel-row">
+            <div className="shire-panel-row" data-pad-menu>
               <button type="button" className="btn btn-primary btn-sm" onClick={startCrumbs}>
                 Again {!touch && <kbd>R</kbd>}
               </button>
@@ -944,7 +946,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </div>
       )}
       {mode === 'end' && (
-        <div className="shire-panel cirith-end" role="dialog" aria-label="Into Mordor">
+        <div className="shire-panel cirith-end" role="dialog" data-pad-menu aria-label="Into Mordor">
           <p className="shire-panel-title">Into Mordor</p>
           <p className="shire-panel-say">In orc-gear, the two of them climb down from the pass into the plain of Gorgoroth. Ahead, under the Eye, the fire of Mount Doom.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

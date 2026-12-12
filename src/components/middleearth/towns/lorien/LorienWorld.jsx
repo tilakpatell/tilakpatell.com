@@ -493,10 +493,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = readPad();
     const social = conversation.sample(rawPad, s.person, s.mode === 'walk');
-    const pad = s.talk ? null : social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
+
+    if (s.mode === 'archery' && pressed('b')) leaveRange();
 
     // walking in the wood
     if (s.mode === 'walk' && s.zone === 'wood') {
@@ -915,7 +918,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </div>
       )}
       {mode === 'table' && (
-        <div className="shire-panel lorien-game" role="dialog" aria-label="The Lady’s gifts">
+        <div className="shire-panel lorien-game" role="dialog" data-pad-menu aria-label="The Lady’s gifts">
           <p className="shire-panel-title">The Lady’s gifts</p>
           <p className="shire-panel-say">Take one, and carry it to the one it’s for.</p>
           <div className="lorien-gifts">
@@ -965,7 +968,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div ref={sightRef} className="lorien-sight" data-drawn={A.draw >= 1 || undefined} data-shake={A.tired > 0.2 || undefined} aria-hidden="true">
             <span />
           </div>
-          <div className="shire-panel lorien-archery" role="group" aria-label="Legolas’s targets">
+          <div className="shire-panel lorien-archery" data-pad-menu={A.state === 'won' || A.state === 'out' ? '' : undefined} role="group" aria-label="Legolas’s targets">
             <p className="shire-panel-title">Legolas’s targets</p>
             {A.say && (
               <p className="shire-panel-say" aria-live="polite">
@@ -1016,7 +1019,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         </>
       )}
       {mode === 'end' && (
-        <div className="shire-panel lorien-end" role="dialog" aria-label="Past the Argonath">
+        <div className="shire-panel lorien-end" role="dialog" data-pad-menu aria-label="Past the Argonath">
           <p className="shire-panel-title">The Pillars of the Kings</p>
           <p className="shire-panel-say">Past the Argonath, the river widens into the long lake of Nen Hithoel, and the roar of the falls of Rauros comes up the water. Aragorn turns the boats to the western shore, under the hill of Amon Hen.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

@@ -174,6 +174,7 @@ export default function AbqHud({ socialHint, touch, gl, prog, snap, rank, blue, 
       {gl === 'on' && !hud.moved && !here && (
         <p className="abq-hint">
           {touch ? 'Stick to drive, hold Slide into a turn. The flashing dot is Hank: don’t race past him.' : 'W A S D to drive, Space to slide, V for the driver’s seat. The flashing dot is Hank: don’t race past him.'}
+          {!touch && ' Controller: D-pad down starts a delivery, left opens places, right opens driving settings and up changes view. LB throws the pizza at home. Press the right stick to honk.'}
           <GuideCue touch={touch} />
         </p>
       )}
@@ -211,7 +212,7 @@ export function Title() {
 // opens. Closes with Close, M or Esc (./AbqWorld.jsx's keys).
 function Places({ places, next, onClose, onGo }) {
   return (
-    <div className="hud-list abq-list" role="dialog" aria-label="Things to do in Albuquerque">
+    <div className="hud-list abq-list" data-pad-menu role="dialog" aria-label="Things to do in Albuquerque">
       <div className="hud-list-head">
         <p>Things to do</p>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
@@ -250,7 +251,7 @@ function Places({ places, next, onClose, onGo }) {
 const pct = (k, v) => (k === 'assist' && v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
 function Driving({ id, driving, onChange, onClose, touch }) {
   return (
-    <section id={id} className="abq-list abq-drive" role="dialog" aria-label="Driving settings">
+    <section id={id} className="abq-list abq-drive" data-pad-menu role="dialog" aria-label="Driving settings">
       <div className="abq-list-head">
         <p>Driving</p>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>

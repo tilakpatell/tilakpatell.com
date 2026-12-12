@@ -164,8 +164,8 @@ export default function Curve() {
     }
     if (menu.open || status !== 'on') return;
     if (k === 'j') setPicking((p) => !p);
-    else if (k === 'u') home();
-    else if (k === 'e' && near) land();
+    else if (!picking && k === 'u') home();
+    else if (!picking && k === 'e' && near) land();
   };
   useEffect(() => {
     const on = (e) => keys.current(e);

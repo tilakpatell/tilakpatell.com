@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import SurfaceView from '../../galaxy/surface/SurfaceView';
+import { activePadModal } from '../../games/padModal';
 import ChaseHud from '../../galaxy/surface/ChaseHud';
 import AssaultHud from '../../galaxy/surface/AssaultHud';
 import { voiceFor } from '../../galaxy/surface/voicelines';
@@ -239,6 +240,8 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
       if (frozen) return;
+      const modal = activePadModal();
+      if (modal && !modal.matches('.rm-planet-list')) return;
       if (e.key === 'm' || e.key === 'M') setList((l) => !l);
       else if ((e.key === 'j' || e.key === 'J') && jobs.length) setList((l) => (l ? false : 'jobs'));
       else if (e.key === 'Escape') {
@@ -270,7 +273,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
       <h1 className="sr-only">
         {site.name}: {site.place}
       </h1>
-      <SurfaceView site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} talkAt={talkAt} buttons={BUTTONS} net={online?.client ?? null} handle={view} onEvent={onEvent} onLive={setDrawn} frozen={frozen || (menu.open && !online?.on)} skillFx={mission?.kind === 'assault' ? null : skillFx} />
+      <SurfaceView site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} talkAt={talkAt} buttons={BUTTONS} net={online?.client ?? null} handle={view} onEvent={onEvent} onLive={setDrawn} frozen={frozen || Boolean((list || menu.open) && !online?.on)} padBlocked={Boolean(list || menu.open)} skillFx={mission?.kind === 'assault' ? null : skillFx} />
 
       {/* the compass: the way to each place, the quest and the cruiser (the scene slides each mark by its data-id) */}
       <div className="surface-compass" ref={compass} aria-hidden="true">
@@ -325,7 +328,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
         <Toast toast={toast} className="rm-toast" />
         {talk && <Bubble key={talk.n} ref={bubble} className="rm-talk" name={talk.who} line={talk.text} voice={talk.voice ?? voiceFor(talk.who)} />}
         {list && (
-          <QuestList className="rm-planet-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done}>
+          <QuestList padMenu className="rm-planet-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done}>
             <JobRows jobs={jobs} busy={quest?.name ?? null} onTake={(jid) => (view.current?.input?.('track', jid), setList(false))} />
           </QuestList>
         )}
@@ -339,7 +342,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
           onTab={(t) => setMenu((m) => ({ ...m, tab: readGroundTab(t) }))}
           onOpen={openMenu}
           onClose={closeMenu}
-          enabled={!frozen}
+          enabled={!frozen && !list}
           ship="cruiser"
           route={pathname}
           where="c-137"

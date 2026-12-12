@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { COURSES } from './courses/index';
 import { drain, enterArea, enterCourse, exitCourse, newGame, stepGame, tick, deliverDialogs } from './rules/game';
+import { createDesktopSocial } from '../../lib/ai/desktopSocial';
 import { createToadFocus } from './rules/toadSocial';
 import { createPadRest } from '../../lib/padRest';
 import { SAVE, SAVE_VERSION, blank, clean, starTotal } from './rules/save';
@@ -44,6 +45,7 @@ export const KEYS = {
   pause: ['Escape', 'KeyP'],
   enter: ['Enter', 'NumpadEnter'],
 };
+const MENU_KEYS = { pause: KEYS.pause };
 const ALL_STARS = COURSES.length * 3;
 
 // the sound for an event
@@ -87,9 +89,11 @@ export default {
     const scene = createScene(renderer, { small, post: rt.gfx.post });
     scene.setLook(save.look);
     const g = newGame({ save });
-    const toadFocus = createToadFocus();
+    const desktop = createDesktopSocial();
+    const detachSocial = typeof window !== 'undefined' ? desktop.attach(window) : null;
+    const toadFocus = createToadFocus(desktop);
     const ownPad = createPadRest();
-    let wasMenu = false;
+    let wasMenu = true;
     let socialHint = '';
     await scene.setArea(g.areaId);
     let shown = g.areaId;
@@ -99,7 +103,7 @@ export default {
     let held = false; // (a parity view's: world.view, development's)
     let first = false; // out of his eyes (V): behind him at every start
 
-    rt.input.bind(KEYS);
+    rt.input.bind(MENU_KEYS);
     const touch = { x: 0, y: 0, held: new Set(), pressed: new Set() };
     const press = (name) => touch.pressed.add(name);
 
@@ -171,7 +175,7 @@ export default {
         bp: pressed('b') || Boolean(tapped.b || tapped.x) || t.has('b'),
         z: snap.action('z') || Boolean(pad?.lt || pad?.rt) || touch.held.has('z'),
         zp: pressed('z') || Boolean(tapped.lt || tapped.rt) || t.has('z'),
-        walk: snap.action('walk'),
+        walk: snap.action('walk') || Boolean(pad?.l3),
         start: Boolean(tapped.start) || t.has('start'),
         camL: pressed('camL') || Boolean(tapped.lb) || t.has('camL'),
         camR: pressed('camR') || Boolean(tapped.rb) || t.has('camR'),
@@ -181,7 +185,7 @@ export default {
         // (the look's tilt, and the view itself: his eyes', rules/camera.js's stepEyes)
         camStickY: pad?.ry ?? 0,
         camDragY: snap.pointer?.drag?.dy ?? 0,
-        viewp: pressed('view') || t.has('view'),
+        viewp: pressed('view') || Boolean(tapped.r3) || t.has('view'),
         pause: pressed('pause') || Boolean(tapped.start),
       };
       touch.pressed.clear();
@@ -246,20 +250,22 @@ export default {
         // Start shortcut unless another dialog (including the guide) covers it.
         const menu = g.mode === 'title' || g.mode === 'pause';
         const leavingMenu = wasMenu && !menu;
+        if (menu !== wasMenu) rt.input.bind(menu ? MENU_KEYS : KEYS);
         wasMenu = menu;
-        const covered = snap.pad && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
+        const covered = typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
           || [...document.querySelectorAll('[aria-modal="true"]:not(.m64-pause), [data-pad-menu]:not(.m64-title), #guide-panel, .hud-menu-list')].some(el => el.getClientRects().length));
         if (!ownPad(snap.pad, covered || leavingMenu)) snap = { ...snap, pad: null, tapped: {} };
         else if (menu) snap = { ...snap, tapped: { start: snap.tapped?.start } };
-        const available = !loading && g.mode === 'play';
+        const available = !covered && !loading && g.mode === 'play';
         const social = toadFocus(g, snap, available);
         socialHint = social.hint;
         if (social.spoke) deliverDialogs(g);
-        if (social.owns) {
+        if (social.owns && snap.pad) {
           const quiet = { a: false, x: false, y: false, lt: false, rt: false, ltv: 0, rtv: 0 };
           snap = { ...snap, pad: { ...snap.pad, ...quiet }, tapped: { ...snap.tapped, ...quiet } };
         }
         const inp = inputOf(snap);
+        if (menu) inp.ap = false;
         if (inp.viewp && g.mode === 'play') first = !first;
         inp.first = first;
         if (inp.pause && (g.mode === 'play' || g.mode === 'pause')) {
@@ -371,6 +377,7 @@ export default {
         persist();
       },
       dispose() {
+        detachSocial?.();
         gone = true;
         rt.input.unbind();
         sounds?.dispose();

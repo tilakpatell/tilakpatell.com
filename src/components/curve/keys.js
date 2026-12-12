@@ -9,13 +9,13 @@
 
 import { keyFlies } from '../universe/shared/rig';
 
-export function createKeys(map, { win = window, doc = document } = {}) {
+export function createKeys(map, { win = window, doc = document, blocked = () => false } = {}) {
   const keys = {};
   const nameOf = (e) => map[String(e.key ?? '').toLowerCase()];
   const down = (e) => {
-    if (!keyFlies(e.target, e.key)) return;
+    if (blocked() || !keyFlies(e.target, e.key)) return;
     const k = nameOf(e);
-    if (!k) return;
+    if (!k || (e.repeat && !keys[k])) return;
     keys[k] = true;
     e.preventDefault?.();
   };
@@ -33,6 +33,7 @@ export function createKeys(map, { win = window, doc = document } = {}) {
   doc.addEventListener('visibilitychange', hidden);
   return {
     keys,
+    clear: letGo,
     set(name, on) {
       if (Object.values(map).includes(name)) keys[name] = on;
     },

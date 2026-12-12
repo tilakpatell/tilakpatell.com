@@ -520,6 +520,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
 
     // walking: the court (and the prow), the hall
     if (s.mode === 'walk' && (s.zone === 'court' || s.zone === 'hall') && !s.busy) {
@@ -886,7 +887,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       )}
       {mode === 'chain' && <p className="minas-chain">The beacons are lit, one after another, away to Rohan…</p>}
       {mode === 'end' && (
-        <div className="shire-panel minas-end" role="dialog" aria-label="The Return of the King">
+        <div className="shire-panel minas-end" role="dialog" data-pad-menu aria-label="The Return of the King">
           <p className="shire-panel-title">The Return of the King</p>
           <p className="shire-panel-say">The White Tree is in flower in the Court of the Fountain, and there is a King in Gondor again. And somewhere in the city, a small guard of the Citadel is looking for breakfast.</p>
           <div className="shire-panel-row" style={{ justifyContent: 'center' }}>

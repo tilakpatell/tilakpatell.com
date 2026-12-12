@@ -4,6 +4,18 @@ html[data-pad-navigation] :focus {
   outline: 3px solid #ffcc4a;
   outline-offset: 3px;
 }
+.pad-page-mode {
+  position: fixed;
+  bottom: max(.75rem, env(safe-area-inset-bottom));
+  left: max(.75rem, env(safe-area-inset-left));
+  z-index: var(--z-top);
+  padding: .3rem .65rem;
+  border-radius: .35rem;
+  background: #151820ee;
+  color: #fff;
+  font-size: .75rem;
+  pointer-events: none;
+}
 .pad-keyboard { position: fixed; inset: 0; z-index: var(--z-top); display: grid; place-items: end center; padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: #0009; }
 .pad-keyboard-sheet { width: min(100%, 42rem); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1rem; border: 2px solid #e3b84c; border-radius: var(--r-panel); color: white; background: #18202b; box-shadow: 0 1rem 3rem #0009; }
 .pad-keyboard-title { margin: 0 0 .5rem; font-weight: 700; }

@@ -5,6 +5,15 @@ import { residentFocus, residentPad } from './residentFocus';
 
 const morty = { x: 0, z: 0, y: 0, face: 0 };
 
+it('supplies the rendered resident to a desktop conversation with no connected gamepad', () => {
+  let candidate;
+  const scene = { act: () => [{ id: 'resident', name: 'Test resident', x: 1, z: 0 }], canSeeResident: () => true };
+  residentPad({ worldPad: null, available: true, scene, s: { m: morty, area: 'garage', t: 1 }, done: [],
+    conversation: { sample: (_raw, id) => { candidate = id; return {}; } } });
+  expect(candidate).toBe('resident');
+});
+
+
 it('lets a street walker decline conversation at their current position, without activating a nearby prop', () => {
   const s = { m: morty, area: 'street', near: { kind: 'spot', id: 'pond' }, talkN: 0, t: 10 };
   const scene = { act: (_area, name) => name === 'npcs' ? [{ id: 'jessica-walk', visible: true, x: 0.9, z: 0 }] : undefined, canSeeResident: () => true };

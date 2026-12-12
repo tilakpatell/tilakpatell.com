@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine, RiPauseLine } from 'react-icons/ri';
 import '../../../../lib/faces/luckiest-guy.css';
 import { useFrameLoop, useMediaQuery, useReducedMotion } from '../../../../lib/hooks';
-import { readPad } from '../../../games/pad';
+import { useEpisodeControls } from '../useEpisodeControls';
 import { SAY } from '../say';
 import { usePurse } from '../../adventure/purse';
 import { perksOf } from '../../adventure/perks';
@@ -92,6 +92,7 @@ export default function Schwifty({ onWin, onLeave }) {
   settledRef.current = settled;
   const noteEls = useRef(new Map()); // a note's id → its element
   const laneEls = useRef([]);
+  const episode = useEpisodeControls();
   const fill = useRef(null);
   const meter = useRef(null);
   const grade = useRef(null);
@@ -201,6 +202,7 @@ export default function Schwifty({ onWin, onLeave }) {
   // the keys: Esc and P pause, Esc leaves from a card, the lanes hit
   useEffect(() => {
     const down = (e) => {
+      if (episode.covered()) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const act = keyFor(phaseRef.current, e.key, !settledRef.current, e.repeat);
       if (act == null) return;
@@ -212,7 +214,7 @@ export default function Schwifty({ onWin, onLeave }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [leave]);
+  }, [leave, episode]);
   // hidden, it pauses
   useEffect(() => {
     const hide = () => document.hidden && phaseRef.current === 'play' && setPhase('paused');
@@ -223,7 +225,7 @@ export default function Schwifty({ onWin, onLeave }) {
   // the frame: a controller's presses on their edges, then the fixed steps
   const tick = useCallback(
     (ms) => {
-      const pad = readPad();
+      const pad = episode.read(phaseRef.current === 'play');
       const pressed = padEdges(pad, padWas.current);
       padWas.current = pad ?? {};
       const p = phaseRef.current;
@@ -245,7 +247,7 @@ export default function Schwifty({ onWin, onLeave }) {
       }
       if (steps.length) advance(steps);
     },
-    [advance, again, leave, start],
+    [advance, again, leave, start, episode],
   );
   useFrameLoop(tick, true);
 
@@ -274,7 +276,7 @@ export default function Schwifty({ onWin, onLeave }) {
   const hit = (lane) => phaseRef.current === 'play' && presses.current.push(lane);
   const coming = inView(view);
   return (
-    <div className="schwifty" role="group" aria-label="Get Schwifty" data-owns-escape="" data-phase={phase} data-calm={calm || undefined}>
+    <div ref={episode.root} className="schwifty" data-pad-game-owner={phase === 'play' || undefined} role="group" aria-label="Get Schwifty" data-owns-escape="" data-phase={phase} data-calm={calm || undefined}>
       <Corner phase={phase} touch={touch} onPause={pause} onLeave={leave} />
       <div className="schwifty-stage">
         <div className="schwifty-hud">

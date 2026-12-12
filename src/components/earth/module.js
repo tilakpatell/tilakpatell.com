@@ -241,11 +241,12 @@ export default {
 
     const step = (dt, input) => {
       if (disposed) return;
-      const paused = s.paused;
       const covered = typeof document !== 'undefined' && (document.hidden || !document.hasFocus() || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length));
-      input = padGate(input, paused || covered);
+      const paused = s.paused || covered;
+      input = padGate(input, paused);
       const pad = paused ? null : keys(input);
       if (!paused) pointer(input);
+      else s.wasDown = false;
       // looking round: a pad's right stick holds the view; otherwise it settles
       if (pad && (Math.abs(pad.rx) > 0 || Math.abs(pad.ry) > 0) && !s.cockpit) turnLook(s.look, -pad.rx * dt * 2.5, pad.ry * dt * 1.5);
       else if (!(input.pointer.down && s.mode === 'fly')) s.look.held = false;
