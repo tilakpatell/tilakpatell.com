@@ -21,7 +21,10 @@
 //   shards, ring }: what a blast `size` across (map units) looks like `t`
 //   seconds in; `tint` ([r, g, b] or null) colours its fire a little. Pure.
 // createExplosions({ parent, small, pool }) → { burst(at, size, tint),
-//   update(dt), setMode('full' | 'pop'), active, dispose }
+//   update(dt), setMode('full' | 'pop'), active, glows(into), dispose }:
+//   `glows` is what each live blast lights round it ({ at, size, colour,
+//   strength }: its fire's colour and how far past white it burns, fading
+//   as it turns to smoke), for a light of its own (lib/three/light/lightPool.js)
 
 import * as THREE from 'three';
 import { NOISE } from './noiseGlsl';
@@ -234,6 +237,15 @@ export function createExplosions({ parent, small = false, pool = 6 } = {}) {
     },
     get active() {
       return blasts.filter((b) => b.live).length;
+    },
+    glows(into = []) {
+      into.length = 0;
+      for (const b of blasts) {
+        if (!b.live) continue;
+        const { fire } = explosionPlan(b.size, b.tint, b.t);
+        into.push({ at: b.at, size: b.size, colour: fire.colour, strength: fire.glow * fire.alpha });
+      }
+      return into;
     },
     update(dt) {
       let ns = 0;
