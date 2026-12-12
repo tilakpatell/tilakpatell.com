@@ -98,7 +98,7 @@ export const SHIELD_LOOK = Object.freeze({
   rickmorty: Object.freeze({ colour: Object.freeze([0.62, 1.25, 0.3]), toon: 1 }),
 });
 // the ring closing on the ship as a bolt comes in: how far out it starts (of the shield’s size)
-const RING_FROM = 3.2;
+const RING_FROM = 2.6;
 
 // A bolt, a capsule of light on the screen: the mesh is a quad (x across,
 // y −1 tail … 1 head), stood on the bolt’s two ends as the camera sees
@@ -379,7 +379,7 @@ export function crossingBolts(look, { make = built, rand = Math.random } = {}) {
 
   // the ring closing on the ship as a bolt comes in
   const ringMat = keep(new THREE.MeshBasicMaterial({ color: colour.clone(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, ...addedSprite }));
-  const ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.93, 1, 64)), ringMat);
+  const ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.965, 1, 64)), ringMat);
   ring.renderOrder = ORDER + 0.03;
   ring.frustumCulled = false;
   ring.scale.setScalar(1e-4);
@@ -671,7 +671,8 @@ export function crossingBolts(look, { make = built, rand = Math.random } = {}) {
       // the ring closing on the ship: from far out as the next bolt is fired, to the shield as it lands; white once a press would turn it
       const next = s < stopAt ? coming(s, target)[0] : null;
       if (next && target) {
-        const k = clamp((s - next.launch) / (next.arrive - next.launch));
+        // (closed onto the shield as the press’s window opens, and held there through it)
+        const k = clamp((s - next.launch) / Math.max(0.05, next.arrive - next.launch - GUARD.up));
         const now = next.arrive - s <= GUARD.up;
         const r = Math.max(target.half[0] * 1.25, 0.08);
         ring.position.set(...target.at);
@@ -679,7 +680,7 @@ export function crossingBolts(look, { make = built, rand = Math.random } = {}) {
         ring.scale.setScalar(r * (1 + (RING_FROM - 1) * (1 - ease(k))));
         ringColour.copy(toon ? shieldU.uColour.value : colour).lerp(WHITE, now ? 1 : 0);
         ringMat.color.copy(ringColour);
-        ringMat.opacity = (now ? 0.95 : 0.25 + 0.45 * k) * (up > 0 ? 0.3 : 1);
+        ringMat.opacity = (now ? 0.75 : 0.2 + 0.35 * k) * (up > 0 ? 0.3 : 1);
         ring.visible = true;
       } else {
         ringMat.opacity = 0;
