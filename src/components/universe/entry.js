@@ -262,6 +262,18 @@ export function diveHeldFx(t) {
   return { ...fx, white: fx.white + (1 - fx.white) * smooth(DIVE.hand, DIVE.hand + DIVE.thicken, t) };
 }
 
+// The fandom planets whose world brings a ship come in too fast down itself, a crash inside the world
+// (Hogwarts’ world/landing.js): flown into hot, the dive goes on all the same (landing/sceneLanding.js),
+// out of hand (roughFx), and hands on into the world to crash there, not into the planet’s ball
+export const LIVE_CRASH = new Set(['potter']);
+
+// The show come in too fast: diveHeldFx’s, its fire hotter and on longer, the air shaking it hard
+export function roughFx(t) {
+  const fx = diveHeldFx(t);
+  const burn = Math.min(1, fx.burn * 1.35 + 0.25 * smooth(0, 0.3, t) * (1 - smooth(1.2, 1.8, t)));
+  return { ...fx, burn, shake: Math.min(1, fx.shake * 1.8 + 0.35 * smooth(0, 0.4, t)) };
+}
+
 // Where a dive comes down to: on ahead along the track, as an entry's
 // spot, with no lean to the day (the flight's sun is always up)
 export const diveSpot = ({ n, track, speed, R }) => entrySpot({ n, track, speed, R, light: null });

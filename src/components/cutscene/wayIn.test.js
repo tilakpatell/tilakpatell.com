@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import script from './worlds/hogwarts/script';
-import { readyWays, wayReady } from './wayIn';
+import { cutsceneWay, landsLive, readyWays, wayReady } from './wayIn';
+import { cutscene, endCutscene } from './store';
 
 const ok = { reduced: false, ask: false, can: true, script, dress: { kind: 'xwing' } };
 
@@ -38,5 +39,34 @@ describe('asking ahead whether this browser can play one', () => {
     readyWays({ idle });
     expect(idle).toHaveBeenCalledTimes(1);
     expect(idle.mock.calls[0][1]).toEqual({ timeout: 4000 });
+  });
+});
+
+describe('a world that brings the ship down itself', () => {
+  const falcon = { kind: 'falcon', loadout: { paint: 'stock' } };
+
+  it('lands the Falcon live in Hogwarts, painted or not, and nothing it can’t draw', () => {
+    expect(landsLive('/hogwarts', falcon)).toBe(true);
+    expect(landsLive('/hogwarts', { ...falcon, loadout: { paint: 'red' } })).toBe(true);
+    expect(landsLive('/hogwarts', { kind: 'xwing' })).toBe(false);
+    expect(landsLive('/hogwarts', { ...falcon, build: {} })).toBe(false);
+    expect(landsLive('/hogwarts', null)).toBe(false);
+    expect(landsLive('/middle-earth', falcon)).toBe(false);
+  });
+
+  it('holds the cloud over the page with the landing to bring down, a crash or a set-down', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    try {
+      for (const outcome of ['smooth', 'crash']) {
+        expect(cutsceneWay({ to: '/hogwarts', colour: '#b8c8e8', dress: falcon, outcome })).toBe(true);
+        expect(cutscene()).toMatchObject({ to: '/hogwarts', landing: outcome, colour: '#b8c8e8', script: undefined });
+        endCutscene();
+      }
+      // (any other ship into it: the way cover, no film)
+      expect(cutsceneWay({ to: '/hogwarts', colour: '#b8c8e8', dress: { kind: 'xwing' } })).toBe(false);
+      expect(cutscene()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
