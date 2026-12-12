@@ -47,3 +47,4 @@ public import Proofs.SpaceLight
 public import Proofs.MipBias
 public import Proofs.Shadow
 public import Proofs.CrashSmoke
+public import Proofs.PlanetAir
