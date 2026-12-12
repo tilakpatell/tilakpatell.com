@@ -10,7 +10,7 @@ import { pairOf } from '../../../ride/pairs';
 export default function Panel({ view, act }) {
   if (view.seat) {
     const s = view.seat;
-    const pair = pairOf(s.kind);
+    const pair = s.pair ?? pairOf(s.kind);
     const line = s.role === 'pilot' ? `You fly ${pair?.ship ?? 'the ship'} as ${pair?.pilot ?? 'its pilot'}; ${s.gunner.name} is on the guns as ${pair?.gunner ?? 'your gunner'}.` : `You’re ${pair?.gunner ?? 'the gunner'} in ${pair?.station ?? 'the gun seat'}; ${s.pilot.name} flies as ${pair?.pilot ?? 'the pilot'}.`;
     return (
       <>
