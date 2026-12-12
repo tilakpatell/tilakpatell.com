@@ -9,11 +9,14 @@
 //
 // The ship’s attitude comes from its motion: its nose along its way (heading), raised or dipped
 // as it climbs or dives (pitch, PITCH_SHARE of the climb’s angle), leaning into its turns (bank,
-// BANK_SHARE of a coordinated turn’s at its speed and rate of turn), its throttle from its speed;
+// BANK_SHARE of a coordinated turn’s at its speed and rate of turn, eased over BANK_EASE seconds
+// either side: the curve’s turning jumps where its pieces meet at a waypoint, and a ship does not
+// roll in a frame), its throttle from its speed;
 // slower than HOVER (m/s) it keeps its nose and holds level, more as it slows, and wholly under
 // DRIFT, a hover’s sway.
 // A waypoint may pin any of the four, and the motion’s own value is eased into the pinned within
-// `pin` seconds either side (the nearest pin wins). Where two clips meet, pin all four on both,
+// `pin` seconds either side (the nearest pin wins); between two pins no more than 2 × `pin` apart,
+// the first is eased into the second. Where two clips meet, pin all four on both,
 // so the clips share the pose exactly.
 //
 // Exports:
@@ -21,12 +24,13 @@
 //   framed(points, { step }) → camera keys; points: [{ t, at, look, fov, v?, lookV? }]
 //   curveAt(points, t, field?, vField?) → { p, v, a }: the curve through points[i][field] at t,
 //     its velocity and its acceleration (field 'at' and vField 'v' by default)
-//   PITCH_SHARE, BANK_SHARE, BANK_MOST, PITCH_MOST, HOVER, DRIFT
+//   PITCH_SHARE, BANK_SHARE, BANK_MOST, BANK_EASE, PITCH_MOST, HOVER, DRIFT
 
 export const PITCH_SHARE = 0.8;
 export const PITCH_MOST = 0.6;
 export const BANK_SHARE = 0.7;
 export const BANK_MOST = 0.75;
+export const BANK_EASE = 0.4; // (s: the spread of the bank’s easing, a Gaussian’s)
 export const HOVER = 3;
 export const DRIFT = 0.5;
 const G = 9.8;
@@ -92,8 +96,15 @@ function times(points, step) {
   return [...new Set(all)].sort((x, y) => x - y).filter((t, i, s) => i === 0 || t - s[i - 1] > SAME);
 }
 
-// the pinned value nearest t within `pin` seconds, and how far it is eased in (1 on the waypoint)
+// the pinned value at t, and how far it is eased in (1 on the waypoint): between two pins no more
+// than 2 × `pin` seconds apart, the one eased into the other; else the nearest within `pin` seconds
 function pinned(points, key, t, pin) {
+  const pins = points.filter((q) => q[key] != null);
+  const after = pins.findIndex((q) => q.t >= t);
+  if (after > 0) {
+    const [a, b] = [pins[after - 1], pins[after]];
+    if (b.t - a.t <= 2 * pin + SAME) return { value: lerp(a[key], b[key], smooth((t - a.t) / (b.t - a.t))), k: 1 };
+  }
   let best = null;
   for (const q of points) {
     if (q[key] == null) continue;
@@ -103,11 +114,36 @@ function pinned(points, key, t, pin) {
   return best ? { value: best.value, k: best.d < SAME ? 1 : smooth(1 - best.d / pin) } : null;
 }
 
+// the bank a coordinated turn at that speed and rate of turn would have, at each time, eased by a
+// Gaussian of BANK_EASE seconds over the times either side
+function banks(points, slope, ts) {
+  const raw = ts.map((t) => {
+    const { v, a } = hermite(points, slope, 'at', t);
+    const flat = Math.hypot(v[0], v[2]);
+    const speed = Math.hypot(v[0], v[1], v[2]);
+    const turning = flat > 1e-3 ? (v[2] * a[0] - v[0] * a[2]) / (flat * flat) : 0;
+    return clamp(BANK_SHARE * Math.atan((speed * turning) / G), BANK_MOST);
+  });
+  return ts.map((t) => {
+    let [sum, weight] = [0, 0];
+    ts.forEach((u, j) => {
+      const d = (u - t) / BANK_EASE;
+      if (Math.abs(d) > 3) return;
+      const w = Math.exp(-0.5 * d * d);
+      sum += w * raw[j];
+      weight += w;
+    });
+    return sum / weight;
+  });
+}
+
 export function flown(points, { step = 0.1, pin = 0.6 } = {}) {
   const slope = slopes(points, 'at', 'v');
+  const ts = times(points, step);
+  const bank = banks(points, slope, ts);
   let heading = points[0].heading ?? null;
-  return times(points, step).map((t, i) => {
-    const { p, v, a } = hermite(points, slope, 'at', t);
+  return ts.map((t, i) => {
+    const { p, v } = hermite(points, slope, 'at', t);
     const flat = Math.hypot(v[0], v[2]);
     const speed = Math.hypot(v[0], v[1], v[2]);
     // the nose along the way, turning the short way from where it was; under HOVER it follows its
@@ -117,11 +153,10 @@ export function flown(points, { step = 0.1, pin = 0.6 } = {}) {
       const along = Math.atan2(-v[0], -v[2]);
       heading = heading == null ? along : heading + moving * Math.atan2(Math.sin(along - heading), Math.cos(along - heading));
     }
-    const turning = flat > 1e-3 ? (v[2] * a[0] - v[0] * a[2]) / (flat * flat) : 0;
     const own = {
       heading: heading ?? 0,
       pitch: clamp(moving * PITCH_SHARE * Math.atan2(v[1], flat), PITCH_MOST),
-      bank: clamp(BANK_SHARE * Math.atan((speed * turning) / G), BANK_MOST),
+      bank: bank[i],
       throttle: Math.min(1, 0.3 + speed / 25),
     };
     const pose = Object.fromEntries(

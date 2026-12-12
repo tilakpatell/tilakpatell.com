@@ -118,15 +118,16 @@ function chase(ship, t, { back = 44, up = 12, side = 0, lead = 20, drop = 4, fov
 }
 
 // slowing from its dive at 130 m/s to a hover over the pitch, as a constant braking would; a turn to
-// face the castle as it stops, and down onto its gear
+// face the castle as it slows, begun as it flares (its nose off its way, as a ship that hovers can) and
+// spread over two seconds, and down onto its gear
 const smoothShip = flown(
   [
     { t: FROM, at: [255, 212, 480], v: [-6, -50, -120] },
     { t: 4, at: [266, 152, 330], v: [8, -48, -122] },
     { t: 5.5, at: [279, 80, 140], v: [10, -40, -122] },
-    { t: 7, at: [293, 36, 0], v: [4, -21, -58] },
-    { t: 7.9, at: [295.5, 15.5, -40], v: [1, -3, -20] },
-    { t: 8.4, at: [REST[0], PITCH.ground + 6, REST[2]], v: [0, -1.5, 0], heading: WEST - 0.25, pitch: 0.04, bank: 0, throttle: 0.5 },
+    { t: 7, at: [293, 36, 0], v: [4, -21, -58], heading: -0.07, pitch: -0.28 },
+    { t: 7.9, at: [295.5, 15.5, -40], v: [1, -3, -20], heading: 0.7, pitch: -0.05 },
+    { t: 8.4, at: [REST[0], PITCH.ground + 6, REST[2]], v: [0, -1.5, 0], heading: WEST - 0.45, pitch: 0.04, bank: 0, throttle: 0.5 },
     { t: 9, at: REST, v: [0, 0, 0], heading: WEST, pitch: 0, bank: 0, throttle: 0.2 },
     { t: SECONDS, at: REST, v: [0, 0, 0], heading: WEST, pitch: 0, bank: 0, throttle: 0 },
   ],
@@ -183,7 +184,7 @@ const crashShip = flown(
     { t: 9.7, at: STILL, v: [0, 0, 0], heading: 0.56, pitch: -0.05, bank: 0.13, throttle: 0 },
     { t: SECONDS, at: STILL, v: [0, 0, 0], heading: 0.56, pitch: -0.05, bank: 0.13, throttle: 0 },
   ],
-  { step: 1 / 24, pin: 0.35 },
+  { step: 1 / 24, pin: 0.75 }, // (its rocking the pinned banks, each eased into the next)
 );
 const crash = {
   id: 'crash',

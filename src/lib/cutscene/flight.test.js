@@ -75,6 +75,34 @@ describe('flown', () => {
     expect(keys.find((k) => k.t === 0.5).bank).toBeLessThan(-0.1);
   });
 
+  it('rolls smoothly where the curve’s pieces meet, however fast it flies', () => {
+    // (fast, and turning one way then the other across a waypoint: the turn’s rate jumps there)
+    const keys = flown([
+      { t: 0, at: [0, 200, 500], v: [5, -40, -90] },
+      { t: 1.25, at: [12, 150, 380] },
+      { t: 2.75, at: [8, 90, 240] },
+      { t: 4, at: [20, 40, 120], v: [8, -30, -80] },
+    ]);
+    for (let i = 1; i < keys.length; i++) expect(Math.abs(keys[i].bank - keys[i - 1].bank) / (keys[i].t - keys[i - 1].t)).toBeLessThan(1.5);
+  });
+
+  it('eases one pin into the next where they are close, not jumping halfway between them', () => {
+    const keys = flown(
+      [
+        { t: 0, at: [0, 5, 0], v: [0, 0, -20], pitch: -0.4, bank: 0.3 },
+        { t: 0.25, at: [0, 4, -5], pitch: 0.1, bank: -0.1 },
+        { t: 0.5, at: [0, 4, -10], v: [0, 0, -20], pitch: -0.05, bank: 0.2 },
+      ],
+      { step: 1 / 48, pin: 0.35 },
+    );
+    for (let i = 1; i < keys.length; i++) {
+      const dt = keys[i].t - keys[i - 1].t;
+      expect(Math.abs(keys[i].pitch - keys[i - 1].pitch) / dt).toBeLessThan(4);
+      expect(Math.abs(keys[i].bank - keys[i - 1].bank) / dt).toBeLessThan(3.5);
+    }
+    expect(keys.find((k) => Math.abs(k.t - 0.25) < 1e-6).pitch).toBeCloseTo(0.1, 6);
+  });
+
   it('keeps its nose and holds level when it hardly moves, as a hovering ship does', () => {
     const keys = flown([
       { t: 0, at: [0, 5, 0], v: [0, 0, 0], heading: 0.4, bank: 0, pitch: 0, throttle: 0.4 },

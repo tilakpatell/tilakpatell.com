@@ -62,6 +62,19 @@ describe('Hogwarts’ arrival films', () => {
     }
   });
 
+  it('turn, pitch and roll the ship no faster than 1.5 rad/s, but in the crash’s bounce off the blow', () => {
+    for (const film of Object.values(ARRIVALS)) {
+      let was = shipAt(film, FROM);
+      for (let i = Math.round(FROM * 24) + 1; i < 288; i++) {
+        const t = i / 24;
+        const s = shipAt(film, t);
+        const bounce = film.crashed && t > film.crashed.at && t < film.crashed.at + 0.4;
+        if (!bounce) for (const k of ['heading', 'pitch', 'bank']) expect(Math.abs(s[k] - was[k]) * 24, `${film.id} ${k} at ${t.toFixed(3)}`).toBeLessThan(1.5);
+        was = s;
+      }
+    }
+  });
+
   it('keep the ship’s lift and the film ship’s the same', () => {
     expect(LIFT).toBe(SHIP_LIFT);
   });
