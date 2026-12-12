@@ -32,14 +32,20 @@ describe('crashNodes, the twin of crash', () => {
     const a = make(glsl);
     const n = make(nodes);
     const all = (w) => [...w.parent.children, ...w.body.children];
-    expect(all(n).map((o) => o.type)).toEqual(all(a).map((o) => (o.isPoints ? 'Sprite' : o.type)));
+    expect(all(n).map((o) => o.type)).toEqual(all(a).map((o) => o.type));
     all(n).forEach((o, i) => {
       expect(o.material.isNodeMaterial).toBe(true);
       expect(flags(o.material)).toEqual(flags(all(a)[i].material));
       expect(o.visible).toBe(all(a)[i].visible);
     });
+    // (the sparks streaks on both, two points a spark; the smoke's colour and alpha each instance's)
     const sparks = n.parent.children[1];
-    expect(sparks.count).toBe(90);
+    expect(sparks.isLineSegments).toBe(true);
+    expect(sparks.geometry.attributes.position.count).toBe(180);
+    const smoke = (w) => w.parent.getObjectByName('crash-smoke');
+    expect(smoke(n).geometry.attributes.color.itemSize).toBe(4);
+    expect(smoke(n).geometry.attributes.color.isInstancedBufferAttribute).toBe(true);
+    expect(smoke(n).count).toBe(smoke(a).count);
     n.crash.dispose();
     expect(n.parent.children).toHaveLength(0);
   });
