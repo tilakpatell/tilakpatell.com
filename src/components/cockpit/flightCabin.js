@@ -85,8 +85,8 @@ export async function prepareFlightCabin({ build, kind, options, region, camera,
         // once to read it, the first lot all at once in the middle of the flight.
         scene.environment = taken.take(live.outside(), SKY_ALONE, new THREE.Vector3(...built.eye));
         scene.environmentIntensity = built.liveIntensity ?? built.envIntensity ?? 0.35;
-        // (what it boxes stays in the seat's depth cover: liveProbe.js's
-        // boxed() says so, as it moves no vertex)
+        // (what it boxes stays in the seat's depth cover: boxed() in
+        // lib/three/light/boxReflect.js says so, as it moves no vertex)
         taken.fit(built.inside);
       }
       await warm(scene, camera, scene);
