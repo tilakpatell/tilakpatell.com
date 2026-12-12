@@ -79,3 +79,23 @@ The Falcon was captured with a touch viewport. The X-wing, cruiser and RV were c
 ![Galaxy cockpit comparison for the Falcon and X-wing](galaxy-cabins.webp)
 
 The two imported Galaxy cockpits were also rendered against a fixed background at 720 × 440. Each row compares the previous material, the new material facing the sun and the new material with the sun behind the hull. The Falcon used 3 draws and 22,353 triangles in all three views. The X-wing used 3 draws and 15,366 triangles. In the Falcon, one amber lamp stayed at RGB (245, 152, 56) across both new light angles, while the switch beside it went from (78, 71, 72) to (36, 25, 35).
+
+## The seat reflects the sky, 2026-12-12
+
+![The RV and the Falcon from the pilot’s seat, before on the left and after on the right](seat-reflects.webp)
+
+The seat’s metal and glass now read a live cube of the cabin and the map’s own sky ([the design](../../specs/2026-12-12-the-seat-reflects-the-sky-design.md)). Above, the RV: before, its gauge glass carried a yellow-green glare from its intro’s desert sky; after, it reflects the cabin and space. Below, the Falcon: the bezels and the levers catch the cabin’s own light. The two Falcon frames are a moment apart, so the hand on the throttle has moved. Across the shots the cabin’s mean brightness moved by under 1.5 grey levels: the cube changes what is reflected, not how bright the cabin is.
+
+Software GL (SwiftShader), 960×540, high, the middle frame of three seconds, three rounds a mode, after 25 s of warming (`seat.mjs`; `NOLIVE=1` for the painted sphere):
+
+| cockpit | painted sphere, cover on (ms) | live cube, cover on (ms) | draws painted / live | parts in the cover |
+| --- | --- | --- | --- | --- |
+| Falcon | 126.6, 126.7, 136.7 | 140.7, 134.7, 141.1 | 270 / 278 | 51 / 51 |
+| X-wing | 70.0, 72.6 (31.3) | still running | 205 / … | 37 / … |
+
+A round in brackets is one where the map idled. The cube’s first take is behind the blink. After that a retake is a face a frame for six frames, at most every three seconds flying straight: one background draw and the cabin’s draws within that face. A frame with no retake draws nothing extra. The rest of the Falcon’s cost, about 8 to 14 ms in software GL, is the box projection’s arithmetic on every pixel of the cabin, which SwiftShader pays on the CPU. A first run without the cover’s mask safety drew 0 parts in the cover and took 181 to 267 ms: `cockpit/liveProbe.js`’s `boxed()` now marks what it boxes as safe to cover.
+
+```
+NOLIVE=1 node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
+node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
+```
