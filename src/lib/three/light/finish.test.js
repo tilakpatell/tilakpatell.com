@@ -14,13 +14,14 @@ describe('finishShader', () => {
     expect(out.swapped).toEqual({ burley: true, f90: true, ao: true, shade: true });
     expect(out.fragmentShader).not.toContain(BURLEY_FROM);
     expect(out.fragmentShader).toContain('slBurley( slNV, dotNL, slLH, material.roughness )');
-    expect(out.fragmentShader).toContain('slShadeTint( normal )');
-    expect(out.fragmentShader).toContain('slFill( normal )');
+    expect(out.fragmentShader).toContain('slShade( normal, uLookShadow, uLookRef )');
+    expect(out.fragmentShader).toContain('slShadeTint( nView )');
+    expect(out.fragmentShader).toContain('slFill( nView )');
     expect(out.vertexShader).toContain('vSlOpen = 1.0 - _ao.x;');
   });
   it('declares everything it uses before it is used', () => {
     const { fragmentShader: fs } = finishShader(houseShader(physical(), { fog: false }));
-    for (const name of ['slBurley(', 'slMultiBounce(', 'slOpen(', 'slLift(', 'slShadeTint(', 'slFill(']) expect(fs.indexOf(name)).toBeLessThan(fs.lastIndexOf(name));
+    for (const name of ['slBurley(', 'slMultiBounce(', 'slOpen(', 'slLift(', 'slShadeTint(', 'slFill(', 'slShade(']) expect(fs.indexOf(name)).toBeLessThan(fs.lastIndexOf(name));
     expect(fs.indexOf('vec3 slShadeTint')).toBeGreaterThan(fs.indexOf('#include <lights_pars_begin>'));
     expect(fs.indexOf('vec3 slFill')).toBeGreaterThan(fs.indexOf('#include <lights_pars_begin>'));
   });
@@ -95,13 +96,26 @@ describe('teachFinish', () => {
 
 // the map's light in a rock's shade, as measured on it (2026-12-12, the home belt at mid): the house
 // look's shade colour and the probe's irradiance (its L0, linear); the belt's stone's mean albedo
-const MAP = { shadow: [0.0561, 0.0545, 0.1529], irradiance: [0.123, 0.145, 0.255] };
+const MAP = { shadow: [0.0561, 0.0545, 0.1529], irradiance: [0.123, 0.145, 0.255], ref: [0.7872, 0.5492, 0.3741] };
 const STONE = [0.226, 0.182, 0.139];
 const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 describe('shadeLight', () => {
-  it('is the house look’s shade alone where a material asks for no fill', () => {
+  it('is the house look’s shade alone where a material asks for no fill, capped or not', () => {
+    expect(shadeLight({ ...MAP, ref: null, fill: 0 })).toEqual(MAP.shadow);
     expect(shadeLight({ ...MAP, fill: 0 })).toEqual(MAP.shadow);
+  });
+  it('holds the shade within the cap of the full light, so the soft terminator never rings', () => {
+    // (a face turned to a bright lit world: three times the sky's light)
+    const bright = shadeLight({ ...MAP, irradiance: MAP.irradiance.map((c) => c * 3), fill: 1.2 });
+    expect(luma(bright)).toBeCloseTo(FILL.cap * luma(MAP.ref), 6);
+    // (scaled, never its hue: the fill's share of each channel is the uncapped one's)
+    const free = shadeLight({ ...MAP, ref: null, irradiance: MAP.irradiance.map((c) => c * 3), fill: 1.2 });
+    const k = (bright[0] - MAP.shadow[0]) / (free[0] - MAP.shadow[0]);
+    for (const i of [1, 2]) expect((bright[i] - MAP.shadow[i]) / (free[i] - MAP.shadow[i])).toBeCloseTo(k, 6);
+    // (a shade already over it is left as it was: the cap only ever takes from the fill)
+    const dark = { ...MAP, ref: MAP.ref.map((c) => c * 0.1) };
+    expect(shadeLight({ ...dark, fill: 1.2 })).toEqual(MAP.shadow);
   });
   it('lifts stone’s far side out of black, toward grey more than the sky’s blue, and under its lit side', () => {
     const fill = 1.2;

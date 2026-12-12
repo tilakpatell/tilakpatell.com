@@ -17,12 +17,24 @@
 // never the flat hole the shade's colour alone made of dark stone (0.05 of a
 // rock's albedo in the home belt).
 //
+// The fill multiplies the albedo with no 1/π: three lights a face with
+// albedo · E / π, so a gain of 1 is π times the sky light three gives the same
+// face, and stone's 1.2 about 3.8 times. That is the house look's stylisation,
+// as its shade colour is: dividing by π here would drop the far sides 3.8
+// times, back to the hole. And the shade with its fill is held under
+// `FILL.cap` of the house look's full light (`uLookRef`, by luma): above
+// ref · edge the house's soft terminator dips past its edge before it climbs
+// to the shade (a darker ring on the lit side), at most 1.75 % at 0.35 of it,
+// where a face turned to a bright lit world could have taken it past 10 %.
+//
 //   FINISH                 the uniforms every taught material shares (1 on, 0 the material as it was)
-//   FILL                   { colour }: how much of the probe's colour the fill keeps (the rest its grey)
+//   FILL                   { colour, cap }: how much of the probe's colour the fill keeps (the rest its
+//                          grey); the shade with its fill at most `cap` of the full light, by luma
 //   finishShader(shaders, { ao }, chunks) → { vertexShader, fragmentShader, swapped }   pure strings
 //   teachFinish(material, { ao, lift }) → whether it was taught (once each)
-//   shadeLight({ shadow, irradiance, fill }) → linear [r, g, b]: the light the shade gives an albedo of
-//     one, the GLSL's sum as numbers (its tint by the probe left at one: on the map it is ~1)
+//   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
+//     of one, the GLSL's sum as numbers (its tint by the probe left at one: on the map it is ~1; `ref`, the
+//     house look's full light, caps it; none, no cap)
 //
 // Burley's shape is kept at Lambert's level: Frostbite's renormalisation
 // (1/1.51 at full roughness) took 4 % off a close view of the Falcon, and
@@ -39,11 +51,20 @@ export const FINISH = {
   uSlMean: { value: new THREE.Vector3(1, 1, 1) },
 };
 
-export const FILL = Object.freeze({ colour: 0.5 });
+export const FILL = Object.freeze({ colour: 0.5, cap: 0.35 });
 
-export function shadeLight({ shadow, irradiance, fill = 0 }) {
-  const grey = 0.2126 * irradiance[0] + 0.7152 * irradiance[1] + 0.0722 * irradiance[2];
-  return shadow.map((s, i) => s + (grey + (irradiance[i] - grey) * FILL.colour) * fill);
+const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+export function shadeLight({ shadow, irradiance, fill = 0, ref = null }) {
+  const grey = luma(irradiance);
+  let f = irradiance.map((e) => (grey + (e - grey) * FILL.colour) * fill);
+  if (ref) {
+    // (the fill scaled down, never its hue, so the shade's luma is within the cap; the shade alone is kept)
+    const room = Math.max(0, FILL.cap * luma(ref) - luma(shadow));
+    const lf = luma(f);
+    if (lf > room) f = f.map((c) => c * (room / Math.max(lf, 1e-5)));
+  }
+  return shadow.map((s, i) => s + f[i]);
 }
 
 const VS_PARS = `
@@ -110,6 +131,16 @@ vec3 slFill( vec3 nView ) {
   #endif
   float g = dot( e, vec3( 0.2126, 0.7152, 0.0722 ) );
   return mix( vec3( g ), e, ${FILL.colour.toFixed(3)} ) * uSlFill;
+}
+// the shade's light: the house look's colour tinted by the probe, and the fill, scaled down (never its hue)
+// so the sum's luma stays within the cap of the full light (\`ref\`: the house's uLookRef, handed in, since
+// the finish's pars may come before the house's)
+vec3 slShade( vec3 nView, vec3 shadow, vec3 ref ) {
+  vec3 base = shadow * slShadeTint( nView );
+  vec3 f = slFill( nView );
+  float lf = dot( f, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float room = max( 0.0, ${FILL.cap.toFixed(3)} * dot( ref, vec3( 0.2126, 0.7152, 0.0722 ) ) - dot( base, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+  return base + ( lf > room ? f * ( room / max( lf, 1e-5 ) ) : f );
 }`;
 // (three r186's lines the finish hangs on; a three that moves one leaves that part out, and says so)
 export const BURLEY_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
@@ -131,7 +162,7 @@ const AO = `
 }
 #endif`;
 export const SHADE_FROM = 'lkAlbedo * uLookShadow, lkShade)';
-const SHADE_TO = 'lkAlbedo * ( uLookShadow * slShadeTint( normal ) + slFill( normal ) ) * slMultiBounce( lkAlbedo, slOpen() ) * slLift(), lkShade)';
+const SHADE_TO = 'lkAlbedo * slShade( normal, uLookShadow, uLookRef ) * slMultiBounce( lkAlbedo, slOpen() ) * slLift(), lkShade)';
 
 export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk) {
   const swapped = { burley: false, f90: false, ao: false, shade: false };

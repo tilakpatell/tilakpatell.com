@@ -95,6 +95,26 @@ describe('the universe’s props', () => {
     expect(PROPS.asteroid.look.albedo * 0.05).toBeLessThan(0.2);
   });
 
+  it('raises no texel of Meshy’s rock past an albedo of one', async () => {
+    const { readFileSync } = await import('node:fs');
+    const sharp = (await import('sharp')).default;
+    const lin = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    for (const name of ['asteroid', 'asteroidlo']) {
+      // (the GLB's base colour map, read from its binary chunk)
+      const glb = readFileSync(new URL(`../../../public/models/universe/props/${name}.glb`, import.meta.url));
+      const jsonLength = glb.readUInt32LE(12);
+      const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
+      const bin = glb.subarray(20 + jsonLength + 8);
+      const tex = json.textures[json.materials[0].pbrMetallicRoughness.baseColorTexture.index];
+      const view = json.bufferViews[json.images[tex.source ?? Object.values(tex.extensions ?? {})[0].source].bufferView];
+      const start = view.byteOffset ?? 0;
+      const { data, info } = await sharp(bin.subarray(start, start + view.byteLength)).raw().toBuffer({ resolveWithObject: true });
+      let most = 0;
+      for (let i = 0; i < data.length; i += info.channels) most = Math.max(most, lin(data[i]), lin(data[i + 1]), lin(data[i + 2]));
+      expect(most * PROPS[name].look.albedo).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('lays the maps on a material the map still drives, the same one, where told to adopt', async () => {
     const { scene, map } = model();
     const own = new THREE.MeshStandardMaterial({ color: '#888888', emissive: '#ff7a2a', emissiveIntensity: 3 });
