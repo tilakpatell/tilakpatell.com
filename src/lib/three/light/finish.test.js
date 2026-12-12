@@ -61,6 +61,20 @@ describe('teachFinish', () => {
     expect(ran).toBe(1);
     expect(m.customProgramCacheKey()).toBe('livery|spaceLight');
   });
+  it('leaves a material the depth cover could take still to be taken, and one it could not as it was', () => {
+    const plain = new THREE.MeshStandardMaterial();
+    teachFinish(plain);
+    expect(plain.userData.maskSafe).toBe(true);
+    const said = new THREE.MeshStandardMaterial();
+    said.onBeforeCompile = () => {};
+    said.userData.maskSafe = true;
+    teachFinish(said);
+    expect(said.userData.maskSafe).toBe(true);
+    const moved = new THREE.MeshStandardMaterial();
+    moved.onBeforeCompile = () => {}; // (someone's hook that may move its vertices)
+    teachFinish(moved);
+    expect(moved.userData.maskSafe).toBeUndefined();
+  });
   it('is not carried to a copy', () => {
     const m = new THREE.MeshStandardMaterial();
     teachFinish(m);

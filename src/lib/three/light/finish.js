@@ -136,6 +136,9 @@ const LIT = (m) => m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || 
 export function teachFinish(material, { ao = false, lift = 1 } = {}) {
   if (!LIT(material) || material.userData.spaceLight) return false;
   const before = material.onBeforeCompile;
+  // (it moves no vertex and discards nothing, so a material lib/three/depthMask.js
+  // could put in a cover before can still go in)
+  const maskSafe = before === THREE.Material.prototype.onBeforeCompile || material.userData.maskSafe === true;
   const key = material.customProgramCacheKey;
   const own = { uSlLift: { value: lift } };
   material.onBeforeCompile = function (sh, r) {
@@ -148,6 +151,7 @@ export function teachFinish(material, { ao = false, lift = 1 } = {}) {
   material.customProgramCacheKey = function () {
     return `${key ? key.call(this) : ''}|spaceLight`;
   };
+  if (maskSafe) material.userData.maskSafe = true;
   if (ao) material.defines = { ...material.defines, SL_AO: '' };
   // (not enumerable: Material.copy carries userData through JSON, and a copy isn't taught)
   Object.defineProperty(material.userData, 'spaceLight', { value: own, enumerable: false, configurable: true });
