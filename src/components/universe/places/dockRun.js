@@ -62,7 +62,7 @@ import { ENTRY, entryOf, settleAt, settleOf } from './bayEntry';
 
 export const RUN = Object.freeze({ speed: 5, min: 3, max: 8, hand: 1.2, field: 3, settle: 0.8, quick: 1, most: 16, rest: 0.35 });
 export const LAUNCH = Object.freeze({ accel: 2.5, speed: 3.3 });
-export const SHOT = Object.freeze({ back: 1.35, up: 0.38, side: 0.3, door: 2.4, soft: 1.2, deep: 2, lead: 0.5, out: Object.freeze({ door: 2.8, up: 0.5, side: 1.25 }), seal: Object.freeze({ back: 3.2, up: 0.5, past: 1.4, high: 1.1, wide: 1.5 }), vent: 1.4, bay: Object.freeze({ back: 1.6, up: 0.9, side: 0.7, ahead: 3 }), inside: Object.freeze({ from: 1.2, ease: 0.7, back: 2.1, up: 0.75, side: 0.55 }) });
+export const SHOT = Object.freeze({ back: 1.35, up: 0.38, side: 0.3, door: 2.4, soft: 1.2, deep: 2, lead: 0.5, out: Object.freeze({ door: 2.8, up: 0.5, side: 1.25 }), seal: Object.freeze({ back: 3.2, up: 0.5, past: 1.4, high: 0.6, wide: 1.3 }), vent: 1.4, bay: Object.freeze({ back: 1.6, up: 0.9, side: 0.7, ahead: 3 }), inside: Object.freeze({ from: 1.2, ease: 0.7, back: 2.1, up: 0.75, side: 0.55 }) });
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -260,7 +260,7 @@ export function sealShot(path, mouth, k) {
     const inBy = -dot(sub(p, mouth.at), f);
     const deeper = Math.max(0, Math.min(SHOT.seal.past, (mouth.room ?? Infinity) + mouth.r * 0.3 - inBy));
     to = along(along(along(p, f, -deeper), UP, SHOT.seal.high), across, -side * SHOT.seal.wide);
-    look = along(p, f, Math.max(0.5, inBy * 0.6));
+    look = along(p, f, Math.max(0.4, inBy * 0.35));
   } else {
     const door = approachView(path, mouth, path.arrive, false);
     to = along(along(door.pos, mouth.face, SHOT.seal.back), UP, SHOT.seal.up);

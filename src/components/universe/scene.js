@@ -3506,8 +3506,8 @@ export async function create(canvas, ctx) {
     // (into a black hole out in the generated universe: its well is what it went into, maw.js's)
     const well = e.swallowed ? (e.well ?? MAW) : null;
     // (a plunge's body, the landing's, should the frame's solids have none for it: e.ball)
-    // (a home station's bay, met off its mouth: the hit's own ball, at its wall, homeBays.js's bayMeets)
-    const solid = e.own ?? (well?.far ? { at: well.at, r: well.shadow } : (solidsNow.find((o) => o.id === e.id) ?? SOLIDS.find((o) => o.id === e.id) ?? e.ball));
+    const met = well?.far ? { at: well.at, r: well.shadow } : (solidsNow.find((o) => o.id === e.id) ?? SOLIDS.find((o) => o.id === e.id) ?? e.ball);
+    const solid = e.own ?? met; // (a home station's bay, met off its mouth: the hit's own ball, at its wall, homeBays.js's bayMeets)
     // a generated body or a rogue (sceneLanding.js's crashOf): a giant goes down into its clouds, in its colour; anything else takes its crater
     const gen = landing.crashOf(e.id);
     const center = new THREE.Vector3(...solid.at);
@@ -3530,7 +3530,7 @@ export async function create(canvas, ctx) {
       flavour: swallow || wonder ? null : (flavourOf(e.id) ?? (gen ? bodyFlavour({ giant: gen.giant, colour: gen.colour }) : null)),
       solid, // what it went into, its place kept moving (a generated body's goes on round its star): where it comes back out from
       gen: Boolean(gen),
-      surface: e.own ? null : (planetOf[e.id]?.surface ?? gen?.surface ?? null), // (the mesh the shockwave and the crater are laid over; a bay's wall has none)
+      surface: planetOf[e.id]?.surface ?? gen?.surface ?? null, // (the mesh the shockwave and the crater are laid over)
       swallow, // into the black hole: the fall, then on through to what's beyond it
       well, // (whose fall it is: the Maw's, or a generated black hole's)
       exit: null, // (a generated one's far side, once it's found: farSide.js)
@@ -3557,6 +3557,7 @@ export async function create(canvas, ctx) {
     };
     // (the spot it went in, held on the body's surface: a generated one goes on round its star and turns
     // while the crash plays, and the ship going in, the impact and the camera go on with the spot: crashMoved)
+    if (e.own) state.crash.surface = null; // (a bay's wall has no surface to lay them over)
     const surf = state.crash.surface;
     if (surf) state.crash.spot = surf.worldToLocal(map.localToWorld(state.crash.point.clone()));
     // (the way the camera looked at it from, out from where it went in: crashView leans toward it)
