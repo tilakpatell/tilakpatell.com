@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
+import { glowMap } from '../../../../lib/three/glowMaps';
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, paintPixels, ridge, smooth } from '../../../../lib/paint';
 import { blob, boxUV, createShireKit, parts, rng, tf, tube } from '../../shire/props';
 import { gollum } from '../marshes/props';
@@ -308,20 +309,6 @@ function hideCanvas(S, seed) {
     out[1] = 205 * t;
     out[2] = 190 * t;
   });
-}
-
-// A soft round glow.
-function glowCanvas(S = 64) {
-  const c = makeCanvas(S);
-  const x = c.getContext('2d');
-  const grd = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.18, 'rgba(255,255,255,0.6)');
-  grd.addColorStop(0.45, 'rgba(255,255,255,0.16)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = grd;
-  x.fillRect(0, 0, S, S);
-  return c;
 }
 
 // A tongue of flame, white at its heart, for a sprite.
@@ -1093,14 +1080,11 @@ function mountDoom(K) {
     const mouth = new THREE.Mesh(inside, mats.doorDark);
     mouth.name = 'doorDark';
     g.add(mouth);
-    const glow = glowSprite(K.tex.glow, hot(0xff4a12, 1.0), 8, 0.35);
+    // a small glare deep in the mouth; the red on the road outside is the
+    // scene's light at the door (scene.js), not a sprite laid on the ground
+    const glow = glowSprite(K.tex.glow, hot(0xff4a12, 1.0), 1.2, 0.35);
     glow.position.set(0, 2.6, -1).applyMatrix4(frame);
     g.add(glow);
-    const spill = new THREE.Mesh(new THREE.PlaneGeometry(9, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: K.tex.glow, color: hot(0xff3a10, 0.8), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
-    spill.position.set(0, 0.22, 2.4).applyMatrix4(frame);
-    spill.quaternion.setFromRotationMatrix(frame);
-    spill.renderOrder = 2;
-    g.add(spill);
     void r;
   }
 
@@ -2032,7 +2016,7 @@ function camp(K) {
   bk.build(g, { shadow: false, receive: false });
 
   // the fire itself: an ember glow on the ground, flames on sprites
-  const embers = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: K.tex.glow, color: hot(0xff5a18, 1.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const embers = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: K.tex.glow, color: hot(0xff5a18, 1.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   embers.position.set(fire.x, 0.07, fire.z);
   embers.renderOrder = 2;
   g.add(embers);
@@ -2045,7 +2029,8 @@ function camp(K) {
     g.add(s);
     flames.push(s);
   }
-  const halo = glowSprite(K.tex.glow, hot(0xff6a20, 1.2), 3.2, 0.5, true);
+  // (the flames' glare, no wider than they are: the camp's light is the scene's)
+  const halo = glowSprite(K.tex.glow, hot(0xff6a20, 1.2), 0.6, 0.5, true);
   halo.position.set(fire.x, 0.7, fire.z);
   g.add(halo);
   const update = (t) => {
@@ -2612,7 +2597,7 @@ function eagle(K) {
 // ── the One Ring ──
 
 // The One Ring: plain gold, about 3 cm across its radius, lying flat (its
-// hole along y), the fiery letters round it and a small glow about it.
+// hole along y), the fiery letters round it and a glint its own size.
 // set(k): k 0..1 how bright the letters burn.
 function ring(K) {
   const g = new THREE.Group();
@@ -2620,13 +2605,13 @@ function ring(K) {
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0055, 16, 72).rotateX(Math.PI / 2), K.mats.gold);
   band.name = 'band';
   g.add(band);
-  const glow = glowSprite(K.tex.glow, hot(0xff8a30, 1.6), 0.16, 0, true);
+  const glow = glowSprite(K.tex.glow, hot(0xff8a30, 1.6), 0.05, 0, true);
   g.add(glow);
   const set = (k) => {
     const kk = clamp01(k);
     K.mats.gold.userData.k.value = kk;
     glow.material.opacity = 0.08 + kk * 0.7;
-    glow.scale.setScalar(0.09 + kk * 0.08);
+    glow.scale.setScalar(0.035 + kk * 0.02);
   };
   set(0);
   return { group: g, band, glow, set };
@@ -2697,7 +2682,7 @@ export function createDoomKit(renderer, { base = null, material = null } = {}) {
     hide: T(hideCanvas(S, 47)),
     feather: T(feather.c),
     featherN: T(normalFromField(feather.field, S, S, 2), { srgb: false }),
-    glow: T(glowCanvas(64), { wrap: false }),
+    glow: glowMap(),
     flame: T(flameCanvas(), { wrap: false }),
     puff: T(puffCanvas(), { wrap: false }),
     noise: T(noiseCanvas(), { srgb: false }),

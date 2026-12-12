@@ -9,26 +9,11 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
 import { dot, mix, texture, uniform, vec3, vec4 } from 'three/tsl';
-import { makeCanvas } from '../../../lib/paint';
+import { glowMap } from '../../../lib/three/glowMaps';
 
 const COLD = vec3(0.55, 0.6, 0.7);
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 const PAPER_GLOW = 0.3;
-
-// a soft round light, white, for every glow to tint
-function glowTexture() {
-  const c = makeCanvas(128, 128);
-  const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.25, 'rgba(255,255,255,0.55)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 export function canvasMap(canvas, { repeat = false, aniso = 4 } = {}) {
   const t = new THREE.CanvasTexture(canvas);
@@ -43,7 +28,8 @@ export function createMats() {
   const made = [];
   const keep = (m) => (made.push(m), m);
   const drain = (rgb) => mix(rgb, COLD.mul(dot(rgb, LUMA).mul(1.5)), uVision.mul(0.92));
-  const soft = glowTexture();
+  // (a glare's falloff in half floats, no rim and no steps: lib/three/glowMaps.js)
+  const soft = glowMap();
 
   return {
     uVision,
@@ -93,7 +79,8 @@ export function createMats() {
     shade(map) {
       return keep(new MeshBasicNodeMaterial({ map, color: new THREE.Color(0x1a0e06), transparent: true, depthWrite: false, opacity: 0 }));
     },
-    // a light seen: a glow card that always faces the eye, added to what is behind
+    // a light seen: its glare, facing the eye, added to what is behind (the
+    // light itself is a real light beside it: the candles', the pop-up's pool)
     glow(colour, opacity = 1) {
       const m = new SpriteNodeMaterial({ map: soft, color: new THREE.Color(colour), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity });
       return keep(m);

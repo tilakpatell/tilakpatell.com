@@ -12,7 +12,11 @@
 //   (px: pixels for a metre at a metre away, as ./herofx.js's)
 
 import * as THREE from 'three';
+import { glowMap } from '../../lib/three/glowMaps';
 import { HOUSE, LEVEL } from './granbyplan';
+
+// (the house's soft round glow, for the light on the grass: made once)
+let roundGlow = null;
 
 const STRAND_VS = /* glsl */ `
 attribute float aPhase;
@@ -59,27 +63,25 @@ export function strands({ x0, x1, z, top, bottom, gap, drop = 0.42 }) {
   return out;
 }
 
-// a picture of light: a soft round (`round`), or a wash from the bottom up
-function glowMap(kind) {
+// a picture of light: a wash from the bottom up
+function washMap() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
-  const grad = kind === 'round' ? g.createRadialGradient(64, 64, 0, 64, 64, 64) : g.createLinearGradient(0, 128, 0, 0);
+  const grad = g.createLinearGradient(0, 128, 0, 0);
   grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(kind === 'round' ? 0.35 : 0.25, 'rgba(255, 255, 255, 0.55)');
+  grad.addColorStop(0.25, 'rgba(255, 255, 255, 0.55)');
   grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
-  if (kind !== 'round') {
-    // (soft at its sides too: an uplight's cone, not a stripe)
-    g.globalCompositeOperation = 'destination-in';
-    const side = g.createLinearGradient(0, 0, 128, 0);
-    side.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    side.addColorStop(0.5, 'rgba(0, 0, 0, 1)');
-    side.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    g.fillStyle = side;
-    g.fillRect(0, 0, 128, 128);
-  }
+  // (soft at its sides too: an uplight's cone, not a stripe)
+  g.globalCompositeOperation = 'destination-in';
+  const side = g.createLinearGradient(0, 0, 128, 0);
+  side.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  side.addColorStop(0.5, 'rgba(0, 0, 0, 1)');
+  side.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = side;
+  g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
 
@@ -133,23 +135,25 @@ export function partyLights(scene, { detail = 'high' } = {}) {
   const washes = [];
   [-8, -4, 0, 4, 8].forEach((x, i) => washes.push({ p: [x, LEVEL.ground + 4.6, F + 0.2], s: [3.6, 9.2], hex: WASH[i % 3], k: 0.75 }));
   for (const s of [-1, 1]) [13, 16.5, 20].forEach((x, i) => washes.push({ p: [s * x, LEVEL.ground + 3.6, W + 0.2], s: [3.2, 7.2], hex: WASH[(i + 1) % 3], k: 0.7 }));
-  const washMap = glowMap('up');
-  const wash = glows(washMap, washes, false);
+  const washTex = washMap();
+  const wash = glows(washTex, washes, false);
   scene.add(wash.mesh);
 
-  // and the light each lamp throws on the grass
+  // and the light each lamp throws on the grass: the size of the lamp's
+  // own reach and faint, bright under it with a long soft tail (the house's
+  // glow), so it reads as light on the lawn and not a disc laid on it
   const pools = [
-    { p: [-29.4, 0.1, 24], s: [9, 1, 9], hex: 0xffb060, k: 0.42 }, // the dosa
-    { p: [-29.5, 0.1, 31.5], s: [6.5, 1, 6.5], hex: 0xffb060, k: 0.36 }, // the coffee
-    { p: [-29.6, 0.1, 16.5], s: [6, 1, 6], hex: 0xffc070, k: 0.3 }, // the coconuts
-    { p: [30, 0.1, -8], s: [15, 1, 15], hex: 0xffa040, k: 0.3 }, // the gazebo
-    { p: [38, 0.1, 10], s: [12, 1, 12], hex: 0xffc070, k: 0.3 }, // the mandap
-    { p: [24, 0.1, 22], s: [9, 1, 9], hex: 0xff3a7a, k: 0.34 }, // the heart
-    { p: [-16.6, 0.1, 8], s: [10, 1, 18], hex: 0xff3fd0, k: 0.26 }, // the stage's front
+    { p: [-29.4, 0.1, 24], s: [4.5, 1, 4.5], hex: 0xffb060, k: 0.21 }, // the dosa
+    { p: [-29.5, 0.1, 31.5], s: [3.3, 1, 3.3], hex: 0xffb060, k: 0.18 }, // the coffee
+    { p: [-29.6, 0.1, 16.5], s: [3, 1, 3], hex: 0xffc070, k: 0.15 }, // the coconuts
+    { p: [30, 0.1, -8], s: [7.5, 1, 7.5], hex: 0xffa040, k: 0.15 }, // the gazebo
+    { p: [38, 0.1, 10], s: [6, 1, 6], hex: 0xffc070, k: 0.15 }, // the mandap
+    { p: [24, 0.1, 22], s: [4.5, 1, 4.5], hex: 0xff3a7a, k: 0.17 }, // the heart
+    { p: [-16.6, 0.1, 8], s: [5, 1, 9], hex: 0xff3fd0, k: 0.13 }, // the stage's front
   ];
-  for (let z = 20; z < 44; z += 3.6) for (const s of [-1, 1]) pools.push({ p: [s * 3.6, 0.1, z], s: [4.2, 1, 4.2], hex: 0xffd890, k: 0.22 }); // the carpet's arches
-  const poolMap = glowMap('round');
-  const pool = glows(poolMap, pools, true);
+  for (let z = 20; z < 44; z += 3.6) for (const s of [-1, 1]) pools.push({ p: [s * 3.6, 0.1, z], s: [2.1, 1, 2.1], hex: 0xffd890, k: 0.11 }); // the carpet's arches
+  roundGlow ??= glowMap();
+  const pool = glows(roundGlow, pools, true);
   scene.add(pool.mesh);
 
   return {
@@ -161,7 +165,7 @@ export function partyLights(scene, { detail = 'high' } = {}) {
     },
     dispose() {
       scene.remove(serial, wash.mesh, pool.mesh);
-      for (const x of [geo, mat, wash.geo, wash.mat, washMap, pool.geo, pool.mat, poolMap]) x.dispose();
+      for (const x of [geo, mat, wash.geo, wash.mat, washTex, pool.geo, pool.mat]) x.dispose();
       wash.mesh.dispose();
       pool.mesh.dispose();
     },

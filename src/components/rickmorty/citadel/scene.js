@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { createStage } from '../stage';
 import { createModels } from '../../../lib/models';
 import { device } from '../../../lib/device';
-import { POOL, loadCitadel } from './boot';
+import { POOL, loadCitadel, nearestLamps } from './boot';
 import { createFx } from '../../middleearth/shire/fx';
 import { createGhosts } from '../../middleearth/towns/ghosts';
 import { createAnimBudget } from '../../../lib/three/animBudget';
@@ -337,11 +337,7 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
       // the nearest of the concourse's lamps to Rick (or Mortytown's), picked now and then
       if (t - A.nearAt > 0.5) {
         A.nearAt = t;
-        A.near = (away ? town.lights : concourse.lights)
-          .map((p) => [p, Math.hypot(p[0] - h.x - ox, p[2] - h.z - oz)])
-          .sort((a, b) => a[1] - b[1])
-          .slice(0, POOL)
-          .map((p) => p[0]);
+        A.near = nearestLamps(away ? town.lights : concourse.lights, h.x + ox, h.z + oz, pool.length);
       }
       pool.forEach((l, i) => {
         const v = A.near[i];
