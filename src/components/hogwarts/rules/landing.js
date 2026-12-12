@@ -94,7 +94,7 @@ function paced(k) {
 
 // ── where you stand: off the ship toward the castle, a little round, facing it with the ship to the
 // right of the middle of the picture; and the walk’s first frame from behind you there
-const STAND = { off: 24, round: 0.5, look: -0.32 };
+const STAND = { off: 34, round: 0.5, look: -0.32 };
 function standBy(rest) {
   const toCastle = headingOf(-(CASTLE[0] - rest[0]), -(CASTLE[1] - rest[2])); // (the heading that points at the castle)
   const way = toCastle + STAND.round;
@@ -298,11 +298,11 @@ function crashPlan() {
   const right = [-way[2], 0, way[0]];
   const spot = add(add(add(rest.at, right, -46), way, -30), UP, 22);
   const camera = chased(ship, {
-    back: (t) => 34 + 4 * Math.min(t, run.impact),
-    up: (t) => 8 + 2.5 * Math.min(t, run.impact),
-    side: (t) => -5 - 3 * Math.min(t, run.impact),
-    // (close on it out of the cloud, then losing it: by the blow it is a hundred metres and more behind)
-    w: (t) => mix(5, 1.6, smooth01(t / run.impact)),
+    back: (t) => 26 + Math.min(t, run.impact),
+    up: (t) => 14 + 1.5 * Math.min(t, run.impact),
+    side: (t) => -5 - 2 * Math.min(t, run.impact),
+    // (close on it out of the cloud, then falling behind: by the blow it is eighty metres or so back)
+    w: (t) => mix(5, 3.4, smooth01(t / run.impact)),
     watch: { at: run.impact, spot, w: 0.75 },
     from: run.still + AFTER,
     end,
@@ -427,6 +427,26 @@ export function smokeAt(plan, t) {
     const base = sternOf(plan.rest);
     const k = age / LIFE;
     out.push({ at: [base[0] + (rand(i, 6) - 0.5) * 4 + age * 2.2, base[1] - 1 + age * 3.6, base[2] + (rand(i, 7) - 0.5) * 4], size: 6 + age * 5, opacity: 0.7 * thin * (1 - k) * Math.min(1, age * 4), turn: rand(i, 8) * 6.283 });
+  }
+  return out;
+}
+
+// the cloud it comes out of: big puffs standing where the ship and the eye were in their first second
+// and a half, which both pass out through, gone by the end of `clear`; none within a few metres of the
+// eye, where a card the size of a house would fill the view flat
+const CLOUD = { n: 26, until: 1.5, clear: [0.5, 2.2] };
+export function cloudAt(plan, t) {
+  const thin = 1 - smooth01((t - CLOUD.clear[0]) / (CLOUD.clear[1] - CLOUD.clear[0]));
+  if (thin <= 0) return [];
+  const eye = sampled(plan.camera, t)[0].at;
+  const out = [];
+  for (let i = 0; i < CLOUD.n; i++) {
+    const by = rand(i, 21) * CLOUD.until;
+    const base = i % 3 === 0 ? sampled(plan.camera, by)[0].at : shipAt(plan, by).at;
+    const at = [base[0] + (rand(i, 22) - 0.5) * 70, base[1] + (rand(i, 23) - 0.5) * 30, base[2] + (rand(i, 24) - 0.5) * 70];
+    const near = smooth01((Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) - 10) / 25);
+    if (near <= 0) continue;
+    out.push({ at, size: 30 + rand(i, 25) * 34, opacity: 0.9 * thin * near, turn: rand(i, 26) * 6.283 });
   }
   return out;
 }

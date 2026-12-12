@@ -23,13 +23,13 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, cameraProjectionMatrix, cos, length, mix, modelViewMatrix, positionGeometry, sin, smoothstep, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadGltf } from '../../../lib/three/gltf';
 import { gearOf } from '../../../lib/three/filmShip';
-import { LIFT, dustAt, landingAt, landingPlan, scarOf, smokeAt, solidsOf } from '../rules/landing';
+import { LIFT, cloudAt, dustAt, landingAt, landingPlan, scarOf, smokeAt, solidsOf } from '../rules/landing';
 import { noiseTile } from './arrival/steam';
 import { heightAt } from './terrain';
 
 export const SHIP_URL = '/models/universe/arrivals/falcon.glb';
 const PUFFS = { low: 90, mid: 140, high: 200, ultra: 240 };
-const KIND = { smoke: 0, dust: 1 };
+const KIND = { smoke: 0, dust: 1, cloud: 2 };
 
 // the ship: its model in a frame whose origin is the bottom of its hull under the middle, nose −z
 async function shipOf(renderer) {
@@ -99,10 +99,12 @@ function puffsOf(count) {
   const cloud = texture(tile, q.mul(0.4).add(vec2(l4.w.mul(7.31), l4.w.mul(3.17)))).r;
   const body = smoothstep(1, 0.2, r.add(cloud.mul(0.5)));
   const top = q.y.mul(0.5).add(0.5);
-  // smoke: a sooty grey, lighter where the sky lights its top; earth: a dry brown
+  // smoke: a sooty grey, lighter where the sky lights its top; earth: a dry brown; the cloud it came
+  // out of: white, its underside a cool grey
   const smoke = mix(vec3(0.08, 0.08, 0.085), vec3(0.34, 0.34, 0.36), top);
   const dust = mix(vec3(0.3, 0.24, 0.17), vec3(0.62, 0.53, 0.4), top);
-  mat.colorNode = mix(smoke, dust, l4.z).mul(cloud.mul(0.4).add(0.8));
+  const white = mix(vec3(0.7, 0.73, 0.78), vec3(1, 1, 1), top);
+  mat.colorNode = mix(mix(smoke, dust, l4.z.min(1)), white, l4.z.sub(1).max(0)).mul(cloud.mul(0.4).add(0.8));
   mat.opacityNode = body.mul(l4.x);
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   const ident = new THREE.Matrix4();
@@ -154,7 +156,7 @@ function furrowOf(points) {
     }
     if (i) {
       const k = (i - 1) * 2;
-      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); // (wound to face up: seen from above, not culled)
     }
   });
   const geo = new THREE.BufferGeometry();
@@ -202,7 +204,7 @@ export function createLanding({ scene, renderer, outcome, tier = 'high' }) {
       ship.gear.set(s.gear);
       ship.root.updateMatrixWorld(true);
     }
-    const list = [...smokeAt(plan, at).map((p) => ({ ...p, kind: 'smoke' })), ...dustAt(plan, at).map((p) => ({ ...p, kind: 'dust' }))];
+    const list = [...smokeAt(plan, at).map((p) => ({ ...p, kind: 'smoke' })), ...dustAt(plan, at).map((p) => ({ ...p, kind: 'dust' })), ...cloudAt(plan, at).map((p) => ({ ...p, kind: 'cloud' }))];
     puffs.set(list);
     furrow?.show(at);
     return now.camera;

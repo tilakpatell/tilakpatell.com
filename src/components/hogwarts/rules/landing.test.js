@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIFT, dustAt, landingAt, landingPlan, scarOf, smokeAt, solidsOf, walkerView } from './landing';
+import { LIFT, cloudAt, dustAt, landingAt, landingPlan, scarOf, smokeAt, solidsOf, walkerView } from './landing';
 import { heightAt } from '../world/terrain';
 import { towersAt, STANDS } from '../world/grounds/pitch';
 
@@ -115,5 +115,16 @@ describe('Hogwarts’ landing', () => {
     const p = plans.crash;
     expect(smokeAt(p, p.T + 10).length).toBeGreaterThan(10);
     expect(smokeAt(p, p.still + 100)).toEqual([]);
+  });
+
+  it('comes out of a cloud that clears in its first seconds, never a card at the eye', () => {
+    for (const p of Object.values(plans)) {
+      expect(cloudAt(p, 0).length).toBeGreaterThan(10);
+      expect(cloudAt(p, 2.3)).toEqual([]);
+      for (let t = 0; t <= 2.2; t += 0.1) {
+        const eye = landingAt(p, t).camera.at;
+        for (const c of cloudAt(p, t)) expect(Math.hypot(c.at[0] - eye[0], c.at[1] - eye[1], c.at[2] - eye[2])).toBeGreaterThan(10);
+      }
+    }
   });
 });

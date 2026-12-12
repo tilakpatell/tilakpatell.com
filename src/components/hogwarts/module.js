@@ -517,6 +517,7 @@ export default {
     // (an entry cutscene playing over the page: props.cue() says 'held' till its dissolve, and the ride stands on its first frame till then, rules/cue.js)
     let cued = props.cue?.() === 'held';
     const cueHeld = () => cued && props.cue?.() === 'held';
+    let landingTold = false; // (the page told the landing is on)
     // (a first visit come in by ship: the arrival once the ship is down and you have stood by it)
     let arriveAfter = Boolean(landing) && !known(props.at) && landsInArrival(arrival.save);
     if (!landing && (known(props.at) || landsInArrival(arrival.save))) arrival.start(known(props.at) ? props.at : null, { held: cued });
@@ -590,6 +591,7 @@ export default {
         // first frame while the entry’s cover is over the page, and at its end you stand beside the ship)
         if (landing?.active) {
           eyeNow = false;
+          if (!landingTold) tell('landing', { on: (landingTold = true) }); // (the page keeps its HUD off it)
           if (!cueHeld() && !landing.started) landing.start();
           const v = landing.step(dt);
           if (v) {
@@ -602,6 +604,7 @@ export default {
           }
           grounds.step(dt, { at: null, act: false, awake });
           if (landing.done) {
+            tell('landing', { on: false });
             walker.place(landing.walker.at, landing.walker.yaw);
             if (arriveAfter) arrival.start(null);
             arriveAfter = false;
