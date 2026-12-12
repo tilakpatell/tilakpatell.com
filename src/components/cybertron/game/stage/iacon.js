@@ -16,7 +16,9 @@
 // from the area's own data (areas/iacon.js), so the walls you walk into
 // are the walls you see.
 //
-// buildStage(area, { renderer, tier }) → Promise<{ group, update(t, dt, camera), dispose }>
+// buildStage(area, { renderer, tier }) → Promise<{ group, lamps, update(t, dt, camera), dispose }>
+//   (lamps: the fires' point lights as numbers, out of the scene; ../scene.js's
+//   fixed set takes them up each frame)
 
 import * as THREE from 'three';
 import { makeFigure, makeThing } from '../bots';
@@ -27,6 +29,7 @@ import { sharpen } from '../../../../lib/three/textures';
 
 const ENERGON = '#3fd2ff';
 const FIRE = '#ff7a2a';
+const FIRE_LIGHT = 2430; // a fire's light, its candela
 
 // A soft round glow, for eyes and lamps seen from far off
 function glowTexture() {
@@ -453,10 +456,10 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   ]);
   const burnt = small ? null : makePools(scorch, { dark: true });
   for (const p of [burnt, light]) if (p) group.add(p.mesh);
+  // (decay 2, as light falls off: FIRE_LIGHT is the 900 at 1.6 it was, 12 m off, × 12^0.4)
   const fireLights = fire.slice(0, small ? 1 : 3).map(([x, y, z]) => {
-    const l = new THREE.PointLight(FIRE, 900, 120, 1.6);
+    const l = new THREE.PointLight(FIRE, FIRE_LIGHT, 120, 2);
     l.position.set(x, y + 8, z);
-    group.add(l);
     return l;
   });
 
@@ -481,6 +484,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
 
   return {
     group,
+    lamps: fireLights,
     floor: [ground], // what the area's light is baked on (lib/three/groundwork)
     update(t, dt, camera, sim) {
       sky.userData.uniforms.uTime.value = t;
@@ -500,7 +504,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
       }
       fires.update(t);
       portalU.uTime.value = t;
-      fireLights.forEach((l, k) => (l.intensity = 700 + 300 * Math.sin(t * 9 + k) * Math.sin(t * 5.3 + k * 2)));
+      fireLights.forEach((l, k) => (l.intensity = FIRE_LIGHT * (0.78 + 0.33 * Math.sin(t * 9 + k) * Math.sin(t * 5.3 + k * 2))));
       for (const b of beams) {
         const a = t * 0.3 + b.userData.phase;
         b.rotation.set(0.45 + 0.25 * Math.sin(a * 0.7), 0, 0.35 * Math.sin(a));
