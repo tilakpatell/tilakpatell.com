@@ -43,3 +43,4 @@ public import Proofs.Well
 public import Proofs.Draw
 public import Proofs.Disposition
 public import Proofs.Encounters
+public import Proofs.MipBias
