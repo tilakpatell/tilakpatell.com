@@ -42,7 +42,7 @@ theorem bias_below_native {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
 
 theorem bias_native {s : ℝ} (h : 1 ≤ s) : spatialBias s = 0 := by
   have : ¬ (0 < s ∧ s < 1) := fun hs => absurd hs.2 (not_lt.mpr h)
-  simp only [spatialBias, if_neg this]
+  simp [spatialBias, this]
 
 theorem logb_nonpos_of {s : ℝ} (h0 : 0 < s) (h1 : s < 1) : Real.logb 2 s ≤ 0 :=
   Real.logb_nonpos (by norm_num) h0.le h1.le
@@ -63,7 +63,8 @@ theorem bias_mono {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) : spatialBias s ≤ s
   by_cases ht : t < 1
   · have h1 : s < 1 := lt_of_le_of_lt hst ht
     rw [bias_below_native hs h1, bias_below_native (lt_of_lt_of_le hs hst) ht]
-    exact max_le_max (le_refl _) ((Real.logb_le_logb (by norm_num) hs (lt_of_lt_of_le hs hst)).mpr hst)
+    have ht0 : 0 < t := lt_of_lt_of_le hs hst
+    exact max_le_max (le_refl _) ((Real.logb_le_logb (by norm_num) hs ht0).mpr hst)
   · rw [bias_native (not_lt.mp ht)]
     exact bias_nonpos s
 
