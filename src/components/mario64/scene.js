@@ -313,15 +313,20 @@ export function createScene(renderer, { small = false, post } = {}) {
     scene.backgroundIntensity = 1;
     scene.fog = new THREE.Fog(area.fog?.color ?? '#cfe3ff', (area.fog?.near ?? 6000) * S, (area.fog?.far ?? 26000) * S);
     const sd = sky.meta.sun?.dir;
+    // (the sun stays in the scene, casting, wherever Mario is: hiding it, or
+    // turning its shadow off, changes the lights every lit material is built
+    // for, and each would be made again. Inside it gives nothing and its map
+    // stops being drawn)
     if (sd && area.sky !== 'inside') {
-      sun.visible = true;
+      sun.shadow.autoUpdate = true;
       sun.userData.dir = new THREE.Vector3(sd[0], sd[1], sd[2]).normalize();
       sun.color.setRGB(...sky.meta.sun.color);
       sun.intensity = 4.6;
       fill.intensity = 0.4;
     } else {
       // inside: warm lamps where the chandeliers hang, and no sun
-      sun.visible = false;
+      sun.intensity = 0;
+      sun.shadow.autoUpdate = false;
       fill.intensity = 0.55;
     }
     const hung = (area.props ?? []).filter((p) => p.kind === 'chandelier').slice(0, LAMPS);
@@ -404,7 +409,7 @@ export function createScene(renderer, { small = false, post } = {}) {
       camera.lookAt(view.look[0] * S, view.look[1] * S, view.look[2] * S);
     }
     // the sun's shadow box follows him
-    if (sun.visible && sun.userData.dir) {
+    if (sun.intensity > 0 && sun.userData.dir) {
       const d = sun.userData.dir;
       sun.target.position.set(x, y, z);
       sun.position.set(x + d.x * 60, y + d.y * 60, z + d.z * 60);

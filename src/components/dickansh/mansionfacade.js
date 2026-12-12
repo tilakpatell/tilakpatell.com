@@ -330,10 +330,11 @@ export function dressFacade(kit, scene, { detail = 'high' } = {}) {
   kit.add('cone', brass, { p: [0, 3.85, F + 2.2], s: [0.4, 0.2, 0.4], r: [Math.PI, 0, 0] });
   const lights = [];
   if (!low) {
-    const porch = new THREE.PointLight(0xffb46a, 28, 16, 1.6);
+    const porch = new THREE.PointLight(0xffb46a, 49, 16, 2);
     porch.position.set(0, 4, F + 2.4);
-    // (wide and soft, from well out on the lawn, so it shows the plaster’s grain across the front without a hot spot)
-    const flood = new THREE.SpotLight(0xffd6c0, 260, 80, 0.5, 1, 1.3);
+    // (wide and soft, from well out on the lawn, so it shows the plaster’s grain across the front without a hot spot;
+    // both fall off as real lights do, set to be as strong where they land: the porch 4 m off, the front 38 m)
+    const flood = new THREE.SpotLight(0xffd6c0, 3340, 80, 0.5, 1, 2);
     flood.position.set(0, 2, 6);
     flood.target.position.set(0, 7.5, F);
     lights.push(porch, flood, flood.target);

@@ -292,7 +292,7 @@ export function build({ renderer, still }) {
   const portal = new THREE.Mesh(keep(new THREE.PlaneGeometry(pw, ph)), portalMat);
   portal.position.set(0, ph / 2, 0);
   scene.add(portal);
-  const portalLight = new THREE.PointLight(0xff7a2a, 16, 22, 1.6);
+  const portalLight = new THREE.PointLight(0xff7a2a, 25, 22, 2);
   portalLight.position.set(0, 2.2, 1.6);
   scene.add(portalLight);
   const portalCenter = new THREE.Vector3(0, 2.1, 0);
@@ -306,9 +306,11 @@ export function build({ renderer, still }) {
   // the temple: the mandapam, the gopuram, the lamps; every flame drawn with theirs
   const gate = temple({ keep, wicks: diyaSpots.map(([x, z]) => [x, 0.42, z, 0.2]) });
   scene.add(gate.group);
-  // (two of the lamps light the gate; more lights would cost every pixel on a phone)
+  // (two of the lamps light the gate; more lights would cost every pixel on a phone.
+  // They and the portal's fall off as real lights do, as strong as they were
+  // on the arch 3 m off)
   const lampLights = gate.lights.map(([x, y, z]) => {
-    const l = new THREE.PointLight(0xffa040, 4, 10, 1.8);
+    const l = new THREE.PointLight(0xffa040, 5, 10, 2);
     l.position.set(x, y + 0.2, z + 0.2);
     scene.add(l);
     return l;
@@ -520,7 +522,7 @@ export function build({ renderer, still }) {
     ready,
     setPower(p) {
       portalMat.uniforms.power.value = p;
-      portalLight.intensity = 16 + p * 90;
+      portalLight.intensity = 25 + p * 140;
     },
     update(dt, t, camera) {
       // (a palm the camera has come in among fades away, so its fronds never fill the view)
@@ -542,7 +544,7 @@ export function build({ renderer, still }) {
       bloom.update(t);
       stalls.update(t);
       air.value = t;
-      lampLights.forEach((l, i) => (l.intensity = 4 * flicker(t, i * 3.1)));
+      lampLights.forEach((l, i) => (l.intensity = 5 * flicker(t, i * 3.1)));
       for (let i = 0; i < EMBERS; i++) {
         ep[i * 3 + 1] += ev[i] * dt;
         ep[i * 3] += Math.sin(t * 0.7 + i) * dt * 0.2;
