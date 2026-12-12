@@ -281,7 +281,7 @@ function chased(ship, { back: b, up, side, w, watch = null, from, end, fov0 }) {
   });
 }
 
-const GLIDE = 3.4; // s round onto your view
+export const GLIDE = 3.4; // s round onto your view
 const AFTER = 1.1; // s it is watched still before the camera comes round
 
 function crashPlan() {

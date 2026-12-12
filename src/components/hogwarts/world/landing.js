@@ -12,7 +12,8 @@
 //
 //   createLanding({ scene, renderer, outcome, tier }) → {
 //     ready: Promise (the model in, posed on its first frame, hidden from nothing),
-//     plan, started, active, done,
+//     plan, started, active, done, standing (you shown by the ship, as the camera comes round),
+//     drive(dt, { camera, walker, ground, held, tell }) → the figure module.js draws (a frame of it),
 //     start(), step(dt) → { at, look, fov } the camera’s, or null once done, seek(t) (a check’s),
 //     walker: { at: [x, z], yaw } where you stand when it hands over,
 //     solids() → the walk’s circles where it rests, once down,
@@ -23,7 +24,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, cameraProjectionMatrix, cos, length, mix, modelViewMatrix, positionGeometry, sin, smoothstep, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadGltf } from '../../../lib/three/gltf';
 import { gearOf } from '../../../lib/three/filmShip';
-import { LIFT, cloudAt, dustAt, landingAt, landingPlan, scarOf, smokeAt, solidsOf } from '../rules/landing';
+import { GLIDE, LIFT, cloudAt, dustAt, landingAt, landingPlan, scarOf, smokeAt, solidsOf } from '../rules/landing';
 import { noiseTile } from './arrival/steam';
 import { heightAt } from './terrain';
 
@@ -135,13 +136,17 @@ function puffsOf(count) {
 }
 
 // the furrow: a ribbon of turned earth laid on the ground along the plough, shown as far as the ship
-// has got (its draw range)
+// has got (its draw range); clods and streaks of a darker and a drier earth along it, its edges broken
+// into the grass, not a ruled line
 function furrowOf(points) {
   if (points.length < 2) return null;
   const WIDE = 9;
   const pos = [];
+  const uvs = [];
   const idx = [];
+  let along = 0;
   points.forEach((p, i) => {
+    if (i) along += Math.hypot(p.at[0] - points[i - 1].at[0], p.at[2] - points[i - 1].at[2]);
     const a = points[Math.max(0, i - 1)].at;
     const b = points[Math.min(points.length - 1, i + 1)].at;
     const dx = b[0] - a[0];
@@ -153,6 +158,7 @@ function furrowOf(points) {
       const x = p.at[0] + (-dz / l) * w * side;
       const z = p.at[2] + (dx / l) * w * side;
       pos.push(x, heightAt(x, z) + 0.08, z);
+      uvs.push(along, side < 0 ? 0 : 1);
     }
     if (i) {
       const k = (i - 1) * 2;
@@ -161,10 +167,21 @@ function furrowOf(points) {
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mat = new MeshStandardNodeMaterial({ color: 0x3b2b1c, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const tile = new THREE.DataTexture(noiseTile(64, { seed: 41 }), 64, 64, THREE.RedFormat, THREE.UnsignedByteType);
+  tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
+  tile.magFilter = tile.minFilter = THREE.LinearFilter;
+  tile.needsUpdate = true;
+  const grain = texture(tile, uv().mul(vec2(1 / 7, 0.9))).r;
+  const fine = texture(tile, uv().mul(vec2(1 / 1.6, 2.3)).add(vec2(0.37, 0.61))).r;
+  const across = uv().y.mul(2).sub(1).abs();
+  mat.colorNode = mix(vec3(0.07, 0.045, 0.028), vec3(0.2, 0.14, 0.085), grain.mul(0.6).add(fine.mul(0.4)));
+  mat.opacityNode = smoothstep(1, 0.5, across.add(grain.sub(0.5).mul(0.6)).add(fine.sub(0.5).mul(0.3)));
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 1;
   mesh.receiveShadow = true;
   mesh.name = 'landing:furrow';
   mesh.frustumCulled = false;
@@ -179,6 +196,7 @@ function furrowOf(points) {
     dispose() {
       geo.dispose();
       mat.dispose();
+      tile.dispose();
     },
   };
 }
@@ -190,6 +208,8 @@ export function createLanding({ scene, renderer, outcome, tier = 'high' }) {
   let t = 0;
   let started = false;
   let done = false;
+  let told = false; // (the page told it is on)
+  let stood = false; // (you put down by the ship)
   const puffs = puffsOf(PUFFS[tier] ?? 200);
   scene.add(puffs.mesh);
   const furrow = furrowOf(scarOf(plan));
@@ -231,6 +251,10 @@ export function createLanding({ scene, renderer, outcome, tier = 'high' }) {
     get done() {
       return done;
     },
+    // (you are shown stood by the ship from as the camera begins to come round onto your view)
+    get standing() {
+      return started && t >= plan.T - GLIDE;
+    },
     // (held on its first frame till then: the entry’s cover fades off it)
     start() {
       started = true;
@@ -241,6 +265,32 @@ export function createLanding({ scene, renderer, outcome, tier = 'high' }) {
       const camera = pose(t);
       if (t >= plan.T) done = true;
       return camera;
+    },
+    // a frame of it in the world’s step: held on its first frame while the entry’s cover is over the
+    // page (`held`), the camera posed, you shown stood by the ship as it comes round onto you and put
+    // there for the walk once it is over; the page told it is on and off (`tell`: it keeps its HUD
+    // off it). What the figure is drawn as (module.js’s eyeNow): none till you are stood there
+    drive(dt, { camera, walker, ground, held, tell }) {
+      if (!told) tell('landing', { on: (told = true) });
+      if (!held && !started) started = true;
+      const v = this.step(dt);
+      if (v) {
+        camera.position.set(...v.at);
+        camera.lookAt(...v.look);
+        if (camera.fov !== v.fov) {
+          camera.fov = v.fov;
+          camera.updateProjectionMatrix();
+        }
+      }
+      if (done) {
+        tell('landing', { on: false });
+        walker.place(plan.walker.at, plan.walker.yaw);
+      }
+      if (!this.standing) return false;
+      if (!stood) walker.place(plan.walker.at, plan.walker.yaw);
+      stood = true;
+      const w = walker.state;
+      return { feet: [w.x, ground.floorAt(w.x, w.z), w.z], yaw: w.yaw, vx: 0, vz: 0, world: ground };
     },
     // (a check’s: straight to `at` seconds in, begun)
     seek(at) {
