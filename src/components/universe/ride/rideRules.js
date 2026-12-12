@@ -31,7 +31,7 @@
 //     (the Falcon's quad guns, with a gunner aboard), else null
 //   BACK: the line over the guns as a seating ends (the pack's feed says why)
 //   KITS_MS: how often the scene tells the pack its kit, when nothing changes
-//   kitChanged(a, b) → whether the kit (flying, kind, jump) changed
+//   kitChanged(a, b) → whether the kit (flying, kind, jump, who) changed
 //   STEER: the mouse's and the drag's radians a pixel, and a pad stick's a second
 //   zoomed(fov, k) → the sight's lens, `k` of the way to its closest
 
@@ -190,6 +190,6 @@ export const heldBySeat = (id, role) => (id === 'quad' && role === 'pilot' ? 'cr
 
 export const BACK = 'Back in your own ship';
 
-export const kitChanged = (a, b) => !a || !b || a.flying !== b.flying || a.kind !== b.kind || a.jump !== b.jump;
+export const kitChanged = (a, b) => !a || !b || a.flying !== b.flying || a.kind !== b.kind || a.jump !== b.jump || (a.who ?? null) !== (b.who ?? null);
 
 export const zoomed = (fov, k) => fov / (1 + (ZOOM - 1) * Math.max(0, Math.min(1, k)));

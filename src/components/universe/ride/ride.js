@@ -16,19 +16,24 @@
 // controls flies on from where the ship was (their own ship, in the pair's
 // seat), and the one who gave them up rides it on its guns.
 //
-// createRide({ renderer, tier, reduced, coarse, canvas, fire, note, act })
+// createRide({ renderer, tier, reduced, coarse, canvas, fire, note, act, env })
 //   fire(at, dir, weaponId, speed, kind): a turret's bolt from `at` along `dir`
 //     (the map's space) from ship `kind`'s turret, as the scene's own guns
 //     fire one (and say it to the room)
 //   note(text): a line over the flight
 //   act(name, ...args): the crew pack's action (the client's x.act('crew', …))
+//   env() → the map's environment now (scene.environment): what the station's
+//     metal and glass reflect past it, from mid up (../seatProbe.js, as the
+//     pilot's seat does), in a cube of the station taken again as the light turns
 // → {
 //   tick(now, client, kit, ship): each frame first: the pack told the kit (flying,
-//     kind, jump) as it changes and once a second, its seat read five times a
+//     kind, jump, who: whoever you played on foot in it) as it changes and once a second, its seat read five times a
 //     second; the station built or let go as the seat comes and goes
 //   gunner() → whether this client rides as a gunner now (and has the pilot's poses)
 //   pilotId() → the pilot ridden with, or null
 //   gunnerId() → the gunner aboard (to a pilot), or null
+//   gunnerWho() → who the gunner aboard is in a cruiser ('rick' or 'morty', as
+//     the crew link says it), or null (to a pilot: cabs.js's cabCrew seats them)
 //   drive(ship, dt, now, client) → the ship set to the pilot's, ridden (true)
 //   view(ship) → the camera's view in the map's space, as scene.js's views are: { target, quat, dist }
 //   fov(base) → the lens, closer while the sight's held
@@ -51,11 +56,13 @@ import * as THREE from 'three';
 import { emptyFollow, emptyRide, follow, pushPose, rideAt, stepRide } from '../../../lib/flight/ride';
 import { COLD, blocked, dirOf, mountOf, stepAim, stepHeat, turnWant } from '../../../lib/flight/turret';
 import { cabinEnvironment, stationProbeLook } from '../../cockpit/cabin';
+import { createLiveProbe, sharpen } from '../../cockpit/liveProbe';
 import { buildStation } from '../../cockpit/stations';
 import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
-import { pairOf } from './pairs';
+import { crewOf, pairFor } from './pairs';
+import { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';
 import { BACK, BEHIND, KITS_MS, STEER, TURRET_WEAPON, behindLine, behindOf, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, takenLine, targetOf, toWorld, zoomed } from './rideRules';
 
 const POLL_MS = 200;
@@ -63,7 +70,10 @@ const POLL_MS = 200;
 const KEPT = new Set(['w', 'a', 's', 'd', 'q', 'e', 'r', 'g', 'v', 'x', 'b', 'f', 'z', 't', 'c', 'escape', ' ', 'shift', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', '1', '2', '3']);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
-export function createRide({ renderer, tier = 'mid', reduced = false, coarse = false, canvas = null, fire = () => {}, note = () => {}, act = () => false }) {
+// (what's drawn over the sky in a station's first cube: nothing, its shaders not made yet)
+const SKY_ALONE = new THREE.Scene();
+
+export function createRide({ renderer, tier = 'mid', reduced = false, coarse = false, canvas = null, fire = () => {}, note = () => {}, act = () => false, env = () => null }) {
   let seat = null;
   let role = null;
   let polled = -Infinity;
@@ -90,6 +100,13 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let station = null;
   let building = null;
   let stationScene = null;
+  // the station's live reflections: its probe (liveProbe.js's), the steps
+  // that take it again (seatProbe.js's) and the generator it filters through
+  let stationLive = null;
+  const stationSky = createSeatSky();
+  const stationTier = coarse && tier === 'high' ? 'mid' : tier;
+  // (development: window.__tpNoLive keeps the painted sphere, as the seat's does, for a before and after)
+  const liveLevel = import.meta.env.DEV && typeof window !== 'undefined' && window.__tpNoLive ? null : seatProbeLevel(stationTier, renderer);
   let shot = 0;
   let preview = null;
   let previewTail = false; // (the preview's: a foe on the tail, for the warning)
@@ -116,7 +133,11 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     building = null;
     if (!station) return;
     station.dispose();
-    stationScene?.environment?.dispose?.();
+    if (stationLive) {
+      stationLive.probe.dispose();
+      stationLive.pmrem.dispose();
+      stationLive = null;
+    } else stationScene?.environment?.dispose?.();
     stationScene = null;
     station = null;
   };
@@ -124,14 +145,26 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     if (building === kind || station?.kind === kind) return;
     dropStation();
     building = kind;
-    const s = await buildStation(kind, { tier: coarse && tier === 'high' ? 'mid' : tier, reduced });
+    const s = await buildStation(kind, { tier: stationTier, reduced });
     if (building !== kind || !s) {
       s?.dispose();
       return;
     }
     const sc = new THREE.Scene();
     sc.add(s.inside);
-    if (renderer) {
+    if (renderer && liveLevel) {
+      // as the pilot's seat (cockpit/flightCabin.js): the first cube the sky
+      // alone, the station fitted to it, and the station itself in the next,
+      // a face a frame once seated
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const probe = createLiveProbe({ renderer, pmrem, size: liveLevel.size });
+      sharpen(s.inside, liveLevel.aniso);
+      probe.box(s.inside, s.eye);
+      sc.environment = probe.take(stationSky.set({ env: env(), ship: ridden }), SKY_ALONE, new THREE.Vector3(...s.eye));
+      sc.environmentIntensity = 0.45;
+      probe.fit(s.inside);
+      stationLive = { probe, pmrem, step: createSeatProbe(probe, { shadows: renderer.shadowMap }) };
+    } else if (renderer) {
       const pmrem = new THREE.PMREMGenerator(renderer);
       sc.environment = cabinEnvironment(pmrem, stationProbeLook(s));
       sc.environmentIntensity = 0.45;
@@ -182,7 +215,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
 
   const api = {
     tick(now, client, kit, ship = null) {
-      const k = { flying: Boolean(kit.flying), kind: kit.kind ?? null, jump: Boolean(kit.jump) };
+      const k = { flying: Boolean(kit.flying), kind: kit.kind ?? null, jump: Boolean(kit.jump), who: kit.who ?? null };
       if (client?.x && (kitChanged(told, k) || now - toldAt >= KITS_MS)) {
         told = k;
         toldAt = now;
@@ -196,6 +229,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     seated: () => role,
     pilotId: () => (role === 'gunner' ? (seat?.pilot?.id ?? null) : null),
     gunnerId: () => (role === 'pilot' ? (seat?.gunner?.id ?? null) : null),
+    gunnerWho: () => (role === 'pilot' ? (seat?.gw ?? null) : null),
     drive(ship, dt, now, client) {
       // (a preview rides your own ship as it is, a pose a tenth of a second)
       if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...ship, shield: 100, hidden: false, at: now });
@@ -302,8 +336,9 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       stationCam.updateMatrixWorld();
       // the light: the map's key and fill brought into the ship's frame
       if (light && ridden) {
+        const lit = shipLight(light, ridden);
         station.rig.apply({
-          ...shipLight(light, ridden),
+          ...lit,
           shield: ridden.shield ?? 100,
           boost: ridden.boost ? 1 : 0,
           hit: light.hit ?? null,
@@ -311,6 +346,9 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
           t,
           dt,
         });
+        // and what its metal and glass reflect, taken again a face a frame when the light's moved
+        const got = stationLive?.step.step({ sky: stationSky, cabin: stationScene, eye: stationCam.position, key: lit.key.dir, at: t, env: env(), ship: ridden });
+        if (got) stationScene.environment = got;
       }
       const m = mount();
       station.update(dt, t, {
@@ -355,7 +393,14 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       const show = (el, shown) => {
         if (el.hidden === shown) el.hidden = !shown;
       };
+      // (the face in each place: the one in that seat, Rick or Morty in either of a cruiser's)
+      const face = (g, id) => {
+        const el = q(g);
+        if (el && el.dataset.face !== (id ?? '')) el.dataset.face = id ?? '';
+      };
       flag('kind', seat.kind);
+      face('face', seat.pair?.face);
+      face('pilotFace', seat.pair?.pilotFace);
       flag('swap', seat.swap ?? 'none');
       const spot = { x: 0, y: 0, z: 0 };
       if (pilotOn) {
@@ -513,10 +558,13 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       ship.z -= Math.sin(ship.heading) * r;
     },
     // (DEV: a gun station from your own ship, its pair as the kind's, without a second player:
-    // __universeDebug.gunner(kind, aim, { tail }); null leaves it; tail: a foe closing from behind)
+    // __universeDebug.gunner(kind, aim, { tail, pw, gw }); null leaves it; tail: a foe closing
+    // from behind; pw and gw: who flies a cruiser and who's at its gun, 'rick' or 'morty')
     preview(kind, at = null, opts = null) {
       previewTail = Boolean(kind && opts?.tail);
-      preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__preview', name: 'Preview' }, gunner: { id: '__me', name: 'You' }, kind, jump: false, aim: null, pair: pairOf(kind) } : null;
+      const pw = opts?.pw ?? null;
+      const gw = opts?.gw ?? null;
+      preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__preview', name: 'Preview' }, gunner: { id: '__me', name: 'You' }, kind, jump: false, pw, gw, aim: null, pair: pairFor(kind, crewOf(kind, { pilot: pw, gunner: gw })) } : null;
       previewSnaps.length = 0;
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
