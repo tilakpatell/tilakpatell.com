@@ -122,9 +122,9 @@ function Scene({ scene }) {
       if (!o) return;
       const there = here.current === scene.to;
       if (there && document.querySelector('main [data-gl="failed"]')) o.failed();
-      const drawing = Boolean(document.querySelector(DRAWING));
-      const alreadyDrawn = scene.landing && there && !drawing && document.querySelector('main [data-gl="on"]');
-      if (alreadyDrawn || ready({ now: performance.now(), here: there, drawing })) o.ready();
+      // (the readiness rule alone, a landing's as a film's: a page drawn already is no sign, the map's own host
+      // stays up drawn for seconds after the address has gone to the world, while the world's code comes)
+      if (ready({ now: performance.now(), here: there, drawing: Boolean(document.querySelector(DRAWING)) })) o.ready();
       const pad = padNow();
       if (pad) {
         for (const dir of ['left', 'right', 'a']) if (pad[dir] && !was[dir]) o.pad(dir);
@@ -133,7 +133,7 @@ function Scene({ scene }) {
     };
     const timer = setInterval(look, LOOK_MS);
     return () => clearInterval(timer);
-  }, [scene.to, scene.landing]);
+  }, [scene.to]);
 
   // gone elsewhere than the world it plays into (Back, a link): it ends at once
   useEffect(() => {
