@@ -109,6 +109,7 @@ import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
+import { setSpatialScale } from '../../lib/three/mipBias';
 import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
 import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
@@ -680,6 +681,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // watchdog trades sharpness for speed)
     render(w, h) {
       if (!on) {
+        // (drawn at the screen's own pixels: the maps' mip bias is none)
+        setSpatialScale(1);
         if (!over.enabled) {
           renderer.render(main.scene, main.camera);
           return;
@@ -707,6 +710,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         if (upscale) resample(samplesAt(ratio, { small, cap: samplesCap }));
         composer.setPixelRatio(ratio);
         composer.setSize(w, h);
+        // (drawn under the screen and brought up: the ship's maps sampled as
+        // sharp as the screen wants, lib/three/mipBias.js's spatialBias)
+        setSpatialScale(full > 0 ? ratio / full : 1);
         // the glow is a blur: worked out at the page's own pixels, not the
         // screen's, it looks the same on every screen and costs a quarter
         // as much on a sharp one
