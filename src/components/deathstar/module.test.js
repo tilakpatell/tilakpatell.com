@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateModule } from '../../runtime/module';
 import { WORLD_MB } from '../worlds/worlds';
-import deathStar, { makeWorld, reset, whenUp } from './module';
+import deathStar, { askAgain, makeWorld, refuse, reset, whenUp } from './module';
 
 // a stand-in for runtime/views.js: what the world asks of it, recorded
 const fakeViews = () => {
@@ -99,6 +99,20 @@ describe('the Death Star module', () => {
     const world = await deathStar.create(fakeRt());
     expect(await early).toBe(world);
     expect(await whenUp()).toBe(world);
+    world.dispose();
+    vi.doUnmock('../../runtime/views');
+  });
+
+  it('refuses the pictures waiting when the page says the world won’t come, until it may again', async () => {
+    const early = whenUp();
+    refuse('no 3D');
+    await expect(early).rejects.toThrow('no 3D');
+    await expect(whenUp()).rejects.toThrow('no 3D');
+    askAgain();
+    const later = whenUp();
+    vi.doMock('../../runtime/views', () => ({ createViews: () => fakeViews() }));
+    const world = await deathStar.create(fakeRt());
+    expect(await later).toBe(world);
     world.dispose();
     vi.doUnmock('../../runtime/views');
   });

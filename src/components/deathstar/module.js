@@ -17,17 +17,32 @@
 import { WORLD_MB } from '../worlds/worlds';
 
 let up = null;
+let refused = null;
 const waiting = new Set();
 
-// The world, once it's up (at once if it is). → Promise<world>
+// The world, once it's up (at once if it is); refused when the page says it
+// won't come (no 3D, or its mount failed or was lost), so a picture shows
+// its drawing (the SVG, the 2D trench). → Promise<world>
 export function whenUp() {
   if (up) return Promise.resolve(up);
-  return new Promise((resolve) => waiting.add(resolve));
+  if (refused) return Promise.reject(refused);
+  return new Promise((resolve, reject) => waiting.add({ resolve, reject }));
+}
+
+// The page's word that the world won't come, and that it may again.
+export function refuse(why = 'no world') {
+  refused = new Error(why);
+  for (const w of waiting) w.reject(refused);
+  waiting.clear();
+}
+export function askAgain() {
+  refused = null;
 }
 
 // (for the tests: nothing up, nobody waiting)
 export function reset() {
   up = null;
+  refused = null;
   waiting.clear();
 }
 
@@ -152,7 +167,8 @@ export default {
     const { createViews } = await import('../../runtime/views');
     const world = makeWorld(rt, { createViews });
     up = world;
-    for (const resolve of waiting) resolve(world);
+    refused = null;
+    for (const w of waiting) w.resolve(world);
     waiting.clear();
     return world;
   },
