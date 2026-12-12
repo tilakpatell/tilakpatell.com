@@ -6,9 +6,23 @@
 // (CommonLighting.hlsl), and the house look's shade tinted by the light
 // probe toward each face. The design: docs/superpowers/specs/2026-12-11-space-light-design.md (E, D, A).
 //
+// A material may also ask for a fill in its shade (`userData.fill`, a gain:
+// stone does, lib/three/rock.js's ROCK_FILL): the light that reaches a face
+// from all round it, the probe's irradiance at its normal (the sky's glow and
+// the near worlds' lit sides; the ambient where there's no probe, the low
+// tier), half its colour, added to the house look's shade before the albedo
+// takes it. The image-based fill Battlefront's surfaces have from their
+// irradiance probes (bf2-engine-src's ObjectLighting.hlsl, the half-Lambert of
+// a directional light map): a far side lit by what's round it, its shape kept,
+// never the flat hole the shade's colour alone made of dark stone (0.05 of a
+// rock's albedo in the home belt).
+//
 //   FINISH                 the uniforms every taught material shares (1 on, 0 the material as it was)
+//   FILL                   { colour }: how much of the probe's colour the fill keeps (the rest its grey)
 //   finishShader(shaders, { ao }, chunks) → { vertexShader, fragmentShader, swapped }   pure strings
 //   teachFinish(material, { ao, lift }) → whether it was taught (once each)
+//   shadeLight({ shadow, irradiance, fill }) → linear [r, g, b]: the light the shade gives an albedo of
+//     one, the GLSL's sum as numbers (its tint by the probe left at one: on the map it is ~1)
 //
 // Burley's shape is kept at Lambert's level: Frostbite's renormalisation
 // (1/1.51 at full roughness) took 4 % off a close view of the Falcon, and
@@ -25,6 +39,13 @@ export const FINISH = {
   uSlMean: { value: new THREE.Vector3(1, 1, 1) },
 };
 
+export const FILL = Object.freeze({ colour: 0.5 });
+
+export function shadeLight({ shadow, irradiance, fill = 0 }) {
+  const grey = 0.2126 * irradiance[0] + 0.7152 * irradiance[1] + 0.0722 * irradiance[2];
+  return shadow.map((s, i) => s + (grey + (irradiance[i] - grey) * FILL.colour) * fill);
+}
+
 const VS_PARS = `
 #ifdef SL_AO
 attribute vec4 _ao;
@@ -40,6 +61,7 @@ uniform float uSlF90;
 uniform float uSlAo;
 uniform float uSlShade;
 uniform vec3 uSlMean;
+uniform float uSlFill;
 uniform float uSlLift;
 #ifdef SL_AO
 varying float vSlOpen;
@@ -77,6 +99,17 @@ vec3 slShadeTint( vec3 nView ) {
   #else
     return vec3( 1.0 );
   #endif
+}
+// the light from all round a face, for a material that asks for it (uSlFill): the probe's at its normal,
+// or the ambient's (the low tier's: one or the other is lit), half its colour
+vec3 slFill( vec3 nView ) {
+  if ( uSlFill <= 0.0 ) return vec3( 0.0 );
+  vec3 e = ambientLightColor;
+  #if defined( USE_LIGHT_PROBES )
+    e += max( shGetIrradianceAt( inverseTransformDirection( nView, viewMatrix ), lightProbe ), vec3( 0.0 ) );
+  #endif
+  float g = dot( e, vec3( 0.2126, 0.7152, 0.0722 ) );
+  return mix( vec3( g ), e, ${FILL.colour.toFixed(3)} ) * uSlFill;
 }`;
 // (three r186's lines the finish hangs on; a three that moves one leaves that part out, and says so)
 export const BURLEY_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
@@ -98,7 +131,7 @@ const AO = `
 }
 #endif`;
 export const SHADE_FROM = 'lkAlbedo * uLookShadow, lkShade)';
-const SHADE_TO = 'lkAlbedo * uLookShadow * slShadeTint( normal ) * slMultiBounce( lkAlbedo, slOpen() ) * slLift(), lkShade)';
+const SHADE_TO = 'lkAlbedo * ( uLookShadow * slShadeTint( normal ) + slFill( normal ) ) * slMultiBounce( lkAlbedo, slOpen() ) * slLift(), lkShade)';
 
 export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk) {
   const swapped = { burley: false, f90: false, ao: false, shade: false };
@@ -140,7 +173,15 @@ export function teachFinish(material, { ao = false, lift = 1 } = {}) {
   // could put in a cover before can still go in)
   const maskSafe = before === THREE.Material.prototype.onBeforeCompile || material.userData.maskSafe === true;
   const key = material.customProgramCacheKey;
-  const own = { uSlLift: { value: lift } };
+  // (the fill read as the material has it when drawn: a Meshy rock's look sets it on a copy after)
+  const own = {
+    uSlLift: { value: lift },
+    uSlFill: {
+      get value() {
+        return material.userData.fill ?? 0;
+      },
+    },
+  };
   material.onBeforeCompile = function (sh, r) {
     before?.call(this, sh, r);
     Object.assign(sh.uniforms, FINISH, own);

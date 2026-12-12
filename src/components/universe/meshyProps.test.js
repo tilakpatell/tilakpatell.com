@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../lib/three/gltfCache';
+import { ROCK_FILL } from '../../lib/three/rock';
 import { CHUNK_PROPS } from './crashFlavour';
 import { PROPS, WARM, clearProps, fitted, fromScene, propReady, propUrl, upgrade, upgradePart, warmProps } from './meshyProps';
 
@@ -76,6 +77,22 @@ describe('the universe’s props', () => {
     expect(a.material.emissiveIntensity).toBe(PROPS.crystal.look.emissive);
     expect(a.material).not.toBe(b.material); // (each mesh's own, to dispose)
     expect(a.userData.prop).toBe('crystal');
+  });
+
+  it('brings Meshy’s rock up to the belt’s stone: its albedo raised, no metal, lit in its shade as rock', async () => {
+    for (const name of ['asteroid', 'asteroidlo']) {
+      clearGLTFCache();
+      clearProps();
+      const { scene } = model();
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+      expect(await upgrade(mesh, name, { loader: loaderOf({ scene }) })).toBe(true);
+      expect(mesh.material.color.r).toBeCloseTo(PROPS[name].look.albedo, 5);
+      expect(mesh.material.metalness).toBe(0);
+      expect(mesh.material.userData.fill).toBe(ROCK_FILL);
+    }
+    // (its map's mean is 0.05 linear, the belt's stone's 0.18: the gain takes it most of the way)
+    expect(PROPS.asteroid.look.albedo * 0.05).toBeGreaterThan(0.12);
+    expect(PROPS.asteroid.look.albedo * 0.05).toBeLessThan(0.2);
   });
 
   it('lays the maps on a material the map still drives, the same one, where told to adopt', async () => {
