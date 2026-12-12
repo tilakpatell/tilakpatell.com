@@ -77,9 +77,13 @@ export function createSeatProbe(live, { shadows = null } = {}) {
   let held = null;
   // A face is the cabin drawn again, and three draws a scene's shadows with
   // it: the cabin's key would cast them again for each face, when the frame
-  // has just cast them for the cabin as it is.
+  // has just cast them for the cabin as it is. Held only once every light
+  // that casts has cast: the first cube can start before the seat's first
+  // frame, and a shadow sampler with no map to read is an error on every draw.
+  let cast = false;
   const face = (sky, cabin, eye) => {
-    if (!shadows) return live.face(sky, cabin, eye);
+    if (shadows && !cast) cast = castAll(cabin);
+    if (!shadows || !cast) return live.face(sky, cabin, eye);
     const auto = shadows.autoUpdate;
     shadows.autoUpdate = false;
     try {
@@ -110,4 +114,13 @@ export function createSeatProbe(live, { shadows = null } = {}) {
       return face(sky.scene, cabin, eye);
     },
   };
+}
+
+// whether every light under `root` that casts shadows has a map of them yet
+function castAll(root) {
+  let all = true;
+  root.traverse?.((o) => {
+    if (o.isLight && o.castShadow && !o.shadow?.map) all = false;
+  });
+  return all;
 }

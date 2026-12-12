@@ -93,13 +93,23 @@ describe('the seat’s live reflections (./seatProbe.js)', () => {
     expect(live.face).toHaveBeenCalledTimes(6);
   });
 
-  it('draws a face with the shadows held as the frame cast them, and lets them go again after', () => {
+  it('draws a face with the shadows held as the frame cast them, once there are some, and lets them go again after', () => {
     const shadows = { autoUpdate: true };
     const seen = [];
-    const live = { turning: false, face: vi.fn(() => (seen.push(shadows.autoUpdate), null)) };
+    let turning = false;
+    const live = { get turning() { return turning; }, face: vi.fn(() => (seen.push(shadows.autoUpdate), (turning = true), null)) };
     const probe = createSeatProbe(live, { shadows });
-    probe.step({ sky: { scene: {}, set: vi.fn() }, cabin: {}, eye: {}, key: [0, 0, 1], at: 0, env: 'env', ship: {} });
-    expect(seen).toEqual([false]);
+    const cabin = new THREE.Scene();
+    const key = new THREE.DirectionalLight();
+    key.castShadow = true;
+    cabin.add(key);
+    const step = () => probe.step({ sky: { scene: {}, set: vi.fn() }, cabin, eye: {}, key: [0, 0, 1], at: 0, env: 'env', ship: {} });
+    // (before the seat's first frame has cast them: the face casts its own, a sampler with no map being an error)
+    step();
+    expect(seen).toEqual([true]);
+    key.shadow.map = {};
+    step();
+    expect(seen).toEqual([true, false]);
     expect(shadows.autoUpdate).toBe(true);
   });
 

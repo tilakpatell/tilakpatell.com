@@ -37,7 +37,7 @@ The port’s engine lights an interior with LocalIBL: a cube taken at a point in
 - A retake is drawn a face a frame (`face()`), six frames for the whole cube. The sky is turned once a cube, not once a face.
 - The map’s environment is freed as its next is made (the PBR session’s `skyReflect` captures every 3 s on high and 6 s on mid, and frees the last at once). So the seat reads `scene.environment` as each cube begins, keeps it no longer than the cube, and a capture made mid-cube is swapped in for the faces still to take (`createSeatSky`’s `swap`). A capture is a new environment, so the seat takes one cube a capture.
 - Between retakes the seat draws nothing extra.
-- While a face is drawn, the renderer’s shadow map is held as the frame cast it (`createSeatProbe`’s `shadows`): three casts a scene’s shadows again with every render, so each face would have cast the cabin key’s shadows again.
+- While a face is drawn, the renderer’s shadow map is held as the frame cast it (`createSeatProbe`’s `shadows`): three casts a scene’s shadows again with every render, so each face would have cast the cabin key’s shadows again. It is held only once every light in the cabin that casts has a map: the first cube can start before the seat’s first frame, and a shadow sampler with no map is a GL error on every draw (43 of them in the first try).
 
 ### The light’s strength
 
