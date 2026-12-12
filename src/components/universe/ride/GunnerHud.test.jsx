@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOUNTS } from '../../../lib/flight/turret';
 import GunnerHud from './GunnerHud.jsx';
 import { blockedWedge, say } from './hudBits';
-import { PAIRS } from './pairs';
+import { FACES, PAIRS } from './pairs';
 
 const html = () => renderToStaticMarkup(<GunnerHud hudRef={{ current: null }} />);
 
@@ -18,9 +18,12 @@ describe('the gunner’s HUD', () => {
     expect(h).toContain('data-pilot="false"');
     for (const g of ['who', 'pilot', 'lead', 'lock', 'crew', 'behind', 'mark', 'markName']) expect(h, g).toContain(`data-g="${g}"`);
   });
-  it('draws each crew’s faces once, the pilot’s for the gunner and the gunner’s for the pilot', () => {
+  it('draws every face once in each place, the pilot’s for the gunner and the gunner’s for the pilot', () => {
     const h = html();
-    for (const kind of Object.keys(PAIRS)) expect(h.split(`class="gunner-face" data-for="${kind}"`).length - 1, kind).toBe(2);
+    expect(FACES).toEqual(['rick', 'morty', 'han', 'chewie', 'luke', 'r2', 'walt', 'jesse']);
+    for (const pair of Object.values(PAIRS)) for (const id of [pair.face, pair.pilotFace]) expect(FACES).toContain(id);
+    for (const id of FACES) expect(h.split(`class="gunner-face" data-face="${id}"`).length - 1, id).toBe(2);
+    for (const g of ['face', 'pilotFace']) expect(h).toContain(`class="gunner-faces" data-g="${g}"`);
     expect(h).toContain('<svg');
   });
   it('offers to change seats from either seat, its words by who has asked', () => {

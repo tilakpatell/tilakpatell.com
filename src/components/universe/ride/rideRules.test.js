@@ -136,6 +136,8 @@ describe('the rest', () => {
     expect(kitChanged(null, a)).toBe(true);
     expect(kitChanged(a, { ...a })).toBe(false);
     expect(kitChanged(a, { ...a, jump: true })).toBe(true);
+    expect(kitChanged(a, { ...a, who: null })).toBe(false);
+    expect(kitChanged({ ...a, kind: 'cruiser', who: 'rick' }, { ...a, kind: 'cruiser', who: 'morty' })).toBe(true);
   });
   it('narrows the lens as the sight is held, by ZOOM at most', () => {
     expect(zoomed(90, 0)).toBe(90);
