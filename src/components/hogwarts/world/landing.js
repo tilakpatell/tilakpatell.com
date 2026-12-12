@@ -274,6 +274,9 @@ export function createLanding({ scene, renderer, outcome, tier = 'high' }) {
       if (!told) tell('landing', { on: (told = true) });
       if (!held && !started) started = true;
       const v = this.step(dt);
+      // (put down before the camera is posed: placing the walker sets the camera at its eye)
+      if ((this.standing || done) && !stood) walker.place(plan.walker.at, plan.walker.yaw);
+      stood ||= this.standing || done;
       if (v) {
         camera.position.set(...v.at);
         camera.lookAt(...v.look);
@@ -282,13 +285,8 @@ export function createLanding({ scene, renderer, outcome, tier = 'high' }) {
           camera.updateProjectionMatrix();
         }
       }
-      if (done) {
-        tell('landing', { on: false });
-        walker.place(plan.walker.at, plan.walker.yaw);
-      }
+      if (done) tell('landing', { on: false });
       if (!this.standing) return false;
-      if (!stood) walker.place(plan.walker.at, plan.walker.yaw);
-      stood = true;
       const w = walker.state;
       return { feet: [w.x, ground.floorAt(w.x, w.z), w.z], yaw: w.yaw, vx: 0, vz: 0, world: ground };
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIFT, cloudAt, dustAt, landingAt, landingPlan, scarOf, smokeAt, solidsOf, walkerView } from './landing';
+import { LIFT, cloudAt, dustAt, eyeView, landingAt, landingPlan, scarOf, smokeAt, solidsOf, walkerView } from './landing';
 import { heightAt } from '../world/terrain';
 import { towersAt, STANDS } from '../world/grounds/pitch';
 
@@ -82,10 +82,14 @@ describe('Hogwarts’ landing', () => {
     expect(scarOf(p)).toEqual([]);
   });
 
-  it.each(['crash', 'smooth'])('%s: ends on your own first frame, standing clear beside the ship', (o) => {
+  it.each(['crash', 'smooth'])('%s: ends at your eye, as the walk’s first frame leaves it, standing clear beside the ship', (o) => {
     const p = plans[o];
     const end = landingAt(p, p.T).camera;
-    const you = walkerView(p.walker);
+    const you = eyeView(p.walker);
+    // (the figure's draw takes the eye back behind you: a few metres back and a little up, looking past you)
+    const drawn = walkerView(p.walker);
+    expect(Math.hypot(drawn.at[0] - you.at[0], drawn.at[2] - you.at[2])).toBeGreaterThan(2);
+    expect(drawn.at[1]).toBeGreaterThan(you.at[1]);
     for (let i = 0; i < 3; i++) {
       expect(end.at[i]).toBeCloseTo(you.at[i], 6);
       expect(end.look[i]).toBeCloseTo(you.look[i], 6);

@@ -103,10 +103,16 @@ function standBy(rest) {
   const yaw = headingOf(rest[0] - at[0], rest[2] - at[1]) + STAND.look;
   return { at, yaw };
 }
-export function walkerView({ at, yaw }) {
+// your eye where you stand, looking level along your way: where the walk leaves the camera, which the
+// figure's draw (play/you.js's frame) takes back behind you, to walkerView; the landing ends here, so
+// the draw does the same to its last frames as to the walk's first
+export function eyeView({ at, yaw }) {
   const eye = [at[0], heightAt(at[0], at[1]) + WALK.eye, at[1]];
-  const f = [-Math.sin(yaw), 0, -Math.cos(yaw)];
-  const v = behindOf(eye, f, UP, { floorAt: heightAt }, BEHIND.foot);
+  return { at: eye, look: [eye[0] - Math.sin(yaw) * 10, eye[1], eye[2] - Math.cos(yaw) * 10], fov: FOV };
+}
+export function walkerView(you) {
+  const { at: eye } = eyeView(you);
+  const v = behindOf(eye, [-Math.sin(you.yaw), 0, -Math.cos(you.yaw)], UP, { floorAt: heightAt }, BEHIND.foot);
   return { at: v.pos, look: v.look, fov: FOV };
 }
 
@@ -291,7 +297,7 @@ function crashPlan() {
   while (ship.length * STEP <= T + STEP / 2) ship.push({ ...ship[ship.length - 1] });
   const rest = ship[ship.length - 1];
   const walker = standBy(rest.at);
-  const end = walkerView(walker);
+  const end = eyeView(walker);
   // (from where it is as it hits: off to the side of the plough, up, ahead of where it stops)
   const hit = ship[Math.round(run.impact / STEP)];
   const way = unit([rest.at[0] - hit.at[0], 0, rest.at[2] - hit.at[2]]);
@@ -350,7 +356,7 @@ function smoothPlan() {
   }
   const rest = ship[ship.length - 1];
   const walker = standBy(rest.at);
-  const end = walkerView(walker);
+  const end = eyeView(walker);
   const camera = chased(ship, {
     back: (t) => 40 + 0.5 * t,
     up: (t) => 10 + 0.6 * t,
