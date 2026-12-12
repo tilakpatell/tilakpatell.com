@@ -21,8 +21,9 @@
 //   createSeatProbe(live, { shadows }) → { step({ sky, cabin, eye, key, at,
 //     env, ship, intensity }) → the new texture after a cube's sixth face,
 //     else null }: `live` the seat's probe (flightCabin.js's), `shadows` the
-//     renderer's shadowMap (held still while a face is drawn), `key`, `at`
-//     and `env` as retake's, `eye` where the seat is in the cabin's scene
+//     renderer's shadowMap (held still while a face is drawn), `key` toward
+//     the key in the ship's frame (any length), `at` and `env` as retake's,
+//     `eye` where the seat is in the cabin's scene
 
 import * as THREE from 'three';
 
@@ -96,12 +97,14 @@ export function createSeatProbe(live, { shadows = null } = {}) {
   return {
     step({ sky, cabin, eye, key, at, env, ship, intensity }) {
       if (!live.turning) {
-        now.key = key;
+        // (made a unit way: the galaxy hands its key light's place, not its way)
+        const len = Math.hypot(key[0], key[1], key[2]) || 1;
+        now.key = [key[0] / len, key[1] / len, key[2] / len];
         now.env = env;
         now.at = at;
         if (!retake(now, held)) return null;
         // (a cube's six faces see the sky as it was at its first)
-        held = { key: [...key], env, at };
+        held = { key: now.key, env, at };
         sky.set({ env, ship, intensity });
       } else if (env !== held.env) {
         // The map's environment is freed as its next is made (skyReflect's

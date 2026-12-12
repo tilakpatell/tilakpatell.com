@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import TouchButton from '../../../runtime/hud/TouchButton.jsx';
 import { MOUNTS } from '../../../lib/flight/turret';
 import { blockedWedge, say } from './hudBits';
-import { PAIRS } from './pairs';
+import { FACES } from './pairs';
 import Face from '../Faces.jsx';
 import './ride.css';
 
@@ -21,20 +21,26 @@ import './ride.css';
 // `tp:gunner` window event ({ what: 'fire' | 'zoom' | 'pick' | 'swap' |
 // 'leave', on }), which ride.js hears.
 //
-// Each of the four crews' faces is drawn once and the ship's shown: the
-// pilot's to the gunner, the gunner's to the pilot (pairs.js, Faces.jsx).
+// Each face the four crews have is drawn once in each place and the crew's
+// shown, by the face it is rather than the ship, so a cruiser shows whichever
+// of Rick and Morty is in each seat (pairs.js's pairFor): the pilot's to the
+// gunner, the gunner's to the pilot (Faces.jsx). ride.js writes the face to
+// show as each place's data-face (data-g "face": the gunner's, "pilotFace":
+// the pilot's).
 //
 // The sight is each station's own: the Falcon's square crosshair, Artoo's
 // round scope, the cruiser's green ring, the RV's iron sight.
 
-const KINDS = Object.entries(PAIRS);
-
 function Faces({ of }) {
-  return KINDS.map(([kind, pair]) => (
-    <span key={kind} className="gunner-face" data-for={kind}>
-      <Face who={pair[of]} />
+  return (
+    <span className="gunner-faces" data-g={of}>
+      {FACES.map((id) => (
+        <span key={id} className="gunner-face" data-face={id}>
+          <Face who={id} />
+        </span>
+      ))}
     </span>
-  ));
+  );
 }
 
 // the swap's button: what it does depends on who's asked (data-swap)
