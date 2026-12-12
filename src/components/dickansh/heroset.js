@@ -173,17 +173,18 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const moon = new THREE.DirectionalLight(0xb8c4ff, 0.4);
   moon.position.set(-30, 60, 40);
   scene.add(moon);
-  const floorLights = [new THREE.PointLight(0xff2fa0, 60, 26, 1.5), new THREE.PointLight(0x2fd0ff, 60, 26, 1.5)];
+  const floorLights = [new THREE.PointLight(0xff2fa0, 120, 26, 2), new THREE.PointLight(0x2fd0ff, 120, 26, 2)];
   floorLights[0].position.set(-5, 4, FLOOR.z);
   floorLights[1].position.set(5, 4, FLOOR.z);
   if (!low) floorLights.forEach((l) => scene.add(l));
-  const stageLight = new THREE.PointLight(0xffb060, 50, 30, 1.4);
+  const stageLight = new THREE.PointLight(0xffb060, 174, 30, 2);
   stageLight.position.set(-16, 8, STAGE.z);
   scene.add(stageLight);
   // (his spotlight, from a truss up in front and to his left, the one light at
   // the party that casts a shadow: his, across the dais. Only his figure is in
-  // its map, only the dais takes it, and the map is small; none on low)
-  const heroLight = new THREE.SpotLight(0xfff0d0, 140, 24, 0.32, 0.5, 1.2);
+  // its map, only the dais takes it, and the map is small; none on low. All four fall
+  // off as real lights do, as strong as before where they land: floor 4 m, stage 8, dais 13.4)
+  const heroLight = new THREE.SpotLight(0xfff0d0, 1120, 24, 0.32, 0.5, 2);
   heroLight.position.set(DAIS.x + 3.5, 13, DAIS.z + 4.5);
   heroLight.target.position.copy(DAIS);
   if (!low) {
@@ -742,7 +743,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     const hue = beat ? ((beat.bar * 0.137 + (beat.section === 'drop' ? Math.floor(beat.beat) * 0.31 : 0)) % 1 + 1) % 1 : (t * 0.07) % 1;
     floorLights[0].color.setHSL(hue, 1, 0.5);
     floorLights[1].color.setHSL((hue + 0.5) % 1, 1, 0.5);
-    if (beat) for (const l of floorLights) l.intensity = 40 + beat.hit * 70 * beat.level;
+    if (beat) for (const l of floorLights) l.intensity = 80 + beat.hit * 140 * beat.level;
     for (const f of flashes) {
       f.next -= dt;
       if (f.next <= 0) {
