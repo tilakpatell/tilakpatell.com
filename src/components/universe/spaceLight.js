@@ -30,7 +30,9 @@
 //   parts({ probe, finish, shadow, lights })   DEV: a part off (false) or on, at once, compiling nothing
 //   plan, probe, dispose() }
 //   hero() → the ship's group or null; hide() → what the probe leaves out;
-//   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id) };
+//   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id), key? }
+//     (key: the key's whole light, before a world's shadow on the ship took any:
+//     what a world's day side has; the key itself if not given);
 //   engine() → the exhaust ({ plume, colour }); blasts: lib/three/explosions' pool
 //
 // Pure, and tested: PLAN, shed, aoOf, worldLight.
@@ -237,12 +239,13 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       if (b) {
         placeNow(group, b.at, centre);
         map.worldToLocal(centre); // (the map's own axes: where the worlds are)
+        const sunlit = worlds.key ?? key; // (a world's day side isn't in the ship's shadow)
         for (const n of worlds.near().slice(0, NEAREST)) {
           const p = n.p;
           const at = p.group.position;
           const s = worlds.sun(p.id);
-          const e = key.intensity * worlds.lit(p.id);
-          seen.push({ toCentre: [at.x - centre.x, at.y - centre.y, at.z - centre.z], R: p.radius, sun: s, albedo: albedoOf(p.id), E: [key.color.r * e, key.color.g * e, key.color.b * e] });
+          const e = sunlit.intensity * worlds.lit(p.id);
+          seen.push({ toCentre: [at.x - centre.x, at.y - centre.y, at.z - centre.z], R: p.radius, sun: s, albedo: albedoOf(p.id), E: [sunlit.color.r * e, sunlit.color.g * e, sunlit.color.b * e] });
         }
       }
       lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level, worlds: seen, yaw }));

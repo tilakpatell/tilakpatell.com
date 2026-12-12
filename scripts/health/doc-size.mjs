@@ -6,8 +6,11 @@
 // on 2026-12-08), so about 24,000 tokens, just inside one read. The pages counted are the living ones (./doc-paths.mjs’s list) and the
 // stack pages; the records (decisions, specs, plans, research, evidence, and
 // what landed, docs/superpowers/landed/) are searched, not read whole, and
-// are left out. Battlefront is left out (../docs-scope.mjs). A page over is
-// split where it divides (docs/DOCUMENTING.md, “A page fits one read”).
+// are left out. So is the decisions’ index: it only grows, a row a decision,
+// and is searched like the records it lists, so it has no cap (the owner,
+// 2026-12-11; docs/decisions/2026-12-11-the-decisions-index-has-no-size-cap.md).
+// Battlefront is left out (../docs-scope.mjs). A page over is split where it
+// divides (docs/DOCUMENTING.md, “A page fits one read”).
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isBattlefront } from '../docs-scope.mjs';
@@ -16,10 +19,11 @@ import { living } from './doc-paths.mjs';
 
 export const ONE_READ = 64_000;
 const STACK = 'docs/stack';
+const UNCAPPED = new Set(['docs/decisions/README.md']);
 
 export async function pages(root) {
   const stack = (await readdir(join(root, STACK)).catch(() => [])).filter((f) => f.endsWith('.md')).map((f) => `${STACK}/${f}`);
-  return [...new Set([...(await living(root)), ...stack])].filter((f) => !isBattlefront(f)).sort();
+  return [...new Set([...(await living(root)), ...stack])].filter((f) => !isBattlefront(f) && !UNCAPPED.has(f)).sort();
 }
 
 export default async function docSize(ctx) {

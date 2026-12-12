@@ -89,7 +89,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail) {
+function setUp(detail, { worldKey } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -127,7 +127,7 @@ function setUp(detail) {
     detail,
     hero: () => ship,
     hide: () => [],
-    worlds: { near: () => [world], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70' },
+    worlds: { near: () => [world], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
     engine: () => exhaust,
     blasts,
   });
@@ -148,6 +148,22 @@ describe('the space light on the map', () => {
     light.dispose();
     expect(ambient.visible).toBe(true);
     expect(scene.children).not.toContain(light.probe);
+  });
+
+  it('lights a world’s day side by the key’s whole light, though a world’s shadow dims the key at the ship', () => {
+    const whole = setUp('mid');
+    whole.light.frame({ yaw: 0 });
+    const lit = shMean(whole.light.probe.sh.coefficients.map((v) => v.toArray()));
+    const shaded = setUp('mid', { worldKey: { color: whole.key.color.clone(), intensity: whole.key.intensity } });
+    shaded.key.intensity *= 0.1; // (another world between the ship and its star)
+    shaded.light.frame({ yaw: 0 });
+    const still = shMean(shaded.light.probe.sh.coefficients.map((v) => v.toArray()));
+    expect(close(still, lit, 1e-9)).toBe(true);
+    const dimmed = setUp('mid'); // (no whole key given: the dimmed key lights the world too)
+    dimmed.key.intensity *= 0.1;
+    dimmed.light.frame({ yaw: 0 });
+    expect(shMean(dimmed.light.probe.sh.coefficients.map((v) => v.toArray()))[1]).toBeLessThan(lit[1] - 0.01); // (the world teal: its green)
+    for (const o of [whole, shaded, dimmed]) o.light.dispose();
   });
 
   it('teaches the finish to what the house look takes on, with its model’s occlusion', () => {
