@@ -14,9 +14,10 @@
 //   retake(now, held, o = SEAT_PROBE) → whether a new cube's wanted. now and
 //     held: { key: [x, y, z] (unit, toward the key, the ship's frame), env
 //     (the map's environment), at (seconds) }; held null: yes. Pure.
-//   createSeatSky() → { scene, set({ env, ship, intensity }) → scene }: the
-//     scene a cube's faces see past the cabin: `env` as its background,
-//     turned from the map's axes into the ship's (heading, pitch, bank)
+//   createSeatSky() → { scene, set({ env, ship, intensity }) → scene,
+//     swap(env) }: the scene a cube's faces see past the cabin: `env` as its
+//     background, turned from the map's axes into the ship's (heading, pitch,
+//     bank); swap, the background alone, as it was turned
 //   createSeatProbe(live) → { step({ sky, cabin, eye, key, at, env, ship,
 //     intensity }) → the new texture after a cube's sixth face, else null }:
 //     `live` the seat's probe (flightCabin.js's), `key`, `at` and `env` as
@@ -65,6 +66,9 @@ export function createSeatSky() {
       scene.backgroundIntensity = intensity;
       return scene;
     },
+    swap(env) {
+      scene.background = env ?? null;
+    },
   };
 }
 
@@ -81,6 +85,13 @@ export function createSeatProbe(live) {
         // (a cube's six faces see the sky as it was at its first)
         held = { key: [...key], env, at };
         sky.set({ env, ship, intensity });
+      } else if (env !== held.env) {
+        // The map's environment is freed as its next is made (skyReflect's
+        // capture), so the faces still to take read the new one: the old
+        // is gone, and a cube of two captures a few seconds apart can't be
+        // told from one.
+        held.env = env;
+        sky.swap(env);
       }
       return live.face(sky.scene, cabin, eye);
     },

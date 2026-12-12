@@ -34,11 +34,12 @@ The port’s engine lights an interior with LocalIBL: a cube taken at a point in
   - the map’s environment is a different texture;
   - three seconds have passed.
 - A retake is drawn a face a frame (`face()`), six frames for the whole cube. The sky is turned once a cube, not once a face.
+- The map’s environment is freed as its next is made (the PBR session’s `skyReflect` captures every 3 s on high and 6 s on mid, and frees the last at once). So the seat reads `scene.environment` as each cube begins, keeps it no longer than the cube, and a capture made mid-cube is swapped in for the faces still to take (`createSeatSky`’s `swap`). A capture is a new environment, so the seat takes one cube a capture.
 - Between retakes the seat draws nothing extra.
 
 ### The light’s strength
 
-The cabin reads the cube at the vehicle’s `liveIntensity`, or its `envIntensity` (0.35 when it has none), as the intro does. The background is drawn at intensity 1. The map’s environment is already balanced against the map’s light by whoever makes it (`spaceEnvironment.js` today; the PBR session’s `skyReflect` once it lands), so the seat inherits that balance and has none of its own to drift.
+The cabin reads the cube at the vehicle’s `liveIntensity`, or its `envIntensity` (0.35 when it has none), as the intro does. The background is drawn at intensity 1. The map’s environment is already balanced against the map’s light by whoever makes it (`skyReflect`, gain 2 under the star’s glint and the fill, read by the hull at `scene.environmentIntensity` 1), so the seat inherits that balance and has none of its own to drift. The PBR session agreed both handles on 2026-12-12: `scene.environment`, and intensity 1.
 
 ## What is tested and how it is checked
 

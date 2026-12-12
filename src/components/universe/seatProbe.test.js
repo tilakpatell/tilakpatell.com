@@ -68,4 +68,38 @@ describe('the seat’s live reflections (./seatProbe.js)', () => {
     expect(live.face).toHaveBeenCalledTimes(7);
     expect(sky.set).toHaveBeenCalledTimes(2);
   });
+
+  it('never draws a face from a freed environment: one made mid-cube is read by the faces left, with no cube again for it', () => {
+    let face = 0;
+    const live = {
+      get turning() {
+        return face % 6 !== 0;
+      },
+      face: vi.fn(() => (++face % 6 === 0 ? 'cube' : null)),
+    };
+    const sky = { scene: {}, set: vi.fn(), swap: vi.fn() };
+    const probe = createSeatProbe(live);
+    const at = (t, env) => probe.step({ sky, cabin: {}, eye: {}, key: [0, 0, 1], at: t, env, ship: {} });
+    at(0, 'old');
+    at(0.01, 'old');
+    // (the map's next capture; the old one's freed with it)
+    at(0.02, 'new');
+    expect(sky.swap).toHaveBeenCalledWith('new');
+    for (let i = 3; i < 6; i++) at(i * 0.01, 'new');
+    expect(sky.swap).toHaveBeenCalledTimes(1);
+    expect(sky.set).toHaveBeenCalledTimes(1);
+    // (and the cube done, nothing to take again for it)
+    expect(at(0.5, 'new')).toBeNull();
+    expect(live.face).toHaveBeenCalledTimes(6);
+  });
+
+  it('swaps the background alone, keeping the ship’s turn', () => {
+    const sky = createSeatSky();
+    sky.set({ env: new THREE.Texture(), ship: { heading: 1 } });
+    const turn = sky.scene.backgroundRotation.clone();
+    const next = new THREE.Texture();
+    sky.swap(next);
+    expect(sky.scene.background).toBe(next);
+    expect(sky.scene.backgroundRotation.equals(turn)).toBe(true);
+  });
 });
