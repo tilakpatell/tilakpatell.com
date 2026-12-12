@@ -21,9 +21,10 @@ import { clamp01, mix, normalFromField } from '../../../../lib/paint';
 import { stoneTextures } from '../../stoneTextures';
 import { createShireKit } from '../../shire/props';
 import { sharpen } from '../../../../lib/three/textures';
+import { glowMap } from '../../../../lib/three/glowMaps';
 import { argonath, fountain, riverCliffGeo, riverRockGeo } from './argonath';
 import { boat } from './boat';
-import { barkCanvas, haloCanvas, leafCardCanvas, shireVisionCanvas, skyCanvas, weatheredCanvas, woodCanvas } from './canvases';
+import { barkCanvas, leafCardCanvas, shireVisionCanvas, skyCanvas, weatheredCanvas, woodCanvas } from './canvases';
 import { fernGeo, flet, goldLeavesGeo, lantern, spiralStair } from './flets';
 import { C, fieldOf } from './helpers';
 import { mallorn, mallornFarGeo } from './mallorn';
@@ -54,7 +55,7 @@ export function createLorienKit(renderer) {
     leafCard: T(leafCardCanvas(), { wrap: false }),
     weathered: T(stone.c),
     weatheredN: T(normalFromField(stone.field, S, S, 2.5), { srgb: false }),
-    halo: T(haloCanvas(), { wrap: false }),
+    halo: glowMap(),
     shire: T(shireVisionCanvas(), { wrap: false }),
     woodSky: sky,
   };
@@ -79,7 +80,7 @@ export function createLorienKit(renderer) {
     boat: M({ map: tex.wood, normalMap: tex.woodN, color: 0xd2d7dc, roughness: 0.42, envMap: sky, envMapIntensity: 0.35 }),
     silver: M({ color: 0xe8ecf2, metalness: 0.92, roughness: 0.2, envMap: sky }),
     lamp: M({ color: 0xeaf4ff, emissive: hot(0xbfe0ff, 2.4), emissiveIntensity: 0.35, roughness: 0.25 }),
-    halo: new THREE.SpriteMaterial({ map: tex.halo, color: hot(0xbcdcff, 1.4), transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }),
+    halo: new THREE.SpriteMaterial({ map: tex.halo, color: hot(0xbcdcff, 1.4), transparent: true, opacity: 0.15, depthWrite: false, blending: THREE.AdditiveBlending }),
     // stone: the kings, the river's rocks and banks, pale carved work
     kingStone: M({ map: tex.weathered, normalMap: tex.weatheredN, normalScale: new THREE.Vector2(1.3, 1.3), vertexColors: true, roughness: 0.95 }),
     riverRock: M({ map: tex.weathered, normalMap: tex.weatheredN, vertexColors: true, roughness: 0.38, envMap: sky, envMapIntensity: 0.4 }),
@@ -97,14 +98,15 @@ export function createLorienKit(renderer) {
   for (const k of ['canopy', 'leafCard', 'far', 'petal']) mats[k] = glowByColour(mats[k]);
   for (const [k, m] of Object.entries(mats)) if (!m.name) m.name = k;
   const shireNight = kit.setNight;
-  // dusk and night: the lanterns brighten and their halos spread, the gold
+  // dusk and night: the lanterns brighten and their glare with them (a
+  // glare no bigger than the lamp, never a disc of light round it), the gold
   // leaves' own glow fades, the waters turn to the night sky
   const setNight = (k) => {
     shireNight(k);
     const t = clamp01(k);
     night.value = t;
     mats.lamp.emissiveIntensity = mix(0.35, 1, t);
-    mats.halo.opacity = mix(0.22, 0.9, t);
+    mats.halo.opacity = mix(0.15, 0.35, t);
     mats.canopy.emissiveIntensity = mix(0.4, 0.18, t);
     mats.leafCard.emissiveIntensity = mix(0.4, 0.18, t);
     mats.far.emissiveIntensity = mix(0.2, 0.07, t);

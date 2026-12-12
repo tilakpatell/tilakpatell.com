@@ -186,8 +186,9 @@ export function leafBlade(len, wid, { curl = 1, seg = 4, fold = 0.25, thick = 0.
   return geoOf(pos, idx);
 }
 
-// A soft glow round a lamp: a sprite of the kit's halo, `size` across.
-export function halo(K, parent, x, y, z, size = 1.3) {
+// A lamp's glare: a sprite of the kit's halo, `size` across, about the
+// lamp's own size (the light round it is a light's, not a sprite's).
+export function halo(K, parent, x, y, z, size = 0.35) {
   const s = new THREE.Sprite(K.mats.halo);
   s.name = 'halo';
   s.position.set(x, y, z);

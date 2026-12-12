@@ -443,10 +443,13 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
   const rider = kit.blackRider();
   rider.group.visible = false;
   outdoors.add(rider.group);
-  // a cold light that comes with it, so it's a shape and not a hole
-  const riderLight = new THREE.PointLight(0x8aa4ff, 0, 14, 1.6);
-  riderLight.position.set(-1.2, 4.2, 1.5);
-  rider.group.add(riderLight);
+  // a cold light that comes with it, so it's a shape and not a hole: in the
+  // scene from the start and dark until it comes (a light that turns up
+  // later builds every lit material again), carried a little up and to one
+  // side of it each frame
+  const RIDER_LIGHT = new THREE.Vector3(-1.2, 4.2, 1.5);
+  const riderLight = new THREE.PointLight(0x8aa4ff, 0, 14, 2);
+  scene.add(riderLight);
   // everyone who moves about, for culling by distance. Frodo and the rest
   // stand on soft blobs slid away from the sun, all of them one draw, and dim
   // in the baked shade (../towns/grounded.js): no shadow pass
@@ -478,7 +481,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
   fx.placeFlies([...HOLES.map((h) => ({ x: h.x, y: height(h.x, h.z + h.r), z: h.z + h.r + 1.5, r: 4 })), { x: POND.x, y: 0, z: POND.z - POND.rz - 1, r: 8 }, { x: PARTY_TREE.x, y: 0.6, z: PARTY_TREE.z + 4, r: 7 }]);
   fx.placeButterflies([...HOLES.slice(0, 3).map((h) => ({ x: h.x, y: height(h.x, h.z + h.r + 1), z: h.z + h.r + 1.5 })), { x: BAG_END.x, y: height(BAG_END.x, BAG_END.z + 8), z: BAG_END.z + 8 }, { x: -2, y: 0.5, z: 4 }]);
   const inside = buildInside(renderer, { fx });
-  scene.add(inside.group);
+  scene.add(inside.group, inside.lights);
 
   // the sky the fireworks burst in, seen from the Party Field
   // the camera low on the field looking up, the great tree to one side and
@@ -709,7 +712,10 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
         if (rider.rider.head) rider.rider.head.rotation.y = A.sniff * (Math.sin(t * 0.9) * 0.6 - 0.4);
       }
       if (r.phase === 'sniff') A.shake = Math.max(A.shake, 0.03);
-      riderLight.intensity = 6 + Math.sin(t * 2.3) * 1.5;
+      riderLight.position.copy(RIDER_LIGHT).applyEuler(rider.group.rotation).add(rider.group.position);
+      riderLight.intensity = 10 + Math.sin(t * 2.3) * 2.5;
+    } else {
+      riderLight.intensity = 0;
     }
 
     // ── the leaves on the ground ──
@@ -784,6 +790,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
     let follow = false;
     outdoors.visible = s.mode !== 'inside';
     inside.group.visible = s.mode === 'inside';
+    if (s.mode !== 'inside') inside.dark();
     if (s.mode === 'inside') {
       lampA.intensity = lampB.intensity = innLamp.intensity = doorLamp.intensity = 0;
       const c = inside.update(s.ringStep ?? 'envelope', t, dt);

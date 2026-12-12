@@ -142,7 +142,7 @@ export function lantern(K) {
   const y = 0.31;
   const top = lanternParts(bk, K, 0, y, 0, 1);
   bk.build(g, { shadow: false });
-  halo(K, g, 0, y, 0, 1.3);
+  halo(K, g, 0, y, 0, 0.35);
   return { group: g, light: V3(0, y, 0), hook: V3(0, top, 0) };
 }
 
@@ -244,7 +244,7 @@ export function flet(K, { r = 4.5, trunkR = 1.8, hatch = 1.15, gate = 0 } = {}) 
     const ly = 2.72 - 0.06 - 0.48;
     bk.add(mats.silver, cyl(0.006, 0.006, 0.06, 4), { p: [lx, 2.72 - 0.03, lz] });
     lanternParts(bk, K, lx, ly, lz, 1);
-    halo(K, g, lx, ly, lz, 1.4);
+    halo(K, g, lx, ly, lz, 0.35);
     lamps.push(V3(lx, ly, lz));
   }
   bk.build(g);
@@ -339,7 +339,7 @@ export function spiralStair(K, { r = 2.4, rise = 18, turns = 1.25, start = 0, la
       const [lx, , lz] = polar(a, hr + 0.62, 0);
       const ly = y + 0.32 - 0.48 * 0.8;
       lanternParts(bk, K, lx, ly, lz, 0.8);
-      halo(K, g, lx, ly, lz, 1.1);
+      halo(K, g, lx, ly, lz, 0.3);
       lights.push(V3(lx, ly, lz));
     }
   }
