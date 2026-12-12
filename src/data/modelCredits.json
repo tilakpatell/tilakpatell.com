@@ -2451,6 +2451,21 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
+  "arrivals-falcon": {
+    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/millenniumfalcon/landmark/millenniumfalcon_01_landmark_mesh, with the Hoth vehicle’s paint, normal and surface maps",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "universe",
+    "as": "the Millennium Falcon arriving: on a page, at a station and in the arrival films",
+    "file": "/models/universe/arrivals/falcon.glb",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
   "galaxy-far-interceptor": {
     "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tieinterceptor/vehicle_air_tieinterceptor_static_donotuse_mesh",
     "author": "EA DICE",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
+import { LANDING_DISSOLVE, holdLanding } from './landingHold';
 import { pixelRatio } from '../../lib/device';
 import { SCENE } from '../../lib/cutscene/clock';
 import Prompt from '../../runtime/hud/Prompt';
@@ -42,6 +43,7 @@ function Scene({ scene }) {
   const overlay = useRef(null);
   const from = useRef(pathname); // (the page the scene was started on: the map)
   const here = useRef(pathname);
+  const arrived = useRef(false);
   here.current = pathname;
   const [view, setView] = useState(() => ({ shown: false, card: false, choice: null, skip: false, dissolving: false }));
   const [touch] = useState(coarse);
@@ -54,34 +56,30 @@ function Scene({ scene }) {
     el.className = 'cutscene-canvas';
     el.setAttribute('aria-hidden', 'true');
     stage.current.append(el);
+    const done = () => endCutscene(scene.id);
+    const dissolve = () => window.dispatchEvent(new CustomEvent('cutscene:dissolve', { detail: { to: scene.to } }));
+    const fallback = () => {
+      coverWay(scene.colour, scene.arrival, { up: here.current === scene.to });
+      done();
+    };
     let worker = null;
     try {
-      worker = new Worker(new URL('./thread/worker.js', import.meta.url), { type: 'module' });
-      const offscreen = el.transferControlToOffscreen();
-      const size = { width: window.innerWidth, height: window.innerHeight, ratio: pixelRatio(2, scene.tier) };
-      overlay.current = createOverlay({
-        scene,
-        worker,
-        canvas: offscreen,
-        size,
-        onView: setView,
-        onDissolve: () => window.dispatchEvent(new CustomEvent('cutscene:dissolve', { detail: { to: scene.to } })),
-        onDone: () => endCutscene(scene.id),
-        // (the way cover in the scene’s colour, as if there had been no scene; the page it went to may be up already)
-        onFallback: () => {
-          coverWay(scene.colour, scene.arrival, { up: here.current === scene.to });
-          endCutscene(scene.id);
-        },
-      });
+      // (a world that brings the ship down itself: the cloud’s sheet held over it, no worker, landingHold.js)
+      if (scene.landing) overlay.current = holdLanding({ setView, onDissolve: dissolve, onDone: done, onFallback: fallback });
+      else {
+        worker = new Worker(new URL('./thread/worker.js', import.meta.url), { type: 'module' });
+        const offscreen = el.transferControlToOffscreen();
+        const size = { width: window.innerWidth, height: window.innerHeight, ratio: pixelRatio(2, scene.tier) };
+        overlay.current = createOverlay({ scene, worker, canvas: offscreen, size, onView: setView, onDissolve: dissolve, onDone: done, onFallback: fallback });
+      }
     } catch (err) {
-      if (import.meta.env?.DEV) console.warn('[cutscene] the worker would not start: the way cover instead', err);
+      if (import.meta.env?.DEV) console.warn('[cutscene] playback failed', err);
       worker?.terminate();
       el.remove();
-      coverWay(scene.colour, scene.arrival, { up: here.current === scene.to });
-      endCutscene(scene.id);
+      fallback();
       return undefined;
     }
-    const resize = () => overlay.current?.resize(window.innerWidth, window.innerHeight, pixelRatio(2, scene.tier));
+    const resize = () => overlay.current?.resize?.(window.innerWidth, window.innerHeight, pixelRatio(2, scene.tier));
     const seen = () => (document.hidden ? overlay.current?.hide() : overlay.current?.show());
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', seen);
@@ -124,6 +122,8 @@ function Scene({ scene }) {
       if (!o) return;
       const there = here.current === scene.to;
       if (there && document.querySelector('main [data-gl="failed"]')) o.failed();
+      // (the readiness rule alone, a landing's as a film's: a page drawn already is no sign, the map's own host
+      // stays up drawn for seconds after the address has gone to the world, while the world's code comes)
       if (ready({ now: performance.now(), here: there, drawing: Boolean(document.querySelector(DRAWING)) })) o.ready();
       const pad = padNow();
       if (pad) {
@@ -137,10 +137,11 @@ function Scene({ scene }) {
 
   // gone elsewhere than the world it plays into (Back, a link): it ends at once
   useEffect(() => {
-    if (pathname !== from.current && pathname !== scene.to) endCutscene(scene.id);
+    if (pathname === scene.to) arrived.current = true;
+    else if (arrived.current || pathname !== from.current) endCutscene(scene.id);
   }, [pathname, scene]);
 
-  const card = scene.script.card;
+  const card = scene.script?.card ?? scene.card;
   return (
     <div
       className="cutscene"
@@ -148,7 +149,8 @@ function Scene({ scene }) {
       data-going={view.dissolving ? '' : undefined}
       data-beat={view.beat ?? undefined}
       data-clip={view.clip ?? undefined}
-      style={{ background: scene.colour, '--cutscene-dissolve': `${SCENE.dissolve}ms` }}
+      data-landing={scene.landing ? '' : undefined}
+      style={{ background: scene.colour, '--cutscene-dissolve': `${scene.landing ? LANDING_DISSOLVE : SCENE.dissolve}ms` }}
     >
       <div ref={stage} className="cutscene-stage" />
       {/* (kept through the choice, fading as it comes up, as the way cover’s card goes) */}

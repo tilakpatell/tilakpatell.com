@@ -120,6 +120,12 @@ describe('validateScript', () => {
     expect(bad((s) => (s.clips.right.ship.at(-1).throttle = 0.5)).join('\n')).toMatch(/branch “right” does not end/);
   });
 
+  it('counts a heading whole turns from another as the same, so a branch may loop round', () => {
+    expect(bad((s) => (s.clips.right.ship.at(-1).heading -= 2 * Math.PI))).toEqual([]);
+    expect(bad((s) => (s.clips.left.ship.at(-1).heading += 4 * Math.PI))).toEqual([]);
+    expect(bad((s) => (s.clips.right.ship.at(-1).heading -= Math.PI)).join('\n')).toMatch(/branch “right” does not end/);
+  });
+
   it('flags a cut with the ship still showing', () => {
     const cutIn = (s, fade) => {
       Object.assign(s.clips.station, { fade });

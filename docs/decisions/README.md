@@ -167,3 +167,5 @@ Why the site works the way it does.
 | 2026-12-11 | [The intro’s launch flies on while the map is made, and its cabins reflect a cube of their own](2026-12-11-the-intro-flies-on-while-the-map-is-made.md): no loading card mid-jump; a box-projected cube from the seat |
 | 2026-12-11 | [A world between the ship and its star shades the key by how much of the star’s disc it hides](2026-12-11-a-world-shades-the-key-by-its-disc.md): worked out, not drawn in a shadow map |
 | 2026-12-12 | [A ship in space takes its light from a probe of the sky and the near worlds, its own shadow and its models’ baked occlusion](2026-12-12-a-ship-in-space-takes-the-light-round-it.md): on one probe the sky shares, nothing compiled mid-flight |
+| 2026-12-12 | [Hogwarts opens by day](2026-12-12-hogwarts-opens-by-day.md): at 13:00, its films drawn at that hour; the first visit’s boat ride keeps its night |
+| 2026-12-12 | [Hogwarts’ arrivals are flown in the world, not filmed](2026-12-12-arrivals-are-flown-not-filmed.md): the map’s ship dives in through its own burn, a hot entry crashes as a falling body would, a calm one lands on the pitch |

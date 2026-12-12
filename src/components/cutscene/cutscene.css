@@ -27,6 +27,10 @@
   /* (300 ms: the design’s fade in on the first beat, onto the same colour the film opens in) */
   transition: opacity 300ms var(--ease-out);
 }
+video.cutscene-canvas {
+  object-fit: contain;
+  background: #05080d;
+}
 .cutscene[data-shown] .cutscene-canvas {
   opacity: 1;
 }

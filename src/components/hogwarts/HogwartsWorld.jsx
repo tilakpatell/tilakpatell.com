@@ -100,7 +100,7 @@ export default function HogwartsWorld() {
   // (?week= sets the term’s week for the visit; without it, the week the save has)
   // (?skip= leaves parts of the grounds out, for the checks that measure what each costs: world/grounds.js)
   // (cue: an entry cutscene playing over the page into here holds the arrival on its first frame till its dissolve, cutscene/store.js)
-  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params), skip: params.get('skip'), cue: () => (cutscene()?.to === '/hogwarts' ? 'held' : null) }));
+  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params), skip: params.get('skip'), cue: () => (cutscene()?.to === '/hogwarts' ? 'held' : null), landing: () => (cutscene()?.to === '/hogwarts' ? cutscene().landing : null) ?? params.get('landing') }));
   const [door, setDoor] = useState(null);
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
@@ -153,6 +153,8 @@ export default function HogwartsWorld() {
   const afterCard = useRef(null);
   const [choices, setChoices] = useState(null);
   const [ride, setRide] = useState(false);
+  // (the ship coming down out of the sky, world/landing.js: the HUD kept off it as off the arrival)
+  const [landing, setLanding] = useState(false);
   const menu = useRef(null);
   // (the brand column's foot, measured: the toast hangs under it, not across it. The kit hangs it under the
   // top row's buttons, and a room's long name with an objective under it reached lower than they do)
@@ -255,6 +257,7 @@ export default function HogwartsWorld() {
     }
     else if (e.type === 'choices') setChoices(e.title ? e : null);
     else if (e.type === 'ride') setRide(e.on);
+    else if (e.type === 'landing') setLanding(Boolean(e.on));
     else if (e.type === 'said') setSaid({ key: Date.now(), name: e.who, line: e.text });
     else if (e.type === 'match') {
       // (the score written straight in, a few times a second; only its coming and going re-renders)
@@ -367,7 +370,7 @@ export default function HogwartsWorld() {
     return () => clearTimeout(t);
   }, [wandFull]);
 
-  const onRide = Boolean(arrival);
+  const onRide = Boolean(arrival) || landing;
   const lessonButton = lessonAction && (
     <TouchButton key="lesson-action" size={76} onPress={() => api()?.lessons.act(true)} onRelease={() => api()?.lessons.act(false)} aria-label="Lesson action (E)">
       E
@@ -393,7 +396,7 @@ export default function HogwartsWorld() {
     else api()?.lesson(LESSON_FOR[q.id]);
   };
   const foot = onRide ? (
-    arrival.skippable ? <Prompt k="Enter" verb="Straight to the castle" touch={touch} onClick={() => api()?.skip()} /> : null
+    arrival?.skippable ? <Prompt k="Enter" verb="Straight to the castle" touch={touch} onClick={() => api()?.skip()} /> : null
   ) : room ? (
     <Prompt k="Esc" verb="Leave" thing={room.name} touch={touch} onClick={() => api()?.leave()} alt={door ? <Prompt k="E" verb={door.verb ?? 'Go in'} thing={door.label} touch={touch} onClick={() => api()?.go?.()} /> : null} />
   ) : door ? (
@@ -414,7 +417,7 @@ export default function HogwartsWorld() {
         waiting={patience.waiting}
         onSkip={patience.onSkip}
       />
-      <Letterbox on={drawn && letterbox({ holding: onRide && ask == null && !sorted, portrait, reduced })} />
+      <Letterbox on={drawn && letterbox({ holding: Boolean(arrival) && ask == null && !sorted, portrait, reduced })} />
       <Hud
         className="hogwarts-hud"
         touch={touch}

@@ -9,7 +9,10 @@
 // Props: { at: an hour (‘dusk’, ‘noon’, ‘night’, ‘18:30’) or a place’s id
 // (rules/places.js) to stand at, week (the term’s, a prop until the term
 // lands), reduced, cue: () => 'held' while an entry cutscene plays over the
-// page (the arrival stands on its first frame till release(), rules/cue.js) }.
+// page (the arrival stands on its first frame till release(), rules/cue.js),
+// landing: () => 'smooth' | 'crash' | null, come in by ship from the universe
+// map (world/landing.js: the ship comes down live first; held on its first
+// frame while the cue holds) }.
 //
 // Events to the page (rt.events): 'near' { door: { label, verb, key } | null }
 // as a door comes into reach or goes (its prompt, key first), 'toast'
@@ -20,7 +23,8 @@
 // (the touch stick), enter(roomId, from) and leave() (a room in and out; a
 // door does it itself), and `scene`, `walker`, `grounds` for the checks. In
 // development, window.__HOGWARTS__ = { state(), place(x, z, yaw), view(at, look),
-// go(placeId), time(hour), term(week), dusk(s), world, camera, and devFilm.js’s settle(), light(), puffs(), bare() }.
+// go(placeId), time(hour), term(week), dusk(s), world, camera, and devFilm.js’s settle(), light(), puffs(), bare() },
+// and window.__FILM__, the film script’s face (devFilm.js’s filmOf).
 //
 // The term (play/school.js, Lane F) keeps the week, the points and the
 // quests and hears everything the world tells the page; the notice board
@@ -111,6 +115,7 @@ import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
+import { createLanding } from './world/landing';
 import { createArrivalGrade } from './world/arrival/grade';
 import { SAVE, landsInArrival, migrate } from './rules/save';
 import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
@@ -189,6 +194,8 @@ export default {
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
     const post = rt.gfx?.post?.(grounds.passes) ?? null;
     const renderer = rt.gfx?.renderer ?? null;
+    // (come in by ship from the universe map: it comes down live before you have the walk, world/landing.js)
+    const landing = createLanding({ scene, renderer, outcome: props.landing?.() ?? null, tier });
 
     rt.input?.bind?.({ ...KEYS, ...WAND_KEYS, ...BROOM_KEYS, ...CLOAK_KEYS, ...VIEW_KEYS });
     const readController = createHogwartsPad();
@@ -304,6 +311,7 @@ export default {
 
     let shown = null; // the prompt the page has
     let fixed = null; // { at, look }: the development hook’s view, for the checks’ poses
+    let unfilm = () => {}; // (the film’s face taken away: devFilm.js, in development)
     let act = false;
     let busy = false; // (a room loading: the doors wait)
     // (the prompt's own button: the broom at your feet before the grounds' doors)
@@ -509,7 +517,9 @@ export default {
     // (an entry cutscene playing over the page: props.cue() says 'held' till its dissolve, and the ride stands on its first frame till then, rules/cue.js)
     let cued = props.cue?.() === 'held';
     const cueHeld = () => cued && props.cue?.() === 'held';
-    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null, { held: cued });
+    // (a first visit come in by ship: the arrival once the ship is down and you have stood by it)
+    let arriveAfter = Boolean(landing) && !known(props.at) && landsInArrival(arrival.save);
+    if (!landing && (known(props.at) || landsInArrival(arrival.save))) arrival.start(known(props.at) ? props.at : null, { held: cued });
     // you, from behind (play/you.js): kept up in a room, as the others are
     const you = createYou({ rt, scene, camera, house: () => school.house ?? null });
     carried.add(you.group);
@@ -521,7 +531,7 @@ export default {
     built(0.9, 'load');
     const world = {
       // (and, on a ride's first shot, the station's figures: the runtime holds its loading veil for both, 4 s at most)
-      ready: Promise.all([rt.gfx?.compile?.(scene, camera), arrival.opening]),
+      ready: Promise.all([rt.gfx?.compile?.(scene, camera), arrival.opening, landing?.ready]),
       // The grounds made whole behind the page's veil, before they're shown:
       // what stands round where you start brought in first (grounds.settle:
       // the near cells, the trees and rocks in their pools, the landmarks'
@@ -576,6 +586,16 @@ export default {
           arrivalGrade.off();
           arrival.idle(dt);
         }
+        // (the ship you came in on, down live: the landing holds the camera, the walk waits; held on its
+        // first frame while the entry’s cover is over the page, and at its end you stand beside the ship)
+        if (landing?.active) {
+          eyeNow = landing.drive(dt, { camera, walker, ground, held: cueHeld(), tell });
+          grounds.step(dt, { at: null, act: false, awake });
+          if (landing.done && arriveAfter) arrival.start(null);
+          arriveAfter &&= !landing.done;
+          return;
+        }
+        landing?.after(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
           riding = true;
@@ -616,7 +636,7 @@ export default {
         if (pressed('menu')) tell('menu');
         // (the walls near you, and the gates as they stand this frame)
         const s0 = walker.state;
-        ground.solids = near([...castleWalls, ...boardWalls, ...solidsOf(grounds.doors?.colliders() ?? [])], s0.x, s0.z);
+        ground.solids = near([...castleWalls, ...boardWalls, ...solidsOf(grounds.doors?.colliders() ?? []), ...(landing?.solids() ?? [])], s0.x, s0.z);
         const stick = input?.stick ?? touch;
         const pad = { x: controller.stick?.x || (blocked ? 0 : stick.x || touch.x), y: controller.stick?.y || (blocked ? 0 : stick.y || touch.y), rise: padTouch.rise, sink: padTouch.sink, catch: padTouch.catch };
         // (a lesson has E while it runs; let go of it is its too)
@@ -769,6 +789,7 @@ export default {
         rt.input?.unbind?.();
         arrivalGrade.off();
         arrival.dispose();
+        landing?.dispose();
         rooms.dispose();
         board.dispose();
         road.dispose();
@@ -787,6 +808,7 @@ export default {
         grounds.dispose();
         post?.dispose?.();
         if (typeof window !== 'undefined' && window.__HOGWARTS__?.world === world) delete window.__HOGWARTS__;
+        unfilm();
       },
     };
 
@@ -813,6 +835,9 @@ export default {
         if (p) walker.place([p.at[0], p.at[1] + (p.kind === 'door' ? 4 : 0)], p.kind === 'door' ? (p.faces ?? 0) + Math.PI : walker.state.yaw);
         return Boolean(p);
       };
+      // (the film script’s face, window.__FILM__, and its parts in this hook: devFilm.js)
+      const film = await import('./devFilm');
+      const face = film.filmOf({ world, grounds, scene, renderer, camera, wand, view: (at, look) => (fixed = at ? { at, look } : null) });
       window.__HOGWARTS__ = {
         world,
         renderer,
@@ -835,6 +860,8 @@ export default {
         info: () => rooms.room?.info?.() ?? null,
         arrive: (at) => arrival.start(at),
         arrival: () => arrival.info(),
+        // (the landing, at t seconds in: world/landing.js)
+        landing: (t) => landing?.seek(t),
         answer: (i) => arrival.answer(i),
         go: goTo,
         time: (h) => grounds.setHour(parseAt(h) ?? Number(h)),
@@ -870,8 +897,9 @@ export default {
         lesson: (id) => world.lesson(id),
         lessons: () => lessons.state(),
         quidditch: () => ({ ...quidditch.state(), rider: broom.rider && { p: broom.rider.p.map((v) => Math.round(v * 10) / 10), spd: Math.round(broom.rider.spd * 3.6), mode: broom.rider.mode } }),
-        ...(await import('./devFilm')).filmHook({ grounds, scene, renderer, camera, wand }), // (the film script’s: devFilm.js)
+        ...film.hookOf(face, wand), // (the film script’s: devFilm.js)
       };
+      unfilm = film.expose(face);
     }
     return world;
   },

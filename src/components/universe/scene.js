@@ -268,7 +268,7 @@ import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
 import { AIM, nose } from './targeting';
-import { createFlightPath } from './flightPath';
+import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
 import { createSocialFocus } from '../../lib/ai/socialFocus';
@@ -752,7 +752,7 @@ export async function create(canvas, ctx) {
       state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
-  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
+  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour, outcome) => flyInto(id, colour, outcome), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => sendSlicedAndWarm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
@@ -4603,7 +4603,7 @@ export async function create(canvas, ctx) {
       // the place's page (a wonder with a world of its own, the Citadel,
       // takes you into that), or on through to what's beyond the hole
       c.asked = true;
-      c.through = Boolean(props.onCrash?.(c.world ?? c.id, c.page));
+      c.through = Boolean(props.onCrash?.(c.world ?? c.id, c.page, c.speed));
     }
     if (c.through) return true; // the camera holds on the crater till the page goes
     if (age >= T.back && !c.back) {
@@ -5294,17 +5294,19 @@ export async function create(canvas, ctx) {
   // button go (the page fades, in `colour`, the cloud the dive came down
   // through), not a landing beside the ship first. The ship's stopped where
   // it is, so the next frame isn't another way in, nor on into the ground
-  const flyInto = (id, colour = null) => {
+  // (outcome: 'crash' come in too fast for a world that brings the crash down itself, landing/sceneLanding.js)
+  const flyInto = (id, colour = null, outcome = 'smooth') => {
     const to = flownInto(id);
     if (!to || !props.onOpen) return false;
     dropAuto();
     landing.forget();
+    const entrySpeed = flightVelocity(state.ship, travelVelocity);
     state.ship = { ...state.ship, speed: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
     state.streak = 0;
     state.boosting = false;
     speedFeel.reset();
     engine?.set({ speed: 0, boost: false, on: false });
-    props.onOpen(to, colour ? { colour } : undefined);
+    props.onOpen(to, { colour, entrySpeed, outcome });
     return true;
   };
   // what a planet's landing is called, as the panel's Land button has it (Middle-earth, not The Lord of the Rings)
@@ -5455,6 +5457,7 @@ export async function create(canvas, ctx) {
     return state.at ? homeLand.berth(state.at) : null;
   };
   let homeAgain = false; // (in again from its page, to walk it: the way chosen there, so no chip and no switching it; till the next E)
+  let homeEntrySpeed = null; // (how fast the ship was flying as its run in began: the page's arrival flies in at it, pages/Universe.jsx)
   const homePress = () => {
     const b = homeLandable();
     if (!b) return false;
@@ -5464,7 +5467,9 @@ export async function create(canvas, ctx) {
       state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
       return true;
     }
+    const entrySpeed = state.ship?.speed ?? null;
     if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, way: homeLand.way, moves: homeLand.moves(b.station.id) })) return false;
+    homeEntrySpeed = entrySpeed;
     handOff(900); // (the camera eased over from behind the ship to the run in's own shot, the bay ahead: dockRun.js's approachView)
     homeLand.hold(b.station.id);
     powers.cancel();
@@ -5586,7 +5591,7 @@ export async function create(canvas, ctx) {
     if (was === 'runIn' && info?.station?.type === 'home') emit({ type: 'homeWay', on: false });
     if (now === 'page') {
       const st = info.station;
-      const go = (picture) => emit({ type: 'homePage', id: st.home, to: st.to, place: st.name, colour: st.colour, from: info.from, kind: state.kind, picture: picture ?? null, screen: screenUrl(st.home, tier, document.documentElement.dataset.mode) });
+      const go = (picture) => emit({ type: 'homePage', id: st.home, to: st.to, place: st.name, colour: st.colour, from: info.from, entrySpeed: info.from === 'runIn' ? homeEntrySpeed : null, kind: state.kind, picture: picture ?? null, screen: screenUrl(st.home, tier, document.documentElement.dataset.mode) });
       // (the picture's own wait, at most a moment: the page never held for it)
       if (leadShot && info.from === 'inside') Promise.race([leadShot, new Promise((r) => setTimeout(r, 400))]).then(go);
       else go(null);
@@ -7698,7 +7703,7 @@ export async function create(canvas, ctx) {
     // level the map's own, ./planetMaps.js's)
     shipDress() {
       if (!state.kind) return null;
-      return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: state.kind === 'cruiser' ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
+      return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
     },
     // fly into a planet; the page fades to it and goes after `ms`
     dive(id) {

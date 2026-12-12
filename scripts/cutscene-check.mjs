@@ -3,8 +3,11 @@
 // Hogwarts’ air on the universe map, the dive goes on into the scene, the choice is taken, the
 // page under it becomes /hogwarts, the scene holds while the world builds, and it dissolves onto
 // the world’s first frame: the arrival’s first shot on a first visit, the lawn on a later one.
+// The factory Falcon plays no film there: the overlay holds the cloud’s colour while the world
+// builds (data-landing), dissolves, and the world brings the ship down itself, a set-down or, with
+// --hot (flown in over ENTRY.fast), a crash; that is what is checked for it.
 // With the dev server up (npx vite --port 5173):
-//   OUT=lab/cutscene-check node scripts/cutscene-check.mjs [--tablet] [--later] [--ship falcon|cruiser|xwing] [--quality mid]
+//   OUT=lab/cutscene-check node scripts/cutscene-check.mjs [--tablet] [--later] [--hot] [--ship falcon|cruiser|xwing] [--quality mid]
 // --tablet: 1180 × 820 by touch, the choice taken with its right-hand button (else 1440 × 900 and →),
 // having said “Always load on this device” (else Hogwarts asks first by touch, and plays no scene);
 // --later: a sorted save in tp-hogwarts, so the scene ends on the lawn. Each beat is screenshotted
@@ -23,11 +26,12 @@ const flag = (name, dflt) => {
 };
 const tablet = args.includes('--tablet');
 const later = args.includes('--later');
+const hot = args.includes('--hot');
 const ship = flag('--ship', 'falcon');
 const quality = flag('--quality', 'mid');
 const out = process.env.OUT ?? 'lab/cutscene-check';
 const base = process.env.BASE ?? 'http://localhost:5173';
-const tag = `${tablet ? 'tablet' : 'desk'}-${later ? 'later' : 'first'}-${ship}`;
+const tag = `${tablet ? 'tablet' : 'desk'}-${later ? 'later' : 'first'}-${ship}${hot ? '-hot' : ''}`;
 mkdirSync(out, { recursive: true });
 
 // the way cover’s readiness rule (jumps/wayCover.js’s DRAWING), and the dive’s world
@@ -153,7 +157,7 @@ await page.keyboard.press('w');
 await until(() => window.__universeDebug.state.clock > 0.5, null, 600000);
 
 // 1. into Hogwarts’ air at cruise, as a visitor flies it: the dive, and on into the scene
-ok(await page.evaluate((id) => window.__universeDebug.diveAt(id, 5.5), WORLD), `put just off Hogwarts’ air at cruise`);
+ok(await page.evaluate(([id, v]) => window.__universeDebug.diveAt(id, v), [WORLD, hot ? 14 : 5.5]), `put just off Hogwarts’ air ${hot ? 'too fast to land (14)' : 'at cruise'}`);
 ok(await until((id) => window.__universe().diving === id, WORLD, 300000), 'its air takes the ship down');
 const pressed = Date.now();
 const up = await until(() => Boolean(document.querySelector('.cutscene')), null, 120000);
@@ -165,6 +169,39 @@ if (!up) {
   process.exit(1);
 }
 await shot('0-sheet');
+
+// a world that brings the ship down itself: no worker and no beats; the hold, the dissolve, and the ship coming down in the world
+if (await page.evaluate(() => document.querySelector('.cutscene')?.hasAttribute('data-landing'))) {
+  const gone = await until(() => !document.querySelector('.cutscene'), null, 300000);
+  await page.waitForTimeout(600);
+  await shot('6-world');
+  const m = await marks();
+  const first = (what, v = undefined) => m.find((x) => x.what === what && (v === undefined || x.v === v));
+  const t0 = first('up', true)?.at ?? 0;
+  const at = (x) => (x ? `${((x.at - t0) / 1000).toFixed(2)} s` : 'never');
+  ok(Boolean(first('colour')?.v) && first('colour').v !== 'rgba(0, 0, 0, 0)', `the overlay comes up in the dive’s colour (${first('colour')?.v})`);
+  ok(Boolean(first('card', true)), `the card shows (${at(first('card', true))})`);
+  ok(!m.some((x) => x.what === 'beat' && x.v), 'no film’s beats: the landing is the world’s');
+  const onPage = first('path', '/hogwarts');
+  ok(Boolean(onPage), `the page under it becomes /hogwarts (${at(onPage)})`);
+  const readyAt = [...m.filter((x) => x.what === 'drawing')].reverse().find((x) => x.v === false && x.at > (onPage?.at ?? 0));
+  const going = first('going', true);
+  ok(going && (!readyAt || readyAt.at <= going.at), `it holds while the world draws: built ${at(readyAt)}, the dissolve ${at(going)}`);
+  ok(gone, 'the dissolve ends with the overlay gone');
+  // (the world’s camera as the dissolve began, up in the sky on the ship coming out of the cloud, and a while after, lower)
+  const held = first('dissolve-event')?.v ?? null;
+  await page.waitForTimeout(15000);
+  const later = await page.evaluate(() => window.__HOGWARTS__?.camera?.matrixWorld?.elements?.slice(12, 15) ?? null).catch(() => null);
+  ok(held && held[1] > 100, `the world opens in the sky over the grounds (its camera at y ${held?.[1]?.toFixed(0)})`);
+  // (software GL draws a few frames a second and the step’s time goes by its frames: a second or so of the landing in the wait)
+  ok(held && later && later[1] < held[1] - 10, `the ship comes down, the camera after it (y ${held?.[1]?.toFixed(0)} → ${later?.[1]?.toFixed(0)})`);
+  await shot('7-down');
+  const noise = /GL_|WebGL|GPU stall|swiftshader|Failed to load resource|net::ERR/i;
+  const mine = [...new Set(errors)].filter((e) => !noise.test(e));
+  ok(mine.length === 0, `no console error (${mine.length ? mine.slice(0, 8).join(' | ') : 'none'})`);
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+}
 
 // 2. the beats as they come: the card, the choice (taken to the right), the branch, the hold, the outro
 const beat = (b) => until((b) => document.querySelector('.cutscene')?.getAttribute('data-beat') === b, b, 120000);
