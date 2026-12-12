@@ -12,13 +12,9 @@
 //
 // Taken from one point, a cube reflects near things from the wrong place: a
 // panel a hand’s width from the dash would show what the seat sees past it.
-// So, as Battlefront II’s local reflection volumes do (BFEngine’s
-// LocalIBLEntity, the web port’s box reflections), a cabin’s cube comes with
-// its box: a reflected ray is followed from the point shaded to the box’s
-// wall, and the cube read towards where it meets it from where it was taken.
-// A rough surface’s blur is wide enough not to care, so the rougher, the
-// more of the plain direction (the port’s `locality`); and a point outside
-// the box, or near its walls, eases back to it.
+// So a cabin’s cube comes with its box, read as Battlefront II’s local
+// reflection volumes are (lib/three/light/boxReflect.js): the cabin’s bounds
+// about the seat, held to REACH.
 //
 // Everyone in the cabin is in it too (Chewie in the dash’s varnish); the
 // characters’ own materials read it unboxed (skinned, they move about the
@@ -42,44 +38,14 @@
 //     fit(root)                every lit material under `root` reads it boxed
 //     dispose() }
 //   sharpen(root, anisotropy): every picture under `root` sharp at a slant
-//   boxReflect: the GLSL, for tests
 
 import * as THREE from 'three';
+import { boxReflect, boxed, boxUniforms } from '../../lib/three/light/boxReflect';
 
 // how far round the seat a cabin’s box reaches at most (m): a vehicle’s
 // bounds take in its outside parts too (a wing, the hood)
 const REACH = [2.2, 1.6, 2.6];
-// how deep the fade back to the plain direction runs inside the box’s walls (m)
-const FADE = 0.25;
 
-export const boxReflect = /* glsl */ `
-uniform mat4 probeToBox;
-uniform vec3 probeHalf;
-uniform vec3 probeAt;
-uniform float probeBoxed;
-vec3 boxReflectAt( const in vec3 world, const in vec3 r, const in float roughness ) {
-  if ( probeBoxed < 0.5 ) return r;
-  vec3 p = ( probeToBox * vec4( world, 1.0 ) ).xyz;
-  vec3 d = normalize( mat3( probeToBox ) * r );
-  // (no axis exactly zero: the slabs’ divisions stay finite)
-  d += vec3( equal( d, vec3( 0.0 ) ) ) * 1e-5;
-  vec3 far = max( ( probeHalf - p ) / d, ( - probeHalf - p ) / d );
-  float t = min( min( far.x, far.y ), far.z );
-  vec3 boxed = normalize( p + d * t - probeAt );
-  // the rougher, the less it matters; outside the box or near its walls, none
-  float a = roughness * roughness;
-  vec3 out_ = max( abs( p ) - ( probeHalf - ${FADE.toFixed(2)} ), 0.0 );
-  float inside = 1.0 - clamp( length( out_ ) / ${FADE.toFixed(2)}, 0.0, 1.0 );
-  float k = inside * ( 1.0 - smoothstep( 0.0, 1.0, a ) ) * step( 0.0, t );
-  return normalize( mix( r, transpose( mat3( probeToBox ) ) * boxed, k ) );
-}
-`;
-// (a lit material’s: the point shaded from the camera’s place and the view ray back)
-const BOX_VIEW = /* glsl */ `
-vec3 boxReflect( const in vec3 r, const in float roughness ) {
-  return boxReflectAt( cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz, r, roughness );
-}
-`;
 // The canopy’s glass (./kit.js’s glassMat): the cabin and what’s out there
 // mirrored in it by Fresnel’s share, 0.08 face on and nearly all of it at a
 // graze. One sheet of the mesh stands for a pane, and a pane has two faces,
@@ -111,12 +77,7 @@ export function createLiveProbe({ renderer, pmrem, size = 128 }) {
     c.updateCoordinateSystem();
   }
   let filtered = null;
-  const uniforms = {
-    probeToBox: { value: new THREE.Matrix4() },
-    probeHalf: { value: new THREE.Vector3(1, 1, 1) },
-    probeAt: { value: new THREE.Vector3() },
-    probeBoxed: { value: 0 },
-  };
+  const uniforms = boxUniforms();
   const cabin = { root: null, centre: new THREE.Vector3() };
   // the cube being taken a face a frame: its next face, and its box
   const round = { face: 0, toBox: new THREE.Matrix4() };
@@ -271,27 +232,5 @@ function glazed(m, texture, uniforms) {
       .replace('#include <premultiplied_alpha_fragment>', GLASS);
   };
   m.customProgramCacheKey = () => `${ownKey ? ownKey.call(m) : String(before ?? '')}|glazed`;
-  m.needsUpdate = true;
-}
-
-// A lit material reading the cabin’s cube through its box (boxReflect), its
-// own shader changes kept and run first, its programs apart from the
-// unboxed one’s, and still safe for a depth mask if it was.
-function boxed(m, uniforms) {
-  m.userData.boxed = true;
-  const before = m.onBeforeCompile;
-  // (only the fragment shader's reflection changes: a material whose depth
-  // lib/three/depthMask.js could draw before still draws the same depth)
-  if (before === THREE.Material.prototype.onBeforeCompile || m.userData.maskSafe) m.userData.maskSafe = true;
-  const ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
-  const was = ownKey ? null : String(before ?? '');
-  m.onBeforeCompile = (shader, renderer) => {
-    before?.call(m, shader, renderer);
-    Object.assign(shader.uniforms, uniforms);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <envmap_physical_pars_fragment>', `${boxReflect}${BOX_VIEW}\n#include <envmap_physical_pars_fragment>`)
-      .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', 'reflectVec = boxReflect( transformDirectionByInverseViewMatrix( reflectVec, viewMatrix ), roughness );'));
-  };
-  m.customProgramCacheKey = () => `${ownKey ? ownKey.call(m) : was}|boxed`;
   m.needsUpdate = true;
 }

@@ -44,6 +44,22 @@ from one way only, through bands 0, 1 and 2 of the spherical harmonics with band
 * `fade_mem`: it is in `[0, 1]`;
 * `fade_mono`: it never falls as a light grows on screen, so a nearer light never loses its
   light to a farther one of the same strength.
+
+**The box** (`boxReflect.js`'s `boxReflectAt` and `boxRay`): a ray from `p`, inside the box of
+half-sizes `h`, at rate `d` (no axis nought), goes `far` along each axis to that slab's far wall,
+and `t`, the least of the three, to the box's:
+
+* `far_nonneg`, `far_within`, `far_wall`: along one axis the far wall is ahead, the ray is inside
+  the slab all the way to it, and there it is on the wall;
+* `ray_ahead`, `ray_inside`, `ray_meets_wall`: so `t` is ahead, the ray never leaves the box
+  before it, and at `t` it is on one of the box's walls: what the cube is read toward is a point of
+  the box's wall;
+* `held_mem`, `held_deep`, `outside_none`: the share kept for the box's walls lies in [0, 1], is
+  all of it deep inside and none on a wall or past one;
+* `rough_mem`, `rough_mirror`, `rough_full`: the share kept for roughness lies in [0, 1], all of
+  it on a mirror and none at full roughness;
+* `weight_mem`: the share of the boxed way taken, their product with the step on `t`, lies in
+  [0, 1], so the way read is always between the plain one and the boxed one.
 -/
 
 namespace SpaceLight
@@ -204,6 +220,128 @@ theorem fade_mono {s l p q : ℝ} (hsl : s < l) (hpq : p ≤ q) : fade s l p ≤
   have hc : max 0 (min 1 ((p - s) / (l - s))) ≤ max 0 (min 1 ((q - s) / (l - s))) :=
     max_le_max le_rfl (min_le_min le_rfl hdiv)
   exact step3_mono (clamp_mem _).1 hc (clamp_mem _).2
+
+/-! ## The box -/
+
+/-- How far a ray from `p` at rate `d` goes to the far wall of the slab `[-h, h]`: `far`. -/
+noncomputable def far (h p d : ℝ) : ℝ := max ((h - p) / d) ((-h - p) / d)
+
+theorem far_nonneg {h p d : ℝ} (hp : |p| ≤ h) (hd : d ≠ 0) : 0 ≤ far h p d := by
+  obtain ⟨h1, h2⟩ := abs_le.mp hp
+  unfold far
+  rcases lt_or_gt_of_ne hd with hd | hd
+  · exact le_max_of_le_right (div_nonneg_of_nonpos (by linarith) hd.le)
+  · exact le_max_of_le_left (div_nonneg (by linarith) hd.le)
+
+/-- `far` on each side of nought: the wall ahead of the ray. -/
+theorem far_pos {h p d : ℝ} (hp : |p| ≤ h) (hd : 0 < d) : far h p d = (h - p) / d := by
+  obtain ⟨h1, h2⟩ := abs_le.mp hp
+  exact max_eq_left (div_le_div_of_nonneg_right (by linarith) hd.le)
+
+theorem far_neg {h p d : ℝ} (hp : |p| ≤ h) (hd : d < 0) : far h p d = (-h - p) / d := by
+  obtain ⟨h1, h2⟩ := abs_le.mp hp
+  exact max_eq_right (div_le_div_of_nonpos_of_le hd.le (by linarith))
+
+theorem far_within {h p d s : ℝ} (hp : |p| ≤ h) (hd : d ≠ 0) (hs : 0 ≤ s)
+    (hsf : s ≤ far h p d) : |p + d * s| ≤ h := by
+  obtain ⟨h1, h2⟩ := abs_le.mp hp
+  rw [abs_le]
+  rcases lt_or_gt_of_ne hd with hd | hd
+  · rw [far_neg hp hd, le_div_iff_of_neg hd] at hsf
+    constructor <;> linarith [mul_nonpos_iff.2 (Or.inr ⟨hd.le, hs⟩)]
+  · rw [far_pos hp hd, le_div_iff₀ hd] at hsf
+    constructor <;> linarith [mul_nonneg hd.le hs]
+
+theorem far_wall {h p d : ℝ} (hp : |p| ≤ h) (hd : d ≠ 0) : |p + d * far h p d| = h := by
+  have h0 : 0 ≤ h := le_trans (abs_nonneg p) hp
+  rcases lt_or_gt_of_ne hd with hd | hd
+  · rw [far_neg hp hd]
+    have : p + d * ((-h - p) / d) = -h := by field_simp; ring
+    rw [this, abs_neg, abs_of_nonneg h0]
+  · rw [far_pos hp hd]
+    have : p + d * ((h - p) / d) = h := by field_simp; ring
+    rw [this, abs_of_nonneg h0]
+
+/-- `t`: the nearest of the three slabs' far walls, the box's. -/
+noncomputable def wall (h p d : Fin 3 → ℝ) : ℝ :=
+  min (min (far (h 0) (p 0) (d 0)) (far (h 1) (p 1) (d 1))) (far (h 2) (p 2) (d 2))
+
+theorem wall_le (h p d : Fin 3 → ℝ) (i : Fin 3) : wall h p d ≤ far (h i) (p i) (d i) := by
+  unfold wall
+  fin_cases i
+  · exact min_le_of_left_le (min_le_left _ _)
+  · exact min_le_of_left_le (min_le_right _ _)
+  · exact min_le_right _ _
+
+theorem ray_ahead {h p d : Fin 3 → ℝ} (hp : ∀ i, |p i| ≤ h i) (hd : ∀ i, d i ≠ 0) :
+    0 ≤ wall h p d := by
+  unfold wall
+  exact le_min (le_min (far_nonneg (hp 0) (hd 0)) (far_nonneg (hp 1) (hd 1)))
+    (far_nonneg (hp 2) (hd 2))
+
+theorem ray_inside {h p d : Fin 3 → ℝ} (hp : ∀ i, |p i| ≤ h i) (hd : ∀ i, d i ≠ 0) {s : ℝ}
+    (hs : 0 ≤ s) (hst : s ≤ wall h p d) (i : Fin 3) : |p i + d i * s| ≤ h i :=
+  far_within (hp i) (hd i) hs (le_trans hst (wall_le h p d i))
+
+theorem ray_meets_wall {h p d : Fin 3 → ℝ} (hp : ∀ i, |p i| ≤ h i) (hd : ∀ i, d i ≠ 0) :
+    ∃ i, |p i + d i * wall h p d| = h i := by
+  unfold wall
+  rcases min_choice (min (far (h 0) (p 0) (d 0)) (far (h 1) (p 1) (d 1)))
+      (far (h 2) (p 2) (d 2)) with e | e
+  · rw [e]
+    rcases min_choice (far (h 0) (p 0) (d 0)) (far (h 1) (p 1) (d 1)) with e' | e'
+    · exact ⟨0, by rw [e']; exact far_wall (hp 0) (hd 0)⟩
+    · exact ⟨1, by rw [e']; exact far_wall (hp 1) (hd 1)⟩
+  · exact ⟨2, by rw [e]; exact far_wall (hp 2) (hd 2)⟩
+
+/-- `inside`: how much is kept for the walls, `o` how far past `h − fade` the point is (a length),
+`f` the fade's depth. -/
+noncomputable def held (o f : ℝ) : ℝ := 1 - max 0 (min 1 (o / f))
+
+theorem held_mem (o f : ℝ) : 0 ≤ held o f ∧ held o f ≤ 1 := by
+  have := clamp_mem (o / f)
+  unfold held
+  constructor <;> linarith [this.1, this.2]
+
+theorem held_deep (f : ℝ) : held 0 f = 1 := by
+  simp [held]
+
+theorem held_out {o f : ℝ} (hf : 0 < f) (ho : f ≤ o) : held o f = 0 := by
+  have : 1 ≤ o / f := by rw [le_div_iff₀ hf]; linarith
+  simp [held, min_eq_left this]
+
+/-- On a wall or past one (`h₀ ≤ |p₀|` on one axis), nothing is kept, whatever the other two. -/
+theorem outside_none {f h₀ p₀ o₁ o₂ : ℝ} (hf : 0 < f) (hp : h₀ ≤ |p₀|) :
+    held (Real.sqrt (max (|p₀| - (h₀ - f)) 0 ^ 2 + o₁ ^ 2 + o₂ ^ 2)) f = 0 := by
+  apply held_out hf
+  have hx : f ≤ max (|p₀| - (h₀ - f)) 0 := le_max_of_le_left (by linarith)
+  have hsq : max (|p₀| - (h₀ - f)) 0 ^ 2 ≤ max (|p₀| - (h₀ - f)) 0 ^ 2 + o₁ ^ 2 + o₂ ^ 2 := by
+    linarith [sq_nonneg o₁, sq_nonneg o₂]
+  calc f ≤ max (|p₀| - (h₀ - f)) 0 := hx
+    _ ≤ |max (|p₀| - (h₀ - f)) 0| := le_abs_self _
+    _ ≤ _ := Real.abs_le_sqrt hsq
+
+/-- `1 − smoothstep(0, 1, a)`, `a` the roughness squared: how much is kept for roughness. -/
+noncomputable def rough (a : ℝ) : ℝ := 1 - step3 (max 0 (min 1 a))
+
+theorem rough_mem (a : ℝ) : 0 ≤ rough a ∧ rough a ≤ 1 := by
+  have h := clamp_mem a
+  have := step3_mem h.1 h.2
+  unfold rough
+  constructor <;> linarith [this.1, this.2]
+
+theorem rough_mirror : rough 0 = 1 := by
+  simp [rough, step3]
+
+theorem rough_full {a : ℝ} (ha : 1 ≤ a) : rough a = 0 := by
+  simp [rough, step3, min_eq_left ha]
+  norm_num
+
+theorem weight_mem {x y z : ℝ} (hx : 0 ≤ x ∧ x ≤ 1) (hy : 0 ≤ y ∧ y ≤ 1) (hz : 0 ≤ z ∧ z ≤ 1) :
+    0 ≤ x * y * z ∧ x * y * z ≤ 1 := by
+  have hxy : x * y ≤ 1 := (mul_le_mul hx.2 hy.2 hy.1 zero_le_one).trans (by norm_num)
+  exact ⟨mul_nonneg (mul_nonneg hx.1 hy.1) hz.1,
+    (mul_le_mul hxy hz.2 hz.1 zero_le_one).trans (by norm_num)⟩
 
 end
 
