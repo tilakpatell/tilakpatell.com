@@ -9,7 +9,9 @@
 // compiles late), then measures three seconds a mode, three rounds of each:
 // the cover on (`post.cover.on`, the default), off, and the cockpit not drawn
 // at all. Each line: the middle frame's milliseconds of each round, the draws
-// a frame (`renderer.info`) and the parts the cover drew.
+// a frame (`renderer.info`) and the parts the cover drew. NOLIVE=1 keeps the
+// seat's painted sphere in place of its live reflections (`window.__tpNoLive`),
+// for the probe's cost.
 import { chromium } from 'playwright-core';
 
 const kind = process.argv[2] ?? 'falcon';
@@ -19,14 +21,16 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 const errors = [];
 try {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
-  await ctx.addInitScript((k) => {
+  await ctx.addInitScript(([k, painted]) => {
     for (const [a, b] of Object.entries({ 'tp-intro': '1', 'tp-start': '"universe"', 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-universe-ship': JSON.stringify(k), 'tp:universe-seat': '"cockpit"', 'tp-worlds': '"load"', 'tp-software': '"on"' })) window.localStorage.setItem(a, b);
     window.sessionStorage.setItem('tp-gl-anyway', 'true');
-  }, kind);
+    if (painted) window.__tpNoLive = true;
+  }, [kind, Boolean(process.env.NOLIVE)]);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(`${base}/?quality=${quality}#/universe`);
+  // (a cold dev server can take minutes over the first page)
+  await page.goto(`${base}/?quality=${quality}#/universe`, { timeout: 300000, waitUntil: 'commit' });
   await page.waitForFunction(() => window.__universeDebug?.state?.ship && window.__universeDebug.state.model && window.__universeDebug.state.cabK >= 1, null, { timeout: 300000, polling: 500 });
   // (the frame guard's sharpness held, so a slow frame doesn't change what's measured; the overlay switchable)
   await page.evaluate(() => {

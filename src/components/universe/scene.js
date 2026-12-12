@@ -97,6 +97,7 @@ import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
 import { freeKit } from '../cockpit/kit';
 import { bindRig, shipLight } from '../cockpit/rigLights';
+import { createSeatProbe, createSeatSky, seatProbeLevel } from './seatProbe';
 import { audioContext } from '../../lib/audio';
 import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, texturesUnder, uploadTextures } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
@@ -2248,6 +2249,9 @@ export async function create(canvas, ctx) {
     return k * k * (3 - 2 * k);
   };
   let cabWanted = null; // the cockpit on its way ({ kind, key }: its crewKey)
+  // (null where there's none: low, the node renderer; development: window.__tpNoLive keeps the painted one, for a before and after)
+  const seatLive = import.meta.env.DEV && typeof window !== 'undefined' && window.__tpNoLive ? null : seatProbeLevel(tier, renderer);
+  const seatSky = createSeatSky();
   // who's in it (cabs.js's cabCrew): you, as whoever you boarded as on foot
   // (Q's swap there), and beside you the other one, or a second Rick when
   // the gunner aboard flies a cruiser of their own; a change of either, a
@@ -2279,6 +2283,8 @@ export async function create(canvas, ctx) {
         build: mod.build, kind, camera: camIn, warm, current,
         options: { renderer, tier, rich: tier === 'high' && !coarse, reduced, coarse, pilot: tier !== 'low', say: () => {}, crew },
         region: state.ship && spaceLightAt([state.ship.x, state.ship.y, state.ship.z]),
+        // (the seat's live reflections: ./seatProbe.js, over the map's own environment)
+        live: seatLive && { ...seatLive, outside: () => seatSky.set({ env: scene.environment, ship: state.ship }) },
       });
       if (!cabin) return;
       if (!current()) {
@@ -2287,7 +2293,7 @@ export async function create(canvas, ctx) {
       }
       dropCab();
       const { built } = cabin;
-      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null };
+      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
@@ -2349,8 +2355,9 @@ export async function create(canvas, ctx) {
     // the cockpit has one, and a little up and back of that as you sit down: seatSwap.js's settle)
     cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
     // the cabin lit by the star you see through its glass, its lamps red with the shields low
+    const seatLit = shipLight({ key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }, s);
     cab.rig?.apply({
-      ...shipLight({ key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }, s),
+      ...seatLit,
       shield: state.shield,
       boost: state.boosting ? 1 : 0,
       hit: state.clock - state.hitAt,
@@ -2358,6 +2365,9 @@ export async function create(canvas, ctx) {
       t,
       dt,
     });
+    // and what its metal and glass reflect, taken again a face a frame when the light's moved (./seatProbe.js)
+    const got = cab.probe?.step({ sky: seatSky, cabin: cab.scene, eye: camIn.position, key: seatLit.key.dir, at: state.clock, env: scene.environment, ship: s });
+    if (got) cab.scene.environment = got;
     if (cab.built.eyeAt) cab.built.eyeAt(camIn.position);
     else camIn.position.set(...cab.built.eye);
     camIn.position.y += SIT.up * seat.settle;
