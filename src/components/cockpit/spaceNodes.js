@@ -13,8 +13,6 @@
 //   WebGL dropped the whole point.
 // - The streaks: the GLSL’s vertex shader is the material’s vertexNode (it
 //   writes the clip position itself); GLSL’s `mod` is floored, written out.
-// - A reversed smoothstep (edge 0 past edge 1) is undefined in WGSL: it is
-//   written as the one the right way round, taken from 1.
 //
 // Space outside the Falcon’s and the X-wing’s glass: a sky of stars and a
 // faint nebula, a planet with its atmosphere lit from one side by a far sun,
@@ -27,14 +25,13 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, PointsNodeMaterial } from 'three/webgpu';
 import {
-  Fn, abs, attribute, cameraProjectionMatrix, clamp, cos, dot, exp, float, floor, fract, length, min, mix, modelViewMatrix,
+  Fn, abs, attribute, cameraProjectionMatrix, clamp, cos, dot, exp, float, floor, fract, length, max, min, mix, modelViewMatrix,
   modelWorldMatrix, normalLocal, normalize, positionLocal, positionView, pow, screenDPR, select, sin, smoothstep, step,
   transformNormalToView, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { glowSprite, rng } from './kitNodes';
+import { starField, stirOf } from './starField';
 
-// (GLSL’s smoothstep with its edges reversed, as nodes)
-const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();
 // (GLSL’s mod: floored)
 const fmod = (x, y) => x.sub(y.mul(floor(x.div(y))));
 // (what a ShaderMaterial was: no fog, no tone mapping)
@@ -95,16 +92,18 @@ function starMaterial(u) {
   // gl_PointSize, in the drawing buffer’s pixels (three’s sprite multiplies by the DPR again)
   mat.sizeNode = attribute('aSize', 'float').mul(u.uPx).div(screenDPR);
   const d = length(uv().sub(0.5)).mul(2);
-  const a = fall(1, 0, d);
-  const a2 = a.mul(a);
-  mat.colorNode = vColor.mul(a2);
-  mat.opacityNode = a2;
+  // a sharp core a pixel or so across (its fall in pixels, so a star two
+  // pixels wide still lights its four) and a faint halo round the bright
+  // ones: a pinprick, not a blob
+  const rp = d.mul(0.5).mul(attribute('aSize', 'float').mul(u.uPx));
+  const a = exp(rp.mul(rp).mul(-1.4)).add(pow(max(float(1).sub(d), 0), 3).mul(0.18));
+  mat.colorNode = vColor.mul(a);
+  mat.opacityNode = a;
   mat.uniforms = u;
   return mat;
 }
 
 export function sky({ seed = 4, count = 5200, radius = 1800, nebula = ['#2a3f7a', '#6a2f6e'], deep = '#020309', band = [0.3, 1, 0.25] } = {}) {
-  const r = rng(seed);
   const group = new THREE.Group();
   const nebU = {
     uA: uniform(new THREE.Color(nebula[0])),
@@ -117,28 +116,8 @@ export function sky({ seed = 4, count = 5200, radius = 1800, nebula = ['#2a3f7a'
   dome.renderOrder = -10;
   group.add(dome);
 
-  const pos = new Float32Array(count * 3);
-  const size = new Float32Array(count);
-  const col = new Float32Array(count * 3);
-  const c = new THREE.Color();
-  const bandDir = new THREE.Vector3(...band).normalize();
-  for (let i = 0; i < count; i++) {
-    // more stars near the band
-    let v;
-    do {
-      v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1);
-    } while (v.lengthSq() > 1 || v.lengthSq() < 0.01);
-    v.normalize();
-    if (r() < 0.45) v.addScaledVector(bandDir, -v.dot(bandDir) * (0.6 + r() * 0.4)).normalize();
-    pos.set([v.x * radius * 0.9, v.y * radius * 0.9, v.z * radius * 0.9], i * 3);
-    const big = Math.pow(r(), 9);
-    size[i] = 1.1 + r() * 1.4 + big * 5;
-    // star colours: mostly white, some blue, some warm
-    const k = r();
-    c.setHSL(k < 0.25 ? 0.6 : k < 0.4 ? 0.08 : 0.13, k < 0.4 ? 0.5 : 0.1, 0.75 + r() * 0.25);
-    const b = 0.5 + r() * 0.7 + big * 2;
-    col.set([c.r * b, c.g * b, c.b * b], i * 3);
-  }
+  // (where each is, its size and its light: ./starField.js, by magnitude)
+  const { pos, size, col } = starField(rng(seed), { count, radius, band });
   // (a star a sprite, instanced: the quad three’s Sprite has, each star’s
   // own attributes stepped once a sprite)
   const geo = new THREE.InstancedBufferGeometry();
@@ -361,7 +340,8 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
       if (inTunnel > 0) swirl += dt * 0.9 * inTunnel;
       u.uSwirl.value = swirl;
       u.uTunnel.value = inTunnel;
-      u.uFade.value = shown;
+      // (at rest, none: sat, they were a ring of dots round the way ahead)
+      u.uFade.value = shown * stirOf(throttle);
       tunnel.visible = inTunnel > 0.01;
       scroll += dt * (2 + 10 * inTunnel);
       tu.uScroll.value = scroll;

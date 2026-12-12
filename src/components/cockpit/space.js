@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { glowSprite, rng } from './kit';
+import { starField, stirOf } from './starField';
 
 // A sky: a sphere of stars (points, varied in size and colour) and the
 // nebula behind them (domain-warped noise on the view direction, so it has
@@ -60,8 +61,10 @@ attribute vec3 aColor;
 uniform float uPx;
 uniform float uFade;
 varying vec3 vColor;
+varying float vPx;
 void main() {
   vColor = aColor * uFade;
+  vPx = aSize * uPx;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = aSize * uPx;
@@ -69,17 +72,20 @@ void main() {
 `;
 const STAR_FRAG = /* glsl */ `
 varying vec3 vColor;
+varying float vPx;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float d = length(c) * 2.0;
-  float a = smoothstep(1.0, 0.0, d);
-  a = a * a;
+  // a sharp core a pixel or so across (its fall in pixels, so a star two
+  // pixels wide still lights its four) and a faint halo round the bright
+  // ones: a pinprick, not a blob
+  float rp = d * 0.5 * vPx;
+  float a = exp(-rp * rp * 1.4) + 0.18 * pow(max(1.0 - d, 0.0), 3.0);
   gl_FragColor = vec4(vColor * a, a);
 }
 `;
 
 export function sky({ seed = 4, count = 5200, radius = 1800, nebula = ['#2a3f7a', '#6a2f6e'], deep = '#020309', band = [0.3, 1, 0.25] } = {}) {
-  const r = rng(seed);
   const group = new THREE.Group();
   const nebU = {
     uA: { value: new THREE.Color(nebula[0]) },
@@ -95,28 +101,8 @@ export function sky({ seed = 4, count = 5200, radius = 1800, nebula = ['#2a3f7a'
   dome.renderOrder = -10;
   group.add(dome);
 
-  const pos = new Float32Array(count * 3);
-  const size = new Float32Array(count);
-  const col = new Float32Array(count * 3);
-  const c = new THREE.Color();
-  const bandDir = new THREE.Vector3(...band).normalize();
-  for (let i = 0; i < count; i++) {
-    // more stars near the band
-    let v;
-    do {
-      v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1);
-    } while (v.lengthSq() > 1 || v.lengthSq() < 0.01);
-    v.normalize();
-    if (r() < 0.45) v.addScaledVector(bandDir, -v.dot(bandDir) * (0.6 + r() * 0.4)).normalize();
-    pos.set([v.x * radius * 0.9, v.y * radius * 0.9, v.z * radius * 0.9], i * 3);
-    const big = Math.pow(r(), 9);
-    size[i] = 1.1 + r() * 1.4 + big * 5;
-    // star colours: mostly white, some blue, some warm
-    const k = r();
-    c.setHSL(k < 0.25 ? 0.6 : k < 0.4 ? 0.08 : 0.13, k < 0.4 ? 0.5 : 0.1, 0.75 + r() * 0.25);
-    const b = 0.5 + r() * 0.7 + big * 2;
-    col.set([c.r * b, c.g * b, c.b * b], i * 3);
-  }
+  // (where each is, its size and its light: ./starField.js, by magnitude)
+  const { pos, size, col } = starField(rng(seed), { count, radius, band });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
@@ -388,7 +374,8 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
       if (inTunnel > 0) swirl += dt * 0.9 * inTunnel;
       u.uSwirl.value = swirl;
       u.uTunnel.value = inTunnel;
-      u.uFade.value = shown;
+      // (at rest, none: sat, they were a ring of dots round the way ahead)
+      u.uFade.value = shown * stirOf(throttle);
       tunnel.visible = inTunnel > 0.01;
       scroll += dt * (2 + 10 * inTunnel);
       tu.uScroll.value = scroll;

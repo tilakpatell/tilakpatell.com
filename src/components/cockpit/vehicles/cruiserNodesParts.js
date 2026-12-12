@@ -54,6 +54,10 @@ export function ink(root, width, { skip = () => false } = {}) {
       h = new THREE.SkinnedMesh(o.geometry, mat);
       h.bind(o.skeleton, o.bindMatrix);
       h.bindMode = o.bindMode;
+    } else if (o.isInstancedMesh) {
+      // (a row of them: the line round every one, in one draw too, as cruiser.js's)
+      h = new THREE.InstancedMesh(inkShape(o.geometry), mat, o.count);
+      h.instanceMatrix = o.instanceMatrix;
     } else h = new THREE.Mesh(inkShape(o.geometry), mat);
     h.userData.ink = true;
     h.frustumCulled = false;

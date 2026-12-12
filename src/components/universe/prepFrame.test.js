@@ -23,6 +23,15 @@ describe("the map's prepare, a step at a time", () => {
     }
   });
 
+  it('on the next frame, covered or not, while the map itself is waited on (the arrival’s card, the cockpit’s cruise)', async () => {
+    const frame = vi.fn(() => Promise.resolve('frame'));
+    const idle = vi.fn();
+    const quiet = vi.fn(() => Promise.resolve());
+    await expect(prepFrame({ doc: page({ covered: '', arriving: '' }), frame, idle, quiet })).resolves.toBe('frame');
+    expect(idle).not.toHaveBeenCalled();
+    expect(quiet).not.toHaveBeenCalled();
+  });
+
   it('under the intro, waits for the cockpit’s launch to be over before its idle moment', async () => {
     let open;
     const clear = vi.fn(() => new Promise((resolve) => (open = resolve)));
