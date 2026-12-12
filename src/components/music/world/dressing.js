@@ -296,7 +296,9 @@ export function createDressing({ scene, aniso = 1, tier = 'high' }) {
   const flameGeo = new THREE.BufferGeometry();
   flameGeo.setAttribute('position', new THREE.Float32BufferAttribute(flamesAt.flatMap(([x, y, z]) => [x, y, z]), 3));
   const flameMap = flameTexture();
-  const flameMat = new THREE.PointsMaterial({ map: flameMap, color: new THREE.Color('#ffb060').multiplyScalar(3), size: 0.15, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  // (a diya's flame is a finger's width: just over white, so it glares a
+  // little and doesn't spread a bloom over the ledge)
+  const flameMat = new THREE.PointsMaterial({ map: flameMap, color: new THREE.Color('#ffb060').multiplyScalar(1.4), size: 0.15, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   const flames = new THREE.Points(flameGeo, flameMat);
   flames.frustumCulled = false;
   group.add(flames);

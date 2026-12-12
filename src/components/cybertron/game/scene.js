@@ -118,11 +118,11 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
   let people = new Map(); // id → figure (and its mind: bodies.js's createPersonBody)
   const foes = new Map(); // id → { figure, boomed }
   const matrixModel = { object: null, loading: null }; // (the Matrix, once a mission puts it down)
-  // the Matrix's light, in the scene from the start of an area that holds
-  // it and dark till it's there: a light added in the middle of play is
-  // another shader for everything lit, all made again in that one frame
+  // the Matrix's light, in the scene from the start and dark (at nought)
+  // till the Matrix is there, in every area: a light shown, hidden, added
+  // or taken away in the middle of play changes the count of lights, and
+  // that is another shader for everything lit, all made again in that frame
   const matrixLight = new THREE.PointLight('#9fe4ff', 0, 60, 2);
-  matrixLight.visible = false;
   scene.add(matrixLight);
   // the shake (lib/three/feel: still under reduced motion, and the hitstop
   // GameWorld steps by). The old jolts were metres: a boss going up, 2.4, was
@@ -287,7 +287,6 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
       scene.environmentIntensity = look.env ?? 0.45;
       scene.background = new THREE.Color(fog[0]);
       effects.energon(look.energon);
-      matrixLight.visible = (area.pickups ?? []).some((k) => k.kind === 'matrix');
       loose?.dispose();
       loose = null;
       // (the crates come with the area, so the warm-up below readies them

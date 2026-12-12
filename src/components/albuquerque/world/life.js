@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CRYSTALS } from './rules';
 import { sharpen } from '../../../lib/three/textures';
+import { glowMap } from '../../../lib/three/glowMaps';
+import { createLightPool } from '../../../lib/three/light/lightPool';
 
 const seeded = (seed) => () => {
   seed |= 0;
@@ -17,23 +19,11 @@ const seeded = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// A soft round glow, for halos, pools of light and sparks.
-export function glowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.55)');
-  grad.addColorStop(0.6, 'rgba(255,255,255,0.14)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  sharpen(t);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+// A soft round glow, for halos, pools of light and sparks: the house's
+// (lib/three/glowMaps), worked out point by point in half floats, white
+// with its light in the alpha, so a near one is a smooth falloff and not
+// rings. The scene makes one and hands it round.
+export const glowTexture = () => glowMap();
 
 // ── the Balloon Fiesta ──
 const BALLOON_COLORS = [0xd92b2b, 0xf3c623, 0x1f6fd1, 0xf27a1a, 0xf4efe2, 0x2f9e58, 0x7b3fb2, 0xe85d9a, 0x18a6a6, 0x1c1c22];
@@ -291,11 +281,28 @@ export function createCrystals({ glow }) {
 }
 
 // ── the lights that come on at night ──
-// lamps: [{ x, y, z }] bulbs with a halo. pools: [{ x, z, r, color }] light
-// lying on the ground. Nothing here is a real light: bulbs bright enough to
-// bloom, and soft discs added onto the road.
-export function createNightLights({ lamps, pools, glow }) {
+// lamps: [{ x, y, z }] bulbs with a halo the size of the lamp head, and
+// `lights` real point lights (a fixed few: lib/three/light/lightPool.js)
+// handed each frame to the lamps nearest the eye, so the road under them is
+// lit as a lamp lights it, falling off as the square of the distance.
+// pools: [{ x, z, r, color }] a little light lying on the ground by a door
+// or a landmark, no wider than what shines on it.
+// update(night, eye) → the lamps up by how dark it is, the lights moved.
+const LAMP_LIGHT = { strength: 110, reach: 14 }; // (8 m up: a pool about 10 m round on the road)
+// (the furthest lamp lit fades out over this many metres as the next one
+// closes on it, so a light leaves one lamp for another at nought)
+const HAND_OVER = 6;
+
+export function createNightLights({ lamps, pools, glow, lights = 5 }) {
   const group = new THREE.Group();
+  const pool = createLightPool(group, lights);
+  const lit = Array.from({ length: lights }, () => ({ candidate: { at: null, colour: 0xffb35a, strength: 0, reach: LAMP_LIGHT.reach }, k: 1 }));
+  // the lamps nearest the eye, nearest first, and their squared distances
+  // (one more than there are lights: the next in line, for the hand-over)
+  const nearI = new Int32Array(lights + 1);
+  const nearD = new Float64Array(lights + 1);
+  let count = 0;
+  const chosen = [];
   const sodium = new THREE.Color(0xffb35a);
   const bulbGeo = new THREE.SphereGeometry(0.2, 8, 6);
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
@@ -310,7 +317,8 @@ export function createNightLights({ lamps, pools, glow }) {
   });
   const haloGeo = new THREE.BufferGeometry();
   haloGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const haloMat = new THREE.PointsMaterial({ map: glow, color: sodium.clone(), size: 4, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  // (about half a metre across at the camera's 58°: the lamp head and its glare)
+  const haloMat = new THREE.PointsMaterial({ map: glow, color: sodium.clone(), size: 1, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
   const halos = new THREE.Points(haloGeo, haloMat);
   const poolGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: glow, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 });
@@ -323,21 +331,56 @@ export function createNightLights({ lamps, pools, glow }) {
     poolMesh.setMatrixAt(i, o.matrix);
     poolMesh.setColorAt(i, c.set(p.color ?? 0xffb35a));
   });
-  for (const m of [bulbs, halos, poolMesh]) m.frustumCulled = false;
-  group.add(bulbs, halos, poolMesh);
-  group.visible = false;
+  const shown = [bulbs, halos, poolMesh];
+  for (const m of shown) m.frustumCulled = false;
+  group.add(...shown);
+  // (the group itself is always shown: its lights stay in the scene by day,
+  // at nought, as a light hidden or added changes every lit shader. The
+  // lamps are shown till the first update, so their shaders are made with
+  // the scene's while it loads.)
+  const nearest = (eye) => {
+    count = 0;
+    for (let i = 0; i < lamps.length; i++) {
+      const l = lamps[i];
+      const d = (l.x - eye.x) ** 2 + (l.y - eye.y) ** 2 + (l.z - eye.z) ** 2;
+      if (count > lights && d >= nearD[lights]) continue;
+      let j = Math.min(count, lights);
+      for (; j > 0 && nearD[j - 1] > d; j--) {
+        nearI[j] = nearI[j - 1];
+        nearD[j] = nearD[j - 1];
+      }
+      nearI[j] = i;
+      nearD[j] = d;
+      if (count <= lights) count++;
+    }
+  };
   return {
     object: group,
-    update(night) {
-      group.visible = night > 0.02;
-      if (!group.visible) return;
+    update(night, eye) {
+      const on = night > 0.02;
+      for (const m of shown) m.visible = on;
+      chosen.length = 0;
+      if (on && eye) {
+        nearest(eye);
+        const edge = count > lights ? Math.sqrt(nearD[lights]) : Infinity;
+        for (let k = 0; k < Math.min(lights, count); k++) {
+          const slot = lit[k];
+          slot.candidate.at = lamps[nearI[k]];
+          const t = Math.min(1, (edge - Math.sqrt(nearD[k])) / HAND_OVER);
+          slot.candidate.strength = LAMP_LIGHT.strength * night * t * t * (3 - 2 * t);
+          chosen.push(slot);
+        }
+      }
+      pool.set(chosen);
+      if (!on) return;
       // (a lamp's glow, not a flare: the bloom does the rest for the near
       // ones, and the far ones fade into the haze, as they would)
       bulbMat.color.copy(sodium).multiplyScalar(night * 3);
-      haloMat.opacity = night * 0.4;
-      poolMat.opacity = night * 0.32;
+      haloMat.opacity = night * 0.5;
+      poolMat.opacity = night * 0.2;
     },
     dispose() {
+      pool.dispose();
       bulbGeo.dispose();
       bulbMat.dispose();
       haloGeo.dispose();

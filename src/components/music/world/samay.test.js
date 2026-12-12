@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RAGAS, TIMES } from '../ragas';
+import { LOOK } from './look';
 import { HOURS, SKIES, WEATHER, courtyardTitle, direction, ease, keyOf, ragaForHour, ragasAt, timeAt, timeOf } from './samay';
 
 describe('the hour by the clock', () => {
@@ -93,10 +94,12 @@ describe('the skies', () => {
     expect(SKIES.sunset.bloom).toEqual([1, 0]); // the look's own
     expect(SKIES.lateNight.bloom[0]).toBeGreaterThan(SKIES.evening.bloom[0]);
     expect(SKIES.noon.bloom[0]).toBeLessThan(SKIES.dawn.bloom[0]);
-    // never over white, where nothing would glow, nor so low that lit stone does
+    // never under white, where lit stone would glow with the lamps, nor so far
+    // over it that the lamps don't; and never more than a faint glare
     for (const [id, s] of Object.entries(SKIES)) {
-      expect(0.86 + s.bloom[1], id).toBeLessThan(1);
-      expect(0.86 + s.bloom[1], id).toBeGreaterThan(0.7);
+      expect(LOOK.bloom.threshold + s.bloom[1], id).toBeGreaterThanOrEqual(1);
+      expect(LOOK.bloom.threshold + s.bloom[1], id).toBeLessThan(1.15);
+      expect(LOOK.bloom.strength * s.bloom[0], id).toBeLessThanOrEqual(0.4 + 1e-9);
     }
   });
 
