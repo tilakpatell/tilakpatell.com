@@ -55,7 +55,7 @@ In the preview the probe moved no view’s average brightness by even half a per
 
 ### C. The ship’s own shadow
 
-The key casts a shadow from the ship you fly only: an orthographic box fitted round its bounding sphere along the key, snapped to whole texels so it doesn’t crawl. Five taps with a radius. The map is turned on at start for the tier and never toggled, since a toggle recompiles every material.
+The key casts a shadow from the ship you fly only: an orthographic box fitted round its bounding sphere along the key, every frame. It is not snapped to whole texels: the box moves with the ship, the one thing in it, so its texels stay on the hull and nothing crawls. Five taps with a radius. The map is turned on at start for the tier and never toggled, since a toggle recompiles every material; the shadow’s own intensity turns it off.
 
 Worlds shadowing the ship are the first-person session’s (`worldShadow.js`, `keyShade.js`: the key dimmed and tinted at the ship). They are analytic, so this map is the only shadow map on the map.
 
@@ -81,8 +81,8 @@ Occlusion only takes light away, so the ambient is raised by the model’s mean 
 
 - Burley’s diffuse and Battlefront’s F90 in the direct light. Burley’s shape is kept at Lambert’s level, without Frostbite’s renormalisation (1/1.51 at full roughness). The house look was tuned on Lambert, and the renormalisation took 4 % off the close view.
 - Paint at metalness 0, as the sky colour session has already set in `SHIP_PROFILE`.
-- Bare metal toward 0.9.
-- `envMapIntensity` from 1.3 to 1.0 once B carries real light.
+- Bare metal stays at 0.65 until it is judged on the owner’s machine: in software GL the difference was within the noise.
+- `envMapIntensity` stays: under three r186 a material lit by `scene.environment` takes `scene.environmentIntensity`, not its own, so `SHIP_PROFILE`’s 1.3 never reaches the map.
 
 Each value is judged on the preview against today, not taken on trust.
 
@@ -134,7 +134,7 @@ Phones use the Classic site, and nothing here reaches them. Tablets run low or m
   | low over an ocean world | 60.5 | 62.1 |
   | dusk | 48.3 | 48.2 |
   | deep space | 59.2 | 57.0 |
-- **Proofs.** The maths is stated and proved in `proofs/Proofs/SpaceLight.lean` (`docs/health/RULES.md`): the lift keeps the ambient’s area-weighted average (a model’s mean above 1/1.35), the multi-bounce fit inside [0, 1], the star’s seen share inside [0, 1], and the box projection’s ray to the wall with its fade by roughness² and near the walls. `lake build` needs a Lean toolchain, which this container lacks, so it runs where one is installed before the merge.
+- **Proofs.** The maths is stated and proved in `proofs/Proofs/SpaceLight.lean` (`docs/health/RULES.md`): the window keeps light from one way at or above black on every face; the lift keeps the ambient’s area-weighted average (a model’s mean above 1/1.35) and never brightens a model; the multi-bounce fit is inside [0, 1.0001] before its clamp; and the pool’s fade is inside [0, 1] and never falls as a light grows. The star’s seen share is the first-person session’s (`keyShade.js`). The box projection’s ray to the wall is proved when `boxReflect.js` moves into `lib/three/light/`.
 - **Pace.** `universeStress` before and after on the owner’s machine, each tier within its frame.
 
 ## Not in scope
