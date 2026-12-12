@@ -46,6 +46,21 @@ describe('explosions', () => {
     expect(explosionPlan(0.5, [0.3, 1, 0.3], 0.45).fire.colour[1]).toBeGreaterThan(explosionPlan(0.5, null, 0.45).fire.colour[1]);
   });
 
+  it('says what each live blast lights, brightest at first and gone with it', () => {
+    const fx = createExplosions({ parent: new THREE.Group(), pool: 3 });
+    fx.burst(new THREE.Vector3(4, 0, 0), 0.8);
+    fx.update(0.1);
+    const early = fx.glows();
+    expect(early).toHaveLength(1);
+    expect(early[0].at.x).toBe(4);
+    expect(early[0].size).toBe(0.8);
+    fx.update(0.9);
+    const late = fx.glows();
+    expect(late[0].strength).toBeLessThan(early[0].strength);
+    fx.update(1);
+    expect(fx.glows()).toEqual([]);
+  });
+
   it('pop mode bursts nothing', () => {
     const parent = new THREE.Group();
     const fx = createExplosions({ parent });

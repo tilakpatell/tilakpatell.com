@@ -24,11 +24,14 @@
 //   tier keeps the old picture: no capture, no remake)
 // captureClock({ every }) → { tick(dt, { ready, soon }) → the face to draw this
 //   frame (0 … 5) or -1, whole() → true once, after the sixth face of a capture } (pure)
-// createSkyReflect({ renderer, sky, root, size, every }) → { texture, step(dt, { ready, at, hide }) → true
+// createSkyReflect({ renderer, sky, root, size, every }) → { texture, step(dt, { ready, at, hide, drawn }) → true
 //   on the frame a capture is whole, soon() (the next frame starts one), dispose() }
 //   sky: the sky's group (the cameras ride in it, for its axes); root: what is drawn (the scene; the sky
 //   alone when none); at: where the ship is, in the world (the sky's middle when none); hide: what is not
-//   to be in its own reflection (the ship, its exhaust), hidden for the face and shown again
+//   to be in its own reflection (the ship, its exhaust), hidden for the face and shown again; drawn: the
+//   frame has just been drawn (../universe/spaceLight.js steps it then), so the world's matrices are as
+//   they were drawn and the shadow map is this frame's: the face neither works the one out again nor
+//   draws the other
 
 import * as THREE from 'three';
 
@@ -100,7 +103,7 @@ export function createSkyReflect({ renderer, sky, root = sky, size = SKY_REFLECT
   return {
     texture: target.texture,
     // a face a frame while a capture runs; true on the frame its sixth is drawn
-    step(dt = 0, { ready = true, at = null, hide = [] } = {}) {
+    step(dt = 0, { ready = true, at = null, hide = [], drawn = false } = {}) {
       if (gone || !renderer) return false;
       const face = clock.tick(dt, { ready, soon });
       soon = false;
@@ -110,7 +113,7 @@ export function createSkyReflect({ renderer, sky, root = sky, size = SKY_REFLECT
         eyes.coordinateSystem = renderer.coordinateSystem;
         eyes.updateCoordinateSystem();
       }
-      sky.updateMatrixWorld(true);
+      if (!drawn) sky.updateMatrixWorld(true);
       // (at the ship, not the camera: the chase camera sits behind it)
       if (at) eyes.position.copy(sky.worldToLocal(spot.copy(at)));
       else eyes.position.set(0, 0, 0);
@@ -127,12 +130,21 @@ export function createSkyReflect({ renderer, sky, root = sky, size = SKY_REFLECT
       const wasMip = renderer.getActiveMipmapLevel();
       const xr = renderer.xr.enabled;
       renderer.xr.enabled = false;
+      const shadows = renderer.shadowMap;
+      const shadowsWere = shadows && shadows.autoUpdate;
+      const worldWas = root.matrixWorldAutoUpdate;
+      if (drawn) {
+        if (shadows) shadows.autoUpdate = false;
+        root.matrixWorldAutoUpdate = false;
+      }
       renderer.setRenderTarget(target, face);
       renderer.clear();
       try {
         renderer.render(root, eyes.children[face]);
       } finally {
         for (const o of hidden) o.visible = true;
+        if (shadows) shadows.autoUpdate = shadowsWere;
+        root.matrixWorldAutoUpdate = worldWas;
         renderer.setRenderTarget(was, wasFace, wasMip);
       }
       renderer.xr.enabled = xr;
