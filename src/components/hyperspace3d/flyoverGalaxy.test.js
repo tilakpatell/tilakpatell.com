@@ -51,6 +51,16 @@ describe('the flyover’s galaxy in depth', () => {
     g.dispose();
   });
 
+  it('draws no point faded to nothing, and each cloud only as far out as it has light', () => {
+    const g = buildFlyoverGalaxy(R);
+    const [clouds, stars] = g.group.children.map((p) => p.material);
+    for (const m of [clouds, stars]) expect(m.vertexShader).toMatch(/if \(keep < [\d.]+\) \{ gl_PointSize = 0\.0;/);
+    expect(g.clouds.uTrim.value).toBeLessThan(1);
+    expect(g.stars.uTrim.value).toBe(1);
+    expect(clouds.fragmentShader).toMatch(/smoothstep/);
+    g.dispose();
+  });
+
   it('takes itself off what it was put in, and lets go of what it made', () => {
     const g = buildFlyoverGalaxy(R);
     const parent = new THREE.Group();
