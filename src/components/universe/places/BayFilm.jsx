@@ -8,14 +8,15 @@ import './home.css';
 // its alarm sounds (doors moving on a bay without air), the station's own
 // colour once it is safe. Only the word is spoken; the gauge is a meter.
 //
-//   <BayFilm stage air alarm name colour />
-//     stage: bayAt's ('shutting' … 'open'); air: 0 to 1
+//   <BayFilm stage air alarm name colour landing />
+//     stage: bayAt's ('shutting' … 'open'); air: 0 to 1; landing: how it came in or went out, when not
+//     gently (bayEntry.js's 'fast', 'hot', or 'burst'), said under the stage
 
 const IN = ['shutting', 'pressurising', 'pressurised'];
 const OUT = ['venting', 'opening', 'open'];
 const KPA = 101.3; // (a sea-level atmosphere)
 
-export default function BayFilm({ stage, air = 0, alarm = false, name, colour }) {
+export default function BayFilm({ stage, air = 0, alarm = false, name, colour, landing = null }) {
   const out = OUT.includes(stage);
   const steps = out ? OUT : IN;
   const at = steps.indexOf(stage);
@@ -30,6 +31,7 @@ export default function BayFilm({ stage, air = 0, alarm = false, name, colour })
       <p className="bay-film-stage" role="status">
         {HOME_WORDS.stage[stage]}
       </p>
+      {HOME_WORDS.rough[landing] && <p className="bay-film-landing">{HOME_WORDS.rough[landing]}</p>}
       <ol className="bay-film-steps" aria-hidden="true">
         {HOME_WORDS.steps[out ? 'out' : 'in'].map((w, i) => (
           <li key={w} data-state={i < at ? 'done' : i === at ? 'now' : 'next'}>

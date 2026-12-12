@@ -224,7 +224,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setHomeCard(null);
       }
       if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
-      if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour } : null);
+      if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour, landing: e.landing ?? null } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
       if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
@@ -543,7 +543,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               )}
               {homeBay && !homeWay && !onFoot && (
                 <Suspense fallback={null}>
-                  <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} />
+                  <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} landing={homeBay.landing} />
                 </Suspense>
               )}
               {homeIn && inStation && !homeCard && !homeIn.stepping && (

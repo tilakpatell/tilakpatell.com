@@ -110,7 +110,10 @@ import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
 import { createNav, route } from '../../../lib/rooms/nav';
 import { CAM, METRE, chaseView, easeView } from '../foot';
-import { approachView, dockPath, dockShipAt, inField, launchAt, launchClear, launchShot, sealShot, ventShot } from './dockRun';
+import { SHOT, approachView, bayShot, dockPath, dockShipAt, fieldOf, inBay, inField, launchShot, sealShot, ventShot } from './dockRun';
+import { launchOut, launchPose, launchStep, launchWay, scrapeAt } from './bayEntry';
+import { headingTo } from '../ship';
+import { SINK } from '../gunPull';
 import { SEAL, VENT, bayAt, docking, dockStep, launching, liftLamps, venting } from './dockStates';
 import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
@@ -147,7 +150,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let clock = 0;
   let path = null;
   let runT = 0;
-  let outT = 0;
+  let out = null; // the launch (bayEntry.js's launchStep): { t, s, v, way }
+  let flown = null; // the ship as the dock last flew it: its shake and its scrape for the scene (info)
+  let scrape = null; // a burst out between doors still opening: { k, at } (bayEntry.js's scrapeAt)
   let mouth = null;
   let moves = null; // where the mouth is now (start's), or null: a bay that stays where it is
   const drift = [0, 0, 0]; // how far the mouth has gone since the run in or the launch began
@@ -421,11 +426,14 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (p === 'inside') stepOut();
     if (p === 'launch' || p === 'vent') {
       giveBack();
-      outT = 0;
+      out = null;
       holder.removeFromParent();
     }
     if (!p) {
       pageFrom = null;
+      flown = null;
+      out = null;
+      scrape = null;
       way = 'walk';
       if (model && model.group.parent !== map) giveBack();
       holder.removeFromParent();
@@ -600,13 +608,22 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     for (let i = 0; i < 3; i++) drift[i] = at && mouth ? at[i] - mouth.at[i] : 0;
   };
   const carried = (ship) => ({ ...ship, x: ship.x + drift[0], y: ship.y + drift[1], z: ship.z + drift[2] });
+  const carriedAt = (p) => p.map((x, i) => x + drift[i]);
   const carriedView = (v) => ({ ...v, pos: v.pos.map((x, i) => x + drift[i]), look: v.look.map((x, i) => x + drift[i]) });
+
+  // the ship launching, `o` (launchStep's) along, or turned nose out where it stopped (null): bayEntry.js's launchPose
+  const deepIn = () => Boolean(parked && mouth && (mouth.deck ?? 0) > 0 && inBay(parked, mouth) > SHOT.inside.from);
+  const outPose = (o) => {
+    const f = mouth.face;
+    const pose = launchPose(parked, mouth, o ?? { t: 0, s: 0, v: 0, way: 'slow' });
+    return { ...parked, ...pose, heading: Math.hypot(f[0], f[2]) > 1e-4 ? headingTo(f[0], f[2]) : (parked.heading ?? 0), slip: [0, 0, 0], lift: 0, rate: 0, tipRate: 0, rollRate: 0, touch: null, shake: 0 };
+  };
 
   // the launch's shot: off to one side outside the mouth, looking at it, in the map's space (a home station's bay,
   // a whole hangar beside the ship: from its doorstep, the ship coming out past it, dockRun.js's launchShot)
   const launchView = () => {
-    const ship = launchAt(parked, mouth, outT);
-    if (s?.station?.type === 'home') return carriedView({ ...launchShot(ship, mouth), map: true });
+    const ship = flown ?? outPose(null);
+    if (s?.station?.type === 'home') return carriedView({ ...(deepIn() ? bayShot(parked, mouth) : launchShot(ship, mouth)), map: true });
     const f = mouth.face;
     const side = Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [-f[2], 0, f[0]];
     const k = [5, 2.2, 0.8];
@@ -678,14 +695,19 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       model = md;
       kind = k;
       clock = 0;
-      outT = 0;
-      parked = { ...ship, speed: 0 };
+      out = null;
+      parked = { ...ship, speed: 0, touch: null, shake: 0 };
+      // (back from a page with a deck to set it on: down on it, a little in from the mouth, nose out)
+      // (or, a bay with none, just inside its mouth, where a launch always started: gunPull.js's SINK)
+      const inset = (m.deck ?? 0) > 0 ? m.r * 0.6 : SINK;
+      parked = { ...parked, x: m.at[0] - m.face[0] * inset, y: m.at[1] - m.face[1] * inset - Math.max(0, m.deck ?? 0), z: m.at[2] - m.face[2] * inset };
       // (a home station's bay: shut, its air let out and its doors opened first)
       s = station.type === 'home' ? venting(station, clock) : launching(station, clock);
       changed();
       return true;
     },
-    shipStep(dt) {
+    shipStep(dt, input = {}) {
+      scrape = null;
       // (worked out where the mouth was, and given where it is now: track's)
       if (s?.phase === 'runIn') {
         clock += dt;
@@ -699,8 +721,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
           send('page');
           return carried(ship);
         }
+        flown = ship;
         if (runT >= path.arrive) {
-          parked = ship;
+          parked = { ...ship, speed: 0, touch: null, shake: 0 };
           send('arrived');
         }
         return carried(ship);
@@ -711,15 +734,24 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         track();
         send('tick');
         if (!parked) return null;
+        // (the boost held as the doors open: out between them before they are, bayEntry.js's burst)
+        if (s?.phase === 'vent' && input.boost) send('burst');
+        if (s?.phase === 'launch') return this.shipStep(0, input);
         // (shut on it: where it settled, nose in; let out: turned nose out where the launch starts)
-        return carried(s?.phase === 'seal' ? parked : launchAt(parked, mouth, 0));
+        flown = s?.phase === 'seal' ? parked : outPose({ t: 0, s: 0, v: 0, way: 'slow' });
+        return carried(flown);
       }
       if (s?.phase === 'launch') {
         clock += dt;
-        outT += dt;
         track();
-        const ship = launchAt(parked, mouth, outT);
-        if (launchClear(mouth, outT)) send('clear');
+        out = launchStep(out ?? { t: 0, s: 0, v: 0, way: launchWay(input.boost, s.burst) }, dt, launchWay(input.boost, s.burst));
+        flown = outPose(out);
+        const gone = launchOut(parked, mouth, out);
+        const doors = s.burst ? bayAt(s, clock) : null;
+        scrape = doors ? scrapeAt(mouth, gone, doors.shut) : null;
+        if (scrape) flown = { ...flown, touch: 'bay', shake: 0.5 * scrape.k };
+        const ship = flown;
+        if (gone >= fieldOf(mouth)) send('clear'); // (which lets it go: flown, null)
         return carried(ship);
       }
       if (s?.phase === 'page' && pageFrom === 'runIn') {
@@ -761,7 +793,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if ((s?.phase === 'runIn' || (s?.phase === 'page' && pageFrom === 'runIn')) && s.station?.type === 'home' && path && mouth) return carriedView({ ...approachView(path, mouth, runT), map: true });
       // (the doors shut on it, drawn back out of the doorway; and opened on it, eased in to the launch's own shot)
       if (s?.phase === 'seal' && path && mouth) return carriedView({ ...sealShot(path, mouth, (clock - s.since) / SEAL.time), map: true });
-      if (s?.phase === 'vent' && mouth && parked) return carriedView({ ...ventShot(launchAt(parked, mouth, 0), mouth, (clock - s.since) / VENT.time), map: true });
+      if (s?.phase === 'vent' && mouth && parked) return carriedView({ ...(deepIn() ? bayShot(parked, mouth) : ventShot(outPose({ t: 0, s: 0, v: 0, way: 'slow' }), mouth, (clock - s.since) / VENT.time)), map: true });
       if (s?.phase === 'page' && pageFrom === 'inside') return through;
       if (s?.phase === 'inside' && body) return walkView(dt);
       if ((s?.phase === 'lift' || s?.phase === 'rise') && built) return liftView(dt);
@@ -772,7 +804,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly) };
+      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
     },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;

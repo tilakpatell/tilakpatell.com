@@ -154,7 +154,7 @@ import { applyAid } from './market/aids';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { createHomeLanding } from './homeLanding';
-import { fliesIn, screenUrl } from './places/homeBays';
+import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
 import { spotSign } from './places/homeWords';
 import { takeBack } from '../../lib/homeLanded';
 import { GOODS, goodName } from './market/goods';
@@ -3467,6 +3467,32 @@ export async function create(canvas, ctx) {
     flightHud.place(root, frame);
   };
 
+  // ── A home station's bay met off its mouth: its hull, drawn by homeBay.js, met here (homeBays.js's bayMeets).
+  // Under the crash's speed a bump off it, its speed knocked off; past it a crash into the station, at the wall ──
+  const HOME_BAYS = ORDER.filter((id) => byId(id)?.kind === 'core');
+  const BAY_BALL = 0.6; // (the crash's ball behind the wall: small, so its point is the wall's)
+  const bayHit = (from) => {
+    const ship = state.ship;
+    if (!from || !ship) return;
+    for (const id of HOME_BAYS) {
+      const p = planetOf[id];
+      if (!p?.bay) continue;
+      const c = p.group.position;
+      if (Math.hypot(ship.x - c.x, ship.y - c.y, ship.z - c.z) > byId(id).size * 3) continue;
+      const hit = bayMeets(p.bay.mouth(), [from.x, from.y, from.z], [ship.x, ship.y, ship.z]);
+      if (!hit) continue;
+      const speed = Math.abs(ship.speed || 0);
+      const [nx, ny, nz] = hit.normal;
+      if (speed > SHIP.crash) {
+        startCrash({ type: 'crash', id, speed, own: { at: [hit.at[0] - nx * BAY_BALL, hit.at[1] - ny * BAY_BALL, hit.at[2] - nz * BAY_BALL], r: BAY_BALL } });
+        return;
+      }
+      // (back off the wall where it met it, slowed)
+      state.ship = { ...ship, x: hit.at[0] + nx * SHIP.radius, y: hit.at[1] + ny * SHIP.radius, z: hit.at[2] + nz * SHIP.radius, speed: ship.speed * 0.35, vy: 0 };
+      bumped(speed * SHIP.mass, new THREE.Vector3(...hit.at), new THREE.Vector3(...hit.normal));
+      return;
+    }
+  };
   // ── A crash: into something too fast ──
   const startCrash = (e) => {
     approach = null; // (into the ground at the end of E's run in, or anything else first)
@@ -3480,7 +3506,8 @@ export async function create(canvas, ctx) {
     // (into a black hole out in the generated universe: its well is what it went into, maw.js's)
     const well = e.swallowed ? (e.well ?? MAW) : null;
     // (a plunge's body, the landing's, should the frame's solids have none for it: e.ball)
-    const solid = well?.far ? { at: well.at, r: well.shadow } : (solidsNow.find((o) => o.id === e.id) ?? SOLIDS.find((o) => o.id === e.id) ?? e.ball);
+    // (a home station's bay, met off its mouth: the hit's own ball, at its wall, homeBays.js's bayMeets)
+    const solid = e.own ?? (well?.far ? { at: well.at, r: well.shadow } : (solidsNow.find((o) => o.id === e.id) ?? SOLIDS.find((o) => o.id === e.id) ?? e.ball));
     // a generated body or a rogue (sceneLanding.js's crashOf): a giant goes down into its clouds, in its colour; anything else takes its crater
     const gen = landing.crashOf(e.id);
     const center = new THREE.Vector3(...solid.at);
@@ -3503,7 +3530,7 @@ export async function create(canvas, ctx) {
       flavour: swallow || wonder ? null : (flavourOf(e.id) ?? (gen ? bodyFlavour({ giant: gen.giant, colour: gen.colour }) : null)),
       solid, // what it went into, its place kept moving (a generated body's goes on round its star): where it comes back out from
       gen: Boolean(gen),
-      surface: planetOf[e.id]?.surface ?? gen?.surface ?? null, // (the mesh the shockwave and the crater are laid over)
+      surface: e.own ? null : (planetOf[e.id]?.surface ?? gen?.surface ?? null), // (the mesh the shockwave and the crater are laid over; a bay's wall has none)
       swallow, // into the black hole: the fall, then on through to what's beyond it
       well, // (whose fall it is: the Maw's, or a generated black hole's)
       exit: null, // (a generated one's far side, once it's found: farSide.js)
@@ -5028,7 +5055,7 @@ export async function create(canvas, ctx) {
       : ran
       ? ran
       : docking
-      ? { ship: emergeShot.on ? emergeShot.ship(state.ship, dt * state.catchUp) : (dock.shipStep(dt) ?? state.ship), events: [] }
+      ? { ship: emergeShot.on ? emergeShot.ship(state.ship, dt * state.catchUp) : (dock.shipStep(dt, input) ?? state.ship), events: [] }
       : gunTake
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : portalShot.owns
@@ -5054,6 +5081,8 @@ export async function create(canvas, ctx) {
     // into a rock (rockHits.js): a bump at the boost or under, the shields
     // past it
     if (!state.jump && !state.held && !gunTake && !approach && !docking) rocksHit(before, ship, t, dt * state.catchUp);
+    // into a home station's bay off its mouth, or flown into its tunnel and on into its walls (places/homeBays.js)
+    if (!state.jump && !state.held && !gunTake && !approach && !docking && !state.crash && !powers.mods.ghost) bayHit(before);
     // scraping along something it's up against (a world, a station, a hull,
     // a rock: the ship's `touch`): its rasp, louder the faster it slides, and
     // a little shake; its first touch is the bump's own jolt (handling.js's glance)
@@ -5498,12 +5527,15 @@ export async function create(canvas, ctx) {
   // a home station's bay as the dock has it (dockStates.js's bayAt): its doors and its lamps (homeBay.js),
   // its word on the HUD, and its sounds as each stage starts, the klaxon again while its lamps go round
   const BAY_SHUT = Object.freeze({ shut: 1, air: 1, alarm: false });
+  const BAY_ALARM = Object.freeze({ shut: 0, air: 1, alarm: true });
   let bayWas = null; // { id, stage, air }: as last told
   let klaxonAt = 0;
   const homeFilm = () => {
     const d = dock.phase ? dock.info() : null;
     const id = d?.home ?? null;
-    const bay = d?.bay ?? null;
+    // (come in hard, past the mouth, skidding: the bay's lamps go round and its klaxon, its doors still open)
+    const rough = d && d.phase === 'runIn' && d.entry && d.entry !== 'slow' && (d.skid || d.shake > 0);
+    const bay = d?.bay ?? (rough ? BAY_ALARM : null);
     const t = performance.now() / 1000;
     if (bayWas?.id && bayWas.id !== id) planetOf[bayWas.id]?.bay?.film(null);
     // (down in it, and on the way back up: shut)
@@ -5516,12 +5548,30 @@ export async function create(canvas, ctx) {
       if (stage === 'pressurised' || stage === 'open') bayClearSound();
     }
     const told = stage !== was || (bay && Math.abs(bay.air - bayWas.air) >= 0.04);
-    if (told) emit(bay ? { type: 'homeBay', on: true, stage, air: bay.air, alarm: bay.alarm, name: d.station.name, colour: d.station.colour } : { type: 'homeBay', on: false });
+    // (and how it came in or went out, when not gently: bayEntry.js's)
+    const landing = d?.burst ? 'burst' : d?.entry !== 'slow' ? (d?.entry ?? null) : null;
+    if (told && stage) emit({ type: 'homeBay', on: true, stage, air: bay.air, alarm: bay.alarm, name: d.station.name, colour: d.station.colour, landing });
+    else if (told) emit({ type: 'homeBay', on: false });
     if (bay?.alarm && t - klaxonAt > 1.15) {
       klaxonAt = t;
       bayKlaxon();
     }
     bayWas = !id ? null : told || !bayWas ? { id, stage, air: bay?.air ?? 0 } : { ...bayWas, id };
+  };
+  // a ship come into a bay hard, or going out between its doors (places/bayEntry.js): the camera shaken, sparks
+  // off the deck under it as it skids or off the doors it clips, the rasp of it the step's own (scrapeK, its touch)
+  let baySparkAt = 0;
+  const SPARK_UP = new THREE.Vector3(0, 1, 0);
+  const sparkFace = new THREE.Vector3();
+  const dockFx = () => {
+    const d = dock.phase && dock.owns() ? dock.info() : null;
+    if (!d || reduced) return;
+    if (d.shake > 0) state.shake = Math.max(state.shake, d.shake);
+    const hit = d.skid ?? (d.scrape ? { at: d.scrape.at, speed: 4 + 6 * d.scrape.k, face: d.scrape.face } : null);
+    if (!hit || state.clock - baySparkAt < 0.06) return;
+    baySparkAt = state.clock;
+    const normal = hit.face ? sparkFace.set(...hit.face) : SPARK_UP;
+    pops.hit({ point: new THREE.Vector3(...hit.at), normal, radius: 0.05 + 0.018 * Math.min(12, hit.speed) });
   };
   // back from a page: the ship in the bay's mouth, nose out, and once the dock's code is in, its launch; or, to walk
   // the station (the card's other way back), a little out from the mouth facing in, and once the code's in, the run in
@@ -6288,6 +6338,7 @@ export async function create(canvas, ctx) {
     homeFilm();
     dockChanged();
     const docked = dock.phase ? dock.view(dt, camera) : null;
+    dockFx();
     if (docked) dockCamera(docked);
     else if (footOn()) footCamera(dt);
     else reach(FAR);
@@ -6592,6 +6643,11 @@ export async function create(canvas, ctx) {
     // the dock flying the ship in past its field, or out: hands off (before the field, a flying key takes it back, and flies)
     if (dock.owns() && !(KEYS[key] && dock.stick())) {
       e.preventDefault();
+      // (but the boost, held as the bay lets the ship out: out fast, or through its doors before they're open, bayEntry.js)
+      if (KEYS[key] === 'boost' && (dock.phase === 'vent' || dock.phase === 'launch')) {
+        held.add(key);
+        state.keys.boost = true;
+      }
       return;
     }
     if (dock.hides()) {

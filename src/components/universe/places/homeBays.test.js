@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BAY, FLY_IN, WAYS, bayAt, fliesIn, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
+import { BAY, FLY_IN, HULL, TUNNEL, WAYS, bayAt, bayMeets, fliesIn, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
 import { UNIVERSES, byId } from '../universes';
 import { homeUrl } from './homeDress';
 import { HOME_PIECES } from '../../../../scripts/meshy-home.mjs';
@@ -71,5 +71,40 @@ describe('a home station’s landing bay', () => {
     const pieces = [...new Set(Object.values(HOME_PIECES))];
     expect(pieces).toContain('bay');
     for (const piece of pieces) for (const tier of ['ultra', 'high', 'mid', 'low']) expect(existsSync(`public${homeUrl(piece, tier)}`), `${piece} ${tier}`).toBe(true);
+  });
+});
+
+describe('the bay’s hull, met', () => {
+  // a station 18 across, its bay turned so its mouth faces +x
+  const m = mouthAt([0, 0, 0], 18, Math.PI / 2);
+  const s = 18;
+  const out = (k) => [m.at[0] + k * s, m.at[1], m.at[2]];
+  it('lets a ship through its mouth, and stops it at the tunnel’s back wall', () => {
+    expect(bayMeets(m, out(0.5), out(0.01))).toBeNull();
+    expect(bayMeets(m, out(0.01), out(-0.2))).toBeNull();
+    const back = bayMeets(m, out(-0.3), out(-0.6));
+    expect(back.tunnel).toBe(true);
+    expect(back.normal[0]).toBeCloseTo(1, 6);
+    expect(back.at[0]).toBeCloseTo(m.at[0] + TUNNEL.back * s, 3);
+  });
+  it('meets its outside beside the mouth, its normal out of the face', () => {
+    const beside = (k) => [m.at[0] + k * s, m.at[1], m.at[2] + 0.27 * s];
+    const hit = bayMeets(m, beside(0.3), beside(-0.02));
+    expect(hit.tunnel).toBe(false);
+    expect(hit.normal[0]).toBeCloseTo(1, 6);
+    expect(hit.at[0]).toBeCloseTo(m.at[0] + HULL.front * s, 3);
+    const under = bayMeets(m, [m.at[0] - 0.2 * s, m.at[1] - 0.5 * s, m.at[2]], [m.at[0] - 0.2 * s, m.at[1] - 0.15 * s, m.at[2]]);
+    expect(under.normal[1]).toBeCloseTo(-1, 6);
+  });
+  it('meets the tunnel’s floor flown down into it', () => {
+    const p = [m.at[0] - 0.2 * s, m.at[1], m.at[2]];
+    const hit = bayMeets(m, p, [p[0], p[1] - 0.2 * s, p[2]]);
+    expect(hit.tunnel).toBe(true);
+    expect(hit.normal[1]).toBeCloseTo(1, 6);
+    expect(hit.at[1]).toBeCloseTo(m.at[1] + TUNNEL.low * s, 3);
+  });
+  it('meets nothing far off, or a ship already in the hull', () => {
+    expect(bayMeets(m, out(3), out(2))).toBeNull();
+    expect(bayMeets(m, [m.at[0] - 0.2 * s, m.at[1] + 0.3 * s, m.at[2]], [m.at[0] - 0.21 * s, m.at[1] + 0.3 * s, m.at[2]])).toBeNull();
   });
 });

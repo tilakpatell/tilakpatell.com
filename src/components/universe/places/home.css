@@ -155,6 +155,7 @@
 .bay-film[data-alarm] .bay-film-lamp { animation: bay-film-lamp 0.9s steps(2, jump-none) infinite; }
 @keyframes bay-film-lamp { 50% { opacity: 0.25; box-shadow: none; } }
 .bay-film-stage { margin: 0; color: #fff; font: 700 1.18rem/1.2 var(--font-sans); letter-spacing: -0.005em; }
+.bay-film-landing { margin: -2px 0 0; color: color-mix(in srgb, var(--amber) 80%, #fff); font: 600 0.72rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .bay-film-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
 .bay-film-steps > li {
   padding-top: 8px;
