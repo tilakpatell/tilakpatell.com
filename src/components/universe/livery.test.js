@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { complement, createLivery } from './livery';
+import { BIASED, biased, complement, createLivery } from './livery';
+import { SPATIAL, setSpatialScale } from '../../lib/three/mipBias';
 import { BACK } from './liveryCore';
 
 const FIT = { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 };
@@ -136,5 +137,37 @@ describe('a livery’s own light', () => {
     const plain = new THREE.MeshStandardMaterial();
     createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), plain), FIT);
     expect(compiled(plain).uniforms.uFillScale.value).toBeCloseTo(0.6, 12);
+  });
+});
+
+describe('the hull’s maps at the picture’s mip bias', () => {
+  it('biases every sample of three’s own chunks, and nothing else in them', () => {
+    for (const chunk of BIASED) {
+      const was = THREE.ShaderChunk[chunk];
+      const now = biased(chunk);
+      // (each chunk still has its sample to bias: a three that renames one fails here)
+      expect(now).not.toBe(was);
+      expect(now).not.toMatch(/texture2D\( (map|normalMap|roughnessMap|metalnessMap), v\w+Uv \)/);
+      expect(now.replace(/, uMipBias \)/g, ' )')).toBe(was);
+    }
+  });
+
+  it('a painted material samples its maps at the bias, the paint still after the colour, and its programs told apart', () => {
+    const m = new THREE.MeshStandardMaterial();
+    const root = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    createLivery().apply(root, FIT);
+    const shader = compiled(m);
+    expect(shader.uniforms.uMipBias).toBe(SPATIAL);
+    expect(shader.fragmentShader).toContain('uniform float uMipBias;');
+    for (const chunk of BIASED) expect(shader.fragmentShader).not.toContain(`#include <${chunk}>`);
+    expect(shader.fragmentShader).toMatch(/texture2D\( map, vMapUv, uMipBias \)[\s\S]*paintOn/);
+    expect(m.customProgramCacheKey()).toMatch(/\|paint\|bias$/);
+  });
+
+  it('follows the picture’s scale: none at the screen’s pixels, log2 of it below', () => {
+    setSpatialScale(0.5);
+    expect(SPATIAL.value).toBeCloseTo(-1, 9);
+    setSpatialScale(1);
+    expect(SPATIAL.value).toBe(0);
   });
 });
