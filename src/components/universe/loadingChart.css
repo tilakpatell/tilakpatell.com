@@ -8,8 +8,12 @@
    Every move is a transform or an opacity: the browser runs those on its
    own while the page is busy. It comes in, the chart opening and the rest
    rising to it, and goes out into the map, the chart flown into as it fades.
+   The chart is of where the ship is going (UniverseLoading.jsx): the
+   universe's, a pocket universe's or the Curve's, with a mark where the
+   ship is bound and the line over the title saying so.
    decisions/2026-12-07-the-universe-wears-a-character.md,
-   decisions/2026-12-08-the-chart-is-the-loading-page.md */
+   decisions/2026-12-08-the-chart-is-the-loading-page.md,
+   decisions/2026-12-11-the-loading-page-charts-where-you-are-going.md */
 
 .loading-veil.universe-loading {
   --lc-accent: var(--skin-accent, var(--hud-accent, #7fd4ff));
@@ -61,7 +65,11 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
 .lchart-disc { position: relative; align-self: end; width: calc(var(--R) * 2); aspect-ratio: 1; margin-bottom: calc(var(--R) * 0.16); }
 
 /* the chart's paper: stars, the bearings round the rim, a ring a sector, and the course out to each neighbourhood it has charted */
-.lchart-grid { position: absolute; inset: -10%; width: 120%; height: 120%; overflow: visible; }
+.lchart-grid,
+.lchart-band { position: absolute; inset: -10%; width: 120%; height: 120%; overflow: visible; }
+/* (a universe's generated systems, a band of reach a layer, each lit at once as the reach passes it) */
+.lchart-band { opacity: 0; transition: opacity 0.8s ease; }
+.lchart-band[data-on] { opacity: 0.85; }
 .lchart-stars circle { fill: var(--lc-ink); }
 .lchart-lines :is(line, circle) { fill: none; stroke: var(--lc-line); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.45; }
 .lchart-lines line { opacity: 0.22; }
@@ -71,8 +79,12 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
 .lchart-ranges text { font-family: var(--lc-num); text-anchor: middle; dominant-baseline: middle; }
 .lchart-bearings text { fill: var(--lc-muted); font-size: 0.034px; letter-spacing: 0.08em; }
 .lchart-ranges text { fill: var(--lc-muted); font-size: 0.026px; text-anchor: start; dominant-baseline: auto; opacity: 0.75; }
-.lchart-courses line { stroke: var(--lc-accent); stroke-width: 1; stroke-dasharray: 0.012 0.016; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity 0.8s ease; }
-.lchart-courses line[data-on] { opacity: 0.75; }
+/* (a course out to a neighbourhood: a dashed line from the middle at its
+   bearing, out of the paper's SVG so its fading in repaints nothing) */
+.lchart-course,
+.lchart-way { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * var(--R)); height: 1px; margin-top: -0.5px; transform-origin: 0 50%; rotate: calc(var(--b) * 1deg - 90deg); }
+.lchart-course { background: repeating-linear-gradient(90deg, var(--lc-accent) 0 4px, transparent 4px 10px); opacity: 0; transition: opacity 0.8s ease; }
+.lchart-course[data-on] { opacity: 0.6; }
 
 /* how far it's charted: a ring that grows out (its line kept one width as it
    does), the sweep turning inside it. Both are round about their middle, so
@@ -168,6 +180,60 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
 :root[data-hud-skin='arcade'] .lchart-name { font-size: 0.6rem; line-height: 1.5; }
 :root[data-hud-skin='arcade'] .lchart-name small { max-width: 19em; }
 
+/* where the ship is bound: a course drawn out to it with the reach, and its
+   mark, a reticle with its tag over it, faint till the reach is there and then
+   lit and breathing; past the rim, on it, pointing out */
+.lchart-way {
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, transparent, var(--lc-accent) 30%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lc-accent) 60%, transparent);
+  transform: scaleX(var(--k));
+  transition: transform 0.9s var(--lc-ease);
+}
+.lchart-mark { position: absolute; left: calc(50% + var(--x) * var(--R)); top: calc(50% + var(--y) * var(--R)); z-index: 1; opacity: 0.55; transition: opacity 0.6s ease; }
+.lchart-mark[data-on] { opacity: 1; }
+.lchart-mark-ring {
+  position: absolute;
+  width: 22px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1.5px dashed var(--lc-accent);
+  border-radius: 50%;
+}
+.lchart-mark-ring::before,
+.lchart-mark-ring::after { content: ''; position: absolute; inset: -6px; border: 1px solid var(--lc-accent); border-radius: 50%; opacity: 0; }
+.lchart-mark[data-on] .lchart-mark-ring { border-style: solid; box-shadow: 0 0 12px color-mix(in srgb, var(--lc-accent) 70%, transparent); }
+.lchart-mark[data-on] .lchart-mark-ring::before { animation: lchart-lock 2.4s ease-out infinite; }
+.lchart-mark[data-on] .lchart-mark-ring::after { animation: lchart-lock 2.4s 1.2s ease-out infinite; }
+@keyframes lchart-lock {
+  0% { opacity: 0.9; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+/* (past the rim: an arrow on it at the bearing, pointing out) */
+.lchart-mark[data-out] .lchart-mark-ring { width: 0; height: 0; border: 7px solid transparent; border-bottom: 12px solid var(--lc-accent); border-top-width: 0; border-radius: 0; rotate: calc(var(--b) * 1deg); box-shadow: none; }
+.lchart-mark[data-out] .lchart-mark-ring::before,
+.lchart-mark[data-out] .lchart-mark-ring::after { display: none; }
+.lchart-mark-tag {
+  position: absolute;
+  left: 0;
+  bottom: 16px;
+  translate: -50% 0;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--lc-accent) 55%, transparent);
+  border-radius: min(var(--fr-btn-r, 2px), 2px);
+  background: var(--lc-glass);
+  color: var(--lc-ink);
+  font: 600 0.66rem/1.2 var(--lc-num);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+}
+.lchart-mark-tag small { display: block; margin-top: 0.1rem; color: var(--lc-muted); font-weight: 500; letter-spacing: 0.06em; }
+/* (on the rim, its tag out past it: a region by the rim names itself inward, so outside is clear) */
+.lchart-mark[data-out] .lchart-mark-tag { bottom: auto; top: 50%; translate: calc(-50% + var(--x) * 80px) calc(-50% + var(--y) * 38px); }
+
 /* ── how far along, under the chart: the title and the percentage, the bar
    drawn as the wait's stages (each its segment, filled as far as the wait
    is through it, its name under it; a light runs along the one it's in, so
@@ -177,7 +243,7 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
   justify-self: center;
   align-self: end;
   width: min(var(--lc-dock), 100%);
-  grid-template: 'title pct' auto 'bar bar' auto 'words line' auto / minmax(0, 1fr) auto;
+  grid-template: 'kicker pct' auto 'title pct' auto 'bar bar' auto 'words line' auto / minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0.55rem 1.5rem;
   margin: 0;
@@ -186,10 +252,13 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
   backdrop-filter: none;
   text-align: left;
 }
+/* (where the ship is bound, over the title: loadingWhere.js's words) */
+.universe-loading.has-backdrop .loading-veil-kicker { grid-area: kicker; align-self: end; margin: 0 0 -0.3rem; color: var(--lc-accent); font: 600 0.7rem/1.3 var(--lc-num); letter-spacing: 0.14em; text-transform: uppercase; }
+.universe-loading.has-backdrop .loading-veil-kicker + .loading-veil-title { margin-top: 0; }
 .universe-loading.has-backdrop .loading-veil-title { grid-area: title; margin: 0; color: var(--lc-ink); font-family: var(--lc-title); font-size: clamp(1.3rem, 1.9vw, 1.75rem); line-height: 1.1; letter-spacing: 0.01em; }
 /* (the step's two parts, each in its place: its words under the bar, the percentage beside the title) */
 .universe-loading.has-backdrop .loading-veil-step { display: contents; }
-.universe-loading.has-backdrop .loading-veil-pct { grid-area: pct; justify-self: end; color: var(--lc-ink); font: 400 clamp(2rem, 3vw, 2.6rem)/1 var(--lc-num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.universe-loading.has-backdrop .loading-veil-pct { grid-area: pct; justify-self: end; align-self: end; color: var(--lc-ink); font: 400 clamp(2rem, 3vw, 2.6rem)/1 var(--lc-num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .universe-loading.has-backdrop .loading-veil-words { grid-area: words; color: var(--lc-muted); font: 0.76rem/1.35 var(--lc-num); letter-spacing: 0.04em; }
 .universe-loading.has-backdrop .loading-veil-line:not(.loading-veil-wait) { grid-area: line; justify-self: end; color: var(--lc-muted); font: 0.76rem/1.35 var(--lc-num); letter-spacing: 0.04em; text-align: right; }
 .universe-loading.has-backdrop :is(.loading-veil-wait, .loading-veil-skip, .loading-veil-hint) { grid-column: 1 / -1; }
@@ -321,10 +390,17 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
 .universe-loading.has-backdrop .lchart { animation: lc-open 0.9s var(--lc-ease) backwards; }
 .universe-loading.has-backdrop .loading-veil-card { animation: lc-rise 0.6s 0.15s var(--lc-ease) backwards; }
 .universe-loading .loading-veil-brief { animation: lc-side 0.6s 0.08s var(--lc-ease) backwards; }
-.universe-loading.has-backdrop :is(.lchart, .loading-veil-card, .loading-veil-brief) { transition: transform 0.45s cubic-bezier(0.55, 0, 0.8, 0.2), opacity 0.4s ease; }
+/* (each its own layer from the start, so neither the way in's end nor the way
+   out's start has the page painting it again as the map draws its first frames) */
+.universe-loading.has-backdrop :is(.lchart, .loading-veil-card, .loading-veil-brief) { transition: transform 0.45s cubic-bezier(0.55, 0, 0.8, 0.2), opacity 0.4s ease; will-change: transform, opacity; }
 .universe-loading.has-backdrop.is-done .lchart { opacity: 0; transform: scale(1.12); }
 .universe-loading.has-backdrop.is-done .loading-veil-card { opacity: 0; transform: translateY(14px); }
 .universe-loading.has-backdrop.is-done .loading-veil-brief { opacity: 0; transform: translateX(-20px); }
+/* (going: the sweep, the pings and the lights held where they are as it
+   fades, so the compositor's frames go to the map's first ones) */
+.universe-loading.is-done *,
+.universe-loading.is-done *::before,
+.universe-loading.is-done *::after { animation-play-state: paused; }
 /* (under the arrival's card, which hides this one: nothing turning or
    running unseen, and the way in held for when it's shown) */
 html[data-arriving] .universe-loading *,
@@ -354,10 +430,15 @@ html[data-arriving] .universe-loading *::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .lchart-sweep { display: none; }
   .lchart-ping { animation: none; }
+  .lchart-mark-ring::before,
+  .lchart-mark-ring::after { animation: none; }
   .lchart-reach,
   .lchart-region,
   .lchart-world,
-  .lchart-courses line,
+  .lchart-course,
+  .lchart-band,
+  .lchart-way,
+  .lchart-mark,
   .universe-loading.has-backdrop .loading-veil-seg span { transition: none; }
   .universe-loading.has-backdrop :is(.lchart, .loading-veil-card, .loading-veil-brief) { animation: none; transition: opacity 0.4s ease; }
   .universe-loading.has-backdrop.is-done :is(.lchart, .loading-veil-card, .loading-veil-brief) { transform: none; }

@@ -20,6 +20,22 @@ export const ARRIVAL_WORDS = {
   back: (name) => (name ? `Back where you left off: ${name}` : 'Back where you left off'),
 };
 
+// The map's loading page (UniverseLoading.jsx, loadingWhere.js): what it
+// charts, the line over it saying where the ship is bound, and the tag on the
+// chart's mark for it.
+export const LOADING_WORDS = {
+  universe: 'Charting the universe',
+  pocket: (name) => `Charting ${name}`,
+  curve: 'Charting the Central Finite Curve',
+  pocketKicker: 'Pocket universe',
+  arrive: 'Arriving at the home system',
+  back: ARRIVAL_WORDS.back,
+  bound: (name) => (name ? `Bound for ${name}` : 'Bound for deep space'),
+  out: (n) => `${n} sector${n === 1 ? '' : 's'} out`,
+  centre: { universe: 'Home system', curve: 'The Citadel' },
+  tags: { arrive: 'You arrive', resume: 'Your ship', bound: 'Destination' },
+};
+
 // The nav map, its views, and the way back from it to the 3D scene.
 export const NAV = {
   name: 'Nav map',
