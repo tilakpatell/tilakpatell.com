@@ -113,6 +113,21 @@ describe('the seat’s live reflections (./seatProbe.js)', () => {
     expect(shadows.autoUpdate).toBe(true);
   });
 
+  it('reads the key’s way whatever its length: a light’s place turned as far is the same turn', () => {
+    const live = { turning: false, face: vi.fn(() => null) };
+    const sky = { scene: {}, set: vi.fn() };
+    const probe = createSeatProbe(live);
+    const at = (t, key) => probe.step({ sky, cabin: {}, eye: {}, key, at: t, env: 'env', ship: {} });
+    at(0, [0, 0, 500]);
+    // (the same way, five hundred times as far: nothing to take)
+    at(0.1, [0, 0, 1]);
+    at(0.2, [0, 1, 400].map((v) => v * 2));
+    expect(sky.set).toHaveBeenCalledTimes(1);
+    // (turned past it, however far off it is)
+    at(0.3, turned(SEAT_PROBE.turn * 1.5).map((v) => v * 900));
+    expect(sky.set).toHaveBeenCalledTimes(2);
+  });
+
   it('swaps the background alone, keeping the ship’s turn', () => {
     const sky = createSeatSky();
     sky.set({ env: new THREE.Texture(), ship: { heading: 1 } });

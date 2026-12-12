@@ -102,3 +102,26 @@ The rows above were taken before the last two changes: the first cube taken of t
 NOLIVE=1 node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
 node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
 ```
+
+## The galaxy’s seat and the gun stations, 2026-12-12
+
+The galaxy’s seat and the four gun stations read the same live cube as the map’s seat ([the design](../../specs/2026-12-12-the-galaxy-seat-the-stations-and-the-cruiser-crew-design.md)). Software GL (SwiftShader), high, `NOLIVE=1` for the painted sphere.
+
+The galaxy’s RV, from its seat in the first system, 960×540, the middle frame of three seconds, three rounds (`MAP=galaxy node seat.mjs rv high`):
+
+| | painted sphere (ms) | live cube (ms) | draws | parts in the cover |
+| --- | --- | --- | --- | --- |
+| cover on | 223.2, 219.6, 225.2 | 200.7, 207.4, (17.2) | 130 / 162 | 2 / 29 |
+| cockpit not drawn | 62.1, 65.9, 63.3 | 63.6, (21.0), 65.7 | 34 / 34 | |
+
+With the painted sphere the galaxy’s cover took only 2 of the RV’s parts. What the live cube boxes is marked safe to cover, so it takes 29, and the frame is about 15 to 20 ms quicker. The 32 draws more are the cover’s own: the parts drawn into its depth first, which then spare the pixels behind them. With the cockpit not drawn the two are the same. The galaxy’s Falcon and X-wing cockpits are the game’s models (`/models/galaxy/surface/*cockpit.glb`), which are not in a fresh checkout: they did not load either way, so they are left to a machine that has them (the hand-off). Pictures of the RV painted and live showed no difference in brightness and no error.
+
+The stations from the seat, 1280×720, one frame’s draws at each of `crew-shots.mjs`’s three aims (`NOLIVE=1 node scripts/crew-shots.mjs <out> high falcon,rv`):
+
+| station | painted | live |
+| --- | --- | --- |
+| Falcon’s quad-laser well | 222, 130, 136 | 204, 128, 136 |
+| RV’s roof gun | 173, 73, 93 | 160, 82, 93 |
+
+The aim straight ahead looks at whatever of the map is there as the preview flies on, so its draws follow the map. A frame with a retake’s face in it adds that face: one background draw and the station’s draws within it, the 9 more at the RV’s second aim. No errors in either run. The cruiser’s station with Morty flying and Morty at the gun (`__universeDebug.gunner('cruiser', aim, { pw: 'morty', gw: 'morty' })`) showed Morty’s face in both places and “You’re Morty, on Morty’s guns”.
+
