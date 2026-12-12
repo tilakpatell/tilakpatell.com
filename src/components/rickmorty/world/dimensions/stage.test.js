@@ -491,37 +491,47 @@ describe('a place’s game run again once won, every win a run kept (./records.j
 
   it('runs a place’s ring to hold: pressed, filled with him in it, the hunters on him, and its run kept with no task done', async () => {
     const m = withStore();
-    const v = visit('gromflomites', { build: (S) => S.people() });
-    await settle();
-    v.step();
-    const hd = v.S.d.hold;
-    expect(v.area.actions.hold().phase).toBe('idle');
-    v.area.actions['hold-start']();
-    v.step();
-    expect(v.area.actions.hold().phase).toBe('run');
-    Object.assign(v.state.morty, { x: hd.x, z: hd.z });
-    v.step(10);
-    expect(v.area.actions.meter().line).toMatch(/^In the ring: \d+% held$/);
-    // (no one on him at first; some by halfway, ../games/hold.js's released)
-    expect(v.area.actions.npcs().some((n) => n.hunting)).toBe(false);
-    v.area.actions.setHold({ fill: 0.5 });
-    v.step();
-    const after = v.area.actions.npcs().filter((n) => n.hunting).length;
-    expect(after).toBeGreaterThan(0);
-    expect(after).toBeLessThan(v.area.actions.npcs().length + 1);
-    // (out of it, it drains)
-    const was = v.area.actions.hold().fill;
-    Object.assign(v.state.morty, { x: hd.x + hd.r + 2 });
-    v.step(5);
-    expect(v.area.actions.hold().fill).toBeLessThan(was);
-    v.area.actions.setHold({ fill: 0.99 });
-    Object.assign(v.state.morty, { x: hd.x });
-    v.step(10);
-    expect(v.area.actions.hold().phase).toBe('idle'); // (won, kept, and dealt again)
-    expect(v.heard('done')).toEqual([]);
-    expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
-    expect(JSON.parse(m.get('tp-rm-bests')).gromflomites.stars).toBeGreaterThanOrEqual(1);
-    expect(v.area.actions.npcs().every((n) => !n.hunting)).toBe(true);
+    // (on a day whose Rift is elsewhere: on one at the Gromflomites, the
+    // Rift’s closing line follows the run’s, as the Rift’s own test has it)
+    const day = new Date(2026, 0, 1, 12);
+    while (riftOf(dayKey(day)).place === 'gromflomites') day.setDate(day.getDate() + 1);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(day);
+    try {
+      const v = visit('gromflomites', { build: (S) => S.people() });
+      await settle();
+      v.step();
+      const hd = v.S.d.hold;
+      expect(v.area.actions.hold().phase).toBe('idle');
+      v.area.actions['hold-start']();
+      v.step();
+      expect(v.area.actions.hold().phase).toBe('run');
+      Object.assign(v.state.morty, { x: hd.x, z: hd.z });
+      v.step(10);
+      expect(v.area.actions.meter().line).toMatch(/^In the ring: \d+% held$/);
+      // (no one on him at first; some by halfway, ../games/hold.js's released)
+      expect(v.area.actions.npcs().some((n) => n.hunting)).toBe(false);
+      v.area.actions.setHold({ fill: 0.5 });
+      v.step();
+      const after = v.area.actions.npcs().filter((n) => n.hunting).length;
+      expect(after).toBeGreaterThan(0);
+      expect(after).toBeLessThan(v.area.actions.npcs().length + 1);
+      // (out of it, it drains)
+      const was = v.area.actions.hold().fill;
+      Object.assign(v.state.morty, { x: hd.x + hd.r + 2 });
+      v.step(5);
+      expect(v.area.actions.hold().fill).toBeLessThan(was);
+      v.area.actions.setHold({ fill: 0.99 });
+      Object.assign(v.state.morty, { x: hd.x });
+      v.step(10);
+      expect(v.area.actions.hold().phase).toBe('idle'); // (won, kept, and dealt again)
+      expect(v.heard('done')).toEqual([]);
+      expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
+      expect(JSON.parse(m.get('tp-rm-bests')).gromflomites.stars).toBeGreaterThanOrEqual(1);
+      expect(v.area.actions.npcs().every((n) => !n.hunting)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // (the first day from 2026-01-01 whose Rift is `place`, at noon)
