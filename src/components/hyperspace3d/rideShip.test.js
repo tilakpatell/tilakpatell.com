@@ -400,4 +400,41 @@ describe('the ship riding through a great portal', () => {
     expect(-ride.holder.position.z).toBeGreaterThan(place.depth);
     ride.dispose();
   });
+  it('answers the fire: knocked aside by a bolt let through, settling back, and weaving while the fire’s on', () => {
+    const { pivot } = onPage();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('gate') });
+    const t = HOLD_AT - 1;
+    let clock = 2;
+    ride.update(t, clock, 1);
+    const rest = { ...ride.screen() };
+    // a bolt from the left, let through: the ship knocked right and rolled, then back where it rode
+    ride.react('hit', [0.8, 0.1, 0.6]);
+    for (let i = 0; i < 6; i++) ride.update(t, (clock += 1 / 60), 1);
+    const knocked = { ...ride.screen() };
+    expect(knocked.x).toBeGreaterThan(rest.x + 0.01);
+    for (let i = 0; i < 150; i++) ride.update(t, (clock += 1 / 60), 1);
+    expect(Math.abs(ride.screen().x - rest.x)).toBeLessThan(0.02);
+    // the deflector raised: a flick of its roll, gone again
+    const roll = () => new THREE.Euler().setFromQuaternion(ride.holder.quaternion, 'XYZ').z;
+    const before = roll();
+    ride.react('raise', [-0.5, 0, 0.8]);
+    for (let i = 0; i < 8; i++) ride.update(t, (clock += 1 / 60), 1);
+    expect(Math.abs(roll() - before)).toBeGreaterThan(0.05);
+    // weaving: further across the screen over a few seconds than at rest
+    const span = (on) => {
+      ride.evade(on);
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = 0; i < 400; i++) {
+        ride.update(t, (clock += 1 / 60), 1);
+        if (i > 200) {
+          lo = Math.min(lo, ride.screen().x);
+          hi = Math.max(hi, ride.screen().x);
+        }
+      }
+      return hi - lo;
+    };
+    expect(span(1)).toBeGreaterThan(span(0) + 0.08);
+    ride.dispose();
+  });
 });

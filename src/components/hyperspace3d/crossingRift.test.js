@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { REALITIES, RIFT_FRAG } from './crossingRift';
 import { BUBBLE_PALETTES } from '../curve/bubbles';
 import { RICK_PORTAL_GLSL } from '../../lib/three/rickPortal';
+import { EXIT_GLSL } from './riftExit';
 
 const UNIFORMS = ['uView', 'uTime', 'uMouth', 'uEye', 'uShot', 'uFrameX', 'uFrameY', 'uJoin', 'uSee', 'uIn', 'uOut', 'uHome', 'uSeed', 'uFaceTime', 'uFaceSeed', 'uFaceSpin', 'uFaceEffect'];
 
@@ -24,6 +25,23 @@ describe('the Rick and Morty crossings’ picture', () => {
     expect(RIFT_FRAG).toContain('vec2 qf = vec2(dot(uFrameX, qh), dot(uFrameY, qh));');
     expect(RIFT_FRAG).toContain('rickPortalFace(qf, uFaceTime, uFaceSeed');
     expect(RIFT_FRAG).toContain('rickPortal(exitUV, uFaceTime)');
+  });
+
+  it('rides the flume both ways, the exit down it in the flume’s own perspective', () => {
+    // (the owner: “the portal back should also have a tunnel effect”)
+    expect(RIFT_FRAG).toContain(EXIT_GLSL);
+    expect(RIFT_FRAG).toContain('float De = exitDepth(s, uOut, corner);');
+    expect(RIFT_FRAG).toContain('float depth = FLUME_LENS / r;');
+    expect(RIFT_FRAG).toContain('vec3 c = flume(d, De, s);');
+    expect(RIFT_FRAG).not.toMatch(/uHome < 0\.5 \? flume\(/);
+  });
+
+  it('draws the exit as a ring of goo with the map’s face down a funnel in it, and where it goes in its eye', () => {
+    // (the owner: the tunnel’s end was “the portal but 2D”)
+    expect(RIFT_FRAG).toContain('vec4 ex = exitView(farP, bendNow, De, R, s);');
+    expect(RIFT_FRAG).toMatch(/vec2 exitUV = o - e \* \(1\.0 - clamp\(length\(o\), 0\.0, 1\.0\)\);/);
+    expect(RIFT_FRAG).toContain('uHome < 0.5 ? curveSpace(');
+    expect(RIFT_FRAG).toContain('col *= 1.0 - clear;');
   });
 
   it('lets the page’s own goo show through its goo, where the map dived into its portal, but never through the gulp', () => {
