@@ -17,6 +17,9 @@
 //   bias)): three r186's Texture has no bias and WebGL no sampler one. At
 //   render scale s a texel's footprint is 1/s times the screen's, its mip
 //   log2(1/s) higher; the bias takes that back (proofs/Proofs/MipBias.lean)
+// SPATIAL: { value }, the classic map's bias now, a uniform as three takes
+//   one (livery.js's uMipBias); setSpatialScale(s) sets it to spatialBias(s)
+//   (universe/post.js, as it sizes the picture: drawn ÷ screen pixels)
 // setMipState({ scale, temporal, classic }): what the bias follows, each
 //   part from the one place that knows it (src/runtime/quality.js the scale
 //   and the renderer, src/runtime/webgpu.js whether the chain it built is
@@ -40,6 +43,12 @@ export const SPATIAL_FLOOR = -2;
 export function spatialBias(scale = 1) {
   if (!(scale > 0) || scale >= 1) return 0;
   return Math.max(SPATIAL_FLOOR, Math.log2(scale));
+}
+
+export const SPATIAL = { value: 0 };
+
+export function setSpatialScale(scale) {
+  SPATIAL.value = spatialBias(scale);
 }
 
 let bias = 0;
