@@ -6,7 +6,7 @@ The owner, 2026-12-11: “I want you to improve the physically based rendering (
 
 The same prompt reached six other sessions. Passed on by the orchestrating session, the owner then said: “Do it in your session and tell pbr to find similarities and important if you don’t do it well and between the others do we can do it perfectly”. So each session lights its own area, and this design also holds the pieces they share ([the shared pieces](#the-shared-pieces)).
 
-Nothing here is built until the owner says go. The before and after are a preview page (`scripts/preview/space-light.html`, on the site’s own modules) and its pictures.
+The before and after were a preview page (`scripts/preview/space-light.html`, on the site’s own modules) and its pictures. The owner then said “Yes build it” (2026-12-11), and of #1972’s reflections: “Let the ship reflections merge and pbr replaces or fixes it if needed”. Where what was built differs from what was first written, its section says so.
 
 ## What is wrong today
 
@@ -47,11 +47,16 @@ A soft window on bands 1 and 2 keeps every face above black. The house look’s 
 
 ### B. Reflections of what is near
 
-One probe flies with you: the scene round the ship (the ship hidden, the space environment behind) drawn one cube face a frame, as Battlefront does, and prefiltered when the six are in. Worlds, stations and capital ships come into the paint and glass.
+One probe flies with you: the scene round the ship (the ship hidden) drawn one cube face a frame, as Battlefront does, and prefiltered when the six are in. Worlds, stations and capital ships come into the paint and glass.
 
-The sky colour session has built a live cube of the sky on the same cadence (`universe/skyReflect.js`, not yet pushed). That is the shared probe if review finds it draws the near worlds as well as the sky (otherwise it is extended to). There is one probe, not two.
+As built, it is the sky colour session’s (`universe/skyReflect.js`, #1972): it draws the whole scene, the sky and the near worlds both, and the environment is made again from it under the star’s glint and the fill. There is one probe, not two. The space light steps it:
 
-In the preview the probe moved no view’s average brightness by even half a percent: on rough paint it barely shows. Its value is on the glass (roughness 0.06) and bare metal near a world or a station. So it runs on high and ultra only. Mid instead draws the nearest world into today’s small environment scene, remade when that world changes.
+- inside the relative draw, just after the frame is drawn, so the cube is placed in the camera-relative frame the frame was drawn in;
+- with the world’s matrices and the shadow map as they were drawn: neither is worked out again for a face (`drawn`);
+- with the ship, its flames, the dust and the camera left out;
+- paused at the pace’s first step, the last environment kept.
+
+In the preview the probe moved no view’s average brightness by even half a percent: on rough paint it barely shows. Its value is on the glass (roughness 0.06) and bare metal near a world or a station. It runs at 256² every 3 s on high and ultra and at 128² every 6 s on mid (`SKY_REFLECT`), one prefilter a capture; low keeps today’s environment.
 
 ### C. The ship’s own shadow
 
@@ -96,7 +101,7 @@ What every session’s lighting should use rather than invent. Each is reviewed 
 
 | piece | one home | whose version |
 | --- | --- | --- |
-| a live reflection probe | `lib/three/light/` once shared; `universe/skyReflect.js` first | the sky colour session’s, reviewed against B |
+| a live reflection probe | `universe/skyReflect.js` | the sky colour session’s (#1972), stepped by B |
 | the map’s environment | `universe/spaceEnvironment.js` | this design; an inside (a hangar, a cockpit) keeps its own on its own scene, never `scene.environment` |
 | materials and textures | `lib/three/gltf.js`’s `SHIP_PROFILE` | one profile: paint 0, metal by map, anisotropy by tier |
 | exposure and tone map | `universe/post.js` with `lib/three/exposure.js` | today’s; no second tone map on the map |
@@ -104,17 +109,17 @@ What every session’s lighting should use rather than invent. Each is reviewed 
 | pure light maths | `lib/three/light/` (SH, multi-bounce, star occlusion) | this design, tested there |
 | a box-projected probe for an inside | `lib/three/light/boxReflect.js`, moved there from `cockpit/liveProbe.js` by this design once #1971 merges | the intro session’s (Battlefront’s box projection), a face a frame; the hangar’s inside to use it |
 
-`scene.js`’s `lights()` is the first-person session’s while its map relight is open. A and C each need one call there, made after that work merges.
+`scene.js`’s `lights()` was the first-person session’s while its map relight was open (#1969). As built, the space light changes nothing in it: it is called after it and the dock’s lights, and reads what they set.
 
 ## Quality
 
 | tier | A | B | C | D | E | F |
 | --- | --- | --- | --- | --- | --- | --- |
 | low | sky only | none (today’s environment) | none | on | on | 0 |
-| mid | sky and worlds | the nearest world drawn into today’s environment | 1024² | on | on | 2 |
-| high, ultra | sky and worlds | 256², a face a frame | 2048² | on | on | 4 |
+| mid | sky and worlds | 128², a face a frame every 6 s | 1024² | on | on | 2 |
+| high, ultra | sky and worlds | 256², a face a frame every 3 s | 2048² | on | on | 4 |
 
-When the pace drops, the probe’s refresh goes first, then the shadow’s size, then the lights. Every cost is an estimate until `scripts/perf-probe.mjs universeStress` measures it on the owner’s machine. This container draws in software and cannot time a GPU.
+When the pace drops, the probe’s captures go first, then the shadow’s size, then the lights. Every cost is an estimate until `scripts/perf-probe.mjs universeStress` measures it on the owner’s machine. This container draws in software and cannot time a GPU.
 
 Phones use the Classic site, and nothing here reaches them. Tablets run low or mid, with touch tested on a supported tablet.
 
