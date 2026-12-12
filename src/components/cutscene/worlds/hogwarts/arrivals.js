@@ -8,10 +8,10 @@
 // pose (shared/cutscene.js’s openingPose), so the film hands over to the world without a jump.
 // Pure.
 //
-//   ARRIVALS: { smooth, crash }, each { id, from, seconds, camera, ship, gear, glow, cloud, crashed? }
+//   ARRIVALS: { smooth, crash }, each { id, from, seconds, camera, ship, gear, cloud, crashed? }
 //     times are the film’s, 0 to `seconds`; the world’s frames are drawn from `from` on
 //     camera, ship: lib/cutscene/shot.js’s keys (lib/cutscene/flight.js’s, through the waypoints)
-//     gear, glow: [t, 0…1] tracks (filmShip.js’s); cloud: { to } the camera’s time the cloud’s
+//     gear: a [t, 0…1] track (filmShip.js’s); cloud: { to } the camera’s time the cloud’s
 //     puffs reach to (film.js’s kind 'cloud', from the camera at `from`)
 //     crashed: { at, rest, still } the times it hits, the furrow’s start, and where it stops
 //   trackAt(keys, t) → the track’s value, blended straight, held at its ends
@@ -24,7 +24,7 @@ import { curveAt, flown, framed } from '../../../../lib/cutscene/flight';
 
 // lib/three/filmShip.js’s LIFT, from the ship’s origin to its gear’s feet (the test holds them equal;
 // that file is three.js’s, this one is pure); its hull’s keel is HULL m over its origin
-export const LIFT = 1.4;
+export const LIFT = 0.5;
 const HULL = 0.93;
 
 // the film’s seconds before the world’s frames: the orbit, the burn, the cloud at its whitest
@@ -156,12 +156,6 @@ const smooth = {
     [7.9, 0],
     [8.6, 1],
   ],
-  glow: [
-    [7.4, 1],
-    [8.4, 0.65],
-    [9, 0.3],
-    [9.7, 0],
-  ],
 };
 
 // it hits at IMPACT (the film’s sound has the blow there), bounces, and ploughs north up the pitch
@@ -208,16 +202,6 @@ const crash = {
     9.4,
   ),
   gear: [[0, 0]],
-  // (its engines stutter on the way down, and die in the blow)
-  glow: [
-    [FROM, 0.9],
-    [5, 0.55],
-    [5.3, 0.95],
-    [6.6, 0.5],
-    [6.8, 0.85],
-    [IMPACT, 0.7],
-    [IMPACT + 0.12, 0],
-  ],
 };
 
 export const ARRIVALS = { smooth, crash };

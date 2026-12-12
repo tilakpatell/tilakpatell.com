@@ -1,16 +1,16 @@
 // A ship set into a world for a film, in development only: lib/three/film.js’s act('ship'), for the
 // films with a ship drawn into the world itself (the arrival films, scripts/arrival-film.mjs). The
 // ship is the site’s own model, loaded as the site loads it (gltf.js’s loadGltf), lit by the world’s
-// own lights and fog, reflecting the world as a cube taken where the film asks, with landing gear and
-// an engine glow of its own (the model has neither). It changes nothing of the world but to add it.
+// own lights and fog, reflecting the world as a cube taken where the film asks, with landing gear of
+// its own (the model has none). It changes nothing of the world but to add it.
 //
 //   filmShip({ scene, renderer }) → { act(o) }
 //     act({ url }) → Promise: the model loaded and added, hidden till it is posed
 //     act({ env: [x, y, z], shine }) → the world taken in a cube there, the ship hidden meanwhile: what
 //       its metal reflects, `shine` times as strong (1 by default: the world’s own light)
-//     act({ at, heading, pitch, bank, gear, glow }) → the ship posed: `at` the model’s origin, which
+//     act({ at, heading, pitch, bank, gear }) → the ship posed: `at` the model’s origin, which
 //       stands LIFT m over the ground once its gear is down; the angles as lib/cutscene/shot.js has
-//       them (three’s 'YXZ'); gear 0 (up) to 1 (down); glow 0 to 1 (its engines)
+//       them (three’s 'YXZ'); gear 0 (up) to 1 (down)
 //     act({ scar: { from, to, width } }) → the furrow a crash ploughs, from → to on flat ground: dark
 //       earth laid on it (asked again, the same furrow longer); act({ scar: null }) takes it away
 //     act({ remove: true }) → the ship taken away
@@ -20,16 +20,16 @@ import * as THREE from 'three';
 import { CubeRenderTarget } from 'three/webgpu';
 import { loadGltf } from './gltf';
 
-export const LIFT = 1.4;
+export const LIFT = 0.5;
 
-// the gear’s legs, round the hull’s middle (metres in the model’s frame), and the engines’ arc
+// the gear’s legs, short struts under the hull’s deepest part round its middle (metres in the model’s
+// frame, the saucer’s middle 4.3 m back of the origin)
 const LEGS = [
-  [6.2, 6.4],
-  [-6.2, 6.4],
-  [6.2, -6.4],
-  [-6.2, -6.4],
+  [4.2, 6.8],
+  [-4.2, 6.8],
+  [4.2, -0.6],
+  [-4.2, -0.6],
 ];
-const ENGINE = { spread: 0.85 }; // (radians either side of the back)
 
 // the hull’s underside over (x, z): a ray from inside it, straight down
 function undersideAt(model, x, z, box) {
@@ -39,15 +39,16 @@ function undersideAt(model, x, z, box) {
 }
 
 function gearOf(model, box) {
-  const metal = new THREE.MeshStandardMaterial({ color: 0x34363a, metalness: 0.7, roughness: 0.45 });
+  // (the hull’s own grey, worn metal: the gear is the ship’s, not black posts under it)
+  const metal = new THREE.MeshStandardMaterial({ color: 0x8a8d90, metalness: 0.55, roughness: 0.55 });
   const legs = LEGS.map(([x, z]) => {
     const top = undersideAt(model, x, z, box) + 0.3;
     const group = new THREE.Group();
     group.position.set(x, top, z);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1, 10), metal);
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 8), metal);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1, 12), metal);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1, 8), metal);
     strut.rotation.z = Math.sign(x) * 0.35;
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.28, 14), metal);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.24, 16), metal);
     for (const m of [leg, strut, foot]) {
       m.castShadow = true;
       group.add(m);
@@ -70,39 +71,8 @@ function gearOf(model, box) {
   };
 }
 
-// the back of the hull’s rim, measured: the height at which a ray from behind reaches furthest back,
-// and the disc it is the edge of (as wide as the hull, its back there)
-function rimOf(model, box) {
-  const ray = new THREE.Raycaster();
-  let best = { y: (box.min.y + box.max.y) / 2, z: -Infinity };
-  for (let y = box.min.y + 0.2; y < box.max.y; y += 0.2) {
-    ray.set(new THREE.Vector3(0, y, box.max.z + 10), new THREE.Vector3(0, 0, -1));
-    const hit = ray.intersectObject(model, true)[0];
-    if (hit && hit.point.z > best.z + 0.05) best = { y, z: hit.point.z };
-  }
-  const r = Math.max(box.max.x, -box.min.x);
-  return { y: best.y, r, z: (Number.isFinite(best.z) ? best.z : box.max.z) - r };
-}
-
-// the sublight engines: a band of light along the back of the rim
-function engineOf(rim) {
-  const geometry = new THREE.TorusGeometry(rim.r - 0.25, 0.3, 8, 48, ENGINE.spread * 2);
-  const material = new THREE.MeshBasicMaterial({ color: 0x9ccfff, transparent: true, opacity: 0, depthWrite: false });
-  const band = new THREE.Mesh(geometry, material);
-  // (the torus lies in its own xy plane, its arc from +x round: laid flat, the arc’s middle to the back, +z)
-  band.rotation.set(Math.PI / 2, 0, Math.PI / 2 - ENGINE.spread);
-  band.position.set(0, rim.y, rim.z);
-  return {
-    band,
-    set(k) {
-      material.opacity = 0.85 * Math.min(1, Math.max(0, k));
-      band.visible = k > 0.01;
-    },
-  };
-}
-
 export function filmShip({ scene, renderer }) {
-  let ship = null; // { root, gear, engine, materials }
+  let ship = null; // { root, gear, materials }
   let cube = null;
   let scar = null;
 
@@ -154,11 +124,9 @@ export function filmShip({ scene, renderer }) {
     });
     const gear = gearOf(model, box);
     for (const l of gear.legs) root.add(l.group);
-    const engine = engineOf(rimOf(model, box));
-    root.add(engine.band);
     root.visible = false;
     scene.add(root);
-    ship = { root, gear, engine, materials, box };
+    ship = { root, gear, materials, box };
     return { box: { min: box.min.toArray(), max: box.max.toArray() } };
   };
 
@@ -191,11 +159,10 @@ export function filmShip({ scene, renderer }) {
       }
       if (!ship) throw new Error('film ship: posed before it was loaded');
       if (o.env) return capture(o.env, o.shine ?? 1);
-      const { root, gear, engine } = ship;
+      const { root, gear } = ship;
       if (o.at) root.position.set(...o.at);
       root.rotation.set(o.pitch ?? 0, o.heading ?? 0, o.bank ?? 0, 'YXZ');
       gear.set(o.gear ?? 0);
-      engine.set(o.glow ?? 0);
       root.visible = true;
       root.updateMatrixWorld(true);
       return null;

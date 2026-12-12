@@ -17,7 +17,7 @@
 //
 // The table’s `arrivals`: { shots, ship, file, env, shine, cloud }
 //   shots   the module, as the dev server serves it, whose ARRIVALS are the films (each { id, from,
-//           seconds, camera, ship, gear, glow, cloud, crashed? }) and which has trackAt, shakeAt,
+//           seconds, camera, ship, gear, cloud, crashed? }) and which has trackAt, shakeAt,
 //           smokeAt, dustAt and scarAt (src/components/cutscene/worlds/hogwarts/arrivals.js)
 //   ship    the ship’s model, from the site’s root
 //   file    (id) → the film’s path from the repository’s root: what is kept is read from it, and
@@ -117,7 +117,7 @@ async function draw({ browser, base, world, arrivals, shots, shot, film, dir, to
           await window.__filmCompile();
         },
         [
-          { ...s, gear: shots.trackAt(film.gear, t), glow: shots.trackAt(film.glow, t) },
+          { ...s, gear: shots.trackAt(film.gear, t) },
           shots.scarAt(film, t),
           { on: t < film.cloud.to, from: cloudFrom, to: cloudTo, scale: arrivals.cloud ?? 1 },
           sets,
