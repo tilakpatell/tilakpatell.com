@@ -14,7 +14,7 @@ A material may ask for a fill in its shade (`userData.fill`): the light probe’
 
 ## Consequences
 
-A rock’s far side reads as dark stone with its shape (lit from the sky’s side more than the other), at about a third of its lit side’s brightness; it is still the darkest thing round it. The fill is a uniform, so no rock compiles a program of its own; a material that asks for none is drawn as before (its fill 0 skips the sum). Ships, stations and the worlds are untouched. The node renderer’s twins (`rockNodes.js`, `beltNodes.js`) are not on the map and were left.
+A rock’s far side reads as dark stone with its shape (lit from the sky’s side more than the other): the home belt’s, seen against the sun, went from sRGB luma 35 to 65 at low and mid and 30 to 57 at high, about half its lit side’s light (85 to 95) in linear terms, and still the darkest thing round it. The fill is a uniform, so no rock compiles a program of its own; a material that asks for none is drawn as before (its fill 0 skips the sum). Ships, stations and the worlds are untouched. The node renderer’s twins (`rockNodes.js`, `beltNodes.js`) are not on the map and were left.
 
 ## Revisit when
 

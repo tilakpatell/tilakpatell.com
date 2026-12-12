@@ -7,8 +7,8 @@
 // It puts the ship off a big rock of each field, nose on to it: the home belt with the key behind
 // the rock (its unlit side, `away`), behind the ship (its lit side, `lit`) and across (`edge`), and
 // the rim, the deep debris stream and the Invincible world's debris ring with the key behind the
-// rock. The key's way is the brightest directional light's, read in the map's axes, so the far
-// side is the far side whichever star keys it. Each shot is <field>-<view>.jpg, and its row is
+// rock. The key's way is lighting.js's lightAt at the rock, in the map's axes, so the far side is
+// the far side whichever star keys it. Each shot is <field>-<view>.jpg, and its row is
 // printed: the mean colour of the rock where it is on the screen (sRGB, a box half its size round
 // its middle), and the frame's draw calls and triangles. Headless Chromium draws in software
 // here: the colours are the picture's, the times say nothing.
@@ -63,32 +63,33 @@ await page.goto(`${base}/?quality=${QUALITY}#/universe`);
 await page.waitForFunction(() => window.__universeDebug?.state?.ship && window.__universe && !document.body.innerText.includes('Charting the universe'), null, { timeout: 1200000, polling: 1000 });
 await page.waitForTimeout(3000);
 
-// the ship put off the rock; → { r, at, x, y, px } (where the rock is on the screen, and how big), or null
-const put = (v) =>
-  page.evaluate((v) => {
-    const d = window.__universeDebug;
-    const T = d.THREE;
-    const map = d.state.model.group.parent; // (the map's group: the ship's place is in its axes)
+// The rock, found the same way each time it's wanted: where it is in the world now (the map is
+// drawn round the camera, so a place in the world is stale once the ship has moved), in the map's
+// axes (the belt's parent: the frame the ship's place is in) and how big. Installed in the page once.
+await page.evaluate(async () => {
+  const { lightAt } = await import('/src/components/universe/lighting.js');
+  const d = window.__universeDebug;
+  const T = d.THREE;
+  window.__rockLight = (v) => {
+    const map = d.rockFields.find((o) => o.id === 'belt').field.group.parent;
     const f = d.rockFields.find((o) => o.id === v.field);
     if (!f) return null;
+    d.scene.updateMatrixWorld(true);
     const world = new T.Vector3();
     let r = 0;
     if (f.field.group) {
       // (a field with a group of its own: its rocks are in its frame, as rockHits reads them)
       const big = f.grid.rocks.map((o, i) => [o.r, i]).sort((a, b) => b[0] - a[0]);
       const o = f.grid.rocks[big[Math.min(v.n, big.length - 1)][1]];
-      f.field.group.updateMatrixWorld(true);
       world.copy(f.field.group.localToWorld(new T.Vector3(o.x, o.y, o.z)));
       r = o.r;
     } else {
-      // (a world's ring: its rocks drawn as an instanced mesh, the Meshy rock from mid up; the mesh with
-      // the ring's count, read where it's drawn)
+      // (a world's ring: its rocks an instanced mesh of the ring's count, the Meshy rock from mid up)
       let mesh = null;
       d.scene.traverse((n) => {
         if (!mesh && n.isInstancedMesh && n.count === f.grid.rocks.length && n.visible) mesh = n;
       });
       if (!mesh) return null;
-      mesh.updateMatrixWorld(true);
       const m = new T.Matrix4();
       mesh.getMatrixAt(v.n, m);
       const s = new T.Vector3();
@@ -97,15 +98,20 @@ const put = (v) =>
       r = mesh.geometry.boundingSphere.radius * Math.max(s.x, s.y, s.z);
     }
     const at = map.worldToLocal(world.clone());
-    let key = null;
-    d.scene.traverse((n) => {
-      if (n.isDirectionalLight && (!key || n.intensity > key.intensity)) key = n;
-    });
-    key.updateMatrixWorld(true);
-    key.target.updateMatrixWorld(true);
-    // (towards the light, in the world, then in the map's axes: the light's own position is the camera's plus its way)
-    const toKeyWorld = key.getWorldPosition(new T.Vector3()).sub(key.target.getWorldPosition(new T.Vector3())).normalize();
-    const toKey = toKeyWorld.transformDirection(new T.Matrix4().copy(map.matrixWorld).invert());
+    // (the way toward the star that keys it, in the map's axes, as the scene reads it)
+    const toKey = new T.Vector3(...lightAt(at.toArray()).key.dir).negate();
+    return { world, r, at, toKey };
+  };
+});
+
+// the ship put off the rock, nose on to it; → { r } or null
+const put = (v) =>
+  page.evaluate((v) => {
+    const d = window.__universeDebug;
+    const T = d.THREE;
+    const got = window.__rockLight(v);
+    if (!got) return null;
+    const { r, at, toKey } = got;
     const dir = v.view === 'away' ? toKey.clone().negate() : v.view === 'lit' ? toKey : new T.Vector3().crossVectors(toKey, new T.Vector3(0, 1, 0)).normalize();
     const g = r * v.off;
     const s = { x: at.x + dir.x * g, y: at.y + dir.y * g + r * 1.5, z: at.z + dir.z * g };
@@ -113,14 +119,14 @@ const put = (v) =>
     d.state.safeUntil = 1e12;
     d.state.shield = 100;
     d.teleport(s.x, s.y, s.z, Math.atan2(-(at.x - s.x), -(at.z - s.z)), -Math.atan2(s.y - at.y, Math.hypot(at.x - s.x, at.z - s.z)));
-    return { r, at: at.toArray() };
+    return { r };
   }, v);
 // where the rock is on the screen now, in pixels, and how big
-const seen = (field) =>
-  page.evaluate(([at, r]) => {
+const seen = (v) =>
+  page.evaluate((v) => {
     const d = window.__universeDebug;
     const T = d.THREE;
-    const w = d.state.model.group.parent.localToWorld(new T.Vector3(...at));
+    const { world: w, r } = window.__rockLight(v);
     const c = d.camera;
     c.updateMatrixWorld(true);
     const ndc = w.clone().project(c);
@@ -128,7 +134,7 @@ const seen = (field) =>
     const W = window.innerWidth;
     const H = window.innerHeight;
     return { x: ((ndc.x + 1) / 2) * W, y: ((1 - ndc.y) / 2) * H, px: Math.abs(edge.y - ndc.y) * H * 0.5, calls: d.renderer.info.render.calls, tris: d.renderer.info.render.triangles };
-  }, field);
+  }, v);
 
 mkdirSync(OUT, { recursive: true });
 const rows = [];
@@ -139,9 +145,9 @@ for (const v of VIEWS) {
     continue;
   }
   await page.evaluate(() => window.__universe().frames(6));
-  const got = await put(v); // (the belt turns, a world goes round its star: put there again just before)
+  await put(v); // (the belt turns, a world goes round its star: put there again just before)
   await page.evaluate(() => window.__universe().frames(1));
-  const where = await seen([got.at, got.r]);
+  const where = await seen(v);
   const name = `${v.field}-${v.view}`;
   const buf = await page.screenshot({ type: 'jpeg', quality: 86 });
   writeFileSync(join(OUT, `${name}.jpg`), buf);

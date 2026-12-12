@@ -1,0 +1,410 @@
+{
+ "before-low": [
+  {
+   "name": "belt-away",
+   "rock": [
+    37,
+    33,
+    47
+   ],
+   "luma": 35,
+   "calls": 73,
+   "tris": 140243
+  },
+  {
+   "name": "belt-lit",
+   "rock": [
+    95,
+    82,
+    86
+   ],
+   "luma": 85,
+   "calls": 47,
+   "tris": 79801
+  },
+  {
+   "name": "belt-edge",
+   "rock": [
+    83,
+    74,
+    71
+   ],
+   "luma": 76,
+   "calls": 47,
+   "tris": 93861
+  },
+  {
+   "name": "rim-away",
+   "rock": [
+    48,
+    51,
+    63
+   ],
+   "luma": 51,
+   "calls": 41,
+   "tris": 54515
+  },
+  {
+   "name": "debris-away",
+   "rock": [
+    55,
+    49,
+    53
+   ],
+   "luma": 51,
+   "calls": 39,
+   "tris": 51701
+  },
+  {
+   "name": "invincible-ring-away",
+   "rock": [
+    114,
+    89,
+    86
+   ],
+   "luma": 94,
+   "calls": 42,
+   "tris": 63371
+  }
+ ],
+ "before-mid": [
+  {
+   "name": "belt-away",
+   "rock": [
+    37,
+    33,
+    45
+   ],
+   "luma": 35,
+   "calls": 73,
+   "tris": 185716
+  },
+  {
+   "name": "belt-lit",
+   "rock": [
+    88,
+    75,
+    74
+   ],
+   "luma": 78,
+   "calls": 49,
+   "tris": 122714
+  },
+  {
+   "name": "belt-edge",
+   "rock": [
+    95,
+    82,
+    72
+   ],
+   "luma": 84,
+   "calls": 49,
+   "tris": 138214
+  },
+  {
+   "name": "rim-away",
+   "rock": [
+    68,
+    74,
+    105
+   ],
+   "luma": 75,
+   "calls": 44,
+   "tris": 95988
+  },
+  {
+   "name": "debris-away",
+   "rock": [
+    44,
+    37,
+    42
+   ],
+   "luma": 39,
+   "calls": 41,
+   "tris": 90294
+  },
+  {
+   "name": "invincible-ring-away",
+   "rock": [
+    0,
+    0,
+    0
+   ],
+   "luma": 0,
+   "calls": 50,
+   "tris": 134646
+  }
+ ],
+ "before-high": [
+  {
+   "name": "belt-away",
+   "rock": [
+    33,
+    28,
+    39
+   ],
+   "luma": 30,
+   "calls": 78,
+   "tris": 227348
+  },
+  {
+   "name": "belt-lit",
+   "rock": [
+    87,
+    76,
+    80
+   ],
+   "luma": 79,
+   "calls": 51,
+   "tris": 146064
+  },
+  {
+   "name": "belt-edge",
+   "rock": [
+    85,
+    75,
+    69
+   ],
+   "luma": 77,
+   "calls": 51,
+   "tris": 160844
+  },
+  {
+   "name": "rim-away",
+   "rock": [
+    58,
+    65,
+    108
+   ],
+   "luma": 67,
+   "calls": 45,
+   "tris": 109818
+  },
+  {
+   "name": "debris-away",
+   "rock": [
+    47,
+    42,
+    48
+   ],
+   "luma": 43,
+   "calls": 43,
+   "tris": 113008
+  },
+  {
+   "name": "invincible-ring-away",
+   "rock": [
+    90,
+    54,
+    42
+   ],
+   "luma": 61,
+   "calls": 51,
+   "tris": 190404
+  }
+ ],
+ "after-low": [
+  {
+   "name": "belt-away",
+   "rock": [
+    68,
+    63,
+    72
+   ],
+   "luma": 65,
+   "calls": 72,
+   "tris": 138623
+  },
+  {
+   "name": "belt-lit",
+   "rock": [
+    104,
+    92,
+    94
+   ],
+   "luma": 95,
+   "calls": 47,
+   "tris": 79955
+  },
+  {
+   "name": "belt-edge",
+   "rock": [
+    94,
+    85,
+    81
+   ],
+   "luma": 87,
+   "calls": 47,
+   "tris": 94015
+  },
+  {
+   "name": "rim-away",
+   "rock": [
+    94,
+    105,
+    150
+   ],
+   "luma": 106,
+   "calls": 41,
+   "tris": 54669
+  },
+  {
+   "name": "debris-away",
+   "rock": [
+    55,
+    49,
+    53
+   ],
+   "luma": 51,
+   "calls": 39,
+   "tris": 51855
+  },
+  {
+   "name": "invincible-ring-away",
+   "rock": [
+    93,
+    69,
+    63
+   ],
+   "luma": 74,
+   "calls": 44,
+   "tris": 66085
+  }
+ ],
+ "after-mid": [
+  {
+   "name": "belt-away",
+   "rock": [
+    67,
+    63,
+    73
+   ],
+   "luma": 65,
+   "calls": 70,
+   "tris": 193426
+  },
+  {
+   "name": "belt-lit",
+   "rock": [
+    100,
+    87,
+    86
+   ],
+   "luma": 90,
+   "calls": 49,
+   "tris": 122616
+  },
+  {
+   "name": "belt-edge",
+   "rock": [
+    89,
+    79,
+    75
+   ],
+   "luma": 81,
+   "calls": 38,
+   "tris": 138105
+  },
+  {
+   "name": "rim-away",
+   "rock": [
+    95,
+    100,
+    118
+   ],
+   "luma": 100,
+   "calls": 33,
+   "tris": 95879
+  },
+  {
+   "name": "debris-away",
+   "rock": [
+    42,
+    34,
+    38
+   ],
+   "luma": 36,
+   "calls": 30,
+   "tris": 90185
+  },
+  {
+   "name": "invincible-ring-away",
+   "rock": [
+    53,
+    44,
+    54
+   ],
+   "luma": 47,
+   "calls": 30,
+   "tris": 122119
+  }
+ ],
+ "after-high": [
+  {
+   "name": "belt-away",
+   "rock": [
+    60,
+    55,
+    63
+   ],
+   "luma": 57,
+   "calls": 71,
+   "tris": 222874
+  },
+  {
+   "name": "belt-lit",
+   "rock": [
+    95,
+    83,
+    82
+   ],
+   "luma": 85,
+   "calls": 51,
+   "tris": 146064
+  },
+  {
+   "name": "belt-edge",
+   "rock": [
+    89,
+    80,
+    75
+   ],
+   "luma": 82,
+   "calls": 51,
+   "tris": 160844
+  },
+  {
+   "name": "rim-away",
+   "rock": [
+    39,
+    42,
+    53
+   ],
+   "luma": 42,
+   "calls": 45,
+   "tris": 109818
+  },
+  {
+   "name": "debris-away",
+   "rock": [
+    48,
+    42,
+    45
+   ],
+   "luma": 43,
+   "calls": 43,
+   "tris": 113064
+  },
+  {
+   "name": "invincible-ring-away",
+   "rock": [
+    93,
+    60,
+    45
+   ],
+   "luma": 66,
+   "calls": 50,
+   "tris": 190458
+  }
+ ]
+}
