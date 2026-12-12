@@ -139,7 +139,8 @@ describe('the light', () => {
 describe('the castle’s windows and the bell', () => {
   it('are dark by day, lit from dusk, fewer after midnight', () => {
     expect(windowsAt(12.5)).toBe(0);
-    expect(windowsAt(ARRIVE)).toBeGreaterThan(0.4);
+    expect(windowsAt(ARRIVE)).toBe(0); // (the world opens by day)
+    expect(windowsAt(19.9)).toBeGreaterThan(0.4);
     expect(windowsAt(22)).toBe(1);
     expect(windowsAt(3)).toBeLessThan(0.7);
     expect(windowsAt(3)).toBeGreaterThan(0.5);

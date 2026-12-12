@@ -51,6 +51,7 @@ import { ghostFigure, ghostPose } from './ghosts';
 import { CAM, createCamera } from './camera';
 import { costOf, heldBy, letGo } from './held';
 import { keptChange, readyArea } from './ready';
+import { createLightPool } from '../../../lib/three/light/lightPool';
 
 const STAGES = {
   iacon: () => import('./stage/iacon'),
@@ -124,6 +125,20 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
   // that is another shader for everything lit, all made again in that frame
   const matrixLight = new THREE.PointLight('#9fe4ff', 0, 60, 2);
   scene.add(matrixLight);
+  // and for the same reason the area's own (its fires, its strips, the
+  // vats' glow: a stage's `lamps`, kept out of the scene as numbers): six,
+  // the most an area has, made once and handed them each frame, the rest
+  // at nought. Made with each stage, the count changed area to area.
+  const lamps = createLightPool(scene, 6).lights;
+  const lampsOf = (want = []) =>
+    lamps.forEach((l, i) => {
+      const w = want[i];
+      l.intensity = w ? w.intensity : 0;
+      if (!w) return;
+      l.position.copy(w.position);
+      l.color.copy(w.color);
+      l.distance = w.distance;
+    });
   // the shake (lib/three/feel: still under reduced motion, and the hitstop
   // GameWorld steps by). The old jolts were metres: a boss going up, 2.4, was
   // ±1.2 m; `jolt(k)` gives each its old size at its peak, and the feel's
@@ -211,6 +226,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
       stage.dispose();
       stage = null;
     }
+    lampsOf();
     for (const f of people.values()) {
       scene.remove(f.group);
       heldBy(f.group, left);
@@ -304,6 +320,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
         return;
       }
       scene.add(stage.group);
+      lampsOf(stage.lamps);
       areaLights.key = null;
       areaLights.sky = null;
       stage.group.traverse((o) => {
@@ -646,6 +663,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
       gates.instanceMatrix.needsUpdate = true;
     }
     stage?.update(clock, dt, camera, sim);
+    lampsOf(stage?.lamps);
     others.update(view.travellers ?? [], clock, dt);
     happened.hitMe = null;
     happened.fired = false;

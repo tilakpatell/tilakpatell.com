@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BACK_FRESH, dropLanded, landedOn, noteBack, noteLanded, readBack, readLanded, takeBack } from './homeLanded';
+import { BACK_FRESH, dropLanded, landedOn, noteBack, noteLanded, readBack, readLanded, takeBack, takeHomeArrival } from './homeLanded';
 
 const LANDED = { id: 'experience', to: '/experience', place: 'Experience', crew: ['Han', 'Chewie'], kind: 'falcon', picture: 'data:image/webp;base64,AAAA', colour: '#ffa53d' };
 
@@ -52,6 +52,39 @@ describe('the tab’s record of a landing', () => {
     expect(landedOn('/projects')).toBeNull();
     dropLanded();
     expect(landedOn('/experience')).toBeNull();
+  });
+
+  const dress = { kind: 'falcon', build: { hull: 'custom' }, loadout: { paint: 'gold' }, tiers: { engines: 2 }, looks: { han: {} }, level: 'mid' };
+  it.each(['smooth', 'crash'])('carries the dressed ship, speed and %s outcome only into the flight navigation', mode => {
+    const arrival = { mode, speed: mode === 'crash' ? 12 : 3.8, dress };
+    const ticket = noteLanded({ ...LANDED, arrival });
+    expect(typeof ticket).toBe('string');
+    expect(landedOn('/experience').arrival).toEqual(arrival);
+    for (const [path, key] of [['/experience', undefined], ['/experience', 'old'], ['/experience/aws', ticket], ['/projects', ticket]]) {
+      expect(takeHomeArrival(path, key)).toBeNull();
+    }
+    expect(takeHomeArrival('/experience', ticket)).toEqual(arrival);
+    expect(takeHomeArrival('/experience', ticket)).toBeNull();
+    expect(landedOn('/experience').crew).toEqual(LANDED.crew);
+  });
+
+  it('replaces an old flight with a walk through the screen, or clears it on dismissal', () => {
+    const flight = { ...LANDED, arrival: { mode: 'crash', speed: 14, dress } };
+    const first = noteLanded(flight);
+    expect(noteLanded(LANDED)).toBeNull();
+    expect(takeHomeArrival('/experience', first)).toBeNull();
+    expect(landedOn('/experience')).toEqual(LANDED);
+    const second = noteLanded(flight);
+    expect(second).not.toBe(first);
+    dropLanded();
+    expect(takeHomeArrival('/experience', second)).toBeNull();
+  });
+
+  it('keeps an older card with no usable approach, without playing a landing', () => {
+    for (const arrival of [null, { mode: 'crash', speed: NaN, dress }, { mode: 'docked', speed: 0, dress }, { mode: 'smooth', speed: 1, dress: { kind: 'xwing' } }]) {
+      expect(noteLanded({ ...LANDED, arrival })).toBeNull();
+      expect(landedOn('/experience')).toEqual(LANDED);
+    }
   });
 
   it('gives the way back once', () => {
