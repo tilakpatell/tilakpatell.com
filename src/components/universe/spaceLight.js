@@ -27,6 +27,7 @@
 //   frame({ yaw, indoors })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
+//   parts({ probe, finish, shadow, lights })   DEV: a part off (false) or on, at once, compiling nothing
 //   plan, probe, dispose() }
 //   hero() → the ship's group or null; hide() → what the probe leaves out;
 //   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id) };
@@ -217,12 +218,15 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const size = new THREE.Vector2();
 
   let indoorsNow = false;
+  // (DEV: each part off and on, compiling nothing: the same frame with and without it)
+  const on = { probe: true, finish: true, shadow: true, lights: true };
   const me = {
     plan,
     probe,
     frame({ yaw = 0, indoors = false } = {}) {
       indoorsNow = indoors;
-      ambient.visible = false;
+      ambient.visible = !on.probe;
+      probe.intensity = on.probe ? 1 : 0;
       level[0] = ambient.color.r * ambient.intensity;
       level[1] = ambient.color.g * ambient.intensity;
       level[2] = ambient.color.b * ambient.intensity;
@@ -263,7 +267,8 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       // F: the lights given to what glows most on screen
       if (pool) {
         candidates.length = 0;
-        const ex = !indoorsNow && now.lights ? engine() : null;
+        const shining = !indoorsNow && now.lights && on.lights;
+        const ex = shining ? engine() : null;
         if (ex?.plume?.heat > 0 && b) {
           const r = b.r * (group?.matrixWorld.getMaxScaleOnAxis() ?? 1);
           // (a little aft of the nozzles, down the flame: not on the hull itself)
@@ -275,7 +280,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           engineLight.strength = ENGINE_K * ex.plume.heat * r * r;
           candidates.push(engineLight);
         }
-        if (!indoorsNow && now.lights) for (const g of blasts.glows(glows)) candidates.push({ at: g.at, colour: g.colour, strength: BLAST_K * g.strength * g.size * g.size, reach: BLAST_REACH * g.size });
+        if (shining) for (const g of blasts.glows(glows)) candidates.push({ at: g.at, colour: g.colour, strength: BLAST_K * g.strength * g.size * g.size, reach: BLAST_REACH * g.size });
         placeNow(map, eyeAt.set(0, 0, 0), eyeAt); // (the map's place now: the camera's, in its axes, is its inverse)
         const eye = inv.copy(chain).invert();
         eyeAt.setFromMatrixPosition(eye);
@@ -292,6 +297,14 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         live.draw(scene, { at: centre, turn, near: camera.near, far: camera.far, layers: camera.layers, hide: [group, camera, ...hide()], background: skyEnv, backgroundTurn: turn });
       }
       return out;
+    },
+    parts(o = {}) {
+      Object.assign(on, o);
+      const k = on.finish ? 1 : 0;
+      FINISH.uSlBurley.value = FINISH.uSlF90.value = FINISH.uSlAo.value = k;
+      FINISH.uSlShade.value = on.finish && on.probe ? 1 : 0; // (the shade's tint is the probe's: none without it)
+      key.shadow.intensity = on.shadow ? 1 : 0;
+      return { ...on };
     },
     setStep(step) {
       now = shed(plan, step);

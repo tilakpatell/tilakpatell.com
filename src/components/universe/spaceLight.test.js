@@ -219,3 +219,24 @@ describe('the space light on the map', () => {
     expect(map.children.filter((o) => o.isPointLight).every((l) => l.intensity === 0)).toBe(true);
   });
 });
+
+describe('the space light’s parts, for a look with and without each', () => {
+  it('turns each off at once, nothing compiled again, and on again', () => {
+    const { ambient, key, light, map } = setUp('high');
+    light.frame({ yaw: 0 });
+    expect(light.parts({ probe: false, finish: false, shadow: false, lights: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false });
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(ambient.visible).toBe(true);
+    expect(light.probe.intensity).toBe(0);
+    expect(FINISH.uSlBurley.value + FINISH.uSlF90.value + FINISH.uSlAo.value + FINISH.uSlShade.value).toBe(0);
+    expect(key.shadow.intensity).toBe(0);
+    expect(map.children.filter((o) => o.isPointLight).every((l) => l.intensity === 0)).toBe(true);
+    light.parts({ probe: true, finish: true, shadow: true, lights: true });
+    light.frame({ yaw: 0 });
+    expect(ambient.visible).toBe(false);
+    expect(FINISH.uSlShade.value).toBe(1);
+    expect(key.shadow.intensity).toBe(1);
+    light.dispose();
+  });
+});
