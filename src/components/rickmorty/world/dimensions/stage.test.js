@@ -519,7 +519,8 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     v.step(10);
     expect(v.area.actions.hold().phase).toBe('idle'); // (won, kept, and dealt again)
     expect(v.heard('done')).toEqual([]);
-    expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
+    // (its run said; on a day the Rift of the day is this place, ./rift.js's line comes after it)
+    expect(v.heard('note').some((n) => /^Run: /.test(n.text))).toBe(true);
     expect(JSON.parse(m.get('tp-rm-bests')).gromflomites.stars).toBeGreaterThanOrEqual(1);
     expect(v.area.actions.npcs().every((n) => !n.hunting)).toBe(true);
   });
