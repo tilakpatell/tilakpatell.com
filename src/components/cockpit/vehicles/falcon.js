@@ -15,7 +15,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { blinkers, consoleMaps, consoleMat, glassMat, glowSprite, plated, platingMaps, rng, roundedBox, screen } from '../kit';
-import { hyperspace, planet, sky } from '../space';
+import { hyperspace, sky } from '../space';
+import { world as planet } from '../planetAir';
 import { loadCrew, loadGameCrew, nudge, nudgeWorld, prefetchGameCrew } from '../crew';
 import { clamp01, plan as planOf, smooth } from '../timeline';
 import { loadPilot } from '../pilot';
@@ -390,7 +391,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const small = coarse || Math.min(window.innerWidth, window.innerHeight) < 600;
   // (decoded off the main thread, and shared with the universe map's planets)
   const tex = await loadTexture(`/textures/universe/breakingbad${small ? '-sm' : ''}.webp`, { color: true }).catch(() => null);
-  const world = planet({ map: tex, radius: 900, sun: [-0.7, 0.45, 0.55], atmosphere: '#ffd9a0', strength: 1.1, tint: 0xf3dcc0 });
+  // (its air a shell marched through and thin dust clouds over the sand: ../planetAir.js)
+  const world = planet({ map: tex, radius: 900, sun: [-0.7, 0.45, 0.55], atmosphere: '#a6bcff', dusk: '#ff9a52', strength: 0.7, fall: 6, tint: 0xf3dcc0, clouds: 0.22, steps: rich ? 8 : 4 });
   world.group.position.set(820, -820, -1900);
   world.body.rotation.set(0.3, 2.2, 0.15);
   outside.add(world.group);
