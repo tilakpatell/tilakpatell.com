@@ -20,6 +20,7 @@ import { PMREMGenerator } from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
+import { glowMap } from '../../../../lib/three/glowMaps';
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, paintPixels, smooth } from '../../../../lib/paint';
 import { blob, boxUV, createShireKit, parts, rng, tf, tube } from '../../shire/props';
 import { STAIRS } from './rules';
@@ -329,21 +330,6 @@ export function noiseCanvas(S = 128) {
     out[1] = fbm(n2, u * 8, v * 8, { period: 8, octaves: 3 }) * 255;
     out[2] = fbm(n3, u * 2, v * 2, { period: 2, octaves: 5 }) * 255;
   });
-}
-
-// A soft round glow.
-export function glowCanvas(S = 128) {
-  const c = makeCanvas(S);
-  const x = c.getContext('2d');
-  const grd = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.12, 'rgba(255,255,255,0.75)');
-  grd.addColorStop(0.3, 'rgba(255,255,255,0.28)');
-  grd.addColorStop(0.6, 'rgba(255,255,255,0.07)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = grd;
-  x.fillRect(0, 0, S, S);
-  return c;
 }
 
 // Starlight: a hot point with long thin rays, for the phial.
@@ -923,9 +909,11 @@ export function morgul(K) {
   orb.name = 'orb';
   g.add(orb);
   const flareMat = new THREE.SpriteMaterial({ map: K.tex.glow, color: hot(0x6aff8e, 1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  // (its glare, a little wider than the orb: the valley's light is the
+  // lights', not a sprite the size of a tower)
   const flare = new THREE.Sprite(flareMat);
   flare.position.copy(orb.position);
-  flare.scale.setScalar(26);
+  flare.scale.setScalar(6);
   flare.renderOrder = 6;
   g.add(flare);
 
@@ -1072,7 +1060,7 @@ export function morgul(K) {
     lightMat.color.copy(glowBase).multiplyScalar((0.35 + 0.65 * glow) * (1 + on * 0.5));
     orbMat.color.copy(orbBase).multiplyScalar((0.5 + 0.5 * glow) * (1 + on * 1.8));
     flareMat.color.copy(hot(0x6aff8e, 1.6)).multiplyScalar(0.5 + glow * 0.5 + on * 1.5);
-    flare.scale.setScalar(22 + on * 26 + Math.sin(t * 9) * on * 3);
+    flare.scale.setScalar(6 + on * 2 + Math.sin(t * 9) * on * 0.4);
     beam.visible = on > 0.001;
     mats.statue.emissiveIntensity = 0.35 * glow + on * 0.25;
   };
@@ -2931,7 +2919,7 @@ function court(K, { w = 44, d = 30, pillars = [], door = { x: 0, z: -15 } } = {}
   pillars.forEach(([x, z], i) => {
     if (i % 2 === 0) torch(x, 3.0, z + 0.78, 0, 1);
   });
-  // flames: a ragged tongue and a glow about it
+  // flames: a ragged tongue and a glare at its root, the flame's own size
   const flames = torches.map((p, i) => {
     const fm = new THREE.SpriteMaterial({ map: K.tex.flame, color: hot(0xffa850, 2.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const f = new THREE.Sprite(fm);
@@ -2942,7 +2930,7 @@ function court(K, { w = 44, d = 30, pillars = [], door = { x: 0, z: -15 } } = {}
     const gm = new THREE.SpriteMaterial({ map: K.tex.glow, color: hot(0xff6a24, 1.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 });
     const gl = new THREE.Sprite(gm);
     gl.position.copy(p).add(V3(0, -0.1, 0));
-    gl.scale.setScalar(1.8);
+    gl.scale.setScalar(0.5);
     gl.renderOrder = 6;
     g.add(gl);
     return { f, gl, ph: i * 1.7 };
@@ -3083,7 +3071,7 @@ export function createCirithKit(renderer) {
     blockN: T(normalFromField(block.field, S, S, 2.5), { srgb: false }),
     flags: T(flag.c),
     flagsN: T(normalFromField(flag.field, S, S, 2.5), { srgb: false }),
-    glow: T(glowCanvas(), { wrap: false }),
+    glow: glowMap(),
     star: T(starCanvas(), { wrap: false }),
     flame: T(flameCanvas(), { wrap: false }),
     web: T(webCanvas(), { wrap: false }),
