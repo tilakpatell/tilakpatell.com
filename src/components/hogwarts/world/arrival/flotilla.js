@@ -128,7 +128,9 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   const lamps = new THREE.InstancedMesh(glassGeo, glass, n);
   lamps.frustumCulled = false;
   group.add(lamps);
-  const haloSize = 1.6;
+  // (the halo is the lantern's glare, not its light: half a metre, a little more than the glass, and
+  // the bloom does the rest; at 1.6 m it was a yellow disc on the dark lake)
+  const haloSize = 0.5;
   const haloGeo = new THREE.PlaneGeometry(haloSize, haloSize);
   const uFlick = uniform(1);
   const halo = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });

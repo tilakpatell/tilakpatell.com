@@ -61,7 +61,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   void kit;
   const { platform: P, track: T } = STATION;
   const rnd = seeded(17);
-  // (a phone’s station: the same set with less of what is small or far, fewer lights and one pool a lamp)
+  // (a phone’s station: the same set with less of what is small or far, and fewer lights)
   const low = tier === 'low';
   const S = shapes(K, { round: low ? 0.5 : 1 });
   const own = []; // materials made here, freed here
@@ -84,11 +84,16 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   };
   const glass = new MeshStandardNodeMaterial({ color: 0x9fb4b8, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0, depthWrite: false });
   own.push(glass);
-  // a pool of light on the ground: a card whose glow falls off from its middle
-  const pool = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  // a pool of light on the ground: a card whose glow falls off from its middle, lighting the flags under it
+  // rather than laid over them (what is under it times one and the light, as the castle's window pools do:
+  // added, eight metres of it under a lamp the real light already lit was a flat yellow disc)
+  const pool = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, fog: false });
+  pool.blendEquation = THREE.AddEquation;
+  pool.blendSrc = THREE.DstColorFactor;
+  pool.blendDst = THREE.OneFactor;
   pool.userData.noHouse = true;
   const fall = smoothstep(0.5, 0.0, length(uv().sub(0.5)));
-  pool.colorNode = vec3(1.0, 0.63, 0.3).mul(fall.mul(fall)).mul(0.22);
+  pool.colorNode = vec3(1.0, 0.63, 0.3).mul(fall.mul(fall)).mul(1.6);
   own.push(pool);
 
   const surfaceMaps = new Map();
@@ -231,8 +236,9 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const lampZ = P.z1 - 0.7;
   for (const x of STATION.lamps) {
     buildLamp(S, M, x, lampZ);
-    spills.push([x, lampZ - 0.6, 8.5, 7.5]);
-    if (!low) spills.push([x, lampZ - 0.2, 3.2, 3.2]);
+    // (the lamp's own throw at its foot, two metres: the real lights, moved shot by shot to the lamps that
+    // shape it, light the flags from lamp to lamp, and a pool wider than this under one counted it twice)
+    spills.push([x, lampZ - 0.3, 2, 2]);
   }
   for (const x of [-38, -26, -14, 10]) buildBench(S, M, x, P.z1 - 0.62);
   const H = HOUSE;
@@ -253,8 +259,8 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // the station house under its roof, its canopy over the platform’s end, the clock
   const house = buildHouse(S, M, H);
   const canopy = buildCanopy(S, M, H);
-  if (!low) for (const [x] of house.windows) spills.push([x, house.front - 1.5, 2.2, 3.2]);
-  for (const [x, , z] of canopy.hung) spills.push([x, z, 6.5, 5]);
+  if (!low) for (const [x] of house.windows) spills.push([x, house.front - 1.4, 2.2, 2.8]);
+  for (const [x, , z] of canopy.hung) spills.push([x, z, 3, 3]);
   // the running-in board on its posts: the station’s name, the site’s own lettering
   const signAt = [2, P.z1 - 0.38];
   buildSignBoard(S, M, signAt[0], signAt[1]);
