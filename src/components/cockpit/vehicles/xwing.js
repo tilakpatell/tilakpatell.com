@@ -19,7 +19,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { blinkers, consoleMaps, consoleMat, glassMat, glowSprite, glowTexture, plated, platingMaps, rng, roundedBox, screen, tubeAlong } from '../kit';
-import { hyperspace, planet, sky } from '../space';
+import { hyperspace, sky } from '../space';
+import { world as planet } from '../planetAir';
 import { clamp01, smooth } from '../timeline';
 import { shadowRadius } from '../levels';
 import { dimmer } from '../dim';
@@ -549,10 +550,17 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // map, which since 2026-10-23 is that world's own, purple with a flower)
   const yavinTex = gasGiantMap(small ? { w: 512, h: 256 } : { w: 1024, h: 512 });
   const [dsTex, dsGlow] = await Promise.all([load('starwars'), load('starwars-glow')]);
-  const yavin = planet({ map: yavinTex, radius: 1100, sun: [0.8, 0.5, 0.3], atmosphere: '#ffb070', strength: 0.9, tint: 0xfff1e2 });
+  // (a gas giant: its edge darkened by deep air, its air marched through: ../planetAir.js)
+  const yavin = planet({ map: yavinTex, radius: 1100, sun: [0.8, 0.5, 0.3], atmosphere: '#ffc890', dusk: '#d0582a', strength: 0.75, fall: 6, light: 1.05, tint: 0xfff1e2, limb: 0.45, thick: 0.035, steps: rich ? 8 : 4 });
   yavin.group.position.set(-700, -1150, -2100);
   yavin.body.rotation.set(0.25, 0.4, -0.18);
   outside.add(yavin.group);
+  // Yavin 4, the moon the Rebels’ base is on: jungle under cloud, lit from
+  // the same sun (its lights left out: Yavin’s already light the scene)
+  const moon = planet({ radius: 40, sun: [0.8, 0.5, 0.3], ground: ['#24401f', '#5c6c3a'], atmosphere: '#9ab8ff', strength: 0.8, fall: 5, clouds: 0.5, steps: 4, lights: false });
+  moon.group.position.set(-380, 180, -1650);
+  moon.body.rotation.set(0.2, 1.1, 0.1);
+  outside.add(moon.group);
   const ds = new THREE.Mesh(
     new THREE.SphereGeometry(60, 64, 40),
     new THREE.MeshStandardMaterial({ map: dsTex, color: dsTex ? 0xffffff : 0x8a8f96, emissive: 0xffffff, emissiveMap: dsGlow, emissiveIntensity: dsGlow ? 0.8 : 0, roughness: 0.8, metalness: 0.2 }),
@@ -565,7 +573,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   dsLight.target = ds;
   outside.add(dsLight);
   // (faded as the jump takes them, not gone in a frame)
-  const dimWorld = dimmer(yavin.group, ds, dsLight);
+  const dimWorld = dimmer(yavin.group, moon.group, ds, dsLight);
   const mates = [
     { at: new THREE.Vector3(-14, 2.5, -26), roll: 0.12 },
     { at: new THREE.Vector3(19, -4, -44), roll: -0.18 },
@@ -668,6 +676,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       if (!launching || thr < 0.3) for (const s of screens) s.tick(t);
       lights.tick(t);
       yavin.spin(dt);
+      moon.spin(dt);
       ds.rotation.y += dt * 0.01;
       astro.update(dt, t, reduced);
       // the S-foils close for the jump, and the throttle goes forward
@@ -717,7 +726,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       hyper.update(dt, t, { throttle: launching ? thr : 0, tunnel, shown: 1 });
       space.set({ fade: 0.15 + 0.85 * pre });
       if (launching) dimWorld(pre);
-      yavin.group.visible = ds.visible = pre > 0.01;
+      yavin.group.visible = moon.group.visible = ds.visible = pre > 0.01;
       sunDisc.material.opacity = glare.k = pre;
       sunHalo.material.opacity = 0.16 * pre;
       const k = hyper.light(jumpColor, { throttle: launching ? thr : 0, tunnel });
