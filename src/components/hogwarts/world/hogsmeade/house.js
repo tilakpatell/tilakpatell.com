@@ -186,8 +186,9 @@ function bay(F, M, { x, w, front, h, out = 0.48, tone, id, seed, snowSeed, spare
   F.box(M.paint, x, sill + h * 0.74, z1, gw, 0.05, 0.05, { tint: tone.paint });
   if (roof) slab(F, M.slate, { len: w + 0.3, L: (out + 0.25) / Math.cos(0.5), a: 0.5, at: [x, sill + h + 0.38, front], snow: { M, t: 0.12, icicles: true, seed: snowSeed } });
   drift(F, M, x, 0, front + out + 0.15, w * 0.55, { sz: 0.5, h: 0.22 + (Math.abs(x) % 0.1) });
-  // the window’s light thrown out across the pavement at night
-  F.add(M.pool, pool(w + 2.2, 3.2), { at: [x, 0.14, front + 1.5] });
+  // the window’s light thrown out across the pavement at night (no wider than three metres: no real light
+  // is here, and a pool the bay’s width and more was a flat yellow sheet on the street)
+  F.add(M.pool, pool(Math.min(w + 1, 3), 2.4), { at: [x, 0.14, front + 1.2] });
 }
 
 // a shop door's leaf at arm's length (mid and up, in the house's near zone): its
@@ -237,7 +238,7 @@ function sideDoor(F, M, { x, w, front, tone }) {
   F.add(M.glassLit, glazing(w - 0.1, 0.26, x, h - 0.3), { at: [x, h - 0.17, front + 0.09] });
   F.box(M.paint, x, h - 0.36, front + 0.1, w, 0.05, 0.06, { tint: tone.paint });
   F.box(M.stone, x, -0.02, front + 0.28, w + 0.4, 0.16, 0.44, { tint: '#9a9284' });
-  F.add(M.pool, pool(w + 1.2, 1.8), { at: [x, 0.15, front + 0.9] });
+  F.add(M.pool, pool(Math.min(w + 1.2, 3), 1.8), { at: [x, 0.15, front + 0.9] });
 }
 
 // an end wall’s ground floor (./plan.js’s ends): turned so its face is the frame’s +z, x along it from the
@@ -322,7 +323,7 @@ export function buildHouse(bk, M, site, p, { spare = false, fine = null } = {}) 
   // the shop’s bays: a stone riser, the painted frame, the glass full of goods, mullions, a little roof
   const bayH = Math.min(2.0, p.ground - 1.3);
   for (const b of p.bays) bay(F, M, { x: b.x, w: b.w, front, h: bayH, tone, id: site.id, seed: site.id.length * 31 + Math.round(b.x * 7) + 5, snowSeed: b.x * 3 + w, spare });
-  if (!p.shack) F.add(M.pool, pool(D.w + 1.4, 2.2), { at: [0, 0.15, front + 1.0] });
+  if (!p.shack) F.add(M.pool, pool(Math.min(D.w + 1.4, 3), 2.2), { at: [0, 0.15, front + 1.0] });
   for (const s of p.small) casement(F, M, { x: s.x, y: 1.0, w: 0.9, h: 1.2, z: front, lit: true, tint: tone.paint, fine: !spare });
   // the end walls’ ground floors, which the street sees side on: windows and side doors (a phone’s village leaves them plain)
   if (!spare) for (const e of p.ends ?? []) endWall(F, M, p, e, { id: site.id, tone, spare });

@@ -14,7 +14,11 @@
 // bed (floor, for those shadows).
 
 import * as THREE from 'three';
+import { glowMap } from '../../../lib/three/glowMaps';
 import { RAIL, TOWN, groundHeight, surfaceHeight } from './rules';
+
+// (one soft glow for the engine's headlight, made the first time a town asks)
+let glow = null;
 
 const seeded = (seed) => () => {
   seed |= 0;
@@ -575,7 +579,9 @@ export function createTown({ aniso = 8, small = false, models = {}, tankCar = nu
     const loco = flat(0xe0a020, { roughness: 0.5, metalness: 0.3 });
     const black = flat(0x1c1c1e, { roughness: 0.6, metalness: 0.4 });
     const tints = [0x7a3b26, 0x2f4f6f, 0x5a5f58, 0x8a6a3c, 0x3a3a3c, 0x9a2f22];
-    const head = own(new THREE.SpriteMaterial({ map: null, color: new THREE.Color(0xfff2c8).multiplyScalar(5), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // the engine's headlight: a glare the size of the lamp, soft to its edge
+    glow ??= glowMap();
+    const head = own(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(0xfff2c8).multiplyScalar(5), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
     const bodyGeo = own(B(13.2, 3, 2.9));
     const tankGeo = own(new THREE.CylinderGeometry(1.45, 1.45, 12.6, 14).rotateZ(Math.PI / 2));
     const baseGeo = own(B(13.6, 0.5, 2.6));
@@ -597,7 +603,7 @@ export function createTown({ aniso = 8, small = false, models = {}, tankCar = nu
         if (i === 0) {
           const lamp = new THREE.Sprite(head);
           lamp.position.set(6.9, 3.4, 0);
-          lamp.scale.setScalar(2.6);
+          lamp.scale.setScalar(0.5);
           car.add(lamp);
         }
       } else if (r() < 0.45) {

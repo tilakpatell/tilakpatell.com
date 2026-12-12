@@ -201,14 +201,24 @@ export function buildInside(renderer, { fx }) {
   put(win, new THREE.BoxGeometry(0.05, 1.1, 0.04), oak);
   g.add(win);
 
-  // the light: the fire, and the candles, and a little moonlight
-  const fireLight = new THREE.PointLight(0xff9a48, 14, 12, 1.6);
+  // the light: the fire, and the candles, and a little moonlight. Kept in
+  // a group of their own that the scene never hides: a light shown or put
+  // away changes how many there are, and every lit material out in the
+  // Shire is built again for it. Out there they're only turned down (dark()).
+  const lights = new THREE.Group();
+  lights.position.copy(INSIDE);
+  const fireLight = new THREE.PointLight(0xff9a48, 22, 12, 2);
   fireLight.position.set(0, 0.7, -R + 1.0);
   fireLight.castShadow = false;
-  g.add(fireLight);
-  const fill = new THREE.PointLight(0xffc890, 2.4, 9, 2);
+  lights.add(fireLight);
+  const FILL = 2.4;
+  const fill = new THREE.PointLight(0xffc890, FILL, 9, 2);
   fill.position.set(1.9, 1.6, -1.2);
-  g.add(fill);
+  lights.add(fill);
+  const dark = () => {
+    fireLight.intensity = 0;
+    fill.intensity = 0;
+  };
 
   // Gandalf by the fire
   const gandalf = makePerson('gandalf');
@@ -269,7 +279,8 @@ export function buildInside(renderer, { fx }) {
     ringMat.color.setRGB(1, 0.81 - S.heat * 0.2, 0.35 - S.heat * 0.2);
     letters.material.opacity = Math.max(0, Math.min(1, (S.heat - 0.55) * 3)) * (step === 'safe' ? Math.max(0, 1 - S.t * 0.4) : 1);
     // the fire, flickering
-    fireLight.intensity = 12 + Math.sin(t * 13) * 1.5 + Math.sin(t * 29) * 1 + S.heat * 6;
+    fireLight.intensity = 19 + Math.sin(t * 13) * 2.4 + Math.sin(t * 29) * 1.6 + S.heat * 9.5;
+    fill.intensity = FILL;
     for (let i = 0; i < 2; i++) fx.flame(FIRE_AT, 0.4);
     // Gandalf leans on his staff and watches (on the cast: watches the Ring)
     gandalf.body.rotation.z = Math.sin(t * 0.8) * 0.03;
@@ -291,5 +302,5 @@ export function buildInside(renderer, { fx }) {
     return cam;
   };
 
-  return { group: g, update, fireLight };
+  return { group: g, lights, update, dark, fireLight };
 }

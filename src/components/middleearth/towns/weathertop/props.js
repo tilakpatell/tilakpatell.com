@@ -19,9 +19,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
+import { glowMap } from '../../../../lib/three/glowMaps';
 import { clamp01, mix, normalFromField, smooth } from '../../../../lib/paint';
 import { createShireKit, rng, tube } from '../../shire/props';
-import { V3, camp, haloCanvas, rockGeo, ruin, torch, weatheredCanvas, woolCanvas } from './build';
+import { V3, camp, rockGeo, ruin, torch, weatheredCanvas, woolCanvas } from './build';
 import { asfaloth, athelas, birchGeo, deadTree, fallenTree, gallop, loft, pineGeo, trolls, weed } from './trollshaws';
 import { churnMaterial, emberGlow, floodWaterMaterial, hairBothSides, sprayPoints } from '../../nodes/towns/weathertop/propsShaders';
 
@@ -212,7 +213,7 @@ export function createWeathertopKit(renderer) {
     stoneN: T(normalFromField(stone.field, S, S, 3), { srgb: false }),
     wool: T(wool.c, { repeat: [3, 3] }),
     woolN: T(normalFromField(wool.field, S, S, 2.4), { srgb: false, repeat: [3, 3] }),
-    halo: T(haloCanvas(), { wrap: false }),
+    halo: glowMap(),
   };
   const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o });
   Object.assign(mats, {

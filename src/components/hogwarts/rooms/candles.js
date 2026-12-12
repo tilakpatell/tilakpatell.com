@@ -101,8 +101,10 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   flame.colorNode = mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.93, 0.72), p.y.oneMinus().mul(0.8)).mul(tear).mul(flick(1)).mul(2.6).mul(uDim);
   flame.vertexNode = card(FLAME_Y, true);
 
-  // the glow: a soft disc round each flame, so the field reads as light from far off
-  const glowGeo = new THREE.PlaneGeometry(0.46, 0.46);
+  // the glare: a soft disc the size of the flame's own shine, no wider (a disc
+  // half a metre across was a yellow coin behind every candle; the bloom
+  // spreads what is bright, and the real lights below light the tables)
+  const glowGeo = new THREE.PlaneGeometry(0.14, 0.14);
   glowGeo.translate(0, FLAME_Y, 0);
   glowGeo.setAttribute('aSpot', spot);
   const glow = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });

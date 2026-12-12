@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { loadKit } from '../../lib/three/kit';
 import { seeded } from '../../lib/seeded';
+import { glowMap } from '../../lib/three/glowMaps';
 import { paint } from './herokit';
 import { floorPlane, hipRoof } from './housekit';
 import { LANES, planHorizon } from './granbyhorizonplan';
@@ -140,16 +141,9 @@ const dotTexture = () =>
     g.fillRect(0, 0, w, w);
   });
 
-// a soft round of light for the ground under a lamp
-const poolTexture = () =>
-  paint(128, 128, (g, w) => {
-    const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-    r.addColorStop(0, 'rgba(255, 214, 150, 1)');
-    r.addColorStop(0.45, 'rgba(255, 190, 120, 0.4)');
-    r.addColorStop(1, 'rgba(255, 170, 100, 0)');
-    g.fillStyle = r;
-    g.fillRect(0, 0, w, w);
-  });
+// a soft round of light for the ground under a lamp: the house's glow
+// (white, its light in the alpha; the pool's colour tints it), made once
+let poolGlow = null;
 
 export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
   const low = detail === 'low';
@@ -343,8 +337,9 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
     poolAt.push([x + ux * 1.6, z + uz * 1.6]);
   }
   if (!low) {
-    const map = kit.keep(poolTexture());
-    const pools = new THREE.InstancedMesh(kit.keep(new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2)), kit.keep(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 })), poolAt.length);
+    // (faint, and no wider than the lamp's reach: light on the lane, not a disc on it)
+    const map = (poolGlow ??= glowMap());
+    const pools = new THREE.InstancedMesh(kit.keep(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2)), kit.keep(new THREE.MeshBasicMaterial({ map, color: 0xffc680, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3, polygonOffset: true, polygonOffsetFactor: -2 })), poolAt.length);
     const m4 = new THREE.Matrix4();
     poolAt.forEach(([x, z], i) => pools.setMatrixAt(i, m4.makeTranslation(x, 0.04, z)));
     pools.computeBoundingSphere();

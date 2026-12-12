@@ -754,10 +754,11 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   body.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => m?.userData.bounce && carBounce.add(m.userData.bounce.uBounceFloor)));
   const hank = new THREE.Group();
   hank.add(make('suv', 0));
+  const glow = own(glowTexture()); // (every glow's, each the size of what shines)
   const siren = ['#ff2a2a', '#2a6bff'].map((c, i) => {
-    const s = new THREE.Sprite(own(new THREE.SpriteMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+    const s = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glow, color: c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
     s.material.color.multiplyScalar(3);
-    s.scale.setScalar(1.8);
+    s.scale.setScalar(0.4);
     s.position.set(i ? 0.5 : -0.5, 2.25, 0.4);
     hank.add(s);
     return s;
@@ -798,14 +799,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   scene.add(ghosts.group);
 
   // ── the Aztek's lights: two beams out front after dark, tail lights always ──
-  const glow = own(glowTexture());
-  const beams = new THREE.SpotLight(0xfff1d0, 0, 70, 0.52, 0.7, 1.1);
+  const beams = new THREE.SpotLight(0xfff1d0, 0, 70, 0.52, 0.7, 2);
   beams.position.set(0, 1.1, 1.6);
   beams.target.position.set(0, 0.2, 16);
   car.add(beams, beams.target);
   const lampMat = own(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(0xfff1d0).multiplyScalar(2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   const tailMat = own(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(0xff2a1a).multiplyScalar(3), transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending }));
-  for (const [x, z, m, sc] of [[-0.7, 2.25, lampMat, 0.8], [0.7, 2.25, lampMat, 0.8], [-0.72, -2.2, tailMat, 0.6], [0.72, -2.2, tailMat, 0.6]]) {
+  for (const [x, z, m, sc] of [[-0.7, 2.25, lampMat, 0.3], [0.7, 2.25, lampMat, 0.3], [-0.72, -2.2, tailMat, 0.25], [0.72, -2.2, tailMat, 0.25]]) {
     const sp = new THREE.Sprite(m);
     sp.position.set(x, 0.95, z);
     sp.scale.setScalar(sc);
@@ -917,12 +917,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     });
   }
   const crystals = own(createCrystals({ glow }));
-  const doors = PLACES.map((p) => ({ x: p.door.x, z: p.door.z, r: p.radius + 3, color: NEON[p.id] }));
+  const doors = PLACES.map((p) => ({ x: p.door.x, z: p.door.z, r: 3, color: NEON[p.id] }));
   const night = own(
     createNightLights({
       glow,
       lamps: lampHeads,
-      pools: [...lampHeads.map((l) => ({ x: l.x, z: l.z, r: 9 })), ...doors, ...LANDMARKS.map((l) => ({ x: l.at.x, z: l.at.z - 9, r: 12, color: 0x7ab8ff }))],
+      lights: mobile ? 4 : 6, // (the lamps' real lights: the road under each is theirs, not a disc's)
+      pools: [...doors, ...LANDMARKS.map((l) => ({ x: l.at.x, z: l.at.z - 9, r: 3, color: 0x7ab8ff }))],
     }),
   );
   scene.add(balloons.object, weeds.object, crystals.object, night.object);
@@ -1076,12 +1077,12 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     house.set({ shadow: shadowFor({ hemiSky: hemi.color.getHex(), hemi: hemi.intensity }) });
     house.sky({ low: L.fog, high: L.hemiSky, below: 1, sunDir: L.key });
     const dark = L.night;
-    night.update(dark);
+    night.update(dark, camera.position);
     fleet.update(dark);
     skyCols.top.copy(L.hemiSky);
     skyCols.low.copy(L.fog);
     skyCols.ground.copy(L.hemiGround);
-    beams.intensity = dark * 28; // (enough to see the road by, not to flare off every window)
+    beams.intensity = dark * 200; // (enough to see the road by, not to flare off every window; falling as the square)
     lampMat.opacity = dark * 0.7;
     for (const p of PLACES) {
       const s = signs[p.id];

@@ -25,9 +25,10 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { canvasTexture, hot } from '../../../lib/three/canvasTexture';
 import { normalFromField } from '../../../lib/paint';
+import { glowMap } from '../../../lib/three/glowMaps';
 import { barkCanvas, grassCanvas, heightOf, leavesCanvas, planksCanvas, plasterCanvas, slateCanvas, thatchCanvas } from '../shire/build';
 import { stoneTextures } from '../stoneTextures';
-import { haloCanvas, weatheredCanvas, woolCanvas } from '../towns/weathertop/build';
+import { weatheredCanvas, woolCanvas } from '../towns/weathertop/build';
 import { archFillCanvas, carvingCanvas, courtCanvas, elfstoneCanvas, glassCanvas, linenCanvas, puffCanvas, roofCanvas, traceryCanvas } from '../towns/rivendell/canvases';
 import { dress } from '../../../lib/three/coreNodes';
 import { SHIRE_CORE } from '../shire/dress';
@@ -133,7 +134,7 @@ export function createTownKit(road, renderer, { wild = false, elven = false } = 
       stoneN: T(normalFromField(stone.field, S, S, 3), { srgb: false }),
       wool: T(wool.c, { repeat: [3, 3] }),
       woolN: T(normalFromField(wool.field, S, S, 2.4), { srgb: false, repeat: [3, 3] }),
-      halo: T(haloCanvas(), { wrap: false }),
+      halo: glowMap(),
     });
     Object.assign(mats, {
       ruin: M({ map: tex.stone, normalMap: tex.stoneN, vertexColors: true }),

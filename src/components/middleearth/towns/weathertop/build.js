@@ -89,20 +89,6 @@ function woolCanvas(S, seed) {
   return { c, field };
 }
 
-// a soft round glow, for the athelas's light
-function haloCanvas() {
-  const c = makeCanvas(64);
-  const x = c.getContext('2d');
-  const grd = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,0.8)');
-  grd.addColorStop(0.25, 'rgba(255,255,255,0.4)');
-  grd.addColorStop(0.55, 'rgba(255,255,255,0.12)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = grd;
-  x.fillRect(0, 0, 64, 64);
-  return c;
-}
-
 // ── stone ──
 
 // The colours old stone weathers to at night.
@@ -955,4 +941,4 @@ function torch(K) {
   return { group: g, flameAt: V3(0, 0.66, 0) };
 }
 
-export { TAU, V3, C, noise3, weatheredCanvas, woolCanvas, haloCanvas, STONE, stonePaint, HEX_FACES, hexNormals, paintHull, boxCorners, placeCorners, hexBlock, chunkGeo, grassGeo, ruin, rockGeo, paintSmooth, camp, torch };
+export { TAU, V3, C, noise3, weatheredCanvas, woolCanvas, STONE, stonePaint, HEX_FACES, hexNormals, paintHull, boxCorners, placeCorners, hexBlock, chunkGeo, grassGeo, ruin, rockGeo, paintSmooth, camp, torch };

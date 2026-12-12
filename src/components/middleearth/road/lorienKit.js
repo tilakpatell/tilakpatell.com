@@ -16,8 +16,9 @@ import { MeshBasicNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
 import { color, float, mix, uniform, uv, vec3, vertexColor } from 'three/tsl';
 import { canvasTexture, hot } from '../../../lib/three/canvasTexture';
 import { normalFromField } from '../../../lib/paint';
+import { glowMap } from '../../../lib/three/glowMaps';
 import { stoneTextures } from '../stoneTextures';
-import { barkCanvas, haloCanvas, leafCardCanvas, weatheredCanvas, woodCanvas } from '../towns/lorien/canvases';
+import { barkCanvas, leafCardCanvas, weatheredCanvas, woodCanvas } from '../towns/lorien/canvases';
 import { fieldOf } from '../towns/lorien/helpers';
 import { eyeColour } from './creatures/eye';
 
@@ -46,7 +47,7 @@ export function addLorien(town, road, renderer) {
     leafCard: T(leafCardCanvas(), { wrap: false }),
     weathered: T(stone.c),
     weatheredN: T(normalFromField(stone.field, S, S, 2.5), { srgb: false }),
-    halo: T(haloCanvas(), { wrap: false }),
+    halo: glowMap(),
   };
   const pale = stoneTextures(renderer, { seed: 61, dark: [186, 188, 184], light: [250, 250, 246], joint: 0.12, relief: 1.4 });
   const tTime = uniform(0);
@@ -73,7 +74,7 @@ export function addLorien(town, road, renderer) {
     made.push(m);
     return m;
   };
-  const halo = new SpriteNodeMaterial({ map: tex.halo, color: hot(0xbcdcff, 1.4), transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending });
+  const halo = new SpriteNodeMaterial({ map: tex.halo, color: hot(0xbcdcff, 1.4), transparent: true, opacity: 0.15, depthWrite: false, blending: THREE.AdditiveBlending });
   made.push(halo);
   Object.assign(mats, {
     // the mallorns: silver bark, gold leaves, the far wood
@@ -105,12 +106,12 @@ export function addLorien(town, road, renderer) {
 
   return {
     tex,
-    // dusk and night: the lanterns brighten and their halos spread, the gold fades
+    // dusk and night: the lanterns brighten and their glare with them, the gold fades
     setNight(k) {
       const t = Math.min(1, Math.max(0, k));
       night.value = t;
       mats.lamp.emissiveIntensity = 0.35 + 0.9 * t;
-      halo.opacity = 0.22 + 0.4 * t;
+      halo.opacity = 0.15 + 0.2 * t;
     },
     tick(t) {
       tTime.value = t;

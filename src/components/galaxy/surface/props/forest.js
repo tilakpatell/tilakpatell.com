@@ -11,6 +11,7 @@ import { loft, trap8 } from '../../../universe/trafficKit';
 import { rng } from '../noise';
 import { insignia, scorch } from '../decals';
 import { buildGalaxyShip } from '../../fleet';
+import { flameMaterial } from './generic';
 import { liftNormals, spherifyNormals } from '../../../../lib/three/foliageNormals';
 
 const { PI, cos, sin, max, min } = Math;
@@ -1147,11 +1148,11 @@ const ENDOR = {
     parts.push(part(new THREE.PlaneGeometry(1.4, 1.9), { at: [0, top + 0.02, -0.4], rot: [-PI / 2, 0, 0], color: '#0a0a0c', to: 'cloth' }));
     const object = k.build(parts, { name: 'pyre' });
     // the flames, licking up round it
-    const mat = k.own(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a30').multiplyScalar(2.6), toneMapped: false, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const mat = k.own(flameMaterial('#ff8a30', 1.5));
     const flames = [];
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * TAU;
-      const f = new THREE.Mesh(k.own(new THREE.ConeGeometry(0.4, 1.8, 8, 1, true).translate(0, 0.9, 0)), mat);
+      const f = new THREE.Mesh(k.own(new THREE.ConeGeometry(0.4, 1.8, 12, 1, true).translate(0, 0.9, 0)), mat);
       f.position.set(cos(a) * 0.9, 0.4 + (i % 3) * 0.5, sin(a) * 0.9);
       object.add(f);
       flames.push(f);

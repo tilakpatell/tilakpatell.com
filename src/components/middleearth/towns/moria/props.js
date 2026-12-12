@@ -20,10 +20,11 @@
 import * as THREE from 'three';
 import { canvasTexture, hot } from '../../../../lib/three/canvasTexture';
 import { greyFromField, normalFromField } from '../../../../lib/paint';
+import { glowMap } from '../../../../lib/three/glowMaps';
 import { createShireKit } from '../../shire/props';
 import { balrog, crackCanvas } from './balrog';
 import { bridge } from './bridge';
-import { ashlarCanvas, basaltCanvas, carvingCanvas, floorCanvas, glowCanvas, hollyCanvas, noiseCanvas, rockCanvas } from './canvases';
+import { ashlarCanvas, basaltCanvas, carvingCanvas, floorCanvas, hollyCanvas, noiseCanvas, rockCanvas } from './canvases';
 import { chamber, mailCanvas, pageCanvas, tombCanvas } from './chamber';
 import { GATE, ithildinCanvas, tentacle, tentacleCanvas, westGate } from './gate';
 import { fork, hall, rubbleGeo, staffLight, stairs } from './halls';
@@ -58,7 +59,7 @@ export function createMoriaKit(renderer) {
     carveN: T(normalFromField(carving.field, carving.W, carving.H, 5), { srgb: false }),
     ithildin: T(ithildinCanvas(), { wrap: false }),
     holly: T(hollyCanvas(), { wrap: false }),
-    glow: T(glowCanvas(), { wrap: false }),
+    glow: glowMap(),
     noise: T(noiseCanvas(), { srgb: false }),
   };
   // the dressed face of the gate: the rock's texture laid as on the cliff

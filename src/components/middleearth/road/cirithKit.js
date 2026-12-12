@@ -19,7 +19,8 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, color, dot, float, normalView, positionViewDirection, pow, smoothstep, uniform, uv } from 'three/tsl';
 import { canvasTexture, hot } from '../../../lib/three/canvasTexture';
 import { normalFromField } from '../../../lib/paint';
-import { blockCanvas, flagCanvas, flameCanvas, glowCanvas, noiseCanvas, rockCanvas, starCanvas, webCanvas } from '../towns/cirithungol/props';
+import { glowMap } from '../../../lib/three/glowMaps';
+import { blockCanvas, flagCanvas, flameCanvas, noiseCanvas, rockCanvas, starCanvas, webCanvas } from '../towns/cirithungol/props';
 
 const S = 256;
 
@@ -50,7 +51,7 @@ export function addCirith(town, road, renderer) {
     blockN: T(normalFromField(block.field, S, S, 2.5), { srgb: false }),
     flags: T(flag.c),
     flagsN: T(normalFromField(flag.field, S, S, 2.5), { srgb: false }),
-    glow: T(glowCanvas(), { wrap: false }),
+    glow: glowMap(),
     star: T(starCanvas(), { wrap: false }),
     flame: T(flameCanvas(), { wrap: false }),
     web: T(webCanvas(), { wrap: false }),

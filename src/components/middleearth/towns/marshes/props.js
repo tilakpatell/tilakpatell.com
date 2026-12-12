@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
+import { glowMap } from '../../../../lib/three/glowMaps';
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, paintPixels, smooth } from '../../../../lib/paint';
 import { blob, boxUV, createShireKit, parts, rng, tf, tube } from '../../shire/props';
 import { createStride, ease, footAt } from '../../creatures';
@@ -265,20 +266,6 @@ export function ironCanvas(S, seed) {
     out[2] = 140 * t;
   });
   return { c, field };
-}
-
-// A soft round glow.
-export function glowCanvas() {
-  const c = makeCanvas(64);
-  const x = c.getContext('2d');
-  const grd = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.2, 'rgba(255,255,255,0.55)');
-  grd.addColorStop(0.5, 'rgba(255,255,255,0.14)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = grd;
-  x.fillRect(0, 0, 64, 64);
-  return c;
 }
 
 // A candle flame: a teardrop, white at its heart.
@@ -1381,9 +1368,9 @@ export function deadTreeGeo(seed = 1) {
 const _kc2 = new THREE.Color();
 
 // A candle-light over the pools: a small pale flame about 0.2 m above the
-// group's origin (the scene sets it 0.2 over the water), its soft green-white
-// glow, and the glow lying on the water under it. update(t) flickers and
-// bobs it.
+// group's origin (the scene sets it 0.2 over the water), its green-white
+// glare, no bigger than a candle's, and a faint one on the water under it.
+// update(t) flickers and bobs it.
 export function wisp(K) {
   const g = new THREE.Group();
   g.name = 'wisp';
@@ -1393,10 +1380,10 @@ export function wisp(K) {
     g.add(s);
     return s;
   };
-  const halo = sprite(K.tex.glow, hot(0x9cffc8, 0.7), 0.55, 1.7, 1.7);
+  const halo = sprite(K.tex.glow, hot(0x9cffc8, 0.7), 0.55, 0.4, 0.4);
   const flame = sprite(K.tex.flame, hot(0xe8fff0, 2.4), 1, 0.13, 0.27);
   const core = sprite(K.tex.glow, hot(0xffffff, 2.6), 0.9, 0.09, 0.09);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: K.tex.glow, color: hot(0x8affc0, 0.5), transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: K.tex.glow, color: hot(0x8affc0, 0.5), transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending }));
   pool.position.y = -0.185;
   pool.renderOrder = 2;
   g.add(pool);
@@ -1410,7 +1397,7 @@ export function wisp(K) {
     flame.material.opacity = 0.75 + f * 0.25;
     halo.material.opacity = 0.42 * f;
     core.material.opacity = 0.7 * f;
-    pool.material.opacity = 0.38 * f;
+    pool.material.opacity = 0.22 * f;
     pool.scale.setScalar(0.9 + f * 0.15);
   };
   update(0);
@@ -2280,7 +2267,7 @@ export function createMarshesKit(renderer) {
     rockN: T(normalFromField(rock.field, S, S, 3), { srgb: false }),
     iron: T(iron.c),
     ironN: T(normalFromField(iron.field, S, S, 3), { srgb: false }),
-    glow: T(glowCanvas(), { wrap: false }),
+    glow: glowMap(),
     flame: T(flameCanvas(), { wrap: false }),
     eye: T(eyeCanvas(), { wrap: false }),
     rope: T(ropeCanvas()),

@@ -167,3 +167,4 @@ Why the site works the way it does.
 | 2026-12-11 | [The intro’s launch flies on while the map is made, and its cabins reflect a cube of their own](2026-12-11-the-intro-flies-on-while-the-map-is-made.md): no loading card mid-jump; a box-projected cube from the seat |
 | 2026-12-11 | [A world between the ship and its star shades the key by how much of the star’s disc it hides](2026-12-11-a-world-shades-the-key-by-its-disc.md): worked out, not drawn in a shadow map |
 | 2026-12-12 | [A ship in space takes its light from a probe of the sky and the near worlds, its own shadow and its models’ baked occlusion](2026-12-12-a-ship-in-space-takes-the-light-round-it.md): on one probe the sky shares, nothing compiled mid-flight |
+| 2026-12-12 | [A glow is a glare the size of what shines, and the light is a real light](2026-12-12-a-glow-is-a-glare-and-the-light-is-a-light.md): no additive disc stands in for lamplight; a fixed set of point lights does the lighting |
