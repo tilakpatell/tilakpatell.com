@@ -6,8 +6,8 @@ export const PACK = {
   // the MegaKit as the grounds use it is its own folder, cut by scripts/hogwarts-kit.mjs (the globs' first); the village's
   // pines still read the kit's own (world/hogsmeade.js)
   // the MegaKit's files the shore plants (rules/shore.js's rows): its rocks, pebbles, grass, ferns and pines
-  // and the night’s creatures (world/grounds/dementorFigure.js, play/presence.js)
-  urls: ['/hq/tex/forest-floor/color-512.webp', '/cc0/castle/masonry.png', '/kit/naturemega/index.json', '/kit/naturemega/pine.glb', '/models/hogwarts/creatures/dementor.glb', '/models/hogwarts/creatures/norris.glb'],
+  // and the night’s creatures (world/grounds/dementorFigure.js, play/presence.js); the ship a visitor comes down in (world/landing.js)
+  urls: ['/hq/tex/forest-floor/color-512.webp', '/cc0/castle/masonry.png', '/kit/naturemega/index.json', '/kit/naturemega/pine.glb', '/models/hogwarts/creatures/dementor.glb', '/models/hogwarts/creatures/norris.glb', '/models/universe/arrivals/falcon.glb'],
   // the weather's particle sheets (world/weather.js, the Road's, the site's own); and the photo scans the grounds and the castle
   // wear (world/ground.js, world/castle/materials.js: by role, so named by the index)
   // (first, the grounds’ models as a visit on high fetches them, world/placed.js: the middle and the light cut of each
