@@ -369,7 +369,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   if (ship && !ship.scene) scene.add(ship.holder, ...ship.lights);
   if (ship?.fly && cross) ship.fly(cross.shipAt);
   // (the fire through a crossing aims where the ride has the ship: crossingScene.js)
-  if (ship?.screen && cross) cross.aim(ship.screen);
+  if (ship?.screen && cross) cross.aim(ship.screen, ship); // (and the ship answers it: rideShip.js’s react)
 
   const fit = () => {
     const w = window.innerWidth;

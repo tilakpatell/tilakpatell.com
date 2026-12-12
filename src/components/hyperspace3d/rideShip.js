@@ -234,6 +234,13 @@ function crossShip(ship, look, crossing) {
   // where it is on the screen and how big, half-heights (for the fire at it: crossingBolts.js)
   const span = (copy.width * root.scale.x) / 2;
   const seen = { x: 0, y: 0, half: [0, 0], shown: 0 };
+  // under fire (crossingBolts.js): knocked aside by a bolt let through, a
+  // flick of its roll toward a bolt as the deflector goes up, a weave while
+  // the fire’s on; springs on its place (half-heights) and its roll, settling
+  const kick = { x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0 };
+  let evading = 0;
+  let evadeTo = 0;
+  let lastClock = null;
 
   return {
     holder,
@@ -255,19 +262,53 @@ function crossShip(ship, look, crossing) {
     fly(fn) {
       pose = typeof fn === 'function' ? fn : null;
     },
+    // the fire’s say: 'hit' (a bolt let through), 'turned' (one deflected), 'raise' (the deflector up),
+    // `dir` the way the bolt came (ride units, toward the ship), null for none
+    react(how, dir = null) {
+      const [dx, dy] = Array.isArray(dir) ? dir : [0, 0];
+      const side = dx > 0.05 ? 1 : dx < -0.05 ? -1 : Math.sign(kick.r) || 1;
+      if (how === 'hit') {
+        kick.vx += 0.55 * (dx || side * 0.4);
+        kick.vy += 0.4 * dy - 0.12;
+        kick.vr -= 4.5 * side;
+      } else if (how === 'turned') {
+        kick.vx += 0.12 * dx;
+        kick.vr -= 1.4 * side;
+      } else if (how === 'raise') kick.vr += 5.5 * side;
+    },
+    // how much it weaves, 0 … 1: all of it while the fire’s on (crossingScene.js)
+    evade(k) {
+      evadeTo = clamp(Number(k) || 0);
+    },
     update(t, clock, amount) {
+      const step = lastClock === null ? 0 : Math.min(0.05, Math.max(0, clock - lastClock));
+      lastClock = clock;
+      // (critically damped: back to rest with no overshoot to speak of)
+      const spring = (x, v, w) => {
+        const a = -w * w * kick[x] - 2 * w * kick[v];
+        kick[v] += a * step;
+        kick[x] += kick[v] * step;
+      };
+      spring('x', 'vx', 7);
+      spring('y', 'vy', 7);
+      spring('r', 'vr', 9);
+      evading += (evadeTo - evading) * Math.min(1, step * 1.5);
       const held = pose?.(t) ?? null;
       // (on into the light as the hold ends where the page plays the way out, gone as it opens; through
       // the way out where the flyover will hold it)
       const out = held ? 0 : pose ? outAt(t) : leaveAt(t);
       const on = ease(out);
-      const roll = held ? held.roll : BANK * Math.sin(clock * 0.7);
+      // (the weave: an S either way, banked into as a ship turning is, its roll the way it slides)
+      const wx = evading * 0.075 * Math.sin(clock * 1.15);
+      const wy = evading * 0.03 * Math.sin(clock * 1.9 + 0.6);
+      const wroll = -evading * 0.075 * 1.15 * Math.cos(clock * 1.15) * 3.2;
+      const roll = held ? held.roll : BANK * Math.sin(clock * 0.7) + wroll + kick.r;
       // caught up with: its place on the screen, as far off as it is (crossing.js)
       const { side, depth } = chaseAt(t, crossing.from, crossing.name);
       const [ex, ey] = shipFrom(t, crossing.name, crossing.aspect?.(), crossing.from);
       // (where on the screen, half-heights: from the eye to the chase view’s own place)
-      const sx = ex * (1 - side) - 0.18 * roll * side;
-      const sy = ey * (1 - side) + (place.eye + 0.01 * Math.sin(clock * 1.3)) * side;
+      const sx = ex * (1 - side) + (held ? -0.18 * roll : -0.18 * BANK * Math.sin(clock * 0.7) + wx + kick.x) * side;
+      const sy = ey * (1 - side) + (place.eye + 0.01 * Math.sin(clock * 1.3) + (held ? 0 : wy + kick.y)) * side;
       // and on into the way out, ahead down its view to the light it’s flying into
       const d = depth * unit * (1 + 6 * on);
       holder.position.set(sx * (1 - on) * tan * d, sy * (1 - on) * tan * d, -d);

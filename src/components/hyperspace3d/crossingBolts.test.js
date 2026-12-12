@@ -28,6 +28,7 @@ const seeded = (seed) => () => {
 const boltsShown = (f) => f.holder.children.filter((o) => !o.isMesh && !o.isPoints && o.children.length === 2 && o.visible && o.scale.y > 0.01);
 // the shots this crossing fires, as crossingBolts.js rolls them (its own random numbers: `half`)
 const shotsOf = (look, s = 9) => shotsBy(look, shootersOf(look, [], half), s);
+const FIRE_AT = 4; // (the Star Destroyer’s shots a pass: crossingFire.js’s FIRE.gate.at)
 
 describe('the fire through a crossing, drawn', () => {
   it('fires through the four great portals only, and through the Rift only with Gromflomites to fire', () => {
@@ -154,13 +155,54 @@ describe('the fire through a crossing, drawn', () => {
     f.dispose();
   });
 
-  it('takes the Gromflomites’ builder as a page warms the Rift’s crossing, and none for the gates', async () => {
+  it('takes the foes’ builder as a page warms a crossing, once, and none for a jump', async () => {
     const load = vi.fn(async () => ({ buildTraffic: () => null }));
-    await warmFoes('gate', load);
+    await warmFoes('hyper', load);
     expect(load).not.toHaveBeenCalled();
-    await warmFoes('rift', load);
+    await warmFoes('gate', load);
     expect(load).toHaveBeenCalledTimes(1);
+    await warmFoes('rift', load);
     await warmFoes('rifthome', load);
     expect(load).toHaveBeenCalledTimes(1); // (kept)
+  });
+
+  it('flies TIEs at the ship through the gates, the Star Destroyer firing too, and holds the tunnel for their wave', () => {
+    const { make } = builder();
+    const f = crossingBolts('gate', { make, rand: seeded(4) });
+    expect(make).toHaveBeenCalledWith('tie');
+    const rand = seeded(4);
+    const foes = foesOf('gate', rand);
+    const shooters = shootersOf('gate', foes, rand);
+    const ties = shooters.filter((sh) => sh.foe);
+    expect(ties.length).toBe(foes.length);
+    const { waveEnd } = ties[0];
+    expect(waveEnd).toBeGreaterThan(6); // (a tunnel of a length, as the Rift’s)
+    for (let s = 1; s < waveEnd - 0.1; s += 0.1) {
+      f.update(s, { target: TARGET });
+      expect(f.holding).toBe(true);
+    }
+    f.update(waveEnd + 0.05, { target: TARGET });
+    expect(f.holding).toBe(false);
+    // the destroyer’s fire and the TIEs’ both met the ship, and each told
+    const events = f.takeEvents();
+    expect(events.length).toBe(f.state.hit + f.state.turned);
+    expect(events.length).toBeGreaterThanOrEqual(FIRE_AT + 2 * ties.length);
+    expect(f.takeEvents()).toEqual([]);
+    f.dispose();
+  });
+
+  it('shows the ring closing on the ship as a bolt comes in, and a muzzle flash as it’s fired', () => {
+    const f = crossingBolts('gate', { rand: half });
+    const [first] = shotsOf('gate');
+    const ring = f.holder.children.find((o) => o.geometry?.type === 'RingGeometry');
+    const sprites = () => f.holder.children.filter((o) => o.isSprite && o.visible);
+    f.update(first.launch + 0.02, { target: TARGET });
+    expect(sprites().length).toBeGreaterThan(0); // (the muzzle’s flash)
+    const wide = ring.scale.x;
+    expect(ring.visible).toBe(true);
+    f.update(first.arrive - 0.05, { target: TARGET });
+    expect(ring.scale.x).toBeLessThan(wide); // (closing)
+    expect(ring.material.color.r).toBeGreaterThan(1); // (white: a press now would turn it)
+    expect(f.incoming()).not.toBeNull();
   });
 });
