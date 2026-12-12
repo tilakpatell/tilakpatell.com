@@ -266,10 +266,13 @@ export function build({ exhibits, mats, renderer, beam }) {
       }
     },
     update(dt, t) {
-      // the pool round each plinth breathes a little, and the one pointed at comes up
+      // the pool round each plinth breathes a little, and the one pointed at
+      // comes up; under a case a real lamp has come to, it gives way to that
+      // lamp's light (the painted one stays a little, for the velvet's bounce)
       for (let i = 0; i < n; i++) {
         const on = i === hover || i === attending;
-        const want = (real ? 0.025 : 0.055) * (on ? 1.8 : 1 + Math.sin(t * 1.3 + i * 1.7) * 0.12);
+        const held = bulbs.find((b) => b.userData.at === i)?.userData.lit ?? 0;
+        const want = (real ? 0.025 : 0.055) * (1 - 0.65 * held) * (on ? 1.8 : 1 + Math.sin(t * 1.3 + i * 1.7) * 0.12);
         const now = pools.userData.at?.[i] ?? want;
         const next = now + (want - now) * Math.min(1, dt * 6);
         (pools.userData.at ??= [])[i] = next;

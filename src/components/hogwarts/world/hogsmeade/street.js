@@ -166,13 +166,16 @@ export function buildStreet(bk, M, { tier = 'high' } = {}) {
 
   // the lamps: an iron post on a stone foot, a lantern of four panes under a little roof
   const lit = [];
+  const poolW = tier === 'low' ? 3 : 2;
   for (const l of lamps()) {
     const [x, z] = l.at;
     F.box(M.stone, x, 0.05, z, 0.42, 0.3, 0.42, { tint: '#8c867c' });
     F.cyl(M.iron, x, 0.3, z, 0.055, 0.075, 2.9, { seg: 8 });
     F.cyl(M.iron, x, 0.3, z, 0.1, 0.13, 0.5, { seg: 8 });
     F.cyl(M.iron, x, 0.8, z, 0.11, 0.11, 0.05, { seg: 8 });
-    F.add(M.pool, new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), { at: [x, 0.16, z] });
+    // (its pool only the lamp's throw at its foot: the real lights, moved to the lamps nearest the eye, light
+    // the street round them, and nine metres of card under one counted it twice; three on low, which has none)
+    F.add(M.pool, new THREE.PlaneGeometry(poolW, poolW).rotateX(-Math.PI / 2), { at: [x, 0.16, z] });
     lit.push(lantern(F, M, x, 3.2, z));
     drift(F, M, x, 0.1, z, 0.55, { h: 0.2 });
   }

@@ -13,6 +13,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, cyl, dome, mirror, part, place, ring, rod, rockGeometry } from '../kitCore';
 import { bake, canvasTexture, loft, plateXZ, trap8, upright } from '../../../universe/trafficKit';
 import { noise2 } from '../noise';
+import { glowMap } from '../../../../lib/three/glowMaps';
 import { PROPS as GENERIC } from './generic';
 
 const { PI, cos, sin } = Math;
@@ -24,6 +25,8 @@ const REBEL = '#d9d8d2';
 
 // a colour hot enough to glow (and bloom)
 const hot = (c, k = 2) => new THREE.Color(c).multiplyScalar(k);
+// the soft round glow a fire is drawn with, made once and shared by every wreck
+let soft = null;
 
 // ── Helpers ──
 
@@ -386,13 +389,14 @@ export const PROPS = {
     aim.rotation.x = -tilt;
     object.add(aim);
     const boltMat = k.own(new THREE.MeshBasicMaterial({ color: hot('#ff6a4a', 5), toneMapped: false, fog: false }));
-    const haloMat = k.own(new THREE.MeshBasicMaterial({ color: hot('#ff3a1a', 2), toneMapped: false, fog: false, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+    // (its halo a faint one: a flat ellipsoid as bright as the bolt read as a red balloon round it, not light)
+    const haloMat = k.own(new THREE.MeshBasicMaterial({ color: hot('#ff3a1a', 2), toneMapped: false, fog: false, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
     const ball = k.own(new THREE.SphereGeometry(1, 16, 10));
     const bolt = new THREE.Group();
     const core = new THREE.Mesh(ball, boltMat);
     core.scale.set(1.6, 1.6, 7);
     const halo = new THREE.Mesh(ball, haloMat);
-    halo.scale.set(4.2, 4.2, 12);
+    halo.scale.set(3.2, 3.2, 10);
     bolt.add(core, halo);
     bolt.visible = false;
     aim.add(bolt);
@@ -697,7 +701,9 @@ export const PROPS = {
       object.add(sp);
       puffs.push(sp);
     }
-    const fire = new THREE.Sprite(k.own(new THREE.SpriteMaterial({ map: tex, color: hot('#ff7a2a', 2.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+    // (the fire the glare of a fire, the size of one: the smooth glow, not the puff's painted rings, and no
+    // hotter than the bloom needs; at two and a half times it was a flat orange disc under the smoke)
+    const fire = new THREE.Sprite(k.own(new THREE.SpriteMaterial({ map: (soft ??= glowMap()), color: hot('#ff7a2a', 1.3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
     fire.position.y = r * 0.4;
     object.add(fire);
     const ph = k.rand() * 10;
@@ -711,7 +717,7 @@ export const PROPS = {
         sp.material.color.copy(low).lerp(high, f);
       }
       const fl = 1 + 0.25 * sin(t * 11 + ph) + 0.15 * sin(t * 23);
-      fire.scale.set(r * 1.5 * fl, r * 1.1 * fl, 1);
+      fire.scale.set(r * 0.9 * fl, r * 0.66 * fl, 1);
     };
     tick(0);
     return { object, update: tick };

@@ -1,6 +1,6 @@
 // Moria’s painted textures: basalt, rock, ashlar, the hall’s floor, the
-// carved bands, the holly’s sprigs, a glow and a tiling noise. Moved out of
-// props.js as they were.
+// carved bands, the holly’s sprigs and a tiling noise (the glow is the
+// house's, lib/three/glowMaps.js). Moved out of props.js as they were.
 
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, paintPixels, smooth } from '../../../../lib/paint';
 import { rng } from '../../shire/build';
@@ -380,21 +380,6 @@ export function hollyCanvas(S = 128) {
     g.arc(S * 0.5, S * 0.5, 0, 0, TAU);
     g.fill();
   }
-  return c;
-}
-
-// A soft round glow: the staff's light, a flame's halo.
-export function glowCanvas(S = 128) {
-  const c = makeCanvas(S);
-  const x = c.getContext('2d');
-  const grd = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.12, 'rgba(255,255,255,0.75)');
-  grd.addColorStop(0.3, 'rgba(255,255,255,0.28)');
-  grd.addColorStop(0.6, 'rgba(255,255,255,0.07)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = grd;
-  x.fillRect(0, 0, S, S);
   return c;
 }
 
