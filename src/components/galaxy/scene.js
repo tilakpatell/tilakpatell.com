@@ -93,7 +93,7 @@ import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
 import { OVERDRIVE, SHIP, TUNE, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
-import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, cockpitViewOf, coreStats, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, rushOf, scrapeK, scrapeSound, steerInput } from '../universe/shared/rig';
+import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, rushOf, scrapeK, scrapeSound, seatProbeLevel, steerInput } from '../universe/shared/rig';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -820,6 +820,12 @@ export async function create(canvas, ctx) {
   let seatLit = 1;
   let seatHold = null; // (DEV: the swap's clock held at a reading, for a picture of any moment of it: __galaxyDebug.seatAt)
   const cabFly = {};
+  // what the seat's metal and glass reflect: the cabin and this system's own
+  // environment, taken again as the light turns (the universe's seatProbe.js;
+  // null on low and the node renderer; development: window.__tpNoLive keeps
+  // the painted one, for a before and after)
+  const cabLive = import.meta.env.DEV && typeof window !== 'undefined' && window.__tpNoLive ? null : seatProbeLevel(tier, renderer);
+  const cabSky = createSeatSky();
   function dropCab() {
     post.overlay(null);
     if (!cab) return;
@@ -838,6 +844,7 @@ export async function create(canvas, ctx) {
       const cabin = await prepareFlightCabin({
         build: mod.build, kind, camera: camIn, warm, current,
         options: { renderer, tier, rich: tier === 'high' && !coarse, reduced, coarse, pilot: tier !== 'low', say: () => {} },
+        live: cabLive && { ...cabLive, outside: () => cabSky.set({ env: scene.environment, ship: state.ship }) },
       });
       if (!cabin) return;
       if (!current()) {
@@ -846,7 +853,7 @@ export async function create(canvas, ctx) {
       }
       dropCab();
       const { built } = cabin;
-      cab = { ...cabin, kind, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH } };
+      cab = { ...cabin, kind, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * REST_PITCH }, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       camIn.position.set(...built.eye);
       cabWanted = null;
       // (built after the swap had already put you inside: it blinks in, where it would have popped)
@@ -2739,15 +2746,19 @@ export async function create(canvas, ctx) {
     camIn.rotation.set(look.pitch + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);
     // the controls go where you're flying it (seatControls.js), and your head settles into the seat as the swap ends
     cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
+    const cabLit = shipLight({ key: keys[0].position, keyColour: keys[0].color, keyIntensity: keys[0].intensity,
+      fill: keys[1].position, fillColour: keys[1].color, fillIntensity: keys[1].intensity }, s);
     cab.built.applyLight?.({
-      ...shipLight({ key: keys[0].position, keyColour: keys[0].color, keyIntensity: keys[0].intensity,
-        fill: keys[1].position, fillColour: keys[1].color, fillIntensity: keys[1].intensity }, s),
+      ...cabLit,
       shield: state.shield,
       boost: state.streak,
       hit: state.clock - state.hitAt,
       jump: state.jump?.phase === 'tunnel' ? 1 : 0,
       t, dt,
     });
+    // and what its metal and glass reflect, taken again a face a frame when the light's moved
+    const got = cab.probe?.step({ sky: cabSky, cabin: cab.scene, eye: camIn.position, key: cabLit.key.dir, at: state.clock, env: scene.environment, ship: s });
+    if (got) cab.scene.environment = got;
     if (cab.built.eyeAt) cab.built.eyeAt(camIn.position);
     else camIn.position.set(...cab.built.eye);
     camIn.position.y += SIT.up * seat.settle;

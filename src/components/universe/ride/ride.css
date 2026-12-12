@@ -20,13 +20,18 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-hud[data-firing='true'] .gunner-crew .gunner-face { box-shadow: 0 0 0 2px var(--gun-ink), 0 0 10px var(--gun-ink); }
 .gunner-crew .gunner-swap { min-height: 2.75rem; padding: 0.2rem 0.75rem; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 999px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.74rem; cursor: pointer; pointer-events: auto; }
 
-/* the crews' faces: the ship's own shown */
+/* the crews' faces: the one in the seat shown (ride.js writes it, as data-face) */
+.gunner-faces { display: contents; }
 .gunner-face { display: none; flex: none; overflow: hidden; border: 2px solid var(--gun-ink); border-radius: 50%; background: rgb(255 255 255 / 0.08); }
 .gunner-face svg { display: block; width: 100%; height: 100%; }
-.gunner-hud[data-kind='falcon'] .gunner-face[data-for='falcon'],
-.gunner-hud[data-kind='xwing'] .gunner-face[data-for='xwing'],
-.gunner-hud[data-kind='cruiser'] .gunner-face[data-for='cruiser'],
-.gunner-hud[data-kind='rv'] .gunner-face[data-for='rv'] { display: block; }
+.gunner-faces[data-face='rick'] .gunner-face[data-face='rick'],
+.gunner-faces[data-face='morty'] .gunner-face[data-face='morty'],
+.gunner-faces[data-face='han'] .gunner-face[data-face='han'],
+.gunner-faces[data-face='chewie'] .gunner-face[data-face='chewie'],
+.gunner-faces[data-face='luke'] .gunner-face[data-face='luke'],
+.gunner-faces[data-face='r2'] .gunner-face[data-face='r2'],
+.gunner-faces[data-face='walt'] .gunner-face[data-face='walt'],
+.gunner-faces[data-face='jesse'] .gunner-face[data-face='jesse'] { display: block; }
 
 /* the gunner's target, on the pilot's screen: a bracket in the gunner's colour */
 .gunner-mark { display: none; position: absolute; top: 0; left: 0; will-change: transform; }

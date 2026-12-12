@@ -1,8 +1,14 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MOUNTS } from '../../../lib/flight/turret';
+import { createLiveProbe } from '../../cockpit/liveProbe';
 import { createRide } from './ride';
-import { pairOf } from './pairs';
+import { crewOf, pairFor, pairOf } from './pairs';
+
+// (a station's live probe, seen from outside: what it was asked to take and fit)
+const { live, freeGenerator } = vi.hoisted(() => ({ live: {}, freeGenerator: () => {} }));
+vi.mock('../../cockpit/liveProbe', () => ({ createLiveProbe: vi.fn(() => live.probe), sharpen: vi.fn() }));
+vi.mock('three', async (original) => ({ ...await original(), PMREMGenerator: class { dispose = freeGenerator; } }));
 
 // (no DOM: a canvas whose 2D context takes every call, enough for a station's textures)
 const fakeCanvas = () => {
@@ -42,6 +48,25 @@ describe('the ride, in the scene', () => {
     ride.tick(200, client, { flying: true, kind: 'rv', jump: true });
     ride.tick(1300, client, { flying: true, kind: 'rv', jump: true });
     expect(act.mock.calls.filter(([n]) => n === 'kit').map(([, k]) => k.jump)).toEqual([false, true, true]);
+    ride.dispose();
+  });
+  it('tells the pack who you played in your cruiser, and seats the gunner’s word and faces as the crew link has them', () => {
+    const act = vi.fn(() => true);
+    const ride = createRide({ act });
+    const crewed = { ...seat('pilot', 'cruiser'), pw: 'morty', gw: 'morty', pair: pairFor('cruiser', crewOf('cruiser', { pilot: 'morty', gunner: 'morty' })) };
+    const client = clientWith(crewed);
+    ride.tick(0, client, { flying: true, kind: 'cruiser', who: 'rick' });
+    ride.tick(100, client, { flying: true, kind: 'cruiser', who: 'morty' });
+    expect(act.mock.calls.filter(([n]) => n === 'kit').map(([, k]) => k.who)).toEqual(['rick', 'morty']);
+    ride.tick(400, client, { flying: true, kind: 'cruiser', who: 'morty' });
+    expect(ride.gunnerWho()).toBe('morty');
+    // (the HUD: each place's face, by the one in that seat)
+    const els = {};
+    const root = { dataset: {}, style: { setProperty() {} }, querySelector: (sel) => { const g = /data-g="([^"]+)"/.exec(sel)[1]; return g === 'mark' ? null : (els[g] ??= { dataset: {}, textContent: '', hidden: true }); } };
+    ride.place(root);
+    expect(els.face.dataset.face).toBe('morty');
+    expect(els.pilotFace.dataset.face).toBe('morty');
+    expect(els.crew.textContent).toBe('Gunner: Morty · Bravo');
     ride.dispose();
   });
   it('rides the pilot’s ship once seated as the gunner, in its station', async () => {
@@ -170,5 +195,40 @@ describe('the ride, in the scene', () => {
     expect(pivot.children).toHaveLength(1);
     expect(pivot.children[0].rotation.y).toBeCloseTo(1, 6);
     ride.dispose();
+  });
+
+  it('gives a station live reflections from mid up: the sky alone first, fitted, then the station a face a frame', async () => {
+    const env = new THREE.Texture();
+    let turning = false;
+    live.probe = {
+      get turning() {
+        return turning;
+      },
+      box: vi.fn(),
+      take: vi.fn(() => new THREE.Texture()),
+      fit: vi.fn(),
+      face: vi.fn(() => ((turning = true), null)),
+      dispose: vi.fn(),
+    };
+    const renderer = { capabilities: { getMaxAnisotropy: () => 16 }, shadowMap: { autoUpdate: true } };
+    const ride = createRide({ renderer, tier: 'high', env: () => env, act: () => true });
+    const poses = [pose(0, 1000), pose(1, 1100), pose(2, 1200), pose(3, 1300)];
+    const client = clientWith(seat('gunner', 'xwing'), poses);
+    ride.tick(1300, client, { flying: true, kind: 'falcon' });
+    // (the station's module comes in its own time)
+    await vi.waitFor(() => expect(live.probe.fit).toHaveBeenCalled(), { timeout: 4000 });
+    expect(createLiveProbe).toHaveBeenCalledWith(expect.objectContaining({ size: 128 }));
+    const [outside, inside] = live.probe.take.mock.calls[0];
+    // (what's out there is the map's own environment; nothing of the station yet, its shaders not made)
+    expect(outside.background).toBe(env);
+    expect(inside.children).toHaveLength(0);
+    expect(live.probe.fit).toHaveBeenCalledTimes(1);
+    const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0, vy: 0 };
+    ride.drive(ship, 1 / 60, 1450, client);
+    const light = { key: new THREE.Vector3(0, 0, -1), keyColour: new THREE.Color(1, 1, 1), keyIntensity: 1, fill: new THREE.Vector3(0, 1, 0), fillColour: new THREE.Color(1, 1, 1), fillIntensity: 0.2, yaw: 0 };
+    expect(ride.frame(1 / 60, 1.5, new THREE.PerspectiveCamera(), light)).not.toBeNull();
+    expect(live.probe.face).toHaveBeenCalledTimes(1);
+    ride.dispose();
+    expect(live.probe.dispose).toHaveBeenCalledTimes(1);
   });
 });
