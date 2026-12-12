@@ -3,11 +3,28 @@
 // returns.)
 
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { abs, dot, mix, normalView, positionViewDirection, pow, smoothstep, uv, vec3 } from 'three/tsl';
 import { box, cyl, part, rockGeometry, rod } from '../kitCore';
 import { loft, trap8 } from '../../../universe/trafficKit';
 import { buildGalaxyShip } from '../../fleet';
 
 const { PI, cos, sin } = Math;
+
+// a flame's own look, for an open cone: yellow-white at its root, its colour
+// up it and gone at its tip, and soft where its side turns from the eye (a
+// flat colour three times over with a hard outline read as a cone of orange
+// card, not fire); `heat` its colour's multiple, enough for the bloom and no
+// more: the fire's real light, beside it, lights what is round it
+export function flameMaterial(color, heat = 1.5) {
+  const m = new MeshBasicNodeMaterial({ toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const up = uv().y; // (0 at the cone's root, 1 at its tip)
+  const along = smoothstep(0, 0.12, up).mul(pow(up.oneMinus(), 1.4));
+  const edge = pow(abs(dot(normalView, positionViewDirection)), 1.5);
+  const tint = mix(vec3(new THREE.Color(color)), vec3(1, 0.86, 0.6), pow(up.oneMinus(), 3).mul(0.6));
+  m.colorNode = tint.mul(along).mul(edge).mul(heat);
+  return m;
+}
 
 // a number painted flat, in strokes (seven segments a digit), `h` tall,
 // read from its +z side (its top toward -z): parts for a builder
@@ -189,7 +206,7 @@ export const PROPS = {
     }
     for (let i = 0; i < 4; i++) parts.push(rod([cos(i) * 0.5, 0.05, sin(i) * 0.5], [-cos(i) * 0.4, 0.25, -sin(i) * 0.4], 0.06, 0.05, { color: '#3a2a1c', to: 'bark' }));
     const object = k.build(parts, { name: 'fire' });
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 10, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff9a3a').multiplyScalar(3), toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 12, 1, true), flameMaterial('#ff9a3a', 1.6));
     k.own(flame.geometry);
     k.own(flame.material);
     flame.position.y = 0.5;

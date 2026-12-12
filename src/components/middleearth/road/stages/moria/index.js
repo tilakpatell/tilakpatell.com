@@ -58,12 +58,14 @@ export function build({ road, heightAt, rt, tier = 'high', sky = null }) {
   const props = buildProps({ K: town.K, road, heightAt, tier });
   group.add(props.group);
 
-  // Gandalf’s staff: a cold light at its head, and its glow
-  const staff = new THREE.PointLight(0xdfe9ff, 0, 24, 1.3);
+  // Gandalf’s staff: a cold light at its head, and its glare, no bigger
+  // than the stone that shines (the light is the light; the glare is only
+  // how bright the stone is to look at)
+  const staff = new THREE.PointLight(0xdfe9ff, 0, 24, 2);
   group.add(staff);
   const glowMat = new SpriteNodeMaterial({ map: moria.tex.glow, color: new THREE.Color(1.6, 1.8, 2.2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const halo = new THREE.Sprite(glowMat);
-  halo.scale.setScalar(1.2);
+  halo.scale.setScalar(0.3);
   group.add(halo);
   // the staff's light off the walls round the ones behind him, so they are dim shapes and
   // not nothing (he goes on ahead down a stair, and the staff's own light stops short of them)
@@ -109,9 +111,9 @@ export function build({ road, heightAt, rt, tier = 'high', sky = null }) {
       // (in the Dwarrowdelf he risks a little more light: the staff flares and the hall shows)
       const h = since.dwarrowdelf;
       const more = live(h) && local < HALL.at[1] + HALL.d / 2 ? smooth(h / 3) : 0;
-      staff.intensity = lit ? 42 + 1400 * more : 0;
-      staff.distance = 24 + 70 * more;
-      halo.scale.setScalar(1.2 + 2.4 * more);
+      staff.intensity = lit ? 60 + 90 * more : 0;
+      staff.distance = 24 + 6 * more;
+      halo.scale.setScalar(0.3 + 0.15 * more);
       shaft.intensity = Math.abs(local - CHAMBER.at[1]) < 20 ? 60 : 0;
       halo.visible = lit;
       if (lit) {

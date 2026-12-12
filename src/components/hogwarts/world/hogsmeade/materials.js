@@ -133,7 +133,9 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
   }
   const poolK = uniform(0);
   const rr = uv().sub(0.5).mul(2).length();
-  mats.pool.colorNode = vec3(1, 0.62, 0.3).mul(pow(smoothstep(0, 1, rr).oneMinus(), 2).mul(poolK).mul(0.55));
+  // (fainter than it was, and still added: the village has its day, and a pool that lit what is under it
+  // times itself would lay a bright patch on the sunlit street)
+  mats.pool.colorNode = vec3(1, 0.62, 0.3).mul(pow(smoothstep(0, 1, rr).oneMinus(), 2).mul(poolK).mul(0.4));
   const showK = uniform(0.1);
   mats.show.emissiveNode = attribute('color', 'vec3').mul(showK);
   for (const m of [mats.lamp, mats.mantle, mats.pool]) {

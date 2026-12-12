@@ -1218,7 +1218,8 @@ function lamp(K) {
 // The One Ring: a plain band of gold, 2.4 cm across, lying flat with its
 // foot at y = 0, scaled up four times by default so it can be seen on the
 // plinth (`scale`: 1 for its true size). glow(k), 0 to 1, brings up the
-// fiery letters on it and a halo round it.
+// fiery letters on it and a glint no wider than the band (the letters'
+// own light, under the bloom, is the rest).
 function ring(K, { scale = 4 } = {}) {
   const g = new THREE.Group();
   g.name = 'ring';
@@ -1228,8 +1229,8 @@ function ring(K, { scale = 4 } = {}) {
   const mesh = new THREE.Mesh(band, mat);
   mesh.castShadow = true;
   g.add(mesh);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.tex.puff, color: hot(0xff7a28, 2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-  halo.scale.setScalar(0.07);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.tex.puff, color: hot(0xff7a28, 1.2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.scale.setScalar(0.016);
   halo.position.y = 0.003;
   g.add(halo);
   g.scale.setScalar(scale);
@@ -1240,7 +1241,7 @@ function ring(K, { scale = 4 } = {}) {
       const t = clamp01(k);
       mat.emissiveIntensity = t;
       halo.material.opacity = t * 0.55;
-      halo.scale.setScalar(0.05 + t * 0.04);
+      halo.scale.setScalar(0.012 + t * 0.008);
     },
   };
 }
