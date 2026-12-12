@@ -343,9 +343,11 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
   addFx({ count: low ? 700 : 1400, kind: 'fireworks', shape: 'sparkle', size: 0.7, from: () => MELA.sky, color: () => 0xffffff, additive: true, box: [34, 14, 22], life: 3, rate: 11, groups: 5, glow: 2.2, seed: 31 });
   const rockets = [0, 1, 2].map((k) => addFx({ count: low ? 300 : 600, kind: 'burst', shape: 'sparkle', size: 0.6, from: () => [0, 0, 0], color: (i) => BULBS[(i + k) % BULBS.length], dir: [0, 0.15, 0], additive: true, rate: 12, life: 3, glow: 2.4, seed: 40 + k }));
 
-  // a warm light over the fair, where it's worth one
+  // a warm light over the fair, where it's worth one (falling off as a real
+  // light does: as strong as it was about 20 m off, the street under it and
+  // the rides either side)
   if (tier >= 2) {
-    const glow = new THREE.PointLight(0xffb870, 220, 70, 1.6);
+    const glow = new THREE.PointLight(0xffb870, 730, 70, 2);
     glow.position.set(0, 14, (MELA.z0 + MELA.z1) / 2);
     scene.add(glow);
   }
