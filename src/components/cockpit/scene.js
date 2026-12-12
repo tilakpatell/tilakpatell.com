@@ -141,6 +141,8 @@ export function run(canvas, opts) {
   let live = null;
   let liveAt = null;
   const seat = new THREE.Vector3();
+  // (the first take's cabin: nothing)
+  const bare = new THREE.Scene();
 
   const inside = new THREE.Scene();
   const outside = new THREE.Scene();
@@ -756,11 +758,14 @@ export function run(canvas, opts) {
       look.sat = clock;
       L.plan = planOf(id);
       fit();
-      // the first take behind the black, from the seat, and the materials
-      // fitted to it, so their programs are made for it below
+      // the first take behind the black, from the seat, of the place alone,
+      // and the materials fitted to it, so their programs are made for it
+      // below: taken with the cabin in it, each of the cabin's was made once
+      // as it was and again fitted. The cabin comes into the next, a face a
+      // frame, once seated.
       if (liveAt != null) {
         rig.updateMatrixWorld(true);
-        inside.environment = live.take(outside, inside, rig.getWorldPosition(seat));
+        inside.environment = live.take(outside, bare, rig.getWorldPosition(seat));
         inside.environmentIntensity = v.liveIntensity ?? v.envIntensity ?? 0.35;
         live.fit(v.inside);
         liveAt = 0;
