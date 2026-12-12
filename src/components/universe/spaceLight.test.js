@@ -1,0 +1,221 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { shIrradiance, shMean } from '../../lib/three/light/spaceSH';
+import { FINISH } from '../../lib/three/light/finish';
+import { PLAN, aoOf, createSpaceLight, shed, worldLight } from './spaceLight';
+
+const close = (a, b, eps = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < eps);
+
+describe('what the space light keeps as the pace steps down', () => {
+  it('lets the probe go first, then the shadow’s sharpness, then the lights', () => {
+    const high = PLAN.high;
+    expect(shed(high, 0)).toEqual({ probe: true, shadow: 2048, lights: 4 });
+    expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4 });
+    expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4 });
+    expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0 });
+    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 0, lights: 0 });
+  });
+});
+
+describe('a model’s baked occlusion', () => {
+  const geometry = (mean, ao = true) => {
+    const g = new THREE.BufferGeometry();
+    if (ao) g.setAttribute('_ao', new THREE.BufferAttribute(new Uint8Array(4), 4, true));
+    if (mean != null) g.userData.aoMean = mean;
+    return g;
+  };
+  it('raises the ambient by its mean openness, at most ×1.35', () => {
+    expect(aoOf(geometry(0.8))).toEqual({ ao: true, lift: 1.25 });
+    expect(aoOf(geometry(0.5)).lift).toBe(1.35);
+    expect(aoOf(geometry(null))).toEqual({ ao: true, lift: 1 });
+    expect(aoOf(geometry(0.8, false))).toEqual({ ao: false, lift: 1 });
+    expect(aoOf(undefined)).toEqual({ ao: false, lift: 1 });
+  });
+});
+
+describe('the light from the world', () => {
+  const level = [0.3, 0.32, 0.4];
+  it('is the ambient’s level, evenly, with no sky and no world', () => {
+    const sh = worldLight({ sky: null, level });
+    expect(close(shMean(sh), level)).toBe(true);
+    expect(close(shIrradiance(sh, 0, 1, 0), shIrradiance(sh, 0, -1, 0))).toBe(true);
+  });
+  it('adds a lit world’s light from where it is, turned with the map', () => {
+    // a world 3 radii off along the map's +x, its star behind the ship (its near side lit)
+    const world = { toCentre: [3, 0, 0], R: 1, sun: [-1, 0, 0], albedo: [0.1, 0.4, 0.45], E: [2, 2, 2] };
+    const plain = worldLight({ sky: null, level, worlds: [world] });
+    expect(shIrradiance(plain, 1, 0, 0)[1]).toBeGreaterThan(shIrradiance(plain, -1, 0, 0)[1] + 0.05);
+    // (a world blue-green: the face toward it greener than it is red)
+    const toward = shIrradiance(plain, 1, 0, 0);
+    expect(toward[1] - level[1]).toBeGreaterThan(toward[0] - level[0]);
+    // the map turned a quarter: the map's +x is the world's −z
+    const turned = worldLight({ sky: null, level, worlds: [world], yaw: Math.PI / 2 });
+    expect(close(shIrradiance(turned, 0, 0, -1), shIrradiance(plain, 1, 0, 0), 1e-4)).toBe(true); // (three's basis constants to six figures)
+  });
+});
+
+// a renderer that draws nothing and says how it was asked
+function fakeRenderer() {
+  const r = {
+    coordinateSystem: THREE.WebGLCoordinateSystem,
+    autoClear: true,
+    shadowMap: { enabled: false, type: THREE.BasicShadowMap, autoUpdate: true, needsUpdate: false },
+    target: null,
+    renders: 0,
+    getRenderTarget: () => r.target,
+    getActiveCubeFace: () => 0,
+    getActiveMipmapLevel: () => 0,
+    setRenderTarget: (t) => (r.target = t),
+    render: () => (r.renders += 1),
+    getDrawingBufferSize: (v) => v.set(1280, 720),
+  };
+  return r;
+}
+// a house look that marks what it takes on, as lib/three/house's does
+function fakeHouse() {
+  return {
+    adopt(root) {
+      let n = 0;
+      root?.traverse?.((o) => {
+        for (const m of o.material ? [o.material].flat() : []) {
+          if (!m.userData.house && (m.isMeshStandardMaterial || m.isMeshLambertMaterial)) {
+            Object.defineProperty(m.userData, 'house', { value: {}, enumerable: false });
+            n += 1;
+          }
+        }
+      });
+      return n;
+    },
+    material: (opts) => new THREE.MeshLambertMaterial(opts),
+  };
+}
+function setUp(detail) {
+  const renderer = fakeRenderer();
+  const scene = new THREE.Scene();
+  const map = new THREE.Group();
+  scene.add(map);
+  const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 1e6);
+  scene.add(camera);
+  const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+  key.position.set(-30, 30, 25);
+  const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
+  scene.add(key, ambient);
+  const sky = new THREE.Texture();
+  scene.environment = sky;
+  const house = fakeHouse();
+  const ship = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial());
+  hull.geometry.setAttribute('_ao', new THREE.BufferAttribute(new Uint8Array(4 * hull.geometry.attributes.position.count), 4, true));
+  hull.geometry.userData.aoMean = 0.8;
+  ship.add(hull);
+  ship.position.set(400, 0, -900);
+  map.add(ship);
+  house.adopt(scene); // (as houseOn has, before the space light comes)
+  const world = { p: { id: 'caribbean', radius: 30, group: new THREE.Group() } };
+  world.p.group.position.set(400, -60, -900);
+  const exhaust = { plume: { from: new THREE.Vector3(400, 0, -898), to: new THREE.Vector3(400, 0, -896), heat: 1 }, colour: '#8fd0ff' };
+  const blasts = { glows: (into) => ((into.length = 0), into) };
+  const light = createSpaceLight({
+    renderer,
+    scene,
+    map,
+    camera,
+    house,
+    key,
+    ambient,
+    sky: null,
+    detail,
+    hero: () => ship,
+    hide: () => [],
+    worlds: { near: () => [world], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70' },
+    engine: () => exhaust,
+    blasts,
+  });
+  return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light };
+}
+
+describe('the space light on the map', () => {
+  it('lights by its probe at the ambient’s level, the ambient kept as a value', () => {
+    const { scene, ambient, light } = setUp('low');
+    expect(scene.children).toContain(light.probe);
+    light.frame({ yaw: 0 });
+    expect(ambient.visible).toBe(false);
+    const sh = light.probe.sh.coefficients.map((v) => v.toArray());
+    const level = [ambient.color.r * 0.31, ambient.color.g * 0.31, ambient.color.b * 0.31];
+    expect(close(shMean(sh), level, 1e-6)).toBe(true);
+    expect(close(FINISH.uSlMean.value.toArray(), level, 1e-9)).toBe(true);
+    expect(FINISH.uSlShade.value).toBe(1);
+    light.dispose();
+    expect(ambient.visible).toBe(true);
+    expect(scene.children).not.toContain(light.probe);
+  });
+
+  it('teaches the finish to what the house look takes on, with its model’s occlusion', () => {
+    const { scene, house, hull, light } = setUp('low');
+    expect(hull.material.userData.spaceLight.uSlLift.value).toBe(1.25);
+    expect('SL_AO' in hull.material.defines).toBe(true);
+    const late = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshStandardMaterial());
+    scene.add(late);
+    house.adopt(late);
+    expect(late.material.userData.spaceLight.uSlLift.value).toBe(1);
+    expect('SL_AO' in late.material.defines).toBe(false);
+    expect(house.material().userData.spaceLight).toBeTruthy();
+    light.dispose();
+  });
+
+  it('turns no shadow and no lights on at low; at mid the ship’s shadow and two lights, today’s reflections', () => {
+    const low = setUp('low');
+    expect(low.renderer.shadowMap.enabled).toBe(false);
+    expect(low.key.castShadow).toBe(false);
+    const mid = setUp('mid');
+    expect(mid.renderer.shadowMap.enabled).toBe(true);
+    expect(mid.key.shadow.mapSize.x).toBe(1024);
+    expect(mid.map.children.filter((o) => o.isPointLight)).toHaveLength(2);
+    mid.light.frame({ yaw: 0 });
+    mid.light.draw(() => 'drawn');
+    expect(mid.hull.castShadow && mid.hull.receiveShadow).toBe(true);
+    expect(mid.scene.environment).toBe(mid.sky);
+    // (the engine's light on, and the world below lighting the ship's belly)
+    expect(mid.map.children.find((o) => o.isPointLight).intensity).toBeGreaterThan(0);
+    const sh = mid.light.probe.sh.coefficients.map((v) => v.toArray());
+    expect(shIrradiance(sh, 0, -1, 0)[1]).toBeGreaterThan(shIrradiance(sh, 0, 1, 0)[1]);
+  });
+
+  it('on high, reflects the live probe once its six faces are in, and today’s again indoors', () => {
+    const { scene, sky, light, renderer } = setUp('high');
+    for (let i = 0; i < 6; i++) {
+      light.frame({ yaw: 0.3 });
+      expect(scene.environment).toBe(sky);
+      expect(light.busy).toBe(true);
+      expect(light.draw(() => 'drawn')).toBe('drawn');
+    }
+    light.frame({ yaw: 0.3 });
+    expect(scene.environment).not.toBe(sky);
+    expect(light.busy).toBe(false);
+    expect(renderer.renders).toBe(6);
+    light.frame({ yaw: 0.3, indoors: true });
+    expect(scene.environment).toBe(sky);
+    // (and a new sky, made when the star that lights you changes, is the one kept)
+    light.frame({ yaw: 0.3 });
+    const next = new THREE.Texture();
+    scene.environment = next;
+    light.frame({ yaw: 0.3 });
+    expect(scene.environment).toBe(next);
+    light.dispose();
+  });
+
+  it('lets the probe go at the pace’s first step, and the lights at its third', () => {
+    const { scene, sky, light, map } = setUp('high');
+    for (let i = 0; i < 7; i++) {
+      light.frame({ yaw: 0 });
+      light.draw(() => null);
+    }
+    expect(scene.environment).not.toBe(sky);
+    light.setStep(1);
+    light.frame({ yaw: 0 });
+    expect(scene.environment).toBe(sky);
+    light.setStep(3);
+    light.draw(() => null);
+    expect(map.children.filter((o) => o.isPointLight).every((l) => l.intensity === 0)).toBe(true);
+  });
+});

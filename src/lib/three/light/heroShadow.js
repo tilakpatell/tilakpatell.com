@@ -42,6 +42,9 @@ export function createHeroShadow(light, { size = 2048, radius = 4 } = {}) {
     // frame the box round a sphere (world space)
     fit(centre, r) {
       const cam = light.shadow.camera;
+      // (the light as it stands now, as the shadow pass will read it: it may have moved since it was last drawn)
+      light.updateMatrixWorld();
+      light.target.updateMatrixWorld();
       lp.setFromMatrixPosition(light.matrixWorld);
       tp.setFromMatrixPosition(light.target.matrixWorld);
       const b = shadowBounds(lp, tp, centre, r * 1.05);

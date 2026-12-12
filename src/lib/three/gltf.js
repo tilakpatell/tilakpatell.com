@@ -386,13 +386,17 @@ export function tune(material, { roughness = null, metalness = null, metalNames 
 
 // The hero ships' finish (universe/shipModels.js): a clay-looking export
 // read as paint over metal. The paint a satin, 0.42 to 0.6 rough (the top
-// low enough that the key makes a real highlight on the hull), a tenth
-// metallic; the parts named as metal (not the hull or its plates, which are
-// painted on a ship) 0.65; and the space round it in the hull a little
-// brighter than the scene's own, 1.3, so the hull catches the stars.
+// low enough that the key makes a real highlight on the hull), not metallic
+// at all (paint is a dielectric, as Battlefront's painted objects are: its
+// glint comes from F90, lib/three/light/finish.js); the parts named as metal
+// (not the hull or its plates, which are painted on a ship) 0.65; and the
+// space round it in the hull a little brighter than the scene's own, 1.3,
+// so the hull catches the stars. (That last only where a material wears an
+// environment of its own, a station's inside: three r186 gives one lit by
+// scene.environment the scene's environmentIntensity, whatever its own.)
 export const SHIP_PROFILE = {
   roughness: [0.42, 0.6],
-  metalness: { metal: 0.65, paint: 0.1 },
+  metalness: { metal: 0.65, paint: 0 },
   metalNames: /metal|steel|iron|chrome|gold|silver|brass|copper|alumin|titan|trim|engine|exhaust|thruster|nozzle|gun|cannon|barrel|pipe/i,
   envMapIntensity: 1.3,
   // The hull's light (livery.js reads it): the key at full, the rim at a

@@ -47,6 +47,20 @@ describe('createHeroShadow', () => {
     expect(light.shadow.camera.right - light.shadow.camera.left).toBeCloseTo(0.42, 6);
     expect(light.shadow.normalBias).toBeCloseTo(0.4 / 1024, 9);
   });
+  it('fits where the light is now, though it moved since it was last drawn', () => {
+    const light = new THREE.DirectionalLight();
+    light.position.set(0, 50, 0.1);
+    light.updateMatrixWorld(true);
+    const s = createHeroShadow(light);
+    // (the map turned this frame: the key's way moved, its matrix not yet worked out)
+    light.position.set(-0.6, 0.62, 0.48).normalize().multiplyScalar(50);
+    const centre = new THREE.Vector3(12, -3, 7);
+    s.fit(centre, 0.5);
+    const c = light.shadow.camera;
+    const cam = shadowCamera(light, { left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far });
+    const at = ndc(cam, centre);
+    expect(Math.hypot(at.x, at.y, at.z)).toBeLessThan(1e-3);
+  });
   it('changes its map’s size without touching anything that compiles', () => {
     const light = new THREE.DirectionalLight();
     const s = createHeroShadow(light, { size: 2048 });

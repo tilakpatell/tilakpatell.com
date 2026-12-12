@@ -221,5 +221,9 @@ export function aoLevel({ positions, index = null, occlusion, cap = LIFT_CAP }) 
     sum += (ar * (multiBounce(1 - occlusion[a]) + multiBounce(1 - occlusion[b]) + multiBounce(1 - occlusion[c]))) / 3;
   }
   const mean = area > 0 ? sum / area : 1;
-  return { mean, lift: Math.min(cap, 1 / Math.max(mean, 1 / cap)) };
+  return { mean, lift: liftFor(mean, cap) };
 }
+
+// how far a model of mean seen openness `mean` has its ambient raised: its
+// inverse, at most `cap` (a model under 1/cap stays a little darker)
+export const liftFor = (mean, cap = LIFT_CAP) => Math.min(cap, 1 / Math.max(mean, 1 / cap));

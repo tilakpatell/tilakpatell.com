@@ -228,6 +228,7 @@ import { createWorldCarry } from './worldCarry';
 import { createCrash } from './crash';
 import { bodyFlavour, flavourOf } from './crashFlavour';
 import { createExplosions } from '../../lib/three/explosions';
+import { createSpaceLight } from './spaceLight';
 import { createInfall } from './infall';
 import { DISK_N, MAW, captured, fallAt, fallWatch, plungeAt, startFall, wellOf } from './maw';
 import { pullFrom } from './wellFall';
@@ -513,6 +514,11 @@ export async function create(canvas, ctx) {
   let env = envMaker.make();
   await breathe();
   scene.environment = env.texture;
+  // the space light (./spaceLight.js), made before anything in the scene is
+  // compiled: the ambient's light from a probe with the near worlds' in it,
+  // the finish on what the house look takes on, the ship's own shadow, its
+  // live reflections and its engines' and the blasts' light, by the detail
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky: T['sky-glow'], detail: device().detail, hero: () => state.model?.group ?? null, hide: () => [dust.points, mapSky.sky.group, farStars.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) } }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -6030,6 +6036,7 @@ export async function create(canvas, ctx) {
     events.setStep(at.step, at.floor); // (the events at once: budget.js)
     deep.nebulae.setLevel(at.step); // (fewer steps near: nebula/budget.js's nebulaAtStep)
     mapSky.setStep(at.step); // (its makings in the open in finer strips: mapSky.js)
+    spaceLit.setStep(at.step); // (the live probe, then the shadow's sharpness, then the lights: ./spaceLight.js)
     return at;
   };
   // The hand-made worlds that go round their stars (systems.js's MOVERS), put where the shared
@@ -6403,6 +6410,7 @@ export async function create(canvas, ctx) {
     map.worldToLocal(camLocal.copy(eye.position));
     lights(dt);
     dock.light(key, fill, ambient); // (in a station: the scene's lights set for indoors)
+    spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides()) }); // (the probe's light from them: ./spaceLight.js)
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
@@ -6485,13 +6493,13 @@ export async function create(canvas, ctx) {
     engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
-    drawn(() => post.render(size.w, size.h));
+    drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     last = now;
 
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
+    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading() || spaceLit.busy; // (and till the live probe has its six faces: ./spaceLight.js)
   }
 
   // ── Keys, while flying ──
@@ -7758,6 +7766,7 @@ export async function create(canvas, ctx) {
       podMark.geometry.dispose();
       for (const m of [podMark.material].flat()) m.dispose();
       for (const f of flares) f.dispose();
+      spaceLit.dispose();
       disposeTree(scene);
       post.dispose();
       env.dispose();
