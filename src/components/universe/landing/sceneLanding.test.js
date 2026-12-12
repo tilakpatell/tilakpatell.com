@@ -355,17 +355,17 @@ describe('the scene’s landings in the scene', () => {
   it('hands the landing the scene’s crash, and the way into a world with its cloud', () => {
     const made = scene.split('\n').find((line) => line.includes('= createSceneLanding({'));
     expect(made).toMatch(/[{,] crash: \(e\) => \{ if \(!state\.crash\) startCrash\(\{ type: 'crash', \.\.\.e \}\); \},/);
-    expect(made).toMatch(/[{,] flyInto: \(id, colour\) => flyInto\(id, colour\),/);
+    expect(made).toMatch(/[{,] flyInto: \(id, colour, outcome\) => flyInto\(id, colour, outcome\),/);
     // (the show readied whole, its cloud's picture sent with its shaders: the first dive's deck
     // was held back a frame or more by the frame guard, waiting for it)
     expect(made).toMatch(/[{,] prepare: \(o\) => sendAndWarm\(o\),/);
     // (the air's rumble is the scene's shake, never with reduced motion)
     expect(made).toMatch(/[{,] rumble: \(k\) => \{ if \(!reduced\) state\.shake = Math\.max\(state\.shake, k\); \},/);
-    const flyInto = between('\n  const flyInto = (id, colour = null) => {', '\n  };\n');
+    const flyInto = between('\n  const flyInto = (id, colour = null, outcome = \'smooth\') => {', '\n  };\n');
     const measured = flyInto.indexOf('const entrySpeed = flightVelocity(state.ship, travelVelocity);');
     expect(measured).toBeGreaterThan(-1);
     expect(measured).toBeLessThan(flyInto.indexOf('state.ship = { ...state.ship, speed: 0'));
-    expect(flyInto).toContain('props.onOpen(to, { colour, entrySpeed });');
+    expect(flyInto).toContain('props.onOpen(to, { colour, entrySpeed, outcome });');
   });
 
   // (flown in, the page's way in follows the landing's dive: its camera's plunge never starts over it)

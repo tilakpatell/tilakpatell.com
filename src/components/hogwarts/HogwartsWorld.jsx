@@ -100,7 +100,7 @@ export default function HogwartsWorld() {
   // (?week= sets the term’s week for the visit; without it, the week the save has)
   // (?skip= leaves parts of the grounds out, for the checks that measure what each costs: world/grounds.js)
   // (cue: an entry cutscene playing over the page into here holds the arrival on its first frame till its dissolve, cutscene/store.js)
-  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params), skip: params.get('skip'), cue: () => (cutscene()?.to === '/hogwarts' ? 'held' : null) }));
+  const [props] = useState(() => ({ reduced, at: params.get('at'), week: parseWeek(params), skip: params.get('skip'), cue: () => (cutscene()?.to === '/hogwarts' ? 'held' : null), landing: () => (cutscene()?.to === '/hogwarts' ? cutscene().landing : null) ?? params.get('landing') }));
   const [door, setDoor] = useState(null);
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);

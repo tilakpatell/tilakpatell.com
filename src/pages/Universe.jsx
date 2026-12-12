@@ -230,7 +230,7 @@ export default function Universe({ ask = false }) {
   const look = useHudSkin({ ship, read: readWhere });
   // (within a world's reach, its entry cutscene readied: its script, whether this browser can play it, its first clip)
   useEffect(() => readyWays(), []); // (whether this browser can play an entry cutscene, asked once the map is quiet: cutscene/wayIn.js)
-  useEffect(() => void (look.world && nearWorld(byId(look.world)?.to, map.current.shipDress?.())), [look.world, ship, build, loadout]);
+  useEffect(() => void (look.world && nearWorld(byId(look.world)?.to)), [look.world]);
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
@@ -407,27 +407,12 @@ export default function Universe({ ask = false }) {
     return ticket ? { state: { ...FROM_MAP.state, homeFlight: ticket } } : FROM_MAP;
   };
 
-  // The map can hand the camera straight to the film as atmosphere or terrain
-  // is first reached. A false result lets the map finish its existing descent.
-  const enterFilm = (u, to, colour, outcome) => {
-    if (!u || to !== '/hogwarts' || reduced || leaving || trip.current) return false;
-    const dress = map.current.shipDress?.();
-    const arrival = arrivalOf(u, { crew });
-    if (!cutsceneWay({ to, colour, dress, arrival, outcome, nativeOnly: true })) return false;
-    pressWorld(to, dress, outcome);
-    asked.current = true;
-    setCharting(false);
-    stopTour();
-    navigate(to, FROM_MAP);
-    return true;
-  };
-
   // into a place: the selected one (Enter, E), or a station whose sign was
   // clicked (`to`: somewhere inside it to go on to, a star system through the gate);
   // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through;
-  // `beam`: brought into the Star Wars gate's eye by the Maelstrom's pull (its jump joins at the flash)
-  const go = (u, to = u?.to, { colour = null, beam = false, entrySpeed = null, arrivalFilm = false } = {}) => {
-    if (arrivalFilm) return enterFilm(u, to, colour ?? u?.palette.base, 'smooth');
+  // `beam`: brought into the Star Wars gate's eye by the Maelstrom's pull (its jump joins at the flash);
+  // `outcome`: 'crash', flown down into a world too fast, which brings the crash down itself (cutscene/wayIn.js)
+  const go = (u, to = u?.to, { colour = null, beam = false, entrySpeed = null, outcome = 'smooth' } = {}) => {
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
@@ -464,11 +449,11 @@ export default function Universe({ ask = false }) {
     if (plan.mode === 'portal') portalSound();
     map.current.dive(u.id);
     const dress = map.current.shipDress?.();
-    pressWorld(to, dress); // (a world with an entry cutscene: its page and its films fetched from the press, cutscene/wayIn.js)
+    pressWorld(to, dress, outcome); // (a world with an entry cutscene: its page and its films fetched from the press, cutscene/wayIn.js)
     timer.current = setTimeout(() => {
       asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
       const arrival = to === u.to ? arrivalOf(u, { crew }) : null; // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
-      if (!cutsceneWay({ to, colour: fadeOf(leave), dress, arrival })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
+      if (!cutsceneWay({ to, colour: fadeOf(leave), dress, arrival, outcome })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
       const nav = Number.isFinite(entrySpeed) && arrival?.how === 'page'
         ? homeNavigation(u, to, { dress, mode: 'smooth', speed: entrySpeed })
         : FROM_MAP;
@@ -558,10 +543,6 @@ export default function Universe({ ask = false }) {
   // way, and the site left behind (Back brings you home)
   const crashInto = (id, page = null, impact = null) => {
     if (leaving) return false;
-    if (impact?.arrivalFilm) {
-      const u = byId(id);
-      return enterFilm(u, page ?? u?.crashTo ?? u?.to, u?.palette.base, 'crash');
-    }
     const far = beyondOf(id);
     if (far) {
       const plan = beyondPlan({ reduced });

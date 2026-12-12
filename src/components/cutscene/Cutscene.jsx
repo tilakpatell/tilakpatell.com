@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
-import { soundOn, volumes } from '../../lib/audio';
-import { playArrivalFilm } from './arrivalFilm';
+import { LANDING_DISSOLVE, holdLanding } from './landingHold';
 import { pixelRatio } from '../../lib/device';
 import { SCENE } from '../../lib/cutscene/clock';
 import Prompt from '../../runtime/hud/Prompt';
@@ -53,7 +52,7 @@ function Scene({ scene }) {
   // (Each run makes its canvas: one can be handed to a worker once only, and React in development
   // runs an effect, cleans it up and runs it again, which on one canvas would throw on the second.)
   useEffect(() => {
-    const el = document.createElement(scene.film ? 'video' : 'canvas');
+    const el = document.createElement('canvas');
     el.className = 'cutscene-canvas';
     el.setAttribute('aria-hidden', 'true');
     stage.current.append(el);
@@ -65,11 +64,9 @@ function Scene({ scene }) {
     };
     let worker = null;
     try {
-      if (scene.film) {
-        el.muted = !soundOn();
-        el.volume = volumes().master;
-        overlay.current = playArrivalFilm({ video: el, url: scene.film, setView, onDissolve: dissolve, onDone: done, onFallback: fallback });
-      } else {
+      // (a world that brings the ship down itself: the cloud’s sheet held over it, no worker, landingHold.js)
+      if (scene.landing) overlay.current = holdLanding({ setView, onDissolve: dissolve, onDone: done, onFallback: fallback });
+      else {
         worker = new Worker(new URL('./thread/worker.js', import.meta.url), { type: 'module' });
         const offscreen = el.transferControlToOffscreen();
         const size = { width: window.innerWidth, height: window.innerHeight, ratio: pixelRatio(2, scene.tier) };
@@ -126,7 +123,7 @@ function Scene({ scene }) {
       const there = here.current === scene.to;
       if (there && document.querySelector('main [data-gl="failed"]')) o.failed();
       const drawing = Boolean(document.querySelector(DRAWING));
-      const alreadyDrawn = scene.film && there && !drawing && document.querySelector('main [data-gl="on"]');
+      const alreadyDrawn = scene.landing && there && !drawing && document.querySelector('main [data-gl="on"]');
       if (alreadyDrawn || ready({ now: performance.now(), here: there, drawing })) o.ready();
       const pad = padNow();
       if (pad) {
@@ -136,7 +133,7 @@ function Scene({ scene }) {
     };
     const timer = setInterval(look, LOOK_MS);
     return () => clearInterval(timer);
-  }, [scene.to, scene.film]);
+  }, [scene.to, scene.landing]);
 
   // gone elsewhere than the world it plays into (Back, a link): it ends at once
   useEffect(() => {
@@ -144,7 +141,7 @@ function Scene({ scene }) {
     else if (arrived.current || pathname !== from.current) endCutscene(scene.id);
   }, [pathname, scene]);
 
-  const card = scene.script?.card;
+  const card = scene.script?.card ?? scene.card;
   return (
     <div
       className="cutscene"
@@ -152,7 +149,8 @@ function Scene({ scene }) {
       data-going={view.dissolving ? '' : undefined}
       data-beat={view.beat ?? undefined}
       data-clip={view.clip ?? undefined}
-      style={{ background: scene.colour, '--cutscene-dissolve': `${SCENE.dissolve}ms` }}
+      data-landing={scene.landing ? '' : undefined}
+      style={{ background: scene.colour, '--cutscene-dissolve': `${scene.landing ? LANDING_DISSOLVE : SCENE.dissolve}ms` }}
     >
       <div ref={stage} className="cutscene-stage" />
       {/* (kept through the choice, fading as it comes up, as the way cover’s card goes) */}

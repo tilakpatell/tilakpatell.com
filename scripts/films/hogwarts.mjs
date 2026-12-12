@@ -28,15 +28,6 @@ export default {
   starts: { 'dive-in': 0, 'dive-towers': 3, 'dive-water': 3, 'dive-hold': 6, 'dive-station': 6, 'dive-lawn': 6 },
   save: { key: 'tp-hogwarts', value: { v: 1, data: { arrived: 1, house: 'gryffindor', sorted: 1 } } },
   cloud: { clip: 'dive-in' },
-  // the arrival films (scripts/arrival-film.mjs): the stock Falcon down onto the Quidditch pitch, its
-  // metal reflecting the grounds as they stand over the pitch
-  arrivals: {
-    shots: '/src/components/cutscene/worlds/hogwarts/arrivals.js',
-    ship: '/models/universe/arrivals/falcon.glb',
-    file: (id) => `public/films/arrivals/${id}.mp4`,
-    env: [296, 30, -30],
-    cloud: 0.8,
-  },
   async frame({ clip, t, cam, cameraAt, look, puffs, act, once }) {
     if (clip.id !== 'dive-station') return false;
     // past the camera’s cut the arrival’s own station set is the picture

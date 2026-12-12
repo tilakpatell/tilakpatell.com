@@ -78,7 +78,7 @@
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
-import { AIR, DIVE, ENTRY, LANDABLE, airTop, crushFx, crushPath, deckOf, diveHeldFx, divePath, diveSpot, entering, velocityOf } from '../entry';
+import { AIR, DIVE, ENTRY, LANDABLE, LIVE_CRASH, airTop, crushFx, crushPath, deckOf, diveHeldFx, divePath, diveSpot, entering, roughFx, velocityOf } from '../entry';
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
 import { LAND_WORDS } from '../words';
@@ -268,9 +268,12 @@ export function createSceneLanding(deps = {}) {
         said.removed = air.id;
         note(`${placeName(air.id)} has been removed. Give it a minute.`, SAY.removed);
       }
-    } else if (air?.kind === 'enter') {
+    } else if (air?.kind === 'enter' || (air?.kind === 'hot' && !reduced && LIVE_CRASH.has(air.id) && open(air.id))) {
+      // (too fast into a world that brings a crash down inside itself: the same dive, out of hand, its
+      // fire harder and the ship shaken, and on into the world to crash there, LIVE_CRASH)
       const p = LANDABLE.find((o) => o.id === air.id);
-      down(s, air, { id: p.id, at: p.at, r: p.r, of: null, body: null, place: p }, 'world');
+      if (air.kind === 'hot') note(LAND_WORDS.plunge(placeName(air.id)), SAY.down);
+      down(s, air, { id: p.id, at: p.at, r: p.r, of: null, body: null, place: p }, 'world', air.kind === 'hot' ? 'hot' : null);
       return true;
     }
     if (air?.kind !== 'enter') said.removed = null;
@@ -362,21 +365,14 @@ export function createSceneLanding(deps = {}) {
     const m = model();
     m?.group.position.set(s.x, s.y, s.z);
     const from = { q: m ? m.group.quaternion.clone() : null, pivot: m?.pivot ? m.pivot.quaternion.clone() : null, bank: s.bank ?? 0, lean: s.lean ?? 0, heading: s.heading ?? 0 };
-    dive = { id: b.id, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : diveHeldFx, cloud, start: clock(), tau: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity };
+    dive = { id: b.id, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : why === 'hot' ? roughFx : diveHeldFx, cloud, start: clock(), tau: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity };
     to = null;
     said.fast = null;
     way.set(...track);
     if (way.lengthSq() < 1e-12) way.set(...e.n).negate();
     way.normalize();
     emit({ type: 'land', what: 'begin', id: b.id }); // (the page keeps its menu shut from here)
-    // The film starts in orbit. Claim the entry here, before the live dive
-    // runs the same approach down to its cloud a second time.
-    if (!reduced && how === 'world' && b.id === 'potter' && deps.filmInto?.(b.id, cloud)) {
-      dive.filmed = true;
-      dive.handed = true;
-      dive.giveAt = DIVE.giveUp;
-      to = b.id;
-    } else if (reduced) hand(dive);
+    if (reduced) hand(dive);
     else show?.start({ cloud });
   };
 
@@ -415,6 +411,8 @@ export function createSceneLanding(deps = {}) {
       const was = s?.heading ?? heading;
       turn = { heading: turnTo(was, euler.y, 1), pitch: euler.x, bank: -euler.z };
     } else shipQ.copy(wantQ);
+    // (come in too fast: the air throws it about, a roll it fights and a nose it can’t hold still)
+    if (d.why === 'hot') turn = { ...turn, bank: turn.bank + 0.3 * Math.sin(tau * 7.1) + 0.12 * Math.sin(tau * 13.3 + 1), pitch: turn.pitch + 0.06 * Math.sin(tau * 11.2 + 2) };
     const lean = d.from.lean * (1 - k);
     if (s) setShip({ ...s, x, y, z, ...turn, speed: d.shown, vy: way.y * d.shown, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean });
     if (m) {
@@ -459,7 +457,7 @@ export function createSceneLanding(deps = {}) {
     d.giveAt = d.tau + DIVE.giveUp;
     if (d.how === 'world') {
       to = d.id;
-      if (!flyInto(d.id, d.cloud)) cancel();
+      if (!flyInto(d.id, d.cloud, d.why === 'hot' ? 'crash' : 'smooth')) cancel();
       return;
     }
     if (map) map.getWorldQuaternion(mapQ);
@@ -482,7 +480,7 @@ export function createSceneLanding(deps = {}) {
     const tau = Math.max(0, clock() - d.start);
     d.tau = tau;
     d.at = whereIs(d) ?? d.at; // (the body goes on round its star; gone, where it last was)
-    if (!reduced && !d.filmed) glide(d, tau, t);
+    if (!reduced) glide(d, tau, t);
     if (d.how === 'crush') {
       if (tau >= d.path.T) crashed(d);
       return true;
