@@ -317,10 +317,11 @@ export function foodStalls(kit, scene) {
     }
   }
 
-  // the bulbs under every awning, and the one warm lamp over the lot
+  // the bulbs under every awning, and the one warm lamp over the lot (a real
+  // light's falloff, as strong as it was at the dosa counter 4 m off)
   const string = keep(kit.beads(bulbs, ['#ffd890', '#fff0c8'], 0.05, 3.2));
   scene.add(string);
-  const lamp = new THREE.PointLight(0xffc070, 26, 15, 1.5);
+  const lamp = new THREE.PointLight(0xffc070, 52, 15, 2);
   lamp.position.set(-28, 3.4, 24);
   scene.add(lamp);
 
