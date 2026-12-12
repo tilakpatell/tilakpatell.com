@@ -84,7 +84,11 @@ it('with a live probe, takes its first cube behind the blink and fits the cabin 
   expect(sharpen).toHaveBeenCalledWith(built.inside, 16);
   expect(order).toEqual(['box', 'take', 'fit', 'warm']);
   expect(live.probe.take.mock.calls[0][0]).toBe(outside);
-  expect(live.probe.take.mock.calls[0][1]).toBe(seat.scene);
+  // (the sky alone: the cabin's drawn into the cubes after, once its shaders are made)
+  expect(live.probe.take.mock.calls[0][1]).not.toBe(seat.scene);
+  expect(live.probe.take.mock.calls[0][1].children).toHaveLength(0);
+  // (and no painted sphere made, to be replaced before it's seen)
+  expect(cabinEnvironment).not.toHaveBeenCalled();
   expect(live.probe.take.mock.calls[0][2].toArray()).toEqual(built.eye);
   expect(seat.scene.environment).toBe(cube);
   expect(seat.scene.environmentIntensity).toBe(0.8);

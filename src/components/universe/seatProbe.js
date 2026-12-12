@@ -18,10 +18,11 @@
 //     swap(env) }: the scene a cube's faces see past the cabin: `env` as its
 //     background, turned from the map's axes into the ship's (heading, pitch,
 //     bank); swap, the background alone, as it was turned
-//   createSeatProbe(live) → { step({ sky, cabin, eye, key, at, env, ship,
-//     intensity }) → the new texture after a cube's sixth face, else null }:
-//     `live` the seat's probe (flightCabin.js's), `key`, `at` and `env` as
-//     retake's, `eye` where the seat is in the cabin's scene
+//   createSeatProbe(live, { shadows }) → { step({ sky, cabin, eye, key, at,
+//     env, ship, intensity }) → the new texture after a cube's sixth face,
+//     else null }: `live` the seat's probe (flightCabin.js's), `shadows` the
+//     renderer's shadowMap (held still while a face is drawn), `key`, `at`
+//     and `env` as retake's, `eye` where the seat is in the cabin's scene
 
 import * as THREE from 'three';
 
@@ -72,8 +73,21 @@ export function createSeatSky() {
   };
 }
 
-export function createSeatProbe(live) {
+export function createSeatProbe(live, { shadows = null } = {}) {
   let held = null;
+  // A face is the cabin drawn again, and three draws a scene's shadows with
+  // it: the cabin's key would cast them again for each face, when the frame
+  // has just cast them for the cabin as it is.
+  const face = (sky, cabin, eye) => {
+    if (!shadows) return live.face(sky, cabin, eye);
+    const auto = shadows.autoUpdate;
+    shadows.autoUpdate = false;
+    try {
+      return live.face(sky, cabin, eye);
+    } finally {
+      shadows.autoUpdate = auto;
+    }
+  };
   const now = { key: [0, 0, 1], env: null, at: 0 };
   return {
     step({ sky, cabin, eye, key, at, env, ship, intensity }) {
@@ -93,7 +107,7 @@ export function createSeatProbe(live) {
         held.env = env;
         sky.swap(env);
       }
-      return live.face(sky.scene, cabin, eye);
+      return face(sky.scene, cabin, eye);
     },
   };
 }

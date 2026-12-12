@@ -5,7 +5,7 @@
 // cabin as it is lit now and the sky outside (./liveProbe.js, the intro's own
 // probe): the first cube is taken here, behind the blink, and the cabin's
 // materials fitted to it before their programs are made, so the first frame
-// in the seat doesn't compile. What's outside is the map's own environment
+// in the seat doesn't compile; the cabin itself is in the cubes after. What's outside is the map's own environment
 // (`live.outside()`: a scene with it as its background, turned into the
 // ship's frame), never the map drawn again: the map keeps its one live
 // environment. The caller takes the next cubes a face a frame (`live`). A
@@ -22,6 +22,9 @@ import * as THREE from 'three';
 import { disposeTree } from '../../lib/three/renderer';
 import { cabinEnvironment, pilotProbeLook } from './cabin';
 import { createLiveProbe, sharpen } from './liveProbe';
+
+// (what's drawn over the sky in the first cube: nothing)
+const SKY_ALONE = new THREE.Scene();
 
 export async function prepareFlightCabin({ build, kind, options, region, camera, warm, current, live = null }) {
   const pmrem = new THREE.PMREMGenerator(options.renderer);
@@ -45,13 +48,13 @@ export async function prepareFlightCabin({ build, kind, options, region, camera,
   try {
     try {
       built = await build({ ...options, level: { id: options.tier }, pmrem });
-      if (current() && !built.environment) {
-        probe = cabinEnvironment(pmrem, pilotProbeLook(kind, region, built.rig, built.eye));
-      }
-      // (not the cruiser's: its cel paint reflects nothing)
+      // (not the cruiser's: its cel paint reflects nothing; and with a live
+      // one, no painted sphere to be replaced before it's ever seen)
       if (current() && live?.size && kind !== 'cruiser') {
         taken = createLiveProbe({ renderer: options.renderer, pmrem, size: live.size });
         pmremKept = true;
+      } else if (current() && !built.environment) {
+        probe = cabinEnvironment(pmrem, pilotProbeLook(kind, region, built.rig, built.eye));
       }
     } finally {
       if (!pmremKept) pmrem.dispose();
@@ -75,7 +78,12 @@ export async function prepareFlightCabin({ build, kind, options, region, camera,
           });
         }
         taken.box(built.inside, built.eye);
-        scene.environment = taken.take(live.outside(), scene, new THREE.Vector3(...built.eye));
+        // The first cube is the sky alone; the cabin comes into the next, a
+        // face a frame once you're in the seat, its shaders made by then
+        // (the warm below, against this cube). Taken with the cabin in it, its
+        // every material was made twice, once to be drawn into the cube and
+        // once to read it, the first lot all at once in the middle of the flight.
+        scene.environment = taken.take(live.outside(), SKY_ALONE, new THREE.Vector3(...built.eye));
         scene.environmentIntensity = built.liveIntensity ?? built.envIntensity ?? 0.35;
         // (what it boxes stays in the seat's depth cover: liveProbe.js's
         // boxed() says so, as it moves no vertex)

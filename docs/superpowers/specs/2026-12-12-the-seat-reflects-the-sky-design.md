@@ -17,7 +17,8 @@ The port’s engine lights an interior with LocalIBL: a cube taken at a point in
 ### The probe in the seat (`flightCabin.js`)
 
 - On the levels with a probe (`seatProbe.js`’s `SEAT_PROBE.size`: 64 at mid, 128 at high and ultra), `prepareFlightCabin` makes a `createLiveProbe` on the seat’s own scene. Low gets none. Nor does the node renderer, which has no cube target here yet. The cruiser gets none: its cel paint reflects nothing.
-- It takes the first cube behind the blink, fits the cabin’s lit materials to it (`fit()`), and only then warms the shaders. So the first frame in the seat compiles nothing new.
+- It takes the first cube behind the blink, of the sky alone, fits the cabin’s lit materials to it (`fit()`), and only then warms the shaders. So the first frame in the seat compiles nothing new. The cabin comes into the next cube, taken a face a frame from the first frame in the seat, its shaders made by then. Taken with the cabin in it, as the intro takes its first, every cabin material was compiled twice: once unboxed and all at once to be drawn into the cube, in the middle of the flight (ten standard materials and their depth shaders in the Falcon, the frame guard’s count in development), and again boxed in the warm.
+- With a live probe the painted sphere is not made: it would be replaced before it was ever seen.
 - A vehicle’s own environment (the RV’s desert) is taken off its materials in the seat, so they read the live cube. The vehicle still owns that texture and frees it.
 - Every picture under the cabin is read at the level’s anisotropy (`SEAT_PROBE.aniso`, capped by the GPU): 8 at mid, 16 at high and ultra.
 - The boxing changes only how a surface reads its reflection, never where its vertices are. So a part the seat’s depth cover (`lib/three/depthMask.js`) could take before, it can take still: `liveProbe.js`’s `boxed()` marks it `maskSafe`. Without that, the cover took nothing, and the frame rose from about 127 to 180–267 ms in software GL.
@@ -36,6 +37,7 @@ The port’s engine lights an interior with LocalIBL: a cube taken at a point in
 - A retake is drawn a face a frame (`face()`), six frames for the whole cube. The sky is turned once a cube, not once a face.
 - The map’s environment is freed as its next is made (the PBR session’s `skyReflect` captures every 3 s on high and 6 s on mid, and frees the last at once). So the seat reads `scene.environment` as each cube begins, keeps it no longer than the cube, and a capture made mid-cube is swapped in for the faces still to take (`createSeatSky`’s `swap`). A capture is a new environment, so the seat takes one cube a capture.
 - Between retakes the seat draws nothing extra.
+- While a face is drawn, the renderer’s shadow map is held as the frame cast it (`createSeatProbe`’s `shadows`): three casts a scene’s shadows again with every render, so each face would have cast the cabin key’s shadows again.
 
 ### The light’s strength
 

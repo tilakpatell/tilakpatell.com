@@ -93,6 +93,16 @@ describe('the seat’s live reflections (./seatProbe.js)', () => {
     expect(live.face).toHaveBeenCalledTimes(6);
   });
 
+  it('draws a face with the shadows held as the frame cast them, and lets them go again after', () => {
+    const shadows = { autoUpdate: true };
+    const seen = [];
+    const live = { turning: false, face: vi.fn(() => (seen.push(shadows.autoUpdate), null)) };
+    const probe = createSeatProbe(live, { shadows });
+    probe.step({ sky: { scene: {}, set: vi.fn() }, cabin: {}, eye: {}, key: [0, 0, 1], at: 0, env: 'env', ship: {} });
+    expect(seen).toEqual([false]);
+    expect(shadows.autoUpdate).toBe(true);
+  });
+
   it('swaps the background alone, keeping the ship’s turn', () => {
     const sky = createSeatSky();
     sky.set({ env: new THREE.Texture(), ship: { heading: 1 } });
