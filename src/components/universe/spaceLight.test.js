@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { shIrradiance, shMean } from '../../lib/three/light/spaceSH';
 import { FINISH } from '../../lib/three/light/finish';
@@ -115,6 +115,10 @@ function setUp(detail, { worldKey } = {}) {
   world.p.group.position.set(400, -60, -900);
   const exhaust = { plume: { from: new THREE.Vector3(400, 0, -898), to: new THREE.Vector3(400, 0, -896), heat: 1 }, colour: '#8fd0ff' };
   const blasts = { glows: (into) => ((into.length = 0), into) };
+  // (./skyReflect.js's probe as the scene gives it: whole on every sixth face)
+  const cube = { seen: [] };
+  cube.step = vi.fn((dt, o) => (cube.seen.push(o), cube.seen.length % 6 === 0));
+  const reflect = { probe: () => (detail === 'low' ? null : cube), ready: () => true, whole: vi.fn() };
   const light = createSpaceLight({
     renderer,
     scene,
@@ -130,8 +134,9 @@ function setUp(detail, { worldKey } = {}) {
     worlds: { near: () => [world], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
     engine: () => exhaust,
     blasts,
+    reflect,
   });
-  return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light };
+  return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light, cube, reflect };
 }
 
 describe('the space light on the map', () => {
@@ -179,10 +184,13 @@ describe('the space light on the map', () => {
     light.dispose();
   });
 
-  it('turns no shadow and no lights on at low; at mid the ship’s shadow and two lights, today’s reflections', () => {
+  it('turns no shadow, no lights and no probe on at low; at mid the ship’s shadow, two lights and the probe', () => {
     const low = setUp('low');
     expect(low.renderer.shadowMap.enabled).toBe(false);
     expect(low.key.castShadow).toBe(false);
+    low.light.frame({ yaw: 0 });
+    low.light.draw(() => 'drawn');
+    expect(low.cube.step).not.toHaveBeenCalled();
     const mid = setUp('mid');
     expect(mid.renderer.shadowMap.enabled).toBe(true);
     expect(mid.key.shadow.mapSize.x).toBe(1024);
@@ -190,46 +198,47 @@ describe('the space light on the map', () => {
     mid.light.frame({ yaw: 0 });
     mid.light.draw(() => 'drawn');
     expect(mid.hull.castShadow && mid.hull.receiveShadow).toBe(true);
-    expect(mid.scene.environment).toBe(mid.sky);
+    expect(mid.cube.step).toHaveBeenCalledTimes(1);
     // (the engine's light on, and the world below lighting the ship's belly)
     expect(mid.map.children.find((o) => o.isPointLight).intensity).toBeGreaterThan(0);
     const sh = mid.light.probe.sh.coefficients.map((v) => v.toArray());
     expect(shIrradiance(sh, 0, -1, 0)[1]).toBeGreaterThan(shIrradiance(sh, 0, 1, 0)[1]);
   });
 
-  it('on high, reflects the live probe once its six faces are in, and today’s again indoors', () => {
-    const { scene, sky, light, renderer } = setUp('high');
+  it('steps the probe round the ship just after the frame is drawn, the ship and the camera left out, and remakes the environment when it’s whole', () => {
+    const { light, cube, reflect, ship, camera, scene, sky } = setUp('high');
+    const order = [];
+    const step = cube.step.getMockImplementation();
+    cube.step.mockImplementation((...a) => (order.push('face'), step(...a)));
     for (let i = 0; i < 6; i++) {
-      light.frame({ yaw: 0.3 });
-      expect(scene.environment).toBe(sky);
-      expect(light.busy).toBe(true);
-      expect(light.draw(() => 'drawn')).toBe('drawn');
+      light.frame({ yaw: 0.3, dt: 0.016 });
+      expect(light.draw(() => (order.push('frame'), 'drawn'))).toBe('drawn');
     }
-    light.frame({ yaw: 0.3 });
-    expect(scene.environment).not.toBe(sky);
-    expect(light.busy).toBe(false);
-    expect(renderer.renders).toBe(6);
-    light.frame({ yaw: 0.3, indoors: true });
-    expect(scene.environment).toBe(sky);
-    // (and a new sky, made when the star that lights you changes, is the one kept)
-    light.frame({ yaw: 0.3 });
-    const next = new THREE.Texture();
-    scene.environment = next;
-    light.frame({ yaw: 0.3 });
-    expect(scene.environment).toBe(next);
+    expect(order.slice(0, 4)).toEqual(['frame', 'face', 'frame', 'face']);
+    expect(reflect.whole).toHaveBeenCalledTimes(1);
+    expect(cube.step.mock.calls[0][0]).toBe(0.016);
+    const o = cube.seen[0];
+    expect(o.drawn && o.ready).toBe(true);
+    expect(o.hide).toContain(ship);
+    expect(o.hide).toContain(camera);
+    expect(o.at.distanceTo(new THREE.Vector3(400, 0, -900))).toBeLessThan(1e-6);
+    expect(scene.environment).toBe(sky); // (the scene's to set, in whole())
+    // (none indoors)
+    light.frame({ yaw: 0.3, indoors: true, dt: 0.016 });
+    light.draw(() => null);
+    expect(cube.step).toHaveBeenCalledTimes(6);
     light.dispose();
   });
 
   it('lets the probe go at the pace’s first step, and the lights at its third', () => {
-    const { scene, sky, light, map } = setUp('high');
-    for (let i = 0; i < 7; i++) {
-      light.frame({ yaw: 0 });
-      light.draw(() => null);
-    }
-    expect(scene.environment).not.toBe(sky);
+    const { light, map, cube } = setUp('high');
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(cube.step).toHaveBeenCalledTimes(1);
     light.setStep(1);
     light.frame({ yaw: 0 });
-    expect(scene.environment).toBe(sky);
+    light.draw(() => null);
+    expect(cube.step).toHaveBeenCalledTimes(1);
     light.setStep(3);
     light.draw(() => null);
     expect(map.children.filter((o) => o.isPointLight).every((l) => l.intensity === 0)).toBe(true);
@@ -238,7 +247,7 @@ describe('the space light on the map', () => {
 
 describe('the space light’s parts, for a look with and without each', () => {
   it('turns each off at once, nothing compiled again, and on again', () => {
-    const { ambient, key, light, map } = setUp('high');
+    const { ambient, key, light, map, cube } = setUp('high');
     light.frame({ yaw: 0 });
     expect(light.parts({ probe: false, finish: false, shadow: false, lights: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false });
     light.frame({ yaw: 0 });
@@ -248,6 +257,7 @@ describe('the space light’s parts, for a look with and without each', () => {
     expect(FINISH.uSlBurley.value + FINISH.uSlF90.value + FINISH.uSlAo.value + FINISH.uSlShade.value).toBe(0);
     expect(key.shadow.intensity).toBe(0);
     expect(map.children.filter((o) => o.isPointLight).every((l) => l.intensity === 0)).toBe(true);
+    expect(cube.step).not.toHaveBeenCalled();
     light.parts({ probe: true, finish: true, shadow: true, lights: true });
     light.frame({ yaw: 0 });
     expect(ambient.visible).toBe(false);

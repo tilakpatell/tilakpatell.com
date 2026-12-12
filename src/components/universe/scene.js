@@ -525,7 +525,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky: T['sky-glow'], detail: device().detail, hero: () => state.model?.group ?? null, hide: () => [dust.points, mapSky.sky.group, farStars.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) } }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky: T['sky-glow'], detail: device().detail, hero: () => state.model?.group ?? null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -572,8 +572,14 @@ export async function create(canvas, ctx) {
   const { sky, followDrawn } = mapSky;
   // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
   const reflectAt = reflectTier({ small, level: device().detail });
-  const skyReflect = reflectAt ? createSkyReflect({ renderer, sky: sky.group, root: scene, ...reflectAt }) : null;
-  const reflectAtShip = new THREE.Vector3();
+  const skyReflect = reflectAt ? createSkyReflect({ renderer, sky: sky.group, root: scene, ...reflectAt }) : null; // (stepped by the space light, just after the frame is drawn: ./spaceLight.js)
+  const reflectWhole = () => {
+    envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);
+    const next = envMaker.again();
+    scene.environment = next.texture;
+    env.dispose();
+    env = next;
+  };
   await breathe();
 
   // deep space, out past the home system: its wonders, and the trench run
@@ -6451,7 +6457,7 @@ export async function create(canvas, ctx) {
     map.worldToLocal(camLocal.copy(eye.position));
     lights(dt);
     dock.light(key, fill, ambient); // (in a station: the scene's lights set for indoors)
-    spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides()) }); // (the probe's light from them: ./spaceLight.js)
+    spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides()), dt }); // (the probe's light from them: ./spaceLight.js)
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
@@ -6515,14 +6521,6 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
-    // (taken at the ship, it and its plumes left out of their own reflection)
-    if (skyReflect?.step(dt, { ready: mapSky.settled() && !onFoot(), at: state.model ? state.model.group.getWorldPosition(reflectAtShip) : null, hide: state.model ? [state.model.group, ...exhaust.meshes, exhaust.sparks.mesh] : [] })) {
-      envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);
-      const next = envMaker.again();
-      scene.environment = next.texture;
-      env.dispose();
-      env = next;
-    }
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
@@ -6548,7 +6546,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || spaceLit.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
+    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
   }
 
   // ── Keys, while flying ──

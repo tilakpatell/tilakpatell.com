@@ -88,6 +88,17 @@ describe('what metal reflects, taken from the sky round the ship', () => {
     expect(seen.shipShown).toBe(false);
     expect(ship.visible).toBe(true);
     expect(seen.at.distanceTo(atShip)).toBeLessThan(1e-6);
+    // (just after the frame was drawn: neither the world's matrices nor the shadow map again, and both as they were after)
+    renderer.shadowMap = { autoUpdate: true };
+    const moved = vi.spyOn(sky, 'updateMatrixWorld');
+    renderer.render.mockImplementation((root) => {
+      seen = { auto: root.matrixWorldAutoUpdate, shadows: renderer.shadowMap.autoUpdate };
+    });
+    round.step(0.016, { at: atShip, hide: [ship], drawn: true });
+    expect(moved).not.toHaveBeenCalled();
+    expect(seen).toEqual({ auto: false, shadows: false });
+    expect(scene.matrixWorldAutoUpdate).toBe(true);
+    expect(renderer.shadowMap.autoUpdate).toBe(true);
     round.dispose();
     reflect.dispose();
     expect(sky.children).toHaveLength(0);

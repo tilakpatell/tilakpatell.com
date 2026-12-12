@@ -14,32 +14,36 @@
 // C. The key's shadow from the ship you fly, on itself (mid and up): the
 //    renderer's shadow map turned on once, here, before anything is
 //    compiled (borrow.js puts it back when the map goes).
-// B. A live probe round the ship, a cube face a frame (high and ultra),
-//    as what metal and glass reflect; today's environment behind it.
+// B. The probe round the ship (./skyReflect.js: the map drawn into a cube
+//    at the ship, a face a frame, the environment made again from it when
+//    it's whole; mid and up) stepped here, just after the frame is drawn:
+//    in the relative draw, the world's matrices and the shadow map as they
+//    were drawn, the ship, its flames, the dust and the camera left out.
 // F. A pool of point lights for the ship's engines and the blasts (2 on
 //    mid, 4 on high and ultra), the count fixed for the visit.
 //
-// When the pace steps down: the probe first (from step 1, today's
-// environment back), the shadow's size halved (2), the pool's lights out (3).
+// When the pace steps down: the probe first (from step 1: no captures, the
+// last environment kept), the shadow's size halved (2), the pool's lights out (3).
 //
 // createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky,
-//   detail, hero, hide, worlds, engine, blasts }) → {
-//   frame({ yaw, indoors })   after the map's lights are set, once a frame
+//   detail, hero, hide, worlds, engine, blasts, reflect }) → {
+//   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
 //   parts({ probe, finish, shadow, lights })   DEV: a part off (false) or on, at once, compiling nothing
 //   plan, probe, dispose() }
-//   hero() → the ship's group or null; hide() → what the probe leaves out;
+//   hero() → the ship's group or null; hide() → what the probe leaves out besides it;
 //   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id), key? }
 //     (key: the key's whole light, before a world's shadow on the ship took any:
 //     what a world's day side has; the key itself if not given);
-//   engine() → the exhaust ({ plume, colour }); blasts: lib/three/explosions' pool
+//   engine() → the exhaust ({ plume, colour }); blasts: lib/three/explosions' pool;
+//   reflect: { probe() → ./skyReflect.js's, or null (low), ready() → whether
+//     the sky may be taken, whole() → the environment made from its cube }
 //
 // Pure, and tested: PLAN, shed, aoOf, worldLight.
 
 import * as THREE from 'three';
 import { liftFor } from '../../lib/three/light/aoBake';
-import { createFaceProbe } from '../../lib/three/light/faceProbe';
 import { FINISH, teachFinish } from '../../lib/three/light/finish';
 import { createHeroShadow } from '../../lib/three/light/heroShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
@@ -48,7 +52,7 @@ import { levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from 
 // what each level of detail draws
 export const PLAN = {
   low: { worlds: false, shadow: 0, probe: false, lights: 0 },
-  mid: { worlds: true, shadow: 1024, probe: false, lights: 2 },
+  mid: { worlds: true, shadow: 1024, probe: true, lights: 2 },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4 },
   ultra: { worlds: true, shadow: 2048, probe: true, lights: 4 },
 };
@@ -112,7 +116,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky, detail, hero, hide, worlds, engine, blasts }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky, detail, hero, hide, worlds, engine, blasts, reflect = null }) {
   const plan = planOf(detail);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -164,9 +168,10 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     renderer.shadowMap.type = THREE.PCFShadowMap;
   }
 
-  // B: the probe round the ship
-  const live = plan.probe ? createFaceProbe(renderer, { size: 256 }) : null;
-  let skyEnv = scene.environment;
+  // B: the probe round the ship, where the tier has one
+  const live = plan.probe ? reflect : null;
+  const unseen = [];
+  let dtNow = 0;
 
   // F: the pool
   const pool = plan.lights ? createLightPool(map, plan.lights) : null;
@@ -225,8 +230,9 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const me = {
     plan,
     probe,
-    frame({ yaw = 0, indoors = false } = {}) {
+    frame({ yaw = 0, indoors = false, dt = 0 } = {}) {
       indoorsNow = indoors;
+      dtNow = dt;
       ambient.visible = !on.probe;
       probe.intensity = on.probe ? 1 : 0;
       level[0] = ambient.color.r * ambient.intensity;
@@ -249,14 +255,6 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         }
       }
       lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level, worlds: seen, yaw }));
-      // what's reflected: today's environment, or the live probe once it's whole
-      if (scene.environment !== live?.texture) skyEnv = scene.environment;
-      const probing = live && now.probe && !indoors;
-      if (!probing && live) {
-        live.ready = false;
-        live.face = 0;
-      }
-      scene.environment = probing && live.ready ? live.texture : skyEnv;
     },
     draw(render) {
       const group = indoorsNow ? null : hero();
@@ -293,11 +291,13 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       }
       const out = render();
       // B: a face of the probe, from the ship as it was drawn
-      if (live && now.probe && !indoorsNow && group && b) {
-        centre.copy(b.at).applyMatrix4(group.matrixWorld);
-        // (its cube turned as what it reflects is: drawn in the map's axes, so faces drawn frames apart agree as the map turns)
-        const turn = scene.environmentRotation.y;
-        live.draw(scene, { at: centre, turn, near: camera.near, far: camera.far, layers: camera.layers, hide: [group, camera, ...hide()], background: skyEnv, backgroundTurn: turn });
+      const cube = live && now.probe && on.probe && !indoorsNow ? live.probe() : null;
+      if (cube) {
+        const at = b ? centre.copy(b.at).applyMatrix4(group.matrixWorld) : null;
+        unseen.length = 0;
+        if (group) unseen.push(group);
+        unseen.push(camera, ...hide());
+        if (cube.step(dtNow, { ready: live.ready(), at, hide: unseen, drawn: true })) live.whole();
       }
       return out;
     },
@@ -314,12 +314,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       if (shadow) shadow.setSize(now.shadow);
       if (pool && !now.lights) pool.set([]);
     },
-    get busy() {
-      return Boolean(live && now.probe && !indoorsNow && !live.ready);
-    },
     dispose() {
-      if (scene.environment === live?.texture) scene.environment = skyEnv;
-      live?.dispose();
       pool?.dispose();
       probe.removeFromParent();
       house.adopt = adopt;
