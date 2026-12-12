@@ -70,13 +70,15 @@ function finish(kind, spec, root) {
         if (f[2] && 'sheen' in m) m.sheen = f[2];
       }
     });
+  // (the star's gold and the coins' with a glow of their own, as ./things.js's:
+  // enough that their lit faces clear the bloom's threshold of 1)
   if (kind === 'star')
     root.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of [].concat(o.material))
         if (m.color && m.color.r > 0.5) {
           m.emissive?.set('#ffb000');
-          m.emissiveIntensity = 0.45;
+          m.emissiveIntensity = 0.6;
           m.metalness = 0.6;
           m.roughness = 0.2;
         }
@@ -87,7 +89,7 @@ function finish(kind, spec, root) {
       for (const m of [].concat(o.material)) {
         m.metalness = 1;
         m.roughness = 0.22;
-        m.emissive?.copy(m.color).multiplyScalar(0.18);
+        m.emissive?.copy(m.color).multiplyScalar(0.3);
       }
     });
   return root;

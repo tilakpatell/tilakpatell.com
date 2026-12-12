@@ -1055,6 +1055,33 @@ function shaftCanvas(W = 64, H = 128) {
   });
 }
 
+// A pane of daylight in the hall’s dark is light through glass, not a card
+// of one colour: one even at over white blooms whole into a flat bright
+// sheet. So its map is brightest in the middle and falls to six tenths, a
+// little warmer, at the frame, by each pane’s own uv (merged or not); in half
+// floats, so the falloff is smooth, and the pane’s colour still says how bright.
+function paneFalloff(size = 32) {
+  const data = new Uint16Array(size * size * 4);
+  const h = THREE.DataUtils.toHalfFloat;
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const m = 1 - smooth(0, 1, Math.hypot(((i + 0.5) / size) * 2 - 1, ((j + 0.5) / size) * 2 - 1));
+      const k = mix(0.6, 1, m);
+      const o = (j * size + i) * 4;
+      data[o] = h(k);
+      data[o + 1] = h(k * mix(0.8, 1, m));
+      data[o + 2] = h(k * mix(0.6, 1, m));
+      data[o + 3] = h(1);
+    }
+  }
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
 // What shiny things see: a room, dark below and paler above, with panels of
 // light in it (the sky and the sun outside, the fire within).
 function envRoom(renderer, low, high, lamps) {
@@ -2947,6 +2974,7 @@ export function createEdorasKit(renderer, { tier = 'high' } = {}) {
     waterN: N(ripple, 128, 3, { repeat: [1.5, 1.5] }),
     fall: T(fallCanvas(128), { repeat: [1, 1] }),
     shaft: T(shaftCanvas(), { wrap: false }),
+    pane: paneFalloff(),
   };
   tex.skyEnv = envRoom(renderer, [0.16, 0.15, 0.1], [0.78, 0.82, 0.9], [
     [0xfff2d8, 3.2, 7, 7, [-6, 7, 5]],
@@ -3002,7 +3030,7 @@ export function createEdorasKit(renderer, { tier = 'high' } = {}) {
     pewter: M({ color: 0xa09a90, metalness: 0.7, roughness: 0.35, envMap: tex.hallEnv, envMapIntensity: 1.4, side: THREE.DoubleSide }),
     food: M({ vertexColors: true, roughness: 0.6, envMap: tex.hallEnv, envMapIntensity: 0.4, side: THREE.DoubleSide }),
     wax: M({ color: 0xf0e4c8, emissive: 0x4a3a20, roughness: 0.5 }),
-    pane: new THREE.MeshBasicMaterial({ color: hot(0xfff0d8, 1.6), side: THREE.DoubleSide }),
+    pane: new THREE.MeshBasicMaterial({ map: tex.pane, color: hot(0xfff0d8, 1.6), side: THREE.DoubleSide }),
     shaft: new THREE.MeshBasicMaterial({ map: tex.shaft, color: 0xffe2b8, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
   };
   mats.banner = windBanner(mats.banner, U, WIND, ACROSS);
