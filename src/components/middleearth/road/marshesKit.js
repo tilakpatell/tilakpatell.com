@@ -18,7 +18,8 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { texture, uniform, uv } from 'three/tsl';
 import { canvasTexture, hot } from '../../../lib/three/canvasTexture';
 import { normalFromField } from '../../../lib/paint';
-import { eyeCanvas, faceCanvas, faceGeo, flameCanvas, glowCanvas, ironCanvas, rockCanvas, ropeCanvas } from '../towns/marshes/props';
+import { glowMap } from '../../../lib/three/glowMaps';
+import { eyeCanvas, faceCanvas, faceGeo, flameCanvas, ironCanvas, rockCanvas, ropeCanvas } from '../towns/marshes/props';
 
 const S = 256;
 
@@ -43,7 +44,7 @@ export function addMarshes(town, road, renderer) {
     rockN: T(normalFromField(rock.field, S, S, 3), { srgb: false }),
     iron: T(iron.c),
     ironN: T(normalFromField(iron.field, S, S, 3), { srgb: false }),
-    glow: T(glowCanvas(), { wrap: false }),
+    glow: glowMap(),
     flame: T(flameCanvas(), { wrap: false }),
     eye: T(eyeCanvas(), { wrap: false }),
     rope: T(ropeCanvas()),

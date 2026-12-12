@@ -169,3 +169,4 @@ Why the site works the way it does.
 | 2026-12-12 | [A ship in space takes its light from a probe of the sky and the near worlds, its own shadow and its models’ baked occlusion](2026-12-12-a-ship-in-space-takes-the-light-round-it.md): on one probe the sky shares, nothing compiled mid-flight |
 | 2026-12-12 | [Hogwarts opens by day](2026-12-12-hogwarts-opens-by-day.md): at 13:00, its films drawn at that hour; the first visit’s boat ride keeps its night |
 | 2026-12-12 | [Hogwarts’ arrivals are flown in the world, not filmed](2026-12-12-arrivals-are-flown-not-filmed.md): the map’s ship dives in through its own burn, a hot entry crashes as a falling body would, a calm one lands on the pitch |
+| 2026-12-12 | [A glow is a glare the size of what shines, and the light is a real light](2026-12-12-a-glow-is-a-glare-and-the-light-is-a-light.md): no additive disc stands in for lamplight; a fixed set of point lights does the lighting |

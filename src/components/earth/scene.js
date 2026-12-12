@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { disposeTree } from '../../lib/three/renderer';
 import { gltfLoader } from '../../lib/three/gltf';
 import { loadTexture, sharpen, sharpenMaterial } from '../../lib/three/textures';
+import { glowMap } from '../../lib/three/glowMaps';
 import { createQuipSprite } from '../../lib/three/quipSprite';
 import { device } from '../../lib/device';
 import { ghostNodeMaterial } from '../middleearth/shared/ghostNodes';
@@ -45,23 +46,6 @@ const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 // the air a sphere's inside drawn behind everything. Their materials are
 // TSL (./nodes.js), so the world draws on WebGPU where there is one and on
 // WebGL 2 where there isn't.
-
-// a soft round glow, for the sun and the plane's lights
-function glowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,255,255,1)');
-  r.addColorStop(0.25, 'rgba(255,255,255,0.55)');
-  r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r;
-  g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c);
-  sharpen(t);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 // The plane in code, for while the model loads (or if it doesn't): a
 // fuselage, swept wings, a tail and two engines, nose along +z, 1 long.
@@ -212,9 +196,12 @@ export function createEarth(renderer, { small = false, lost = () => false, compi
     })
     .catch(() => {});
 
-  // the sun, far off in its direction
-  const glow = glowTexture();
-  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(3), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  // the sun, far off in its direction: its glare, a hard heart and a long soft fall (the soft round glow the
+  // plane's lights wear as well, worked out in half floats: a painted one stepped in rings), no brighter than
+  // white, since nothing here tone maps or blooms it (at three times over it was a flat disc as wide as the
+  // sprite, the long tail clipped to white)
+  const glow = glowMap();
+  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1, 0.93, 0.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   sun.scale.setScalar(5);
   scene.add(sun);
   const light = new THREE.DirectionalLight(0xffffff, 2.6);

@@ -34,17 +34,19 @@
 //   waterOn(land, i) → (x, z) → the height of the land’s i-th river’s water
 //     there, or null off it: what carries a boat
 //   lampPools(lamps, heightAt, { radius, colour, strength, toward }) → { mesh, set(amount), dispose }:
-//     the light of lamps on the ground, a warm disc under each (nudged
-//     `toward` x = 0, off a wall onto the lane), added on in one draw,
-//     fading out with distance; no light (a stage’s lights compile once)
+//     the light of lamps on the ground, a faint warm glow a couple of
+//     metres across under each (nudged `toward` x = 0, off a wall onto the
+//     lane), added on in one draw, fading out with distance; no light (a
+//     stage’s lights compile once)
 //   C(hex) → THREE.Color
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { cameraPosition, clamp, length, positionWorld, pow, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { cameraPosition, length, positionWorld, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { nearestOn } from '../../../../lib/land/paths.js';
 import { riverLevel } from '../terrain';
+import { glowMap } from '../../../../lib/three/glowMaps.js';
 
 export const C = (hex) => new THREE.Color(hex);
 
@@ -224,13 +226,20 @@ export function waterOn(land, i) {
   };
 }
 
-export function lampPools(lamps, heightAt, { radius = 3.4, colour = 0xffa050, strength = 0.5, toward = 1.4 } = {}) {
+// (one glow for every stage's pools, made the first time one asks)
+let poolMap = null;
+
+export function lampPools(lamps, heightAt, { radius = 1.2, colour = 0xffa050, strength = 0.22, toward = 0.6 } = {}) {
+  poolMap ??= glowMap();
   const geometry = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
   const amount = uniform(1);
   const c = new THREE.Color(colour);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-  // (brightest under the lamp, gone at the rim; and gone in the distance, where the fog would have it)
-  const fall = pow(clamp(length(uv().sub(0.5)).mul(2).oneMinus(), 0, 1), 2);
+  // (brightest under the lamp, gone at the rim, the house's soft glow; and
+  // gone in the distance, where the fog would have it. The lamp is a lantern
+  // on a wall: its light on the ground is a little round it, not a room's
+  // worth of street)
+  const fall = texture(poolMap).a;
   const near = smoothstep(90, 35, length(positionWorld.sub(cameraPosition)));
   material.colorNode = vec3(c.r, c.g, c.b).mul(fall.mul(near).mul(amount).mul(strength));
   const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, lamps.length));
