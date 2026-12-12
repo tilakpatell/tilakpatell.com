@@ -1,0 +1,60 @@
+import { memo, useEffect, useMemo, useState } from 'react';
+import { usePrepareProgress } from '../../runtime';
+import { localSaves } from '../../runtime/local';
+import { mapProgress } from '../../lib/mapReady';
+import LoadingVeil from '../worlds/LoadingVeil';
+import LoadingChart, { ChartedCount } from './LoadingChart.jsx';
+import ShipBrief from './ShipBrief.jsx';
+import { chartFor, markOn } from './loadingChart';
+import { loadingWhere, wordsOf } from './loadingWhere';
+import { readSaved } from './arrival/where';
+import { loadStages } from './loadSteps';
+
+// The map's loading page (UniverseMap.jsx's, while the 3D gets ready):
+// LoadingVeil over the chart of where the ship is going (loadingWhere.js
+// says where, as the scene's spawn will: a pocket universe's own chart, the
+// Curve's for a ship left in it, a mark at the world a link names), how far
+// along under it, and with a ship the brief beside them (ShipBrief.jsx).
+//
+// It watches the prepare itself (usePrepareProgress, the map's useWorld
+// told `progress: false`) and tells the launch (lib/mapReady's mapProgress),
+// so a step of the load re-renders this page alone: it re-rendered the
+// whole map, its HUD and every label on it, a hundred and more times a
+// load. What it shows is read once, as the page comes, as the spawn reads
+// it once; the brief and the stages are made once, so a step re-renders
+// neither.
+//
+// <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship="xwing" flier={crewById('xwing')}
+//   selected={null} link={null} universe={seed} pocket={null} />
+//   on: the map is drawing (the page fades out into it); loading: it is being got ready (the launch is told how far)
+//   pocket: a pocket universe's name, null in the shared one
+
+export default memo(function UniverseLoading({ module, on, loading, ship = null, flier = null, selected = null, link = null, universe, pocket = null }) {
+  const progress = usePrepareProgress(module);
+  useEffect(() => {
+    if (loading) mapProgress(progress.value, progress.step);
+  }, [loading, progress.value, progress.step]);
+
+  const [where] = useState(() => loadingWhere({ selected, link, pocket, saved: pocket ? null : readSaved(localSaves()), universe }));
+  const chart = useMemo(() => chartFor(where.chart, universe), [where.chart, universe]);
+  const words = useMemo(() => wordsOf(where, pocket), [where, pocket]);
+  const mark = useMemo(() => ({ ...markOn(chart, where.at), tag: words.tag }), [chart, where, words]);
+  const stages = useMemo(() => loadStages(Boolean(flier)), [flier]);
+  const brief = useMemo(() => (flier ? <ShipBrief ship={ship} flier={flier} /> : null), [ship, flier]);
+
+  const k = on ? 1 : progress.value;
+  return (
+    <LoadingVeil
+      className="universe-loading"
+      shown={!on}
+      progress={k}
+      step={progress.step}
+      kicker={words.kicker}
+      title={words.title}
+      backdrop={<LoadingChart k={k} chart={chart} mark={mark} />}
+      stages={stages}
+      line={<ChartedCount k={k} chart={chart} />}
+      brief={brief}
+    />
+  );
+});
