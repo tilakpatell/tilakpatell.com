@@ -48,7 +48,7 @@ theorem cadence_step (most gap beat c : ℝ) : cadence most gap beat c ≤ c + 1
 theorem cadence_on_time {most gap beat c : ℝ} (h : gap ≤ (c + 1 / 2) * beat) :
     cadence most gap beat c = c := by
   unfold cadence
-  rw [if_neg (not_lt.mpr h)]
+  simp only [not_lt.mpr h, ite_false]
 
 /-- `cruiseLeft({ since, now, made })`, with `CRUISE_MOST` as `most`. -/
 noncomputable def left (most since now : ℝ) (made : Bool) : ℝ :=
