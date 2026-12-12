@@ -117,6 +117,14 @@ describe('shadeLight', () => {
     const dark = { ...MAP, ref: MAP.ref.map((c) => c * 0.1) };
     expect(shadeLight({ ...dark, fill: 1.2 })).toEqual(MAP.shadow);
   });
+  it('gives exactly the shade under a dark probe, never 0/0, whether or not the shade is over the cap', () => {
+    const black = [0, 0, 0];
+    for (const ref of [MAP.ref, MAP.ref.map((c) => c * 0.1)]) {
+      const got = shadeLight({ ...MAP, irradiance: black, ref, fill: 1.2 });
+      expect(got).toEqual(MAP.shadow);
+      expect(got.every(Number.isFinite)).toBe(true);
+    }
+  });
   it('lifts stone’s far side out of black, toward grey more than the sky’s blue, and under its lit side', () => {
     const fill = 1.2;
     const lit = shadeLight({ ...MAP, fill }).map((c, i) => c * STONE[i]);

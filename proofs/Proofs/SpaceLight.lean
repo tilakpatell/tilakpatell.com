@@ -39,6 +39,8 @@ that asks for it (`userData.fill`, a gain `k`) has the house look's shade `s` (a
 * `mix_nonneg`: for `e`, `g` at or above zero and `c` in `[0, 1]` the mix is at or above zero (it is
   `(1 − c) g + c e`), so no channel of the fill is below black;
 * `scale_mem`: the cap's scale `q` lies in `[0, 1]`: it only ever takes from the fill;
+* `dark_probe`: under a dark probe (a fill of luma nought) the scale is one, never nought over
+  nought, and the shade is exactly as it was;
 * `fill_never_darkens`: a fill at or above zero never makes a shade darker;
 * `capped_le`: the shade's luma with its fill is at most the larger of the shade's own and
   `cap · luma(ref)`: past the cap the house look's soft edge never dips into a ring.
@@ -177,6 +179,14 @@ theorem scale_mem {room lf : ℝ} (hroom : 0 ≤ room) :
   · have hlf : 0 < lf := lt_of_le_of_lt hroom h
     exact ⟨div_nonneg hroom hlf.le, (div_le_one hlf).2 h.le⟩
   · exact ⟨zero_le_one, le_rfl⟩
+
+/-- A dark probe (a fill of luma nought): the cap's scale is one, never nought over nought, and the
+shade is exactly as it was, whether or not it was over the cap. -/
+theorem dark_probe {room : ℝ} (hroom : 0 ≤ room) (s : ℝ) :
+    capScale room 0 = 1 ∧ shaded s (capScale room 0) 0 = s := by
+  have h : capScale room 0 = 1 := by
+    simp [capScale, not_lt.mpr hroom]
+  exact ⟨h, by unfold shaded; ring⟩
 
 theorem fill_never_darkens {s q f : ℝ} (hq : 0 ≤ q) (hf : 0 ≤ f) : s ≤ shaded s q f := by
   unfold shaded
