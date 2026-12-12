@@ -166,6 +166,28 @@ export function jumpStarted() {
 export const STALL = 250;
 export const clampStart = (start, lastNow, now, most = 50) => (now - lastNow > STALL ? start + (now - lastNow - most) : start);
 
+// A hitch, under a stall: a frame HITCH.over times later than the usual
+// (the page under the overlay mounting, a picture sent, a collection), on
+// the wall's clock, moved the picture on by all of it in one frame (a
+// 150 ms hitch skipped a fifth of the gate's mouth swelling). Shown instead
+// as HITCH.over of the usual frame, the time held back paid back over the
+// frames after it, HITCH.pay of each frame's own at most, so the jump eases
+// back onto the wall's clock (and its sound) a few frames later rather than
+// jumping. `usual` follows the frames drawn, slowly, and a hitch counts in
+// it only as far as it was shown. ride(clock, gap) → the clock after a
+// frame `gap` ms after the last: { usual, lag } (lag: ms the picture is
+// behind the wall's, to take off its start). A stall is clampStart's.
+export const HITCH = Object.freeze({ over: 2.5, pay: 0.5, settle: 0.1 });
+export function ride(clock, gap, hitch = HITCH) {
+  const usual = clock?.usual > 0 ? clock.usual : null;
+  const lag = clock?.lag > 0 ? clock.lag : 0;
+  if (!(gap > 0) || gap > STALL) return { usual, lag };
+  if (usual === null) return { usual: gap, lag };
+  const most = usual * hitch.over;
+  if (gap > most) return { usual: usual + (most - usual) * hitch.settle, lag: lag + gap - most };
+  return { usual: usual + (gap - usual) * hitch.settle, lag: Math.max(0, lag - gap * hitch.pay) };
+}
+
 // Whether a jump is at its peak, t ms in: under its flash, or anywhere in
 // its tunnel after that (where a held jump waits), so a clock moving on
 // whole frames up to a stall can't step over it. Not at the tunnel's end,
