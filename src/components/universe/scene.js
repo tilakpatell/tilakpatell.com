@@ -192,6 +192,7 @@ import { tonesOf } from './planetTone';
 import { universeBudget } from './budget';
 import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
+import { SKY_REFLECT, createSkyReflect, reflectTier } from './skyReflect';
 import { spaceLightAt } from './sky/place';
 import { RING_CLEAR, createTwinkle, lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
@@ -569,6 +570,10 @@ export async function create(canvas, ctx) {
   const leadThunk = (msg) => (skyLead ? skyLead(msg) : null);
   const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk });
   const { sky, followDrawn } = mapSky;
+  // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
+  const reflectAt = reflectTier({ small, level: device().detail });
+  const skyReflect = reflectAt ? createSkyReflect({ renderer, sky: sky.group, root: scene, ...reflectAt }) : null;
+  const reflectAtShip = new THREE.Vector3();
   await breathe();
 
   // deep space, out past the home system: its wonders, and the trench run
@@ -6510,6 +6515,14 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
+    // (taken at the ship, it and its plumes left out of their own reflection)
+    if (skyReflect?.step(dt, { ready: mapSky.settled() && !onFoot(), at: state.model ? state.model.group.getWorldPosition(reflectAtShip) : null, hide: state.model ? [state.model.group, ...exhaust.meshes, exhaust.sparks.mesh] : [] })) {
+      envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);
+      const next = envMaker.again();
+      scene.environment = next.texture;
+      env.dispose();
+      env = next;
+    }
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
@@ -7807,6 +7820,7 @@ export async function create(canvas, ctx) {
       post.dispose();
       env.dispose();
       envMaker.dispose();
+      skyReflect?.dispose();
       // (the renderer and its canvas are the runtime's: put as they were once
       // the map has gone, unless the next world has them by then. A handover
       // makes the next world before it lets the map go, and places it in the
