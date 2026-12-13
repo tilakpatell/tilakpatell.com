@@ -352,7 +352,8 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
       for (const k of [-1, 1]) B.add(cyl(0.2, 0.22, 16), COL.light, [k * 0.9, cr.y - 0.36, z], [HALF, 0, 0]);
       BG.add(cyl(0.09, 0.14, 12), LIT.amber, [0, cr.y + 0.2, z]);
     }
-    bridge.add(new THREE.Mesh(keep(B.build()), paint), new THREE.Mesh(keep(BG.build()), glow));
+    bridge.add(new THREE.Mesh(keep(B.build()), paint));
+    if (!low) bridge.add(new THREE.Mesh(keep(BG.build()), glow)); // (its amber end lamps, left out on low)
     const T = createBag();
     const TG = createBag();
     const TA = createBag();
@@ -404,12 +405,13 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
     trolley.add(hook);
   }
   // (a crate waiting on the chute, and the one set down on the stack)
-  const waiting = (() => {
+  // (on low neither: the crane’s own is enough, two draws fewer on the busiest floor)
+  const waiting = low ? null : (() => {
     const W = createBag();
     crate(W, c.x1 + 0.6 + (cr.pick[0] - (c.x1 + 0.6)), TOP, cr.pick[1]);
     return mesh('hall', W, paint, 'crate-waiting');
   })();
-  const setDown = (() => {
+  const setDown = low ? null : (() => {
     const W = createBag();
     crate(W, cr.drop[0], TOP, cr.drop[1]);
     return mesh('hall', W, paint, 'crate-down');
@@ -459,12 +461,19 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
     T.add(cyl(SET.cell.r - 0.1, 0.3, 40), COL.dark, [0, 0.15, 0]);
     T.add(cyl(SET.cell.r - 0.3, 0.05, 40), COL.steel, [0, 0.32, 0]);
     for (let i = 0; i < 8; i++) T.add(box(0.1, 0.02, SET.cell.r * 1.5), COL.light, [0, 0.35, 0], [0, (i * Math.PI) / 8, 0]);
+    // (on low, the rover being built is the table’s own: a chassis, its wheels and a dome, no draw of its own)
+    if (low) {
+      T.add(box(1.7, 0.42, 1.1), COL.light, [0, 0.78, 0]);
+      T.add(new THREE.SphereGeometry(0.5, 16, 12, 0, Math.PI * 2, 0, HALF), COL.steel, [-0.2, 0.99, 0]);
+      for (const [wx, wz] of [[-0.6, -0.62], [0.6, -0.62], [-0.6, 0.62], [0.6, 0.62]]) T.add(cyl(0.27, 0.2, 16), COL.dark, [wx, 0.63, wz], [HALF, 0, 0]);
+    }
     table.add(new THREE.Mesh(keep(T.build()), paint));
     table.position.set(SET.cell.x, 0, SET.cell.z);
     table.name = 'projects-turntable';
     inRoom('hall', table);
   }
-  loads.push(
+  // (the rover on high and mid: the space kit’s, by its URL)
+  if (!low) loads.push(
     load('/kit/space/rover.glb')
       .catch(() => null)
       .then((gltf) => {

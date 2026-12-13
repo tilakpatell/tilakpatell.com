@@ -226,7 +226,6 @@ export default Object.freeze({
     { who: 'finn', room: 'range', line: 'Three lanes, a probe on each. The panel at the back says what the emulator passes.' },
     { who: 'mustafarian', room: 'fab', line: 'Every project’s stack is on that wall: what each one is made of.' },
     { who: 'astromech', room: 'fab' },
-    { who: 'gonk', room: 'hall', does: 'work' },
     { who: 'brakk', room: 'arcade', does: 'sit', line: 'Best seat in the foundry. The set plays whatever the cabinet does.' },
   ]),
   // ── things to do (places/homeDo.js): each featured project’s demo at its bench, a keepsake printed at the
