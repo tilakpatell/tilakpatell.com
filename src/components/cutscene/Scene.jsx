@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LANDING_DISSOLVE, holdLanding } from './landingHold';
 import { pixelRatio } from '../../lib/device';
@@ -9,6 +9,7 @@ import '../../runtime/hud/hud.css'; // (the kit's parts by their files, as the m
 import { COVER, DRAWING, coverWay } from '../jumps/wayCover';
 import { createOverlay, readiness } from './overlay';
 import { endCutscene } from './store';
+import { setScreenOpaque } from '../../lib/screenCover';
 import '../jumps/wayCover.css'; // (the card is the way cover’s)
 
 // The entry cutscene’s overlay (docs/architecture/cutscenes.md, “The overlay”), drawn by
@@ -91,6 +92,13 @@ export default function Scene({ scene }) {
       el.remove();
     };
   }, [scene]);
+
+  // the sheet hides the page whole till it dissolves: the world under it draws at a slower beat
+  // (lib/screenCover's opaque), let go of before the dissolve's first frame is painted
+  useLayoutEffect(() => {
+    setScreenOpaque(stage, !view.dissolving);
+    return () => setScreenOpaque(stage, false);
+  }, [view.dissolving]);
 
   // the visitor’s keys: the choice’s and Skip’s taken, and nothing reaches the world under the scene
   // (its walker would walk off its opening frame); Escape and the browser’s own shortcuts go through

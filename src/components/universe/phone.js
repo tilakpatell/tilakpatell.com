@@ -1,5 +1,5 @@
 // A phone, hung at the middle of the Vault: a yellowed Pixel that says
-// SAMSUNG gAlaxy (dickansh/galaxyPhone.js), its lock screen a portal. The
+// GRANBY pArsec, a mark of the site’s own (dickansh/galaxyPhone.js), its lock screen a portal. The
 // Vault is a pocket of space sealed shut, far out in the Core (deep.js's
 // wonder of that kind; vault.js draws its skin and its hoops), and the
 // phone is its lock: come up to the skin, or press its key beside it, or

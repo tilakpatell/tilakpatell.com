@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { noiseTile } from './steam';
+import { noiseTile } from './noise';
 
-describe('the steam’s noise tile', () => {
+describe('the noise tile', () => {
   const n = 64;
   const t = noiseTile(n);
   it('fills the tile about its middle, with some spread', () => {

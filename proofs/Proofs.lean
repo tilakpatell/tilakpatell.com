@@ -62,6 +62,8 @@ public import Proofs.Shafts
 public import Proofs.Ladder
 public import Proofs.PartyLight
 public import Proofs.Pace
+public import Proofs.Binding
+public import Proofs.LandingSpot
 public import Proofs.Quiz
 public import Proofs.TownLight
 public import Proofs.FarShadow

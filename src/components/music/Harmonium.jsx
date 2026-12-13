@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../../lib/audio';
 import { useMediaQuery } from '../../lib/hooks';
 import { capturePointer } from '../../lib/pointer';
+import { useInstrumentPad } from './useInstrumentPad';
 import { SA_NOTES, SWARA, bellowsAir, harmoniumAllOff, harmoniumOff, harmoniumOn, onBellows, pumpBellows, ragaOf, setBellowsMode, setHarmoniumSustain, warmHarmonium } from './engine';
 import { BELLOWS, REED_NAMES, computerKeyFor, keyForComputer, keyForMidi } from './harmoniumRules';
 import SwaraLabel from './SwaraLabel';
@@ -37,6 +38,7 @@ export default function Harmonium({ onPlay }) {
   const [midi, setMidi] = useState({ state: 'off' });
   const pointers = useRef(new Map());
   const box = useRef(null);
+  const padHint = useInstrumentPad(box, 'harmonium');
   const wrap = useRef(null);
   const pumpAt = useRef(null);
 
@@ -324,8 +326,9 @@ export default function Harmonium({ onPlay }) {
           <div
             className="hm-bellows"
             role="slider"
+            data-pad-hold=""
             tabIndex={0}
-            aria-label="Bellows: drag across them to pump; Enter pumps from the keyboard"
+            aria-label="Pump the bellows by dragging, pressing Enter or using Cross/A"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(air * 100)}
@@ -387,6 +390,7 @@ export default function Harmonium({ onPlay }) {
           );
         })}
       </div>
+      {padHint && <p className="text-sm text-muted">{padHint} R2/RT sustains.</p>}
     </div>
   );
 }

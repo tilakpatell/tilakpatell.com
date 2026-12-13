@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import '../../../../lib/faces/luckiest-guy.css';
 import { local, useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
-import { readPad } from '../../../games/pad';
+import { useEpisodeControls } from '../useEpisodeControls';
 import { createCooldownPress, pressGroups } from '../../../../lib/press';
 import { TUNING, laserOn, newRun, progress, stepRun } from './rules';
 import { sewerKey, sewerPad } from './sewerPad';
@@ -34,7 +34,8 @@ const sfx = () => import('../../../../lib/sfx');
 const play = (name) => sfx().then((s) => s[name]?.(), () => {});
 
 export default function Sewer({ onLeave, onWin }) {
-  const wrap = useRef(null);
+  const episode = useEpisodeControls();
+  const wrap = episode.root;
   const api = useRef(null);
   const run = useRef(null);
   const view = useRef(null);
@@ -88,14 +89,14 @@ export default function Sewer({ onLeave, onWin }) {
       api.current = null;
       c.remove();
     };
-  }, []);
+  }, [wrap]);
   useEffect(() => {
     const el = wrap.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(() => api.current?.resize(el.clientWidth, el.clientHeight));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [wrap]);
 
   // ── the keys and the pad: presses, taken by the next step ──
   const press = useCallback((name) => {
@@ -103,6 +104,7 @@ export default function Sewer({ onLeave, onWin }) {
   }, []);
   useEffect(() => {
     const down = (e) => {
+      if (episode.covered()) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const p = phaseRef.current;
       // (Esc and P, a held one's repeat doing nothing: ./sewerPad.js)
@@ -124,7 +126,7 @@ export default function Sewer({ onLeave, onWin }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [onLeave, press]);
+  }, [onLeave, press, episode]);
 
   // ── the run, stepped ──
   const padWas = useRef(null);
@@ -133,7 +135,7 @@ export default function Sewer({ onLeave, onWin }) {
       const a = api.current;
       if (!a) return;
       // a controller's presses, on their edges, on the cards as in the run (./sewerPad.js)
-      const pad = readPad();
+      const pad = episode.read(phase === 'play');
       const said = sewerPad(pad, padWas.current, phase);
       padWas.current = pad;
       if (said.phase) setPhase(said.phase);
@@ -174,7 +176,7 @@ export default function Sewer({ onLeave, onWin }) {
       }
       a.render(view.current, ms);
     },
-    [phase, hud, press, onLeave],
+    [phase, hud, press, onLeave, episode],
   );
   useFrameLoop(tick, phase !== 'loading' && phase !== 'failed');
 
@@ -209,7 +211,7 @@ export default function Sewer({ onLeave, onWin }) {
   }, []);
 
   return (
-    <div ref={wrap} className="sewer" data-owns-escape="">
+    <div ref={wrap} className="sewer" data-pad-game-owner={phase === 'play' || undefined} data-owns-escape="">
       <button type="button" className="btn btn-ghost btn-sm sewer-leave" onClick={leave} aria-label="Leave the sewer">
         <RiCloseLine aria-hidden="true" /> Leave
       </button>

@@ -166,8 +166,9 @@ export const CREWS = [
       ['morty', 'Rick! It’s got us! We’re going in!'],
       ['rick', 'Relax, Morty. It’s not spaghetti. It’s somebody’s Matrix.'],
     ],
-    // sitting still a while
-    idle: [['rick', 'Lick, lick, lick my balls! Ha ha! Yeah! Say that all the time!', 'lickLick']],
+    // sitting still a while: the first thing a visitor hears from the cruiser,
+    // so Rick's catchphrase and not his crudest line (the owner, 2026-12-13)
+    idle: [['rick', 'Wubba lubba dub dub!', 'wubba']],
     // something flying past you (traffic.js)
     traffic: {
       patrol: [
