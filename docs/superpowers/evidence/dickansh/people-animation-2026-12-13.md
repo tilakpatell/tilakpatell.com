@@ -65,4 +65,4 @@ What made it: fresh arrays for each copy’s clip and clothes each frame, spread
 
 ## Left
 
-In the hand-off, “Dickansh’s world”: the drummers’ strike, the elephants’ skeleton, the near and far cut’s pop.
+In Dickansh’s world’s hand-off (`docs/superpowers/HANDOFF-dickansh.md`, “Meshy’s people at the party”): the drummers’ strike, the elephants’ skeleton, the near and far cut’s pop, the server’s carry seen only in the clip viewer; and `hero.js`’s pose still builds its numbers fresh where no caller keeps one.
