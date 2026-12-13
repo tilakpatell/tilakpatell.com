@@ -7152,5 +7152,13 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-stair-run": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a very wide, shallow monumental flight of twelve broad stone steps between two thick, low, solid stone parapet walls with a gold line along their tops, the whole on a mass of rough rock; matte dark grey stone, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
