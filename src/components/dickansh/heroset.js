@@ -22,6 +22,8 @@ import { ARCH_SWAG, PARTY_VIEW } from './hero';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
 import { buildTiffin } from './tiffin/house';
+import { markTrail } from './trailmarks';
+import { PARTY_STOPS } from './trailparty';
 import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
 import { DRUMMER, TROUPE, guestOf } from './herodress';
@@ -135,6 +137,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const lights = move(partyLights(scene, { detail })); // (the house's serial sets, the washes, the pools of light)
   await slice();
   const tiffin = buildTiffin(scene, { detail }); // (the Tiffin House across the court: ./tiffin/house.js; its life is ./tiffin/run.js's)
+  kit.keep(markTrail(scene, PARTY_STOPS, { size: 0.7 })); // (his trail's pins at the house and the Tiffin House: ./trailmarks.js)
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
   const red = kit.mat('carpet', { color: 0xa80c1c, roughness: 0.95 });

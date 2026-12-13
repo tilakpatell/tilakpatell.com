@@ -19,6 +19,8 @@
 //   windowsAt(hour, week) → 0…1, how much of the castle is lit: none by day, all from dusk, fewer past midnight
 //   strikes(t0, t1) → the hour the bell strikes between two readings (1…12), or 0
 //   keyLight(l), skyLight(l), shadeOf(l): the one light that casts, the sky light’s strength, the house look’s shade
+//   edgeOf(key) → [from, to]: where the look’s shade turns to light, wider by how far the light is the moon’s
+//   glowAt(l, { day, night }) → { threshold, strength }: the chain’s bloom by how far the eye is open, between the look’s two
 //
 // The grounds sit at about 57° north and the term runs from September to
 // the leaving feast: long September evenings, short December days, the sun
@@ -240,6 +242,33 @@ export function shadeOf(l, key = keyLight(l)) {
   const want = Math.min(SHADE.day, Math.max(SHADE.least, (full / Math.PI) * mix(SHADE.sun, SHADE.moon, m)));
   const got = lumOf(c);
   return got > 0 ? c.map((v) => (v * want) / got) : [want, want, want];
+}
+
+// Where the house look turns a face from shade to light, as a share of full
+// light. By day the house’s own, a narrow band, so a wall is lit or it is
+// not. By moonlight the lit side is barely over the shade and the eye is
+// open wide: across that narrow band every bevel of the stone’s relief fell
+// on one side or the other, and a moonlit wall was a salt-and-pepper of
+// blue and black. So the band widens with the moon’s share of the light,
+// to nearly the whole way from dark to full, and the moon models a tower
+// round as a soft light does.
+export const EDGE = { day: [0.16, 0.82], moon: [0.03, 1] };
+export function edgeOf(key) {
+  const m = key?.moon ? clamp01(key.share ?? 1) : 0;
+  return [mix(EDGE.day[0], EDGE.moon[0], m), mix(EDGE.day[1], EDGE.moon[1], m)];
+}
+
+// The chain’s bloom by the eye. The house’s line is 1: brighter than white
+// glows. But the line is drawn before the eye’s exposure, and at night the
+// eye is open by four fifths, so white as shown is a little over a half of
+// it, and a window kept to a candle’s amber sits under the house’s line and
+// has no halo at all. So the bloom goes from the day’s to the night’s (the
+// look’s two, look.js) as the eye opens from 1 to EYE_OPEN, the night’s
+// exposure. By day it is the house’s to the number.
+export const EYE_OPEN = 1.8;
+export function glowAt(l, { day, night }) {
+  const k = clamp01(((l?.exposure ?? 1) - 1) / (EYE_OPEN - 1));
+  return { threshold: mix(day.threshold, night.threshold, k), strength: mix(day.strength, night.strength, k) };
 }
 
 function clamp01(x) {

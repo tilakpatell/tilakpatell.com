@@ -38,6 +38,10 @@ html[data-mode='dark'] .cb-chart { opacity: 0.32; }
 .cb-poster-act { margin-top: 0.8rem; padding: 0.6rem 0.6rem; border-radius: 2px; background: #2a1c08; color: #f2dfb0; font: 400 1.05rem/1.1 'Pirata One', var(--font-sans); letter-spacing: 0.04em; transition: background-color 0.15s, transform 0.1s; }
 .cb-poster-act:hover { background: #8a1f14; }
 .cb-poster-act:active { transform: translateY(1px); }
+.cb-poster-conversation { margin-top: 0.65rem; font: 400 0.95rem/1.4 'IM Fell English', Georgia, serif; }
+.cb-poster-conversation summary { cursor: pointer; }
+.cb-poster-conversation div { display: flex; gap: 0.9rem; }
+.cb-poster-conversation button { text-decoration: underline; padding: 0.35rem 0; }
 .cb-poster-act:focus-visible { outline: 3px solid #8a1f14; outline-offset: 2px; }
 /* nailed up a little crooked, each its own way */
 .cb-crew { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 1.4rem; }
