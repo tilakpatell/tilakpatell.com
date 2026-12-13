@@ -78,7 +78,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
   };
   const marks = markMaterials();
   // who the hostiles are, and what they remember of you (./cast.js, the living cast)
-  const cast = createGroundCast({ site, universe, group, alive: () => targets });
+  const cast = createGroundCast({ site, universe, group });
 
   // (the pickups and gates are made here for the step, each its own
   // geometry and materials: gone with it)
@@ -92,6 +92,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
     searches.clear();
     tokens.clear();
     cast.part(targets);
+    cast.soon();
     for (const t of targets) {
       cast.drop(t);
       ragdolls.drop(t);
@@ -757,8 +758,11 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
     },
     clear: clearStep,
     // its shot or its swipe landed on you (who: the shooter shooters handed on); downed you: its line, if it has one
-    hitYou: (who) => targets.includes(who) && cast.hitYou(who),
-    downedYou: (who) => (targets.includes(who) ? cast.downedYou(who) : null),
+    // (one of the ground war's leaders too: they share this cast, ground/groundScene.js)
+    hitYou: (who) => cast.hitYou(who),
+    downedYou: (who) => cast.downedYou(who),
+    // the scene's one ground cast, for the ground war to share (one ledger a scene)
+    people: cast,
     // (for the checks: who each one is, and whether it remembers you)
     cast: () => cast.view(targets),
     ledger: cast.ledger,
