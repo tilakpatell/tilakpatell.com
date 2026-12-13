@@ -153,7 +153,8 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   // there: built into the one mesh they stood inside the models wherever the far castle was drawn)
   const far = createFarCastle({ house, ground, night: materials.uniforms.uNight, eye: materials.uniforms.uEye, apart: [...MODELLED.keys()] });
   far.mesh.castShadow = false;
-  far.mesh.receiveShadow = false;
+  // (on high and ultra it takes the far shadow, grounds' farShadow.js: its towers shadow its roofs at any distance)
+  far.mesh.traverse((o) => o.isMesh && (o.receiveShadow = tier === 'high' || tier === 'ultra'));
   const farTriangles = far.mesh.geometry.attributes.position.count / 3;
 
   const centre = placeById('castle').at;
