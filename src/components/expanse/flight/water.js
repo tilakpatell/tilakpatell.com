@@ -6,9 +6,10 @@
 //
 // A generated sea with a chop (lib/space/variety.js's `sea`) also wears waves: the shared tiling
 // normal map (./waveMap.js) a 40 m tile, its strength the chop, drifting with the scene's time; past
-// FOAM_FROM, whitecaps on its crests. Never on the low tier, nor on the fifty's or a site's water.
+// FOAM_FROM, whitecaps on its crests. Never on the low tier or a touch screen, nor on the fifty's or a
+// site's water.
 //
-//   createWater(scene, spec, { tier }?) → { place(ship, at, t?), dispose() } | null (no water)
+//   createWater(scene, spec, { tier, touch }?) → { place(ship, at, t?), dispose() } | null (no water)
 
 import * as THREE from 'three';
 import { WATER_LOOKS as LOOKS } from '../../../lib/land/flight/planetTables';
@@ -23,7 +24,12 @@ const DRIFT = [0.004, 0.0027]; // tiles a second
 export const waveScale = (chop) => 0.08 + 0.9 * chop;
 
 
-export function createWater(scene, spec, { tier = 'mid' } = {}) {
+// (a touch screen: a tablet, where the waves' cost measured past the 5 % the plan allowed, so they're
+// off there; the phone never flies)
+export const touchScreen = () =>
+  typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches;
+
+export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() } = {}) {
   const w = spec.water;
   const look = w && LOOKS[w.kind];
   if (!look) return null;
@@ -40,7 +46,7 @@ export function createWater(scene, spec, { tier = 'mid' } = {}) {
     ...(look.glow ? { emissive: new THREE.Color(look.glow), emissiveIntensity: 0.9 } : {}),
   });
   material.name = `flight-water-${w.kind}`;
-  const waves = own && typeof w.chop === 'number' && tier !== 'low' ? waveMap() : null;
+  const waves = own && typeof w.chop === 'number' && tier !== 'low' && !touch ? waveMap() : null;
   let foam = null;
   if (waves) {
     waves.repeat.set(SIZE / TILE, SIZE / TILE);

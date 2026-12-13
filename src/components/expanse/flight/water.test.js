@@ -111,5 +111,17 @@ describe('the planet flight’s water', () => {
     }
     expect(freed).toBe(0);
   });
+
+  it('leaves a touch screen’s sea without waves: a tablet’s frame measured past the plan’s 5 %', () => {
+    const spec = { ...generated[0], water: { ...generated[0].water, chop: 0.9 } };
+    const scene = new THREE.Scene();
+    const w = createWater(scene, spec, { tier: 'mid', touch: true });
+    expect(w.mesh.material.normalMap).toBeNull();
+    expect(w.mesh.material.customProgramCacheKey()).toBe(new THREE.MeshStandardMaterial().customProgramCacheKey());
+    w.dispose();
+    const on = createWater(scene, spec, { tier: 'mid', touch: false });
+    expect(on.mesh.material.normalMap).toBe(waveMap());
+    on.dispose();
+  });
 });
 
