@@ -5,7 +5,7 @@ import { homeInteriorOf, homeThingsOf } from '../homePlan';
 import { homeCards } from '../homeWords';
 import { FOLK, castOf } from '../homeCast';
 import { homeDo } from '../homeDo';
-import contact, { BOOTH, ENVOYS, TUBES, WORLDS, boothsOf, coordsOf, envoyAt, tubesOf } from './contact';
+import contact, { BOOTH, ENVOYS, LOW_ENVOYS, TUBES, WORLDS, boothsOf, coordsOf, envoyAt, tubesOf } from './contact';
 
 const plan = homeInteriorOf('contact');
 const layout = buildLayout(plan);
@@ -124,6 +124,12 @@ describe('embassy row’s envoys', () => {
       // (homeCast.js’s FACED: within this cosine you face someone)
       expect((dx * fx + dz * fz) / Math.hypot(dx, dz) / Math.hypot(fx, fz)).toBeLessThan(0.45);
     }
+  });
+
+  it('keeps the lightest envoys on the low tier, enough for the coordinates’ row', () => {
+    const low = castOf(contact, plan, things, { tier: 'low' }).filter((p) => p.room === 'row' && Object.values(ENVOYS).includes(p.who));
+    expect(low.map((p) => p.who).sort()).toEqual(LOW_ENVOYS.map((w) => ENVOYS[w]).sort());
+    expect(low.length).toBeGreaterThanOrEqual(5);
   });
 
   it('gives each envoy their world’s coordinates from the map', () => {

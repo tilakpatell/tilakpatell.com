@@ -52,6 +52,9 @@ export const ENVOYS = Object.freeze({
 // (the row is held to its frame: its envoys are the table’s lighter figures, 8,000 to 14,500 triangles each,
 // so Invincible’s three, at 31,000, give way to one of the universe’s own)
 const FOLK_WORLD = Object.freeze({ starwars: 'galaxy', middleearth: 'middleearth', breakingbad: 'albuquerque', office: 'office', rickmorty: 'c137', potter: 'hogwarts' });
+// (the worlds whose envoys stay on the low tier, which keeps every second row: the lightest figures, so the
+// row keeps to low’s frame; their rows go first of each pair)
+export const LOW_ENVOYS = Object.freeze(['music', 'potter', 'marvel', 'gaming', 'travel', 'transformers', 'caribbean']);
 const ENVOY_OUT = 1.6; // metres an envoy stands out from its booth’s middle, toward the row’s middle
 const ENVOY_ALONG = 2.3; // and along the wall from it, toward the row’s middle: past the booth’s end
 const SUN = '#ffd9a0'; // the sun’s light in through the glass
@@ -230,7 +233,7 @@ export default Object.freeze({
   // their world’s coordinates; a protocol aide in the lobby, couriers on their rounds, the post room’s
   // hands and droids, an officer at the consoles ──
   cast({ B }) {
-    const rows = boothsOf(B.row).map((b, i) => {
+    const envoys = boothsOf(B.row).map((b) => {
       const u = byId(b.id);
       const world = u?.world ?? u?.label ?? b.id;
       const who = ENVOYS[b.id];
@@ -243,9 +246,13 @@ export default Object.freeze({
         yaw,
         ...(own ? {} : { name: `${FOLK[who]?.name ?? 'An envoy'}, for ${world}` }),
         line: [`${world} sends its regards. Our coordinates from the home sun: ${coordsOf(b.id).text}.`, `Every booth on this row is a world on the map, in the map’s order. Ours is the ${u?.label ?? world} one.`],
-        core: i % 2 === 0,
+        world: b.id,
       };
     });
+    // (a light envoy, then a heavy one, and so on: the low tier keeps the first of each pair)
+    const light = envoys.filter((e) => LOW_ENVOYS.includes(e.world));
+    const heavy = envoys.filter((e) => !LOW_ENVOYS.includes(e.world));
+    const rows = light.flatMap((e, i) => [e, heavy[i]].filter(Boolean)).map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'world')));
     return [
       ...rows,
       { who: 'lobot', room: 'lobby', core: true, name: 'A protocol aide', line: ['Protocol: the envoys are on embassy row, through the control room and west.', 'The post room is east of here. Word goes out by tube.'] },
