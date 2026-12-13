@@ -81,3 +81,14 @@ The frame swings by about 100,000 triangles between two runs of the same tree: w
 | `17-high-the-bar-back.jpg` | the cantina’s bar back behind the bar |
 | `18-mid-the-course-console.jpg` | the course console on the atrium’s floor by the orrery |
 | `19-mid-the-crown-over-the-orrery.jpg` | the orrery under the dome, its crown over its sun |
+
+## Its things to do, 2026-12-13
+
+`node scripts/home-do-check.mjs --station home --quality mid`, drawn in software (SwiftShader), so no frame time here is a real chip’s: every use spot stood at and E pressed, 19 frames, none over half mid’s row (the busiest, the bar’s sheet over the cantina: 107 calls, 231,670 triangles), no page error. The six postcards and the board are done by it; it fails on two rows, the course and the bar, because it shuts a sheet unplayed (its sheets are played by a station’s own moves only once pull request 2303 is on `main`). That each sheet’s report finishes its row is held by `home/homeSheets.test.jsx`. “Meet the regulars” is a `talk` row, which counts once `homeFolk.js` reports a word with someone (2303 again).
+
+| | |
+| --- | --- |
+| `20-mid-the-course-console-sheet.jpg` | the course console’s sheet: the five stations and the three worlds of the home system |
+| `21-mid-the-bar-sheet.jpg` | the bar’s sheet, a drink a world and the house’s own |
+| `22-mid-a-postcard-read.jpg` | E at the postcard from Hogwarts in the gallery, its words over the HUD |
+| `23-mid-the-things-to-do.jpg` | the board in the lobby and the list, the postcards found |

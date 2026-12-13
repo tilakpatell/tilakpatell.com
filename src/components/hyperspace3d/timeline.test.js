@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HITCH, HOLD_AT, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, handJump, holdJump, holdStart, handJumpTill, jumpCover, jumpHeld, jumpHides, jumpStarted, letHandedGo, onJumpCover, onJumpStart, SETTLE, setJumpCover, streaksIn, swirlOn } from './timeline';
+import { HITCH, HOLD_AT, OPAQUE_LEAD, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, opaqueAt, handJump, holdJump, holdStart, handJumpTill, jumpCover, jumpHeld, jumpHides, jumpStarted, letHandedGo, onJumpCover, onJumpStart, SETTLE, setJumpCover, streaksIn, swirlOn } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -285,6 +285,27 @@ describe('when the page is under the dark', () => {
     expect(coveredAt(T.tunnel - 1)).toBe(true);
     expect(coveredAt(T.tunnel)).toBe(false);
     for (let t = T.drift; t < T.tunnel; t += 10) expect(darkAt(t)).toBeGreaterThanOrEqual(0.92);
+  });
+});
+
+describe('when the dark hides the page whole', () => {
+  it('is from the jump till OPAQUE_LEAD before the tunnel opens, and the dark is total all through it', () => {
+    expect(OPAQUE_LEAD).toBe(100);
+    expect(opaqueAt(T.jump - 1)).toBe(false);
+    expect(opaqueAt(T.jump)).toBe(true);
+    expect(opaqueAt(T.tunnel - OPAQUE_LEAD - 1)).toBe(true);
+    expect(opaqueAt(T.tunnel - OPAQUE_LEAD)).toBe(false);
+    expect(opaqueAt(T.tunnel)).toBe(false);
+    for (let t = T.jump; t < T.tunnel - OPAQUE_LEAD; t += 5) expect(darkAt(t)).toBe(1);
+  });
+  it('holds whole while the jump is held in its tunnel, and lifts before the tunnel opens', () => {
+    // (held, the clock stays at HOLD_AT: inside the whole dark)
+    expect(opaqueAt(HOLD_AT)).toBe(true);
+    // (a world at 30 a second, under its slower beat, draws twice before the tunnel opens)
+    expect(OPAQUE_LEAD).toBeGreaterThanOrEqual(2 * (1000 / 30) - 1);
+  });
+  it('is never whole where it isn’t covered', () => {
+    for (let t = 0; t < T.end; t += 5) if (opaqueAt(t)) expect(coveredAt(t)).toBe(true);
   });
 });
 
