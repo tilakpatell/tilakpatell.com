@@ -6,7 +6,7 @@
 // Rebel's red, Birdperson's green, Saul's gold).
 //
 // createWingmen(parent, { fleet, solids }) → { join(kind, ship, n), update(dt, t,
-//   ship, targets) → { hits, events }, active, clear(), dispose(), bodies
+//   ship, targets, opts, draw) → { hits, events }, active, clear(), dispose(), bodies
 //   (shipHits.js's: friends, to bounce off, never hurt) }
 // Everything is in `parent`'s space (the map's).
 
@@ -60,8 +60,10 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [] } = {
       wing.join(kind, ship, n);
     },
 
-    update(dt, t, ship, targets, opts) {
+    // (`draw` false: the rules stepped, the models left, as hunters.js's)
+    update(dt, t, ship, targets, opts, draw = true) {
       const r = wing.update(dt, ship, targets, opts);
+      if (!draw) return r;
       parent.updateWorldMatrix(true, false); // (lookAt is in the world, and the map turns: the map's points are carried into it)
       for (const w of shown.keys()) if (!wing.live.includes(w)) give(w); // (a Map can lose the entry it's on)
       for (const w of wing.live) {
