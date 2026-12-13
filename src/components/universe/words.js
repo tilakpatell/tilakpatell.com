@@ -530,6 +530,7 @@ export const AIDS = {
     full: 'Already full.',
     noheavy: 'No heavy weapon fitted to load.',
     map: 'Only out in space on the universe map.',
+    none: 'None aboard.',
   },
 };
 
