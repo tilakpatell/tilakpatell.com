@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BRAINS, NPC, createBrains, dodge } from './npcRules';
-import { SENSES } from './npcs/index';
+import { NPCS, SENSES } from './npcs/index';
+import { FALLBACK } from './npcs/brains/nemesis';
+import { SHIP } from './ship';
 
 // a seeded random, so a meeting is the same every time
 const seeded = (seed = 7) => () => {
@@ -414,11 +416,83 @@ describe('a nemesis', () => {
     expect(brains.targets[0].hpMax).toBe(13);
   });
 
-  it('breaks off of its own accord after long enough', () => {
-    const seen = meet(foe(), { at: { x: 0, y: 0, z: -30 }, seconds: NPC.nemesis + 20 });
-    expect(seen.says).toContain('retreat');
-    expect(seen.brains.live).toHaveLength(0);
+  it('fights on with no clock: unhurt and with you in sight, it is still at you after two minutes (the old one left at 90 s)', () => {
+    const seen = meet(foe(), { at: { x: 0, y: 0, z: -30 }, seconds: 120 });
+    expect(seen.says).not.toContain('retreat');
+    expect(seen.brains.live).toHaveLength(1);
+    expect(seen.brains.live[0].leaving).toBe(false);
   }, 20000);
+
+  it('fires real bolts: one hurts only by meeting you, at the level’s damage, and the budget decides which are aimed to land', () => {
+    const run = (ship, world = {}) => {
+      const brains = createBrains({ rand: seeded(5) });
+      brains.add(foe(), { x: 0, y: 0, z: -12 });
+      let shots = 0;
+      let aimed = 0;
+      let hits = 0;
+      let damage = 0;
+      for (let t = 0; t < 30; t += DT) {
+        for (const e of brains.update(DT, { you: ship(t), hunters: [], stations: [], ...world }).events) {
+          if (e.type === 'shot' && e.at === 'you') (shots += 1), (aimed += e.hit ? 1 : 0);
+          if (e.type === 'laser') (hits += 1), (damage = e.damage);
+        }
+      }
+      return { shots, aimed, hits, damage };
+    };
+    const still = run(() => you());
+    expect(still.hits).toBeGreaterThan(0);
+    expect(still.hits).toBeLessThanOrEqual(still.aimed); // (a refused one goes by: it never hurts)
+    expect(still.damage).toBeCloseTo(8, 9);
+    expect(run(() => you(), { damage: 0.7 }).damage).toBeCloseTo(8 * 0.7, 9); // (Story's)
+    // a ship that's elsewhere by the time the bolt gets there isn't hit, whatever was aimed
+    const gone = run((t) => you({ x: Math.floor(t / 0.3) % 2 ? 6 : -6 }));
+    expect(gone.hits).toBeLessThan(still.hits);
+  });
+
+  it('falls back to a station fixed in the map’s directions and inside its own reach, so turning on it doesn’t swing it away', () => {
+    const brains = createBrains({ rand: seeded(2) });
+    const n = brains.add(foe(), { x: 0, y: 0, z: -14 });
+    let s = you();
+    let spot = null;
+    let shotFrom = 0;
+    for (let t = 0; t < 20; t += DT) {
+      if (Math.abs(t - 2) < DT / 2) brains.hit(n, 5); // (to half: it falls back)
+      // (you turn on the spot the whole time)
+      s = you({ heading: t * 1.5, rate: 1.5 });
+      const out = brains.update(DT, { you: s, hunters: [], stations: [] });
+      const m = brains.live[0];
+      if (m?.mind.mode === 'fallback') {
+        spot ??= { ...m.mind.off };
+        expect(m.mind.off).toEqual(spot); // (the same offset, however you turn)
+        for (const e of out.events) if (e.type === 'shot' && e.at === 'you') shotFrom = Math.max(shotFrom, apart(e.from, s));
+      }
+    }
+    expect(spot).not.toBeNull();
+    expect(Math.hypot(spot.x, spot.y, spot.z)).toBeLessThan(FALLBACK.range);
+    expect(shotFrom).toBeGreaterThan(NPC.range); // (it fires from out there)
+  });
+
+  it('breaks off hurt still on the guns, slower than your boost, and can be shot down as it goes', () => {
+    const memory = {};
+    const brains = createBrains({ rand: seeded(), memory });
+    const n = brains.add(foe(), { x: 0, y: 0, z: -30 });
+    const s = you();
+    let left = false;
+    for (let t = 0; t < 8 && !left; t += DT) {
+      if (Math.abs(t - 2) < DT / 2) brains.hit(n, 9); // (under NPC.retreat)
+      left = brains.update(DT, { you: s, hunters: [], stations: [] }).events.some((e) => e.type === 'retreat');
+    }
+    expect(left).toBe(true);
+    for (let t = 0; t < 2; t += DT) brains.update(DT, { you: s, hunters: [], stations: [] });
+    const me = brains.live[0];
+    expect(me.leaving).toBe(true);
+    expect(brains.targets.map((c) => c.id)).toEqual([n]);
+    expect(Math.hypot(me.vel.x, me.vel.y, me.vel.z)).toBeLessThanOrEqual(foe().stats.speed * NPC.limp + 1e-6);
+    // (and every nemesis on the roster, flying off at that, is slower than your boost: it can be run down)
+    for (const npc of Object.values(NPCS)) if (npc.brain === 'nemesis') expect(npc.stats.speed * NPC.limp, npc.id).toBeLessThan(SHIP.boost);
+    expect(brains.hit(n, 1)).toMatchObject({ down: true });
+    expect(memory[foe().id]).toMatchObject({ downed: 1 });
+  });
 });
 
 describe('a tagalong', () => {

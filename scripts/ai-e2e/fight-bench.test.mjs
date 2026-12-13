@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { table as player } from '../../docs/superpowers/evidence/living-cast/bench/player-lethality.mjs';
 import { table as enemy } from '../../docs/superpowers/evidence/living-cast/bench/enemy-lethality.mjs';
 import { FACTIONS, HUNTER_KINDS, hasTrait } from '../../src/components/universe/hunterRules.js';
+import { duel } from '../../docs/superpowers/evidence/living-cast/bench/nemesis-guns.mjs';
 
 const SEEDS = 40;
 const HANDS = ['mouse', 'pad', 'touch'];
@@ -59,6 +60,23 @@ describe('the ship’s fight, on Normal', () => {
       else expect(downed(still), f).toBeGreaterThanOrEqual(33);
     }
   }, 180000);
+});
+
+describe('a nemesis', () => {
+  const duels = (who, pilot, level = 'normal') => Array.from({ length: SEEDS }, (_, k) => duel({ who, seed: k + 1, pilot, level, device: 'pad' }));
+  it.each(['vader', 'tammy', 'tuco'])('can be shot down, and can shoot you down (%s, on Normal)', (who) => {
+    // (before lane B: shot down in none of 960 duels, gone at 15% of its hull or at 90 s)
+    const pursuit = duels(who, 'pursuit');
+    expect(pursuit.filter((r) => r.downAt !== null).length).toBeGreaterThanOrEqual(20);
+    const lazy = duels(who, 'lazy');
+    expect(lazy.filter((r) => r.dead !== null).length).toBeGreaterThanOrEqual(38);
+  }, 60000);
+
+  it('hits by the level’s damage and budget: on Story the pilot who never steers lasts twice as long', () => {
+    // (before lane B its damage skipped the difficulty: Story and Outlaw met the same one)
+    const when = (level) => duels('vader', 'lazy', level).reduce((a, r) => a + (r.dead ?? 120), 0) / SEEDS;
+    expect(when('story')).toBeGreaterThan(when('normal') * 2);
+  }, 60000);
 });
 
 describe('the levels', () => {

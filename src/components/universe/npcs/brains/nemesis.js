@@ -11,10 +11,12 @@
 //    you) and the orbit. A shot of yours coming at it (world.stims: your
 //    shots, with where they're aimed) breaks it hard off your nose for
 //    NPC.break seconds, whatever it was doing.
-// 2. Hurt to NPC.summon of its hull, it falls back out of your reach,
-//    calls its friends in (a `calls` event: the scene sends a small pack of
-//    its faction) and fires from range for NPC.fallback seconds, then
-//    comes in again.
+// 2. Hurt to NPC.summon of its hull, it falls back to a station further
+//    out (FALLBACK: fixed in the map's directions when it picks it, so
+//    turning on it doesn't swing it away, and inside its own reach), calls
+//    its friends in (a `calls` event: the scene sends a small pack of its
+//    faction) and fires from there for NPC.fallback seconds, then comes in
+//    again. It circles you the same way, round you in the map's directions.
 // 3. Hurt to NPC.fury, it throws everything at you: a quarter faster, a
 //    pass every couple of seconds, firing at nearly twice the rate, and it
 //    jinks sooner.
@@ -24,8 +26,9 @@
 // where it last had you for NPC.search seconds, then breaks off.
 // It has a word for everything: coming in, you hitting it (the engine's
 // hit line), falling back, the fury, your shields failing, breaking off.
-// Hurt to NPC.retreat (or after NPC.nemesis seconds) it breaks off and
-// goes, and it remembers: each time it comes back it's tougher (its hull up
+// Hurt to NPC.retreat it breaks off and flies off hurt (npcRules.js's
+// `fleeing`: still on the guns, slower than your boost, so it can be run
+// down), and it remembers: each time it comes back it's tougher (its hull up
 // a quarter a meeting, to double), it greets you as an old enemy, once it
 // has a grudge (it had to run, or you shot it down) it brings friends from
 // the start, and it comes in from the other side to the one it left by.
@@ -33,6 +36,8 @@ import { consider, cooldown, curve, pick } from '../../../../lib/ai/utility';
 import { NPC, add, apart, forwardOf, rightOf, sub, unit, velocityOf } from './common';
 
 const RETHINK = 0.5; // seconds between its choices while it's free to choose
+// its fallback station: this far out from you, and it fires from this far (a character's bolt reaches about 36)
+export const FALLBACK = { out: 18, range: 26 };
 
 // whether you're sat on its tail: close, your nose on it, and the two of
 // you flying the same way (crossing your nose is a jink's business)
@@ -85,7 +90,7 @@ export default function nemesis(npc, me, world, dt, rand) {
     mem.last = { how: 'retreat', from: m.side > 0 ? 'right' : 'left' };
     return { leave: true, say: 'retreat', event: { type: 'retreat' } };
   };
-  if (left <= NPC.retreat || me.clock > NPC.nemesis) return retreat();
+  if (left <= NPC.retreat) return retreat(); // (no clock: it fights till it's beaten, loses you, or downs you)
   // lost you: it looks about where it last had you, then breaks off
   if (!you) {
     m.lostFor = (m.lostFor ?? 0) + dt;
@@ -188,6 +193,9 @@ export default function nemesis(npc, me, world, dt, rand) {
       } else if (id === 'fallback') {
         m.mode = 'fallback';
         m.until = me.clock + NPC.fallback;
+        // (abreast of you and a little ahead, as you were when it picked it, kept in the map's directions)
+        const o = add(add({ x: 0, y: 1.5, z: 0 }, r, m.side * FALLBACK.out), f, 4);
+        m.off = { x: o.x, y: o.y, z: o.z };
       }
     }
   }
@@ -195,9 +203,9 @@ export default function nemesis(npc, me, world, dt, rand) {
     case 'break':
       return { to: m.breakTo, speed: npc.stats.speed * 1.2 * quick, say, event };
     case 'fallback': {
-      // out at twice the orbit, abreast of you, firing from range
-      const spot = add(add(add(you, r, m.side * NPC.orbit * 2.2), f, 4), { x: 0, y: 1.5, z: 0 });
-      return { to: spot, match, fire: 'you', say, event };
+      // out at its station, firing from range
+      const spot = add(you, m.off ?? { x: m.side * FALLBACK.out, y: 1.5, z: 0 });
+      return { to: spot, match, fire: 'you', range: FALLBACK.range, say, event };
     }
     case 'jink':
       return { to: m.jinkTo, speed: npc.stats.speed * 1.15 * quick, say, event };
@@ -216,10 +224,18 @@ export default function nemesis(npc, me, world, dt, rand) {
     }
     default: {
       // round you, close and quick, a little ahead more often than not
+      // (round you in the map's own directions, the ring a little ahead of the way you've been
+      // pointing, that eased over a couple of seconds: turning to face it doesn't swing it away)
       m.a += dt * 0.6 * m.side * quick;
       const c = Math.cos(m.a);
       const s = Math.sin(m.a);
-      const spot = add(add(add(you, r, c * NPC.orbit * 0.8), f, (s + 0.5) * NPC.orbit * 0.8), { x: 0, y: Math.sin(m.a * 1.3) * 2.5, z: 0 });
+      m.ahead ??= { x: f.x, z: f.z };
+      const k = Math.min(1, dt * 0.5);
+      m.ahead.x += (f.x - m.ahead.x) * k;
+      m.ahead.z += (f.z - m.ahead.z) * k;
+      const R = NPC.orbit * 0.8;
+      // (for a ship pointing along −z and holding it, the very ring it always flew: round to the side, half a ring ahead)
+      const spot = add(you, { x: c * R + m.ahead.x * R * 0.5, y: Math.sin(m.a * 1.3) * 2.5, z: -s * R + m.ahead.z * R * 0.5 });
       return { to: spot, match, fire: 'you', fireRate, speed: npc.stats.speed * quick, say, event };
     }
   }

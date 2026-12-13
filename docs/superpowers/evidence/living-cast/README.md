@@ -102,3 +102,16 @@ A laser at you lands only when `lib/npc/pressure.js` says so: a shooter holding 
 | … boosting away: shot down | 1 | 22 | 29 | 35 |
 
 A ship that does nothing is shot down by every faction’s pack as it is sent, on Normal in at least 35 of 40 seeds (the cartel’s pairs of car bombs the fewest, 35), but by the two that never fire until fired on (the Cousins, Krombopulos Michael), which close and sit there as they always have. Hard and Outlaw differ from Normal by more than their damage: at Normal’s, Hard’s pursuit pilot loses 66 shield to Normal’s 50, and Outlaw’s wins 16 of 40 to Normal’s 32. Before lane B 36 fights of 40 on Normal ended with the pack climbing away to be deleted; now none is deleted, and a pilot who chases runs down two thirds of a leaver a fight. The mouse’s rows are a stick-and-lag pilot without the mouse’s own pointing, so they are a floor; that pilot jinking costs it aim it cannot spare. Boosting away is no longer free (on Normal, shot down in 22 of 40), and four in five of the lazy pilot’s shots on Story still win it the fight.
+
+### The nemesis on real bolts (cause 6)
+
+A character’s shots at you are real bolts through a hit budget of their own, at the level’s damage; a nemesis fights with no clock, circles you and falls back to stations in the map’s directions and inside its own reach, has its roster hull plated by half of a hunter’s plating (Vader 20, Tammy 18, Tuco 16; were 10, 9, 8), and broken off hurt it stays on the guns, flying off at three quarters of its speed, slower than your boost. `nemesis-guns.mjs`’s `duel` is exported, takes `level` and `device`, flies on through a retreat, and its pursuit pilot boosts after one flying off. Forty duels a row, a pad, the figures in bold held by the test:
+
+| | Story | Normal | Hard | Outlaw |
+| --- | --- | --- | --- | --- |
+| Vader, the pursuit pilot: shot it down, shield lost | 31, 16 | **25**, 45 | 26, 54 | 27, 61 |
+| Tammy, the pursuit pilot: shot it down, shield lost | 35, 13 | **27**, 33 | 26, 38 | 31, 48 |
+| Tuco, the pursuit pilot: shot it down, shield lost | 37, 11 | **37**, 35 | 35, 43 | 38, 58 |
+| Vader, the lazy pilot: shot down, the mean second | 40, **36.1** | **40**, **15.9** | 40, 14.2 | 40, 12.7 |
+
+Before lane B a nemesis was shot down in none of 960 duels, left at 15% of its hull or at 90 s, and hit Story and Outlaw alike. Now a pilot who flies at it brings it down in more than half of the duels on every level, the rest of the time running it off hurt (a few get away); one who never steers is shot down by every one of them, two and a half times sooner on Normal than on Story. A duel with the pursuit pilot lasts about a minute.

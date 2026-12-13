@@ -4292,6 +4292,8 @@ export async function create(canvas, ctx) {
     npcWorld.hunters = live ? hunters.targets : [];
     npcWorld.heat = state.heat;
     npcWorld.shield = state.shield;
+    npcWorld.damage = diff().damage; // (the level's, for a character's bolts as for the hunters')
+    npcWorld.pressure = diff().pressure;
     npcWorld.wanted = law ? law.known : standing.wanted; // (an inspector's scan finds a bounty that's known here, not what you've shot down)
     npcWorld.feared = standing.feared;
     npcWorld.friend = standing.friend;
@@ -4308,14 +4310,12 @@ export async function create(canvas, ctx) {
       else if (e.type === 'tip') {
         emit({ type: 'npc', id, key: 'tip', sub: e.next?.id ?? null });
         if (npcs.live.find((m) => m.n === e.n)?.npc.brain === 'trickster') deed('paidToll'); // (you held still for a pirate)
-      } else if (e.type === 'shot' && e.hit) {
-        if (e.at === 'you') hurt(e.damage);
-        else {
-          const got = hunters.damage(e.at, e.damage);
-          if (got?.down) {
-            pops.hit({ point: got.at, normal: popDir.set(0, 1, 0), radius: got.size * 1.8 });
-            burn(got.at, got.size);
-          }
+      } else if (e.type === 'laser') hurt(e.damage); // (a character's bolt that met you: npcRules.js, the level's damage in it)
+      else if (e.type === 'shot' && e.hit && e.at !== 'you') {
+        const got = hunters.damage(e.at, e.damage);
+        if (got?.down) {
+          pops.hit({ point: got.at, normal: popDir.set(0, 1, 0), radius: got.size * 1.8 });
+          burn(got.at, got.size);
         }
       } else if (e.type === 'delegate' && live) {
         // (the wing or the hunt flies this one: Birdperson, Fett)
