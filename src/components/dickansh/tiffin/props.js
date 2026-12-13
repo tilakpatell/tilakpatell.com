@@ -69,10 +69,19 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
       const m = o.material;
       plastic = new THREE.MeshPhysicalMaterial({ color: 0xb8222c, map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, roughness: 0.85, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff8a8a) });
     });
-    house.anchors.chairs.children.forEach((g) => {
-      const c = fitted(chair, 0.82, 'y');
-      if (plastic) c.traverse((o) => o.isMesh && (o.material = plastic));
-      g.add(c);
+    // (all of them one instanced draw a mesh of the chair's: as a mesh each, they were 32 draws, a
+    // tenth of the house's from the court; nothing moves a chair, so their places are set once)
+    const one = fitted(chair, 0.82, 'y');
+    one.updateMatrixWorld(true);
+    const places = house.anchors.chairs.children;
+    house.anchors.chairs.updateMatrixWorld(true);
+    one.traverse((o) => {
+      if (!o.isMesh) return;
+      const im = new THREE.InstancedMesh(o.geometry, plastic ?? o.material, places.length);
+      places.forEach((g, i) => im.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(g.matrixWorld, o.matrixWorld)));
+      im.computeBoundingSphere();
+      im.name = 'tiffin-chairs';
+      group.add(im);
     });
   }
   // the soft dark under each thing stood on the floor (one instanced draw; the chairs' are the house's)

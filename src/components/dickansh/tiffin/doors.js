@@ -165,7 +165,8 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
         if (!o.isMesh) return;
         const im = new THREE.InstancedMesh(o.geometry, o.material, front.length);
         im.renderOrder = o.renderOrder;
-        im.frustumCulled = false; // (two leaves at the doorway: their bounds move with them)
+        // (one bound round the doorway and where the leaves swing, set once: culled as anything is)
+        im.boundingSphere = new THREE.Sphere(new THREE.Vector3(X0 + 0.5, F + 1.15, (D0 + D1) / 2), 2.2);
         im.name = 'tiffin-door';
         group.add(im);
         instanced.push({ im, rel: o.matrixWorld.clone() });
