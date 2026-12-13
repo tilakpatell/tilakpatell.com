@@ -219,7 +219,7 @@ import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
 import { createSectorFleet } from './sectorFleetView';
-import { PORTALS, portalHit, transit } from './portals';
+import { PORTALS, curveHold, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
 import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt, worldRing } from './rockHits';
 import { createFarFights, fightLabel } from './farFights';
@@ -4847,10 +4847,12 @@ export async function create(canvas, ctx) {
   // going on the way it went in at half the speed, a green flash where it
   // comes out, the hunters and the traffic left behind. A trip to the portal
   // is done there (the page takes a trip on through it on from here); a
-  // trip anywhere else that went through it is dropped
+  // trip anywhere else that went through it is dropped. Into the Curve Rift
+  // (or the gun's portal from home) the ship isn't put anywhere: it's held at
+  // the way in, and the page goes to the Curve ('curve')
   // The way home from a pocket of space, for the HUD's mark and U (nav.js's wayHome: in the Curve, its portal home); none on foot
   const wayHome = () => (onFoot() ? null : wayHomeOf(state.ship));
-  const portalThrough = (id, out = transit(state.ship, id)) => {
+  const portalThrough = (id, out = curveHold(state.ship, id) ?? transit(state.ship, id)) => {
     if (!out) return;
     portalShot.drop(); // (out the far side: the chase view's back, under the jump's flash)
     const then = state.then;
@@ -4864,6 +4866,14 @@ export async function create(canvas, ctx) {
     }
     exhaust.clear();
     state.ship = out.ship;
+    if (out.curve) {
+      // onto the Curve, its own universe: the ship held at the way in, and the
+      // page goes there at the crossing's peak (pages/Universe.jsx; curve/wayIn.js:
+      // `then`, where a trip through it goes on to, else the gun's world, else the Citadel)
+      const at = then?.id ?? out.world;
+      emit({ type: 'curve', through: id, ...(at ? { then: at } : {}) });
+      return;
+    }
     hunters?.clear();
     meteors.clear();
     wingmen?.clear();
@@ -4967,7 +4977,7 @@ export async function create(canvas, ctx) {
     if (!out) return;
     portalThrough(via, out);
     if (out.label) state.note = { text: `Through the portal: ${out.label}, in Rick’s dimension`, until: wall() + 4 };
-    emit({ type: 'event', id: 'gunThrough', sub: out.sector });
+    emit({ type: 'event', id: 'gunThrough', sub: out.curve ? 'rickmorty' : out.sector }); // (the crew's lines for it, by where it goes: crews.js)
   };
 
   // what the page is told of a hyperspace jump: how long its tunnel holds

@@ -1,6 +1,6 @@
-// Where the cockpit's launch comes out, when it isn't just anywhere on the
-// map: Rick's cruiser goes through his portal, so it comes out in his
-// dimension (cockpit/vehicles.js's `arrive`). The cockpit notes it at the
+// Where the cockpit's launch goes on to, when it isn't just anywhere on the
+// map: Rick's cruiser goes through his portal, so it goes on into his
+// dimension, the Curve (cockpit/vehicles.js's `arrive`: 'curve'). The cockpit notes it at the
 // flash; the universe map takes it, once, whether it was already up (it
 // hears 'tp:arrive') or comes up after (⌘K's replay from another page).
 //

@@ -29,7 +29,7 @@ import { worldCheck } from '../lib/device';
 import { handheld } from '../lib/handheld';
 import { WORLD_MB, worldAt } from '../components/worlds/worlds';
 import { cutsceneWay, nearWorld, pressWorld, readyWays } from '../components/cutscene/wayIn';
-import { fromPick, fromSave, intoCurve, wayIn } from '../components/curve/wayIn';
+import { fromPick, fromSave, wayIn } from '../components/curve/wayIn';
 import { forgetSaved, readSaved, shipOfWhere } from '../components/universe/arrival/where';
 import { onCurveReady } from '../components/curve/ready';
 import UniverseMap from '../components/universe/UniverseMap';
@@ -556,9 +556,9 @@ export default function Universe({ ask = false }) {
     }, reduced ? 0 : DIVE_MS);
   };
   // Into the Curve, its own universe now (pages/Curve.jsx): a Rick portal
-  // whose ship would come out in the map's old pocket (the Curve Rift, or
-  // the gun fired at home) takes the page to /curve instead, at the
-  // crossing's peak, where the scene says so ('sector'). The crossing's
+  // onto it (the Curve Rift, or the gun fired at home) takes the page to
+  // /curve, at the crossing's peak, where the scene says so ('curve'; the
+  // ship held at the way in, never put in the map's old pocket). The crossing's
   // portal ride holds in its vortex till the Curve has drawn (curve/ready.js),
   // CURVE_HOLD at most, so the ride is the Curve's loading. It opens where a
   // trip through it was going, the gun's world, or the Citadel (curve/wayIn.js)
@@ -571,7 +571,7 @@ export default function Universe({ ask = false }) {
     setCharting(false);
     prefetchCurve();
     handJumpTill(onCurveReady, CURVE_HOLD);
-    navigate(wayIn({ ship: map.current.where?.()?.ship, then: e.then }), FROM_MAP);
+    navigate(wayIn({ then: e.then }), FROM_MAP);
   };
   // the phone unlocked: the Dickansh and Deekbeggers Universe (its page keeps
   // the password the lock screen kept for it)
@@ -769,7 +769,7 @@ export default function Universe({ ask = false }) {
       // joined as the mouth begins to swell where the Rift's shot has it
       // framed (where it can't play, no 3D or less motion, its 2D portal as before)
       const ride = e.ride && canRide() ? { look: e.ride } : null;
-      prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'sector')
+      prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'curve')
       const ev = ride ? jumpEvent('hyper', { from: CROSS_JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() });
       window.dispatchEvent(ev);
       // (App.jsx has it and will call the flash, however the overlay ends: the map waits on that, not its own
@@ -806,7 +806,7 @@ export default function Universe({ ask = false }) {
       unlock('citadelfall'); // (you helped bring it down)
       comms.current?.handle(e);
     } else if (e.type === 'rifted') unlock('rifted'); // (the crew's line comes as an event of its own)
-    else if (e.type === 'sector' && intoCurve(e.id)) toCurve(e);
+    else if (e.type === 'curve') toCurve(e);
     else if (e.type === 'sector') {
       // through a portal into the other sector of the map: a place picked on
       // this side is let go (a trip on through it picked where it's going)
