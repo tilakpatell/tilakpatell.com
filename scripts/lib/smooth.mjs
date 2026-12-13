@@ -12,6 +12,10 @@
 //     which the most time went
 //   within(profile, from, ms) → { first, last } the samples from `from` ms after
 //     the profile's start, for `ms` (a long task's window), for busiest()
+//   under(profile, windows, name) → the longest of the windows ([start, ms], ms from the
+//     profile's start: long tasks) that ran `name` (on the stack of a sample inside it), and
+//     the ms of samples under `name` in all, and the longest unbroken run of them (`run`, ms:
+//     a build's longest slice, whatever task it shares)
 //   stray(a, b) → the largest distance between two paths' matching points
 //   wobble(track) → { max, rms } of how far each of a track's points ({ t, x,
 //     y }, screen px) is off the line between its neighbours in time
@@ -92,6 +96,37 @@ export function within(profile, from, ms) {
     last = i;
   }
   return { first, last: first < 0 ? -2 : last };
+}
+
+export function under(profile, windows, name) {
+  const nodes = new Map(profile.nodes.map((n) => [n.id, n]));
+  const parent = new Map();
+  for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const ran = new Map(); // node id → whether `name` is on its stack
+  const runs = (id) => {
+    if (ran.has(id)) return ran.get(id);
+    const n = nodes.get(id);
+    const yes = n.callFrame.functionName === name || (parent.has(id) && runs(parent.get(id)));
+    ran.set(id, yes);
+    return yes;
+  };
+  const at = timesOf(profile);
+  let ms = 0;
+  let longest = 0;
+  let run = 0;
+  let from = -1;
+  for (let i = 0; i < at.length; i++) {
+    if (!runs(profile.samples[i])) {
+      from = -1;
+      continue;
+    }
+    const end = i + 1 < at.length ? at[i + 1] : at[i];
+    ms += end - at[i];
+    if (from < 0) from = at[i];
+    run = Math.max(run, end - from);
+    for (const [start, len] of windows) if (at[i] >= start && at[i] <= start + len) longest = Math.max(longest, len);
+  }
+  return { longest, ms, run };
 }
 
 export function stray(a, b) {
