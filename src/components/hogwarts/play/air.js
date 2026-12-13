@@ -42,7 +42,7 @@ import { HALF, cover, heightAt, isWater, slopeAt } from '../world/terrain';
 import { makeProp } from './props';
 import { readSave, writeSave } from './school';
 import { createSpellSounds } from './spellSounds';
-import { BROOM_KEYS } from './broom';
+import { BROOM_KEYS, layOf } from './broom';
 
 export const AIR_KEYS = { broom: BROOM_KEYS.broom };
 // (the keys that take a gentle landing back into your hands)
@@ -278,16 +278,19 @@ export function createFlight({ rt, scene, house, broom, wand, walker, school, te
     return Math.hypot(p.x - walker.state.x, p.z - walker.state.z) <= BROOM_REACH;
   };
   let settling = false;
-  const fly = () => {
+  // up: the broom that lies by you (or `from`, one a lesson holds out) comes to your hand, and the
+  // lawn's, called from further off, flies to you from where it lay
+  const fly = (from = null) => {
     if (broom.riding || inside()) return;
     const th = broomThing();
+    const comes = from?.isObject3D ? from : th && !th.gone && !th.held ? th.object : null;
+    broom.mount([walker.state.x, walker.state.z], walker.state.yaw, comes);
     if (th) {
       th.object.visible = false;
       th.gone = true;
     }
     settling = false;
     space.stand(null);
-    broom.mount([walker.state.x, walker.state.z], walker.state.yaw);
     tell('broom', { riding: true });
     tell('toast', { text: wings ? 'W to go, A and D to bank, Space up, C down, Shift flat out. B to come down.' : 'W to go, A and D to bank, Space up, C down, Shift flat out.' });
   };
@@ -299,8 +302,10 @@ export function createFlight({ rt, scene, house, broom, wand, walker, school, te
     settling = false;
     const th = broomThing();
     if (th) {
-      th.object.position.set(x + Math.cos(yaw) * 0.6, y + 0.12, z - Math.sin(yaw) * 0.6);
-      th.object.rotation.y = yaw;
+      // (where the broom you got off was laid: play/broom.js's layOf)
+      const lay = layOf([x, y, z], yaw);
+      th.object.position.fromArray(lay.p);
+      th.object.rotation.set(0, lay.yaw, 0);
       th.object.visible = true;
       th.gone = false;
     }

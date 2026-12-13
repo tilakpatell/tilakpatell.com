@@ -100,8 +100,9 @@ export function create(ctx, at) {
         up = 0;
         sounds.whoosh(1.2);
       } else if (r.what === 'mount') {
+        // (the school broom in your hand is the one you get on: play/broom.js takes it from there)
+        ctx.fly?.(broom);
         broom.visible = false;
-        ctx.fly?.();
       }
       say(r.says);
       tellStep();
