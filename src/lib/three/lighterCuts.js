@@ -16,7 +16,6 @@ export const LIGHTER = {
   'models/galaxy/surface': ['cloudcity', 'cloudplaza', 'club', 'dexdiner', 'felwatertower', 'lothtemple', 'lothtower', 'seatosmonolith', 'stonehead'],
   'models/invincible': ['allen', 'cecil', 'civ-a', 'civ-b', 'civ-c', 'debbie', 'eve', 'flaxan', 'mark', 'mauler', 'omni-man', 'seismic', 'thragg'],
   'models/marvel': ['spiderman'],
-  'models/meshy': ['x-wing-fighter'],
   'models/music': ['harmonium', 'pavilion', 'sitar', 'tabla', 'tanpura'],
   'models/universe': ['death-star', 'rv-wings'],
   'models/universe/home': ['bayhq', 'beaconhq', 'benchhq', 'cabinethq', 'casehq', 'consolehq', 'crthq', 'dishhq', 'doorhq', 'handheldhq', 'holotablehq', 'lecternhq', 'rackhq', 'shelfhq', 'sofahq'],
