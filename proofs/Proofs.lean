@@ -74,3 +74,4 @@ public import Proofs.TiffinPass
 public import Proofs.TiffinFrame
 public import Proofs.TiffinShop
 public import Proofs.PhotoFit
+public import Proofs.WallsNear

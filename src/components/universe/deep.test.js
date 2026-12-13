@@ -238,6 +238,8 @@ describe('deep space, spread (scale.js’s SPREAD)', () => {
   it('puts every main-sector wonder between 12,000 and 45,000 out', () => {
     for (const w of main) {
       const r = Math.hypot(w.at[0], w.at[2]);
+      // (but the Vault, a short flight out of the home system by the owner's word, to be found: phone.test.js holds where)
+      if (w.kind === 'vault') continue;
       expect(r, w.id).toBeGreaterThan(12000);
       expect(r, w.id).toBeLessThan(45000);
     }

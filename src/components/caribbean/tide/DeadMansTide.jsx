@@ -719,25 +719,25 @@ function Game({ soft, fail }) {
           ) : (
             <>
               <span>
-                <kbd>A</kbd>
-                <kbd>D</kbd> helm
+                <kbd className="hud-cap">A</kbd>
+                <kbd className="hud-cap">D</kbd> helm
               </span>
               <span>
-                <kbd>W</kbd>
-                <kbd>S</kbd> sails
+                <kbd className="hud-cap">W</kbd>
+                <kbd className="hud-cap">S</kbd> sails
               </span>
               <span>
-                <kbd>Q</kbd> port guns
+                <kbd className="hud-cap">Q</kbd> port guns
               </span>
               <span>
-                <kbd>E</kbd> starboard guns
+                <kbd className="hud-cap">E</kbd> starboard guns
               </span>
-              <span>mouse looks · click or <kbd>Space</kbd> fires that side</span>
+              <span>mouse looks · click or <kbd className="hud-cap">Space</kbd> fires that side</span>
               <span>
-                <kbd>V</kbd> from the helm
+                <kbd className="hud-cap">V</kbd> from the helm
               </span>
               <span>
-                <kbd>P</kbd> pause
+                <kbd className="hud-cap">P</kbd> pause
                 <GuideCue />
               </span>
             </>

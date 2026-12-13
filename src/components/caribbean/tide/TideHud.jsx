@@ -62,7 +62,7 @@ export default function TideHud({ hud, chart, ui, callout, phase, touch, picking
         <div className="dt-deck">
           <div className="dt-guns" ref={(n) => (hud.current.portBox = n)}>
             <span>
-              <kbd>Q</kbd> Port
+              <kbd className="hud-cap dt-key">Q</kbd> Port
             </span>
             <div className="dt-load">
               <i ref={(n) => (hud.current.port = n)} />
@@ -86,7 +86,7 @@ export default function TideHud({ hud, chart, ui, callout, phase, touch, picking
           </div>
           <div className="dt-guns dt-guns-star" ref={(n) => (hud.current.starBox = n)}>
             <span>
-              Starboard <kbd>E</kbd>
+              Starboard <kbd className="hud-cap dt-key">E</kbd>
             </span>
             <div className="dt-load">
               <i ref={(n) => (hud.current.star = n)} />

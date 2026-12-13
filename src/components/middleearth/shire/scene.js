@@ -490,7 +490,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
   fx.placeFlies([...HOLES.map((h) => ({ x: h.x, y: height(h.x, h.z + h.r), z: h.z + h.r + 1.5, r: 4 })), { x: POND.x, y: 0, z: POND.z - POND.rz - 1, r: 8 }, { x: PARTY_TREE.x, y: 0.6, z: PARTY_TREE.z + 4, r: 7 }]);
   fx.placeButterflies([...HOLES.slice(0, 3).map((h) => ({ x: h.x, y: height(h.x, h.z + h.r + 1), z: h.z + h.r + 1.5 })), { x: BAG_END.x, y: height(BAG_END.x, BAG_END.z + 8), z: BAG_END.z + 8 }, { x: -2, y: 0.5, z: 4 }]);
   // Bag End, inside: a scene of its own, drawn in place of this one while you are in (./bagend/)
-  const inside = buildBagEnd({ tier, size: tier === 'high' ? 1 : tier === 'mid' ? 0.75 : 0.5, reduced, onRead });
+  const inside = buildBagEnd({ camera, size: tier === 'high' ? 1 : tier === 'mid' ? 0.75 : 0.5, reduced, onRead });
 
   // the sky the fireworks burst in, seen from the Party Field
   // the camera low on the field looking up, the great tree to one side and

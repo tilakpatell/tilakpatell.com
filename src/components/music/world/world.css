@@ -33,7 +33,6 @@ span.mw-chip { display: inline-flex; align-items: center; gap: 0.35rem; }
 .mw-chip[data-allies] { border-color: rgba(141, 255, 173, 0.55); } /* your allies among the listeners: the site's ally green */
 span.mw-chip:hover { background: var(--hud-glass); }
 .mw-prompt { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0 1.2rem; border: 1px solid rgba(255, 214, 150, 0.7); border-radius: var(--hud-pill); background: var(--hud-glass-hi); color: #fff4e2; font-weight: 600; font-size: 1rem; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 24px rgba(255, 170, 80, 0.25); animation: mw-in 0.25s ease both; }
-.mw-prompt kbd { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border: 1px solid rgba(255, 228, 190, 0.55); border-radius: 6px; font: 600 0.8rem/1 var(--font-mono); }
 .mw-prompt:focus-visible, .mw-chip:focus-visible { outline: 2px solid #ffd27a; outline-offset: 3px; }
 @keyframes mw-in { from { opacity: 0; transform: translateY(8px); } }
 
