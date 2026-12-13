@@ -817,12 +817,14 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   let useBloom = true;
 
   let size = { w: 1, h: 1 };
+  let drawnAt = 0; // (the view's ratio the composer was last sized at)
   const resize = (w, h) => {
     size = { w: Math.max(1, w), h: Math.max(1, h) };
     view.setRatio(ratio);
     view.resize(size.w, size.h);
     // (drawn at the view's own ratio: what fits of the one it asked for)
-    composer.setPixelRatio(view.ratio);
+    drawnAt = view.ratio;
+    composer.setPixelRatio(drawnAt);
     composer.setSize(size.w, size.h);
     bloom.resolution.set(size.w / 2, size.h / 2);
     camera.aspect = size.w / size.h;
@@ -1076,6 +1078,9 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
       blast.distance = 6;
     }
 
+    // (the view's ratio moves when the runtime's buffer grows to fit it, after
+    // the picture was sized: drawn at the ratio it has now)
+    if (view.ratio !== drawnAt) resize(size.w, size.h);
     view.draw(() => {
       if (useBloom) composer.render();
       else renderer.render(scene, camera);

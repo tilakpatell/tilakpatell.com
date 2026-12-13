@@ -666,6 +666,9 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     animateBlast(planetBlast);
     animateBlast(stationBlast);
     stars.material.uniforms.time.value = still ? 0 : clock;
+    // (the view's ratio moves when the runtime's buffer grows to fit it, after
+    // the picture was sized: drawn at the ratio it has now)
+    if (view.ratio !== drawnAt) resize(size.w, size.h, frame);
     view.draw(() => {
       if (useBloom) composer.render();
       else renderer.render(scene, camera);
@@ -682,6 +685,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
       resize(size.w, size.h, frame);
     }
   };
+  let drawnAt = 0; // (the view's ratio the composer was last sized at)
   const resize = (w, h, f = null) => {
     size = { w: Math.max(1, w), h: Math.max(1, h) };
     frame = f;
@@ -689,6 +693,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     view.resize(size.w, size.h);
     // (drawn at the view's own ratio: what fits of the one it asked for)
     const r = view.ratio;
+    drawnAt = r;
     composer.setPixelRatio(r);
     composer.setSize(size.w, size.h);
     bloom.resolution.set(size.w / 2, size.h / 2);
