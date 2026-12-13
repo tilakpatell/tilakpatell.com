@@ -9,7 +9,7 @@ import { keyDown, keyUp, moveOf } from '../../middleearth/towns/keys';
 import { useTravellers } from '../../middleearth/towns/useTravellers';
 import { SOUL_HALVES, earnedStones, hasEarned } from '../hq/stones';
 import { createImpacts } from '../../../lib/impact';
-import { ARMOUR, HERO_R, PACKS, PLACES, START, SUIT, TOUR, behindYaw, cameraMove, floorAt, lapAt, linesFor, nearCast, newPhoto, readPhoto, nearPack, nearPlace, newHero, newTour, outside, placeById, progress, readLap, readSettings, recordLap, jumpPress, stepHero, stepTour, underPortal, walkable } from './rules';
+import { ARMOUR, HERO_R, PACKS, PLACES, START, SUIT, TOUR, behindYaw, cameraMove, floorAt, lapAt, nearCast, newPhoto, readPhoto, nearPack, nearPlace, newHero, newTour, outside, placeById, progress, readLap, readSettings, recordLap, jumpPress, stepHero, stepTour, underPortal, walkable } from './rules';
 import { useAchievements } from '../../Achievements';
 import './world.css';
 import '../../../styles/lazy/avengers.css';
@@ -33,6 +33,8 @@ import { openSettings } from '../../../lib/palette';
 import { VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { tilt } from './view';
 import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
+import { createWorldCast } from '../../../lib/npc/world';
+import { WORLD as CAST_WORLD, greetLine, idOf as castId, notesOf, talkLine } from './remember';
 
 // The Avengers compound, the world: walk about the compound as Spider-Man,
 // and go into the buildings to play their games. Anyone else online here
@@ -235,6 +237,19 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
   useVoiced(bubble?.id, bubble && !SPOKEN[bubble.line] ? bubble.line : null);
   const bubbleRef = useRef(null);
   const lines = useRef({});
+  // The living cast: the heroes on the lawn remember Spider-Man from an earlier visit (./remember.js),
+  // one greeting a person a visit, written as the page goes
+  const cast = useRef(null);
+  const castMemory = useRef({});
+  if (!cast.current) cast.current = createWorldCast({ world: CAST_WORLD });
+  useEffect(() => {
+    const over = () => cast.current?.flush();
+    window.addEventListener('pagehide', over);
+    return () => {
+      window.removeEventListener('pagehide', over);
+      over();
+    };
+  }, []);
   const [list, setList] = useState(false);
   // the settings (O): live (the frame loop reads them) and kept
   const [settings, setSettings] = useState(() => readSettings(local.get(SET, null)));
@@ -646,11 +661,14 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
     if (talk !== s.talk || socialAction) {
       s.talk = talk;
       if (person) {
-        const pool = linesFor(person, p.done);
         const reply = conversation.respond(talk, socialAction, s.t);
+        // someone met before greets him first, a beat of its own; then the round, through the cast
+        const again = reply ? null : greetLine(person, cast.current.recall(castId(talk)), castMemory.current);
         const n = lines.current[talk] ?? 0;
-        if (!reply) lines.current[talk] = n + 1;
-        const line = reply ?? pool[n % pool.length];
+        if (!reply && !again) lines.current[talk] = n + 1;
+        const line = reply ?? again ?? talkLine(person, p.done, n);
+        for (const [id, note] of notesOf(talk)) cast.current.note(id, { authored: true }, note);
+        if (import.meta.env.DEV) (window.__HQ_SAID__ ??= []).push({ id: talk, line }); // (for the browser checks)
         setBubble({ id: talk, name: person.name, line });
         // (and the line to the drawing, for the gesture they say it with)
         s.say = { id: talk, line };
