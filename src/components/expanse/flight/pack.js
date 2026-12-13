@@ -9,10 +9,13 @@ export const PACK = {
   urls: [
     '/kit/naturemega/birch.glb',
     '/kit/naturemega/bush.glb',
+    '/kit/naturemega/clover.glb',
     '/kit/naturemega/commontree.glb',
     '/kit/naturemega/deadtree.glb',
+    '/kit/naturemega/fern.glb',
     '/kit/naturemega/flower.glb',
     '/kit/naturemega/giantpine.glb',
+    '/kit/naturemega/grass.glb',
     '/kit/naturemega/index.json',
     '/kit/naturemega/pine.glb',
     '/kit/naturemega/plant.glb',

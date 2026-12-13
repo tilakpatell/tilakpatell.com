@@ -25,6 +25,7 @@ import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
 import { SET } from './projects';
 import { ARM, BELT, armAt, beltAt, craneAt, pressAt, printAt, targetAt } from './projectsMoves';
+import { createUse, dressUse } from './projectsUse';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 const hex = (h) => new THREE.Color(h);
@@ -46,6 +47,7 @@ const LIT = Object.freeze({
   amber: new THREE.Color(2.1, 1.15, 0.2),
   magenta: new THREE.Color(1.9, 0.3, 1.5),
   green: new THREE.Color(0.45, 1.8, 0.55),
+  red: new THREE.Color(2.2, 0.25, 0.2),
 });
 const dim = (c, k) => c.clone().multiplyScalar(k);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -125,7 +127,7 @@ function beltTexture() {
   return t;
 }
 
-export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
+export function createScene({ tier = 'high', plan, things, inRoom, keep, load, doing }) {
   const low = tier === 'low';
   // (less motion asked for: the welders’ arcs burn steady, no flicker and no sparks)
   const calm = prefersReducedMotion();
@@ -314,10 +316,15 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     [COL.red, COL.light, COL.yellow].forEach((colour, i) => P.add(cyl(0.09, H.x1 - H.x0 - 2, 12), colour, [0, cw.y + 2.2 + i * 0.3, H.z0 + 1.05], [0, 0, HALF]));
     for (let x = H.x0 + 3; x < H.x1 - 2; x += 6) P.add(box(0.08, 1.0, 0.3), COL.dark, [x, cw.y + 2.5, H.z0 + 1.0]);
   }
+  // the things to do’s consoles and the belt’s panel (projectsUse.js), in the floor’s own meshes
+  dressUse(P, G, things?.spots ?? [], { COL, LIT });
   mesh('hall', P, paint, 'floor');
   mesh('hall', G, glow, 'floor-glow');
 
-  // the belt, running
+  // what E does here, and the beacon on the chute while the belt is jammed
+  const using = createUse({ doing, inRoom, keep, at: [c.x1 + 0.6, TOP + 0.2, c.z] });
+  // the belt, running once it is mended (its own clock, held while it is jammed)
+  let tb = 0;
   const rubber = keep(beltTexture());
   rubber.repeat.set(len / 1.3, 1);
   const beltMesh = new THREE.Mesh(keep(new THREE.PlaneGeometry(len, c.w).rotateX(-HALF)), keep(new THREE.MeshStandardMaterial({ map: rubber, roughness: 0.9, metalness: 0 })));
@@ -345,7 +352,8 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
       for (const k of [-1, 1]) B.add(cyl(0.2, 0.22, 16), COL.light, [k * 0.9, cr.y - 0.36, z], [HALF, 0, 0]);
       BG.add(cyl(0.09, 0.14, 12), LIT.amber, [0, cr.y + 0.2, z]);
     }
-    bridge.add(new THREE.Mesh(keep(B.build()), paint), new THREE.Mesh(keep(BG.build()), glow));
+    bridge.add(new THREE.Mesh(keep(B.build()), paint));
+    if (!low) bridge.add(new THREE.Mesh(keep(BG.build()), glow)); // (its amber end lamps, left out on low)
     const T = createBag();
     const TG = createBag();
     const TA = createBag();
@@ -397,12 +405,13 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     trolley.add(hook);
   }
   // (a crate waiting on the chute, and the one set down on the stack)
-  const waiting = (() => {
+  // (on low neither: the crane’s own is enough, two draws fewer on the busiest floor)
+  const waiting = low ? null : (() => {
     const W = createBag();
     crate(W, c.x1 + 0.6 + (cr.pick[0] - (c.x1 + 0.6)), TOP, cr.pick[1]);
     return mesh('hall', W, paint, 'crate-waiting');
   })();
-  const setDown = (() => {
+  const setDown = low ? null : (() => {
     const W = createBag();
     crate(W, cr.drop[0], TOP, cr.drop[1]);
     return mesh('hall', W, paint, 'crate-down');
@@ -434,10 +443,11 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
   const welders = SET.arms.map((a, i) => (a.job === 'weld' ? i : -1)).filter((i) => i >= 0);
   const bead = many('hall', new THREE.SphereGeometry(0.11, 16, 12), glow, welders.length, 'weld-bead');
   // faceted: a spark is a splinter of light, a few pixels long
-  const sparks = many('hall', new THREE.BoxGeometry(0.025, 0.025, 0.14), glow, welders.length * SPARKS, 'weld-sparks');
+  // (on low, no sparks: the bead burns alone, a draw less on the busiest floor)
+  const sparks = low ? null : many('hall', new THREE.BoxGeometry(0.025, 0.025, 0.14), glow, welders.length * SPARKS, 'weld-sparks');
   const washes = low ? null : many('hall', pool(2.6, dim(LIT.weld, 0.16), 28), beam, welders.length, 'weld-wash');
   if (washes) washes.renderOrder = 2;
-  for (const m of [bead, sparks]) {
+  for (const m of [bead, sparks].filter(Boolean)) {
     const n = m.geometry.attributes.position.count;
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) col.set([LIT.weld.r, LIT.weld.g, LIT.weld.b], i * 3);
@@ -451,12 +461,19 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     T.add(cyl(SET.cell.r - 0.1, 0.3, 40), COL.dark, [0, 0.15, 0]);
     T.add(cyl(SET.cell.r - 0.3, 0.05, 40), COL.steel, [0, 0.32, 0]);
     for (let i = 0; i < 8; i++) T.add(box(0.1, 0.02, SET.cell.r * 1.5), COL.light, [0, 0.35, 0], [0, (i * Math.PI) / 8, 0]);
+    // (on low, the rover being built is the table’s own: a chassis, its wheels and a dome, no draw of its own)
+    if (low) {
+      T.add(box(1.7, 0.42, 1.1), COL.light, [0, 0.78, 0]);
+      T.add(new THREE.SphereGeometry(0.5, 16, 12, 0, Math.PI * 2, 0, HALF), COL.steel, [-0.2, 0.99, 0]);
+      for (const [wx, wz] of [[-0.6, -0.62], [0.6, -0.62], [-0.6, 0.62], [0.6, 0.62]]) T.add(cyl(0.27, 0.2, 16), COL.dark, [wx, 0.63, wz], [HALF, 0, 0]);
+    }
     table.add(new THREE.Mesh(keep(T.build()), paint));
     table.position.set(SET.cell.x, 0, SET.cell.z);
     table.name = 'projects-turntable';
     inRoom('hall', table);
   }
-  loads.push(
+  // (the rover on high and mid: the space kit’s, by its URL)
+  if (!low) loads.push(
     load('/kit/space/rover.glb')
       .catch(() => null)
       .then((gltf) => {
@@ -677,7 +694,7 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
         const sx = tipAt.x + Math.cos(dir) * out * age;
         const sz = tipAt.z + Math.sin(dir) * out * age;
         const sY = tipAt.y + 0.9 * age - 2.6 * age * age;
-        sparks.setMatrixAt(w * SPARKS + k, put(sx, Math.max(0.36, sY), sz, -dir + HALF, on > 0.15 && !calm ? 1 - age * 0.6 : 0));
+        sparks?.setMatrixAt(w * SPARKS + k, put(sx, Math.max(0.36, sY), sz, -dir + HALF, on > 0.15 && !calm ? 1 - age * 0.6 : 0));
       }
       w += 1;
     });
@@ -702,11 +719,12 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
   function stepHall(dt) {
     stepCrane();
     stepArms();
-    rubber.offset.x = -((t * BELT.speed) / 1.3) % 1;
+    if (!using.jammed()) tb += dt;
+    rubber.offset.x = -((tb * BELT.speed) / 1.3) % 1;
     if (protos) {
       const k = 0.5 / protos.size[1];
       for (let i = 0; i < BELT.count; i++) {
-        const x = beltAt(t, i);
+        const x = beltAt(tb, i);
         // (out of the hood and into the chute: it grows from nothing at one end and goes to nothing at the other)
         const edge = Math.min(1, (x - c.x0) / 0.5, (c.x1 - x) / 0.5);
         setAll(protos, i, put(x, c.y + 0.01, c.z, HALF + i * 0.4, k * Math.max(0, edge)));
@@ -728,7 +746,7 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     for (const m of [hangers, flashes, bolts]) m.instanceMatrix.needsUpdate = true;
   }
   function stepFab() {
-    const p = printAt(t);
+    const p = printAt(t - using.printFrom());
     const top = BED + PRINT_H * p.done;
     gantry.position.z = f.z + p.z;
     head.position.x = p.x;
@@ -744,6 +762,7 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
   }
   // (drawn once before anything is shown, so the first frame has everything where it is)
   stepHall(0);
+  using.step(0);
   stepRange();
   stepFab();
 
@@ -751,11 +770,14 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     ready: Promise.all(loads).then(() => undefined),
     update(dt) {
       t += dt;
+      using.step(t);
       // (each room’s own, only while it is drawn)
       if (bridge.visible) stepHall(dt);
       if (hangers.visible) stepRange();
       if (gantry.visible) stepFab();
     },
+    use: (spot) => using.use(spot),
+    offers: (spot) => using.offers(spot),
     dispose() {
       gone = true;
     },

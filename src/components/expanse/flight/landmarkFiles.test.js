@@ -51,6 +51,17 @@ describe('landmarkFiles', () => {
       for (const level of ['low', 'mid', 'high']) for (const u of landmarkFiles({ ...base, exotic, pois }, { kits, level })) expect(listed.has(u), `${exotic} ${level}: ${u}`).toBe(true);
   });
 
+  it('lists every ground cover’s file, the fern, grass and clover beside the plant', () => {
+    const listed = new Set(PACK.urls);
+    // (Noufou, a forest: Fern_1; Nyannee, temperate and dry: Grass_Common_Short; Yeaooei, temperate and wet: Clover_1)
+    const want = { 'e:-12,0:2:0': 'fern.glb', 'e:-12,-11:7:0': 'grass.glb', 'e:-12,-9:2:1': 'clover.glb' };
+    for (const [id, file] of Object.entries(want)) {
+      const urls = landmarkFiles(planetSpecOf(id), { kits });
+      expect(urls, id).toContain(`/kit/naturemega/${file}`);
+      for (const u of urls) expect(listed.has(u), `${id}: ${u}`).toBe(true);
+    }
+  });
+
   it('leaves the kit clutter out on low', () => {
     const low = landmarkFiles(planetSpecOf('endor'), { kits, level: 'low' });
     expect(low.some((u) => u.endsWith('giantpine.glb'))).toBe(false);

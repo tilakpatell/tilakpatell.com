@@ -243,32 +243,52 @@ export const FLORA_TRUNKS = TREES.map(([family, i]) => {
 });
 
 // A generated planet's ground cover, in place of the code-built debris: low growth under and
-// between its trees, recoloured to its own (./floraLook.js's cover). By its flora's family: broad
-// plants where it grows thick, low scrub where it is dry. One
-// model a planet; sized to stand 1.2 to 3 m.
-// (from plant.glb, which the flight's install pack already holds, expanse/flight/pack.js: one
-// material, so a cover is one draw a level; bush.glb's bushes wear three or four, measured at a
-// dozen draws more on the ground)
-const cover = (name, size) => ({ ...k(name, 'naturemega'), size });
+// between its trees, recoloured to its own (./floraLook.js's cover). By its flora's family, then by
+// its own climate: each model a `wet` (0 a dry scrub's, 1 a rain forest's ferns), and a world picks
+// among the three nearest its own wetness (coverWet: its weather, and how thick its flora grows),
+// so two worlds of one family under other skies grow other cover. One model a planet; sized to
+// stand 1 to 3 m.
+// (the naturemega kit's plant, fern, grass and clover files, in the flight's install pack,
+// expanse/flight/pack.js: one material each, so a cover is one draw a level; bush.glb's bushes wear
+// three or four, measured at a dozen draws more on the ground. Kept to the plants' triangles: the
+// wheat, the tallest wispy grass and the larger clover, 1,190, 622 and 615, are left out)
+const cover = (name, size, wet) => ({ ...k(name, 'naturemega'), size, wet });
 export const COVER_KIT = {
-  forest: [cover('Plant_1_Big', 1.1), cover('Plant_2_Big', 0.9), cover('Plant_4', 1.5), cover('Plant_5', 1.6), cover('Plant_2', 1.6)],
-  temperate: [cover('Plant_4', 1.4), cover('Plant_2', 1.5), cover('Plant_5', 1.4), cover('Plant_1_Big', 1)],
-  ocean: [cover('Plant_2_Big', 0.9), cover('Plant_1_Big', 1.1), cover('Plant_4', 1.4)],
-  desert: [cover('Plant_6', 1.8), cover('Plant_7_Big', 4), cover('Plant_1', 2)],
+  forest: [
+    cover('Plant_1_Big', 1.1, 0.8), cover('Plant_2_Big', 0.9, 0.9), cover('Plant_4', 1.5, 0.6), cover('Plant_5', 1.6, 0.5), cover('Plant_2', 1.6, 0.7),
+    cover('Fern_1', 1.3, 1), cover('Fern_2', 1.5, 0.95),
+  ],
+  temperate: [
+    cover('Plant_4', 1.4, 0.6), cover('Plant_2', 1.5, 0.7), cover('Plant_5', 1.4, 0.5), cover('Plant_1_Big', 1, 0.8),
+    cover('Grass_Common_Short', 1, 0.4), cover('Grass_Common_Tall', 1, 0.5), cover('Grass_Wide_Short', 1.1, 0.45), cover('Grass_Wide_Tall', 1, 0.55),
+    cover('Grass_Wispy_Short', 1.4, 0.3), cover('Clover_1', 1.2, 0.65),
+  ],
+  ocean: [cover('Plant_2_Big', 0.9, 0.9), cover('Plant_1_Big', 1.1, 0.8), cover('Plant_4', 1.4, 0.6), cover('Grass_Common_Short', 1, 0.4), cover('Grass_Wide_Tall', 1, 0.55)],
+  desert: [cover('Plant_6', 1.8, 0.2), cover('Plant_7_Big', 4, 0.1), cover('Plant_1', 2, 0.3), cover('Grass_Wispy_Short', 1.4, 0.15)],
 };
 // how thick it grows a square kilometre at a flora density of 1 (./generated.js scales it)
 export const COVER_PER_KM2 = { forest: 55, temperate: 45, ocean: 35, desert: 14 };
 // (thinner than this a square kilometre, a cover is a pool drawn for a handful of plants: none)
 export const COVER_LEAST = 15;
-// a planet's cover: the model its flora's second pick names, or null where nothing grows low or
-// too little of it grows
+// how wet a world is, 0 to 1, for its cover: its weather (rain by how hard, spores a damp air,
+// snow a cool wet, none middling, dust dry), leaned by how thick its flora grows
+const WEATHER_WET = { rain: [0.6, 0.4], storm: [0.6, 0.4], spores: [0.7, 0], snow: [0.5, 0], none: [0.35, 0], dust: [0.05, 0] };
+export function coverWet(spec) {
+  const [base, more] = WEATHER_WET[spec?.weather?.kind] ?? WEATHER_WET.none;
+  const wet = base + more * (spec?.weather?.amount ?? 0.5) + ((spec?.flora?.density ?? 1) - 1) * 0.25;
+  return Math.round(Math.min(1, Math.max(0, wet)) * 1000) / 1000;
+}
+// a planet's cover: one of the three of its flora family's nearest its own wetness, by a second
+// draw from its flora's one pick (so the tree and the cover are not tied together); null where
+// nothing grows low or too little of it grows
 export function coverOf(spec) {
   const list = COVER_KIT[spec?.flora?.family];
   if (!list || spec.type === 'gas' || spec.type === 'ringed') return null;
   if (COVER_PER_KM2[spec.flora.family] * (spec.flora.density ?? 1) < COVER_LEAST) return null;
-  // (a second draw from the flora's one pick, so the tree and the cover are not tied together)
+  const wet = coverWet(spec);
+  const near = [...list].sort((a, b) => Math.abs(a.wet - wet) - Math.abs(b.wet - wet) || a.wet - b.wet).slice(0, 3);
   const t = (spec.flora.pick * 7919) % 1;
-  return list[Math.min(list.length - 1, Math.floor(t * list.length))];
+  return near[Math.min(near.length - 1, Math.floor(t * near.length))];
 }
 
 // an exotic world's own growth, from the space kit (not green, on purpose); crystal is code-built.
