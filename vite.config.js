@@ -50,8 +50,11 @@ export default defineConfig({
   worker: { format: 'es' },
   // the skills and the other branches' worktrees under .claude, and the
   // scratch checkouts under lab/, bring their own tests; the AI tiers are
-  // `npm run test:ai` (vitest.ai.config.js), slower than this run promises
-  test: { exclude: [...configDefaults.exclude, '.claude/**', '.agents/**', 'lab/**', 'scripts/health/fixtures/**', 'scripts/ai-e2e/**', '**/*.fuzz.test.js', '**/*.scenario.test.js'] },
+  // `npm run test:ai` (vitest.ai.config.js), slower than this run promises.
+  // A test here still runs in well under a second alone; the 15 s timeout is
+  // for a machine with every worker busy, which stretched such tests past
+  // vitest's 5 s (docs/stack/testing.md, "A busy machine is not a slow test")
+  test: { testTimeout: 15000, exclude: [...configDefaults.exclude, '.claude/**', '.agents/**', 'lab/**', 'scripts/health/fixtures/**', 'scripts/ai-e2e/**', '**/*.fuzz.test.js', '**/*.scenario.test.js'] },
   build: {
     // the chunk graph scripts/packs.mjs reads for each world's pack
     manifest: true,
