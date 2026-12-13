@@ -93,6 +93,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 - **The Classic site’s download, lane B, left** (2026-12-13): [the record](landed/universe.md)’s two entries for it, “The Classic site’s download” and “The fan themes’ styles on demand”, each end with what is left (the entry’s last 10 kB the owner left as it is).
 - **The great portals** (the Star Wars gate, the Curve Rift, their crossings): their own lane’s [hand-off](HANDOFF-great-portals.md).
 - **The entry cutscenes** (a world come into on film with your own ship, Hogwarts’ dive the first; the crash and every other world left): their own lane’s [hand-off](HANDOFF-entry-cutscenes.md).
+- **The HUD’s shift** (2026-12-13): look at it on a tablet.
 
 ## Checks
 
