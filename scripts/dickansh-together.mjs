@@ -213,16 +213,16 @@ async function playQuiz() {
   console.log('three in the hall, the card open');
 
   // Asha first: she holds the table; then the others join it
-  await tap(asha, asha.page.getByRole('button', { name: 'Play with friends' }));
+  await tap(asha, asha.page.getByRole('dialog').getByRole('button', { name: 'Play with friends' }));
   await asha.page.waitForFunction(() => window.__dkQuiz?.view().host === true, null, { timeout: 20000 });
-  await tap(bo, bo.page.getByRole('button', { name: 'Play with friends' }));
+  await tap(bo, bo.page.getByRole('dialog').getByRole('button', { name: 'Play with friends' }));
   // (Cy's by the controller: the main button has the focus, A presses it)
   await padPress(cy, 0);
   await asha.page.waitForFunction(() => Object.keys(window.__dkQuiz.view().s.players).length === 3, null, { timeout: 30000 });
   const [a0, b0, c0] = await Promise.all([asha, bo, cy].map(quiz));
   check(a0.host && !b0.host && !c0.host && b0.s.host === a0.self && c0.s.host === a0.self, 'one table, Asha hosting, Bo and Cy at it');
   // ready: Bo by a tap, Cy by the controller's A
-  await tap(bo, bo.page.getByRole('button', { name: 'I’m ready' }));
+  await tap(bo, bo.page.getByRole('dialog').getByRole('button', { name: 'I’m ready' }));
   await cy.page.waitForFunction(() => Boolean(window.__dkQuiz?.view().s), null, { timeout: 20000 });
   await padPress(cy, 0);
   await asha.page.waitForFunction(() => Object.values(window.__dkQuiz.view().s.players).every((p) => p.r), null, { timeout: 20000 }).catch(() => {});
@@ -233,7 +233,7 @@ async function playQuiz() {
   // the start, timed from Asha's press to Bo's and Cy's screens
   const seenB = when(bo, () => window.__dkQuiz.view().s.phase === 'count');
   const seenC = when(cy, () => window.__dkQuiz.view().s.phase === 'count');
-  const tStart = await press(asha, () => asha.page.getByRole('button', { name: /^Start/ }).click());
+  const tStart = await press(asha, () => asha.page.getByRole('dialog').getByRole('button', { name: /^Start/ }).click());
   const [tb, tc] = await Promise.all([seenB, seenC]);
   report.quiz.startMs = [tb - tStart, tc - tStart];
   console.log(`  the start reached Bo in ${tb - tStart} ms, Cy in ${tc - tStart} ms`);
@@ -268,7 +268,7 @@ async function playQuiz() {
     if (q === 1) {
       dee = await friend('Dee');
       await toHall(dee);
-      await tap(dee, dee.page.getByRole('button', { name: 'Play with friends' }));
+      await tap(dee, dee.page.getByRole('dialog').getByRole('button', { name: 'Play with friends' }));
       await dee.page.waitForFunction(() => window.__dkQuiz?.view().s && window.__dkQuiz.view().s.phase !== 'lobby', null, { timeout: 30000 });
       const v = await quiz(dee);
       check(Boolean(v.s.players[v.self]) && v.s.players[v.self].s === 0 && !v.host, `Dee joined late, at question ${v.s.q + 1}, from nought`);
@@ -294,7 +294,7 @@ async function playQuiz() {
 
   // a set word, from Cy to Bo's screen
   const said = when(bo, () => Boolean(document.querySelector('.dk-quiz-said')));
-  const tSay = await press(cy, () => cy.page.getByRole('button', { name: 'Nice one' }).click());
+  const tSay = await press(cy, () => cy.page.getByRole('dialog').getByRole('button', { name: 'Nice one' }).click());
   const ts = await said;
   report.quiz.sayMs = ts ? ts - tSay : null;
 
@@ -308,10 +308,10 @@ async function playQuiz() {
   report.quiz.relayBundleBytes = { mean: Math.round(bundles.reduce((n, c) => n + c.length, 0) / Math.max(1, bundles.length)), max: Math.max(...bundles.map((c) => c.length)) };
 
   // back to playing alone: Bo leaves the table, and plays by herself, sending nothing
-  await bo.page.getByRole('button', { name: 'Leave the table' }).tap();
-  await bo.page.getByRole('button', { name: 'Play alone' }).tap();
+  await bo.page.getByRole('dialog').getByRole('button', { name: 'Leave the table' }).tap();
+  await bo.page.getByRole('dialog').getByRole('button', { name: 'Play alone' }).tap();
   await bo.page.waitForFunction(() => window.__dkQuiz?.view().host === true, null, { timeout: 10000 });
-  await bo.page.getByRole('button', { name: 'Start' }).tap();
+  await bo.page.getByRole('dialog').getByRole('button', { name: 'Start' }).tap();
   await bo.page.waitForFunction(() => window.__dkQuiz.view().s.phase === 'ask', null, { timeout: 20000 });
   await bo.page.locator('.dk-quiz-choice').first().tap();
   await bo.page.waitForFunction(() => window.__dkQuiz.view().s.phase === 'show', null, { timeout: 20000 });
