@@ -28,6 +28,23 @@ from one way only, through bands 0, 1 and 2 of the spherical harmonics with band
   a model brighter on average than it was before the bake;
 * `lift_between`: for `0 < m ≤ 1` and `cap ≥ 1` the lift is between one and `cap`.
 
+**The fill in the shade** (`finish.js`'s `slFill` and `slShade`, `shadeLight` in the JS): a material
+that asks for it (`userData.fill`, a gain `k`) has the house look's shade `s` (a channel) raised by
+`k` times the probe's irradiance `e` taken `c` of the way from its grey `g` to its colour
+(`FILL.colour`), then scaled by `q` so the shade's luma stays within `cap` of the full light's
+(`FILL.cap`, the house look's `uLookRef`):
+
+* `fill_none`: a material that asks for none (`k = 0`) has the shade exactly as it was: ships,
+  stations and worlds are unchanged;
+* `mix_nonneg`: for `e`, `g` at or above zero and `c` in `[0, 1]` the mix is at or above zero (it is
+  `(1 − c) g + c e`), so no channel of the fill is below black;
+* `scale_mem`: the cap's scale `q` lies in `[0, 1]`: it only ever takes from the fill;
+* `dark_probe`: under a dark probe (a fill of luma nought) the scale is one, never nought over
+  nought, and the shade is exactly as it was;
+* `fill_never_darkens`: a fill at or above zero never makes a shade darker;
+* `capped_le`: the shade's luma with its fill is at most the larger of the shade's own and
+  `cap · luma(ref)`: past the cap the house look's soft edge never dips into a ring.
+
 **The multi-bounce fit** (`aoBake.js`'s `multiBounce`, Jimenez et al.'s, in `finish.js`'s GLSL):
 `o ((o A + B) o + C)` with `A = 2.0404 a − 0.3324`, `B = −4.7951 a + 0.6417`,
 `C = 2.7552 a + 0.6903`, for openness `o` and albedo `a`, clamped to `[0, 1]`:
@@ -134,6 +151,67 @@ theorem lift_between {cap m : ℝ} (hcap : 1 ≤ cap) (hm : 0 < m) (hm1 : m ≤ 
   have hpos : 0 < max m (1 / cap) := lt_of_lt_of_le hm (le_max_left _ _)
   rw [le_div_iff₀ hpos]
   linarith
+
+/-! ## The fill in the shade -/
+
+/-- The probe's irradiance `e` taken `c` of the way from its grey `g` to its colour. -/
+noncomputable def fillMix (g e c : ℝ) : ℝ := g + (e - g) * c
+
+/-- The cap's scale on a fill of luma `lf`, given the `room` left under the cap. -/
+noncomputable def capScale (room lf : ℝ) : ℝ := if room < lf then room / lf else 1
+
+/-- A channel of the shade: `s` raised by the fill `f` (its gain in it) scaled by `q`. -/
+noncomputable def shaded (s q f : ℝ) : ℝ := s + q * f
+
+theorem fill_none (s q g e c : ℝ) : shaded s q (fillMix g e c * 0) = s := by
+  unfold shaded; ring
+
+theorem mix_nonneg {g e c : ℝ} (hg : 0 ≤ g) (he : 0 ≤ e) (hc : 0 ≤ c) (hc1 : c ≤ 1) :
+    0 ≤ fillMix g e c := by
+  have h : fillMix g e c = (1 - c) * g + c * e := by unfold fillMix; ring
+  rw [h]
+  exact add_nonneg (mul_nonneg (sub_nonneg.2 hc1) hg) (mul_nonneg hc he)
+
+theorem scale_mem {room lf : ℝ} (hroom : 0 ≤ room) :
+    0 ≤ capScale room lf ∧ capScale room lf ≤ 1 := by
+  unfold capScale
+  split_ifs with h
+  · have hlf : 0 < lf := lt_of_le_of_lt hroom h
+    exact ⟨div_nonneg hroom hlf.le, (div_le_one hlf).2 h.le⟩
+  · exact ⟨zero_le_one, le_rfl⟩
+
+/-- A dark probe (a fill of luma nought): the cap's scale is one, never nought over nought, and the
+shade is exactly as it was, whether or not it was over the cap. -/
+theorem dark_probe {room : ℝ} (hroom : 0 ≤ room) (s : ℝ) :
+    capScale room 0 = 1 ∧ shaded s (capScale room 0) 0 = s := by
+  have h : capScale room 0 = 1 := by
+    simp [capScale, not_lt.mpr hroom]
+  exact ⟨h, by unfold shaded; ring⟩
+
+theorem fill_never_darkens {s q f : ℝ} (hq : 0 ≤ q) (hf : 0 ≤ f) : s ≤ shaded s q f := by
+  unfold shaded
+  have := mul_nonneg hq hf
+  linarith
+
+/-- Luma is linear, so the shade's is its own `lb` plus the scale times the fill's `lf`; with the
+room `max 0 (cap · luma(ref) − lb)`, written `C` for `cap · luma(ref)`, it is within `max lb C`. -/
+theorem capped_le (lb lf C : ℝ) :
+    lb + capScale (max 0 (C - lb)) lf * lf ≤ max lb C := by
+  unfold capScale
+  split_ifs with h
+  · have hpos : 0 < lf := lt_of_le_of_lt (le_max_left _ _) h
+    rw [div_mul_cancel₀ _ hpos.ne']
+    rcases le_total (C - lb) 0 with h0 | h0
+    · rw [max_eq_left h0]
+      linarith [le_max_left lb C]
+    · rw [max_eq_right h0]
+      linarith [le_max_right lb C]
+  · replace h := not_lt.mp h
+    rcases le_total (C - lb) 0 with h0 | h0
+    · rw [max_eq_left h0] at h
+      linarith [le_max_left lb C]
+    · rw [max_eq_right h0] at h
+      linarith [le_max_right lb C]
 
 /-! ## The multi-bounce fit -/
 
