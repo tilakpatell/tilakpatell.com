@@ -93,7 +93,7 @@ import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
 import { OVERDRIVE, SHIP, TUNE, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
-import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, rushOf, scrapeK, scrapeSound, seatProbeLevel, steerInput } from '../universe/shared/rig';
+import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, rushOf, scrapeK, scrapeSound, seatProbeLevel, steerInput } from '../universe/shared/rig';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -1202,9 +1202,19 @@ export async function create(canvas, ctx) {
     if (hit.down) pops.hit({ point: hit.at, normal, radius: hit.size * 1.8 });
     else flashes.at(hit.at, { size: 0.4, life: 0.5 });
   };
+  // (your shots on the fight's clock too: the frame's steps, fightSteps)
+  const shotStep = { n: 1, each: 0 };
   const moveBolts = (dt) => {
-    const any = guns.step(dt, BOLT_HITS);
+    fightSteps(dt, state.catchUp, shotStep);
+    let any = false;
+    for (let i = 0; i < shotStep.n; i++) any = guns.step(shotStep.each, BOLT_HITS);
     showBolts();
+    return any;
+  };
+  const flyRounds = (dt) => {
+    fightSteps(dt, state.catchUp, shotStep);
+    let any = false;
+    for (let i = 0; i < shotStep.n; i++) any = rounds.fly(shotStep.each, roundHit, roundGone, sight.find);
     return any;
   };
   // a heavy round's step (rounds.js flies it): what it meets is what a bolt
@@ -2191,17 +2201,23 @@ export async function create(canvas, ctx) {
     emit({ type: 'pickup', kind: k.kind, name: PICKUPS[k.kind].name, line: PICKUPS[k.kind].line });
     if (!document.hidden) lockSound();
   };
+  const fightStep = { n: 1, each: 0 }; // (the frame's fight, as steps: universe/handling.js's fightSteps)
   const adventure = (dt, t) => {
     state.clock += dt;
     const live = flying() && !state.crash && !state.jump && !props.frozen ? state.ship : null;
-    // (Force Focus slows their clock; a ghost or a magnet rides on the ship they're handed)
-    if (hunters) for (const e of hunters.update(dt * powers.mods.slow, t, powers.shipFor(live))) onHunters(e);
-    // the escort's shots, put on the hunters after you
-    if (wingmen && (wingmen.active || live)) {
-      const r = wingmen.update(dt, t, live, live ? hunters.targets.filter((o) => !o.prey) : [], {});
-      for (const h of r.hits) {
-        const got = hunters.damage(h.id, h.damage);
-        if (got?.down) pops.hit({ point: got.at, normal: new THREE.Vector3(0, 1, 0), radius: got.size * 1.8 });
+    // (the fight round the ship on the ship's clock, as the universe map's: a slow device's frame the wall clock's, in short steps, drawn on the last)
+    fightSteps(dt, state.catchUp, fightStep);
+    for (let i = 0; i < fightStep.n; i++) {
+      const draw = i === fightStep.n - 1;
+      // (Force Focus slows their clock; a ghost or a magnet rides on the ship they're handed)
+      if (hunters) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, powers.shipFor(live), draw)) onHunters(e);
+      // the escort's shots, put on the hunters after you
+      if (wingmen && (wingmen.active || live)) {
+        const r = wingmen.update(fightStep.each, t, live, live ? hunters.targets.filter((o) => !o.prey) : [], {}, draw);
+        for (const h of r.hits) {
+          const got = hunters.damage(h.id, h.damage);
+          if (got?.down) pops.hit({ point: got.at, normal: new THREE.Vector3(0, 1, 0), radius: got.size * 1.8 });
+        }
       }
     }
     // (the capital ship that may jump in on this system's side, its model and hit shapes made ahead: setpieces.js)
@@ -2680,7 +2696,7 @@ export async function create(canvas, ctx) {
     const crashBusy = crashFx.update(dt, camera);
     const fxBusy = pops.update(dt, camera) || crashBusy;
     const adventuring = adventure(dt, t);
-    const rounding = rounds.fly(dt, roundHit, roundGone, sight.find);
+    const rounding = flyRounds(dt);
     const shooting = moveBolts(dt) || rounding;
     armory?.update(dt);
     // the speed: dust streaming past, the picture rushing out from the ship
