@@ -40,6 +40,12 @@ const SettingsTab = lazy(() => import('./SettingsTab'));
 const OnlineTab = lazy(() => import('./OnlineTab'));
 const CrewBody = lazy(() => import('./CrewBody'));
 const CargoBody = lazy(() => import('./CargoBody'));
+// (a tab whose code is still on its way: a line where its body will be, as FlightMenu.jsx says it)
+const WAIT = (
+  <p className="fm-wait" role="status">
+    One moment…
+  </p>
+);
 const TABS = withIcons(GROUND_TABS);
 
 export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, keys = '1–7 change tab · Q things to do · J jobs · H the controls' }) {
@@ -55,22 +61,22 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
       </section>
     ),
     crew: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <CrewBody ship={crew ? ship : null} />
       </Suspense>
     ),
     cargo: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <CargoBody ship={crew ? ship : null} />
       </Suspense>
     ),
     online: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <OnlineTab online={online} onLeave={away} afoot />
       </Suspense>
     ),
     settings: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <SettingsTab
           {...settings}
           first={

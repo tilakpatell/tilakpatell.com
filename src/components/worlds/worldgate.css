@@ -3,32 +3,35 @@
 .world-gate {
   position: fixed;
   z-index: var(--z-sheet);
-  /* a notice, so a corner: the one its pill folds into, beside the guide's ?
+  /* a notice, so a corner: the one its pill folds into, clear of the guide's
+     ? by the kit's own measures of it (runtime/hud/hud.css)
      (decisions/2026-12-07-corners-by-character.md); on a narrow window,
      the width above the ? */
-  right: calc(68px + env(safe-area-inset-right));
-  bottom: calc(23px + env(safe-area-inset-bottom));
-  width: min(30rem, calc(100% - 68px - max(12px, env(safe-area-inset-left)) - env(safe-area-inset-right)));
-  max-height: calc(100dvh - 23px - 2 * max(12px, env(safe-area-inset-top)));
+  right: var(--guide-reserve, calc(16px + 42px + 0.9rem));
+  bottom: var(--guide-clear, calc(22px + 42px + 0.5rem + env(safe-area-inset-bottom)));
+  width: min(30rem, calc(100% - var(--guide-reserve, 4.6rem) - max(12px, env(safe-area-inset-left))));
+  max-height: calc(100dvh - var(--guide-clear, 4.5rem) - max(12px, env(safe-area-inset-top)));
   overflow-y: auto;
-  padding: 1rem 1.1rem 1.05rem;
-  border: 1px solid color-mix(in srgb, var(--saber) 24%, rgb(255 255 255 / 0.16));
-  border-radius: min(var(--r-card), 14px);
-  color: #e9edf3;
-  background: var(--glass); /* the colour's own dark: styles/dialogs.css */
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
+  padding: var(--dialog-pad, 20px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  color: var(--text-body);
+  /* over a world's light version, a page and no canvas: opaque, so the
+     page's words do not read through it (the colour's own dark, a
+     .dark-scope: styles/dialogs.css) */
+  background: var(--glass-solid);
+  box-shadow: var(--shadow-float);
   animation: world-gate-in 0.35s var(--ease-out);
 }
-.world-gate-title { display: flex; align-items: center; gap: 0.45rem; padding-right: 2rem; font-weight: 650; font-size: 1rem; line-height: 1.3; color: #fff; }
-.world-gate-title svg { flex: none; font-size: 1.15rem; color: var(--accent-text, #ffd28c); }
-.world-gate-text { margin-top: 0.4rem; font-size: 0.88rem; line-height: 1.5; color: rgba(233, 237, 243, 0.8); }
-.world-gate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin-top: 0.85rem; }
-.world-gate-actions .btn-ghost { background: rgba(255, 255, 255, 0.06); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
-.world-gate-actions .btn-ghost:hover { background: rgba(255, 255, 255, 0.14); }
-.world-gate-always { min-height: 36px; padding: 0 0.25rem; font-size: 0.8rem; color: rgba(233, 237, 243, 0.72); text-decoration: underline; text-underline-offset: 3px; }
-.world-gate-always:hover { color: #fff; }
-.world-gate-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-btn); font-size: 20px; color: rgba(233, 237, 243, 0.7); }
-.world-gate-x:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.world-gate-title { display: flex; align-items: center; gap: 0.45rem; padding-right: 2.5rem; color: var(--text); }
+.world-gate-title svg { flex: none; font-size: 1.15rem; color: var(--accent-text); }
+.world-gate-text { margin-top: 0.4rem; font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
+.world-gate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.85rem; }
+/* "Always load on this device": a tick under the two buttons, read by the press that lets the 3D in */
+.world-gate-always { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 36px; margin-top: 0.35rem; font-size: var(--fs-xs); color: var(--muted); cursor: pointer; }
+.world-gate-always input { width: 1rem; height: 1rem; accent-color: var(--accent-text); }
+.world-gate-always:hover { color: var(--text); }
+.world-gate-x { position: absolute; top: 8px; right: 8px; }
 .world-gate-pill {
   position: fixed;
   z-index: var(--z-sheet);
@@ -48,12 +51,12 @@
   box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
 }
 .world-gate-pill:hover { background: rgba(20, 24, 34, 0.94); }
-.world-gate :focus-visible, .world-gate-pill:focus-visible { outline: 2px solid var(--accent-text, #ffd28c); outline-offset: 2px; }
+.world-gate-pill:focus-visible { outline: 2px solid var(--accent-text, #ffd28c); outline-offset: 2px; }
 /* the install's bar (InstallCard.jsx) */
 .install-bar-wrap { margin-top: 0.75rem; }
 .install-bar { height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.12); }
 .install-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent-text, #ffd28c); transition: width 0.2s linear; }
-.install-bar-text { margin-top: 0.35rem; font: 500 0.78rem/1.3 var(--font-mono); color: rgba(233, 237, 243, 0.78); }
+.install-bar-text { margin-top: 0.35rem; font: 500 var(--fs-xs)/1.3 var(--font-mono); color: var(--muted, rgba(233, 237, 243, 0.78)); }
 .world-gate-error { color: #ffb4a8; }
 /* a desktop's offer to install a heavy world: the pill and its close */
 .world-gate-pill-row { position: fixed; z-index: var(--z-sheet); right: calc(68px + env(safe-area-inset-right)); bottom: calc(23px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 0.25rem; }
@@ -73,24 +76,37 @@ body:has(.surface-thumbs) .world-gate-pill-busy { right: auto; left: 50%; transf
 .world-gate-pill-x { position: relative; }
 .world-gate-pill-x::after { content: ''; position: absolute; inset: -2px; }
 @media (pointer: coarse) {
-  .world-gate-x { width: 44px; height: 44px; top: 4px; right: 4px; }
+  .world-gate-x { top: 4px; right: 4px; }
   .world-gate-always, .world-gate-pill { min-height: 44px; }
   .world-gate-pill-x::after { inset: -6px; }
   .world-gate-pill, .world-gate-pill-row { bottom: calc(22px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .install-bar > span { transition: none; } }
 @media (max-width: 559px) {
-  .world-gate { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(22px + 42px + 12px + env(safe-area-inset-bottom)); width: auto; max-height: calc(100dvh - 76px - 2 * max(12px, env(safe-area-inset-top))); }
+  .world-gate { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); width: auto; }
 }
 @keyframes world-gate-in { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .world-gate { animation: none; } }
 
-/* a Star Wars world on a device it cannot run on (UnfitCard): the house notice, alone on the page */
-.world-unfit { display: grid; place-items: center; min-height: calc(100svh - var(--page-top, 4rem)); padding: 1rem; }
+/* a Star Wars world on a device it cannot run on (UnfitCard), and
+   Battlefront where its engine cannot (pages/Battlefront.jsx): the house
+   notice, alone and centred on a page of its own. A world's page has put
+   the site's bar away, so the page is the whole screen; it wears the dark
+   (.dark-scope) and the site's own sky (index.css's .ds-stars), as the
+   worlds it stands in for are, and the view switch's dark glass then reads
+   as glass on it. */
+.world-unfit { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 100svh; padding: max(1rem, var(--world-row, 0px)) 1rem; background: var(--bg-deep); color: var(--text-body); }
+.world-unfit-sky { position: absolute; inset: 0; z-index: -1; }
 .world-unfit-card { display: flex; flex-direction: column; gap: 0.75rem; width: min(32rem, 100%); padding: 1.25rem 1.5rem; }
 .world-unfit-title { display: flex; align-items: center; gap: 0.5rem; }
 .world-unfit-text { line-height: 1.5; color: var(--muted); }
 .world-unfit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* (what the engine found missing, for whoever wants it: folded) */
+.world-unfit-more { font-size: var(--fs-sm); color: var(--muted); }
+.world-unfit-more summary { min-height: 36px; display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; color: var(--text-body); }
+.world-unfit-more summary::before { content: '+'; font-family: var(--font-mono); }
+.world-unfit-more[open] summary::before { content: '−'; }
+.world-unfit-more ul { margin: 0.25rem 0 0; padding-left: 1.1rem; list-style: disc; max-height: 12rem; overflow-y: auto; line-height: 1.5; }
 
 /* the graphics hint's steps (GpuHint.jsx): in the settings (About this
    device) and on the card above, both the colour's own surfaces, so the
