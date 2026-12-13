@@ -154,6 +154,9 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
           const m = keep(o.material.clone());
           m.roughness = Math.max(m.roughness, 0.85);
           m.metalness = Math.min(m.metalness, 0.35);
+          // (both faces: the kit's panels are one-sided, made to be seen from the street, and the swing
+          // door shut showed the hall only its back, which isn't drawn: a ring hung in an empty doorway)
+          m.side = THREE.DoubleSide;
           if (paint) m.color.set(paint);
           o.material = m;
         });
