@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LINK } from './regions';
 import { POSITIONS, REACH, SECTORS } from './layout';
 import { UNIVERSES } from './universes';
-import { DRESSES } from './menu/dress';
-import { NEAR_LEAVE, SHIFT, SHIFT_STYLE, SKINS, SKIN_CORNERS, SKIN_FONTS, SHIP_WORLD, WORLD_SKIN, WORLD_SKINS, hudSkin, shiftFor, shiftStyle, worldNear } from './hudSkin';
+import { MOVES, NEAR_LEAVE, PARTS, SHIFT, SKINS, SKIN_CORNERS, SKIN_FONTS, SHIP_WORLD, WORLD_SKIN, WORLD_SKINS, hudSkin, shiftFor, worldNear } from './hudSkin';
 
 const FANDOMS = UNIVERSES.filter((u) => u.kind === 'fandom').map((u) => u.id);
 // a point `gap` past a world's reach, out along +x
@@ -102,14 +101,14 @@ describe('worldNear', () => {
 });
 
 describe('the shift', () => {
-  it('is a dissolve of over a second, down to a glimmer and back: never blurred, never moved', () => {
+  it('is a dissolve of over a second, coming back more slowly than it goes', () => {
     expect(SHIFT.outMs + SHIFT.inMs).toBeGreaterThanOrEqual(1000);
-    expect(SHIFT.inMs).toBeGreaterThan(SHIFT.outMs); // (it comes back more slowly than it goes)
-    const opacity = (f) => Number(/opacity\(([\d.]+)\)/.exec(f)[1]);
-    expect(opacity(SHIFT.lit)).toBe(1);
-    expect(opacity(SHIFT.faint)).toBeLessThanOrEqual(0.1);
-    // (a blur on each part, redrawn every frame of the fade, costs frames; a move would shift what's under a finger)
-    for (const f of [SHIFT.lit, SHIFT.faint]) expect(f).not.toMatch(/blur|translate|scale|drop-shadow/);
+    expect(SHIFT.inMs).toBeGreaterThan(SHIFT.outMs);
+  });
+  it('moves only the HUD’s pieces: what covers the view (the labels on the places, the nav map) only fades', () => {
+    expect(MOVES.length).toBeGreaterThan(0);
+    for (const m of MOVES) expect(PARTS).toContain(m);
+    for (const wide of ['.hud', '.universe-labels', '.navmap:not([data-embedded])']) expect(MOVES).not.toContain(wide);
   });
   it('eases no colour of every part under the HUD as the skin goes on: it goes on while they are faint', () => {
     const css = readFileSync(new URL('./skins.css', import.meta.url), 'utf8');
@@ -121,23 +120,19 @@ describe('the shift', () => {
     expect(shiftFor({ same: true })).toBe('none');
     expect(shiftFor({ same: true, settling: true })).toBe('none');
   });
+  it('puts a new skin on at once under a jump’s dark, and waits for that dark with a jump coming', () => {
+    expect(shiftFor({ cover: 'hides' })).toBe('now');
+    expect(shiftFor({ cover: 'coming' })).toBe('hold');
+    expect(shiftFor({ cover: 'coming', settling: true })).toBe('now');
+    expect(shiftFor({ cover: 'none' })).toBe('shift');
+    for (const cover of ['coming', 'hides']) expect(shiftFor({ cover, same: true })).toBe('none');
+  });
   it('never starts a shift over one under way: the newest waits for its swap, or for the next', () => {
-    for (const settling of [false, true]) for (const same of [false, true]) expect(shiftFor({ busy: true, settling, same })).toBe('wait');
+    for (const settling of [false, true]) for (const same of [false, true]) for (const cover of ['none', 'coming', 'hides']) expect(shiftFor({ busy: true, settling, same, cover })).toBe('wait');
   });
 });
 
 describe('the shift’s motion, the ship’s', () => {
-  it('plays the motion of the ship you fly, each ship its own, and the house look’s with none', () => {
-    expect(Object.keys(SHIFT_STYLE).sort()).toEqual([...DRESSES].sort());
-    expect(new Set(Object.values(SHIFT_STYLE)).size).toBe(DRESSES.length);
-    expect(shiftStyle('cruiser')).toBe('portal');
-    expect(shiftStyle('xwing')).toBe('scan');
-    expect(shiftStyle('falcon')).toBe('jump');
-    expect(shiftStyle('rv')).toBe('haze');
-    expect(shiftStyle('house')).toBe('sheen');
-    expect(shiftStyle(undefined)).toBe('sheen');
-  });
-
   it('is the ship you fly as it shifts, at a world as anywhere', () => {
     expect(hudSkin({ ship: 'xwing', world: 'potter' }).dress).toBe('xwing');
     expect(hudSkin({ ship: 'falcon', world: 'rickmorty' }).dress).toBe('falcon');

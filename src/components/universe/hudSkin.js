@@ -21,10 +21,10 @@
 // worldNear({ x, y, z }, was?) → a hand-made world's id, or null
 // hudSkin({ ship, world }) → { skin, corners, world, dress }
 //   skin: one of SKINS; corners: index.css's look (decisions/2026-12-07-corners-by-character.md);
-//   dress: the ship's own (the house look with none), whose motion the shift plays
-// SHIFT: the shift, { outMs, inMs, lit, faint }; PARTS: what it fades (HudShift.jsx plays it)
-// shiftStyle(dress) → the shift's motion for the ship you fly, one of SHIFT_STYLE's (shift.css draws each)
-// shiftFor({ busy, settling, same }) → what a new skin asked for does: 'none', 'now', 'shift' or 'wait'
+//   dress: the ship's own (the house look with none), whose motion the shift plays (shiftMotion.js)
+// SHIFT: the shift's two halves, { outMs, inMs }; PARTS: what it fades, MOVES: those of them a dress may move
+// shiftFor({ busy, settling, same, cover }) → what a new skin asked for does: 'none', 'now', 'hold', 'shift' or 'wait'
+//   cover: a jump's, timeline.js's jumpCover ('none', 'coming' or 'hides')
 
 import { POSITIONS, REACH, mapSectorOf } from './layout';
 import { LINK } from './regions';
@@ -125,40 +125,37 @@ export function hudSkin({ ship = null, world = null } = {}) {
 }
 
 // The shift is a dissolve, not a cut (the owner: “make the transition to the
-// new region theme smooth, not abrupt”): the HUD's parts (PARTS) ease down
-// to a glimmer (lit to faint, outMs) as the ship's own motion plays over
-// them (SHIFT_STYLE), the new skin is put on, and they come back up in it
-// (inMs). Each step waits for the one before: the swap for the parts to be
-// faint, the way back for the swap, so a page busy loading a world holds the
-// HUD faint longer, never swaps it lit. With reduced motion there's no
-// shift: the new skin goes straight on. The fade is opacity alone: a blur
-// on each part, redrawn every frame of the fade, cost frames on a tablet
-// (decisions/2026-12-13-the-shift-is-the-ships.md).
-export const SHIFT = Object.freeze({ outMs: 560, inMs: 760, lit: 'opacity(1)', faint: 'opacity(0.05)' });
+// new region theme smooth, not abrupt”): the HUD's parts (PARTS) go down to
+// a glimmer (outMs) in the motion of the ship you fly, its dress's own
+// opening run backwards (shiftMotion.js), the new skin is put on, and they
+// come back up in it, in that opening (inMs). Each step waits for the one
+// before: the swap for the parts to be faint, the way back for the swap, so
+// a page busy loading a world holds the HUD faint longer, never swaps it
+// lit. With reduced motion there's no shift: the new skin goes straight on;
+// nor under a jump, whose dark hides the page as it changes (the owner:
+// “if its like we’re jumping to the world … in the background of the tunnel
+// and portal animation so when we arrive the gui has changed”).
+// decisions/2026-12-13-the-shift-is-the-ships.md
+export const SHIFT = Object.freeze({ outMs: 560, inMs: 760 });
 // (the kit's HUD, the top row, the labels, the cluster and the hold, the
 // comms, the prompts, the notes, the menu if it's up, and the nav map on its
 // own)
 export const PARTS = Object.freeze(['.hud', '.universe-toprow', '.universe-labels', '.universe-cluster', '.universe-cargo', '.universe-comms', '.universe-prompt', '.universe-hint', '.universe-earn', '.hud-pause-tabs', '.hud-pause-panel', '.navmap:not([data-embedded])']);
+// the pieces a dress's motion may move (the Falcon's plates, the RV's tiles);
+// the rest cover the view (the kit's frame, the labels pinned to the places
+// across it, the nav map over it) and only fade
+const WIDE = ['.hud', '.universe-labels', '.navmap:not([data-embedded])'];
+export const MOVES = Object.freeze(PARTS.filter((p) => !WIDE.includes(p)));
 
 // A new skin asked for: the one shown already ('none'); on at once while the
-// map is coming up ('now'); a shift ('shift'); or, with one under way, it
-// waits ('wait'): the swap ahead takes the newest, or, past it, another
-// shift follows once this one is done. So a ship crossing two regions at
-// speed never cuts a shift short or swaps with the HUD lit.
-export function shiftFor({ busy = false, settling = false, same = false }) {
+// map is coming up, or under a jump's dark ('now'); with a jump coming, on
+// under its dark once it's dark ('hold'); a shift ('shift'); or, with one
+// under way, it waits ('wait'): the swap ahead takes the newest, or, past
+// it, another shift follows once this one is done. So a ship crossing two
+// regions at speed never cuts a shift short or swaps with the HUD lit.
+export function shiftFor({ busy = false, settling = false, same = false, cover = 'none' }) {
   if (busy) return 'wait';
   if (same) return 'none';
-  return settling ? 'now' : 'shift';
+  if (settling || cover === 'hides') return 'now';
+  return cover === 'coming' ? 'hold' : 'shift';
 }
-
-// The shift's motion is the ship's you fly, not a rain of code (the owner,
-// 2026-12-13: “get rid of the matrix shift when we switch GUI, make it more
-// based on the theme of the vehicle”): the cruiser opens a portal, the
-// X-wing's targeting computer scans and locks, the Falcon jumps to
-// lightspeed, the RV's lab tiles rise through the cook's haze, and with no
-// ship a sheen of light crosses. It's the ship you fly as the shift starts
-// (a new ship's own, when the shift is to it), in that ship's colour, so
-// the motion never changes mid-shift. shift.css draws each from one element,
-// moving and fading only (what the compositor does alone).
-export const SHIFT_STYLE = Object.freeze({ house: 'sheen', cruiser: 'portal', xwing: 'scan', falcon: 'jump', rv: 'haze' });
-export const shiftStyle = (dress) => SHIFT_STYLE[dress] ?? SHIFT_STYLE.house;

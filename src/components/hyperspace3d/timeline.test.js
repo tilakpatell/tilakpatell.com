@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HITCH, HOLD_AT, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, handJump, holdJump, holdStart, handJumpTill, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
+import { HITCH, HOLD_AT, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, handJump, holdJump, holdStart, handJumpTill, jumpCover, jumpHeld, jumpHides, jumpStarted, letHandedGo, onJumpCover, onJumpStart, setJumpCover, swirlOn } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -135,6 +135,31 @@ describe("a jump's first frame", () => {
     jumpStarted();
     expect(a).toHaveBeenCalledTimes(1);
     offA();
+  });
+});
+
+describe('a jump hiding the page', () => {
+  it('is coming as it is asked for, hides from its flash till its way out, as App says, and is gone after', () => {
+    expect(jumpCover()).toBe('none');
+    setJumpCover('coming');
+    expect([jumpCover(), jumpHides()]).toEqual(['coming', false]);
+    setJumpCover('hides');
+    expect([jumpCover(), jumpHides()]).toEqual(['hides', true]);
+    setJumpCover('none');
+    expect([jumpCover(), jumpHides()]).toEqual(['none', false]);
+    setJumpCover('nonsense');
+    expect(jumpCover()).toBe('none');
+  });
+
+  it('tells whoever listens of each change, once, until they stop', () => {
+    const fn = vi.fn();
+    const off = onJumpCover(fn);
+    setJumpCover('coming');
+    setJumpCover('coming');
+    setJumpCover('hides');
+    off();
+    setJumpCover('none');
+    expect(fn.mock.calls).toEqual([['coming'], ['hides']]);
   });
 });
 

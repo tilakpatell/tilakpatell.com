@@ -155,6 +155,29 @@ export function jumpStarted() {
   for (const fn of [...starts]) fn();
 }
 
+// Whether a jump hides the page: 'coming' from the moment one is asked for
+// (its overlay starting, the page not yet dark), 'hides' from its flash,
+// where a page changes under it (the event's onPeak), till its way out
+// begins (onExit), and 'none' otherwise, its end included. App's Lightspeed
+// says so, for every style (the jump to lightspeed, Rick's portal, the Blue
+// Sky), with setJumpCover; onJumpCover(fn) → undo hears each change. The
+// universe HUD puts a new skin on unseen under it (universe/HudShift.jsx):
+// one asked for while a jump is coming waits for its dark, so a ship that
+// jumps into a world's region comes out with its HUD already changed.
+let cover = 'none';
+const covers = new Set();
+export const jumpCover = () => cover;
+export const jumpHides = () => cover === 'hides';
+export function onJumpCover(fn) {
+  covers.add(fn);
+  return () => covers.delete(fn);
+}
+export function setJumpCover(next) {
+  const was = cover;
+  cover = next === 'coming' || next === 'hides' ? next : 'none';
+  if (cover !== was) for (const fn of [...covers]) fn(cover);
+}
+
 // A running jump's start, so a stall (a frame more than STALL ms after the
 // last, where lib/three/pace stops judging frames too) moves its clock on
 // by `most` ms only: starved of frames (the page busy building what comes
