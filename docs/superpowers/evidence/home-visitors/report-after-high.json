@@ -1,0 +1,243 @@
+{
+  "quality": "high",
+  "half": {
+    "tris": 1500000,
+    "calls": 350
+  },
+  "rows": [
+    {
+      "station": "home",
+      "name": "bay-arrival",
+      "calls": 33,
+      "triangles": 45223,
+      "textures": 352,
+      "geometries": 658,
+      "shot": "home-bay-arrival.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-north",
+      "calls": 36,
+      "triangles": 90083,
+      "textures": 352,
+      "geometries": 658,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-south",
+      "calls": 36,
+      "triangles": 90567,
+      "textures": 352,
+      "geometries": 658,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "lobby-north",
+      "calls": 33,
+      "triangles": 48564,
+      "textures": 352,
+      "geometries": 658,
+      "room": "lobby",
+      "kind": "lobby",
+      "shot": "home-lobby-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 2
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-north",
+      "calls": 47,
+      "triangles": 351485,
+      "textures": 354,
+      "geometries": 660,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-south",
+      "calls": 48,
+      "triangles": 351155,
+      "textures": 355,
+      "geometries": 661,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-north",
+      "calls": 28,
+      "triangles": 17380,
+      "textures": 355,
+      "geometries": 661,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-south",
+      "calls": 29,
+      "triangles": 16374,
+      "textures": 355,
+      "geometries": 661,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-1",
+      "calls": 47,
+      "triangles": 336790,
+      "textures": 356,
+      "geometries": 662,
+      "at": [
+        -10,
+        -9.5,
+        -0.9
+      ],
+      "shot": "home-view-1.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-2",
+      "calls": 48,
+      "triangles": 362281,
+      "textures": 358,
+      "geometries": 662,
+      "at": [
+        10,
+        -9.5,
+        0.9
+      ],
+      "shot": "home-view-2.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-3",
+      "calls": 49,
+      "triangles": 362704,
+      "textures": 358,
+      "geometries": 662,
+      "at": [
+        -10,
+        -22.5,
+        -2.3
+      ],
+      "shot": "home-view-3.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-4",
+      "calls": 48,
+      "triangles": 358465,
+      "textures": 358,
+      "geometries": 662,
+      "at": [
+        0,
+        -16,
+        1.57
+      ],
+      "shot": "home-view-4.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "talk-lumen-prompt",
+      "calls": 44,
+      "triangles": 318711,
+      "textures": 358,
+      "geometries": 662,
+      "talk": "lumen",
+      "shot": "home-talk-lumen-prompt.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "talk-lumen-line",
+      "calls": 44,
+      "triangles": 318711,
+      "textures": 358,
+      "geometries": 662,
+      "talk": "lumen",
+      "said": "Every crew passes through here sooner or later.",
+      "shot": "home-talk-lumen-line.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 8
+      },
+      "over": false
+    }
+  ],
+  "errors": []
+}

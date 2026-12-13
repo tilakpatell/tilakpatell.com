@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { STAR_HEAT, burnOf, driftOf, heatAt, hotEdge, hottest, isStar } from './starHeat';
+import { STAR_HEAT, burnOf, driftOf, heatAt, hotEdge, hottest, isStar, surfaceOf } from './starHeat';
 import { GLOWS, STARS } from './lighting';
 import { GOALS, PARK_GAP, PLANETS, SHIP, SOLIDS, STARTS, clearOf, parkAt } from './ship';
-import { WONDERS, binaryAt } from './deep';
+import { DEEP_SOLIDS, PULSAR_GLARE, WONDERS, binaryAt } from './deep';
 import { placeReach } from './places/cards';
 import { parkDistance } from './places/park';
 import { UNIVERSE, companionAt, companionsOf, fullSector } from '../expanse/shared/gen';
@@ -73,6 +73,33 @@ describe('a star flown too near', () => {
     expect(burnOf(0.5, 1)).toBeLessThan(burnOf(1, 1) / 2);
   });
 
+  it('counts a star’s heat from its glare’s edge where it names one, and never pulls a ship past it', () => {
+    const glaring = { ...STAR, r: 10, glare: 80 };
+    expect(surfaceOf(STAR)).toBe(80);
+    expect(surfaceOf(glaring)).toBe(80);
+    // (as hot, and pulling as hard, as a star as big as its glare)
+    const heat = (star, d) => {
+      const h = heatAt(...out(star, d), star);
+      return h && { k: h.k, v: h.v };
+    };
+    for (const d of [hotEdge(80) + 1, hotEdge(80) - 1, 90, 81]) expect(heat(glaring, d)).toEqual(heat(STAR, d));
+    const h = heatAt(...out(glaring, 81), glaring);
+    const [dx] = driftOf(h, 10);
+    expect(81 + dx).toBeGreaterThanOrEqual(80 + STAR_HEAT.keep - 1e-9);
+  });
+
+  it('feels the pulsar’s heat outside what stops the ship: its glare, solid, and a zone past it', () => {
+    for (const w of WONDERS.filter((o) => o.kind === 'pulsar')) {
+      const light = STARS.find((o) => o.id === w.id);
+      const solid = DEEP_SOLIDS.find((o) => o.id === w.id);
+      expect(solid.r).toBe(w.r * PULSAR_GLARE);
+      expect(surfaceOf(light)).toBe(solid.r);
+      // (just off its solid, it burns; well out, nothing)
+      expect(heatAt(...out(light, solid.r + 1), light).k).toBeGreaterThan(0.9);
+      expect(heatAt(...out(light, hotEdge(solid.r) + 1), light)).toBeNull();
+    }
+  });
+
   it('takes the stars and a companion marked hot, never a glow or a planet', () => {
     expect(isStar(STARS[0])).toBe(true);
     for (const g of GLOWS) expect(isStar(g)).toBe(false);
@@ -102,7 +129,7 @@ describe('no one is left in a star’s heat', () => {
     for (const s of stars)
       for (const o of SOLIDS) {
         if (o.at === s.at || stars.some((t) => t.at === o.at)) continue; // (a star, or a binary's other sun)
-        expect(apart(o.at, s.at) - o.r, `${o.id} by ${s.id}`).toBeGreaterThan(hotEdge(s.r));
+        expect(apart(o.at, s.at) - o.r, `${o.id} by ${s.id}`).toBeGreaterThan(hotEdge(surfaceOf(s)));
       }
   });
 
@@ -114,7 +141,7 @@ describe('no one is left in a star’s heat', () => {
         [s.at[0], s.at[2] - 5000],
       ]) {
         const p = parkAt(s.id, from);
-        expect(apart([p.x, p.y, p.z], s.at), s.id).toBeGreaterThan(hotEdge(s.r));
+        expect(apart([p.x, p.y, p.z], s.at), s.id).toBeGreaterThan(hotEdge(surfaceOf(s)));
       }
     }
   });

@@ -55,7 +55,8 @@ for (const world of worlds) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
+  // (not the blank page between loads: a fetch the last page left in flight can fail there, the world's or not)
+  page.on('console', (m) => m.type() === 'error' && page.url() !== 'about:blank' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
   const open = async () => {
     await page.goto('about:blank');
     await page.goto(`${BASE}/${recipe.route}`, { waitUntil: 'domcontentloaded' });
@@ -69,7 +70,8 @@ for (const world of worlds) {
     if (OUT) await page.screenshot({ path: `${OUT}/${world}-first.png` });
     // leaving the world writes the visit
     await page.goto('about:blank');
-    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    // (the home page loaded whole before it is left, or its own icon's fetch fails from the blank page after)
+    await page.goto(`${BASE}/`, { waitUntil: 'load' });
     const saved = await page.evaluate(() => window.localStorage.getItem('tp-cast-v1') ?? '');
     const kept = saved.includes(JSON.stringify(met.id));
     await open();

@@ -19,7 +19,8 @@
 // Market tab's goods have their icons and its works turn the scrap into
 // components. --before only takes the pictures (main, before the change);
 // --only desktop (or laptop, tablet) checks the one size; --only pad the
-// controller's stick clicks alone (materials-pad-aids.mjs, its own context).
+// controller's stick clicks alone (materials-pad-aids.mjs, its own context);
+// --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs).
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -31,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { checkGalaxyAids } from './materials-galaxy-aids.mjs';
 import { checkPadAids } from './materials-pad-aids.mjs';
+import { checkGalaxyPorts } from './materials-galaxy-ports.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -767,6 +769,8 @@ try {
     await ctx.close();
   }
   // (a controller's stick clicks, in a context of its own so the rest stays out of pad mode: materials-pad-aids.mjs)
+  // (a galaxy port of every other kind than Tatooine's, its works: materials-galaxy-ports.mjs, --only ports alone)
+  if (!BEFORE && (!args.only || args.only === 'ports')) await checkGalaxyPorts({ browser, base, root: ROOT, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
   if (!BEFORE && (!args.only || args.only === 'pad')) await checkPadAids({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
 } catch (e) {
   fail(String(e.message ?? e));

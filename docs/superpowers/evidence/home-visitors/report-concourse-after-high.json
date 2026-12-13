@@ -1,0 +1,339 @@
+{
+  "quality": "high",
+  "half": {
+    "tris": 1500000,
+    "calls": 350
+  },
+  "rows": [
+    {
+      "station": "home",
+      "name": "bay-arrival",
+      "calls": 25,
+      "triangles": 38350,
+      "textures": 344,
+      "geometries": 726,
+      "shot": "home-bay-arrival.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-north",
+      "calls": 32,
+      "triangles": 86557,
+      "textures": 376,
+      "geometries": 726,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-south",
+      "calls": 34,
+      "triangles": 88025,
+      "textures": 407,
+      "geometries": 726,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "lobby-north",
+      "calls": 34,
+      "triangles": 51556,
+      "textures": 420,
+      "geometries": 726,
+      "room": "lobby",
+      "kind": "lobby",
+      "shot": "home-lobby-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 2
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-north",
+      "calls": 54,
+      "triangles": 328528,
+      "textures": 426,
+      "geometries": 728,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-south",
+      "calls": 55,
+      "triangles": 328887,
+      "textures": 426,
+      "geometries": 728,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-north",
+      "calls": 28,
+      "triangles": 17992,
+      "textures": 426,
+      "geometries": 728,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-south",
+      "calls": 29,
+      "triangles": 16986,
+      "textures": 426,
+      "geometries": 728,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "cantina-north",
+      "calls": 60,
+      "triangles": 228816,
+      "textures": 438,
+      "geometries": 738,
+      "room": "cantina",
+      "kind": "cantina",
+      "shot": "home-cantina-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "cantina-south",
+      "calls": 65,
+      "triangles": 270124,
+      "textures": 442,
+      "geometries": 738,
+      "room": "cantina",
+      "kind": "cantina",
+      "shot": "home-cantina-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "garden-north",
+      "calls": 47,
+      "triangles": 272896,
+      "textures": 444,
+      "geometries": 738,
+      "room": "garden",
+      "kind": "garden",
+      "shot": "home-garden-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "garden-south",
+      "calls": 48,
+      "triangles": 273581,
+      "textures": 444,
+      "geometries": 738,
+      "room": "garden",
+      "kind": "garden",
+      "shot": "home-garden-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "gallery-north",
+      "calls": 38,
+      "triangles": 124211,
+      "textures": 447,
+      "geometries": 739,
+      "room": "gallery",
+      "kind": "observation",
+      "shot": "home-gallery-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "gallery-south",
+      "calls": 42,
+      "triangles": 122195,
+      "textures": 447,
+      "geometries": 739,
+      "room": "gallery",
+      "kind": "observation",
+      "shot": "home-gallery-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-1",
+      "calls": 66,
+      "triangles": 397160,
+      "textures": 448,
+      "geometries": 739,
+      "at": [
+        -22,
+        -9.5,
+        -0.9
+      ],
+      "shot": "home-view-1.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-2",
+      "calls": 66,
+      "triangles": 396977,
+      "textures": 449,
+      "geometries": 739,
+      "at": [
+        22,
+        -9.5,
+        0.9
+      ],
+      "shot": "home-view-2.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-3",
+      "calls": 55,
+      "triangles": 348787,
+      "textures": 450,
+      "geometries": 739,
+      "at": [
+        0,
+        -16,
+        1.57
+      ],
+      "shot": "home-view-3.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-4",
+      "calls": 55,
+      "triangles": 352643,
+      "textures": 450,
+      "geometries": 739,
+      "at": [
+        0,
+        -16,
+        -1.57
+      ],
+      "shot": "home-view-4.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "talk-lumen-prompt",
+      "calls": 53,
+      "triangles": 329999,
+      "textures": 450,
+      "geometries": 739,
+      "talk": "lumen",
+      "shot": "home-talk-lumen-prompt.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "talk-lumen-line",
+      "calls": 53,
+      "triangles": 329999,
+      "textures": 450,
+      "geometries": 739,
+      "talk": "lumen",
+      "said": "Nice bay. I have landed in worse.",
+      "shot": "home-talk-lumen-line.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 7
+      },
+      "over": false
+    }
+  ],
+  "errors": []
+}

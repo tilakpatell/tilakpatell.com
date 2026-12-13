@@ -6501,6 +6501,19 @@
     ],
     "license": "CC0 1.0"
   },
+  "quaternius/modular-scifi-megakit-terminal": {
+    "source": "https://opengameart.org/content/modular-sci-fi-megakit",
+    "id": "modular-scifi-megakit-terminal",
+    "files": [
+      "public/models/universe/home/terminal/kit.glb",
+      "public/models/universe/home/terminal/kitlo.glb"
+    ],
+    "name": "Modular Sci-Fi MegaKit (standard): a fan and its propeller, vents, pipe columns and runs, trusses, rails, cables, a drum, a standing console, a round platform and lamps, the Terminal station’s own pieces on the universe map, in the universe’s colours (scripts/home-terminal-kit.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
   "meshy/universe/inside/own-pad": {
     "source": "https://www.meshy.ai",
     "id": "01a25fc0-6ef6-72fb-b8d6-096ad5abf676",
@@ -7051,6 +7064,78 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/folk/lumen": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-9834-7333-970a-02dcb1844e16",
+    "name": "lumen, a tall bioluminescent stargazer, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/folk/brakk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-9848-767c-91e8-6e3f71591190",
+    "name": "brakk, a stocky four-eyed dock hand, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/folk/quill": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-9848-7302-a8e4-2bdead6370f8",
+    "name": "quill, an insect-shelled archivist, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/folk/mossa": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-9840-77c4-8b7e-7a606f5c22a6",
+    "name": "mossa, a bark-skinned gardener, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/folk/vex": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-9847-72bb-ad54-aff61891681b",
+    "name": "vex, a wide-mouthed amphibian trader, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/folk/orrin": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-9854-7489-9c41-809617bddb25",
+    "name": "orrin, a being of violet crystal, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/folk/tikk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-984f-7413-9193-3c8a35559c91",
+    "name": "tikk, a small big-eared engineer, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/folk/sable": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f06-9843-7263-867a-f0b7f4bd7b2d",
+    "name": "sable, a dome-headed envoy, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "polyhaven/universe/home/home/stool": {
     "source": "https://polyhaven.com/a/metal_stool_01",
     "id": "metal_stool_01",
@@ -7479,5 +7564,91 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "polyhaven/universe/home/contact/radio": {
+    "source": "https://polyhaven.com/a/vintage_radio_transceiver",
+    "id": "vintage_radio_transceiver",
+    "files": [
+      "public/models/universe/home/contact/radiohq.glb",
+      "public/models/universe/home/contact/radio.glb",
+      "public/models/universe/home/contact/radiolo.glb"
+    ],
+    "name": "Poly Haven’s vintage_radio_transceiver: the radio on the listening post’s desk, in the Contact station’s comms array (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-contact-models.mjs",
+    "authors": [
+      "Mateusz Sadek"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/contact/postcards": {
+    "source": "https://polyhaven.com/a/postcard_set_01",
+    "id": "postcard_set_01",
+    "files": [
+      "public/models/universe/home/contact/postcardshq.glb",
+      "public/models/universe/home/contact/postcards.glb",
+      "public/models/universe/home/contact/postcardslo.glb"
+    ],
+    "name": "Poly Haven’s postcard_set_01: the postcards on the post room’s bench and on embassy row’s counters, in the Contact station’s comms array (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-contact-models.mjs",
+    "authors": [
+      "James Ray Cock",
+      "Jurita Burger"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/contact/parcel": {
+    "source": "https://polyhaven.com/a/cardboard_box_01",
+    "id": "cardboard_box_01",
+    "files": [
+      "public/models/universe/home/contact/parcelhq.glb",
+      "public/models/universe/home/contact/parcel.glb",
+      "public/models/universe/home/contact/parcello.glb"
+    ],
+    "name": "Poly Haven’s cardboard_box_01: the parcels the mail drones carry and the stack by the post room’s bench, in the Contact station’s comms array (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-contact-models.mjs",
+    "authors": [
+      "Rahul Chaudhary"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/contact/binoculars": {
+    "source": "https://polyhaven.com/a/vintage_binocular",
+    "id": "vintage_binocular",
+    "files": [
+      "public/models/universe/home/contact/binocularshq.glb",
+      "public/models/universe/home/contact/binoculars.glb",
+      "public/models/universe/home/contact/binocularslo.glb"
+    ],
+    "name": "Poly Haven’s vintage_binocular: the binoculars on the observation deck’s seat, in the Contact station’s comms array (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-contact-models.mjs",
+    "authors": [
+      "Luke"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/contact/desklamp": {
+    "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+    "id": "desk_lamp_arm_01",
+    "files": [
+      "public/models/universe/home/contact/desklamphq.glb",
+      "public/models/universe/home/contact/desklamp.glb",
+      "public/models/universe/home/contact/desklamplo.glb"
+    ],
+    "name": "Poly Haven’s desk_lamp_arm_01: the lamp on the listening post’s desk, in the Contact station’s comms array (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-contact-models.mjs",
+    "authors": [
+      "Yann Kervran",
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/contact/desk": {
+    "source": "https://polyhaven.com/a/metal_office_desk",
+    "id": "metal_office_desk",
+    "files": [
+      "public/models/universe/home/contact/deskhq.glb",
+      "public/models/universe/home/contact/desk.glb",
+      "public/models/universe/home/contact/desklo.glb"
+    ],
+    "name": "Poly Haven’s metal_office_desk: the listening post’s desk, the radio and the lamp on it, in the Contact station’s comms array (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-contact-models.mjs",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
   }
 }

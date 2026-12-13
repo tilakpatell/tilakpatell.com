@@ -1,0 +1,98 @@
+{
+  "quality": "low",
+  "half": {
+    "tris": 400000,
+    "calls": 175
+  },
+  "rows": [
+    {
+      "station": "terminal",
+      "name": "bay-arrival",
+      "calls": 46,
+      "triangles": 17893,
+      "textures": 175,
+      "geometries": 239,
+      "shot": "terminal-bay-arrival.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "hall-north",
+      "calls": 52,
+      "triangles": 301191,
+      "textures": 175,
+      "geometries": 239,
+      "room": "hall",
+      "kind": "servers",
+      "shot": "terminal-hall-north.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "hall-south",
+      "calls": 51,
+      "triangles": 300925,
+      "textures": 175,
+      "geometries": 239,
+      "room": "hall",
+      "kind": "servers",
+      "shot": "terminal-hall-south.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "core-north",
+      "calls": 53,
+      "triangles": 288236,
+      "textures": 175,
+      "geometries": 240,
+      "room": "core",
+      "kind": "core",
+      "shot": "terminal-core-north.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "core-south",
+      "calls": 55,
+      "triangles": 288258,
+      "textures": 176,
+      "geometries": 240,
+      "room": "core",
+      "kind": "core",
+      "shot": "terminal-core-south.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-1",
+      "calls": 53,
+      "triangles": 288362,
+      "textures": 176,
+      "geometries": 240,
+      "at": [
+        -21,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-1.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-2",
+      "calls": 50,
+      "triangles": 378949,
+      "textures": 176,
+      "geometries": 240,
+      "at": [
+        20,
+        -14,
+        -1.5708
+      ],
+      "shot": "terminal-view-2.jpg",
+      "over": false
+    }
+  ],
+  "errors": []
+}
