@@ -234,6 +234,10 @@ export async function standModel(url, { height, at = [0, 0, 0], turn = 0, tint =
   const size = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
   o.scale.setScalar(height / size.y);
   const colour = tint === null ? null : new THREE.Color(tint);
+  // (the material is cloned, to be tinted, and kept for the place's dispose;
+  // the geometry and the textures are the loader's: lib/three/gltf keeps the
+  // parsed model for the page's life and every `fresh` copy shares them, so
+  // the place leaves them to its cache, as the gate's models do)
   o.traverse((m) => {
     if (!m.isMesh) return;
     m.material = keep(m.material.clone());
