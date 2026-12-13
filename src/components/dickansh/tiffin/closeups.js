@@ -310,6 +310,9 @@ export function createCloseups(food) {
     oil.receiveShadow = true;
     pan.add(oil);
     const flat = oilGeo.attributes.position.array.slice();
+    const EM = 16; // (pieces in the oil at most whose ripples are drawn)
+    const em = new Float32Array(EM * 3);
+    let ne = 0;
     const bub = bubbles(kit, 140, { color: 0xffe8a0 });
     oil.add(bub.mesh);
     bub.mesh.scale.set(1 / rOil, 1, 1 / rOil);
@@ -350,35 +353,48 @@ export function createCloseups(food) {
         spoon.visible = s.lift > 0.02;
         const n = list.length;
         const ring = n > 1 ? Math.min(rOil * 0.55, 0.03 + n * 0.012) : 0;
-        const emitters = [];
-        pieces.forEach((p, i) => {
+        // (each piece's place in the oil and its reach, written into one array made with the
+        // kadai: this ran every frame, and its arrays and destructurings, one a vertex for each
+        // piece, were the Tiffin House's biggest garbage, about 274 KB a step)
+        ne = 0;
+        for (let i = 0; i < pieces.length; i++) {
+          const p = pieces[i];
           const pv = list[i];
           // (one lifted out on its own is gone to the plate)
           p.group.visible = !!pv && !(pv.out && !v.lifted);
-          if (!pv || !p.group.visible) return;
+          if (!pv || !p.group.visible) continue;
           p.set({ brown: pv.brown });
           s.flips[i] = ease(s.flips[i], pv.up ? Math.PI : 0, dt, 7);
           const a = (i / Math.max(1, n)) * TAU + 0.3;
-          const [h] = [p.size[1]];
+          const h = p.size[1];
           const bob = Math.sin(t * 2.4 + i * 1.7) * 0.0015;
-          const inOil = [Math.cos(a) * ring, OIL - h * 0.2 + bob, Math.sin(a) * ring];
-          const onSpoon = [spoon.position.x + Math.cos(a) * ring * 0.45, spoon.position.y + h * 0.5 + 0.004, spoon.position.z + Math.sin(a) * ring * 0.45];
-          p.group.position.set(...inOil.map((x, k) => x + (onSpoon[k] - x) * s.lift));
+          const ix = Math.cos(a) * ring;
+          const iy = OIL - h * 0.2 + bob;
+          const iz = Math.sin(a) * ring;
+          const sx = spoon.position.x + Math.cos(a) * ring * 0.45;
+          const sy = spoon.position.y + h * 0.5 + 0.004;
+          const sz = spoon.position.z + Math.sin(a) * ring * 0.45;
+          p.group.position.set(ix + (sx - ix) * s.lift, iy + (sy - iy) * s.lift, iz + (sz - iz) * s.lift);
           p.group.rotation.set(s.flips[i] + Math.sin(t * 1.3 + i) * 0.04, a * 0.7, Math.sin(t * 1.7 + i) * 0.04);
           const puff = p.kind === 'poori' ? 0.45 + 0.55 * clamp01(pv.puff ?? 0) : 1;
           p.group.scale.set(1, puff, 1);
-          emitters.push([inOil[0], inOil[2], Math.max(p.size[0], p.size[2]) * 0.5]);
-        });
+          if (ne < EM) {
+            em[ne * 3] = ix;
+            em[ne * 3 + 1] = iz;
+            em[ne * 3 + 2] = Math.max(p.size[0], p.size[2]) * 0.5;
+            ne++;
+          }
+        }
         // ripples round each piece, and a slow shimmer everywhere
         const pos = oilGeo.attributes.position;
-        const frying = v.inOil ? 1 : 0;
+        const frying = v.inOil && ne > 0;
         for (let i = 0; i < pos.count; i++) {
           const x = flat[i * 3] * rOil;
           const z = flat[i * 3 + 2] * rOil;
           let y = Math.sin(x * 40 + t * 1.3) * Math.sin(z * 37 - t * 1.1) * 0.0004;
           if (frying) {
-            for (const [ex, ez, er] of emitters) {
-              const d = Math.hypot(x - ex, z - ez) - er;
+            for (let k = 0; k < ne; k++) {
+              const d = Math.hypot(x - em[k * 3], z - em[k * 3 + 1]) - em[k * 3 + 2];
               if (d > 0 && d < 0.06) y += Math.sin(d * 260 - t * 14) * 0.0007 * (1 - d / 0.06);
             }
           }
@@ -386,11 +402,11 @@ export function createCloseups(food) {
         }
         pos.needsUpdate = true;
         oilGeo.computeVertexNormals();
-        bub.update(dt, frying ? emitters.length * 40 : 0, () => {
-          const [ex, ez, er] = emitters[Math.floor(Math.random() * emitters.length)];
+        bub.update(dt, frying ? ne * 40 : 0, () => {
+          const k = Math.floor(Math.random() * ne);
           const a = Math.random() * TAU;
-          const d = er * (0.9 + Math.random() * 0.5);
-          return [ex + Math.cos(a) * d, ez + Math.sin(a) * d];
+          const d = em[k * 3 + 2] * (0.9 + Math.random() * 0.5);
+          return [em[k * 3] + Math.cos(a) * d, em[k * 3 + 1] + Math.sin(a) * d];
         });
       },
       dispose() {
