@@ -197,8 +197,8 @@ export default commonRoom({
       doors: [{ id: 'office', at: [-5.5, -L + 1.2], r: 0.9, verb: 'Knock at', name: 'Professor Snape’s office', act: () => enter?.('snape-office') }, classDoor({ id: 'potions', subject: 'potions', name: 'Potions: a Cure for Boils', at: [LESSON.x, LESSON.z + 1.6], spot: [LESSON.x, 0, LESSON.z + 1.15], yaw: 0, teacher: 'Professor Snape', lesson, toast, props })],
       live: [
         {
-          step(dt, c = {}) {
-            snape.tick(dt);
+          step(dt, c = {}, budget = null) {
+            snape.tick(dt, budget);
             // (he has a word for the first who leans over a cauldron)
             if (!spoke && c.at && CAULDRONS.some((k) => Math.hypot(c.at[0] - k.x, c.at[1] - (k.z + 0.9)) < 0.9)) {
               spoke = true;
