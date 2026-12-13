@@ -485,12 +485,25 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       else await course.click();
       await until(page, () => { const st = window.__universeDebug.state; return Boolean(st.auto || st.jump); }, null, 15000);
       const came = await until(page, (id) => { const d = window.__universeDebug; return !d.state.auto && !d.state.jump && d.thingPlay.near()?.id === id; }, pick.id, 240000);
-      const park = await debug(page, (r) => { const s = window.__universeDebug.state.ship; return { off: +Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]).toFixed(1), reach: +(r.size * 2.3 + 22).toFixed(1), skin: +(r.size * 2).toFixed(1), near: window.__universeDebug.thingPlay.near()?.id ?? null }; }, pick);
-      await page.waitForTimeout(1500);
+      // (the jump's overlay, .hyperspace-canvas, fades out a few seconds after the ship is out: the picture waits for it)
+      const clear = await until(page, () => ![...document.querySelectorAll('.hyperspace-canvas')].some((e) => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.01), null, 30000);
+      await page.waitForTimeout(1000);
+      // (the ship at rest, uncrashed, in reach; the hull's radius and the chase camera off the solid's skin)
+      const park = await debug(page, async (r) => {
+        const d = window.__universeDebug;
+        const { SHIP } = await import('/src/components/universe/ship.js');
+        const s = d.state.ship;
+        const cam = d.camera.getWorldPosition(new d.THREE.Vector3());
+        let group = d.state.model?.group ?? null;
+        while (group?.parent && group.parent !== d.scene) group = group.parent;
+        if (group) group.worldToLocal(cam);
+        const skin = r.size * 2;
+        return { off: +Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]).toFixed(1), reach: +(r.size * 2.3 + 22).toFixed(1), skin: +skin.toFixed(1), hull: SHIP.radius, camera: +(Math.hypot(cam.x - r.at[0], cam.y - r.at[1], cam.z - r.at[2]) - skin).toFixed(2), crash: Boolean(d.state.crash), speed: +Math.abs(s.speed).toFixed(2), near: d.thingPlay.near()?.id ?? null, prompt: (document.querySelector('.universe-prompt')?.textContent ?? '').replace(/\s+/g, ' ').trim() };
+      }, pick);
       await page.screenshot({ path: join(OUT, `lone-arrived-${tag}.png`) });
-      numbers.loneScan[tag].park = park;
-      if (came && park.off < park.reach && park.off > park.skin) pass(`${tag}: its course parked ${park.off} off its middle, inside E's reach (${park.reach}) and off its skin (${park.skin}): E's prompt up`);
-      else fail(`${tag}: the lone rock's park: ${JSON.stringify(park)}`);
+      numbers.loneScan[tag].park = { ...park, clear };
+      if (came && clear && !park.crash && park.speed === 0 && park.near === pick.id && park.off < park.reach && park.off - park.skin > park.hull && park.camera > 0 && park.prompt.includes(`Mine · ${pick.name}`)) pass(`${tag}: its course parked ${park.off} off its middle, inside E's reach (${park.reach}), ${(park.off - park.skin).toFixed(1)} off its skin (the hull's radius ${park.hull}), at rest and uncrashed, the camera ${park.camera} off the skin, the jump's veil gone: “${park.prompt}”`);
+      else fail(`${tag}: the lone rock's park: ${JSON.stringify(numbers.loneScan[tag].park)}`);
       // a pulse's own time, in this page: at Mk I's reach and at the whole sector's
       if (tag === '1280x800') {
         const timing = await debug(page, async () => {
