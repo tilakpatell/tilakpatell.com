@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window */
 // Bob-omb Ridge, for scripts/cast-world-check.mjs: into the course, up to the
 // king on his summit (he taunts), and down there in the fight (his to
 // remember as the one who put you down); leave; come back, up to him again,
