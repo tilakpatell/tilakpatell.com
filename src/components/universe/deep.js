@@ -217,6 +217,7 @@ export function planetAt(star, p, t = 0, out = [0, 0, 0]) {
 // view, all of it but the crown of its skin. At a wonder's own park (its reach and four parks) the ship
 // sat under the hoops, the skin past every edge of the view.
 export const VAULT_PARK = 6;
+export const PULSAR_GLARE = 10; // (a pulsar's radii: solid to its glare's edge, and hot from there, starHeat.js)
 
 // how far a wonder's things reach out from its middle (its rings, its disk,
 // its planets): nothing else is placed inside this
@@ -271,7 +272,7 @@ const partsOf = (w) => (w.kind === 'citadel' ? [...CITADEL_PARTS, ...RIM].map(([
 function bodyOf(w) {
   if (w.kind === 'citadel') return { ...solid(w.id, w.at, (CITADEL_DOME.core * w.r) / 18), reach: w.r * 1.4 };
   if (w.kind === 'vault') return { ...solid(w.id, w.at, w.r), reach: reachOf(w), park: w.r * VAULT_PARK }; // (solid at its skin; parked at further out than its reach, where it fills the view: ship.js's parkAt)
-  return solid(w.id, w.at, w.kind === 'black-hole' ? w.r * 1.5 : w.kind === 'pulsar' ? w.r * 10 : w.r, w.kind === 'black-hole');
+  return solid(w.id, w.at, w.kind === 'black-hole' ? w.r * 1.5 : w.kind === 'pulsar' ? w.r * PULSAR_GLARE : w.r, w.kind === 'black-hole');
 }
 // (a binary's two suns are two solids: the first is the Twins, the place to
 // fly to; the second a part of it, as the Citadel's domes are, so hitting

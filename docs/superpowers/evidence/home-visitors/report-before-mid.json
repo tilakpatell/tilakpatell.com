@@ -1,0 +1,164 @@
+{
+  "quality": "mid",
+  "half": {
+    "tris": 750000,
+    "calls": 250
+  },
+  "rows": [
+    {
+      "station": "home",
+      "name": "bay-arrival",
+      "calls": 26,
+      "triangles": 11665,
+      "textures": 326,
+      "geometries": 617,
+      "shot": "home-bay-arrival.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-north",
+      "calls": 30,
+      "triangles": 56527,
+      "textures": 328,
+      "geometries": 617,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-north.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-south",
+      "calls": 30,
+      "triangles": 57011,
+      "textures": 328,
+      "geometries": 617,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-south.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "lobby-north",
+      "calls": 25,
+      "triangles": 8748,
+      "textures": 328,
+      "geometries": 617,
+      "room": "lobby",
+      "kind": "lobby",
+      "shot": "home-lobby-north.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-north",
+      "calls": 26,
+      "triangles": 20249,
+      "textures": 328,
+      "geometries": 617,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-north.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-south",
+      "calls": 27,
+      "triangles": 18283,
+      "textures": 328,
+      "geometries": 617,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-south.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-north",
+      "calls": 26,
+      "triangles": 17378,
+      "textures": 328,
+      "geometries": 617,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-north.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-south",
+      "calls": 27,
+      "triangles": 16372,
+      "textures": 328,
+      "geometries": 617,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-south.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-1",
+      "calls": 26,
+      "triangles": 22509,
+      "textures": 328,
+      "geometries": 617,
+      "at": [
+        -10,
+        -9.5,
+        -0.9
+      ],
+      "shot": "home-view-1.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-2",
+      "calls": 27,
+      "triangles": 29409,
+      "textures": 328,
+      "geometries": 617,
+      "at": [
+        10,
+        -9.5,
+        0.9
+      ],
+      "shot": "home-view-2.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-3",
+      "calls": 28,
+      "triangles": 29956,
+      "textures": 328,
+      "geometries": 617,
+      "at": [
+        -10,
+        -22.5,
+        -2.3
+      ],
+      "shot": "home-view-3.jpg",
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-4",
+      "calls": 27,
+      "triangles": 25593,
+      "textures": 328,
+      "geometries": 617,
+      "at": [
+        0,
+        -16,
+        1.57
+      ],
+      "shot": "home-view-4.jpg",
+      "over": false
+    }
+  ],
+  "errors": []
+}
