@@ -745,6 +745,7 @@ export default function Galaxy() {
       {menu.open && drawn === 'live' && <FlightBackdrop />}
       {quiet && !leaving && (
         <FlightMenu
+          onAid={(good) => view.current.useAid?.(good) ?? null}
           open={menu.open}
           tab={menu.tab}
           onTab={menu.setTab}
