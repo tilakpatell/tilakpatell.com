@@ -504,8 +504,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
     for (const [px, pz] of PLANT.chillers) {
       const [x, z] = [P.x0 + px, P.z0 + pz];
       const toAisle = pz < 6 ? 1 : -1;
-      // (each tank’s gauge, on the side the aisle sees, and a ring of light at its foot)
-      plant.glow.push(tinted(0.1, 1.5, 0.05, x, 1.35, z + toAisle * 0.79, CYAN, 1.9), tinted(0.5, 0.06, 0.05, x, 2.25, z + toAisle * 0.79, AMBER, 1.6));
+      // (a line of light from each chiller’s foot to the aisle: its gauge is the chiller’s own, the Meshy piece’s)
       plant.flow.push(strip(x, z + toAisle * 0.9, x, P.z0 + 6 - toAisle * 0.2, 0.04, 0.08, CYAN));
     }
     plant.flow.push(strip(P.x1 - 1.2, P.z0 + 6, P.x0 + 0.3, P.z0 + 6, 0.04, 0.1, CYAN));
@@ -529,9 +528,11 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
 
   // ════ the kit’s pieces ════
   let blades = null; // { meshes, at: [{ x, y, z, s, wall, yaw, k }] }
-  // (the Meshy pieces with it: where one is in, the kit’s stand-in for it is left out)
+  // (the Meshy pieces with it: where one is in, the kit’s stand-in for it is left out; on low the plant keeps the
+  // kit’s tanks and the core its collars alone, since the plant’s door looks through the hall into the chamber and
+  // its view, the hall’s racks and all, is then over low’s row)
   const made = (piece) => Promise.resolve(load(madeUrl(piece, tier))).catch(() => null);
-  const ready = Promise.all([load(kitUrl(tier)), made('housing'), made('desk'), made('chiller')])
+  const ready = Promise.all([load(kitUrl(tier)), low ? null : made('housing'), made('desk'), low ? null : made('chiller')])
     .then(([gltf, housingGltf, deskGltf, chillerGltf]) => {
       if (gone) return;
       const stand = (g, piece, at, room) => standMade(g?.scene, MADE[piece], at, room, { inRoom, keep, name: piece });

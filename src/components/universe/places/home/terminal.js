@@ -218,17 +218,19 @@ export default Object.freeze({
     const ring = (CORE.well + CORE.w / 2) / 2; // (the middle of the deck round the well)
     const now = roles.find((r) => !r.end) ?? roles[0];
     return [
-      // (the core chamber: placed by hand, on the deck, since the well is a hole the seed would not see)
-      { who: 'soundwave', room: 'core', at: [cx - ring, cz], yaw: Math.PI / 2, core: true, line: ['Soundwave: superior.', 'Three breakers on the hall’s walls. All three in, and the core comes up.'] },
+      // (the core chamber: placed by hand, on the deck, since the well is a hole the seed would not see. The low
+      // tier keeps the core rows and every second of the rest, so the heavy ones stand at odd places: the plant’s
+      // door looks through the hall into the chamber, and low’s row is met only without them)
       { who: 'astromech', room: 'core', at: [cx - 4, cz - ring - 0.6], yaw: 0 },
+      { who: 'soundwave', room: 'core', at: [cx - ring, cz], yaw: Math.PI / 2, line: ['Soundwave: superior.', 'Three breakers on the hall’s walls. All three in, and the core comes up.'] },
       { who: 'astromech', core: true },
       { who: 'gearhead', line: ['Sixty racks in six rows, hot aisles shut in under glass.', 'The middle aisle is cold and clear: the screen is straight down it.'] },
       { who: 'lobot', room: 'den', does: 'work', core: true, line: [`He is ${now.shortTitle} at ${now.company} now.`, 'The shell on that desk reads the same data as every page. Type experience.'] },
       { who: 'rick', room: 'den', line: ['Every fact on this site lives once, as data. The pages and the stations read the same files.', 'Type logs at the shell. His roles, as a log.'] },
       { who: 'mousedroid', room: 'den' },
       { who: 'ugnaught', room: 'plant', does: 'work', line: 'Six chillers, and the site is static: built once, served as files. Nothing here runs hot.' },
-      { who: 'gonk', room: 'plant' },
       { who: 'tikk', does: 'walk', to: ['hall', 'den', 'hall', 'plant'], line: 'The core is west, the den and the plant east. I check them all, every round.' },
+      { who: 'gonk', room: 'plant' },
     ];
   },
   // ── its light (places/homeLights.js says the shape): dark, green and amber from the racks, the core’s own
