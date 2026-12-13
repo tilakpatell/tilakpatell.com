@@ -11,7 +11,7 @@
 //   (y: on the dais, or nothing, for the caller's ground); flags: the flag
 //   rows' z (by the pair) the dancers take (none now: every flag dancer is
 //   the crowd's, flag in hand), drums: whether the gate's drummers are theirs
-// createPartyMeshy({ scene, spots, ground }) → { update(dt, beat), dispose }
+// createPartyMeshy({ scene, spots, ground }) → { ready (every one's model in, or not to be had), update(dt, beat), dispose }
 //   ground(x, z) → the height there; beat: ./beatclock.js's, or null (then
 //   a new dance every eight seconds)
 
@@ -91,6 +91,7 @@ export function createPartyMeshy({ scene, spots, ground = () => 0 }) {
     return one;
   });
   return {
+    ready: Promise.all(people.map((o) => o.p.ready)).catch(() => {}),
     update(dt, beat) {
       // a new dance every four bars (eight seconds without a beat); all the showmen on the gangnam swipe in a drop
       const step = beat ? Math.floor(beat.bar / 4) : Math.floor(performance.now() / 8000);

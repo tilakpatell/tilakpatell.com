@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWorldPad, padAction, partyPadAction } from './pad';
+import { clipPadAction, createWorldPad, padAction, partyPadAction } from './pad';
 
 describe('the island controller', () => {
   it('chooses the current context instead of inventing an interaction', () => {
@@ -38,5 +38,17 @@ describe('party controller actions', () => {
     expect(partyPadAction({ y: true }, { ...state, house: { ...house, job: {} } })).toBe('quit');
     expect(partyPadAction({ y: true }, { ...state, house: { ...house, save: { rank: 3 } } })).toBe('view');
     expect(partyPadAction({ b: true }, state)).toBe('back');
+  });
+});
+
+describe('the birthday clip on the controller', () => {
+  it('has the cross while it’s up, and nothing when it isn’t', () => {
+    expect(clipPadAction({ down: true }, { clip: true })).toBe('clip-sound');
+    expect(clipPadAction({ right: true }, { clip: true })).toBe('clip-big');
+    expect(clipPadAction({ left: true }, { clip: true })).toBe('clip-close');
+    expect(clipPadAction({ up: true }, { clip: true })).toBeNull();
+    expect(clipPadAction({ down: true }, { clip: false })).toBeNull();
+    // (the cross's up stays the rail's)
+    expect(partyPadAction({ up: true }, { mode: 'party' })).toBe('dock');
   });
 });

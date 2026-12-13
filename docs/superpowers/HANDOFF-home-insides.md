@@ -12,7 +12,7 @@ A lane of the universe map (`src/components/universe/places/home/`): the six hom
 
 ## Landed
 
-What has landed here is recorded in the universe’s record, [`landed/universe.md`](landed/universe.md), an entry a change, the newest at its end: search it for “home stations’ insides” or a station’s name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
+What has landed here is recorded in [`landed/home-insides.md`](landed/home-insides.md), an entry a change, the newest at its end: search it for a station’s name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request, and leaves the universe’s record alone: the four entries from before 13:30 UTC on 2026-12-13 (lane 0, Home’s and Contact’s part ones, lane F3) are in [`landed/universe.md`](landed/universe.md) and stay there. GitHub’s merge does not keep both sides of a page that only grows, so the fewer such pages a pull request here adds to, the sooner it finds itself clean when its checks are green.
 
 ## Left
 

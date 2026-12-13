@@ -356,3 +356,30 @@ No higher: the pieces are the same pieces, drawn the same way, only where they s
 **The tablet’s dust press, with goods aboard.** The step now puts 3 iron aboard before it presses for dust, waits till the gauge is at rest, and holds the gauge’s count and line the same before and after the press, so an empty line can no longer pass it.
 
 The whole check at the low tier, the map’s and the workings’ lines with the rest, all 45 lines ok, is in `depth/check.txt`. The tablet’s dust press there: “with 3/16 aboard the hold’s gauge is the same before and after it: count 3/16, line “”, no “+0””, its count the part an empty line could not fake.
+
+## A lone rock solid as it’s drawn
+
+A lattice lone rock (and an ice shard) was drawn at twice its size and solid at its size: a ship flown at it went halfway into the drawn rock before it met anything. Its solid is now its drawing: `expanse/gen/catalogue.js`’s body for a rock and an ice shard is 2, and `expanse/scene/nearThings.js` draws them by that same number (`drawnScale`), held by `nearThings.test.js` (the instance’s scale against the solid’s radius). The card sizes and parks a lone rock by it too (`places/cards.js`): its park was 1.2 sizes off the middle, inside what was drawn, and is now 1.2 × the drawn radius. Cargo’s press and a shot at it read it rather than their own 2 (`things/index.js`, `cargo/index.js`, the same number as before).
+
+What reads the solid, and what it does now:
+
+- The ship’s collisions (`shipHits.js`, the flight step, through `expanse.solids()`): a ship stops at the drawn skin.
+- The course line (`flightPath.read`) and the jump door’s launch: they meet the rock where it’s drawn.
+- The hunters, wingmen, skirmishes, set pieces, NPCs and traffic (`solids: () => solidsNow`): they steer clear of the rock as drawn.
+- Placing a fight (`events/fights.js`’s bodies), a park after a load (`clearPark`) and the first minute’s arrival: they keep clear of the drawn rock.
+- The pulls’ companions read only the hot solids (a system’s stars), so a rock changes nothing there.
+- Cargo’s spill: pieces broke loose at the drawn skin before, and still do, which is now the solid’s skin.
+- The mining prompt: 2.3 sizes and `ROCKS.reach` (22) from the middle, 0.3 sizes and 22 outside the skin, as before.
+
+The check’s new step, `--only lone`, flies the ship nose-on at the rock of size 31 nearest the start, from 6 off its drawn skin, until it comes no nearer:
+
+| | nearest to the drawn skin (62.3 from its middle) | what the contact was |
+| --- | --- | --- |
+| `main` | 30.98 inside it (the old solid at 31.1, half the drawn radius) | a crash, there |
+| this branch | 0.15 off it (the ship’s half-length is 0.13) | a crash, at the skin |
+
+The check flies at cruise: 3.37 a second at its fastest, over `SHIP.crash` (2.4: flying into anything faster is a crash, slower a bump). So it is a crash on `main` and on this branch alike; what changed is where, at the skin the player sees instead of 31 units inside it.
+
+**Mining near it.** E’s prompt comes up 0.3 sizes and 22 off the skin (31.3 off it for this rock), as before. A pilot who stops at the prompt touches nothing, on `main` or here. One who drifts on past it now meets the rock at its drawn skin, where on `main` they’d have flown 31 units into it first: under 2.4 a second that is a bump at the skin where `main` had nothing at all, and over it a crash at the skin where `main` crashed deeper in. The press and the pieces don’t need the ship any nearer than the prompt.
+
+`depth/lone-skin.jpg`: taken before the flight, the ship whole and at rest 4 off the drawn skin, nose on, the prompt “E Mine · Alosiselia” up. The drawing is unchanged, so no draw or triangle changes.
