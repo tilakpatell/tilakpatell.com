@@ -2986,7 +2986,7 @@ export async function create(canvas, ctx) {
     traffic?.shock('shots', s); // (the everyday ships near hear it, and the timid turn away)
     state.lastInput = now;
     const [fx, fz] = forward(s.heading);
-    const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
+    const ahead = nose(s);
     // from the part fitted for the line (the guns' barrels, the secondary's
     // pods, the ordnance's launcher), each in turn; or the ship's own
     const mods = state.model?.modules;
@@ -2997,8 +2997,10 @@ export async function create(canvas, ctx) {
       mods.fire(arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
-      shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
+      shotAt.set(s.x + ahead[0] * 0.16 - fz * side, s.y + ahead[1] * 0.16, s.z + ahead[2] * 0.16 + fx * side);
     }
+    // bent onto the lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
+    const dir = sight.aim(ahead, shotAt, powers.aim(controls()).assist);
     const speed = AIM.bolt * w.speed + Math.max(0, s.speed);
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, shotPunch(w, g, gun));
@@ -6606,8 +6608,9 @@ export async function create(canvas, ctx) {
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;
     rings.material.opacity += (ringsWant - rings.material.opacity) * clamp01(dt * 3);
-    const shooting = moveBolts(dt);
-    const launching = moveMissiles(dt);
+    // (held while the menu freezes the fight, as the hunters are: adventure()'s)
+    const shooting = props.frozen ? false : moveBolts(dt);
+    const launching = props.frozen ? false : moveMissiles(dt);
     if (armory) armory.update(dt);
     sun.update(plasmaTime, camera);
     const drawnAt = followDrawn(); // (the pixels the post draws at, the sky's points sized by them: the quality may have softened them)
