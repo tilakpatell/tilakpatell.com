@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibrate, pickLevel, recall, remember } from './calibrate';
+import { RETRY, calibrate, keptNext, pickLevel, recall, remember, startOf } from './calibrate';
 
 const now = () => Promise.resolve();
 
@@ -70,5 +70,59 @@ describe('the store', () => {
     remember('a', 2);
     expect(recall('a')).toBe(2);
     delete globalThis.localStorage;
+  });
+
+  it('tries a step sharper again after a few visits at the same step, or a week', () => {
+    const mem = {};
+    globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v) };
+    const day = 86400000;
+    let now = 1000 * day;
+    remember('w', 2, now);
+    for (let i = 1; i < RETRY.visits; i++) {
+      expect(recall('w', now)).toBe(2);
+      remember('w', 2, (now += day / 10));
+    }
+    // (enough visits at 2: the walk starts at 1, measured, and kept if it fits)
+    expect(recall('w', now)).toBe(1);
+    remember('w', 1, now);
+    expect(recall('w', now)).toBe(1);
+    remember('w', 1, now);
+    remember('w', 1, now);
+    expect(recall('w', now)).toBe(0);
+    // (the sharper step did not fit: the walk came back to 1, and it waits again)
+    remember('w', 1, now);
+    expect(recall('w', now)).toBe(1);
+    // (a week on, once more)
+    expect(recall('w', now + RETRY.days * day)).toBe(0);
+    delete globalThis.localStorage;
+  });
+
+  it('reads a level kept before the retry as one to try sharper from, once', () => {
+    const mem = { 'tp-calibration': JSON.stringify({ old: 3 }) };
+    globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v) };
+    expect(recall('old', Date.now())).toBe(2);
+    remember('old', 3, Date.now());
+    expect(recall('old', Date.now())).toBe(3);
+    delete globalThis.localStorage;
+  });
+});
+
+describe('the retry, pure', () => {
+  const day = 86400000;
+  it('never starts sharper than one step over what was kept, nor past the sharpest', () => {
+    expect(startOf(null, 0)).toBe(null);
+    expect(startOf({ l: 0, n: 99, at: 0 }, 99 * day)).toBe(0);
+    expect(startOf({ l: 3, n: RETRY.visits, at: 0 }, 0)).toBe(2);
+    expect(startOf({ l: 3, n: 1, at: 0 }, RETRY.days * day)).toBe(2);
+    expect(startOf({ l: 3, n: 1, at: 0 }, RETRY.days * day - 1)).toBe(3);
+  });
+
+  it('counts the visits at one step, and starts again when the step moves or a retry fails', () => {
+    expect(keptNext(null, 2, 5)).toEqual({ l: 2, n: 1, at: 5 });
+    expect(keptNext({ l: 2, n: 1, at: 5 }, 2, 6)).toEqual({ l: 2, n: 2, at: 5 });
+    expect(keptNext({ l: 2, n: 2, at: 5 }, 1, 7)).toEqual({ l: 1, n: 1, at: 7 });
+    expect(keptNext({ l: 2, n: 2, at: 5 }, 3, 7)).toEqual({ l: 3, n: 1, at: 7 });
+    // (a retry was due and the walk came back to the same step: the count begins again)
+    expect(keptNext({ l: 2, n: RETRY.visits, at: 5 }, 2, 7)).toEqual({ l: 2, n: 1, at: 7 });
   });
 });
