@@ -13,13 +13,15 @@ import { buildCafe } from './cafe';
 import { bench, box, cyl } from './craft';
 import { FILMS } from './films';
 import { WORDS, canTelugu, paintSign } from './signs';
-import { NET } from './stations';
-import { mosaic, surfaces } from './surfaces';
-import { buildTerrace, bulbFrame, edgeRail, nearOnly, worldPose } from './terrace';
+import { NET, netSolids } from './stations';
+import { SCANS, scanned } from './scans';
+import { surfaces } from './surfaces';
+import { buildTerrace, bulbFrame, contactShade, edgeRail, nearOnly, solidShade, worldPose } from './terrace';
 
 const RADIUS = 6.6;
 const SIGN = { w: 6.6, h: 1.7, y: 5.3, z: -3.9 };
 const DESK = NET.desk.top;
+const everyOther = (n) => n % 2 === 0; // (the sign's bulbs: kept, not made a frame)
 const LAMP = 7; // the bulb: enough to warm the plywood, not to bleach the plastic under it
 
 // what's on the monitor: the program's window, a few films down its list
@@ -91,34 +93,30 @@ function wornMosaic() {
 export function build({ kit, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
+  // the cabins, the desk and the counter are plywood, its veneer scanned (it
+  // was the house's weathered planks, which drew a plank's dark joint every
+  // hand across a sheet that has none); the floor and the awning are scans
+  // too, where a canvas was painted for the floor (./scans.js)
   const mats = surfaces({ keep });
-  const b = bench(mats.sizes);
-  const tiles = mosaic();
-  keep(tiles.map);
-  if (tiles.normalMap) keep(tiles.normalMap);
-  const floorMat = keep(new THREE.MeshStandardMaterial({ map: tiles.map, normalMap: tiles.normalMap, vertexColors: true, roughness: 0.42 }));
-  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: floorMat, metres: tiles.metres, shade: wornMosaic(), step: 0.4 } });
+  mats.wood = scanned('plywood', { keep, roughness: 1, normalScale: 0.6 });
+  const b = bench({ ...mats.sizes, wood: SCANS.plywood.metres, tin: SCANS.tin.metres });
+  const floorMat = scanned('mosaic', { keep, own: true, color: 0xf2ece4, roughness: 1, normalScale: 0.8 });
+  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: floorMat, metres: SCANS.mosaic.metres, shade: wornMosaic(), step: 0.4 } });
 
-  // the cabins and everything in them, the counter, the cooler, the mat (./cafe.js)
+  // the cabins and everything in them, the counter, the cooler, the mat
+  // (./cafe.js), each darkening the mosaic under it, the most under the desks
   const cafe = buildCafe({ b, keep });
   group.add(cafe.group);
+  group.add(contactShade([...solidShade(netSolids(), 0.5), [0, NET.desk.z - 0.1, 8.6, NET.desk.deep + 0.9, 0, 0.45]], keep));
   // the signboard on two posts, braced to each other
   for (const s of [-1, 1]) b.add('wood', 0x5a2a12, cyl(0.1, 0.12, SIGN.y - SIGN.h / 2 + 0.2, s * (SIGN.w / 2 - 0.45), 0, SIGN.z - 0.12));
   b.add('wood', 0x4a2210, box(SIGN.w - 0.9, 0.1, 0.08, 0, SIGN.y - SIGN.h / 2 - 0.35, SIGN.z - 0.12));
   b.add('paint', 0x101c3a, box(SIGN.w + 0.3, SIGN.h + 0.3, 0.12, 0, SIGN.y, SIGN.z - 0.07));
   // the rail round the floor's edge, open at the door to the stair (./routes.js)
   b.add('brass', 0xffffff, edgeRail({ radius: RADIUS - 0.5, doors, posts: 18 }));
-  // (tin is seen from under it as well as from over it)
-  const tin = keep(mats.iron.clone());
-  tin.side = THREE.DoubleSide;
-  tin.metalness = 0.55;
-  tin.roughness = 0.5;
-  mats.ready.then(() => {
-    tin.map = mats.iron.map;
-    tin.normalMap = mats.iron.normalMap;
-    tin.color.copy(mats.iron.color);
-    tin.needsUpdate = true;
-  });
+  // galvanised sheet, its paint gone in patches to the zinc and the rust (seen
+  // from under it as well as from over it); its ribs are the scan's relief
+  const tin = scanned('tin', { keep, own: true, metalness: 1, roughness: 1, side: THREE.DoubleSide });
   // (the keys, the cables and the counter's things: from near only)
   const small = nearOnly();
   group.add(small.holder);
@@ -174,7 +172,7 @@ export function build({ kit, doors = [] }) {
       screenMat.needsUpdate = true;
     })
     .catch(() => {});
-  const ready = Promise.all([painted, mats.ready, cafe.ready]);
+  const ready = Promise.all([painted, mats.ready, cafe.ready, mats.wood.userData.ready, floorMat.userData.ready, tin.userData.ready]);
 
   return {
     group,
@@ -183,7 +181,7 @@ export function build({ kit, doors = [] }) {
     // from in front of the booth, over the chair's shoulder
     pose: () => worldPose(group, [0, 2.5, -0.6], [2.6, 4.3, 11.5]),
     update(dt, t) {
-      bulbs.chase(t, 5, (n) => n % 2 === 0);
+      bulbs.chase(t, 5, everyOther);
       // an old tube: never quite steady
       const k = 0.74 + Math.sin(t * 47) * 0.025;
       screenMat.color.setRGB(k, k, k * 1.04);

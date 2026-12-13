@@ -96,8 +96,11 @@
 // dither again, as the canvas is 8 bits too. Its multisampling follows the
 // sharpness it's drawn at (samplesAt): none where the pixels are too small
 // for a stair to show, two, then four as they grow, since a softer picture
-// brought up shows its stairs bigger. maxSamples caps it (the visitor's
-// video settings), and glowing(on) takes the bloom off and back.
+// brought up shows its stairs bigger; where it's none, the universe map
+// (with its chain, on High and Ultra) puts SMAA after the grade, while the
+// scene is drawn at the canvas's own pixels (lib/three/finish's edgesAt).
+// maxSamples caps it (the visitor's video settings), and glowing(on) takes
+// the bloom off and back.
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -110,7 +113,9 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
 import { setSpatialScale } from '../../lib/three/mipBias';
-import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
+import { RCAS_STOPS, drawnRatio, edgesAt, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { budget } from '../../lib/device';
 import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
 import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
@@ -554,13 +559,21 @@ class OverPass extends Pass {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), shafts = false } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
   // depth, for the black hole's lens to tell what's in front of it.) With
   // the finish, by the sharpness it's drawn at, as that moves (samplesAt).
   let samplesCap = Infinity;
+  // SMAA where the finish takes no samples because the pixels are small
+  // (lib/three/finish's edgesAt: 1.75 and over, a retina screen), so the
+  // map's hulls and rails against space aren't left with stairs: on High
+  // and Ultra, after the grade, and only while the scene isn't brought up
+  // (FSR 1's RCAS is the edge then). Made the first time it's wanted.
+  // (`smaa`: the universe map's, with its chain; the galaxy's is its own to ask)
+  const smaaOk = upscale && smaaAsked && budget().tier === 'high';
+  let smaaPass = null;
   const samples = upscale ? samplesAt(ratio, { small }) : ratio >= 1.75 ? 0 : small ? 2 : 4;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(1, 1) });
   const composer = new EffectComposer(renderer, target);
@@ -721,7 +734,16 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         Object.assign(at, { w, h, ratio, full, bw: buffer.x, bh: buffer.y });
         // (the finish's multisampling by the sharpness drawn at, before the
         // buffers are sized: made again either way)
-        if (upscale) resample(samplesAt(ratio, { small, cap: samplesCap }));
+        const edges = edgesAt(ratio, { small, cap: samplesCap, smaa: smaaOk });
+        if (upscale) resample(edges.samples);
+        // (drawn at the canvas's own pixels: neither brought up, where RCAS
+        // is the edge, nor folded down, where the extra pixels are)
+        const smaaOn = edges.smaa && !upscaling(ratio, full) && !upscaling(full, ratio);
+        if (smaaOn && !smaaPass) {
+          smaaPass = new SMAAPass();
+          composer.addPass(smaaPass);
+        }
+        if (smaaPass) smaaPass.enabled = smaaOn;
         composer.setPixelRatio(ratio);
         composer.setSize(w, h);
         // (drawn under the screen and brought up: the ship's maps sampled as
@@ -987,13 +1009,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     },
     // (for a check: whether the last frame was brought up, and its samples)
     get finish() {
-      return { up: Boolean(grade.up), samples: composer.renderTarget1.samples, cap: samplesCap };
+      return { up: Boolean(grade.up), samples: composer.renderTarget1.samples, cap: samplesCap, smaa: Boolean(smaaPass?.enabled) };
     },
     dispose() {
       composer.dispose();
       cover.dispose();
       holePass?.dispose();
       shaftsPass?.dispose();
+      smaaPass?.dispose();
       bloom.dispose();
       grade.material.dispose();
       grade.easu?.dispose();
