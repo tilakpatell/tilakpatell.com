@@ -7283,5 +7283,13 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-stair-landing": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a square, flat stone platform as wide as it is long, a thin gold square inlaid in its floor, a low solid stone parapet along its left and right edges, a squat stone block at each corner, on a mass of rough rock, with no steps, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
