@@ -1,6 +1,6 @@
 /* ─── /avengers: the Doomsday page ─────────────────────────────────────────── */
 /* Night, gold and one green: the masthead is night in every theme (its sky is
-   drawn on it, components/avengers/page/Sky.jsx), and so are the blocks that
+   the incursion, components/avengers/incursion/), and so are the blocks that
    carry a universe's or a stone's own colour (.dd-night gives them the night's
    inks, so a pinned light theme cannot wash them out). Everything else reads
    the theme's tokens; under Stark, the Marvel world's own night
@@ -20,22 +20,26 @@
   color: var(--text-body); color-scheme: dark;
 }
 
-/* ── the masthead: the night, two Earths, the clock, the title ───────────── */
+/* ── the masthead: two Earths meeting, the title, the clock ─────────────── */
 .dd-mast {
   position: relative; isolation: isolate; display: grid; align-items: end; min-height: 100svh; overflow: hidden;
-  padding: var(--page-top) 0 3.5rem; color: var(--dd-pale);
-  background:
-    radial-gradient(70% 55% at 50% 38%, rgb(217 169 58 / 0.1), transparent 70%),
-    radial-gradient(90% 60% at 50% 110%, rgb(22 60 40 / 0.55), transparent 70%),
-    linear-gradient(180deg, #03050a 0%, var(--dd-night) 55%, #0a1410 100%);
+  padding: var(--page-top) 0 3.5rem; color: var(--dd-pale); background: #000;
 }
-.dd-sky { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
-/* (the type's ground: the sky dims under the words, so they never sit bare on a disc) */
-.dd-mast::after { content: ''; position: absolute; inset: 45% 0 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(3 5 10 / 0.82) 55%, rgb(3 5 10 / 0.94)); }
-/* the clock stands where the sky's plan puts the meeting (page/skyPlan.js: 40% down) */
-.dd-mast-clock { position: absolute; left: 50%; top: 40%; z-index: -1; width: min(34svh, 40vw, 22rem); translate: -50% -52%; pointer-events: none; }
-.dd-clock { display: block; width: 100%; height: auto; overflow: visible; }
-.dd-clock-rim { fill: rgb(3 5 10 / 0.28); stroke: rgb(241 234 216 / 0.5); stroke-width: 1; }
+/* the sky: the incursion in 3D (components/avengers/incursion/), or its still */
+.dd-sky { position: absolute; inset: 0; z-index: -1; }
+.dd-sky-stage, .dd-sky-still { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dd-sky-still { z-index: 1; object-fit: cover; object-position: 50% 30%; /* over the stage: the end's still is shown over a scene that can't play it */ }
+/* (the type's ground: the sky dims under the words, so they never sit bare on a planet) */
+.dd-sky::after { content: ''; position: absolute; inset: 40% 0 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.6) 45%, rgb(0 0 0 / 0.9)); }
+.dd-sky::before { content: ''; position: absolute; inset: 0 45% 0 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent); }
+/* the showing's white-out and then its black, over the scrims: the scene writes its opacity and colour each frame */
+.dd-sky-white { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: #fff; }
+.dd-mast-inner { position: relative; }
+.dd-mast-text { max-width: 44rem; }
+.dd-mast-reading { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.25rem; }
+.dd-mast-clock { flex: none; width: clamp(5.5rem, 4rem + 4vw, 8rem); }
+.dd-clock { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.6)); }
+.dd-clock-rim { fill: rgb(3 5 10 / 0.72); stroke: rgb(241 234 216 / 0.55); stroke-width: 1; }
 .dd-clock-rim-in { fill: none; stroke: rgb(241 234 216 / 0.14); }
 .dd-clock-quarter { fill: none; stroke: var(--dd-gold); stroke-width: 2.5; stroke-linecap: round; }
 .dd-clock-tick { stroke: rgb(241 234 216 / 0.3); stroke-width: 0.8; }
@@ -48,15 +52,17 @@
 .dd-clock-hand circle { fill: var(--dd-gold); }
 .dd-clock-boss { fill: var(--dd-gold); stroke: var(--dd-night); stroke-width: 1.5; }
 
-.dd-mast-inner { position: relative; }
-.dd-eyebrow { color: var(--dd-gold); }
-.dd-title { display: flex; flex-wrap: wrap; column-gap: 0.22em; margin-top: 0.5rem; font-size: clamp(3.4rem, 1.6rem + 7.4vw, 8.5rem); line-height: 0.86; letter-spacing: 0.01em; color: #fff; text-wrap: balance; }
-.dd-title-doom { background: linear-gradient(180deg, #fff3cf 0%, var(--dd-gold) 48%, #8a5f12 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.dd-time { margin-top: 1rem; font-size: var(--fs-display-3); line-height: 1; letter-spacing: 0.03em; color: var(--dd-pale); }
-.dd-held { margin-top: 0.5rem; max-width: 46ch; font-size: var(--fs-lead); color: rgb(241 234 216 / 0.82); }
+.dd-eyebrow { color: var(--dd-gold); text-shadow: 0 1px 12px rgb(0 0 0 / 0.8); }
+.dd-title { display: flex; flex-wrap: wrap; column-gap: 0.22em; margin-top: 0.5rem; font-size: clamp(3.4rem, 1.6rem + 7.4vw, 8.5rem); line-height: 0.86; letter-spacing: 0.01em; color: #fff; text-wrap: balance; text-shadow: 0 4px 40px rgb(0 0 0 / 0.65); }
+.dd-title-doom { background: linear-gradient(180deg, #fff3cf 0%, var(--dd-gold) 48%, #8a5f12 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 24px rgb(0 0 0 / 0.6)); }
+.dd-time { font-size: var(--fs-display-3); line-height: 1; letter-spacing: 0.03em; color: var(--dd-pale); }
+.dd-held { margin-top: 0.5rem; max-width: 46ch; font-size: var(--fs-lead); color: rgb(241 234 216 / 0.86); }
 .dd-mast-acts { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
-.dd-mast .btn-ghost { border-color: rgb(241 234 216 / 0.4); background: rgb(3 5 10 / 0.6); color: var(--dd-pale); }
-.dd-opens { margin-top: 1.25rem; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.12em; text-transform: uppercase; color: rgb(241 234 216 / 0.7); }
+.dd-mast .btn-ghost { border-color: rgb(241 234 216 / 0.4); background: rgb(3 5 10 / 0.78); color: var(--dd-pale); }
+.dd-mast .dd-midnight { border-color: rgb(217 169 58 / 0.7); color: #ffe6a8; }
+.dd-mast .dd-midnight:disabled { opacity: 1; color: rgb(241 234 216 / 0.7); cursor: progress; /* dimmed by colour, not by fading */ }
+.dd-opens { margin-top: 1.25rem; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.12em; text-transform: uppercase; color: rgb(241 234 216 / 0.72); }
+.dd-mast-note { min-height: 1.5em; margin-top: 0.5rem; font-size: var(--fs-sm); color: rgb(241 234 216 / 0.8); }
 
 /* ── the sections' lettering ─────────────────────────────────────────────── */
 .dd-h2 { margin-top: 0.5rem; font-size: clamp(2.4rem, 1.5rem + 3.2vw, 4.4rem); line-height: 0.92; letter-spacing: 0.015em; }

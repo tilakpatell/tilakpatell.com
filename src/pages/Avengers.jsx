@@ -15,12 +15,13 @@ import '../styles/lazy/doomsday.css';
 
 // Avengers: Doomsday, the Marvel world's page, at /avengers: where flying
 // into the planet too fast crashes the ship (universes.js's crashTo), and
-// where everything to read lives. Top to bottom: the masthead (the night,
-// two Earths and the clock, which moves only by the fronts the visitor
-// holds), the ways in, the premise, the ledger of worlds, the stones and the
-// archive. No 3D here and no one's likeness: the page is drawn in HTML, SVG
-// and one 2D canvas, in the site's own words
-// (docs/superpowers/specs/2026-12-13-marvel-citadel-design.md, §4.3).
+// where everything to read lives. Top to bottom: the masthead (two Earths
+// meeting in 3D, as near as the clock says, and the clock, which moves only
+// by the fronts the visitor holds), the ways in, the premise, the ledger of
+// worlds, the stones and the archive. No one's likeness: below the masthead
+// the page is HTML and SVG, in the site's own words
+// (docs/superpowers/specs/2026-12-13-marvel-citadel-design.md, §4.3; the
+// masthead in 3D: docs/decisions/2026-12-13-the-doomsday-masthead-in-3d.md).
 export default function Avengers() {
   useDocumentTitle('Avengers: Doomsday');
   const reduced = useReducedMotion();
@@ -77,7 +78,7 @@ export default function Avengers() {
         <p className="eyebrow">Elsewhere</p>
         <WorldSwitcher className="mt-6" />
         <p className="dd-credits mt-10">
-          The sky, the clock and the strands are drawn in code, and the words are the site’s own. The Avengers and everything of theirs are Marvel’s, and on screen Marvel Studios’; this is a fan’s tribute, not affiliated with either.
+          The two Earths are NASA’s Blue Marble and Black Marble; the rock between them is the universe map’s asteroid, the site’s own, made with Meshy; the clock and the strands are drawn in code, and the words are the site’s own. The Avengers and everything of theirs are Marvel’s, and on screen Marvel Studios’; this is a fan’s tribute, not affiliated with either.
         </p>
       </section>
     </div>

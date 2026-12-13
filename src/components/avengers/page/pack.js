@@ -1,9 +1,9 @@
 // What the Doomsday page fetches: the install's list (scripts/packs.mjs, src/runtime/install.js); scripts/pack-check.mjs fails when its source names an asset this misses.
-// The page draws its sky, its clock and its strands in code, so its pack is its own chunks, the lettering's font and the soundboard's clips.
+// The masthead's two Earths are the Earth world's maps, the stars and a scanned rock (../incursion/); the clock and the strands are drawn in code; the rest is its own chunks, the lettering's font and the soundboard's clips.
 export const PACK = {
   id: '/avengers',
   pages: ['src/pages/Avengers.jsx'], // page modules: the build adds their JS/CSS chunks
-  src: ['src/components/avengers/page', 'src/components/avengers/clock', 'src/pages/Avengers.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
+  src: ['src/components/avengers/page', 'src/components/avengers/clock', 'src/components/avengers/incursion', 'src/pages/Avengers.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
     '/audio/clips/hulk-smash.mp3',
     '/audio/clips/puny-god.mp3',
@@ -21,7 +21,16 @@ export const PACK = {
     '/audio/clips/hulk-roar.mp3',
     '/audio/clips/snap.mp3',
     '/audio/clips/marvel-opening.mp3',
+    '/textures/universe/sky.webp',
+    '/textures/universe/sky-sm.webp',
+    '/models/universe/props/asteroid.glb',
+    '/models/universe/props/asteroidlo.glb',
+    '/images/avengers/incursion-0.webp',
+    '/images/avengers/incursion-2.webp',
+    '/images/avengers/incursion-4.webp',
+    '/images/avengers/incursion-6.webp',
+    '/images/avengers/incursion-midnight.webp',
   ], // single files: the archive's soundboard (src/lib/clips.js)
-  globs: [], // folders: `*` within a folder, `**` any depth
-  computed: [], // folders the source only builds paths in
+  globs: ['/textures/earth/*'], // folders: `*` within a folder, `**` any depth
+  computed: ['/textures/universe', '/textures/earth', '/images/avengers'], // folders the source only builds paths in
 };
