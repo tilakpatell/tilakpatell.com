@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import '@fontsource/noto-sans-telugu/telugu-600.css';
@@ -14,6 +14,7 @@ import Tribute from '../components/dickansh/Tribute';
 import ModelCredits from '../components/ModelCredits';
 import { storage, useDocumentTitle } from '../lib/hooks';
 import '../components/dickansh/dickansh.css';
+import { wayOut } from '../components/worlds/worlds';
 
 // The Dickansh and Deekbeggers Universe: a world that isn't on any map or
 // menu. The way in is the yellowed phone floating in the universe (its lock
@@ -72,13 +73,14 @@ export default function Dickansh() {
 
 // straight to /dickansh without the password: the phone, and nothing else
 function Gate({ onOpen }) {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   return (
     <div className="dk-page dk-gate" data-pad-menu>
       <div className="dk-kolam" aria-hidden="true" />
       <h1 className="sr-only">Locked</h1>
       <PhoneLock onOpen={onOpen} />
-      <Link to="/" className="dk-back dk-gate-back">
-        Back to the site
+      <Link to={way.to} className="dk-back dk-gate-back">
+        {way.label}
       </Link>
     </div>
   );
@@ -86,6 +88,7 @@ function Gate({ onOpen }) {
 
 // the exhibits as a page, under the world (and all there is without 3D)
 function Catalogue({ museum, photos }) {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   return (
     <section className="dk-catalogue shell" aria-labelledby="dk-catalogue-title">
       <p className="dk-eyebrow">The catalogue</p>
@@ -117,8 +120,8 @@ function Catalogue({ museum, photos }) {
         <p>Film stills and posters from Dhurandhar (2025, dir. Aditya Dhar, Jio Studios and B62 Studios) and Pushpa 2: The Rule (2024, dir. Sukumar, Mythri Movie Makers), via The Movie Database, are their studios’ own, shown here as a fan’s tribute.</p>
         <ModelCredits where="dickansh" line className="mt-2" />
       </div>
-      <Link to="/" className="dk-back">
-        Back to the site
+      <Link to={way.to} className="dk-back">
+        {way.label}
       </Link>
     </section>
   );
