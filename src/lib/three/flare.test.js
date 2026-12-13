@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flareWeight, occluded } from './flare';
+import { PARTS, flareWeight, occluded, pointLike } from './flare';
 
 describe('the sun in the lens', () => {
   it('is full in the frame, gone past the edge', () => {
@@ -8,6 +8,22 @@ describe('the sun in the lens', () => {
     expect(flareWeight({ ndc: [1.0, 0] })).toBeGreaterThan(0);
     expect(flareWeight({ ndc: [1.0, 0] })).toBeLessThan(1);
     expect(flareWeight({ ndc: [0, -1.3] })).toBe(0);
+  });
+
+  it('is a point’s: a disc that fills the frame has its spikes smeared out', () => {
+    expect(pointLike(0)).toBe(1);
+    expect(pointLike(0.06)).toBe(1);
+    expect(pointLike(0.46)).toBeLessThan(0.3); // (the home sun from 3.8 of its radii)
+    expect(pointLike(0.67)).toBeLessThan(pointLike(0.46)); // (and from the home stations)
+    expect(flareWeight({ ndc: [0, 0], size: 0.46 })).toBeCloseTo(pointLike(0.46));
+  });
+
+  it('is a trace over the frame: no part past half of white, the streak no wider than the frame is high', () => {
+    for (const [name, , size, [w], k] of PARTS) {
+      expect(k, name).toBeLessThanOrEqual(0.5);
+      expect(size * w, name).toBeLessThanOrEqual(0.5);
+    }
+    expect(PARTS.filter(([name]) => name === 'ghost').every(([, , , , k]) => k <= 0.1)).toBe(true);
   });
 
   it('is cut by occlusion', () => {
