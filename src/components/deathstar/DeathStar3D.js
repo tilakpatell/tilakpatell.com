@@ -19,6 +19,7 @@ import { pixelRatio } from '../../lib/device';
 import { createHouse, houseOn } from '../../lib/three/house';
 import { precompile, precompilePasses } from '../../lib/three/renderer';
 import { sharpen } from '../../lib/three/textures';
+import { glowMap } from '../../lib/three/glowMaps';
 import { BLOOMS } from './look';
 
 const DS = { x: 505, y: 292, r: 145 };
@@ -32,20 +33,6 @@ const GLOW = { alderaan: '#6aa8ff', yavin: '#9fe08a', tatooine: '#f0c27a', hoth:
 
 const W = (x, y, z = 0) => new THREE.Vector3(x, -y, z);
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
-
-function glowTexture(stops) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [o, col] of stops) g.addColorStop(o, col);
-  x.fillStyle = g;
-  x.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  sharpen(t);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 // An atmosphere: a shell lit at its rim, brighter on the sunny side.
 function atmosphere(radius, color, sun) {
@@ -246,12 +233,13 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   tilt.add(dish);
 
   // ── the superlaser: eight tributaries to a focus, then the beam ──
-  const glowTex = glowTexture([
-    [0, 'rgba(255,255,255,1)'],
-    [0.2, 'rgba(255,255,255,0.8)'],
-    [0.5, 'rgba(255,255,255,0.25)'],
-    [1, 'rgba(255,255,255,0)'],
-  ]);
+  // (the glows are the house’s smooth one, worked out in half floats, not
+  // a gradient painted at 8 bits that rings and squares when blown up;
+  // each sprite’s colour tints it: ../../lib/three/glowMaps.js)
+  const glowTex = glowMap();
+  // (its light is held in its middle with a long faint tail, where a painted
+  // gradient spread it evenly: a sprite drawn this much bigger shows as much)
+  const REACH = 2.2;
   // (the beam, its core, the lens and the fire each lifted as far over the
   // house's threshold of 1 as they were over the 0.85 they were lit by, so
   // they glow as they did and the sunlit hull does not)
@@ -303,19 +291,14 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   const giant = new THREE.Mesh(new THREE.SphereGeometry(GIANT.r, 96, 64), giantMat);
   giantGroup.add(giant);
   let giantAir = null;
-  const sunTex = glowTexture([
-    [0, 'rgba(255,250,235,1)'],
-    [0.18, 'rgba(255,226,160,0.95)'],
-    [0.4, 'rgba(255,190,110,0.35)'],
-    [1, 'rgba(255,160,80,0)'],
-  ]);
+  const sunTex = glowMap();
   const suns = [
     [TARGET.x + 92, TARGET.y - 40, 56, '#ffd27a'],
     [TARGET.x + 124, TARGET.y - 54, 36, '#ffb067'],
   ].map(([x, y, s, col]) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, color: new THREE.Color(col), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
     sp.position.copy(W(x, y, -300));
-    sp.scale.setScalar(s);
+    sp.scale.setScalar(s * REACH);
     sp.visible = false;
     scene.add(sp);
     return sp;
@@ -349,12 +332,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   };
 
   // ── explosions: a white core, the ring, and debris ──
-  const fireTex = glowTexture([
-    [0, 'rgba(255,255,245,1)'],
-    [0.25, 'rgba(255,236,170,0.95)'],
-    [0.55, 'rgba(255,150,60,0.5)'],
-    [1, 'rgba(255,80,20,0)'],
-  ]);
+  const fireTex = glowMap();
   // the Praxis ring: a thin bright band with a soft halo either side
   const ringTex = (() => {
     const c = document.createElement('canvas');
@@ -376,7 +354,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     return t;
   })();
   const makeBlast = () => {
-    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: new THREE.Color().setScalar(1.15), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: new THREE.Color(1.15, 1.02, 0.78), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: ringTex, color: new THREE.Color(1.66, 1.5, 1.17), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     const n = 220;
     // faceted: broken shards flung out by the blast, gone in a moment
@@ -417,7 +395,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     if (!on) return;
     const k = t / b.life;
     b.core.position.copy(b.pos);
-    b.core.scale.setScalar(b.size * (0.6 + ease(t / 0.35) * 2.2) * (1 - Math.min(1, k) * 0.4));
+    b.core.scale.setScalar(REACH * b.size * (0.6 + ease(t / 0.35) * 2.2) * (1 - Math.min(1, k) * 0.4));
     b.core.material.opacity = Math.max(0, 1 - t / 0.9);
     b.ring.position.copy(b.pos);
     b.ring.quaternion.copy(ringTilt);
@@ -653,7 +631,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     lensMat.color.setRGB(charging ? 0.67 : 0.18, charging ? 1.8 : 0.2, charging ? 0.56 : 0.22);
     focusGlow.visible = charging;
     focusGlow.position.copy(focusAt);
-    focusGlow.scale.setScalar(firing ? 46 : 14 + Math.min(1, since / 1.1) * 26);
+    focusGlow.scale.setScalar(REACH * (firing ? 46 : 14 + Math.min(1, since / 1.1) * 26));
     beam.visible = beamCore.visible = firing;
     hitGlow.visible = firing;
     if (firing) {
@@ -661,7 +639,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
       span(beam, focusAt, target, 5.5 + Math.sin(clock * 60) * 0.8);
       span(beamCore, focusAt, target, 1.6);
       hitGlow.position.copy(target).setZ(30);
-      hitGlow.scale.setScalar(70 + Math.random() * 14);
+      hitGlow.scale.setScalar(REACH * (70 + Math.random() * 14));
     }
     animateBlast(planetBlast);
     animateBlast(stationBlast);
