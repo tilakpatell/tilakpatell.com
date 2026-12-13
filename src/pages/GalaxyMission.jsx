@@ -86,14 +86,15 @@ export default function GalaxyMission() {
                   <span aria-hidden="true" className="mission-soon-dot" /> {shut ? 'Coming with Battlefront II' : 'In the hangar: coming in a future update'}
                 </span>
               )}
-              {also.map((a) => (
-                <Link key={a.id} to={a.to} className="btn btn-primary">
+              {/* (one filled button on the card: the first way to play; every other way is a ghost) */}
+              {also.map((a, i) => (
+                <Link key={a.id} to={a.to} className={`btn ${live || i > 0 ? 'btn-ghost' : 'btn-primary'}`}>
                   {a.go ?? 'Play it now'}: {a.title} <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
                 </Link>
               ))}
               {/* the game's Starfighter Assault over this world, from its space level (the landing's mode menu has the same card: surface/modes.js) */}
               {starfighterAt(sys.id) && (
-                <Link to={`/galaxy/${sys.id}?battle=starfighter`} className="btn btn-primary">
+                <Link to={`/galaxy/${sys.id}?battle=starfighter`} className={`btn ${live || also.length ? 'btn-ghost' : 'btn-primary'}`}>
                   Fly it now: {starfighterAt(sys.id).name} <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
                 </Link>
               )}
@@ -116,7 +117,7 @@ export default function GalaxyMission() {
                 </Link>
               )}
               <button type="button" className="btn btn-ghost" onClick={() => navigate(`/galaxy/${sys.id}`)}>
-                <RiPlayFill className="h-4 w-4" aria-hidden="true" /> Fly to {sys.name} meanwhile
+                <RiPlayFill className="h-4 w-4" aria-hidden="true" /> Fly to {sys.name}{live ? '' : ' while you wait'}
               </button>
             </div>
           </div>

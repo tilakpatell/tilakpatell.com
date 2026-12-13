@@ -8,10 +8,11 @@
 import { siteFrom } from '../../galaxy/surface/sites';
 import { byId } from '../../universe/universes';
 import { SITE as gazorpazorp } from './sites/gazorpazorp';
+import { openRange } from './sites/gazorpRange';
 import { LINES } from './lines';
 import { RM_JOBS } from './jobs';
 
-export const PLANET_SITES = { gazorpazorp };
+export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp) };
 
 // the show's portal green: the planets' accent on the compass and the HUD
 export const ACCENT = '#8dff5a';
@@ -24,9 +25,10 @@ export const isBigPlanet = (id) => Object.hasOwn(PLANET_SITES, id);
 export const PLANET_ACHIEVE = { gazorpazorp: { gate: 'gazorp' } };
 export const planetAchievements = (id, found) => found.map((p) => PLANET_ACHIEVE[id]?.[p]).filter(Boolean);
 
-export function planetSite(id) {
+export function planetSite(id, { mission = false } = {}) {
   if (!isBigPlanet(id)) return null;
-  const raw = PLANET_SITES[id];
+  // The timed Dust Wall run keeps the compact course and its original loading cost.
+  const raw = mission && id === 'gazorpazorp' ? gazorpazorp : PLANET_SITES[id];
   // (Rick and Morty climbing out say the planet's landing lines, ./lines.js, unless the site has its own)
   // (and the cruiser's board of odd jobs in the planets' kinds and words: ./jobs.js)
   const out = raw.lines?.out ?? LINES[id]?.landing;

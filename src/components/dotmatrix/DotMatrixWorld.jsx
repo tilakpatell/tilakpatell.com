@@ -19,6 +19,7 @@ import { CARTRIDGES, COINS, HERO, SIGNS, ZOOM, cameraMove, islanderStep, nearAct
 import { VOICE } from './voicelines';
 import './dotmatrix.css';
 import { Exit } from '../../runtime/hud';
+import LoadingVeil from '../worlds/LoadingVeil';
 import { VIEW_CODE, VIEW_WORDS } from '../../lib/viewMode';
 import DotMatrixHud from './DotMatrixHud';
 import { WorldMenu, useWorldMenu } from '../universe/shared/menu';
@@ -645,7 +646,8 @@ function World({ gl, setGl }) {
             </span>
           ))}
         </div>
-        {gl !== 'on' && <p className="dm-loading">Loading the island…</p>}
+        {/* (the veil every world waits under, in the screen's own shades: dotmatrix.css) */}
+        <LoadingVeil className="dm-veil" shown={gl !== 'on'} title="Loading the island" />
 
         <DotMatrixHud touch={touch} gl={gl} hud={hud} sim={sim} palette={palette} setPalette={setPalette} musicOn={musicOn} setMusicOn={setMusicOn} trav={trav} list={list} setList={setList} banner={banner} first={first} turnView={turnView} moved={moved} prompt={prompt} act={act} dialog={dialog} shown={shown} setShown={setShown} closeDialog={closeDialog} padRef={padRef} onPad={onPad} padUp={padUp} button={button} menu={menu} />
         <WorldMenu menu={menu} title="Dot Matrix" sub="The island" chip={false} />

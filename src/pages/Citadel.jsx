@@ -23,7 +23,7 @@ export default function Citadel() {
   useDocumentTitle('The Citadel of Ricks');
   const navigate = useNavigate();
   const state = useLocation().state;
-  const fromMap = state?.from === 'universe';
+  const fromMap = state?.from === 'universe' || state?.from === 'curve';
   const out = citadelOut(state);
   // the Hangar, its door the concourse's chip: H, or C on the crew
   const aboard = useHangarAboard('cruiser');
@@ -45,7 +45,7 @@ export default function Citadel() {
         <p className="lead mt-3 max-w-[62ch]">A city of Ricks, hidden where no Rick can find it, except all of them. Round up the day care’s Mortys, stack wafers at Simple Rick’s, face the Council, vote in the election, and get out before Candidate Morty’s Cop Ricks find you.</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link to={out.to} state={out.state} className="btn btn-primary">
-            {fromMap ? 'Back to space' : 'Back to Dimension C-137'}
+            {out.label}
           </Link>
           <Link to="/" className="btn btn-ghost">
             Back to the site

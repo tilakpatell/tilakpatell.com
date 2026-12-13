@@ -102,10 +102,11 @@ import { downAt } from './respawn';
 import { createSquash } from './squash';
 import { createKnocks, loosePlaces } from './knocks';
 import { wireImpacts } from '../../../lib/three/impacts';
-import { amountsFor, grassRoot, grassThin } from './amounts';
+import { amountsFor, grassRoot, grassThin, usesSoftwareRaster } from './amounts';
 import { groundPainter, mapAreaOf } from './groundPaint';
 import { PROPS as GALAXY_PROPS, SCATTER as GALAXY_SCATTER } from './props';
 import { createPlacer } from './placer';
+import { createNearbyDetails } from './nearbyDetails';
 import { createLevel, levelBusy, levelGround, levelPlaced } from './level';
 import { createLevelScatter } from './level/levelScatter.js';
 import { anyFigure, createActors, modelFigure } from './actors';
@@ -280,7 +281,7 @@ export async function create(canvas, ctx) {
   scene.add(camera);
   canvas.setAttribute('aria-hidden', 'true');
   // (the game's chain for the level, nodes/chain.js)
-  const post = createPost(renderer, scene, camera, { small, tier: level, backend: rt.gfx.backend });
+  const post = createPost(renderer, scene, camera, { small, tier: level, backend: rt.gfx.backend, softwareRaster: usesSoftwareRaster(own, device()) });
   // the house look (lib/three/house: shade is a colour, never grey) over
   // everything lit, from the site's look (look.js); the fog stays the
   // surface's own (skyfog.js: the dome's very colour), so the house leaves
@@ -551,10 +552,14 @@ export async function create(canvas, ctx) {
   const gameScatter = createLevelScatter({ scene, site, tier: level, renderer, groundAt: (x, z) => groundAt(world, x, z), wind, small });
   // (things that float, a bongo on Lake Paonga, ride the waves: floats.js)
   const floaters = [];
+  const nearby = createNearbyDetails();
   for (const t of [...site.things_all, ...placed.things]) {
     if (site.level && t.game) continue;
-    const put = placer.put(t);
-    if (t.float && water?.height) put.then((o) => o && floaters.push({ o, x: o.position.x, z: o.position.z, yaw: t.yaw ?? 0, float: t.float }));
+    nearby.add(t, () => {
+      const put = placer.put(t);
+      if (t.float && water?.height) put.then((o) => o && floaters.push({ o, x: o.position.x, z: o.position.z, yaw: t.yaw ?? 0, float: t.float }));
+      return put;
+    });
   }
   for (const { s, items } of scattered) placer.scatter(s.kind, items, { opts: s.opts, solid: s.solid ?? true, model: s.model ?? true, shadow: s.shadow !== false });
   // and the living ground round you, laid as you go (living.js), in the
@@ -651,7 +656,7 @@ export async function create(canvas, ctx) {
   // → (kind, spec, i) → figure | null: the Rick and Morty planets' people);
   // otherwise made when it's first wanted, as it always was
   let cast = ctx.figures ? createMeshyCast(withWardrobe()) : null;
-  const life = createActors({ parent: scene, world, life: [...garrisonLife([...site.life, ...placed.life], ctx.effects?.troops, site.uniforms ?? null), ...garrisonProbe(site, ctx.effects, systemById(site.id)?.faction ?? null)], wants: site.wants, talk: () => ({ era: PLACES[site.id] ?? null, owner: ctx.effects?.owner ?? null, side: ctx.effects?.side ?? null, hero: ctx.hero?.id ?? ctx.hero ?? null, done: state.done, rank: ctx.effects?.rank ?? 0 }), seed: (site.ground.seed ?? 1) + 7, warm, small, kit, fog: () => scene.fog.density, water, models, figure: ctx.figures?.(cast) ?? null, only: site.cast === 'models', place: site.id });
+  const life = createActors({ parent: scene, world, nearby, life: [...garrisonLife([...site.life, ...placed.life], ctx.effects?.troops, site.uniforms ?? null), ...garrisonProbe(site, ctx.effects, systemById(site.id)?.faction ?? null)], wants: site.wants, talk: () => ({ era: PLACES[site.id] ?? null, owner: ctx.effects?.owner ?? null, side: ctx.effects?.side ?? null, hero: ctx.hero?.id ?? ctx.hero ?? null, done: state.done, rank: ctx.effects?.rank ?? 0 }), seed: (site.ground.seed ?? 1) + 7, warm, small, kit, fog: () => scene.fog.density, water, models, figure: ctx.figures?.(cast) ?? null, only: site.cast === 'models', place: site.id });
 
   await breathe();
   // ── The places you go into (zones): built high over the world, out of
@@ -832,7 +837,9 @@ export async function create(canvas, ctx) {
   await breathe();
   // ── Your ship ──
   const shipKind = SHIPS[ctx.ship] ? ctx.ship : 'xwing';
-  const S = SHIPS[shipKind];
+  // A visiting ship can carry the local story's cast on a Rick and Morty world.
+  const hull = Object.hasOwn(SHIPS, ctx.landingShip) ? ctx.landingShip : shipKind;
+  const S = SHIPS[hull];
   // (on the other side's world, out of sight of the garrison's posts: ground/landing.js)
   const landing = landingFor(site, mission ? null : ctx.effects, { standable: (p) => standable(site, p) && !world.solids.near(p[0], p[1], 9).some((o) => pushOut(o, p[0], p[1], 9)), seesThrough: (a, b) => lineClear(world.solids, a, b), posts: groundWar.posts, height: world.heightAt });
   groundWar.landed(landing.covert ? landing.at : null);
@@ -844,7 +851,7 @@ export async function create(canvas, ctx) {
   shipHolder.add(shipTilt);
   scene.add(shipHolder);
   const shipBuild = ctx.build ? readBuildWire(writeBuild(ctx.build)) : null; // (a garage build from the hangar's shipyard)
-  const ship = buildShip(shipKind, {}, { build: shipBuild });
+  const ship = buildShip(hull, {}, { build: shipBuild });
   ship.group.rotation.y = Math.PI; // (built nose to −z: the world's things face +z)
   ship.group.scale.setScalar(S.metres / LENGTH);
   shipTilt.add(ship.group);
@@ -874,8 +881,8 @@ export async function create(canvas, ctx) {
   seat();
   if (shipBuild) {
     // a garage build is whole as it is
-  } else if (SHIP_MODELS[shipKind]) {
-    loadModel(SHIP_MODELS[shipKind])
+  } else if (SHIP_MODELS[hull]) {
+    loadModel(SHIP_MODELS[hull])
       .then((m) => m && (dropTransmission(m), warm(ship.dress ? ship.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass)
       .then((m) => {
         if (!m) return;
@@ -883,7 +890,7 @@ export async function create(canvas, ctx) {
         else seat();
       })
       .catch(() => {});
-  } else if (shipKind === 'cruiser') {
+  } else if (hull === 'cruiser') {
     L.loadCruiser()
       .then((mod) => mod.buildCruiser({ ink: 0.36 / 2.7 }))
       .then((c) => {
@@ -920,7 +927,8 @@ export async function create(canvas, ctx) {
   const out = new V(Math.cos(site.land.yaw), 0, -Math.sin(site.land.yaw)); // the ship's right
   // (a mission on foot starts you at its start, facing its way)
   const onFoot = Boolean(mission && !mission.ride);
-  const spawnAt = onFoot ? [...mission.start] : [landAt[0] + out.x * (shipBox.w + 2.5), landAt[1] + out.z * (shipBox.w + 2.5)];
+  const exitDistance = shipBox.w + (site.land.clearance ?? 2.5);
+  const spawnAt = onFoot ? [...mission.start] : [landAt[0] + out.x * exitDistance, landAt[1] + out.z * exitDistance];
   // free roam's work (jobs.js): anywhere dry, in reach, clear of what's built and not too steep
   const jobOk = (p) => standable(site, p) && Math.hypot(p[0] - landAt[0], p[1] - landAt[1]) < world.reach - 40 && world.normalAt(p[0], p[1])[1] > 0.85 && !world.solids.near(p[0], p[1], 6).some((o) => pushOut(o, p[0], p[1], 6));
   jobs = createJobs({ site, on: jobsOn(site, mission), effects: ctx.effects, home: spawnAt, ok: jobOk, emit, waysides: finds ? (from, reach) => finds.around(from[0], from[1], reach) : null });
@@ -1170,7 +1178,7 @@ export async function create(canvas, ctx) {
   await breathe();
   // ── State ──
   const state = {
-    phase: mission ? (mission.ride ? 'ride' : 'walk') : reduced ? 'walk' : 'landing',
+    phase: mission ? (mission.ride ? 'ride' : 'walk') : reduced || ctx.landed ? 'walk' : 'landing',
     age: 0,
     t: 0,
     frames: 0,
@@ -1257,7 +1265,7 @@ export async function create(canvas, ctx) {
   const engineOn = (speed) => {
     if (!engine) {
       if (!audioContext()) return;
-      engine = shipEngine(shipKind);
+      engine = shipEngine(hull);
     }
     engine.set({ speed, boost: false, on: true });
   };
@@ -3863,6 +3871,7 @@ export async function create(canvas, ctx) {
     state.aim = Math.max(0, state.aim - dt / 2.5);
     life.update(dt, state.phase === 'walk' ? me().st : null, state.phase === 'walk' || state.phase === 'ride' ? me().st : camera.position);
     placer.update(t, dt, me().st);
+    nearby.update(me().st.x, me().st.z);
     roam?.update(me().st.x, me().st.z);
     comeOn?.(me().st.x, me().st.z);
     finds?.update(me().st.x, me().st.z);
@@ -4594,6 +4603,7 @@ export async function create(canvas, ctx) {
       blaster.dispose();
       markMat.map.dispose();
       markMat.dispose();
+      nearby.dispose();
       life.dispose();
       placer.dispose();
       living?.dispose();
