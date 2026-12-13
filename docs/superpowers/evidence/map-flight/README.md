@@ -208,3 +208,23 @@ In Node: `targeting.test.js` (the side read, never a friend picked, a foe before
 The pictures: the foe, the friend and the neutral on the universe map ([foe](sides-foe.jpg), [friend](sides-friend.jpg), [neutral](sides-neutral.jpg)) and in the galaxy ([foe](galaxy-sides-foe.jpg), [friend](galaxy-sides-friend.jpg), [neutral](galaxy-sides-neutral.jpg)).
 
 **Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, alternating with `main` at `67ccd0dc` on the same machine, the main thread’s ms a frame: universe 32.2 and 34.1 here against 32.4 and 30.5 on `main`; galaxy 3.3 and 3.6 against 2.8 and 3.3. Within the runs’ spread (`main`’s own galaxy runs differ by 0.5): a field a target, a loop over the friends there are, and a shape a radar contact.
+
+## One target button in every hand (2026-12-13)
+
+Lane 2’s slice 4 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). A tap of the target button is the next target round the nose; held about 0.35 s it is what’s on you, the nearest foe after you wherever it is (`targeting.js`’s `onYou`), never a friend or a neutral. T on the keys, RB on a pad, and by touch a Target button beside Fire.
+
+**Checked** in the browser (`node scripts/touch-flight-check.mjs`, real touch events, software GL), 74 of 74 at 1024 × 768, 744 × 1133 upright and in the galaxy at 1024. For the Target leg, three TIEs are held still and marked on you, two ahead in the guns’ cone and one close behind, with the ship at rest:
+
+- the button is 52 × 52 px, and over nothing: the rocker, the shields’ box and the powers’ tiles, faded or not;
+- at Roll the Target button’s cell is its own, the planet power’s tile beside it;
+- a tap is the next target round the nose (1 → 2);
+- held, it is what’s on you: the one behind (3).
+
+This machine’s page draws a frame in about 0.42 s, and a finger’s down and up reach it a frame or more apart, past the hold’s 0.35 s. So the tap is the button’s own down and up at once, and the hold is a finger’s, held for 0.8 s. The button goes by its events’ own times, not by when the page gets round to them. Two things the check turned up on the way:
+
+- a long frame made a tap look like a hold;
+- the planet power’s tile (B), which had the cell left of Fire, sat on the Target button, its uses count on Target’s corner. It now has a cell of its own in every grid.
+
+In Node: `targeting.test.js` (what’s on you: the nearest after you even behind, never a friend or a neutral, the lock kept with none), `controls.target.test.js` (the pad’s RB a tap or a hold, frame by frame; the key’s and the button’s, by their times, a slow frame’s included; RB no longer a press), `FlightHud.test.jsx` (the card’s key hints by keys, none by touch; the button by touch).
+
+The pictures: the fight with the Target button at [1024](touch-target-1024.jpg), [744 upright](touch-target-744.jpg) and [in the galaxy](touch-target-galaxy-1024.jpg).
