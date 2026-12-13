@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { DUST_PALE, SMOKE, lookOf } from './look.js';
+
+const lum = (hex) => [1, 3, 5].reduce((s, i) => s + parseInt(hex.slice(i, i + 2), 16), 0);
+const SPEC = { seed: 3, palette: { low: '#6a5a40', rock: '#555555', skyLow: '#c8a070', skyHigh: '#4070b0' }, sky: null };
+
+describe('a generated planet’s arrival in its own colours', () => {
+  it('comes out of the cloud the ship dove through, else its sky’s', () => {
+    expect(lookOf(SPEC, { cover: '#a1b2c3' }).cloud).toBe('#a1b2c3');
+    expect(lookOf(SPEC, { cover: 'red' }).cloud).toBe('#4070b0');
+    expect(lookOf({ ...SPEC, sky: { clouds: 0.5, cloudColour: '#ddeeff' } }).cloud).toBe('#ddeeff');
+    expect(lookOf({}).cloud).toBe('#ffffff');
+  });
+
+  it('throws up its ground’s own colour, paler, where it strikes', () => {
+    const painted = lookOf(SPEC, { ground: [100, 40, 20, 1] }).dust;
+    const k = DUST_PALE;
+    expect(painted).toBe(`#${[100, 40, 20].map((v) => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join('')}`);
+    // (no paint there: the palette's low)
+    expect(lum(lookOf(SPEC, { ground: [0, 0, 0, 0] }).dust)).toBeGreaterThan(lum('#6a5a40'));
+    expect(lookOf(SPEC).dust).toBe(lookOf(SPEC, { ground: null }).dust);
+  });
+
+  it('smokes dark, a little of its sky in it; sprays its water’s colour, paler', () => {
+    const { smoke } = lookOf(SPEC);
+    expect(smoke).not.toBe(SMOKE);
+    expect(lum(smoke)).toBeLessThan(lum('#808080'));
+    expect(lookOf({ palette: {} }).smoke).toBe(SMOKE);
+    expect(lum(lookOf({ ...SPEC, water: { level: 0, colour: '#204060' } }).spray)).toBeGreaterThan(lum('#204060'));
+  });
+
+  it('is the same for the same planet', () => {
+    expect(lookOf(SPEC, { cover: '#123456', ground: [1, 2, 3, 1] })).toEqual(lookOf(SPEC, { cover: '#123456', ground: [1, 2, 3, 1] }));
+  });
+});
