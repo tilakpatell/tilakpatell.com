@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BROOM, KMH, LESSON, forwardOf, hit, lessonAct, lessonBot, lessonFly, lessonResult, mount, newLesson, ringsRound, stepBroom, through, velocity } from './flight';
+import { BROOM, KMH, LESSON, cushionOf, forwardOf, hit, lessonAct, lessonBot, lessonFly, lessonResult, mount, newLesson, ringsRound, sinkFor, stepBroom, through, velocity } from './flight';
 
 const still = { fwd: 0, side: 0, up: 0, down: 0, boost: false };
 // fly for t seconds, a frame at a time, gathering the events
@@ -88,6 +88,58 @@ describe('the broom', () => {
     const r = fly({ ...up(3), spd: 20 }, { ...still, fwd: 1, boost: true, down: 1 }, 3, { floorAt: () => 0 });
     expect(r.h.mode).toBe('air');
     expect(r.h.p[1]).toBeCloseTo(BROOM.clear, 3);
+  });
+  it('C alone comes straight down and lands, a dive or no, however fast it was going', () => {
+    const glide = { floorAt: () => 0, glide: true };
+    // (as the world flies it: the browser’s case was 18.6 m/s, C held and W let go, and it tumbled at the touch)
+    for (const spd of [0, BROOM.cruise, 18.6, BROOM.top]) {
+      const r = fly({ ...up(30), spd }, { ...still, down: 1 }, 20, glide);
+      expect(r.ev).toContain('land');
+      expect(r.ev).not.toContain('crash');
+      expect(r.ev).not.toContain('tumble');
+      expect(r.h.mode).toBe('ground');
+    }
+    // and quickly: from the lawn’s 30 m in under ten seconds
+    const t = fly({ ...up(30), spd: BROOM.cruise }, { ...still, down: 1 }, 10, glide);
+    expect(t.ev).toContain('land');
+  });
+  it('a sink is cushioned to `soft` at the touch, from any height, C or Shift and C', () => {
+    for (const boost of [false, true]) {
+      let h = { ...up(BROOM.ceiling - 10), ev: [] };
+      let last = h;
+      for (let s = 0; s < 120 && h.mode === 'air'; s += 1 / 60) {
+        last = h;
+        h = stepBroom(h, { ...still, down: 1, boost }, 1 / 60, { floorAt: () => 0, glide: true });
+        expect(h.ev).not.toContain('crash');
+      }
+      expect(h.mode).toBe('ground');
+      expect(-last.vy).toBeLessThanOrEqual(BROOM.soft + 0.25);
+    }
+  });
+  it('W and C is a dive that gathers speed; Shift and C plunges quicker than C', () => {
+    const glide = { floorAt: () => 0, glide: true };
+    const dive = fly({ ...up(200), spd: BROOM.cruise }, { ...still, fwd: 1, down: 1 }, 2, glide).h;
+    expect(dive.spd).toBeGreaterThan(BROOM.cruise + 3);
+    const sink = fly(up(200), { ...still, down: 1 }, 3, glide).h;
+    const plunge = fly(up(200), { ...still, down: 1, boost: true }, 3, glide).h;
+    expect(sink.vy).toBeCloseTo(-BROOM.sink, 3);
+    expect(plunge.vy).toBeCloseTo(-BROOM.plunge, 3);
+    // (and C alone gathers none: it bleeds off what it had)
+    expect(fly({ ...up(200), spd: BROOM.cruise }, { ...still, down: 1 }, 2, glide).h.spd).toBeLessThan(BROOM.cruise);
+  });
+  it('the cushion: `soft` at the clearance, quicker by `cushion` a metre, kept to by the broom', () => {
+    expect(cushionOf(BROOM.clear)).toBeCloseTo(BROOM.soft);
+    expect(cushionOf(0)).toBeCloseTo(BROOM.soft);
+    expect(cushionOf(BROOM.clear + 10)).toBeCloseTo(BROOM.soft + 10 * BROOM.cushion);
+    expect(BROOM.soft).toBeLessThan(BROOM.slam);
+    // the cushion falls no faster, sunk through at a plunge, than the broom can slow (Broom.lean’s `tracks`)
+    expect(BROOM.cushion * BROOM.plunge).toBeLessThanOrEqual(BROOM.vAccel);
+    expect(sinkFor(1, false, 0)).toBe(BROOM.climb);
+    expect(sinkFor(0, true, 50)).toBe(0);
+    expect(sinkFor(-1, false, 100)).toBe(-BROOM.sink);
+    expect(sinkFor(-1, true, 100)).toBe(-BROOM.plunge);
+    expect(sinkFor(-1, true, BROOM.clear)).toBeCloseTo(-BROOM.soft);
+    for (const g of [0, 0.5, 2, 7, 30]) expect(sinkFor(-1, true, g)).toBeGreaterThanOrEqual(-cushionOf(g) - 1e-12);
   });
   it('a Bludger costs two seconds of tumble and height, the keys dead meanwhile', () => {
     const h0 = { ...up(20), spd: 20 };
