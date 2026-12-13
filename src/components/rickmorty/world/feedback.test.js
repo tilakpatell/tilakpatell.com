@@ -7,6 +7,11 @@ describe('what each thing feels like', () => {
   it('names only sounds gameAudio already has', () => {
     for (const [kind, f] of Object.entries(FEEDBACK)) if (f.sound) expect(typeof gameAudio[f.sound], kind).toBe('function');
   });
+  it('steps with a soft footstep of its own, not the clock’s tick, and makes no noise with no sound to make it', () => {
+    expect(FEEDBACK.step.sound).toBe('footstep');
+    expect(FEEDBACK.step.sound).not.toBe('tick');
+    expect(() => gameAudio.footstep()).not.toThrow();
+  });
   it('gives a patrol’s fall a hitstop and an FOV punch, and nothing else one', () => {
     expect(FEEDBACK.down.hitstop).toBeGreaterThan(0);
     expect(FEEDBACK.down.punch).toBeGreaterThan(0);

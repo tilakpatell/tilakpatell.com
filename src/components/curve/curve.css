@@ -64,3 +64,41 @@
 
 .curve-thumbs { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; pointer-events: auto; }
 .curve-thumb-buttons { display: flex; gap: 0.75rem; align-items: flex-end; }
+
+/* the Citadel's console (CurveChart.jsx): the picker, wider, the Curve's chart beside the places */
+.curve-console { width: min(52rem, calc(100% - 2rem)); }
+.curve-console-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.curve-console-head .curve-picker-title { margin-bottom: 0.5rem; }
+.curve-console-tag { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--hud-fs-label); color: var(--hud-muted); }
+.curve-console-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+@media (max-width: 720px) { .curve-console-body { grid-template-columns: minmax(0, 1fr); } }
+.curve-console-list ul { grid-template-columns: minmax(0, 1fr); }
+.curve-console-list .curve-place { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.curve-console-list .curve-place small { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--hud-fs-label); }
+/* a world's colour on the list, as on the chart (round by nature: a dot) */
+.curve-place-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
+
+/* the chart: a round screen in the console's frame (round by nature: a disc map) */
+.curve-chart {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 50%;
+  /* (the console's bezel: a cream ring and a dark lip, the Citadel's own fittings' colours) */
+  box-shadow: 0 0 0 0.3rem #d9cfb4, 0 0 0 0.45rem #3a3a33, var(--hud-lift, none);
+}
+.curve-chart-screen { stroke: none; }
+.curve-chart-ring { fill: none; stroke: rgba(155, 255, 89, 0.16); stroke-width: 0.5; }
+.curve-chart-wall { fill: none; stroke: #9bff59; stroke-width: 1.4; }
+.curve-chart-bubble { opacity: 0.85; }
+.curve-chart-place circle:first-child { stroke: rgba(10, 29, 36, 0.9); stroke-width: 0.6; }
+.curve-chart-place[data-here] circle:first-child { stroke: #fff; stroke-width: 1; }
+.curve-chart-pick { fill: none; stroke: #9bff59; stroke-width: 0.9; }
+/* (in the chart's own units: the dial's 224 across at its 24 rem, so 8 is about 0.85 rem) */
+.curve-chart-label { font-size: 8px; fill: #e8f3ef; paint-order: stroke; stroke: #0a1d24; stroke-width: 2.4px; }
+.curve-chart-course { stroke: #9bff59; stroke-width: 0.8; stroke-dasharray: 2.5 2; }
+.curve-chart-you { fill: #fff; stroke: #0a1d24; stroke-width: 0.6; }
+.curve-chart-hunter { fill: #ff5a4f; stroke: #2a0d0b; stroke-width: 0.5; }
+

@@ -24,34 +24,60 @@
 // arcade, cabinet, Shoney's, the limo and the Federation's ship to
 // public/models/c137/.
 //
-// The Rick and Morty multiverse's set (`rm`, below): the people, buildings
-// and ships of the places the garage's portal dials. Its figures go to
-// public/games/meshy/ beside the rest, its other things to
-// public/models/c137/rm/.
+// The Rick and Morty multiverse's set (`rm`, scripts/meshy/rm.mjs): the
+// people, buildings and ships of the places the garage's portal dials, a
+// table a phase (`phase1` to `phase17` on the command line). Its figures go
+// to public/games/meshy/ beside the rest, its crowd-only figures full size to
+// node_modules/.cache/meshy-full/ for scripts/crowd.mjs, its other things to
+// public/models/c137/rm/. scripts/rm-models.json is the ledger every session
+// reads before paying for one of its names: `claim` marks them `claimed`
+// (push that before any paid step), images marks them `meshy`, fetch `done`.
+// As fetch compresses one, scripts/meshy/rig-fixes.mjs mends what its flags
+// name (`ankles`: the rig's leg weights; `fix`: a texture).
 //
-//   node --env-file=.env.local scripts/meshy.mjs <step> [name … | portal | office | rollout | hq | c137 | hd | rm]
+//   node --env-file=.env.local scripts/meshy.mjs <step> [name … | portal | office | rollout | hq | c137 | citadel | crowd | hd | rm | phase<n>]
 //
 // `hd`: Rick and Morty again at about 40,000 faces and 2k textures, from
 // their own concept images, over the originals.
 //
-// Steps, in order: images (9 credits each), models (30), rig (5), anim (an
-// idle clip, 3), sit (a seated clip, 3), fetch (free: download and
+// Steps, in order: images (9 credits each), models (30, heroes 35), look
+// (free: the model as Meshy made it, for judging before the rig), rig (5),
+// anim (an idle clip, 3), sit (a seated clip, 3), fetch (free: download and
 // compress); and balance (free: the credits left, which every step prints
 // when it's done). Each task's id is kept in scripts/meshy-tasks.json, so
-// running a step again never pays twice; delete a name's entry there to make
-// it again. MESHY_API_KEY comes from .env.local (git ignores it); it is never
-// printed.
+// running a step again never pays twice. `reroll <step> <name …>` forgets a
+// step's task (and everything made from it), so the next run of that step
+// pays for it again. `use <name> <png in lab/meshy/<set>/> [flip]` makes the
+// model from that picture instead of the latest concept: an earlier concept
+// that was better, or one mirrored (the image model often draws a lopsided
+// character the wrong way round, and when every part is mirrored alike,
+// flipping the picture is surer than drawing it again). `bake` readies a
+// Sketchfab model (an asset with a `uid`) for the rigger. `clips <clip>
+// <name …>` and `fetchclips <name …>` make and download more clips from
+// Meshy's animation library (CLIPS, below) on any rigged figure. Concept
+// images, thumbnails and looks go to lab/meshy/<set>/. MESHY_API_KEY comes
+// from .env.local (git ignores it); it is never printed.
 
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, resample, textureCompress } from '@gltf-transform/functions';
+import { dedup, flatten, getBounds, meshopt, prune, resample, textureCompress, transformMesh } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import sharp from 'sharp';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Matrix4 } from 'three';
+import { AT_EASE, BODY, BUILDING, CAR, MORTY, PROP, RICK, STYLE } from './meshy/phrases.mjs';
+import { FIXES, stiffenAnkles } from './meshy/rig-fixes.mjs';
+import { RM } from './meshy/rm.mjs';
+import { creditOf, slugOf } from './model-scout.mjs';
 import { reatlas } from './reatlas.mjs';
+
+// (the sharp glTF-Transform's ndarray-pixels loads: two libvips in one
+// process fail on Windows, "colourspace: parameter space not set")
+const require = createRequire(import.meta.url);
+const sharp = createRequire(require.resolve('ndarray-pixels'))('sharp');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public', 'games', 'meshy');
@@ -60,15 +86,12 @@ const ROLLOUT_OUT = join(OUT, 'rollout');
 const HQ_OUT = join(ROOT, 'public', 'hq', 'meshy');
 const C137_OUT = join(ROOT, 'public', 'models', 'c137');
 const RM_OUT = join(C137_OUT, 'rm');
+const FULL = join(ROOT, 'node_modules', '.cache', 'meshy-full'); // the rm set's crowd-only figures, full size, for scripts/crowd.mjs
 const REVIEW = join(ROOT, 'lab', 'meshy'); // concept images, for looking at (not shipped)
 const TASKS = join(ROOT, 'scripts', 'meshy-tasks.json');
+const LEDGER = join(ROOT, 'scripts', 'rm-models.json');
 const API = 'https://api.meshy.ai/openapi';
 
-const STYLE = 'Drawn in the 2D cartoon style of the animated TV show Rick and Morty: flat cel colours, clean thick black outlines, simple rounded shapes. Plain white background, no text, no shadow.';
-const BODY = 'Full body, front view, standing straight in an A-pose with the arms held a little away from the body.';
-const PROP = 'The whole object, three-quarter front view, centred.';
-const BUILDING = 'The whole building, three-quarter front view from slightly above, centred, no people.';
-const CAR = 'The whole vehicle, three-quarter front view, centred, wheels on the ground.';
 const REAL = 'A photorealistic hard-surface 3D render in the style of the live-action Transformers films: painted metal armour plates with panel lines and light wear, chrome and dark steel mechanical detail, readable silhouette. Plain white background, no text, no shadow.';
 // the office's people: figures, not drawings, each as the show dresses them
 const OFFICE = 'Stylized 3D animated-film character, slightly caricatured, clean simple shapes, matte colours. Full body, front view, standing straight in an A-pose, arms a little away from the body, empty hands. Plain white background, no text, no shadow.';
@@ -181,7 +204,6 @@ for (const [n, a] of Object.entries(HQ)) ASSETS[n] = { ...a, set: 'hq', style: H
 // The Citadel of Ricks' people (src/components/rickmorty/citadel/): three
 // of the Council, Cowboy Rick, a Simple Rick's worker and Cop Morty, in the
 // show's style like the portal cast, and written beside it.
-const RICK = 'Rick Sanchez from Rick and Morty, a tall thin old scientist with spiky pale blue-grey hair and a unibrow';
 const CITADEL = {
   'councilrick-a': { height: 1.8, prompt: `A member of the Council of Ricks: ${RICK}, in a long formal white ceremonial robe with a tall stiff high collar, gold trim down the front and a gold chain of office across his shoulders. ${BODY}` },
   'councilrick-b': { height: 1.8, prompt: `A member of the Council of Ricks: ${RICK}, with a long grey beard and his hair in a ponytail, in dark navy blue formal robes with silver trim and silver shoulder plates. ${BODY}` },
@@ -200,8 +222,6 @@ for (const [n, a] of Object.entries(CITADEL)) ASSETS[n] = { ...a, set: 'citadel'
 // The rest of the crowd: variants that only ever stand in it, so they're
 // modelled standing at ease and never rigged (scripts/crowd.mjs takes them
 // as they are). Described, not named: Meshy turns down named characters.
-const AT_EASE = 'Full body, front view, standing at ease with the arms hanging down by the sides, empty hands, feet together.';
-const MORTY = 'Morty Smith from Rick and Morty, a nervous 14-year-old boy with short brown hair and a round head';
 const CROWD_ONLY = {
   wizardrick: `A wizard Rick from the Citadel of Ricks: ${RICK}, with a long grey beard, in long flowing grey robes, a tall pointed grey wizard's hat with a wide brim, a grey scarf, holding nothing. ${AT_EASE}`,
   hazmatrick: `A chemist Rick from the Citadel of Ricks: ${RICK}, in a yellow hazmat coat with a hood down, a small black pork-pie hat, thin glasses and a short grey goatee, dark trousers. ${AT_EASE}`,
@@ -236,24 +256,9 @@ const HD = {
 };
 Object.assign(ASSETS, HD);
 
-// The Rick and Morty multiverse (src/components/rickmorty/world/): the
-// people, buildings and ships of the places the garage's portal dials, in
-// the show's style like the portal cast. It's filled in a phase at a time,
-// and each thing is judged against its page on the show's wiki before the
-// next step is paid for. Sketchfab and Meshy's community models are looked
-// through first: a thing is made here only when none of them is accurate.
-// A figure is rigged with its walking, running and idle clips, at about
-// 30,000 faces and 2k textures, and goes to public/games/meshy/; a thing
-// with `rig: false` goes to public/models/c137/rm/. Three flags:
-//   hero: true   seen up close: about 40,000 faces, and the model's geometry
-//                made at 2k (5 credits more)
-//   sit: true    a seated clip too (the sit step seats only these)
-//   crowd: true  only ever stands in a crowd, so it's modelled standing at
-//                ease and never rigged: the lighter image model, about 9,000
-//                faces and 1k textures, into public/games/meshy/ for
-//                scripts/crowd.mjs to bake
-const RM = {};
-for (const [n, a] of Object.entries(RM)) ASSETS[n] = { set: 'rm', poly: a.crowd ? 9000 : a.hero ? 40000 : 30000, tex: a.crowd ? 1024 : 2048, rig: !a.crowd, ...(a.crowd ? { image: 'nano-banana' } : {}), ...a };
+// The Rick and Morty multiverse (src/components/rickmorty/world/): its own
+// file, scripts/meshy/rm.mjs, which says its flags.
+Object.assign(ASSETS, RM);
 
 const key = process.env.MESHY_API_KEY;
 const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
@@ -284,25 +289,51 @@ async function download(url, file) {
   await writeFile(file, Buffer.from(await r.arrayBuffer()));
 }
 
-const load = async () => (existsSync(TASKS) ? JSON.parse(await readFile(TASKS, 'utf8')) : {});
-const save = (s) => writeFile(TASKS, `${JSON.stringify(s, null, 2)}\n`);
+const json = async (file) => (existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : {});
+const put = (file, v) => writeFile(file, `${JSON.stringify(v, null, 2)}\n`);
+const load = () => json(TASKS);
+// (several tasks finish at once: each save writes what's in memory, which
+// has them all; and what another run of this has saved since this one read
+// the file is kept, so two steps can run side by side: a name's entries are
+// merged, this run's winning. A reroll forgets on purpose, so it writes what
+// it has.)
+const save = async (s, { merge = true } = {}) => {
+  if (merge) for (const [n, v] of Object.entries(await load())) s[n] = { ...v, ...s[n] };
+  await put(TASKS, s);
+};
+// the rm set's names in the ledger (scripts/rm-models.json)
+async function mark(names, status) {
+  names = names.filter((n) => ASSETS[n]?.set === 'rm');
+  if (!names.length) return;
+  const ledger = await json(LEDGER);
+  for (const n of names) if (ledger[n]?.status !== 'done' || status === 'done') ledger[n] = { status, by: ASSETS[n].phase === 3 ? 'cloud' : 'local' };
+  await put(LEDGER, ledger);
+}
 
 // run one step for several names at a time (Meshy queues only so many tasks)
 async function each(names, fn, at = 4) {
   const queue = [...names];
+  const failed = [];
   const worker = async () => {
-    for (let n = queue.shift(); n; n = queue.shift()) await fn(n).catch((e) => console.error(`! ${n}: ${e.message}`));
+    for (let n = queue.shift(); n; n = queue.shift()) {
+      await fn(n).catch((e) => {
+        failed.push(n);
+        console.error(`! ${n}: ${e.message}`);
+      });
+    }
   };
   await Promise.all(Array.from({ length: at }, worker));
+  if (failed.length) console.error(`failed: ${failed.join(' ')}`);
 }
 
 // For the web: textures to WebP at `tex` pixels, geometry meshopt-compressed.
 // A clip keeps only its skeleton and animation. A figure the browser poses
 // (`posed`) loses its clips, and goes onto a new atlas of `tex` pixels. (Its
 // triangles are left alone: the simplifier doesn't weigh the texture, and
-// pulls the faces about.)
+// pulls the faces about.) `ankles` and `fix` are an asset's mends
+// (scripts/meshy/rig-fixes.mjs).
 let io = null;
-async function squeeze(from, to, { tex = 0, clip = false, posed = false, high = false } = {}) {
+async function squeeze(from, to, { tex = 0, clip = false, posed = false, high = false, ankles = false, fix = null } = {}) {
   if (!io) {
     await MeshoptEncoder.ready;
     await MeshoptDecoder.ready;
@@ -326,6 +357,8 @@ async function squeeze(from, to, { tex = 0, clip = false, posed = false, high = 
     }
     await reatlas(doc, tex);
   }
+  if (ankles) console.log(`  ankles: ${stiffenAnkles(doc, { shafts: ankles !== 'legs' })} vertices mended`);
+  if (fix) console.log(`  ${fix}: ${await FIXES[fix](doc)} texels mended`);
   // (`high`: Roll out's, squeezed harder and without tangents, which three.js
   // works out per pixel for the normal map)
   if (high) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) p.setAttribute('TANGENT', null);
@@ -333,8 +366,41 @@ async function squeeze(from, to, { tex = 0, clip = false, posed = false, high = 
   await io.write(to, doc);
 }
 
+// where an asset's concept images, thumbnails and looks go
+const review = (n) => join(REVIEW, ASSETS[n]?.set ?? '');
+
+// a found model's entry in src/data/modelCredits.json, as the scout's fetch writes it
+async function creditFound(n, m, a) {
+  const file = join(ROOT, 'src', 'data', 'modelCredits.json');
+  const all = JSON.parse(await readFile(file, 'utf8'));
+  all[`c-137-${slugOf(m.name)}`] = creditOf(m, { where: 'c-137', as: `${a.called}, rigged by Meshy`, file: `/games/meshy/${n}.glb` });
+  await put(file, Object.fromEntries(Object.entries(all).sort(([x], [y]) => x.localeCompare(y))));
+}
+
+// what each step leaves, in order: rerolling one forgets it and those after
+const CHAIN = ['image', 'use', 'model', 'rig', 'idle', 'sit'];
+const LEAVES = { images: 'image', models: 'model', rig: 'rig', anim: 'idle', sit: 'sit' };
+
+// the picture `use` chose (mirrored left to right if asked), as a data URI
+// Meshy takes in place of the image task
+async function picked(n, s) {
+  const { file, flip } = s[n].use;
+  const img = sharp(join(review(n), file));
+  const png = await (flip ? img.flop() : img).png().toBuffer();
+  return `data:image/png;base64,${png.toString('base64')}`;
+}
+
+// the library's actions `clips` makes (its library lists more)
+const CLIPS = { drink: 342, cheer: 403, wave: 28, happy: 61, hit: 178, fall: 187, scared: 404, shoot: 232, dance: 64, punch: 198, taunt: 88, shot: 183, sitcross: 364 };
+
 const steps = {
+  async claim(names) {
+    await mark(names, 'claimed');
+    console.log(`claim    ${names.filter((n) => ASSETS[n].set === 'rm').length} names in scripts/rm-models.json: commit and push it before paying`);
+  },
   async images(names, s) {
+    names = names.filter((n) => !ASSETS[n].uid);
+    await mark(names, 'meshy');
     await each(names, async (n) => {
       const a = ASSETS[n];
       if (a.from) return; // (it has its original's)
@@ -345,53 +411,123 @@ const steps = {
         await save(s);
       }
       const t = await wait('/v1/text-to-image', s[n].image, `${n} image`);
-      await download(t.image_urls[0], join(REVIEW, a.set ?? '', `${n}.png`));
-      console.log(`image    ${n.padEnd(12)} ${t.consumed_credits} credits`);
+      await download(t.image_urls[0], join(review(n), `${n}.png`));
+      console.log(`image    ${n.padEnd(18)} ${t.consumed_credits} credits`);
     });
   },
   async models(names, s) {
-    await each(names, async (n) => {
-      const a = ASSETS[n];
-      if (!s[n]?.image && a.from && s[a.from]?.image) {
-        s[n] = { ...s[n], image: s[a.from].image };
-        await save(s);
+    await each(
+      names.filter((n) => !ASSETS[n].uid),
+      async (n) => {
+        const a = ASSETS[n];
+        if (!s[n]?.image && a.from && s[a.from]?.image) {
+          s[n] = { ...s[n], image: s[a.from].image };
+          await save(s);
+        }
+        if (!s[n]?.image && !s[n]?.use) throw new Error('no image yet');
+        if (!s[n].model) {
+          const { result } = await api('POST', '/v1/image-to-3d', {
+            ...(s[n].use ? { image_url: await picked(n, s) } : { input_task_id: s[n].image }),
+            ai_model: 'latest',
+            should_texture: true,
+            enable_pbr: Boolean(a.pbr),
+            should_remesh: true,
+            topology: 'triangle',
+            target_polycount: a.poly,
+            texture_resolution: '2k',
+            ...(a.hero ? { geometry_resolution: '2k' } : {}),
+            // (`pose: false`: the concept's own pose kept, for a figure whose
+            // extra limbs Meshy's A-pose pass drops, as Mar-Sha's and Morty
+            // Jr.'s arms on their heads)
+            ...(a.rig && a.pose !== false ? { pose_mode: 'a-pose' } : {}),
+            target_formats: ['glb'],
+            enable_thumbnail: true,
+          });
+          s[n].model = result;
+          await save(s);
+        }
+        const t = await wait('/v1/image-to-3d', s[n].model, `${n} model`);
+        for (const [side, url] of Object.entries(t.thumbnail_urls ?? { front: t.thumbnail_url })) await download(url, join(review(n), `${n}-${side}.png`));
+        console.log(`model    ${n.padEnd(18)} ${t.consumed_credits} credits`);
+      },
+    );
+  },
+  // the model as Meshy made it, untouched, for judging from all round
+  // (scripts/glb-shot.mjs) before paying for the rig
+  async look(names, s) {
+    for (const n of names) {
+      if (!s[n]?.model) {
+        console.error(`! ${n}: no model yet`);
+        continue;
       }
-      if (!s[n]?.image) throw new Error('no image yet');
-      if (!s[n].model) {
-        const { result } = await api('POST', '/v1/image-to-3d', {
-          input_task_id: s[n].image,
-          ai_model: 'latest',
-          should_texture: true,
-          enable_pbr: Boolean(a.pbr),
-          should_remesh: true,
-          topology: 'triangle',
-          target_polycount: a.poly,
-          texture_resolution: '2k',
-          ...(a.hero ? { geometry_resolution: '2k' } : {}),
-          ...(a.rig ? { pose_mode: 'a-pose' } : {}),
-          target_formats: ['glb'],
-          enable_thumbnail: true,
-        });
-        s[n].model = result;
-        await save(s);
+      const t = await api('GET', `/v1/image-to-3d/${s[n].model}`);
+      await download(t.model_urls.glb, join(review(n), `${n}-model.glb`));
+      console.log(`look     ${n.padEnd(18)} ${join('lab', 'meshy', ASSETS[n].set ?? '', `${n}-model.glb`)}`);
+    }
+  },
+  async use([n, file, how], s) {
+    if (!file || !existsSync(join(review(n), file))) throw new Error(`use <name> <png in lab/meshy/<set>/> [flip]`);
+    if (s[n]?.model) throw new Error(`${n} already has a model: reroll models ${n} first`);
+    s[n] = { ...s[n], use: { file, flip: how === 'flip' } };
+    await save(s);
+    console.log(`use      ${n.padEnd(18)} its model will be made from ${file}${how === 'flip' ? ', mirrored' : ''}`);
+  },
+  // a Sketchfab model (an asset with a `uid`) made ready for Meshy's rigger:
+  // downloaded (SKETCHFAB_API_TOKEN), its transforms baked into the vertices,
+  // turned to face +z (`turn`), stood on y = 0 at the middle, its maps JPEGs
+  // at 1024 and no meshopt (Meshy can't read it), into
+  // lab/meshy/<set>/in/<name>.glb; its page kept for the credit
+  // (src/data/modelCredits.json, written by fetch)
+  async bake(names, s) {
+    const token = process.env.SKETCHFAB_API_TOKEN;
+    if (!token) throw new Error('Set SKETCHFAB_API_TOKEN (it is in ~/.tilakverse.env).');
+    const sf = async (path) => {
+      const r = await fetch(`https://api.sketchfab.com/v3${path}`, { headers: { Authorization: `Token ${token}` } });
+      if (!r.ok) throw new Error(`sketchfab ${path}: ${r.status}`);
+      return r.json();
+    };
+    for (const n of names.filter((k) => ASSETS[k].uid)) {
+      const { uid, turn } = ASSETS[n];
+      const raw = join(review(n), 'in', `${n}-sketchfab.glb`);
+      if (!existsSync(raw)) await download((await sf(`/models/${uid}/download`)).glb.url, raw);
+      s[n] = { ...s[n], sketchfab: await sf(`/models/${uid}`).then((m) => ({ name: m.name, user: m.user, license: m.license, viewerUrl: m.viewerUrl })) };
+      await save(s);
+      const plain = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+      const doc = await plain.read(raw);
+      await doc.transform(flatten());
+      for (const node of doc.getRoot().listNodes()) {
+        if (!node.getMesh()) continue;
+        transformMesh(node.getMesh(), node.getWorldMatrix());
+        node.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
       }
-      const t = await wait('/v1/image-to-3d', s[n].model, `${n} model`);
-      for (const [side, url] of Object.entries(t.thumbnail_urls ?? { front: t.thumbnail_url })) await download(url, join(REVIEW, a.set ?? '', `${n}-${side}.png`));
-      console.log(`model    ${n.padEnd(12)} ${t.consumed_credits} credits`);
-    });
+      // (`turn`: radians about y, for a model that doesn't face +z)
+      if (turn) for (const m of doc.getRoot().listMeshes()) transformMesh(m, new Matrix4().makeRotationY(turn).elements);
+      const b = getBounds(doc.getRoot().listScenes()[0]);
+      const shift = new Matrix4().makeTranslation(-(b.min[0] + b.max[0]) / 2, -b.min[1], -(b.min[2] + b.max[2]) / 2).elements;
+      for (const m of doc.getRoot().listMeshes()) transformMesh(m, shift);
+      await doc.transform(prune(), dedup(), textureCompress({ encoder: sharp, targetFormat: 'jpeg', resize: [1024, 1024], quality: 92 }));
+      await plain.write(join(review(n), 'in', `${n}.glb`), doc);
+      const c = getBounds(doc.getRoot().listScenes()[0]);
+      console.log(`bake     ${n.padEnd(18)} ${(c.max[1] - c.min[1]).toFixed(2)} tall, x ${c.min[0].toFixed(2)}…${c.max[0].toFixed(2)}, z ${c.min[2].toFixed(2)}…${c.max[2].toFixed(2)}`);
+    }
   },
   async rig(names, s) {
     await each(
       names.filter((n) => ASSETS[n].rig),
       async (n) => {
-        if (!s[n]?.model) throw new Error('no model yet');
-        if (!s[n].rig) {
-          const { result } = await api('POST', '/v1/rigging', { input_task_id: s[n].model, height_meters: ASSETS[n].height });
+        const a = ASSETS[n];
+        const baked = join(review(n), 'in', `${n}.glb`);
+        if (a.uid ? !existsSync(baked) : !s[n]?.model) throw new Error(a.uid ? 'bake it first' : 'no model yet');
+        if (!s[n]?.rig) {
+          // a found model goes to the rigger as a data: URI (nothing public needed)
+          const from = a.uid ? { model_url: `data:application/octet-stream;base64,${(await readFile(baked)).toString('base64')}` } : { input_task_id: s[n].model };
+          s[n] ??= {};
+          const { result } = await api('POST', '/v1/rigging', { ...from, height_meters: a.height });
           s[n].rig = result;
           await save(s);
         }
         const t = await wait('/v1/rigging', s[n].rig, `${n} rig`);
-        console.log(`rig      ${n.padEnd(12)} ${t.consumed_credits} credits`);
+        console.log(`rig      ${n.padEnd(18)} ${t.consumed_credits} credits`);
       },
     );
   },
@@ -407,11 +543,11 @@ const steps = {
           await save(s);
         }
         const t = await wait('/v1/animations', s[n].idle, `${n} idle`);
-        console.log(`anim     ${n.padEnd(12)} ${t.consumed_credits} credits ${JSON.stringify(Object.keys(t.result ?? {}))}`);
+        console.log(`anim     ${n.padEnd(18)} ${t.consumed_credits} credits ${JSON.stringify(Object.keys(t.result ?? {}))}`);
       },
     );
   },
-  // sitting in the cruiser: Chair_Sit_Idle_M from Meshy's animation library
+  // sitting (in the cruiser, or the rm set's `sit: true`): Chair_Sit_Idle_M from Meshy's animation library
   async sit(names, s) {
     await each(
       names.filter((n) => ASSETS[n].rig && (ASSETS[n].set !== 'rm' || ASSETS[n].sit)),
@@ -423,7 +559,7 @@ const steps = {
           await save(s);
         }
         const t = await wait('/v1/animations', s[n].sit, `${n} sit`);
-        console.log(`sit      ${n.padEnd(12)} ${t.consumed_credits} credits`);
+        console.log(`sit      ${n.padEnd(18)} ${t.consumed_credits} credits`);
       },
     );
   },
@@ -435,6 +571,7 @@ const steps = {
     const creditsFile = join(ROOT, 'public', 'games', 'credits.json');
     const credits = JSON.parse(await readFile(creditsFile, 'utf8'));
     const fetched = new Set();
+    const done = [];
     // the HQ games' list of what's there
     const manifestFile = join(HQ_OUT, 'manifest.json');
     const made = existsSync(manifestFile) ? JSON.parse(await readFile(manifestFile, 'utf8')) : {};
@@ -442,14 +579,19 @@ const steps = {
       const a = ASSETS[n];
       const as = a.as ?? n; // (the name it's written as)
       const files = []; // [url, file, texture size, clip only, posed in the browser]
-      const out = { office: OFFICE_OUT, rollout: ROLLOUT_OUT, hq: HQ_OUT, c137: a.rig ? OUT : C137_OUT, rm: a.rig || a.crowd ? OUT : RM_OUT }[a.set] ?? OUT;
+      const out = { office: OFFICE_OUT, rollout: ROLLOUT_OUT, hq: HQ_OUT, c137: a.rig ? OUT : C137_OUT, rm: a.rig ? OUT : a.crowd ? FULL : RM_OUT }[a.set] ?? OUT;
       if (a.rig && a.clips === false) {
         // the skinned figure on its skeleton, nothing else
         if (!s[n]?.rig) throw new Error(`${n}: rig first`);
         const r = (await api('GET', `/v1/rigging/${s[n].rig}`)).result;
         files.push([r.rigged_character_glb_url, `${as}.glb`, a.tex, false, true]);
       } else if (a.rig) {
-        if (!s[n]?.rig || !s[n]?.idle) throw new Error(`${n}: rig and anim first`);
+        if (!s[n]?.rig || !s[n]?.idle || (a.sit && !s[n].sit)) {
+          // (the rm set's names say so and go on, as its own runner did)
+          if (a.set !== 'rm') throw new Error(`${n}: rig and anim first`);
+          console.error(`! ${n}: rig, anim${a.sit ? ' and sit' : ''} first`);
+          continue;
+        }
         const r = (await api('GET', `/v1/rigging/${s[n].rig}`)).result;
         const idle = (await api('GET', `/v1/animations/${s[n].idle}`)).result;
         files.push([r.rigged_character_glb_url, `${as}.glb`, a.tex, false]);
@@ -459,7 +601,11 @@ const steps = {
         files.push([idle.animation_glb_url, `${as}-idle.glb`, 0, true]);
         if (s[n].sit) files.push([(await api('GET', `/v1/animations/${s[n].sit}`)).result.animation_glb_url, `${as}-sit.glb`, 0, true]);
       } else {
-        if (!s[n]?.model) throw new Error(`${n}: no model yet`);
+        if (!s[n]?.model) {
+          if (a.set !== 'rm') throw new Error(`${n}: no model yet`);
+          console.error(`! ${n}: no model yet`);
+          continue;
+        }
         const t = await api('GET', `/v1/image-to-3d/${s[n].model}`);
         files.push([t.model_urls.glb, `${as}.glb`, a.tex, false]);
       }
@@ -467,22 +613,60 @@ const steps = {
         const raw = join(tmp, `${s[n].rig ?? s[n].model}-${file}`);
         if (!existsSync(raw)) await download(url, raw);
         await mkdir(out, { recursive: true });
-        await squeeze(raw, join(out, file), { tex, clip, posed, high: a.set === 'rollout' && !clip });
+        await squeeze(raw, join(out, file), { tex, clip, posed, high: a.set === 'rollout' && !clip, ankles: clip ? false : (a.ankles ?? false), fix: clip ? null : (a.fix ?? null) });
       }
       if (a.set === 'rollout') fetched.add(n);
       if (a.set === 'hq') made[n] = { rig: !!a.rig, h: a.h };
-      credits[a.set === 'hq' ? `hq/meshy/${as}` : `meshy/${a.set === 'rollout' ? 'rollout/' : a.set === 'c137' && !a.rig ? 'c137/' : out === RM_OUT ? 'rm/' : ''}${as}`] = { source: 'https://www.meshy.ai', id: s[n].model, name: `${as}, generated for this site with Meshy AI`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' };
-      console.log(`fetch    ${n.padEnd(12)} ${files.map((f) => f[1]).join(', ')}`);
+      if (a.uid) await creditFound(n, s[n].sketchfab, a);
+      else credits[a.set === 'hq' ? `hq/meshy/${as}` : `meshy/${a.set === 'rollout' ? 'rollout/' : a.set === 'c137' && !a.rig ? 'c137/' : out === RM_OUT ? 'rm/' : ''}${as}`] = { source: 'https://www.meshy.ai', id: s[n].model, name: `${as}, generated for this site with Meshy AI`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' };
+      done.push(n);
+      console.log(`fetch    ${n.padEnd(18)} ${files.map((f) => f[1]).join(', ')}`);
     }
-    await writeFile(creditsFile, `${JSON.stringify(credits, null, 2)}\n`);
-    if (names.some((n) => ASSETS[n].set === 'hq')) await writeFile(manifestFile, `${JSON.stringify(made, null, 2)}\n`);
+    await put(creditsFile, credits);
+    await mark(done, 'done');
+    if (names.some((n) => ASSETS[n].set === 'hq')) await put(manifestFile, made);
     // Roll out's list of what's there
     if (fetched.size) {
       const index = join(ROLLOUT_OUT, 'index.json');
       const had = existsSync(index) ? JSON.parse(await readFile(index, 'utf8')) : [];
       const named = (e) => e?.name ?? e;
       const list = [...had, ...[...fetched].filter((n) => !had.some((e) => named(e) === n))];
-      await writeFile(index, `${JSON.stringify(list.sort((x, y) => named(x).localeCompare(named(y))), null, 2)}\n`);
+      await put(index, list.sort((x, y) => named(x).localeCompare(named(y))));
+    }
+  },
+  // more clips from Meshy's animation library, on a rigged figure's own
+  // skeleton (3 credits each): `clips <clip> <name …>` makes one, kept in
+  // the figure's tasks as clips[clip]; `fetchclips <name …>` downloads every
+  // clip a figure has to public/games/meshy/<name>-<clip>.glb. A name needn't
+  // be an asset, only rigged in the tasks file (on the account that made it).
+  async clips([clip, ...who], s) {
+    if (!CLIPS[clip]) throw new Error(`clip: ${Object.keys(CLIPS).join(' | ')}`);
+    await each(who, async (n) => {
+      if (!s[n]?.rig) throw new Error(`${n}: not rigged`);
+      s[n].clips ??= {};
+      if (!s[n].clips[clip]) {
+        const { result } = await api('POST', '/v1/animations', { rig_task_id: s[n].rig, action_id: CLIPS[clip], post_process: { operation_type: 'extract_armature' } });
+        s[n].clips[clip] = result;
+        await save(s);
+      }
+      const t = await wait('/v1/animations', s[n].clips[clip], `${n} ${clip}`);
+      console.log(`clip     ${n.padEnd(18)} ${clip} ${t.consumed_credits} credits`);
+    });
+  },
+  async fetchclips(names, s) {
+    const tmp = join(ROOT, 'node_modules', '.cache', 'meshy');
+    await mkdir(tmp, { recursive: true });
+    await mkdir(OUT, { recursive: true });
+    for (const n of names) {
+      const had = s[n]?.clips ?? {};
+      for (const [clip, id] of Object.entries(had)) {
+        const a = (await api('GET', `/v1/animations/${id}`)).result;
+        const raw = join(tmp, `${id}-${n}-${clip}.glb`);
+        if (!existsSync(raw)) await download(a.animation_glb_url, raw);
+        // (CLIP_PREFIX=clips: files named clips-<clip>.glb, shared by every figure through the cast's retargeting)
+        await squeeze(raw, join(OUT, `${process.env.CLIP_PREFIX ?? n}-${clip}.glb`), { tex: 0, clip: true });
+      }
+      console.log(`clips    ${n.padEnd(18)} ${Object.keys(had).join(', ') || 'none'}`);
     }
   },
   // the credits left: main prints them after every step, so there's nothing to do
@@ -491,13 +675,30 @@ const steps = {
 
 async function main() {
   if (!key) throw new Error('Set MESHY_API_KEY in .env.local and run with node --env-file=.env.local.');
-  const [step, ...only] = process.argv.slice(2);
-  if (!steps[step]) throw new Error(`step: ${Object.keys(steps).join(' | ')}`);
-  // a set's name stands for its assets
-  const sets = { portal: Object.keys(ASSETS).filter((n) => !ASSETS[n].set), office: Object.keys(ASSETS).filter((n) => ASSETS[n].set === 'office'), rollout: Object.keys(ROLLOUT), hq: Object.keys(HQ), c137: Object.keys(ASSETS).filter((n) => ASSETS[n].set === 'c137'), citadel: Object.keys(CITADEL), crowd: Object.keys(CROWD_ONLY), hd: Object.keys(HD), rm: Object.keys(RM) };
-  const names = only.length ? only.flatMap((n) => sets[n] ?? [n]) : Object.keys(ASSETS);
-  for (const n of names) if (!ASSETS[n]) throw new Error(`unknown asset ${n}`);
+  const [step, ...rest] = process.argv.slice(2);
+  const forget = step === 'reroll' ? rest.shift() : null;
+  if (!steps[step] && !forget) throw new Error(`step: ${Object.keys(steps).join(' | ')} | reroll <step> <name …>`);
   const s = await load();
+  if (step === 'use') {
+    if (!ASSETS[rest[0]]) throw new Error(`unknown asset ${rest[0]}`);
+    return steps.use(rest, s);
+  }
+  // a set's name stands for its assets, as a phase's does for the rm set's
+  const sets = { portal: Object.keys(ASSETS).filter((n) => !ASSETS[n].set), office: Object.keys(ASSETS).filter((n) => ASSETS[n].set === 'office'), rollout: Object.keys(ROLLOUT), hq: Object.keys(HQ), c137: Object.keys(ASSETS).filter((n) => ASSETS[n].set === 'c137'), citadel: Object.keys(CITADEL), crowd: Object.keys(CROWD_ONLY), hd: Object.keys(HD), rm: Object.keys(RM) };
+  const phase = (n) => (/^phase\d+$/.test(n) ? Object.keys(RM).filter((k) => RM[k].phase === Number(n.slice(5))) : null);
+  const names = rest.length ? rest.flatMap((n) => sets[n] ?? phase(n) ?? [n]) : Object.keys(ASSETS);
+  // (the clip steps take any figure rigged in the tasks file; clips' first word is the clip)
+  const who = step === 'clips' ? names.slice(1) : names;
+  const any = step === 'clips' || step === 'fetchclips';
+  for (const n of who) if (!ASSETS[n] && !(any && s[n]?.rig)) throw new Error(`unknown asset ${n}`);
+  if (forget) {
+    const from = CHAIN.indexOf(LEAVES[forget]);
+    if (from < 0 || !rest.length) throw new Error(`reroll <${Object.keys(LEAVES).join(' | ')}> <name …>`);
+    for (const n of names) for (const k of CHAIN.slice(from)) if (s[n]) delete s[n][k];
+    await save(s, { merge: false });
+    console.log(`reroll   ${forget} forgotten for ${names.join(' ')}`);
+    return;
+  }
   await steps[step](names, s);
   const { balance } = await api('GET', '/v1/balance');
   console.log(`balance  ${balance} credits left`);

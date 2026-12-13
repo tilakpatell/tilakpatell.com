@@ -8,6 +8,7 @@ import { VIDEOS, embedFor, embedPick, musicAfter } from './hero';
 import { PLAYER, PLAYERS, faultOf, onYouTube, wallAt } from './watch';
 import MusicCard from './MusicCard';
 import HeroClip from './HeroClip';
+import { CLIP_SAVE, modeOf, nextMode, viewOf } from './clipplay';
 import MusicFind from './MusicFind';
 import SpeechCard from './SpeechCard';
 import TiffinHud from './tiffin/TiffinHud';
@@ -122,6 +123,17 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const [boomed, setBoomed] = useState(false); // the boom has come: the clip plays
   const clipView = useRef(null);
   const [entries, setEntries] = useState(0); // (each entry its own clip, from 2:30)
+  // how the visitor has the clip (./clipplay.js: first, at the side, just the sound, or none), kept;
+  // how it's shown now (large, side or the bar), changed while it plays; and whether the entry is
+  // waiting for it (the clip first: the stage held at its start till it's over, skipped or moved aside)
+  const [clipMode, setClipMode] = useState(() => modeOf(local.get(CLIP_SAVE, null)));
+  const [clipLook, setClipLook] = useState('side');
+  const [early, setEarly] = useState(false); // (told to play at the press: the clip first)
+  const [waiting, setWaiting] = useState(false);
+  const chooseClip = (m) => {
+    setClipMode(m);
+    local.set(CLIP_SAVE, m);
+  };
   const [music, setMusic] = useState(null);
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
@@ -151,12 +163,18 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     // (in the click: the drums may sound from now)
     beat.current?.stop();
     beat.current = createBeat();
-    reel.current = !skip;
-    // (the clip's player made now, in the press, so its page is up by the boom and its sound may start)
-    setClip(!skip);
+    // (the clip's player made now, in the press, so its page is up by the boom and its sound may start;
+    // the clip first is told to play now, and the entry waits for it)
+    const look = skip ? null : viewOf(clipMode);
+    reel.current = Boolean(look);
+    setClip(Boolean(look));
+    setClipLook(look ?? 'side');
+    setEarly(look === 'large');
+    setWaiting(look === 'large');
     setBoomed(false);
     setEntries((n) => n + 1);
     view.current?.hero(skip);
+    if (look === 'large') view.current?.party.hold?.(true);
     if (skip && soundOn()) setMusic((m) => m ?? 'ours');
   };
   // where the party's camera is (one of PARTY_PLACES, or 'party'), and every place been to, for 'rounds'
@@ -235,14 +253,14 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
 
   // a drum for each second of the count; at the boom, the drop and the music
   useEffect(() => {
-    if (phase === 'count') beat.current?.count(n);
+    if (phase === 'count' && !waiting) beat.current?.count(n);
     if (phase === 'boom' || phase === 'slowmo' || phase === 'reveal') setBoomed(true);
     if (!phase && mode === 'party') setBoomed(true); // (at the party with no boom seen: never left cued, holding the music)
     if (phase === 'boom') {
       beat.current?.boom();
       if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'ours'));
     }
-  }, [phase, n, mode]);
+  }, [phase, n, mode, waiting]);
   // the real entry over (played, skipped, or the party come by another way): the music
   const reelOver = () => {
     if (!reel.current) return;
@@ -253,10 +271,39 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   useEffect(() => {
     if (mode === 'party' && !clip) reelOver();
   });
-  // the clip over, closed or not playing: gone from its corner, and the music may start
+  // the entry let go, if it was waiting for the clip: the count from five
+  const letGo = () => {
+    if (!waiting) return;
+    setWaiting(false);
+    view.current?.party.hold?.(false);
+  };
+  // shown another way while it plays; the clip first moved aside lets the entry go, under it
+  const lookAt = (look) => {
+    setClipLook(look);
+    if (look !== 'large') letGo();
+    // (made large in the count, before the boom: it's the clip first after all, played now, the entry waiting)
+    else if (mode === 'hero' && !boomed && !early) {
+      setEarly(true);
+      setWaiting(true);
+      view.current?.party.hold?.(true);
+    }
+  };
+  // the party menu's switch: the next way to have it, kept, and shown so now if it's up
+  const turnClip = () => {
+    const m = nextMode(clipMode);
+    chooseClip(m);
+    if (!clip) return;
+    if (m === 'off') clipView.current?.close();
+    else lookAt(viewOf(m));
+  };
+  // the clip over, closed or not playing: gone from its corner, and the music may start (or, gone
+  // before the boom, at the boom as without it, the entry let go)
   const clipGone = () => {
     setClip(false);
-    reelOver();
+    if (mode === 'hero' && !boomed) {
+      reel.current = false;
+      letGo();
+    } else reelOver();
   };
   // (straight to the party: the real entry with it)
   const skipEntry = () => {
@@ -303,7 +350,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
       if (state.mode === 'party' && (pad.rx || pad.ry)) party?.look((pad.rx ?? 0) * dt * 300, (pad.ry ?? 0) * dt * 300);
       const action = clipPadAction(pressed, { clip: state.clip }) ?? partyPadAction(pressed, { mode: state.mode, walking: state.walking, house, lastRank: LAST_RANK });
       if (action === 'clip-sound') clipView.current?.sound();
-      else if (action === 'clip-big') clipView.current?.big();
+      else if (action === 'clip-big') clipView.current?.turn();
       else if (action === 'clip-close') clipView.current?.close();
       else if (action === 'skip') state.skipEntry();
       else if (action === 'menu') state.onMenu?.();
@@ -428,7 +475,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
       // (the clip in its corner: M its sound, B its size; Esc makes it small before anything else)
       if (clip && !typing(document.activeElement) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'm' || e.key === 'M' || e.key === 'b' || e.key === 'B')) {
         if (e.key === 'm' || e.key === 'M') clipView.current?.sound();
-        else clipView.current?.big();
+        else clipView.current?.turn();
         e.preventDefault();
         return;
       }
@@ -527,7 +574,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
 
       {phase && (
         <div className="hx-entry" data-phase={phase}>
-          {phase === 'count' && (
+          {phase === 'count' && !waiting && (
             <div key={n} className="hx-count" role="timer" aria-live="assertive">
               <small>Mass entry in</small>
               <span>{n}</span>
@@ -557,7 +604,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
         </div>
       )}
 
-      {clip && (mode === 'hero' || mode === 'party') && <HeroClip key={entries} ref={clipView} origin={origin} sound={soundOn()} playing={boomed} at={mode === 'party' ? 'party' : 'entry'} walking={walking} onGone={clipGone} />}
+      {clip && (mode === 'hero' || mode === 'party') && <HeroClip key={entries} ref={clipView} origin={origin} sound={soundOn()} playing={boomed || early} view={clipLook} onView={lookAt} held={waiting} at={mode === 'party' ? 'party' : 'entry'} walking={walking} onGone={clipGone} />}
 
       {mode === 'party' && (
         <PartyHud
@@ -569,6 +616,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
           walk
           walking={walking}
           calm={calm}
+          clipMode={clipMode}
           quiet={cooking}
           players={players}
           here={here}
@@ -589,6 +637,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
             else if (what === 'play') chooseMusic('ours');
             else if (what === 'find') setFinding(true);
             else if (what === 'calm') setCalm((c) => (local.set(CALM, !c), !c));
+            else if (what === 'clip') turnClip();
           }}
         />
       )}

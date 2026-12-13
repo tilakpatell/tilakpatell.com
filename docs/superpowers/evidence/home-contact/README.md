@@ -36,6 +36,18 @@ No credit was spent. The session could not put the owner’s key in its `.env.lo
 - **The tube heads as boxes.** Two flat boxes each; now round, on a plinth, banded in brass, the hatch ringed.
 - **“The The Office embassy”.** A booth’s card is titled with its world’s name alone.
 
+## Part two, the night watch (2026-12-13)
+
+The same command and views, the station lit by its own lamps and grades (`home/contact.js`’s `lights` and `grade`, on `places/homeLights.js`). No frame over, no page error.
+
+| level | frames | the most in any frame | half the row |
+| --- | --- | --- | --- |
+| low | 4 | 132 calls (view-2), 264,010 triangles (view-2) | 175 calls, 400,000 triangles |
+| mid | 26 | 137 calls (row-south), 333,644 triangles (row-north) | 250 calls, 750,000 triangles |
+| high | 26 | 147 calls (row-south), 337,561 triangles (row-north) | 350 calls, 1,500,000 triangles |
+
+Fixed by looking: the first grades left your lead and the row’s far booths black at mid (the pool gives three spots there); the base’s key, fill and ambient, the row’s key and the listening post’s ambient were lifted. Pictures 12 to 17 are the lit station: the consoles in the sun’s shafts, the dish (high), embassy row (high), the post room (high), the listening post, the observation deck (high).
+
 ## The pictures
 
 `0-before-the-comms-room.jpg` is the hall before. Then, at mid unless named: the aisle to the screen, the consoles and the glass, the great dish (high), the array on its dais, embassy row, a booth, the post room, the lounge (high), the listening post, the observation deck, and embassy row on low.

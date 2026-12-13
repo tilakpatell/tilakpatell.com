@@ -34,6 +34,7 @@ import { choose, openTalk, talkFor, WHO } from '../talk';
 import { bringAlong, feedPlot } from './plot';
 import { READS, readoutOf } from './readouts';
 import { seatedAt } from '../seats';
+import { greetFor, nameFor } from '../remember';
 
 const TALK_REACH = 2.6; // metres you can talk across
 const USE_REACH = 1.9; // metres you can reach a thing from
@@ -322,6 +323,14 @@ export function useHere(g, action = 'talk', target = null) {
     const t = openTalk(r.talk, talkCtx(g));
     if (!t) return false;
     g.talk = { ...t, npc: r.npc.id };
+    // someone met on an earlier visit says so first, a line of its own you press on from
+    // (remember.js), then the talk as written
+    const again = greetFor(g, r.npc, g.rand);
+    if (again) {
+      g.talk = { id: t.id, node: null, who: t.who, say: again, choices: [], end: false, npc: r.npc.id, then: g.talk };
+      g.events.push({ type: 'say', who: t.who, name: nameFor(g, r.npc) ?? WHO[t.who] ?? t.who, text: again, id: r.npc.id, key: 'greet' });
+      return true;
+    }
     g.events.push({ type: 'say', who: t.who, name: WHO[t.who] ?? t.who, text: t.say });
     return true;
   }
@@ -401,13 +410,21 @@ function dial(g, i) {
 export function chooseHere(g, i) {
   if (!g.talk) return false;
   if (g.talk.id === 'keypad') return dial(g, i);
+  // past a greeting, to the talk it opened on
+  if (g.talk.then) {
+    const t = g.talk.then;
+    g.talk = t;
+    g.events.push({ type: 'say', who: t.who, name: WHO[t.who] ?? t.who, text: t.say });
+    return true;
+  }
   const npc = g.talk.npc;
   const { talk, effects } = choose(g.talk, i, talkCtx(g));
   g.talk = talk ? { ...talk, npc } : null;
   if (talk) g.events.push({ type: 'say', who: talk.who, name: WHO[talk.who] ?? talk.who, text: talk.say });
   for (const e of effects) {
     if (e.flag) g.flags.add(e.flag);
-    if (e.event) tell(g, e.event);
+    // (a talk closed says with whom, for the cast's ledger)
+    if (e.event) tell(g, e.event.type === 'talked' && npc ? { ...e.event, npc } : e.event);
     if (e.does) does(g, e.does, npc);
   }
   return true;

@@ -93,20 +93,47 @@ export function clipAfter(s, ev) {
   }
 }
 
-// Where the corner player stands and how big, on a screen w × h (CSS px): in
-// the entry the top right, under the slow motion's bar; at the party the
-// bottom right, over the jump on a touch screen while walking; `big` its
-// enlarged size. → { width, height, right, top } (the player's 16:9, its
-// strip of controls, STRIP px or TOUCH_STRIP on a touch screen, and its
-// border). Pure, so the corners are tested at the sizes the site supports.
+// How the visitor has the clip, chosen before the entry (kept in CLIP_SAVE) and
+// changed while it plays: 'first' (large, before the 3D entry, which waits for
+// it), 'side' (small in a corner over the entry, the default: what the owner
+// asked for first), 'audio' (the same player folded to a small bar that stays
+// on the screen, heard and not watched) or 'off' (no clip: the party's own
+// music). viewOf(mode) → how it's shown at the press: 'large', 'side', 'bar'
+// or null; modeOf(saved) → a mode, the default for anything else; nextView(view)
+// → the view the size key turns it to (side, large, bar, round again).
+export const CLIP_SAVE = 'tp-dickansh-clip';
+export const CLIP_MODES = ['first', 'side', 'audio', 'off'];
+export const CLIP_DEFAULT = 'side';
+const VIEWS = { first: 'large', side: 'side', audio: 'bar', off: null };
+export const viewOf = (mode) => VIEWS[mode] ?? null;
+export const modeOf = (saved) => (CLIP_MODES.includes(saved) ? saved : CLIP_DEFAULT);
+export const nextView = (view) => (view === 'side' ? 'large' : view === 'large' ? 'bar' : 'side');
+export const nextMode = (mode) => CLIP_MODES[(CLIP_MODES.indexOf(modeOf(mode)) + 1) % CLIP_MODES.length];
+
+// Where the player stands and how big, on a screen w × h (CSS px), by its
+// view: 'side' in a corner, in the entry the top right under the slow
+// motion's bar, at the party the bottom right (over the jump on a touch screen
+// while walking); 'bar' the same corner, folded to a 96 × 54 picture and its
+// strip beside it; 'large' in the middle, as big as fits under the site's bar.
+// → { width, height, right, top } (the player's 16:9, its strip of controls,
+// STRIP px or TOUCH_STRIP on a touch screen, and its border). Pure, so the
+// corners are tested at the sizes the site supports.
 export const STRIP = 40;
 export const TOUCH_STRIP = 44;
+export const BAR = { width: 300, picture: 96 };
 const BORDER = 2;
-export function cornerOf({ w, h, at = 'entry', big = false, touch = false, walking = false, nav = 68 }) {
-  const width = Math.round(big ? Math.min(880, w * 0.56, ((h - nav - 48) * 16) / 9) : Math.min(400, Math.max(240, w * 0.26)));
-  const height = Math.round(((width - BORDER) * 9) / 16) + (touch ? TOUCH_STRIP : STRIP) + BORDER;
+export function cornerOf({ w, h, at = 'entry', view = 'side', touch = false, walking = false, nav = 68 }) {
+  const strip = touch ? TOUCH_STRIP : STRIP;
+  if (view === 'large') {
+    const width = Math.round(Math.min(1100, w - 32, ((h - nav - 32 - strip - BORDER) * 16) / 9 + BORDER));
+    const height = Math.round(((width - BORDER) * 9) / 16) + strip + BORDER;
+    return { width, height, right: Math.round((w - width) / 2), top: Math.round(nav + Math.max(12, (h - nav - height) / 2)) };
+  }
+  const bar = view === 'bar';
+  const width = bar ? BAR.width : Math.round(Math.min(400, Math.max(240, w * 0.26)));
+  const height = bar ? Math.round((BAR.picture * 9) / 16) + BORDER : Math.round(((width - BORDER) * 9) / 16) + strip + BORDER;
   const right = 16;
-  const bar = h * 0.12; // (the slow motion's black bar: ./hero.css .hx-bar)
-  const top = at === 'entry' ? Math.round(Math.max(nav, bar) + 12) : Math.round(h - height - (touch && walking ? 112 : 16));
+  const lid = h * 0.12; // (the slow motion's black bar: ./hero.css .hx-bar)
+  const top = at === 'entry' ? Math.round(Math.max(nav, lid) + 12) : Math.round(h - height - (touch && walking ? 112 : 16));
   return { width, height, right, top: Math.max(nav + 8, top) };
 }

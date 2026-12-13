@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NOVA, SUPERNOVA, blastKick, blastOf, doomOf, frontAt, isSuper, starBoil } from './stars';
+import { UNIVERSE, companionsOf, fullSector } from '../../expanse/shared/gen';
 
 const G = { class: 'G', size: 160, color: '#fff4ea' };
 const O = { class: 'O', size: 380, color: '#9bb0ff' };
@@ -70,5 +71,20 @@ describe('a star’s death', () => {
     expect(starBoil(G, 8)).toBeCloseTo((8 * 160) / 110);
     expect(starBoil(O, 8)).toBeCloseTo(8 * 2.5);
     expect(starBoil(O, 8)).toBeGreaterThan(starBoil(G, 8));
+  });
+
+  it('boils a binary’s companions away with its star: each goes round inside the vapour line', () => {
+    // (so a gone star’s companions go with it, expanse/scene/near.js and discs.js, and swallow nothing, cosmos.js)
+    let seen = 0;
+    for (let sx = -2; sx <= 2; sx++)
+      for (let sz = -2; sz <= 2; sz++)
+        for (const s of fullSector(UNIVERSE, sx, 0, sz).systems) {
+          const { vapour } = blastOf(s.star, s.reach);
+          for (const c of companionsOf(s)) {
+            seen++;
+            expect(c.orbit + c.size).toBeLessThan(vapour);
+          }
+        }
+    expect(seen).toBeGreaterThan(20);
   });
 });

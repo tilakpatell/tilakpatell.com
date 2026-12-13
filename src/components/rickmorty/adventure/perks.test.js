@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_PERKS, PERKS, PERK_BOUNDS, perkItem, perksOf, withClock, withHits, withLaser, withWindow } from './perks';
+import { NO_PERKS, PELLET_WORDS, PERKS, PERK_BOUNDS, perkItem, perksOf, withClock, withHits, withLaser, withWindow } from './perks';
 
 const owning = (...ids) => {
   const keys = new Set(ids.map((id) => perkItem(PERKS.find((p) => p.id === id)).key));
@@ -74,5 +74,11 @@ describe('what a game does with them', () => {
     expect(withLaser(6, NO_PERKS)).toBe(6);
     expect(withLaser(6, perksOf(owning('coil')))).toBe(9);
     expect(withLaser(6, { laser: NaN })).toBe(6);
+  });
+
+  it('says what the Pause Pellet did, by the hunter’s name if it has one, in its perk’s seconds', () => {
+    expect(PELLET_WORDS.hit('A guard')).toContain('A guard forgets how legs work for 4 seconds');
+    expect(PELLET_WORDS.hit(null)).toContain('They forget');
+    expect(PERKS.find((p) => p.kind === 'stun').says).toContain('four seconds');
   });
 });

@@ -22,7 +22,7 @@ import { systemOf, yearWords } from '../systems';
 export const HALLS = Object.freeze({
   home: { name: 'The atrium', screen: 'The Home screen', way: 'The atrium · the Home screen' },
   experience: { name: 'The hall of roles', screen: 'The Experience screen', way: 'Six roles · the Experience screen' },
-  projects: { name: 'The workshop', screen: 'The Projects screen', way: 'The workshop · the Projects screen' },
+  projects: { name: 'The foundry floor', screen: 'The Projects screen', way: 'The workshop · the Projects screen' },
   resume: { name: 'The archive', screen: 'The Résumé screen', way: 'The archive · the Résumé screen' },
   contact: { name: 'The control room', screen: 'The Contact screen', way: 'The control room · the Contact screen' },
   terminal: { name: 'The server room', screen: 'The Terminal screen', way: 'The server room · the Terminal screen' },
@@ -109,6 +109,19 @@ function experience() {
   const out = {};
   [...roles].reverse().forEach((r, i) => (out[`role${i}`] = roleWords(r)));
   out.timeline = { panel: { title: 'Timeline', lines: [...roles].reverse().map((r) => `${r.start.slice(0, 4)} · ${r.short}`) }, card: null };
+  // (the rotunda: the timeline whole, and each role’s mark on its walls; the instrument room: each role’s tools)
+  const line = [...roles].reverse();
+  out.rotunda = {
+    panel: { title: 'The timeline', sub: `${line[0].start.slice(0, 4)} to ${line.at(-1).start.slice(0, 4)}` },
+    card: { title: 'The timeline', sub: `${line.length} roles, oldest first`, lines: line.map((r) => `${fmtRange(r)} · ${r.company} · ${r.shortTitle ?? r.title}`), links: [{ label: 'The Experience page', href: '/experience', page: true }] },
+  };
+  line.forEach((r, i) => {
+    out[`mark${i}`] = { panel: r.result ? { title: r.result.value, sub: r.result.label, foot: `${r.company} · ${fmtRange(r)}` } : { title: r.short, sub: r.shortTitle ?? r.title, foot: `${r.company} · ${fmtRange(r)}` }, card: null };
+    out[`tools${i}`] = {
+      panel: { title: r.short, sub: r.sector, lines: [r.stack.join(' · ')], foot: fmtRange(r) },
+      card: { title: `${r.company}: the tools`, sub: r.shortTitle ?? r.title, lines: r.stack.map((t) => `• ${t}`), links: [{ label: `${r.short} on the Experience page`, href: roleLink(r.id), page: true }] },
+    };
+  });
   return out;
 }
 
@@ -120,6 +133,23 @@ function projects() {
   out.bench = {
     panel: { title: 'On the bench', lines: otherProjects.map((p) => p.title) },
     card: { title: 'On the bench', sub: 'Coursework, earlier builds and past research', lines: otherProjects.map((p) => `• ${p.title}: ${p.subtitle}`), links: [{ label: 'The Projects page', href: '/projects', page: true }] },
+  };
+  // (the foundry’s own, home/projects.js: a bench each for the rest, the range, the arcade’s way on, the fabricator)
+  otherProjects.forEach((p, i) => (out[`other${i}`] = projectWords(p)));
+  out.range = {
+    panel: { title: 'The test range', sub: lead.title, lines: lead.bullets, foot: lead.stack.join(' · ') },
+    card: { title: 'The test range', sub: lead.subtitle, lines: [lead.summary, ...lead.bullets.map((b) => `• ${b}`)], links: [{ label: 'Its page', href: `/projects/${lead.id}`, page: true }] },
+  };
+  if (lead.world)
+    out.world = {
+      panel: { title: lead.world.label, sub: lead.title, lines: [lead.subtitle] },
+      card: { title: lead.world.label, sub: lead.title, lines: [lead.summary], links: [{ label: lead.world.label, href: lead.world.to, page: true }, { label: 'Its page', href: `/projects/${lead.id}`, page: true }] },
+    };
+  const all = [...featuredProjects, ...otherProjects];
+  const stack = [...new Set(all.flatMap((p) => p.stack))];
+  out.fab = {
+    panel: { title: 'The fabricator', sub: `What ${all.length} projects are made of`, lines: [stack.join(' · ')] },
+    card: { title: 'The fabricator', sub: `What ${all.length} projects are made of`, lines: all.map((p) => `• ${p.title}: ${p.stack.join(', ')}`), links: [{ label: 'The Projects page', href: '/projects', page: true }] },
   };
   return out;
 }
