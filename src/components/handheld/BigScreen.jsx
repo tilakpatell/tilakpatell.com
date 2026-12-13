@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { RiComputerLine, RiMacbookLine, RiShareForwardLine, RiTabletLine } from 'react-icons/ri';
 import { CloseButton, CopyButton } from '../ui';
 import { IconUniverse } from '../icons';
+import { useDialog } from '../../lib/useDialog';
 import { linkFor } from './rules';
 import './handheld.css';
 
@@ -20,7 +21,6 @@ const DEVICES = [
   { label: 'iPad', Icon: RiTabletLine },
 ];
 
-const focusables = (el) => [...el.querySelectorAll('button, a[href]')].filter((b) => !b.disabled);
 const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
 export default function BigScreen({ name = null, path = null, onClose }) {
@@ -30,43 +30,9 @@ export default function BigScreen({ name = null, path = null, onClose }) {
   const url = linkFor(path, `${window.location.origin}${window.location.pathname}`);
   const share = () => navigator.share({ title: name ? `${name}, in Tilak Patel’s universe` : 'Tilak Patel’s universe', text: 'Open this on a laptop, a desktop or an iPad.', url }).catch(() => {});
 
-  // focus in, kept in, and given back on the way out; Esc closes; the page
-  // under it stays put
-  useEffect(() => {
-    const back = document.activeElement;
-    const into = requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      } else if (e.key === 'Tab' && sheet.current) {
-        const all = focusables(sheet.current);
-        if (!all.length) return;
-        const [first, last] = [all[0], all.at(-1)];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        } else if (!sheet.current.contains(document.activeElement)) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    const html = document.documentElement;
-    const overflow = html.style.overflow;
-    html.style.overflow = 'hidden';
-    return () => {
-      cancelAnimationFrame(into);
-      window.removeEventListener('keydown', onKey, true);
-      html.style.overflow = overflow;
-      if (back instanceof HTMLElement) back.focus({ preventScroll: true });
-    };
-  }, [onClose]);
+  // focus in (on Keep reading), kept in, and given back on the way out; Esc
+  // closes; the page under it stays put (the shell's one dialog behaviour)
+  useDialog({ onClose, ref: sheet, focus: main });
 
   return createPortal(
     <div className="big-screen-veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

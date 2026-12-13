@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useDialog } from '../../lib/useDialog';
 import { CloseButton } from '../ui';
 import SettingsContent from './SettingsContent';
 import { SECTIONS, sectionAt } from './sections.js';
@@ -8,9 +9,6 @@ import { InSheet } from './sheet.js';
 // its sections beside it. The list is a column on a desktop and a row of
 // chips on a phone; a press scrolls the body to that section, and the list
 // marks the section the body is at.
-
-// the focusable things in the sheet, for keeping Tab inside it
-const focusables = (el) => [...el.querySelectorAll('button, a[href], input, summary, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
 
 const heading = (body, id) => body?.querySelector(`#settings-${id}`) ?? null;
 
@@ -23,40 +21,9 @@ export default function Settings({ onClose, at = null }) {
   // reach the top before the body bottoms out
   const held = useRef(SECTIONS.some((s) => s.id === at) ? at : null);
 
-  // focus in, kept in, and given back on the way out; Escape closes
-  useEffect(() => {
-    const back = document.activeElement;
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      } else if (e.key === 'Tab' && sheet.current) {
-        const all = focusables(sheet.current);
-        if (!all.length) return;
-        const [first, last] = [all[0], all.at(-1)];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        } else if (!sheet.current.contains(document.activeElement)) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    const html = document.documentElement;
-    const overflow = html.style.overflow;
-    html.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      html.style.overflow = overflow;
-      if (back instanceof HTMLElement) back.focus({ preventScroll: true });
-    };
-  }, [onClose]);
+  // focus in, kept in, and given back on the way out; Escape closes; the
+  // page is held still (the shell's one dialog behaviour)
+  useDialog({ onClose, ref: sheet });
 
   // the list marks where the body is (once a frame at most)
   useEffect(() => {
