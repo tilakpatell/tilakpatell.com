@@ -16,8 +16,9 @@
 //   - the serpent: a chain of `bones` joints along z, each vertex weighed
 //     to the two either side of it (chainWeights)
 //   - the biped's heavy: each armour piece fitted over the body's vertices
-//     that follow its bones (fitPiece), hung on its bone as `kit:<name>`,
-//     hidden until a look shows it
+//     that follow its bones (fitPiece), hung on its bone as `kit:<name>`
+//     with `{ kit: name, hidden: true }` in its extras (userData.kit:
+//     lib/three/castLookNodes shows it when a look wears it)
 //   - webReady (simplified to `tris`, WebP at `tex`, meshopt), then held
 //     to MAX_BYTES
 
@@ -193,7 +194,8 @@ async function hang(doc, pieceDoc, { name, bone, bones, pad, mirror }, fitPiece)
   if (!joint) throw new Error(`no bone ${bone}`);
   const map = mergeDocuments(doc, pieceDoc);
   const scene = map.get(sceneOf(pieceDoc));
-  const piece = doc.createNode(`kit:${name}`).setExtras({ hidden: true });
+  // (three's loader strips a node name's dots and colons: the piece's name is in its extras too, as userData.kit)
+  const piece = doc.createNode(`kit:${name}`).setExtras({ kit: name, hidden: true });
   for (const child of scene.listChildren()) {
     scene.removeChild(child);
     piece.addChild(child);
