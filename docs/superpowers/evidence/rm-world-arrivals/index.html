@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Curve · World and landing comparison</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #101715; color: #eef3ed; }
+    * { box-sizing: border-box; }
+    body { max-width: 1360px; margin: auto; padding: clamp(1.25rem, 4vw, 4rem); }
+    h1 { font-size: clamp(2.1rem, 4.5vw, 4.4rem); line-height: 1; letter-spacing: -.055em; max-width: 18ch; margin: .35em 0; }
+    h2 { font-size: clamp(1.4rem, 2.3vw, 2.15rem); line-height: 1.2; letter-spacing: -.035em; margin: 0 0 .45em; }
+    p, figcaption { line-height: 1.55; color: #c3d1c9; max-width: 80ch; }
+    header { margin-bottom: 2.25rem; }
+    section { padding: 2rem 0; border-top: 1px solid #35453c; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.9rem, 2.5vw, 2rem); }
+    figure { margin: 1rem 0 0; }
+    video { width: 100%; border-radius: 4px; background: #101715; }
+    img { width: 100%; height: auto; display: block; background: #1d2a24; border-radius: 4px; }
+    figcaption { margin-top: .55rem; }
+    strong { color: #d6f2bd; }
+    a { color: #cdf4b8; }
+    a:focus-visible { outline: 3px solid #d2ffad; outline-offset: 4px; }
+    table { border-collapse: collapse; text-align: left; width: 100%; max-width: 60rem; }
+    td, th { padding: .65rem .8rem .65rem 0; border-bottom: 1px solid #35453c; }
+    th { color: #d6f2bd; }
+    dialog { border: 0; border-radius: 4px; padding: 0; background: #101715; color: #fff; max-width: 96vw; }
+    dialog::backdrop { background: #040908e8; }
+    dialog img { max-height: 85vh; object-fit: contain; }
+    dialog button { margin: .6rem .85rem; padding: .4rem .8rem; color: inherit; background: #23392d; border: 1px solid #65836b; border-radius: 4px; }
+    @media(max-width: 720px) { .pair { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header><h1>From the Curve to the ground</h1>
+<p>Pluto’s first steps, Rick’s landing and crash, and two places you can reach once you leave the ship. These frames come from the running game.</p></header>
+<main>
+<section>
+  <h2>Pluto, from the landing site</h2>
+  <p>The same camera faces the royal settlement in both builds. The arrival plaza still leads to the king and his rally. Beyond it, paths connect the assay yard, survey station and abandoned plutonium bore.</p>
+  <div class="pair">
+    <figure><a href="old-pluto.webp"><img src="old-pluto.webp" alt="Old Pluto landing view with bright geometric buildings beyond the portal."></a><figcaption><strong>Before.</strong> The original settlement and portal.</figcaption></figure>
+    <figure><a href="pluto.webp"><img src="pluto.webp" alt="Pluto’s rebuilt landing settlement with the player and portal at the same position."></a><figcaption><strong>After.</strong> The rebuilt settlement, ice terrain and distant mining landscape.</figcaption></figure>
+  </div>
+</section>
+<section>
+  <h2>One planet, two arrivals</h2>
+  <p>The flight physics determine the shot. Pressing E inside Pluto’s landing range brings the cruiser down under power. Flying into the surface at speed gives it an uncontrolled approach. The destination builds behind both shots.</p>
+  <div class="pair">
+    <figure><a href="old-loading.webp"><img src="old-loading.webp" alt="Old Pluto loading bar showing Opening a portal to Pluto."></a><figcaption><strong>Before.</strong> The progress screen after the pilot pressed E.</figcaption></figure>
+    <figure><a href="land.webp"><img src="land.webp" alt="The cruiser descending over Pluto’s mine workings in a controlled approach."></a><figcaption><strong>After a controlled approach.</strong> Rick and Morty descend inside the cruiser.</figcaption></figure>
+    <figure><a href="crash.webp"><img src="crash.webp" alt="The cruiser losing altitude during an emergency landing on Pluto."></a><figcaption><strong>After an impact.</strong> The ship pitches, hits the surface and skids through the dust.</figcaption></figure>
+    <figure><a href="gazorp.webp"><img src="gazorp.webp" alt="An on-foot view of Gazorpazorp’s reception district and buildings."></a><figcaption><strong>On Gazorpazorp.</strong> The city reception quarter is one of five new places in the 2.2 km free-roam radius.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><video controls preload="none" poster="land.webp" aria-label="Flight into Pluto, controlled landing"><source src="landing.mp4" type="video/mp4"></video><figcaption>Fly into range, press E and land on Pluto.</figcaption></figure>
+    <figure><video controls preload="none" poster="crash.webp" aria-label="Flight into Pluto, impact and emergency landing"><source src="impact.mp4" type="video/mp4"></video><figcaption>Hold thrust into Pluto, crash and return to the playable ground.</figcaption></figure>
+  </div>
+</section>
+<section>
+  <h2>Walking beyond the settlement</h2>
+  <div class="pair">
+    <figure><a href="survey.webp"><img src="survey.webp" alt="An eye-level view beside Pluto’s survey equipment."></a><figcaption>The Royal survey station is reachable on foot. Its crew records readings for the palace.</figcaption></figure>
+    <div><p>Each of the nine smaller planets has three additional districts. On Planet Squanch you can walk from the wedding village to the Federation landing field. On Bird World the roosts give way to a Resistance airstrip. Snake Planet has a tracking array, a jazz club and a temporal physics lab.</p><p>Gazorpazorp uses a broader surface engine. Its rock sled connects the carrier scrapyard, twin-sun relay, split escarpment, buried depot and city gates.</p><p>The show supplied each world’s setting. The new streets, districts and survey quest were designed for exploration in the game.</p></div>
+  </div>
+</section>
+<section>
+  <h2>Measured on software graphics</h2>
+  <p>Both Pluto runs used Chromium with SwiftShader, the Low preset and a 960 × 640 viewport. Cold means a fresh browser context. The warm visit reloaded the same route. The timer ends when the player can move.</p>
+  <table>
+    <thead><tr><th scope="col">Pluto</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Cold entry</th><td>10.22 s</td><td>8.75 s</td></tr>
+      <tr><th scope="row">Warm entry</th><td>7.49 s</td><td>4.94 s</td></tr>
+      <tr><th scope="row">Model files by entry</th><td>70</td><td>23</td></tr>
+      <tr><th scope="row">Cold transfer</th><td>14.73 MB</td><td>8.35 MB</td></tr>
+      <tr><th scope="row">Median on-foot frame, cold</th><td>150 ms</td><td>83 ms</td></tr>
+    </tbody>
+  </table>
+  <p>On this software renderer, the original ground buffer was 960 × 638. The adaptive buffer in the updated cold run was 336 × 223. Interface text stays at screen resolution. The visual comparison above uses the High preset.</p>
+  <p>On Gazorpazorp the cold descent through to playable ground took 166.48 s before and 18.93 s after. Median cold on-foot frame time fell from 817 to 333 ms. The warm on-foot 95th percentile fell from 967 to 650 ms. The software renderer still stuttered, particularly during initialization. These measurements reflect this software renderer and one run per condition.</p>
+</section>
+
+</main>
+<script>
+  const zoom = document.createElement('dialog');
+  zoom.setAttribute('aria-label', 'Enlarged gameplay frame');
+  const closeButton = document.createElement('button');
+  closeButton.textContent = 'Close';
+  closeButton.addEventListener('click', () => zoom.close());
+  const fullImage = document.createElement('img');
+  zoom.append(closeButton, fullImage);
+  document.body.append(zoom);
+  for (const frame of document.querySelectorAll('figure a')) {
+    frame.addEventListener('click', event => {
+      event.preventDefault();
+      const image = frame.querySelector('img');
+      fullImage.src = image.src;
+      fullImage.alt = image.alt;
+      zoom.showModal();
+    });
+  }
+</script>
+</body>
+</html>

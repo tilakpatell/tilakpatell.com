@@ -17,12 +17,12 @@
 
 import * as THREE from 'three';
 import { farTree } from '../../middleearth/towns/bake';
-import { AREAS, DECOR, DINER, DRIVEWAY, FENCES, FRONT_WALK, NEIGHBOURS, OUTSKIRTS, ROAD, SCHOOL, STOOP, TREES, VEHICLES } from './rules';
+import { AREAS, DECOR, DINER, DRIVEWAY, FENCES, FRONT_WALK, NEIGHBOURS, OUTSKIRTS, ROAD, ROAD_Y, SCHOOL, STOOP, TREES, VEHICLES } from './rules';
 import { at, batch, gentleRamp, mergeParts, rng, speckle } from './kit';
 import { toonify } from '../portal/toon';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { buildingMaterials, flagpole, marquee, neighbourHouses, school, smithHouse } from './buildings';
-import { STREET_SKY, makeSky } from './sky';
+import { STREET_LIGHT, STREET_SKY, makeSky } from './sky';
 import { shoneys } from './shoneys';
 import { buildVisitors } from './visitors';
 import { createChaseRings } from './chaseRings';
@@ -37,7 +37,6 @@ import { buildCouriers } from './town/couriersScene';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const FAR = 1200; // how far the ground and the road go on
-export const ROAD_Y = -0.12; // the asphalt, a kerb's height under the sidewalks and lawns
 const WALK = ROAD.w / 2 + ROAD.sidewalk; // 7
 const NEAR = 140; // past this along the road the suburb is the plain design
 // how long the street stands before its vehicles are fetched (s): the world's
@@ -46,8 +45,6 @@ const RIDES_AFTER = 3;
 // how much suburb each tier draws: trees past the street, every nth house
 // along the road out to `side` metres, and the rows behind the back yards
 const SUBURB = { high: { trees: 190, every: 1, side: 330, back: true }, mid: { trees: 80, every: 2, side: 330, back: false }, low: { trees: 40, every: 3, side: 180, back: false } };
-// a clean, bright suburban afternoon (./scene.js's light and fog for the street)
-export const STREET_LIGHT = { sun: [0xfff3df, 2.4], hemi: [0xd6f0ff, 0x6a9a4a, 1.35], fog: [0xd2eef8, 90, 560] };
 const TINTS = [0xe9c9a1, 0xb7d3c6, 0xe7b8b0, 0xc2cfe6, 0xf0dd9a, 0xd9bfd8, 0xf2e6cf, 0xc9dfb0, 0xf0a0a8];
 const ROOFS = [0x5d5f6c, 0x6e4a36, 0x7a4038, 0x56606e, 0x4f5a52, 0x6b4c3b];
 

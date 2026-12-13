@@ -88,8 +88,10 @@ describe('the destinations', () => {
     expect(destArea(0)).toEqual({ x0: -470, x1: -330, z0: 875, z1: 925 });
     expect(destArea(3, 40).z0).toBe(1180);
     for (const d of DESTINATIONS) {
-      expect(d.area.x0).toBeGreaterThanOrEqual(DEST_COL.x0);
-      expect(d.area.x1).toBeLessThanOrEqual(DEST_COL.x1);
+      if (!d.districts) {
+        expect(d.area.x0).toBeGreaterThanOrEqual(DEST_COL.x0);
+        expect(d.area.x1).toBeLessThanOrEqual(DEST_COL.x1);
+      }
       for (const [id, a] of Object.entries(AREAS)) if (id !== d.id) expect(overlap(d.area, a), `${d.id} and ${id}`).toBe(false);
     }
   });
@@ -687,8 +689,11 @@ describe('a place that runs on a climb', () => {
     expect(fantasy.say.giants).toEqual({ who: 'A giant', text: 'A little man, all the way up our beanstalk. Wipe your feet. And mind the edge: it’s cloud.' });
     expect(fantasy.say.fmeeseeks).toEqual({ who: 'A Meeseeks', text: 'Existence is pain to a Meeseeks, Morty. Give me something to do.' });
   });
-  it('gives ledges to no place without a climb', () => {
-    for (const d of DESTINATIONS.filter((p) => !p.climb)) expect(d.solids.filter((s) => s.ledge || s.top != null).map((s) => s.id), d.id).toEqual([]);
+  it('gives a place without a climb only the walkable shelves on its outdoor lookout', () => {
+    for (const d of DESTINATIONS.filter((p) => !p.climb)) {
+      const shelves = d.lookout?.rings.map((_, i) => `${d.id}-lookout-${i}`) ?? [];
+      expect(d.solids.filter((s) => s.ledge || s.top != null).map((s) => s.id), d.id).toEqual(shelves);
+    }
   });
   it('is Bird World’s five crystals: three in the grass and one up each clay tower, where the clay crumbles', () => {
     const bird = destinationById('birdworld');

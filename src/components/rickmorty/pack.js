@@ -1,7 +1,7 @@
 // What Dimension C-137 fetches (models, textures, skies, sound): the install's list (scripts/packs.mjs, src/runtime/install.js); scripts/pack-check.mjs fails when its source names an asset this misses.
 export const PACK = {
   id: '/c-137',
-  pages: ['src/pages/RickMorty.jsx', 'src/pages/Citadel.jsx'], // page modules: the build adds their JS/CSS chunks
+  pages: ['src/pages/RickMorty.jsx', 'src/pages/RmPlanet.jsx', 'src/pages/Citadel.jsx'], // page modules: the build adds their JS/CSS chunks
   src: ['src/components/rickmorty', 'src/pages/RickMorty.jsx', 'src/pages/Citadel.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
     '/models/albuquerque/walt.glb',
@@ -13,7 +13,27 @@ export const PACK = {
     '/models/quaternius/nature/flowers.glb',
     '/models/quaternius/nature/trees.glb',
     '/models/quaternius/nature/rocks.glb',
+    '/models/sketchfab/watertower.glb',
+    '/models/galaxy/surface/tipocadome.lod1.glb',
+    '/models/galaxy/surface/mygeetoblock.lod1.glb',
+    '/models/galaxy/surface/nevarrodomehouse.lod1.glb',
+    '/models/galaxy/surface/catopalace.lod1.glb',
+    '/models/galaxy/surface/foundry.lod1.glb',
+    '/models/galaxy/surface/sullustfactory.lod1.glb',
+    '/models/galaxy/surface/plazirdome.lod1.glb',
+    '/models/galaxy/surface/palm.glb',
+    '/models/galaxy/surface/palm.lod1.glb',
     // (and the dimensions' worlds' grass, mushrooms, city and space props: world/dimensions/surround.js's QUATERNIUS)
+    // Gazorpazorp's free-roam districts use these families from the Space Kit.
+    '/kit/space/index.json',
+    '/kit/space/building.glb',
+    '/kit/space/geodesicdome.glb',
+    '/kit/space/house.glb',
+    '/kit/space/roof.glb',
+    '/kit/space/solarpanel.glb',
+    '/kit/space/pickup.glb',
+    '/kit/space/spaceship.glb',
+    '/kit/space/metalsupport.glb',
     '/games/models/boulder.glb',
     '/games/models/boulders.glb',
     '/kit/naturemega/tallthick.glb',
