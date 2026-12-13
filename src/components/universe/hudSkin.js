@@ -19,11 +19,12 @@
 // and Morty's all through.
 //
 // worldNear({ x, y, z }, was?) → a hand-made world's id, or null
-// hudSkin({ ship, world }) → { skin, corners, world }
-//   skin: one of SKINS; corners: index.css's look (decisions/2026-12-07-corners-by-character.md)
-// rainColumns(width, rand?) → the shift's rain, [{ key, text, head, delay, fall }] (HudShift.jsx draws it)
-// SHIFT: the shift, { outMs, inMs, lit, faint }; PARTS: what it fades (HudShift.jsx plays it)
-// shiftFor({ busy, settling, same }) → what a new skin asked for does: 'none', 'now', 'shift' or 'wait'
+// hudSkin({ ship, world }) → { skin, corners, world, dress }
+//   skin: one of SKINS; corners: index.css's look (decisions/2026-12-07-corners-by-character.md);
+//   dress: the ship's own (the house look with none), whose motion the shift plays (shiftMotion.js)
+// SHIFT: the shift's two halves, { outMs, inMs }; PARTS: what it fades, MOVES: those of them a dress may move
+// shiftFor({ busy, settling, same, cover }) → what a new skin asked for does: 'none', 'now', 'hold', 'shift' or 'wait'
+//   cover: a jump's, timeline.js's jumpCover ('none', 'coming' or 'hides')
 
 import { POSITIONS, REACH, mapSectorOf } from './layout';
 import { LINK } from './regions';
@@ -120,45 +121,41 @@ export function hudSkin({ ship = null, world = null } = {}) {
   const own = dressFor(ship);
   const there = world && WORLD_SKIN[world] ? world : null;
   const skin = there && SHIP_WORLD[ship] !== there ? WORLD_SKIN[there] : own;
-  return { skin, corners: SKIN_CORNERS[skin], world: there };
+  return { skin, corners: SKIN_CORNERS[skin], world: there, dress: own };
 }
 
-const GLYPHS = '0123456789ABCDEFΞΣΛΔΨΩ=+*<>:|';
-
-// the rain's columns, one every 36 px: a string of glyphs falling, a bright
-// glyph at its head, each at its own pace and start
 // The shift is a dissolve, not a cut (the owner: “make the transition to the
-// new region theme smooth, not abrupt”): the HUD's parts (PARTS) ease down
-// to a glimmer (lit to faint, outMs) through a fall of code, the new skin is
-// put on, and they come back up in it (inMs). Each step waits for the one
+// new region theme smooth, not abrupt”): the HUD's parts (PARTS) go down to
+// a glimmer (outMs) in the motion of the ship you fly, its dress's own
+// opening run backwards (shiftMotion.js), the new skin is put on, and they
+// come back up in it, in that opening (inMs). Each step waits for the one
 // before: the swap for the parts to be faint, the way back for the swap, so
 // a page busy loading a world holds the HUD faint longer, never swaps it
-// lit. With reduced motion there's no shift: the new skin goes straight on.
-export const SHIFT = Object.freeze({ outMs: 560, inMs: 760, lit: 'opacity(1) blur(0px) brightness(1)', faint: 'opacity(0.06) blur(3px) brightness(1.5)' });
+// lit. With reduced motion there's no shift: the new skin goes straight on;
+// nor under a jump, whose dark hides the page as it changes (the owner:
+// “if its like we’re jumping to the world … in the background of the tunnel
+// and portal animation so when we arrive the gui has changed”).
+// decisions/2026-12-13-the-shift-is-the-ships.md
+export const SHIFT = Object.freeze({ outMs: 560, inMs: 760 });
 // (the kit's HUD, the top row, the labels, the cluster and the hold, the
 // comms, the prompts, the notes, the menu if it's up, and the nav map on its
-// own; skins.css eases their colours over with the same list)
+// own)
 export const PARTS = Object.freeze(['.hud', '.universe-toprow', '.universe-labels', '.universe-cluster', '.universe-cargo', '.universe-comms', '.universe-prompt', '.universe-hint', '.universe-earn', '.hud-pause-tabs', '.hud-pause-panel', '.navmap:not([data-embedded])']);
+// the pieces a dress's motion may move (the Falcon's plates, the RV's tiles);
+// the rest cover the view (the kit's frame, the labels pinned to the places
+// across it, the nav map over it) and only fade
+const WIDE = ['.hud', '.universe-labels', '.navmap:not([data-embedded])'];
+export const MOVES = Object.freeze(PARTS.filter((p) => !WIDE.includes(p)));
 
 // A new skin asked for: the one shown already ('none'); on at once while the
-// map is coming up ('now'); a shift ('shift'); or, with one under way, it
-// waits ('wait'): the swap ahead takes the newest, or, past it, another
-// shift follows once this one is done. So a ship crossing two regions at
-// speed never cuts a shift short or swaps with the HUD lit.
-export function shiftFor({ busy = false, settling = false, same = false }) {
+// map is coming up, or under a jump's dark ('now'); with a jump coming, on
+// under its dark once it's dark ('hold'); a shift ('shift'); or, with one
+// under way, it waits ('wait'): the swap ahead takes the newest, or, past
+// it, another shift follows once this one is done. So a ship crossing two
+// regions at speed never cuts a shift short or swaps with the HUD lit.
+export function shiftFor({ busy = false, settling = false, same = false, cover = 'none' }) {
   if (busy) return 'wait';
   if (same) return 'none';
-  return settling ? 'now' : 'shift';
-}
-
-export function rainColumns(width, rand = Math.random) {
-  const n = Math.max(8, Math.round(width / 36));
-  const glyph = () => GLYPHS[Math.floor(rand() * GLYPHS.length)];
-  return Array.from({ length: n }, (_, i) => ({
-    key: i,
-    text: Array.from({ length: 10 + Math.floor(rand() * 16) }, glyph).join('\n'),
-    head: glyph(),
-    delay: Math.round(rand() * 320),
-    fall: 0.75 + rand() * 0.4,
-  }));
+  if (settling || cover === 'hides') return 'now';
+  return cover === 'coming' ? 'hold' : 'shift';
 }

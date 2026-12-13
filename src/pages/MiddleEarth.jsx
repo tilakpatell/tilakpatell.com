@@ -368,7 +368,7 @@ export default function MiddleEarth() {
 
       {here?.id === 'shire' && (
         <Suspense fallback={<div className="shire-stage" aria-hidden="true" />}>
-          <ShireWorld onLeave={() => go('bree')} />
+          <ShireWorld onLeave={() => go('bree')} onBook={() => navigate(`/middle-earth?page=${bookPageFor('shire')}`)} />
         </Suspense>
       )}
 

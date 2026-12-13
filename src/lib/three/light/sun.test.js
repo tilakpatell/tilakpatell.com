@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { normalWorld } from 'three/tsl';
-import { BLEND, CADENCE, REF_TEXEL, SHADOWS, ULTRA_SHADOW_FAR, biasFor, cadenceFor, cascadeDue, cascadesFor, castCascades, createSun, inCascade, readShadowRecord, splitsFor, sunTurned } from './sun';
+import { BLEND, CADENCE, REF_TEXEL, SHADOWS, ULTRA_SHADOW_FAR, biasFor, cadenceFor, cascadeDue, cascadesFor, castCascades, createSun, inCascade, otherView, readShadowRecord, splitsFor, sunTurned } from './sun';
 import { sunDir } from './entry';
 import { raysLight } from './post';
 import hoth from './fixtures/hoth.ve.json';
@@ -265,6 +265,34 @@ describe('the cascades’ cadence (lane N3)', () => {
     expect(rounded).toBeGreaterThan(10);
     expect(sunTurned(was, was.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.001))).toBe(true);
   });
+  it('otherView: a pass through a camera on other layers (a lake’s mirror) is not the cascades’ view; the view itself, or a second camera on its layers, is', () => {
+    const view = new THREE.PerspectiveCamera();
+    const mirror = new THREE.PerspectiveCamera();
+    mirror.layers.set(2);
+    expect(otherView(view, mirror)).toBe(true);
+    expect(otherView(view, view)).toBe(false);
+    expect(otherView(view, new THREE.PerspectiveCamera())).toBe(false);
+    expect(otherView(null, mirror)).toBe(false);
+    expect(otherView(view, null)).toBe(false);
+  });
+
+  it('a mirror’s pass draws no cascade and counts no frame of the cadence', async () => {
+    const sun = await createSun(hoth, { tier: 'high', cadence: true });
+    const view = new THREE.PerspectiveCamera();
+    const mirror = new THREE.PerspectiveCamera();
+    mirror.layers.set(2);
+    const csm = sun.csm;
+    csm.camera = view;
+    csm.lights = [0, 1, 2, 3].map(() => ({ shadow: { autoUpdate: true, needsUpdate: true } }));
+    csm.updateBefore({ camera: mirror });
+    expect(csm.lights.every((lw) => lw.shadow.autoUpdate === false && lw.shadow.needsUpdate === false)).toBe(true);
+    expect(csm._frame).toBe(0);
+    expect(csm.draws).toEqual([]);
+    // (the stand-in lights taken out before three lets go of its own)
+    csm.lights = [];
+    sun.dispose();
+  });
+
   it('a followed sun keeps its direction through rounding, so a cached cascade stays cached', async () => {
     const light = new THREE.DirectionalLight();
     light.position.set(0, 300, 0);

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiFullscreenExitLine, RiFullscreenLine, RiPauseLine } from 'react-icons/ri';
 import GpuGate from '../../games/GpuGate';
-import { edges, readPad, typing } from '../../games/pad';
+import { edges, typing } from '../../games/pad';
+import { useEpisodeControls } from '../world/useEpisodeControls';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
 import { local, prefersReducedMotion, useMediaQuery } from '../../../lib/hooks';
@@ -67,7 +68,8 @@ function Game({ soft, fail, onUsed }) {
   const { unlock } = useAchievements();
   const { earn, note: earned } = useRmEarn(); // (a boss down pays into the one wallet, each time)
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
-  const wrap = useRef(null);
+  const episode = useEpisodeControls();
+  const wrap = episode.root;
   const gl = useRef(null);
   const game = useRef(null);
   const demo = useRef(null);
@@ -311,7 +313,7 @@ function Game({ soft, fail, onUsed }) {
     setPhase('running');
     say(OPENER[hero], 'stage');
     wrap.current?.focus({ preventScroll: true });
-  }, [hero, level, say]);
+  }, [hero, level, say, wrap]);
 
   const pause = useCallback((on) => {
     if (on && phaseRef.current === 'running') {
@@ -323,7 +325,7 @@ function Game({ soft, fail, onUsed }) {
       setPhase('running');
       wrap.current?.focus({ preventScroll: true });
     }
-  }, []);
+  }, [wrap]);
 
   const pick = useCallback((i) => {
     const g = game.current;
@@ -332,11 +334,12 @@ function Game({ soft, fail, onUsed }) {
     if (id) choose(g, id);
     drainRef.current(g);
     wrap.current?.focus({ preventScroll: true });
-  }, []);
+  }, [wrap]);
 
   // ── the loop ──
   useEffect(() => {
     if (phase === 'loading') return undefined;
+    episode.reset();
     let raf = 0;
     let last = 0;
     const io = typeof IntersectionObserver !== 'undefined'
@@ -357,7 +360,7 @@ function Game({ soft, fail, onUsed }) {
       const dt = gl.current.step ? gl.current.step(ms / 1000) : ms / 1000;
       if (running && g) {
         const inp = g.input;
-        const pad = readPad();
+        const pad = episode.read(true);
         const pe = edges(pad, padPrev.current);
         padPrev.current = pad;
         if (g.status === 'pick') {
@@ -413,6 +416,7 @@ function Game({ soft, fail, onUsed }) {
           inp.aiming = false;
           inp.fire = m.down || Boolean(am) || Boolean(pad?.rt) || (autoRef.current && targets);
         }
+        if (pe.r3) setAutoFire(a => !a);
         if (pe.a || pe.rb || pe.lb) dash(g);
         if (pe.start) pause(true);
         step(g, dt);
@@ -477,14 +481,14 @@ function Game({ soft, fail, onUsed }) {
       io?.disconnect();
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [phase, hero, calm, fail, pause, pick]);
+  }, [phase, hero, calm, fail, pause, pick, episode, wrap]);
 
   // ── keys, anywhere on the page while a game is on and on screen (P scrolled
   // off it is the page's: C-137's portal gun, say, not the game unpaused) ──
   useEffect(() => {
     if (phase !== 'running' && phase !== 'paused') return undefined;
     const down = (e) => {
-      if (!onScreen.current || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!onScreen.current || episode.covered() || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       const g = game.current;
       if (!g) return;
       if (is('pause', e.key)) {
@@ -528,7 +532,7 @@ function Game({ soft, fail, onUsed }) {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
     };
-  }, [phase, pause, pick]);
+  }, [phase, pause, pick, episode]);
 
   // ── the mouse aims and fires; on a touch screen, two thumbs ──
   const local2 = (e) => {
@@ -573,7 +577,7 @@ function Game({ soft, fail, onUsed }) {
     const on = () => setFull(document.fullscreenElement === wrap.current);
     document.addEventListener('fullscreenchange', on);
     return () => document.removeEventListener('fullscreenchange', on);
-  }, []);
+  }, [wrap]);
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else wrap.current?.requestFullscreen?.().catch(() => {});
@@ -584,7 +588,7 @@ function Game({ soft, fail, onUsed }) {
     const ro = new ResizeObserver(() => gl.current?.resize(el.clientWidth, el.clientHeight));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [wrap]);
 
   const running = phase === 'running';
   const over = phase === 'won' || phase === 'lost';
@@ -593,7 +597,7 @@ function Game({ soft, fail, onUsed }) {
   const picking = running && ui.offer.length > 0;
   const Face = FACE[hero];
   return (
-    <div className="pp" data-owns-escape={running || undefined}>
+    <div className="pp" data-owns-escape={running || undefined} data-pad-game-owner={running || undefined}>
       <RmEarnNote note={earned} />
       <div
         ref={wrap}

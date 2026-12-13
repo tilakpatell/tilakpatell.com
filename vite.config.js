@@ -10,6 +10,7 @@ import librarySlice from './scripts/library-slice.mjs'
 import dataSlice from './scripts/data-slice.mjs'
 import rapierWasm from './scripts/rapier-wasm.mjs'
 import { shellGroup } from './scripts/shell-chunk.mjs'
+import themeSheets from './scripts/theme-sheets.mjs'
 
 // React and the router (the `vendor` chunk below)
 const VENDOR = /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/](?!.*server)/
@@ -39,6 +40,8 @@ function preloadArchivo() {
 export default defineConfig({
   // each react-icons icon a module of its own, so the entry chunk carries
   // only the icons the nav and footer draw (scripts/icons-apart.mjs)
+  // and the fan themes' rules out of the entry's stylesheet into a sheet each,
+  // fetched as a theme is worn (scripts/theme-sheets.mjs),
   // and after a build, a page of its own for each route, for links shared
   // and search (scripts/prerender.mjs), and each world's install pack
   // (scripts/packs.mjs), and the heavy assets' manifest, only the entries
@@ -50,7 +53,7 @@ export default defineConfig({
   // scripts/data-slice.mjs, lane FL1)
   // (and Rapier's wasm import sent to the shim that streams the binary:
   // scripts/rapier-wasm.mjs, lane X3)
-  plugins: [librarySlice(), dataSlice(), rapierWasm(), iconsApart(), react(), prerender(), packs(), assetManifest(), siteHashes(), preloadArchivo()],
+  plugins: [librarySlice(), dataSlice(), rapierWasm(), iconsApart(), react(), prerender(), packs(), assetManifest(), siteHashes(), preloadArchivo(), themeSheets()],
   // (the icons' modules import react-icons' own GenIcon: bundled up front in dev)
   // (scanned from the site's own page only: the tool pages under scripts/ and
   // .claude/ import aliases and packages the site doesn't, and a failed scan
@@ -84,6 +87,11 @@ export default defineConfig({
   build: {
     // the chunk graph scripts/packs.mjs reads for each world's pack
     manifest: true,
+    // a font file is never inlined: a small subset of a face (JetBrains
+    // Mono's Cyrillic, its Vietnamese) went into the stylesheet every page
+    // waits on as base64, about 15 kB of it gzipped, where by its own URL it
+    // is fetched only by a page that draws a letter in its unicode-range
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     rolldownOptions: {
       output: {
         codeSplitting: {

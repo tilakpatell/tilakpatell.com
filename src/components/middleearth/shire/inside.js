@@ -3,7 +3,9 @@
 // the mantelpiece. Built a little way under the world (nothing outside can
 // be seen from in here), and lit by the fire. The steps (./rules.js's
 // RING_STEPS) move the Ring: out of the envelope, into the fire, where the
-// letters show, and out again with the tongs.
+// letters show, and out again with the tongs. Any other time ('book') it is
+// Bilbo's study, Gandalf not there and the Ring not out, the camera on his
+// book on the table: the Red Book, which opens the site's own.
 
 import * as THREE from 'three';
 import { canvasTexture, hot } from '../../../lib/three/stage3dNodes';
@@ -172,7 +174,23 @@ export function buildInside(renderer, { fx }) {
   table.position.set(1.9, 0, -1.2);
   put(table, new THREE.CylinderGeometry(0.6, 0.6, 0.06, 24), oak, 0, 0.72, 0);
   put(table, new THREE.CylinderGeometry(0.08, 0.14, 0.7, 10), oak, 0, 0.36, 0);
-  put(table, new THREE.BoxGeometry(0.34, 0.07, 0.26), std({ color: 0x6a1a14 }), -0.1, 0.79, 0.1).rotation.y = 0.4;
+  // the Red Book: two boards of red leather and a rounded spine round a
+  // thick block of pages, which shows on the three sides it opens on, and
+  // gold tooling on its cover (matte: a metal with nothing round it to
+  // reflect draws dark)
+  const book = new THREE.Group();
+  book.position.set(-0.1, 0.75, 0.1);
+  book.rotation.y = 0.4;
+  const red = std({ color: 0x7a1812, roughness: 0.55 });
+  const gold = std({ color: 0xd8ae52, metalness: 0.25, roughness: 0.4 });
+  for (const y of [0.007, 0.101]) put(book, new THREE.BoxGeometry(0.4, 0.014, 0.3), red, 0, y, 0);
+  put(book, new THREE.BoxGeometry(0.38, 0.08, 0.284), std({ color: 0xeadcb8, roughness: 0.9 }), 0.006, 0.054, 0);
+  put(book, new THREE.CylinderGeometry(0.054, 0.054, 0.3, 14).rotateX(Math.PI / 2).scale(0.35, 1, 1), red, -0.2, 0.054, 0);
+  for (const x of [-0.165, -0.145]) put(book, new THREE.BoxGeometry(0.008, 0.003, 0.3), gold, x, 0.109, 0);
+  put(book, new THREE.BoxGeometry(0.28, 0.002, 0.24), gold, 0.03, 0.108, 0);
+  put(book, new THREE.BoxGeometry(0.27, 0.003, 0.23), red, 0.03, 0.1085, 0);
+  put(book, new THREE.CylinderGeometry(0.04, 0.04, 0.004, 4), gold, 0.03, 0.11, 0);
+  table.add(book);
   put(table, new THREE.CylinderGeometry(0.03, 0.03, 0.18, 8), std({ color: 0xf2ead8 }), 0.2, 0.84, -0.1);
   put(table, new THREE.SphereGeometry(0.03, 6, 5), new THREE.MeshBasicMaterial({ color: hot(0xffc870, 3) }), 0.2, 0.96, -0.1);
   g.add(table);
@@ -256,7 +274,8 @@ export function buildInside(renderer, { fx }) {
     const k = Math.min(1, S.t / 1.1);
     const ease = k * k * (3 - 2 * k);
     envelope.visible = step === 'envelope';
-    ring.visible = step !== 'envelope';
+    ring.visible = step !== 'envelope' && step !== 'book';
+    gandalf.group.visible = step !== 'book';
     if (step === 'fire') {
       // out of the envelope, into Frodo's hand
       ring.position.lerpVectors(S.from, PALM, ease);
@@ -293,6 +312,9 @@ export function buildInside(renderer, { fx }) {
     } else if (step === 'envelope') {
       cam.at.set(-0.5, 1.75, -0.4);
       cam.look.set(0.1, 1.55, -R);
+    } else if (step === 'book') {
+      cam.at.set(0.85, 1.32, -0.2);
+      cam.look.set(1.78, 0.8, -1.08);
     } else {
       cam.at.set(0, 1.65, 1.9);
       cam.look.copy(ring.position);

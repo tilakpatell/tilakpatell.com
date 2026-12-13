@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RiArrowUpLine, RiCheckLine, RiEmotionHappyLine, RiEmotionLaughLine, RiEmotionNormalLine, RiEmotionUnhappyLine, RiStarFill, RiVipCrownFill } from 'react-icons/ri';
+import { RiArrowUpLine, RiCheckLine, RiEmotionHappyLine, RiEmotionLaughLine, RiEmotionNormalLine, RiEmotionUnhappyLine, RiFireFill, RiGroupLine, RiHeart3Fill, RiSearchEyeLine, RiStarFill, RiVipCrownFill } from 'react-icons/ri';
 import { TOPPINGS } from '../menu';
 import { SIDE_SPECS } from '../sides';
 import { INGREDIENTS } from '../stations/stove';
@@ -24,6 +24,17 @@ import Thumb from './Thumb';
 // Drops: a ticket let go over [data-drop='main'] is the main one, over
 // [data-drop='slot'] it's plated, and the main one let go over
 // [data-drop='line'] goes back up.
+// A regular's ticket has a heart by their name, their usual a heart on its
+// picture once the house knows it, and the day's special a star (./Tag);
+// the streak at the pass is a flame at the end of the line (../pass.js).
+
+// a dish's mark: a regular's usual (a heart) or the day's special (a star)
+export function Tag({ i }) {
+  if (i.usual) return <i className="tf-tag" data-tag="usual" title="Their usual" aria-label="their usual"><RiHeart3Fill aria-hidden="true" /></i>;
+  if (i.special) return <i className="tf-tag" data-tag="special" title="Today’s special" aria-label="today’s special"><RiStarFill aria-hidden="true" /></i>;
+  return null;
+}
+const Regular = ({ t }) => (t.regular ? <RiHeart3Fill className="tf-regular" aria-label="a regular" /> : t.big ? <RiGroupLine className="tf-regular" aria-label="a big order" /> : t.inspector ? <RiSearchEyeLine className="tf-regular" aria-label="the inspector" /> : null);
 
 const FACES = {
   happy: RiEmotionLaughLine,
@@ -82,6 +93,7 @@ function Item({ i, pic }) {
   return (
     <li className="tf-item" data-open={i.open || undefined} data-done={w.done || undefined} data-at={i.at || undefined}>
       <Thumb id={i.id} pic={pic} size={52} />
+      <Tag i={i} />
       <span className="tf-item-at" aria-label={where} title={where}>
         {w.done ? <RiCheckLine aria-hidden="true" /> : <StationIcon kind={i.station} />}
       </span>
@@ -156,6 +168,7 @@ function Chip({ t, k, pic, start, pick, dragging }) {
           <span className="tf-chip-name">
             {t.name}
             {t.vip && <RiVipCrownFill aria-label="the King" />}
+            <Regular t={t} />
           </span>
           {k < 9 && <kbd aria-hidden="true">{k + 1}</kbd>}
         </span>
@@ -163,6 +176,7 @@ function Chip({ t, k, pic, start, pick, dragging }) {
           {t.items.map((i, x) => (
             <span key={x} className="tf-chip-dish" data-at={i.at || undefined} data-done={Boolean(i.at) || undefined}>
               <Thumb id={i.id} pic={pic} size={30} />
+              <Tag i={i} />
             </span>
           ))}
         </span>
@@ -187,6 +201,7 @@ function Ticket({ t, pic, act }) {
         <span className="tf-ticket-name">
           {t.name}
           {t.vip && <RiVipCrownFill aria-label="the King" />}
+          <Regular t={t} />
         </span>
         <button type="button" className="tf-icon tf-ticket-back" aria-label="Back up on the line" title="Back up on the line" onClick={() => act('main', null)}>
           <RiArrowUpLine aria-hidden="true" />
@@ -227,6 +242,12 @@ export function Line({ j, act, pic, at = null, waiting = null }) {
           <Chip key={t.n} t={t} k={k} pic={pic} start={start} pick={(n) => drop('click', n)} dragging={drag?.n === t.n} />
         ))}
         {j.tickets.length === 0 && !waiting && <li className="tf-line-empty">No orders yet</li>}
+        {j.streak >= 2 && (
+          <li key={`s${j.streak}`} className="tf-streak" role="status" aria-label={`${j.streak} in a row at four stars or more`} title="In a row: the tips go up">
+            <RiFireFill aria-hidden="true" />
+            <b>{j.streak}</b>
+          </li>
+        )}
       </ol>
       <div className="tf-main" data-drop="main" data-over={drag?.over === 'main' || undefined} data-empty={!main || undefined}>
         {main ? (
