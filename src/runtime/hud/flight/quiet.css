@@ -24,7 +24,7 @@
     padding: 6px 6px 6px 6px;
     border: 1px solid var(--hud-cluster-line, rgb(127 214 255 / 0.28));
     border-radius: 999px;
-    background: var(--hud-cluster-glass, rgb(3 6 14 / 0.8));
+    background: var(--hud-cluster-glass, var(--hud-glass-ui));
     pointer-events: none;
   }
   .fc-quiet:not(.fc-foot) .fc-radar-place { flex: none; width: 66px; height: 66px; }
@@ -62,9 +62,8 @@
     border-radius: 999px;
     background: none;
     color: rgb(217 243 255 / 0.62);
-    font: 600 0.74rem/1 var(--hud-flight-face, var(--font-mono));
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font: 600 var(--hud-fs-label)/1 var(--hud-flight-face, var(--font-sans));
+    letter-spacing: 0.01em;
     pointer-events: auto;
     transition: color var(--t-fast, 0.15s), border-color var(--t-fast, 0.15s), background var(--t-fast, 0.15s);
   }
@@ -87,7 +86,7 @@
   .universe-hud[data-quiet] :is(.universe-lock-name, .universe-lock-dist) {
     padding: 3px 7px;
     border-radius: 4px;
-    background: rgb(3 6 14 / 0.8);
+    background: var(--hud-glass-ui);
     text-shadow: none;
   }
   .universe-hud[data-quiet] .universe-lock-name { font-weight: 600; }
@@ -174,11 +173,10 @@
     padding: 0 14px 0 10px;
     border: 1px solid color-mix(in srgb, var(--star, #ffd27a) 55%, transparent);
     border-radius: 999px;
-    background: rgb(3 6 14 / 0.82);
+    background: var(--hud-glass-ui);
     color: var(--star, #ffd27a);
-    font: 600 0.74rem/1 var(--hud-flight-face, var(--font-mono));
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font: 600 var(--hud-fs-label)/1 var(--hud-flight-face, var(--font-sans));
+    letter-spacing: 0.01em;
     white-space: nowrap;
   }
   .fc-home-touch:active { background: color-mix(in srgb, var(--star, #ffd27a) 24%, rgb(3 6 14)); }
