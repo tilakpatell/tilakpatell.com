@@ -165,6 +165,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
 
     pack(faction, ship, opts = {}) {
       const d = difficulty?.() ?? null;
+      if (d?.pressure) hunt.tune(d.pressure); // (when a shot at you may land: the level's hit budget)
       const skill = opts.skill !== undefined ? opts.skill : d ? packSkill(d.skill, { heat: opts.heat ?? 0, promote: d.promote }) : null;
       const more = opts.more ?? (d ? d.size : 0);
       const members = hunt.pack(faction, ship, { ...opts, skill, more, prey: preyOf(opts.prey ?? null) });

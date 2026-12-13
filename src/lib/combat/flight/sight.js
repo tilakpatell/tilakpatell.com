@@ -15,7 +15,10 @@
 //       cands: this frame's targets ({ id, at, vel, size, threat? }); o, kept by the scene:
 //       { speed (a shot's, the ship's own added), life (its seconds), help() → { assist },
 //         tracks(target) → bool (does the nose follow it), foes? (every foe, ungated, for find),
-//         quiet? (no tick: the lock taken where none is drawn, the whole-map view) }
+//         quiet? (no tick: the lock taken where none is drawn, the whole-map view),
+//         device?() → 'mouse' | 'pad' | 'touch' (the hand that aims: targeting.js's ASSIST_BY;
+//           named, the help is that hand's, fades past REACH, gives nothing on a slipping lock,
+//           and a pad's or touch's nudge only amplifies the stick; unnamed, AIM's own cones) }
 //     inReach()                       the lead within a shot's life
 //     aim(dir, ship, strength) → dir  a shot's direction, bent onto the lead while in reach
 //     nudge(ship, stick, strength) → { turn, climb } | null   the stick's nudge toward it
@@ -26,7 +29,7 @@
 //   }
 //   shotReach(w, ship, out = {}) → out   a weapon's { speed, life }, for `o`
 
-import { AIM, assist, assistAmount, dirTo, intercept, nose, track, trackNudge } from './targeting';
+import { AIM, ASSIST_BY, assist, assistAmount, dirTo, helpAt, intercept, nose, track, trackNudge } from './targeting';
 
 // milliseconds after a shot the nose follows whatever the guns are on
 export const TRACK_AFTER_SHOT = 1500;
@@ -49,6 +52,8 @@ function byId(cands, id) {
 
 export function createSight(state) {
   let life = 0;
+  let cone = null; // (the hand's help, ASSIST_BY's; null: AIM's own)
+  let fade = 1; // (the help left at the lead's distance)
   let foes = NONE;
   const pt = { x: 0, y: 0, z: 0 }; // (a tap's projection, kept)
   // the T ring (targeting.js's track): kept from press to press while the
@@ -78,18 +83,22 @@ export function createSight(state) {
       // (the nose follows only what the scene says it should, or one picked by hand)
       state.trackable = Boolean(tgt && (o.tracks(tgt) || state.lock.manual));
       state.lead = tgt ? intercept(ship, o.speed, tgt.at, tgt.vel) : null;
+      cone = o.device ? (ASSIST_BY[o.device()] ?? ASSIST_BY.mouse) : null;
+      // (a slipping lock gets no help; the rest less past the guns' effective reach)
+      fade = !cone || !state.lead ? 1 : state.lock.out > 0 ? 0 : helpAt(Math.hypot(state.lead.x - ship.x, state.lead.y - ship.y, state.lead.z - ship.z));
       // (hot: a shot now would bend all the way onto it; help is read once the lock is set, as powers.aim reads it)
-      state.hot = Boolean(state.lead && state.lead.t <= life && assistAmount(nose(ship, aim), dirTo(ship, state.lead), o.help().assist) >= 1);
+      state.hot = Boolean(state.lead && state.lead.t <= life && fade > 0 && assistAmount(nose(ship, aim), dirTo(ship, state.lead), o.help().assist * fade, cone) >= 1);
       return !o.quiet && Boolean(tgt && tgt.id !== was);
     },
     inReach() {
       return Boolean(state.lead && state.lead.t <= life);
     },
     aim(dir, ship, strength) {
-      return sight.inReach() ? assist(dir, dirTo(ship, state.lead), strength) : dir;
+      return sight.inReach() && fade > 0 ? assist(dir, dirTo(ship, state.lead), strength * fade, cone) : dir;
     },
     nudge(ship, stick, strength) {
-      return state.trackable && sight.inReach() ? trackNudge(ship, state.lead, strength, stick) : null;
+      if (cone && (!cone.nudge || !(fade > 0))) return null; // (a mouse's hand is its own; a slipping lock or one out of reach, none)
+      return state.trackable && sight.inReach() ? trackNudge(ship, state.lead, strength * fade, stick, Boolean(cone)) : null;
     },
     find(id) {
       if (id === null || id === undefined) return null;

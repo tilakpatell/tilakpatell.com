@@ -33,6 +33,8 @@ import { richClips } from '../../../../lib/three/walrus';
 import { introScene } from '../../../../lib/three/walrusSets/scenes';
 import { armsOf, fallen, friendlyAim, hostileAim, nextForce, STARTS, upToFire } from './rules';
 import { SPECIAL, beam, gateMesh, healthBar, markMaterials, pickupMesh } from './marks';
+import { createGroundCast } from './cast';
+import { slotOf } from '../groundCast';
 
 const SHOTS = 3; // enemies firing at you at once, across a world (the rest move)
 const UP = new THREE.Vector3(0, 1, 0);
@@ -42,7 +44,7 @@ const _from = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _yq = new THREE.Quaternion();
 
-export function createActivity({ parent, world, warm = (o) => Promise.resolve(o), color = '#ffd36a', kit = null, onShow = null, blast = null, tier = 'mid' }) {
+export function createActivity({ parent, world, warm = (o) => Promise.resolve(o), color = '#ffd36a', kit = null, onShow = null, blast = null, tier = 'mid', site = '', universe }) {
   // the fallen as the game's ragdoll (lib/three/ragdolls2017.js, the
   // Battlefront world's: the death clip's first moments, then the game's
   // fifteen bodies on ragdoll.json's row, the bolt's impulse at the bone it
@@ -75,6 +77,8 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
     return searches.get(tag);
   };
   const marks = markMaterials();
+  // who the hostiles are, and what they remember of you (./cast.js, the living cast)
+  const cast = createGroundCast({ site, universe, group, alive: () => targets });
 
   // (the pickups and gates are made here for the step, each its own
   // geometry and materials: gone with it)
@@ -87,7 +91,9 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
   const clearStep = () => {
     searches.clear();
     tokens.clear();
+    cast.part(targets);
     for (const t of targets) {
+      cast.drop(t);
       ragdolls.drop(t);
       t.show?.dispose();
       t.bar?.dispose();
@@ -193,7 +199,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
         return holder;
       });
     if (step.spawn)
-      for (const s of [].concat(step.spawn)) {
+      for (const [si, s] of [].concat(step.spawn).entries()) {
         for (let i = 0; i < (s.n ?? 1); i++) {
           const a = r() * Math.PI * 2;
           const d = Math.sqrt(r()) * (s.spread ?? 0);
@@ -205,6 +211,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
           // its body's own (no draw from r: the spawns and their heads are as they were)
           Object.assign(t, { posture: createPosture({ seed: targets.length * 7919 + Math.round(home[0] * 13) * 31 + Math.round(home[1] * 17) }), pose: null, gp: null, blade: null, firedAt: -99, kick: 0, death: null, reacted: false, mark: null, based: null, looked: null, duel: null, duelMark: null, engaged: false, blocking: false, contacts: [] });
           targets.push(t);
+          cast.join(t, slotOf({ site, quest: quest.id, step: progress.step, spawn: si, i }));
           if (t.shield) {
             // its shield: a bubble round it, bright for a moment where it's hit
             const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), new THREE.MeshBasicMaterial({ color: '#7fd0ff', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
@@ -221,6 +228,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
             holder.add(fig.model);
             t.fig = fig;
             armed(t, fig);
+            cast.dress(t, fig);
             fetchFight(fig);
             warm(holder).then(() => (holder.visible = true));
           });
@@ -417,7 +425,12 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
     },
     // `how`: the gun (a kill by one of SHOW_KILLS plays its show), `push` the
     // way the shot went, `at` where it landed (a point in the world)
-    hit(t, damage = 1, { breaks = false, how = null, push = null, at = null } = {}) {
+    // (you: it's your hit, for the living cast's ledger)
+    hit(t, damage = 1, { breaks = false, how = null, push = null, at = null, you = false } = {}) {
+      if (you && !t.down) {
+        cast.hitBy(t, { from: lastYou });
+        if (t.hp - damage <= 0 && !(t.shield > 0 && !breaks)) cast.downed(t, { from: lastYou, by: breaks ? 'blast' : 'bolt' });
+      }
       if (SHOW_KILLS.includes(how) && t.hp - damage <= 0 && !t.down && t.fig) {
         t.how = how;
         t.push = push?.clone() ?? null;
@@ -619,6 +632,12 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
             t.guardAt = -99;
           }
         }
+        // seeing you again: a line from one that remembers you (./cast.js)
+        if (pose.alert && t.cast) {
+          const line = cast.seen(t, time);
+          if (line) events.push({ type: 'cast', lines: [line] });
+        }
+        cast.show(t, { near: dYou < 30, y: (t.fig?.tall ?? 1.6) * (s.scale ?? 1) + 0.75 });
         // its health over its head, while you're near and it's been hurt
         const hpMax = s.hp ?? 1;
         const show = you && dYou < 45 && t.hostile && (t.hp < hpMax || t.shield > 0 || dYou < 16);
@@ -737,6 +756,12 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
       return out;
     },
     clear: clearStep,
+    // its shot or its swipe landed on you (who: the shooter shooters handed on); downed you: its line, if it has one
+    hitYou: (who) => targets.includes(who) && cast.hitYou(who),
+    downedYou: (who) => (targets.includes(who) ? cast.downedYou(who) : null),
+    // (for the checks: who each one is, and whether it remembers you)
+    cast: () => cast.view(targets),
+    ledger: cast.ledger,
     // (for tests: who's out, and what each is at)
     // (body: how it's drawn, crouched, its gun up, its mark, what it carries, the clip it went down on)
     debug: () => targets.map((t) => ({ tag: t.tag, side: t.spec.side ?? null, hp: t.hp, down: t.down > 0, fig: Boolean(t.fig), aim: Boolean(t.aim), victim: t.victim?.tag ?? null, mode: t.mind?.mode ?? null, at: [+t.b.x.toFixed(1), +t.b.z.toFixed(1)], body: { base: t.pose?.base ?? null, gun: t.gp ? t.gp.kind : t.blade ? 'saber:hand' : null, duel: t.duel?.state ?? null, up: t.gp ? +t.gp.aim.toFixed(2) : null, mark: t.pose?.mark ?? null, rigged: Boolean(t.fig?.anim), death: t.death?.clip ?? null } })),
@@ -747,6 +772,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
     dispose() {
       dead = true;
       clearStep();
+      cast.dispose();
       ragdolls.dispose();
       pfx.dispose();
       gfx.dispose();
