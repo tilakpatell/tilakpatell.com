@@ -112,16 +112,31 @@ async function friend(name, { tablet = false, pad = false } = {}) {
         // a standard controller, its buttons pressed from the check (A 0, B 1, X 2, Y 3)
         const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
         const gp = { id: 'Xbox controller (made up)', index: 0, connected: true, mapping: 'standard', buttons, axes: [0, 0, 0, 0], timestamp: 0 };
-        navigator.getGamepads = () => [gp];
-        // (held 1.5 s, as a thumb does: software GL holds the page's thread for longer than a
-        // quick tap, and a press let go before the card's next look at the pad is never seen)
+        // (a press is held until the page has looked at the pad a few times, as a thumb is held
+        // till something happens: software GL can hold a page's thread for seconds, and a press
+        // let go before the card's next look is never seen)
+        let held = null; // { i, reads, done }
+        navigator.getGamepads = () => {
+          if (held && ++held.reads > 6) {
+            buttons[held.i] = { pressed: false, value: 0 };
+            const { done } = held;
+            held = null;
+            setTimeout(done, 400);
+          }
+          return [gp];
+        };
         window.__pad = (i) =>
           new Promise((done) => {
             buttons[i] = { pressed: true, value: 1 };
+            const mine = { i, reads: 0, done };
+            held = mine;
+            // (and let go after 15 s whatever happens, so a page that never looks fails, not hangs)
             setTimeout(() => {
+              if (held !== mine) return;
+              held = null;
               buttons[i] = { pressed: false, value: 0 };
-              setTimeout(done, 300);
-            }, 1500);
+              done();
+            }, 15000);
           });
       }
     },
