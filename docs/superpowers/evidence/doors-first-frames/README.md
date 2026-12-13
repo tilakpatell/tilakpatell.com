@@ -49,3 +49,17 @@ What the Death Star’s eleven were: the rooms the stream built in the frames af
 
 Not measured here: WebGPU (SwiftShader’s device is lost in the container), where Mario’s warm goes through the same pipeline guard.
 
+## Lane E: the planet flight’s first frame, and its menu
+
+Lane E, tasks 5 and 2, 2026-12-13; “before” is `main` at `5f2719d2`, “after” the branch `claude/lane-e-fly-still`. `first-frame.mjs fly` as above; `node scripts/world-census.mjs /fly/hoth` on the built site (and `--view tablet`), which presses Esc and reads the draws under the menu.
+
+| | before | after |
+| --- | --- | --- |
+| programs linked after the first frame | 2 (`flight-ground` at 0.26 s, the clutter’s at 0.82 s) | 0 |
+| frames with a draw held back | 3 | 0 |
+| draws a frame under Esc, offline, desktop | 94 | 0 |
+| the same, the tablet view | not read | 0 |
+| draws a frame flying (the census’s second visit) | 95 | 98 desktop, 95 tablet |
+
+Driven by hand in the page (`?software=on`): 3,976 draws in three seconds flying; 0 in three seconds under the menu, `wants()` false and the ship’s `z` unchanged (1789.4); 762 draws in the 600 ms after the menu shut, the ship flying on from where it was. The census’s live contexts read one more than on the day before only because the hyperspace jump now keeps its 1 × 1 renderer (#2101, on `main`).
+
