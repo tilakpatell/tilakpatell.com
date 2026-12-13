@@ -35,12 +35,22 @@ describe('what the nav map no longer names', () => {
     expect(gone({ id: PLANET.id })).toBe(false); // (no place to ask about)
   });
 
-  it('never drops a hand-made place, a wonder or junk, and asks nothing with nothing to ask', () => {
+  it('never drops a hand-made place or junk, and asks nothing with nothing to ask', () => {
     const gone = goneRow({ sun: () => ({ mode: 'gone' }), record: () => ({ mode: 'gone' }), eaten: () => true });
-    for (const id of ['tatooine', 'E:1,0:w2', null, 42, 'E:x']) expect(gone({ id, at: [0, 0, 0] }), String(id)).toBe(false);
+    for (const id of ['tatooine', null, 42, 'E:x']) expect(gone({ id, at: [0, 0, 0] }), String(id)).toBe(false);
     expect(gone(null)).toBe(false);
     const none = goneRow();
     for (const row of [SYSTEM, PLANET, MOON]) expect(none(row)).toBe(false);
+  });
+
+  it('drops a thing, a rogue or a wonder the Maw has eaten, never a station or a nebula, and nothing else does', () => {
+    const gone = goneRow({ sun: () => ({ mode: 'gone' }), record: () => ({ mode: 'gone' }), eaten: (at) => at[0] < 1000 });
+    expect(gone({ id: 'E:1,0:w2', kind: 'pulsar', at: [0, 0, 0] })).toBe(true);
+    expect(gone({ id: 'E:1,0:w700', kind: 'rogue', at: [0, 0, 0] })).toBe(true);
+    expect(gone({ id: 'E:1,0:w700', kind: 'rogue', at: [5000, 0, 0] })).toBe(false);
+    expect(gone({ id: 'E:1,0:w3', kind: 'nebula', at: [0, 0, 0] })).toBe(false);
+    expect(gone({ id: 'E:1,0:w10003', kind: 'station', at: [0, 0, 0] })).toBe(false);
+    expect(gone({ id: 'E:1,0:w700', kind: 'rogue' })).toBe(false); // (no place to ask about)
   });
 
   it('reads ids in the sector’s other form the same (the layer off the middle)', () => {

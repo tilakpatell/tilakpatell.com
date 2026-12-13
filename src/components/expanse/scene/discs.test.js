@@ -208,6 +208,31 @@ describe('the discs fed', () => {
     expect(look(t.size[i] * 20)).toBeUndefined(); // (a mesh there)
   });
 
+  it('draws no disc for a lattice thing or a wonder something has eaten, and every other as before', () => {
+    // (universe/mawEats.js's eaten: whether what is at a point is torn up now)
+    const sector = fullSector(UNIVERSE, 3, 0, 0);
+    const sectorAt = (sx, sy, sz) => (sx === 3 && sy === 0 && sz === 0 ? sector : null);
+    const t = sector.things;
+    const i = [...t.size].findIndex((s) => s < 140);
+    const at = [sector.origin[0] + t.at[i * 3], sector.origin[1] + t.at[i * 3 + 1], sector.origin[2] + t.at[i * 3 + 2]];
+    const same = (a, b) => a.every((v, k) => Math.abs(v - b[k]) < 0.5);
+    const eaten = { place: () => 0, eaten: (p) => same(p, at) || p[2] === -22000 };
+    const feed = (disturb) => {
+      const e = writer();
+      createDiscs(e, { budget: { discs: 4000 }, disturb }).feed([HAND], [390000, 0, -10000], 0);
+      const l = writer();
+      createDiscs(l, { budget: { discs: 4000 }, disturb }).feed([], [at[0], at[1] + 15000, at[2]], 0, null, sectorAt);
+      return { wonders: e.got.filter((d) => d.r === 400 * 0.15 || d.r === 400 * 0.12).length, thing: l.got.some((d) => same(d.at, at)), all: l.got.length };
+    };
+    const plain = feed(null);
+    expect(plain.wonders).toBe(2);
+    expect(plain.thing).toBe(true);
+    const torn = feed(eaten);
+    expect(torn.wonders).toBe(0);
+    expect(torn.thing).toBe(false);
+    expect(torn.all).toBe(plain.all - 1);
+  });
+
   it('fades a sector’s discs with its specks, and draws none of one not shown', () => {
     const half = writer();
     createDiscs(half, { budget: { discs: 100 } }).feed([HAND], [390000, 0, -10000], 0, null, null, () => 0.5);

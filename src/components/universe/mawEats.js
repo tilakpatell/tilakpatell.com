@@ -1,6 +1,7 @@
 // The Maw eats what it passes over (the owner, 2026-12-08: black holes moving
 // and eating worlds, "the Maw roams too"). It roams out over the generated
-// universe (deep.js's mawAt), and a generated star, planet or moon it has
+// universe (deep.js's mawAt), and a generated star, planet or moon, a thing
+// of the lattice or a list's, a rogue world or a gargantuan it has
 // passed within EAT.tear of in the last EAT.wake seconds is torn up: gone,
 // not drawn and not solid, as a world the planet powers have destroyed is
 // (expanse/scene/near.js's and discs.js's `disturb`). Nothing is deleted:
@@ -17,7 +18,8 @@
 // createMawEats({ at = mawAt, now = worldsTime }) → {
 //   eaten([x, y, z]) → whether a body there is torn up now
 //   wrap(disturb) → a `disturb` for the expanse: `disturb`'s answer, and GONE (2) besides for a world
-//     the Maw has torn up, or whose star it has; star(system) `{ heat: 0, gone: true }` for a star it has.
+//     the Maw has torn up, or whose star it has; star(system) `{ heat: 0, gone: true }` for a star it has;
+//     eaten(at) for a thing, a rogue, a wonder or a gargantuan there (expanse.js's and discs.js's).
 //     Every other member of `disturb` is passed through (null: the Maw alone)
 // }
 
@@ -26,6 +28,7 @@ import { worldsTime } from './worldsNow';
 
 export const EAT = Object.freeze({ tear: 2160, wake: 86400, step: 600 });
 const GONE = 2;
+const CELL = EAT.tear / 2; // (the index's cell: a point near the path asks the segments within a tear and a half of it)
 
 export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
   let key = null;
@@ -41,6 +44,7 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
       pts.length = 0;
       for (let s = Math.floor((t - EAT.wake) / EAT.step) + 1; s <= k; s++) pts.push(at(s * EAT.step, [0, 0, 0]));
       pts.push([0, 0, 0]);
+      index();
     }
     const last = pts[pts.length - 1];
     last[0] = here[0];
@@ -49,6 +53,29 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     reach = 0;
     for (const p of pts) reach = Math.max(reach, Math.hypot(p[0] - here[0], p[1] - here[1], p[2] - here[2]));
     reach += EAT.tear;
+  };
+  // (the path's segments but its last, which ends where it is now, by the cells (CELL) their
+  // tear's box covers: so a point asks only the few near it, and one far from the path none, as a
+  // sky full of discs asks every frame. A cell's key is a hash: two cells on one list ask more, never less)
+  const cells = new Map();
+  const cellKey = (ix, iy, iz) => (Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791)) | 0;
+  const index = () => {
+    cells.clear();
+    const T = EAT.tear;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const lo = [0, 1, 2].map((j) => Math.floor((Math.min(a[j], b[j]) - T) / CELL));
+      const hi = [0, 1, 2].map((j) => Math.floor((Math.max(a[j], b[j]) + T) / CELL));
+      for (let ix = lo[0]; ix <= hi[0]; ix++)
+        for (let iy = lo[1]; iy <= hi[1]; iy++)
+          for (let iz = lo[2]; iz <= hi[2]; iz++) {
+            const c = cellKey(ix, iy, iz);
+            const list = cells.get(c);
+            if (!list) cells.set(c, [i]);
+            else if (list[list.length - 1] !== i) list.push(i);
+          }
+    }
   };
   let sampledAt = NaN;
   const ready = () => {
@@ -79,8 +106,11 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     const dz = p[2] - here[2];
     if (dx * dx + dy * dy + dz * dz > reach * reach) return false;
     const r2 = EAT.tear * EAT.tear;
-    if (pts.length === 1) return segment2(p, pts[0], pts[0]) <= r2;
-    for (let i = 1; i < pts.length; i++) if (segment2(p, pts[i - 1], pts[i]) <= r2) return true;
+    const n = pts.length;
+    if (n === 1) return segment2(p, pts[0], pts[0]) <= r2;
+    if (segment2(p, pts[n - 2], pts[n - 1]) <= r2) return true;
+    const list = cells.get(cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL), Math.floor(p[2] / CELL)));
+    if (list) for (const i of list) if (segment2(p, pts[i - 1], pts[i]) <= r2) return true;
     return false;
   };
   const starOf = (system) => system?.at ?? null;
@@ -96,6 +126,7 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
       if (was?.gone) return was;
       return eaten(starOf(system)) ? { heat: 0, gone: true } : was;
     };
+    out.eaten = (at) => Boolean(disturb?.eaten?.(at)) || eaten(at);
     return out;
   };
   return { eaten, wrap };
