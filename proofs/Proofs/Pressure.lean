@@ -1,106 +1,60 @@
 module
 
-public import Proofs.Sky
+public import Mathlib
 
 /-!
-# The hit budget, proved
+# The hit budget's bounds
 
-When a shot at you may land (`src/lib/npc/pressure.js`, the living cast's lane B; the design's
-“How hard”, `docs/superpowers/specs/2026-12-13-the-living-cast-design.md`): a shot lands only once
-the target's wait has run out, and each one that lands sets the next wait, `base` times what the
-target is doing (`straight` flying straight, `weave` jinking or boosting, `close` close in, each
-1 when it doesn't hold) and times the shooter's own `k`, held to `[min, max]`. Stated over the
-reals with the constants as variables, and proved:
-
-* `clamp_bounds`, `clamp_mono`: the hold to `[min, max]` keeps a wait inside it and keeps order;
-* `wait_bounds`: whatever the base, the factors and `k`, the wait lies in `[min, max]`;
-* `straight_le`: flying straight (a factor in `[0, 1]`) never lengthens the wait;
-* `weave_ge`: jinking or boosting (a factor of 1 or more) never shortens it;
-* `close_le`: close in (a factor in `[0, 1]`) never lengthens it;
-* `base_mono`: a smaller base (a harder level) never lengthens it;
-* `spaced`, `landed_le`: hits that land are at least `min` apart, so in any stretch of `T`
-  seconds no more than `T / min + 1` land, however many shooters fire.
+`src/lib/npc/pressure.js`'s `waitFor`: the wait before the next hit may land is the base
+wait times four factors, each either 1 or its own: flying straight (`sf`, a half), jinking
+(`J`, two), boosting (`B`, two) and being close (`cf`, a half). Each factor lies between 1 and
+its own, so for a base of nought or more the wait is never negative (`wait_nonneg`) and lies
+between `base · sf · cf` and `base · J · B` (`wait_lower`, `wait_upper`), which are
+`FACTORS.least` and `FACTORS.most` times the base. However few tokens a level asks for, one
+shooter is always live (`tokens_pos`).
 -/
 
 namespace Pressure
 
 public section
 
-/-- `pressure.js`'s `clamp(v, min, max)`. -/
-def clamp (lo hi x : ℝ) : ℝ := max lo (min hi x)
+/-- `waitFor`, with each factor as it was chosen. -/
+def wait (base s j b c : ℝ) : ℝ := base * s * j * b * c
 
-theorem clamp_bounds {lo hi : ℝ} (h : lo ≤ hi) (x : ℝ) : lo ≤ clamp lo hi x ∧ clamp lo hi x ≤ hi :=
-  ⟨le_max_left _ _, max_le h (min_le_left _ _)⟩
-
-theorem clamp_mono {lo hi x y : ℝ} (hxy : x ≤ y) : clamp lo hi x ≤ clamp lo hi y :=
-  max_le_max (le_refl _) (min_le_min (le_refl _) hxy)
-
-/-- The wait before the next hit may land: `waitOf`'s product, times the shooter's `k`, held to
-`[lo, hi]` (`may`'s `clamp(waitOf(…) * k, min, max)`; `waitOf`'s own hold sits inside it). -/
-def wait (lo hi base straight weave close k : ℝ) : ℝ :=
-  clamp lo hi (clamp lo hi (base * straight * weave * close) * k)
-
-theorem wait_bounds {lo hi : ℝ} (h : lo ≤ hi) (base straight weave close k : ℝ) :
-    lo ≤ wait lo hi base straight weave close k ∧ wait lo hi base straight weave close k ≤ hi :=
-  clamp_bounds h _
-
-/-- The inner product, grown in one factor, when the others are not negative. -/
-theorem inner_mono {lo hi a b k : ℝ} (hk : 0 ≤ k) (hab : a ≤ b) :
-    clamp lo hi (clamp lo hi a * k) ≤ clamp lo hi (clamp lo hi b * k) :=
-  clamp_mono (mul_le_mul_of_nonneg_right (clamp_mono hab) hk)
-
-theorem straight_le {lo hi base s weave close k : ℝ} (hb : 0 ≤ base) (hs1 : s ≤ 1) (hw : 0 ≤ weave)
-    (hc : 0 ≤ close) (hk : 0 ≤ k) :
-    wait lo hi base s weave close k ≤ wait lo hi base 1 weave close k := by
+theorem wait_nonneg {base s j b c : ℝ} (h0 : 0 ≤ base) (hs : 0 ≤ s) (hj : 0 ≤ j)
+    (hb : 0 ≤ b) (hc : 0 ≤ c) : 0 ≤ wait base s j b c := by
   unfold wait
-  apply inner_mono hk
-  have : base * s ≤ base * 1 := mul_le_mul_of_nonneg_left hs1 hb
-  have h2 : base * s * weave ≤ base * 1 * weave := mul_le_mul_of_nonneg_right this hw
-  exact mul_le_mul_of_nonneg_right h2 hc
+  exact mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg h0 hs) hj) hb) hc
 
-theorem weave_ge {lo hi base s w close k : ℝ} (hb : 0 ≤ base) (hs : 0 ≤ s) (hw : 1 ≤ w)
-    (hc : 0 ≤ close) (hk : 0 ≤ k) :
-    wait lo hi base s 1 close k ≤ wait lo hi base s w close k := by
+/-- The wait is no less than the base times the two halving factors. -/
+theorem wait_lower {base s j b c sf cf : ℝ} (h0 : 0 ≤ base) (hsf : 0 ≤ sf) (hcf : 0 ≤ cf)
+    (hs : sf ≤ s) (hj : 1 ≤ j) (hb : 1 ≤ b) (hc : cf ≤ c) :
+    base * sf * cf ≤ wait base s j b c := by
   unfold wait
-  apply inner_mono hk
-  have h0 : 0 ≤ base * s := mul_nonneg hb hs
-  have : base * s * 1 ≤ base * s * w := mul_le_mul_of_nonneg_left hw h0
-  exact mul_le_mul_of_nonneg_right this hc
+  have h1 : base * sf ≤ base * s := mul_le_mul_of_nonneg_left hs h0
+  have h2 : base * s ≤ base * s * j :=
+    le_mul_of_one_le_right (mul_nonneg h0 (hsf.trans hs)) hj
+  have h3 : base * s * j ≤ base * s * j * b :=
+    le_mul_of_one_le_right (mul_nonneg h0 (hsf.trans hs) |>.trans h2) hb
+  have h4 : 0 ≤ base * s * j * b := (mul_nonneg h0 (hsf.trans hs)).trans (h2.trans h3)
+  calc base * sf * cf ≤ base * s * j * b * cf :=
+        mul_le_mul_of_nonneg_right (h1.trans (h2.trans h3)) hcf
+    _ ≤ base * s * j * b * c := mul_le_mul_of_nonneg_left hc h4
 
-theorem close_le {lo hi base s w c k : ℝ} (hb : 0 ≤ base) (hs : 0 ≤ s) (hw : 0 ≤ w) (hc1 : c ≤ 1)
-    (hk : 0 ≤ k) :
-    wait lo hi base s w c k ≤ wait lo hi base s w 1 k := by
+/-- The wait is no more than the base times the two doubling factors. -/
+theorem wait_upper {base s j b c J B : ℝ} (h0 : 0 ≤ base) (hs0 : 0 ≤ s) (hs : s ≤ 1)
+    (hj0 : 0 ≤ j) (hj : j ≤ J) (hb0 : 0 ≤ b) (hb : b ≤ B) (hc : c ≤ 1) :
+    wait base s j b c ≤ base * J * B := by
   unfold wait
-  apply inner_mono hk
-  exact mul_le_mul_of_nonneg_left hc1 (mul_nonneg (mul_nonneg hb hs) hw)
+  have hJ : 0 ≤ J := hj0.trans hj
+  have h1 : base * s ≤ base := mul_le_of_le_one_right h0 hs
+  have h2 : base * s * j ≤ base * J := mul_le_mul h1 hj hj0 h0
+  have h3 : base * s * j * b ≤ base * J * B := mul_le_mul h2 hb hb0 (mul_nonneg h0 hJ)
+  have h4 : 0 ≤ base * s * j * b := mul_nonneg (mul_nonneg (mul_nonneg h0 hs0) hj0) hb0
+  exact (mul_le_of_le_one_right h4 hc).trans h3
 
-theorem base_mono {lo hi a b s w c k : ℝ} (hab : a ≤ b) (hs : 0 ≤ s) (hw : 0 ≤ w) (hc : 0 ≤ c)
-    (hk : 0 ≤ k) :
-    wait lo hi a s w c k ≤ wait lo hi b s w c k := by
-  unfold wait
-  apply inner_mono hk
-  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right hab hs) hw) hc
-
-/-- Hits that land, at times `t 0, t 1, …`, each at least `lo` after the one before (a hit
-lands only once the wait it set, never under `lo`, has run): the `n`th is `n · lo` after the
-first, or later. -/
-theorem spaced (t : ℕ → ℝ) (lo : ℝ) (h : ∀ i, t i + lo ≤ t (i + 1)) (n : ℕ) :
-    t 0 + n * lo ≤ t n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have := h n
-    push_cast
-    linarith
-
-/-- So if the first and the `n`th lie within `T` of each other, `n ≤ T / lo`: no more than
-`T / lo + 1` hits land in any stretch of `T`, however many shooters fire. -/
-theorem landed_le (t : ℕ → ℝ) {lo T : ℝ} (hlo : 0 < lo) (h : ∀ i, t i + lo ≤ t (i + 1)) (n : ℕ)
-    (hT : t n - t 0 ≤ T) : (n : ℝ) ≤ T / lo := by
-  have := spaced t lo h n
-  rw [le_div_iff₀ hlo]
-  linarith
+/-- `createPressure`'s tokens: at least one, whatever was asked. -/
+theorem tokens_pos (n : ℕ) : 1 ≤ max 1 n := le_max_left _ _
 
 end
 

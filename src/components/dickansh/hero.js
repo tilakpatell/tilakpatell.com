@@ -12,19 +12,20 @@
 //   `u` how far through the phase (0 to 1), `speed` the party’s own clock
 //   against the wall’s (slow motion is slow), `party` whether the party is
 //   what’s on screen
-// advance(t, dt, ready, held) → the entry’s clock a frame on; it waits at the
-//   count’s last second until the party is built, and, `held`, just into the
-//   slow motion (CLIP_AT) while the real entry plays (CLIP: the birthday
-//   video’s 2:30 to 3:55, the night he came in)
+// advance(t, dt, ready) → the entry’s clock a frame on; it waits at the
+//   count’s last second until the party is built (and on the chip). The real
+//   entry (CLIP: the birthday video’s 2:30 to 3:55, the night he came in)
+//   plays over it in a corner from the boom (./HeroClip.jsx) and holds nothing
 // titleAt(t) → the title card that’s up ({ id, u }), or null
 // poseOf(kind, t, seed, into?) → a dancer’s pose (written into `into`, kept by the caller, if given): the body’s bob (metres), sway,
 //   twist, lean and nod, and each arm’s and leg’s angles, [left, right], in
 //   radians: fwd lifts an arm forward, out lifts it out to the side, elbow
 //   bends it; hip lifts a thigh forward, knee bends it back
-// embedFor(id, { origin, wall, start, end, player }) → the YouTube player’s
+// embedFor(id, { origin, wall, start, end, player, autoplay }) → the YouTube player’s
 //   address: the party’s wall plays silent, round and round, with nothing to
 //   press; the music plays out loud from `start` seconds (to `end`, where
-//   it’s given); `player` one of ./watch.js's PLAYERS (the first by default)
+//   it’s given); `player` one of ./watch.js's PLAYERS (the first by default);
+//   `autoplay` false for one cued and told to play later (the birthday clip)
 // musicAfter(failed) → what to play when a source won't: the next of MUSIC
 //   not in the Set `failed`, else the hype beat
 
@@ -45,7 +46,6 @@ export const BOOM = 1;
 export const SLOW = 9;
 export const REVEAL = 3.5;
 export const ENTRY = COUNT + BOOM + SLOW + REVEAL;
-export const CLIP_AT = COUNT + BOOM + 0.4;
 const HOLD = 0.05; // (where the count waits for the party: still its last second)
 const SLOWMO = 0.22; // the party’s clock in slow motion
 
@@ -70,10 +70,10 @@ export function cueAt(t) {
   return { phase: 'party', n: 0, u: 1, speed: 1, party: true };
 }
 
-export function advance(t, dt, ready, held = false) {
+export function advance(t, dt, ready) {
   const next = t + Math.min(0.25, Math.max(0, dt));
   if (!ready) return Math.max(t, Math.min(next, COUNT - HOLD));
-  return held && t <= CLIP_AT ? Math.min(next, CLIP_AT) : next;
+  return next;
 }
 
 // the cards over the slow motion, from the boom’s end; the page has their words
@@ -441,9 +441,9 @@ export const PLAYLIST = {
 };
 
 const ID = /^[\w-]{11}$/;
-export function embedFor(id, { origin, wall = false, start = 0, end = 0, player = PLAYER } = {}) {
+export function embedFor(id, { origin, wall = false, start = 0, end = 0, player = PLAYER, autoplay = true } = {}) {
   if (!ID.test(String(id))) return null;
-  const q = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0', enablejsapi: '1', origin: String(origin ?? '') });
+  const q = new URLSearchParams({ autoplay: autoplay ? '1' : '0', playsinline: '1', rel: '0', enablejsapi: '1', origin: String(origin ?? '') });
   if (wall) {
     for (const [k, v] of Object.entries({ mute: '1', loop: '1', playlist: id, controls: '0', disablekb: '1', iv_load_policy: '3', fs: '0' })) q.set(k, v);
   } else {

@@ -85,6 +85,7 @@ import { zoneHit } from '../../lib/combat/zones';
 import { factionsOf, kindsOf, namesOf } from './sides';
 import { PACE, SHIP } from './ship';
 import { createPressure } from '../../lib/npc/pressure';
+import { createMotion } from './fightMotion';
 import { noseFrame } from './lanes';
 import { clearOf, entryPoint } from './hunterEntry';
 import { wellStep } from './wellFall';
@@ -360,7 +361,10 @@ export function blocked(a, b, solids) {
 // (`nerve: false` for a hunt whose quarry isn't you: a skirmish's, fought to the end)
 export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null, graze = false, zones = false, wells = null, pressure = {} } = {}) {
   // when a shot at you may land (lib/npc/pressure.js: the hit budget; `pressure` its options, difficulty's; false: the scatter alone, as before)
-  const budget = pressure ? createPressure(pressure) : null;
+  let budget = pressure ? createPressure(pressure) : null;
+  let tuned = pressure ? JSON.stringify(pressure) : null;
+  const motion = createMotion(); // (what you're doing: straight, jinking, boosting, as the budget reads it)
+  let clock = 0;
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   // a hunter's hull for your shots (the galaxy's hulls design: galaxy/hulls.js's
   // get(kind), null until it has loaded): the model it's drawn as (its kind's
@@ -389,6 +393,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   let nextId = firstId; // each hunter's own number, for the lock to follow (another hunt, a skirmish's, numbers its own from elsewhere)
   const lasers = Array.from({ length: laserCount }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, at: null, faction: null, bomb: false, r: null, damage: null, by: null, seek: 0, missile: false, ion: false }));
   const yourVelObj = { x: 0, y: 0, z: 0 }; // (for the senses)
+  const youNow = { straightFor: 0, jinking: false, boosting: false, distance: Infinity }; // (you as the budget reads you, a shot)
   const estVel = [0, 0, 0];
   const events = [];
   const later = []; // what happened between frames (an ace hurt into its next stage), told on the next
@@ -638,7 +643,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // a laser at you lands only when the budget says (true, then: the whole lead and no scatter); one it
     // refuses is a miss, aimed to go by where you'll see it (MISS), and can't hurt you
     const budgeted = budget && !toPrey && !missile && !bomb;
-    const lands = budgeted && budget.may(h.id, Math.sqrt((target.x - pos.x) ** 2 + (target.y - pos.y) ** 2 + (target.z - pos.z) ** 2), (skill?.spread ?? 1) * (sniper ? SNIPER.spread * 2 : 1)); // (a better shot, and a sniper's, waits less)
+    // (a better shot, and a sniper's, waits less: its `k`)
+    const you = budgeted ? Object.assign(youNow, motion.state, { distance: Math.sqrt((target.x - pos.x) ** 2 + (target.y - pos.y) ** 2 + (target.z - pos.z) ** 2) }) : null;
+    const lands = budgeted && budget.want(h.id, clock) && budget.shot(h.id, clock, you, (skill?.spread ?? 1) * (sniper ? SNIPER.spread * 2 : 1)) === 'hit';
     const lead = missile ? 0 : budgeted ? 1 : Math.min(1, (sniper ? SNIPER.lead : (type.lead ?? FIGHT.lead)) * (skill?.lead ?? 1));
     const t = (meet ? meet.t : 0) * lead;
     let ax = target.x + targetVel[0] * t - pos.x;
@@ -697,7 +704,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
 
     // the hit budget's numbers (difficulty.js's `pressure`), from here on
     tune(p) {
-      budget?.tune(p);
+      // (a new level: a budget of its numbers; the same, kept as it is)
+      const k = p ? JSON.stringify(p) : null;
+      if (budget && p && k !== tuned) (budget = createPressure(p)), (tuned = k);
     },
 
     // a pack of hunters after you (or after `prey`: { at: { x, y, z }, dir(out),
@@ -780,7 +789,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         live.push(h);
       });
       packs.push(pack);
-      if (!prey) budget?.fresh(); // (a fresh pack's aim settles before anything lands)
+      if (!prey) budget?.fresh(clock); // (a fresh pack's aim settles before anything lands)
       return pack.members;
     },
 
@@ -811,7 +820,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         yourVelObj.z = yourVel[2];
       }
       const yourSpeed = Math.sqrt(yourVel[0] * yourVel[0] + yourVel[1] * yourVel[1] + yourVel[2] * yourVel[2]);
-      if (ship) budget?.observe(dt, yourVel, yourSpeed > SHIP.cruise * 1.2); // (what you're doing: straight, jinking, boosting)
+      clock += dt;
+      if (ship) motion.observe(dt, yourVel, yourSpeed > SHIP.cruise * 1.2); // (what you're doing: straight, jinking, boosting)
 
       for (let i = packs.length - 1; i >= 0; i--) {
         const pack = packs[i];

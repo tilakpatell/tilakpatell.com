@@ -84,6 +84,7 @@ import { MISS, SHIP_R, blocked, clearOf, turnToward } from './hunterRules';
 import { PACE, SHIP } from './ship';
 import { intercept, sweptHit } from './targeting';
 import { createPressure } from '../../lib/npc/pressure';
+import { createMotion } from './fightMotion';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { SENSES } from './npcs/index';
 import { npcStation, watchPose } from './npcs/portWatch';
@@ -129,7 +130,11 @@ export const BOLT = { speed: 34, life: 0.9, count: 12 };
 export function createBrains({ rand = Math.random, firstId = 900001, brains = BRAINS, memory = {}, pressure = {} } = {}) {
   const live = [];
   // the bolts at you, and when one may land (the hit budget, as the hunters'; false: every bolt aimed true)
-  const budget = pressure ? createPressure(pressure) : null;
+  let budget = pressure ? createPressure(pressure) : null;
+  let tuned = pressure || null; // (the level's numbers it was made with: a new row, a new budget)
+  const motion = createMotion(); // (what you're doing, as the budget reads it)
+  const youNow2 = { straightFor: 0, jinking: false, boosting: false, distance: Infinity };
+  let clock = 0;
   const bolts = Array.from({ length: BOLT.count }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, damage: 0, n: 0, miss: false }));
   const youPrev = { x: 0, y: 0, z: 0 };
   const youNow = { x: 0, y: 0, z: 0 };
@@ -143,6 +148,7 @@ export function createBrains({ rand = Math.random, firstId = 900001, brains = BR
   const wantDir = [0, 0, 1];
 
   const take = (me) => {
+    budget?.drop(me.n);
     const i = live.indexOf(me);
     if (i >= 0) live.splice(i, 1);
   };
@@ -163,7 +169,7 @@ export function createBrains({ rand = Math.random, firstId = 900001, brains = BR
   const shoot = (me, tgt, d, guess, damage) => {
     const s0 = Math.hypot(me.vel.x, me.vel.y, me.vel.z);
     const speed = BOLT.speed + s0 * 0.5;
-    const lands = !guess && (!budget || budget.may(me.n, d, 1 + 3 * dodge(world0.you)));
+    const lands = !guess && (!budget || (budget.want(me.n, clock) && budget.shot(me.n, clock, Object.assign(youNow2, motion.state, { distance: d }), 1 + 3 * dodge(world0.you)) === 'hit'));
     const meet = guess ? null : intercept(me.pos, speed, tgt, youVel);
     let ax = (meet ? meet.x : tgt.x) - me.pos.x;
     let ay = (meet ? meet.y : tgt.y) - me.pos.y;
@@ -233,7 +239,8 @@ export function createBrains({ rand = Math.random, firstId = 900001, brains = BR
     update(dt, world) {
       const events = later.splice(0);
       const you = world.you ?? null;
-      if (world.pressure) budget?.tune(world.pressure);
+      clock += dt > 0 ? dt : 0;
+      if (budget && world.pressure && world.pressure !== tuned) (budget = createPressure(world.pressure)), (tuned = world.pressure);
       if (you) {
         const v = velocityOf(you);
         youVel[0] = v.x;
@@ -245,7 +252,7 @@ export function createBrains({ rand = Math.random, firstId = 900001, brains = BR
         youNow.z = you.z;
         if (!had) Object.assign(youPrev, youNow);
         had = true;
-        budget?.observe(dt, youVel, Math.abs(you.speed ?? 0) > SHIP.cruise * 1.2);
+        motion.observe(dt, youVel, Math.abs(you.speed ?? 0) > SHIP.cruise * 1.2);
       } else had = false;
       stepBolts(dt, you, events);
       const solids = world.solids ?? [];
