@@ -38,7 +38,8 @@ import { onTail, shipSays, stepFedShip } from './ship';
 import { DIAL, DUEL_PLACES, PICKS, destinationById, isWayHome, linkTarget, portalTarget, readDial, writeDial } from './dimensions/destinations';
 import { useAdventure } from '../adventure/useAdventure';
 import { usePurse } from '../adventure/purse';
-import { PELLET_WORDS, perksOf } from '../adventure/perks';
+import { perksOf } from '../adventure/perks';
+import { flickPellet } from './pellet';
 import { EPISODES } from '../adventure/episodes';
 import { dialItems, dialLead, leaveHold, markedTask, newsOf, objectiveLine, showNews } from '../adventure/hud';
 import { arriveAt } from '../adventure/ways';
@@ -880,22 +881,12 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
   // (the place says where), else along his facing; the arena's walls stop
-  // it, and landDuel hears what it did if it gets to him. Outside a duel, F
-  // flicks the Pause Pellet, if it's owned at Rick's bench and not yet used
-  // this visit: the nearest hunter after him holds still four seconds
-  // (../adventure/perks.js's stun; npc.js's pause). Nobody in reach, it's kept.
+  // it, and landDuel hears what it did if it gets to him. Outside one, the Pause Pellet (./pellet.js)
   const pelletUsed = useRef(false);
   const fire = useCallback(() => {
     const s = sim.current;
-    if (s && !s.duel && !s.fading && !pelletUsed.current && perksOf(owns).stun > 0) {
-      const r = api.current?.act(s.area, 'pause', { x: s.m.x, z: s.m.z });
-      if (r) {
-        pelletUsed.current = true;
-        sound('zap');
-        say({ kind: 'note', text: PELLET_WORDS.hit(r.name, r.hold) });
-      }
-      return;
-    }
+    const p = flickPellet(s, { perks: perksOf(owns), used: pelletUsed.current, act: (...a) => api.current?.act(...a) });
+    if (p) (pelletUsed.current = true), sound('zap'), say({ kind: 'note', text: p.text });
     if (!s?.duel || s.fading || !shots.current) return;
     // (too soon after the last: it fires as the gap ends, ./presses.js)
     if (!canFire(s)) {
