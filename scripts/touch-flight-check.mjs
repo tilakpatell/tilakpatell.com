@@ -174,6 +174,18 @@ async function run(name, viewport, route = 'universe') {
     const g = await v.grid();
     ok(g && g.rocker.length === 0 && g.rows === 3, `${name}: at Roll there's no rocker, and the quiet grid has its three rows (${g?.rows})`);
     ok(g && g.thumbsH === `${Math.round(g.box.h)}px` && Math.round(g.box.h) === 52 + 52 + 76 + 16, `${name}: --thumbs-h as it was (${g?.thumbsH})`);
+    // (out of a fight the Target button and the powers are faded, but keep their cells: none lies over another)
+    const cells = await v.page.evaluate(() => {
+      const b = document.querySelector('.universe-target');
+      if (!b) return null;
+      const me = b.getBoundingClientRect();
+      const over = [...document.querySelectorAll('.universe-thumbs > *, .universe-thumbs .hud-power')].filter((el) => {
+        const o = el.getBoundingClientRect();
+        return el !== b && o.width > 0 && me.x < o.right && o.x < me.right && me.y < o.bottom && o.y < me.bottom;
+      });
+      return { planet: Boolean(document.querySelector('.universe-thumbs .hud-power[data-slot="planet"]')), over: over.map((el) => el.className + (el.dataset.slot ? `[${el.dataset.slot}]` : '')) };
+    });
+    ok(cells && cells.over.length === 0, `${name}: at Roll the Target button's cell is its own, the planet power's tile${cells?.planet ? '' : ' (none)'} beside it (${cells?.over.join(', ') || 'clear'})`);
     await shot(v.page, 'roll');
     ok(v.errors.length === 0, `${name}: no page errors at Roll (${v.errors.slice(0, 2).join(' | ') || 'none'})`);
     await v.ctx.close();
@@ -276,11 +288,12 @@ async function run(name, viewport, route = 'universe') {
       return { x: q.x, y: q.y, w: q.width, h: q.height };
     };
     const me = { x: r.x, y: r.y, w: r.width, h: r.height };
-    const others = [...document.querySelectorAll('.universe-thumbs > *, .fc-ship')].filter((el) => el !== b && el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity !== '0');
+    // (the powers' tiles counted faded too: they keep their cells, and the planet power's shows while a world's in range)
+    const others = [...document.querySelectorAll('.universe-thumbs > *, .universe-thumbs .hud-power, .fc-ship')].filter((el) => el !== b && el.getBoundingClientRect().width > 0 && (el.matches('.hud-power') || getComputedStyle(el).opacity !== '0'));
     return { me, shown: getComputedStyle(b).opacity !== '0' && r.width > 0, over: others.filter((el) => { const o = box(el); return me.x < o.x + o.w && o.x < me.x + me.w && me.y < o.y + o.h && o.y < me.y + me.h; }).map((el) => el.className) };
   });
   ok(tb && tb.shown && tb.me.w >= 44 && tb.me.h >= 44, `${name}: the Target button is there in the fight, a finger's (${tb ? `${Math.round(tb.me.w)}×${Math.round(tb.me.h)}` : 'none'})`);
-  ok(tb && tb.over.length === 0, `${name}: and over nothing, the rocker and the shields' box included (${tb?.over.join(', ') || 'clear'})`);
+  ok(tb && tb.over.length === 0, `${name}: and over nothing, the rocker, the powers' tiles and the shields' box included (${tb?.over.join(', ') || 'clear'})`);
   const press = async (ms) => {
     const at = await page.evaluate(() => {
       const r = document.querySelector('.universe-target').getBoundingClientRect();

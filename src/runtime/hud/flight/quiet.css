@@ -128,10 +128,18 @@
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet]:has(> .universe-strafes) {
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2     p1     .'
+      'p2     p1     planet'
       'out    weapon climb'
       'strafe strafe climb'
       'target fire   boost';
+  }
+  /* (the planet power's tile, without the rocker: a column of its own on the left, by Target; the nine cells are taken) */
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet]:not(:has(> .universe-strafes)):has(.hud-power[data-slot='planet']) {
+    grid-template-columns: var(--touch-secondary) var(--touch-secondary) var(--touch-action) var(--touch-primary);
+    grid-template-areas:
+      '.      p2     p1     climb'
+      '.      out    weapon climb'
+      'planet target fire   boost';
   }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climbs { gap: 0; }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb { height: calc(var(--touch-secondary) + 4px); }
