@@ -42,6 +42,7 @@ What has landed here is recorded with the other worlds’, in [`landed/worlds.md
 - The mela and the world’s menu (2026-12-06): the mela has no people yet (the party’s folk are `heroset.js`’s rows; a crowd round the stalls, `herocrowd.js`’s, and riders in the wheel’s cars are the next thing it wants), and its stalls’ boards are one painted atlas with no wares named on them beyond the stall’s kind. Its cost was read only in software GL; the warm light over it is on `high` and up only. The camera’s flight from the party to the mela is 200 m and takes a moment on a real chip (many seconds in software GL). The To do’s Go for a place on the island from the party goes through the gazebo’s warp, then to the place once the scene says the arrival is over (`arrived`; three seconds at most). The rail’s Everywhere at once (`rounds`) is counted for the visit only, not kept.
 - The private names (2026-12-06): until the owner runs the `--names` command, the world says the neutral defaults (King Dickansh, Dickansh’s 16th, Dickansh’s playlist, …). A few strings the audit was unsure of (an achievement’s wording, the friend group’s name, a chat handle and three dosa guests) were left as they are for the owner to decide; the pull request that moved the names lists them by file and line.
 - His photos and trail (2026-12-13): [the evidence](evidence/dickansh/his-world-2026-12-13.md), “Left”.
+- His photos and trail, round two (2026-12-13): [the evidence](evidence/dickansh/his-world-2-2026-12-13.md), “Left”.
 
 ## Checks
 

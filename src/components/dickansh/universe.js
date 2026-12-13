@@ -35,6 +35,8 @@ import { TERRACES, doorsOf } from './routes';
 import { build as buildStairs } from './stairs';
 import { glowTexture, islandFloorTexture, rng } from './textures';
 import { pictureFrame } from './frames';
+import { hangIslandPhotos } from './islandphotos';
+import { islandStops, markTrail } from './trailmarks';
 import { logGeometry, logMaterials } from './logs';
 import { sharpen } from '../../lib/three/textures';
 
@@ -266,6 +268,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
   };
   // (Pushpa 2 close in, where they're seen; Dhurandhar out past them)
   const ringP = stillRing(STILLS.pushpa, 52, 12, 0.05);
+  keep(hangIslandPhotos(ringP.userData.turning.pics)); // (a few of his among them: ./islandphotos.js)
   const ringD = stillRing(STILLS.dhurandhar, 74, 2, -0.08);
 
   // red sandalwood logs, tumbling round the island: half of them over the
@@ -322,6 +325,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
   scene.add(ground);
   const areas = { towels: buildTowels({ kit, doors: doorsOf('towels') }), talkies: buildTalkies({ kit, stills: ringP.userData.stills, poster: CUTOUT, doors: doorsOf('talkies') }), net: buildNet({ kit, doors: doorsOf('net') }) };
   for (const [name, area] of Object.entries(areas)) scene.add(place(area.group, TERRACES[name]));
+  keep(markTrail(scene, islandStops({ museum, areas, friends }), { size: 1.4 })); // (his trail's pins: ./trailmarks.js)
   // and the ways down to them from the island (./routes.js)
   const stairs = buildStairs({ kit });
   ground.add(stairs.group);
