@@ -9,8 +9,8 @@ The owner's ask (2026-12-10): the ship through a great portal "the same like a c
 loading under it, the ship facing the right way in and out; and (2026-12-12) into the galaxy the
 films' drop out of hyperspace in place of the flyover. The maths of `src/lib/emergeShot.js` (the
 shot every page plays its ship out of its portal by), `src/components/hyperspace3d/crossing.js`'s
-`chasePlace`, the gate's reversion (`src/components/hyperspace3d/reversion.js`), the map's gate flare
-(`src/components/universe/emergeOut.js`'s `gateFlash`) and the takeover's blend
+`chasePlace`, the gate's reversion (`src/components/hyperspace3d/reversion.js`), the map's gate
+flare (`src/components/universe/emergeOut.js`'s `gateFlash`) and the takeover's blend
 (`src/components/curve/emergeOut.js`), stated over the reals with their constants as variables, and
 proved:
 
