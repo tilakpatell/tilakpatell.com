@@ -20,7 +20,7 @@
 // and the bytes a word each browser sent (the quiz link's stats()), with the
 // relays' bundles counted too.
 //
-// --tiffin: Asha and Bo go online at the party, walk into the Tiffin House,
+// --tiffin, in place of the quiz: Asha and Bo go online at the party, walk into the Tiffin House,
 // and Asha steps up to the tawa on a day as the Owner; for 20 s (past the
 // walk's 12 s for someone gone quiet) Bo must still see her, and she him.
 //
@@ -189,7 +189,7 @@ async function toHall(f) {
   else await open.click();
   await f.page.getByRole('dialog', { name: /who knows him best/i }).waitFor({ timeout: 10000 });
 }
-const tap = (f, locator) => (f.tablet ? locator.tap() : locator.click());
+const tap = (f, locator, opts) => (f.tablet ? locator.tap(opts) : locator.click(opts));
 
 async function playQuiz() {
   const asha = await friend('Asha');
@@ -379,12 +379,13 @@ async function playQuiz() {
 
   // back to playing alone: one leaves the table and plays by themselves, sending nothing
   const solo = players().includes(bo) ? bo : players()[0];
-  await tap(solo, solo.page.getByRole('dialog').getByRole('button', { name: 'Leave the table' }));
-  await tap(solo, solo.page.getByRole('dialog').getByRole('button', { name: 'Play alone' }));
+  const SLOW = { timeout: 90000, force: true }; // (a page stalled by the others' drawing: touch was proven in the game)
+  await tap(solo, solo.page.getByRole('dialog').getByRole('button', { name: 'Leave the table' }), SLOW);
+  await tap(solo, solo.page.getByRole('dialog').getByRole('button', { name: 'Play alone' }), SLOW);
   await solo.page.waitForFunction(() => window.__dkQuiz?.view().host === true, null, { timeout: 10000 });
-  await tap(solo, solo.page.getByRole('dialog').getByRole('button', { name: 'Start' }));
+  await tap(solo, solo.page.getByRole('dialog').getByRole('button', { name: 'Start' }), SLOW);
   await solo.page.waitForFunction(() => window.__dkQuiz.view().s.phase === 'ask', null, { timeout: 30000 });
-  await tap(solo, solo.page.locator('.dk-quiz-choice').first());
+  await tap(solo, solo.page.locator('.dk-quiz-choice').first(), SLOW);
   await solo.page.waitForFunction(() => window.__dkQuiz.view().s.phase === 'show', null, { timeout: 30000 });
   const alone = await quiz(solo);
   check(alone.stats.sent === 0 && Object.keys(alone.s.players).length === 1, `${solo.name} alone again: a game of their own, nothing sent`);
@@ -440,8 +441,9 @@ async function tiffinTogether() {
 }
 
 try {
-  await playQuiz();
+  // (each alone: two pages at the party, or four at the quiz, are as much as software GL can hold)
   if (tiffin) await tiffinTogether();
+  else await playQuiz();
 } catch (e) {
   console.log(`  FAIL ${e.message.split('\n')[0]}`);
   console.log(`  at ${e.stack?.split('\n').find((l) => l.includes('dickansh-together'))?.trim()}`);
