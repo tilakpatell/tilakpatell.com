@@ -1,8 +1,8 @@
 // The radar's picture (FlightHud.jsx's canvas, on both maps): rings at a half and the
 // whole range, a wedge for what's ahead, the ship in the middle, and a dot
-// per contact (radar.js placed them): red for hostiles (bigger when they're
-// on you), green allies, gold the way to go, cyan a pickup, the lock in a
-// white ring; a tick above or below a dot for a contact over or under you;
+// per contact (radar.js placed them): red dots for hostiles (bigger when they're
+// on you), green diamonds for allies, grey rings for neutrals (glyphOf: the side by
+// its shape too), gold the way to go, cyan a pickup, the lock in a white ring; a tick above or below a dot for a contact over or under you;
 // the range in the lower part, between the rings (the canvas is clipped to
 // its round border, which took a corner's number).
 //
@@ -24,7 +24,10 @@
 // change: a theme, a mode, a skin).
 import { prefersReducedMotion } from '../../../lib/hooks';
 
-const INK = { hostile: '#ff5a4a', threat: '#ff3b2f', ally: '#6dff9a', goal: '#ffd36a', pickup: '#6fe7ff' };
+const INK = { hostile: '#ff5a4a', threat: '#ff3b2f', ally: '#6dff9a', neutral: '#c9d2dc', goal: '#ffd36a', pickup: '#6fe7ff' };
+// a contact's shape, its side read without its colour (lane 2, slice 3): a foe a dot, an ally a diamond, a neutral a ring
+const GLYPH = { ally: 'diamond', neutral: 'ring' };
+export const glyphOf = (kind) => GLYPH[kind] ?? 'dot';
 const RINGS = [0.5, 1];
 const TAU = Math.PI * 2;
 const UP = -Math.PI / 2;
@@ -360,9 +363,25 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
     g.fillStyle = INK[p.kind] ?? '#fff';
     g.globalAlpha = p.rim ? 0.6 : 1;
     g.beginPath();
-    if (square) g.rect(Math.round(x - big), Math.round(y - big), big * 2, big * 2);
-    else g.arc(x, y, big, 0, TAU);
-    g.fill();
+    const glyph = glyphOf(p.kind);
+    if (glyph === 'diamond') {
+      const d = big + 0.9;
+      g.moveTo(x, y - d);
+      g.lineTo(x + d, y);
+      g.lineTo(x, y + d);
+      g.lineTo(x - d, y);
+      g.closePath();
+      g.fill();
+    } else if (glyph === 'ring') {
+      g.strokeStyle = INK.neutral;
+      g.lineWidth = 1.4;
+      g.arc(x, y, big, 0, TAU);
+      g.stroke();
+    } else {
+      if (square) g.rect(Math.round(x - big), Math.round(y - big), big * 2, big * 2);
+      else g.arc(x, y, big, 0, TAU);
+      g.fill();
+    }
     if (p.up) g.fillRect(x - 0.75, p.up > 0 ? y - big - 5 : y + big, 1.5, 5);
     if (p.lock) {
       g.globalAlpha = 1;
