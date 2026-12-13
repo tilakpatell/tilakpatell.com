@@ -32,7 +32,7 @@
 //   }
 //   shotReach(w, ship, out = {}) → out   a weapon's { speed, life }, for `o`
 
-import { AIM, ASSIST_BY, assist, assistAmount, dirTo, helpAt, intercept, nose, track, trackNudge } from './targeting';
+import { AIM, ASSIST_BY, assist, assistAmount, dirTo, helpAt, intercept, nose, sideOf, track, trackNudge } from './targeting';
 
 // milliseconds after a shot the nose follows whatever the guns are on
 export const TRACK_AFTER_SHOT = 1500;
@@ -96,11 +96,13 @@ export function createSight(state) {
       const tgt = state.lock ? byId(cands, state.lock.id) : null;
       state.lockTarget = tgt;
       // (the nose follows only what the scene says it should, or one picked by hand)
-      state.trackable = Boolean(tgt && (o.tracks(tgt) || state.lock.manual));
+      // (a friend, locked by hand to read its card, gets no help: no bend, no nudge, never hot, the nose its own)
+      const friend = sideOf(tgt) === 'friend';
+      state.trackable = Boolean(tgt && !friend && (o.tracks(tgt) || state.lock.manual));
       state.lead = tgt ? intercept(ship, o.speed, ahead(tgt, o.ahead ? o.ahead(tgt) : 0, at), tgt.vel) : null;
       cone = o.device ? (ASSIST_BY[o.device()] ?? ASSIST_BY.mouse) : null;
       // (a slipping lock gets no help; the rest less past the guns' effective reach)
-      fade = !cone || !state.lead ? 1 : state.lock.out > 0 ? 0 : helpAt(Math.hypot(state.lead.x - ship.x, state.lead.y - ship.y, state.lead.z - ship.z));
+      fade = friend ? 0 : !cone || !state.lead ? 1 : state.lock.out > 0 ? 0 : helpAt(Math.hypot(state.lead.x - ship.x, state.lead.y - ship.y, state.lead.z - ship.z));
       // (hot: a shot now would bend all the way onto it; help is read once the lock is set, as powers.aim reads it)
       state.hot = Boolean(state.lead && state.lead.t <= life && fade > 0 && assistAmount(nose(ship, aim), dirTo(ship, state.lead), o.help().assist * fade, cone) >= 1);
       return !o.quiet && Boolean(tgt && tgt.id !== was);

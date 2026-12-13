@@ -10,12 +10,11 @@ import { openGuide, openPalette } from '../lib/palette';
 import { audioContext, setSound, soundOn } from '../lib/audio';
 import { sayVoiced } from '../lib/voiced';
 import { LIGHTSABER, QUOTES } from '../components/terminal/quotes';
-import { COUNTRY_COUNT, PLACES } from '../data/places';
-import { education, profile, skills } from '../data/profile';
+import { profile } from '../data/profile';
 import { DESTINATIONS, findDestination } from '../components/universe/nav';
 import { resolvePlace } from '../components/universe/places/resolve';
-import { roles, fmtShortRange, fmtMonth } from '../data/roles';
 import { projects } from '../data/projects';
+import { BLANK, L, PROMPT, box, pad, siteCommands } from '../lib/shell';
 import { local, prefersReducedMotion, useDocumentTitle } from '../lib/hooks';
 import { restartSite } from '../lib/restart';
 // (a command's way to a place only a bigger screen has, on a phone: asked for through its card, these lines kept)
@@ -28,32 +27,8 @@ import '../styles/lazy/crt.css';
 // The Imperial terminal — the one place on the site that stays fully in character.
 // `hang` is how far a wrapped line indents (it defaults to the line's own
 // leading spaces), so narrow screens wrap into the right column.
-const L = (text, kind = 'out', hang) => ({ text, kind, hang });
-const BLANK = L('', 'blank');
-const PROMPT = 'visitor@tilakpatell:~$';
-
-const wrap = (text, n) => {
-  const out = [];
-  let line = '';
-  for (const word of text.split(' ')) {
-    if (line && `${line} ${word}`.length > n) {
-      out.push(line);
-      line = word;
-    } else line = line ? `${line} ${word}` : word;
-  }
-  out.push(line);
-  return out.map((l) => l.slice(0, n));
-};
-
-// A box drawn in text, `width` columns wide; its lines never wrap (`pre`).
-const box = (lines, width = 46) => {
-  const inner = width - 4;
-  return [
-    L(`┌${'─'.repeat(width - 2)}┐`, 'ascii'),
-    ...lines.flatMap((t) => wrap(t, inner)).map((t) => L(`│ ${t.padEnd(inner)} │`, 'ascii')),
-    L(`└${'─'.repeat(width - 2)}┘`, 'ascii'),
-  ].map((l) => ({ ...l, pre: true }));
-};
+// (its lines, and the commands that only read the site's data, are lib/shell.js's: the Terminal station's
+// CRT on the universe map runs the same ones)
 
 // A quote's line said aloud too, in its speaker's own voice where it's been
 // made (lib/voiced.js; ../components/terminal/voicelines.js lists them).
@@ -68,8 +43,6 @@ const quote = () => {
   sayQuote(q);
   return [BLANK, L(`  “${q[0]}”`), L(`   - ${q[1]}`, 'dim')];
 };
-
-const pad = (s, n) => String(s).padEnd(n);
 
 // A hanging indent: wrapped lines start under the text, not at the margin.
 const hangStyle = (l) => {
@@ -217,40 +190,7 @@ export default function Terminal() {
   const commands = useCallback(
     () => ({
       help: () => HELP,
-      about: () => [
-        BLANK,
-        ...box([profile.name.toUpperCase(), 'TPM & software engineer · Northeastern ’27', `Now: ${roles[0].shortTitle} @ ${roles[0].short}`]),
-        BLANK,
-        L(`  ${profile.focus}`),
-        L(`  ${profile.offClock}`, 'dim'),
-      ],
-      experience: () => [
-        BLANK,
-        L('  EXPERIENCE: newest first', 'head'),
-        ...roles.flatMap((r) => [L(`  ${pad(r.short, 12)}${pad(r.shortTitle, 36)}${fmtShortRange(r)}`), L(`  ${' '.repeat(12)}${r.summary}`, 'dim')]),
-        BLANK,
-        L("  Full timeline: 'open experience'", 'dim'),
-      ],
-      projects: () => [
-        BLANK,
-        L('  PROJECTS', 'head'),
-        ...projects.map((p) => L(`  ${pad(p.id, 24)}${pad(p.kind, 13)}${p.title}`)),
-        BLANK,
-        L("  Open one with 'open <project>', e.g. open gameboy", 'dim'),
-      ],
-      skills: () => [BLANK, ...skills.flatMap((g) => [L(`  ${g.label.toUpperCase()}`, 'head'), L(`  ${g.items.join(' · ')}`), BLANK])],
-      education: () => [
-        BLANK,
-        L(`  ${education.school.toUpperCase()}`, 'head'),
-        L(`  ${education.degree} · ${fmtMonth(education.graduation)} · GPA ${education.gpa}`),
-        L(`  ${education.coursework.join(' · ')}`, 'dim'),
-      ],
-      contact: () => [
-        BLANK,
-        L(`  email     ${profile.email}`),
-        L(`  github    github.com/${profile.github.handle}`),
-        L(`  linkedin  linkedin.com/in/${profile.linkedin.handle}`),
-      ],
+      ...siteCommands(),
       resume: (arg) => {
         if (arg === 'pdf') {
           const a = Object.assign(document.createElement('a'), { href: profile.resume.href, download: profile.resume.filename });
@@ -263,13 +203,6 @@ export default function Terminal() {
         setTimeout(() => goOrAsk(navigate, '/resume'), 250);
         return [L('  Opening the résumé…', 'ok')];
       },
-      places: () => [
-        BLANK,
-        L(`  PLACES: ${COUNTRY_COUNT} countries and the Caribbean`, 'head'),
-        ...PLACES.map((p) => L(`  ${pad(p.name, 18)}${p.home ? 'home base: Syracuse, NY' : p.photo}`)),
-        BLANK,
-        L("  The globe: 'open travel'", 'dim'),
-      ],
       travel: () => {
         setTimeout(() => goOrAsk(navigate, '/travel'), 250);
         return [L('  Opening the travel page…', 'ok')];
@@ -424,10 +357,7 @@ export default function Terminal() {
           L(`  ${unlocked.includes(id) ? '■' : '□'} ${pad(a.name, 20)}${unlocked.includes(id) ? a.desc : '???'}`, unlocked.includes(id) ? 'out' : 'dim', 24),
         ),
       ],
-      whoami: () => [L('  visitor')],
       date: () => [L(`  ${new Date().toString()}`)],
-      pwd: () => [L('  /home/visitor')],
-      ls: () => [L('  about.txt  experience/  projects/  resume.pdf  deathstar.plans')],
       neofetch: () => [
         BLANK,
         ...box(['tilakpatell.com', 'React 19 · Vite · Tailwind', `theme: ${THEMES[active].company}`, `uptime: ${Math.round((Date.now() - started.current) / 1000)}s`], boxWidth()),

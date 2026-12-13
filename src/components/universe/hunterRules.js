@@ -784,7 +784,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           seesYou: true,
         };
         restation(h, [fx, 0, fz]);
-        h.target = { id: h.id, at: h.pos, vel: h.vel, size: type.size, kind, hp: h.hp, hpMax: type.hp, faction, threat: 0, meet: (from, to, r) => land(h, from, to, r) };
+        // (side: the guns' to you, targeting.js's sideOf, a pack after someone else neutral (in `targets`); law: the police's own)
+        h.target = { id: h.id, at: h.pos, vel: h.vel, size: type.size, kind, hp: h.hp, hpMax: type.hp, faction, threat: 0, side: 'foe', law: f.role === 'police', meet: (from, to, r) => land(h, from, to, r) };
         pack.members.push(h);
         live.push(h);
       });
@@ -1462,6 +1463,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       for (const h of live) {
         if (!h.alive || (h.pack.gone && !h.pack.flees) || h.hidden > 0 || h.falling) continue; // (one falling into a black hole is its, not yours; one sent off, or off after its prey's gone, isn't yours either)
         h.target.prey = Boolean(h.pack.prey && !h.pack.angry); // (after someone else, not you)
+        h.target.side = h.target.prey ? 'neutral' : 'foe';
         h.target.fleeing = h.pack.gone; // (broken off and flying home: still to be had)
         h.target.held = h.held > 0;
         h.target.threat = h.mode !== 'set' && !h.target.prey && !h.target.held ? 1 : 0;

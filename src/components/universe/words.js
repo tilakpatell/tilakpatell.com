@@ -164,6 +164,13 @@ export const HOME_WORDS = {
   page: 'Straight to the page',
   switch: 'switch',
   read: (title) => `Read · ${title}`,
+  // things to do inside (places/homeDo.js): E at a thing to use, the HUD’s chip and list, a toast as one is done
+  usable: (verb, sign) => `${verb} · ${sign}`,
+  todo: 'Things to do',
+  todoAt: (station) => `Things to do · ${station}`,
+  todoCount: (done, all) => `${done}/${all}`,
+  done: (name) => `Done · ${name}`,
+  doneAll: (station) => `Everything done · ${station}`,
   talk: (name) => `Talk · ${name}`,
   open: (page) => `Open the ${page} page`,
   going: (page) => `To the ${page} screen`,

@@ -63,3 +63,5 @@ The beach’s first after came in at 79 calls and 1,638,169 triangles, the fligh
 - **Placed:** its level is in render space; it reads the texel the sea reads; its lace and the whitecaps move by whole tiles at a rebase, a snap and a wrap.
 - **Underwater:** no foam on a flat seabed under the water or a flat plain over it, with the shader cut by the same rule.
 - **Left alone:** the fifty’s ground, the low tier, a touch screen, lava, a swamp, a sea without a chop and a plane ground are the look’s exactly, the same text and key.
+
+**Corrected in round eleven.** The lighter patch on the open sea was not a seabed: it was a hole in the ground, a square no leaf had drawn yet after the shot’s jump, the sky showing through the clear sea ([round eleven](../round-11/README.md)).

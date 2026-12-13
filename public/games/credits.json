@@ -7009,6 +7009,20 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/do/breaker": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0d-1285-7587-a545-d4bb82614fcd",
+    "files": [
+      "public/models/universe/home/do/breakerhq.glb",
+      "public/models/universe/home/do/breaker.glb",
+      "public/models/universe/home/do/breakerlo.glb"
+    ],
+    "name": "A breaker box on the wall of the Terminal station’s server room, its slot empty for the lever the site builds (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-do.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/home/door": {
     "source": "https://www.meshy.ai",
     "id": "01a26642-f78f-7572-99d0-2072bec1c10c",
