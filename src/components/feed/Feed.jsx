@@ -155,21 +155,6 @@ const FeedPage = memo(function FeedPage({ id, entry, first, context, onMiddle, o
     });
     return () => cancelAnimationFrame(frame);
   }, [drawn]);
-  // only a section a screen or more away is skipped: one within a screen is
-  // drawn, so a section whose contents changed while it was skipped (a card
-  // filled in from the network) takes its new size before it is in sight
-  useEffect(() => {
-    const el = ref.current;
-    if (!skip || !el || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) e.target.toggleAttribute('data-near', e.isIntersecting);
-      },
-      { rootMargin: '100% 0px' },
-    );
-    el.querySelectorAll(':scope > * > section:not(:first-of-type)').forEach((s) => io.observe(s));
-    return () => io.disconnect();
-  }, [skip]);
 
   useEffect(() => {
     const el = ref.current;
