@@ -328,3 +328,22 @@ At each: the camera finite and the scene drawn, no label piled in the corner, an
 - (c) A parts run gets a rate of its own once play is measured, not one chosen to fit.
 
 Until then the model stays as it was, and the hand-off states these figures.
+
+## Materials in depth: a dock’s Market tab a finger’s size on touch
+
+2026-12-13. `scripts/materials-touch.mjs`, in `materials-check.mjs` at the tablet’s size (744 × 1133, a coarse pointer), measures every button the dock’s Market tab draws and every one in the Cargo tab, as drawn.
+
+| | the Market tab | the Cargo tab |
+| --- | --- | --- |
+| before (main) | **fails**: 43 buttons, the least 28 px (Insure, Repair, the families’ Sell all, the rows’ Sell, Buy and Dump one) | passes: 9 buttons, the least 44 px (`menu.css`’s `.fm-chip` floor) |
+| after | passes: 43 buttons, the least 44 px | passes, unchanged |
+
+`places/market.css` gave the 44 px floor to the works’ buttons alone. It now gives it to every button the tab draws (`.chip` and the Fly there link’s) under a coarse pointer. A mouse’s rows are as they were. The tablet is 81 of 81 and the laptop 70 of 70.
+
+| picture | what it shows |
+| --- | --- |
+| `touch-market-tablet-before.jpg`, `touch-market-tablet.jpg` | the Core’s exchange on the tablet, before and after: Insure, Repair, the Sell all chips and each row’s Sell, Buy and Dump one go from 28 to 44 px |
+| `touch-market-laptop.jpg` | the same at 1024 × 768 with a mouse: the rows as they were |
+| `answer-tablet.jpg`, `answer-tablet-last.jpg`, `kinds-tablet.jpg`, `kinds-tablet-sold.jpg`, `orders-tablet.jpg`, `wanted-market-tablet.jpg`, `ways-market-tablet.jpg`, `yours-tablet-sold.jpg` | earlier rounds’ tablet pictures of the Market tab, taken again with the taller buttons |
+
+The galaxy ports’ tablet pictures (`port-*-tablet.jpg`) show the same Market tab and were not taken again here: their works’ buttons were 44 px already, and their rows change the same way.
