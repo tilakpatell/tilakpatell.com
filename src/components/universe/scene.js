@@ -1344,7 +1344,7 @@ export async function create(canvas, ctx) {
   const escape = createEscape(); // (breaking free of one's grip, and how: escape.js)
   const hunters = reduced ? null : createHunters(map, { small, fleet, solids: () => solidsNow, factions: FACTIONS_ALL, kinds: kindsOf(null), engines, hulls: hitHulls, graze: true, zones: true, wells: wellAt }); // (every side's: another pilot's hunters, whoever they are)
   if (hunters) hunters.difficulty = diff;
-  const wingmen = hunters ? createWingmen(map, { fleet, solids: () => solidsNow }) : null; // (friends in a long fight)
+  const wingmen = hunters ? createWingmen(map, { fleet, solids: () => solidsNow, wells: wellAt }) : null; // (friends in a long fight)
   // a hit one ship took from another and lived (a wingman's bolt on a hunter,
   // a hunter's on an escort or the freighter): a flash on the plating it
   // landed on, a hair off it. Their fight's, not yours: nothing on the reticle
@@ -4296,6 +4296,7 @@ export async function create(canvas, ctx) {
     for (const e of r.events) {
       if (e.type === 'joined') emit({ type: 'event', id: 'wingmen', sub: e.kind });
       else if (e.type === 'leaving' && live) emit({ type: 'event', id: 'wingmenGone' });
+      else if (e.type === 'swallowed') state.note = { text: SIGNS.swallowed(NAMES[e.kind]), until: wall() + 3 }; // (one of the wing over a black hole's edge, as a hunter: wellFall.js)
     }
   };
 
