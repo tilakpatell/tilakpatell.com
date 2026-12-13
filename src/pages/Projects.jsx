@@ -41,7 +41,7 @@ function Feature({ project, wide, flip, className = '', dim = false, waypoint = 
             stage={project.stage}
             className={`aspect-[16/10] rounded-none border-0 ${wide ? `md:aspect-auto md:min-h-[360px] ${flip ? 'md:order-2' : ''}` : ''}`}
           />
-          <div className="flex flex-col p-6 sm:p-8">
+          <div className="flex flex-col p-card sm:p-card-feature">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-muted">{project.kind}</span>
               {project.award && <span className="chip chip-accent chip-sm">{project.award}</span>}

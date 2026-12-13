@@ -40,7 +40,9 @@
 .tour-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--dialog-pad) var(--dialog-pad) 6px; } /* (6 px: the last action's focus ring, inside the scroller) */
 .tour-foot { flex: none; padding: calc(0.9rem - 6px) var(--dialog-pad) 1rem; }
 .tour-count { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; text-transform: uppercase; }
-.tour-title { margin-top: 0.4rem; } /* (the house .dialog-title) */
+.tour-head { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.4rem; }
+.tour-title { flex: 1; min-width: 0; padding-top: 0.35rem; } /* (the house .dialog-title; level with the ×'s middle) */
+.tour-x { flex: none; margin: -0.15rem -0.6rem 0 0; } /* (the house ×, its pad reaching toward the corner) */
 .tour-text { margin-top: 0.45rem; color: var(--text-body); font-size: var(--fs-sm); line-height: 1.55; }
 .tour-dots { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .tour-dots li { width: 6px; height: 6px; border-radius: 999px; background: var(--border-strong); transition: width 0.2s ease, background 0.2s ease; }
