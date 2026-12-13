@@ -5,26 +5,39 @@
 // gliding, its legs tucked back, its tail swaying behind it, its jaws
 // opening now and then. Each on the frame's own time, not a frame's worth.
 //
-//   watcher(figure, { range, seed }) → (t, dt, sim): a bots.js figure
+//   watcher(figure, { range, seed }) → (t, dt, sim): a bots.js figure,
+//     drawn in a draw a material (collapse, below) and culled by a sphere
+//     wide enough for its poses (bots.js's cullWide): Soundwave came in 67
+//     skinned meshes, a draw each, drawn with the camera turned away
 //   flyer(model, { seed }) → (t) → { lift }: a rigged model's bones turned
 //     for its flight (nothing, for a model without them); lift (metres) the
 //     rise and fall each beat gives it, for the caller to add
-//   collapse(model) → { before, after, dispose() }: a rigged model that came
+//   collapse(model, { cull }) → { before, after, dispose() }: a rigged model that came
 //     in a hundred pieces drawn in a few. Its skinned meshes of one material
 //     become one mesh, on a skeleton made of every bone and bind they used;
 //     a rigid piece hung on a bone joins them, weighted wholly to it. It
 //     moves on its bones exactly as it did (the test holds every vertex to
-//     where it was).
+//     where it was). Its meshes are drawn wherever they are unless `cull`
+//     (bots.js's cullWide) gives each a sphere for its poses.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rotateWorld } from '../../../../lib/three/ik';
 import { wingBeat } from '../bodies';
+import { cullWide } from '../bots';
 
 const EYES = 8.4; // (where to look on Optimus: his head, as tall as he stands)
 
 export function watcher(f, { range = 230, seed = 0 } = {}) {
   const at = new THREE.Vector3();
+  if (f && !f.standIn) {
+    const joined = collapse(f.group, { cull: cullWide });
+    const was = f.dispose;
+    f.dispose = () => {
+      joined.dispose();
+      was?.call(f);
+    };
+  }
   return (t, dt, sim) => {
     if (!f) return;
     const p = sim?.player;
@@ -131,7 +144,7 @@ function plain(source, slot, bone = -1) {
   return g;
 }
 
-export function collapse(model) {
+export function collapse(model, { cull = null } = {}) {
   model.updateMatrixWorld(true);
   const skinned = [];
   const rigid = [];
@@ -193,6 +206,10 @@ export function collapse(model) {
     mesh.castShadow = g.from[0].castShadow;
     mesh.receiveShadow = g.from[0].receiveShadow;
     model.add(mesh);
+    if (cull) {
+      mesh.updateMatrixWorld(true);
+      cull(mesh);
+    }
     made.push(geometry, mesh.skeleton);
     after -= g.parts.length - 1;
     // the pieces it replaces: gone, or (one that carries others) left in

@@ -46,3 +46,27 @@ export function createGameplayPadGate() {
     return { ...snap, pad, tapped };
   };
 }
+
+// When the world looks again for a menu over it while a pad is in (a query
+// of the page, too dear for every step): every quarter second, and every
+// step for a quarter second after a press, since a menu opens on one, so
+// the pad is still held from the menu's first frames. look(dt, pressed) →
+// whether to look now; reset() → look at the next step (play begun again).
+export const COVER_EVERY = 0.25;
+export function createCoverClock(every = COVER_EVERY) {
+  let since = Infinity;
+  let hot = 0;
+  return {
+    look(dt, pressed) {
+      since += dt;
+      hot = pressed ? every : Math.max(0, hot - dt);
+      if (since < every && hot <= 0) return false;
+      since = 0;
+      return true;
+    },
+    reset() {
+      since = Infinity;
+      hot = 0;
+    },
+  };
+}
