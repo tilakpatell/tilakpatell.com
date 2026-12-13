@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RiKeyboardLine, RiRefreshLine, RiSmartphoneLine } from 'react-icons/ri';
 import { IconTour } from './icons';
@@ -10,6 +10,7 @@ import { local } from '../lib/hooks';
 import { AUDIENCES, TOUR_KEY, TOUR_NAMES, TOUR_TIMES, openTour, readProgress, tourFor, unfinished } from '../lib/tour';
 import * as steps from './tour/steps';
 import { planOf } from './tour/plan';
+import { isMapPath } from '../lib/view';
 import './guide/tours.css';
 
 // (its own chunk: the catalogue is the biggest thing the guide shows)
@@ -160,6 +161,44 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
     requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
   }, []);
 
+  // Over the map it wears the map's dark glass in either mode (the owner's
+  // yes, the UX audit's question 1), and under 1440px stops short of what
+  // the flight cluster draws, not over its jump chip: measured, since the
+  // band's edges (--hud-cluster-right) are set on the map's page, not here.
+  const onMap = isMapPath(pathname);
+  const [room, setRoom] = useState(null);
+  // (before the first paint, so it never shows at its full width first)
+  useLayoutEffect(() => {
+    if (!onMap) return undefined;
+    const fit = () => {
+      // (what's drawn in the band, bottom centre: its row of blocks and the jump over it)
+      const drawn = [...document.querySelectorAll('.universe-page :is(.hud-cluster-row, .universe-jump)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+      const edge = drawn.length ? Math.max(...drawn.map((r) => r.right)) : null;
+      const left = edge == null ? null : window.innerWidth - edge - 16 - 8; // (the guide's own 16px from the edge, and a gap)
+      setRoom(window.innerWidth < 1440 && left >= 288 ? Math.floor(left) : null); // (never narrower than 18rem)
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    const again = setInterval(fit, 1000); // (the panel tucks and comes out without a resize)
+    return () => {
+      window.removeEventListener('resize', fit);
+      clearInterval(again);
+    };
+  }, [onMap]);
+
+  // A phone's sheet covers up to 78% of the screen: a press outside it closes
+  // it there (the owner's yes, question 5). Wider, it stays, so the page can
+  // be read and played beside it.
+  useEffect(() => {
+    const narrow = window.matchMedia?.('(max-width: 639px)');
+    const down = (e) => {
+      if (!narrow?.matches || panel.current?.contains(e.target) || e.target.closest?.('.guide-btn')) return;
+      close();
+    };
+    document.addEventListener('pointerdown', down);
+    return () => document.removeEventListener('pointerdown', down);
+  }, [close]);
+
   // tabs: arrow keys move between them, as tabs do
   const tabs = page ? ['page', 'site', 'checklist'] : ['site', 'checklist'];
   const onTabKey = (e) => {
@@ -183,7 +222,18 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
   });
 
   return createPortal(
-    <div id="guide-panel" ref={panel} className="guide-panel card dialog" role="dialog" aria-modal="false" aria-labelledby={`${ids}-name`} tabIndex={-1}>
+    <div
+      id="guide-panel"
+      ref={panel}
+      className={`guide-panel card dialog${onMap ? ' dark-scope' : ''}`}
+      data-map={onMap ? '' : undefined}
+      style={room ? { width: room } : undefined}
+      data-narrow={room && room < 440 ? '' : undefined}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={`${ids}-name`}
+      tabIndex={-1}
+    >
       <div className="guide-head">
         {/* the panel says what it is, beside the tabs that say where in it you are */}
         <div className="guide-head-tabs flex min-w-0 items-center gap-3">

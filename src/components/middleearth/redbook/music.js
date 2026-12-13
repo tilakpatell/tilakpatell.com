@@ -18,6 +18,8 @@
 //   createMusic(rt, { on, reduced }) → { wake(), page(id), update(dt, { vision, dread, stone, eye }),
 //     cue(name), setOn(on), on, stats(), dispose() }
 //   stats() → { state (the context’s, or null), mood, playing (voices now), on }
+//   guarded(music) → the same, every call to it guarded: a sound that fails
+//     is let go, and the picture goes on (a world whose step throws is taken down)
 
 import { eventsOf, moodOf, nextPhrase, notesIn } from './score';
 import { createKit, crackle, cue as cueOf, hz, impulse, note, patter } from './instruments';
@@ -29,6 +31,23 @@ const MAX_VOICES = 56;
 const MAX_CUES = 16;
 const OPEN = 18000; // the Ring’s filter, open (Hz)
 const SHUT = 320; // and as shut as it goes
+
+export function guarded(score) {
+  return new Proxy(score, {
+    get(target, k) {
+      const v = target[k];
+      if (typeof v !== 'function') return v;
+      return (...args) => {
+        try {
+          return v.apply(target, args);
+        } catch (e) {
+          if (import.meta.env?.DEV) console.warn('[redbook] music', k, e);
+          return undefined;
+        }
+      };
+    },
+  });
+}
 
 export function createMusic(rt, { on = true, reduced = false } = {}) {
   let isOn = Boolean(on);

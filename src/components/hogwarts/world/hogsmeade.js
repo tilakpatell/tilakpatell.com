@@ -29,6 +29,7 @@ import { buildStreet } from './hogsmeade/street';
 import { createVillageMaterials } from './hogsmeade/materials';
 import { fasciaAtlas, goodsAtlas, signAtlas } from './hogsmeade/lettering';
 import { createSky } from './hogsmeade/sky';
+import { createStreetEnv } from './hogsmeade/env';
 import { createSmoke } from './hogsmeade/smoke';
 import { skyAt } from './hogsmeade/light';
 import { release } from './arrival/build';
@@ -120,6 +121,11 @@ export async function createHogsmeade(rt, ctx = {}) {
 
   const sky = createSky();
   group.add(sky.mesh);
+  // what the iron reflects: the street, its sky and its lit windows, baked as the light moves
+  // (./hogsmeade/env.js; without it the iron was black). Development: window.__tpNoShine, set before
+  // the village is built, leaves the iron as it was, for a before and after
+  const noShine = import.meta.env?.DEV && typeof window !== 'undefined' && window.__tpNoShine;
+  const shine = createStreetEnv({ renderer: noShine ? null : renderer, sky: sky.mesh });
   // (a few puffs on low, from the nearest chimneys only)
   const smoke = createSmoke({ tops: tier === 'low' ? tops.slice(0, 5) : tops, per: tier === 'low' ? 4 : 14 });
   group.add(smoke.mesh);
@@ -158,6 +164,7 @@ export async function createHogsmeade(rt, ctx = {}) {
   const relight = () => {
     const L = skyAt(now.hour, { snow: now.snow });
     sky.set(L);
+    shine.bake(L, { snow: now.snow });
     key.position.set(...L.key.dir).multiplyScalar(220);
     key.color.setRGB(...L.key.colour, THREE.SRGBColorSpace);
     key.intensity = L.key.intensity;
@@ -179,6 +186,8 @@ export async function createHogsmeade(rt, ctx = {}) {
     return L;
   };
   relight();
+  // (worn before the world warms its shaders, so the iron is made once, already wearing it)
+  shine.wear(Object.values(M).filter((m) => m?.metalness > 0.3));
 
   const spots = spotsOf();
   const lines = new Map(spots.map((s) => [s.id, s.line]));
@@ -216,11 +225,12 @@ export async function createHogsmeade(rt, ctx = {}) {
       else if (p.week != null) now = { ...now, snow: snowAt(p.week) };
       relight();
     },
-    info: () => ({ ...countOf(group), lights: lampLights.length, merged: stats, houses: SITES.length, lamps: street.lamps.length, puffs: smoke.mesh.count, hour: now.hour, snow: now.snow, scans: Object.keys(scans).length }),
+    info: () => ({ ...countOf(group), lights: lampLights.length, merged: stats, houses: SITES.length, lamps: street.lamps.length, puffs: smoke.mesh.count, hour: now.hour, snow: now.snow, scans: Object.keys(scans).length, shine: Boolean(shine.texture) }),
     dispose() {
       gone = true;
       if (renderer && exposureWas != null) renderer.toneMappingExposure = exposureWas;
       bk.dispose();
+      shine.dispose();
       mv.dispose();
       sky.dispose();
       smoke.dispose();

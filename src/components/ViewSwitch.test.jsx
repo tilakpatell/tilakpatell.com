@@ -42,7 +42,7 @@ describe('the view switch', () => {
   });
 
   it('gives up the arrow where the bar has no room for it, and stays two ways back', () => {
-    const html = at('/worlds', { labels: 'none', arrow: false });
+    const html = at('/scranton', { labels: 'none', arrow: false });
     expect(html).not.toContain('view-switch-back');
     expect(html).toContain('data-away');
     expect(html).not.toContain('aria-pressed');
@@ -59,7 +59,7 @@ describe('the view switch', () => {
   it('says “Universe” and “Classic site”, and with room short names only the one that is pressed or leads', () => {
     expect(at('/home')).toMatch(/view-switch-label">Universe<.*view-switch-label">Classic site</);
     expect(at('/home', { labels: 'active' })).toMatch(/sr-only">Universe<.*view-switch-label">Classic site</);
-    expect(at('/worlds', { labels: 'active' })).toMatch(/view-switch-label">Universe<.*sr-only">Classic site</);
+    expect(at('/scranton', { labels: 'active' })).toMatch(/view-switch-label">Universe<.*sr-only">Classic site</);
     expect(at('/home', { labels: 'none' })).not.toContain('view-switch-label');
   });
 

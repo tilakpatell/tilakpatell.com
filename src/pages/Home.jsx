@@ -328,7 +328,7 @@ export default function Home() {
             </Reveal>
           ))}
         </dl>
-        <Reveal className="panel mt-12 grid gap-8 p-6 sm:p-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-12">
+        <Reveal className="panel mt-12 grid gap-8 p-card sm:p-card-feature md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-12">
           <div>
             <img src="/logos/northeastern.svg" width="247" height="79" alt="" className="nu-logo nu-logo-light mb-5 h-12 w-auto" loading="lazy" decoding="async" />
             <img src="/logos/northeastern-white.svg" width="247" height="79" alt="" className="nu-logo nu-logo-dark mb-5 h-12 w-auto" loading="lazy" decoding="async" />
