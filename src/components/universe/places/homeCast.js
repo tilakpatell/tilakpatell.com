@@ -25,8 +25,8 @@
 //     core?: true }   kept on the low tier, which draws only the core rows and every second of the rest
 //
 //   FOLK[id] → { world, name, url, lo?, hq?, tall (metres), rig, clips? }
-//     rig: 'meshy' (Meshy’s 24-bone skeleton: alive on the shared animator, the clip library’s calm idle
-//       and walk unless `clips` names files of its own: { idle?, walk? }, each a URL), 'own' (a skeleton of
+//     rig: 'meshy' (Meshy’s 24-bone skeleton: alive on the shared animator, the clip library’s idles and
+//       moves (homeMoves.js) and its walk unless `clips` names a file of its own: { walk }, a URL), 'own' (a skeleton of
 //       its own with its clips in its file: `clips` their names there), 'still' (no skeleton that plays
 //       here: a still copy only, as a droid parked or a statue)
 //   WORLDS: the worlds the table draws on, by id → label
@@ -77,8 +77,9 @@ const rm = (id, name, tall, lo = true) => row('c137', name, `${MESHY}/${id}.glb`
 const sw = (id, name, tall) => row('galaxy', name, `${CREW}/${id}.glb`, tall);
 const hp = (id, name, tall) => row('hogwarts', name, `${HOGWARTS}/${id}.glb`, tall, { lo: `${HOGWARTS}/${id}.lo.glb`, hq: `${HOGWARTS}/${id}.hq.glb` });
 const me = (id, name, tall) => row('middleearth', name, `${MIDDLE}/${id}.glb`, tall);
-// (the universe’s own aliens: scripts/meshy-home-f1.mjs, three cuts, an idle and a walk of their own)
-const own = (id, name, tall) => row('own', name, `${OWN}/${id}.glb`, tall, { lo: `${OWN}/${id}lo.glb`, hq: `${OWN}/${id}hq.glb`, clips: Object.freeze({ idle: `${OWN}/${id}-idle.glb`, walk: `${OWN}/${id}-walk.glb` }) });
+// (the universe’s own aliens: scripts/meshy-home-f1.mjs, three cuts and a walk of their own; Meshy’s idle
+// made with each, <id>-idle.glb, is not played: homeMoves.js says why)
+const own = (id, name, tall) => row('own', name, `${OWN}/${id}.glb`, tall, { lo: `${OWN}/${id}lo.glb`, hq: `${OWN}/${id}hq.glb`, clips: Object.freeze({ walk: `${OWN}/${id}-walk.glb` }) });
 const astronaut = (id, name) => row('space', name, `/kit/space/astronaut_${id}.glb`, 1.5, { rig: 'own', clips: Object.freeze({ idle: 'Idle', walk: 'Walk', wave: 'Wave' }) });
 
 export const FOLK = Object.freeze({
