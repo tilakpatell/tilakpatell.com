@@ -557,6 +557,9 @@ const LIVELY = 45; // metres: nearer, a person's head turns and its hands go (fu
 const MINGLE = 70; // metres from you: past it, nobody's company is worked out
 const COMPANY = 70; // seconds for one who likes company to want it from none
 const HEARD = 3; // seconds a head stays turned to a shot
+// seconds between two looks at how a person feels (lib/ai/disposition's view): what reads it, the company, the
+// greeting, the turn of a head, moves no faster, and anything that happens to it is felt at once
+export const FEEL_EVERY = 0.25;
 const LEAP = 4; // metres moved between two steps that's no step: put somewhere (a quest's)
 const EYES = 1.6; // metres: your eyes over your feet, for a head turned to you
 const FLOOR = 4; // metres up or down: someone on another floor isn't greeting you
@@ -577,6 +580,13 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
   // the site's wants as places, this scene's own (whose slot is whose goes with it)
   const places = placesOf(wants);
   const social = createSocial({ rand: rng(seed + 104729) });
+  // how it feels now, read from its temperament: made on its clock (update) and when something happens to it,
+  // never once a frame for everyone (an object a person a frame, the fog's and the hidden ones' too)
+  const feel = (a) => {
+    a.felt = 0;
+    a.feeling = a.disposition.view({ history: false });
+    return a.feeling;
+  };
   const heard = []; // (shots and blasts since the last update)
   const SOUND_LIMIT = 16;
   const SOUND_STEP = 4;
@@ -621,6 +631,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
         key,
         disposition,
         feeling: disposition.view({ history: false }),
+        felt: (((actors.length * 0.6180339887498949) % 1) * FEEL_EVERY), // (seconds since it was read: the crowd's looks spread over the frames)
         holder,
         fig: null,
         said: 0,
@@ -715,7 +726,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
   function converse(a, intent, context) {
     if (!socialOptions(a, context).some((o) => o.intent === intent)) return null;
     if (intent !== 'work' && !a.disposition.notice({ kind: intent })) return null;
-    a.feeling = a.disposition.view({ history: false });
+    feel(a);
     if (intent !== 'work') saveActor(a);
     a.replyAt = clock + SOCIAL.reply;
     engage(a, context);
@@ -748,10 +759,16 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
     return Boolean(spec.still || spec.path || a.near || b.use || b.chase || (b.flee && clock < b.flee.until) || (b.hold != null && clock < b.hold));
   };
   // whom social.js has doing what this frame: the people near enough to matter
+  // (one map, one list and one row a person, kept from frame to frame: lib/ai/social reads the rows and keeps none)
+  const whoDoes = new Map();
+  const people = [];
+  const rows = [];
+  const meNow = { x: 0, z: 0, yaw: 0, speed: 0 };
   function mingle(dt, you, at) {
-    const out = new Map();
+    const out = whoDoes;
+    out.clear();
+    people.length = 0;
     if (!at) return out;
-    const people = [];
     for (const a of actors) {
       if (a.hidden || a.culled || !a.fig || (a.spec.zone ?? null) !== currentZone || Math.hypot(at.x - a.b.x, at.z - a.b.z) > MINGLE) continue;
       // (wanting company more as time goes, and none once it's talked)
@@ -760,10 +777,28 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
       if (a.talked && !talking) a.company = 0;
       a.talked = talking;
       if (chatty) a.company = Math.min(1, a.company + dt / COMPANY);
-      people.push({ id: a.n, x: a.b.x, z: a.b.z, yaw: a.b.yaw, company: chatty && a.feeling.greets ? a.company : 0, busy: busy(a), knows: a.feeling.greets && Boolean(a.spec.named || a.spec.quest || a.spec.id), line: a.feeling.greets && talks(a.spec), group: a.group, leader: a.i === 0 });
+      const p = (rows[people.length] ??= {});
+      p.id = a.n;
+      p.x = a.b.x;
+      p.z = a.b.z;
+      p.yaw = a.b.yaw;
+      p.company = chatty && a.feeling.greets ? a.company : 0;
+      p.busy = busy(a);
+      p.knows = a.feeling.greets && Boolean(a.spec.named || a.spec.quest || a.spec.id);
+      p.line = a.feeling.greets && talks(a.spec);
+      p.group = a.group;
+      p.leader = a.i === 0;
+      people.push(p);
     }
     if (!people.length) return out;
-    const me = you ? { x: you.x, z: you.z, yaw: you.yaw ?? 0, speed: Math.abs(you.speed ?? 0) } : null;
+    let me = null;
+    if (you) {
+      me = meNow;
+      me.x = you.x;
+      me.z = you.z;
+      me.yaw = you.yaw ?? 0;
+      me.speed = Math.abs(you.speed ?? 0);
+    }
     for (const e of social.step(people, clock, dt, { you: me })) out.set(actors[e.who], e);
     return out;
   }
@@ -804,7 +839,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
       if (Math.hypot(a.b.x - at.x, a.b.z - at.z, Number.isFinite(at.y) ? y - at.y : 0) > 40 * loudness || !a.manner.hears) continue;
       const observer = { x: a.b.x, z: a.b.z, yaw: a.b.yaw, y, eye: y + (a.fig?.tall ?? 1.7) * (a.spec.scale ?? 1) * 0.93, zone: a.spec.zone };
       a.disposition.notice({ kind, by: event.by, witnessed: witnesses(observer, event, seesSource) });
-      a.feeling = a.disposition.view({ history: false });
+      feel(a);
       // Persist witnessed harm and any renewed quiet wait even when this
       // sustained sound adds no diary entry. The whole bounded batch flushes
       // once in update(), so reloading cannot erase its last scare.
@@ -936,7 +971,13 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
       clock += dt;
       lastYou = you;
       const cut = fogCutoff(fog());
-      for (const a of actors) { a.disposition.step(dt); a.feeling = a.disposition.view({ history: false }); }
+      // (the temperament on every frame's own time, whoever it is; how it reads, on its clock, for those about:
+      // one back from the fog or from hiding is long overdue, and is read before anything asks)
+      for (const a of actors) {
+        a.disposition.step(dt);
+        a.felt += dt;
+        if (a.felt >= FEEL_EVERY && !a.hidden && !a.culled) feel(a);
+      }
       const sounds = heard.splice(0, SOUND_STEP);
       for (const s of sounds) hearIt(s);
       if (sounds.length) memory.flush();
@@ -956,6 +997,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
           a.culled = culled;
           a.holder.visible = !culled && Boolean(a.fig);
           a.prev = null;
+          if (!culled) feel(a); // (out of the fog: as it feels now, for this frame's own reading)
         }
         if (culled) { cancelAttention(a); continue; }
         const urgent = activeThreat(b, clock) || Boolean(b.interrupted);
@@ -1011,7 +1053,8 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
     debug: () =>
       actors
         .filter((a) => !a.hidden)
-        .map((a) => ({ kind: a.spec.kind, id: a.spec.id ?? null, key: a.key, mood: a.feeling.mood, stress: a.feeling.stress, grievance: a.feeling.grievance, familiarity: a.feeling.familiarity, resume: a.b.interrupted?.want?.id ?? a.b.interrupted?.to ?? null, at: [+a.b.x.toFixed(1), +a.b.z.toFixed(1)], y: a.foot.y == null ? null : +a.foot.y.toFixed(2), want: a.b.want?.id ?? null, last: a.b.last, flee: Boolean(a.b.flee), chase: Boolean(a.b.chase), culled: a.culled, use: a.b.use?.want.id ?? null, with: a.mode, fig: Boolean(a.fig), rigged: Boolean(a.fig?.anim) })),
+        .map((a) => [a, a.disposition.view({ history: false })]) // (as it is now, not as it was last read)
+        .map(([a, f]) => ({ kind: a.spec.kind, id: a.spec.id ?? null, key: a.key, mood: f.mood, stress: f.stress, grievance: f.grievance, familiarity: f.familiarity, resume: a.b.interrupted?.want?.id ?? a.b.interrupted?.to ?? null, at: [+a.b.x.toFixed(1), +a.b.z.toFixed(1)], y: a.foot.y == null ? null : +a.foot.y.toFixed(2), want: a.b.want?.id ?? null, last: a.b.last, flee: Boolean(a.b.flee), chase: Boolean(a.b.chase), culled: a.culled, use: a.b.use?.want.id ?? null, with: a.mode, fig: Boolean(a.fig), rigged: Boolean(a.fig?.anim) })),
     // one by its id (a quest's), where it is now
     find(id) {
       return actors.find((a) => a.spec.id === id && !a.hidden) ?? null;
@@ -1023,6 +1066,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
         if (a.spec.id === id) {
           a.hidden = hidden;
           if (hidden) { abandonRoutine(a.b); cancelAttention(a); }
+          else feel(a);
           a.holder.visible = !hidden && !a.culled && Boolean(a.fig);
         }
     },
@@ -1033,6 +1077,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
         if (kinds.includes(a.spec.kind)) {
           a.hidden = hidden;
           if (hidden) { abandonRoutine(a.b); cancelAttention(a); }
+          else feel(a);
           a.holder.visible = !hidden && !a.culled && Boolean(a.fig);
         }
     },
@@ -1053,7 +1098,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
       if (dead || typeof actorId !== 'string' || !actorId) return false;
       const a = actors.find((o) => o.spec.id === actorId);
       if (!a || !a.disposition.notice({ kind: 'help', id: questId })) return false;
-      a.feeling = a.disposition.view({ history: false });
+      feel(a);
       saveActor(a);
       return true;
     },
@@ -1067,7 +1112,7 @@ export function createActors({ parent, world, nearby = null, life = [], wants = 
       const lines = talkFor(a.spec.says, talk?.() ?? null);
       if (!lines.length) return null;
       if (a.disposition.notice({ kind: 'greet' })) saveActor(a);
-      a.feeling = a.disposition.view({ history: false });
+      feel(a);
       engage(a, context);
       const line = lines[a.said % lines.length];
       a.said += 1;
