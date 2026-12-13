@@ -196,6 +196,35 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.landing.debug.state()).toMatchObject({ diving: true, id: ROCK.id, handed: true, to: '/to/' + ROCK.row.id });
   });
 
+  it('hands off the way to its star too, in the body’s own frame, so the ground’s sun stands where it stood', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    const lit = { ...ROCK, system: { ...ROCK.system, at: [1000, 3000, 4000] } };
+    w.put(lit, at, 0.7);
+    w.landing.air(inAir(at));
+    for (let i = 1; i <= 50 && !w.of('hand').length; i++) {
+      w.clock.now = i * 0.1;
+      w.landing.ride(0.05, i);
+    }
+    const [hand] = w.of('hand');
+    // (from the planet's middle to its star, (0, 3000, 4000) in the map, turned back 0.7 on the body's axis)
+    const want = new THREE.Vector3(0, 0.6, 0.8).applyAxisAngle(Y, -0.7);
+    const sun = new THREE.Vector3(...hand.spot.sun).normalize();
+    expect(sun.distanceTo(want)).toBeLessThan(1e-9);
+  });
+
+  it('hands off no way to a star where its system has no place', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    w.landing.air(inAir(at));
+    for (let i = 1; i <= 50 && !w.of('hand').length; i++) {
+      w.clock.now = i * 0.1;
+      w.landing.ride(0.05, i);
+    }
+    expect(w.of('hand')[0].spot.sun).toBeNull();
+  });
+
   it('comes round onto the way down from how it was flying, nothing jumping on the frame it’s taken', () => {
     const w = world();
     const at = [1000, 0, 0];

@@ -40,6 +40,17 @@ describe('where the flight starts, over the spot it was sent to', () => {
     expect(angleBetween(chart.toDir(...l.spec.pois[0].at), round.pois[0].dir)).toBeLessThan(1e-6);
   });
 
+  it('stands the sun where the dive saw it, when the spot names a noon', () => {
+    const l = landingOf(round, { lat: 12, lon: -40, bearing: 90, noon: { lat: 12, lon: -40 } });
+    expect(angleBetween(l.spec.round.noon, dirOfLatLon(12, -40))).toBeLessThan(1e-9);
+    // (and read back from a link)
+    const back = landingOf(round, readSpot(`?${spotQuery({ lat: 12, lon: -40, bearing: 90, noon: { lat: -5, lon: 170 } })}`));
+    expect(angleBetween(back.spec.round.noon, dirOfLatLon(-5, 170))).toBeLessThan(1e-6);
+    // (none named: the planet's own, as before)
+    expect(landingOf(round, { lat: 12, lon: -40, bearing: 90 }).spec.round.noon).toBeUndefined();
+    expect(landingOf(round, { lat: 12, lon: -40, bearing: 90, noon: null }).spec.round.noon).toBeUndefined();
+  });
+
   it('heads the way it was heading, whichever way that is', () => {
     for (const bearing of [0, 45, 180, 300]) {
       const l = landingOf(round, { lat: -33, lon: 151, bearing });
