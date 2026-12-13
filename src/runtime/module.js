@@ -110,6 +110,7 @@ export function fromScene(id, create, { shading = 'glsl', mb = 0, label, ratio, 
           for (const e of was ?? []) rt.events?.emit(e.type, e);
         },
         setVisible: (on) => scene.setVisible?.(on),
+        park: (on) => scene.park?.(on), // (kept under a page that does not show it: ./park.js)
         setColors: (c) => scene.setColors?.(c),
         lowerQuality: (level) => scene.lowerQuality?.(level),
         warmUp: (timeLeft) => (scene.warmUp ? scene.warmUp(timeLeft) : true),

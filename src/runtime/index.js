@@ -27,6 +27,7 @@ import { gpu } from '../lib/gpu';
 import { read as readVideo, resolve as resolveVideo } from '../lib/video';
 import { installer } from './install';
 import { setCurrentRuntime } from './current';
+import { PARK, letGoWhy, readPark } from './park';
 import './runtime.css';
 
 // lib/video.js's values as this device may draw them (its detail the ceiling)
@@ -48,6 +49,37 @@ const browser = () => import('./browser');
 const covered = () => typeof document !== 'undefined' && ('covered' in document.documentElement.dataset || 'tourStill' in document.documentElement.dataset);
 
 let instance = null;
+
+// The keeper of a parked world (./park.js: the universe map under a classic
+// page): it looks now and then, and as the tab is hidden or shown, and lets
+// the world go once it has been unseen a while, the tab long hidden or the
+// page's memory nearly spent. Another world's mount needs no keeper: it
+// takes the renderer, and the parked world goes with it.
+let keeper = null;
+function keep(on) {
+  const win = winOf();
+  if (keeper) {
+    clearInterval(keeper.timer);
+    win?.document.removeEventListener('visibilitychange', keeper.seen);
+    keeper = null;
+  }
+  if (!on || !win) return;
+  const now = () => win.performance.now();
+  const since = now();
+  let hiddenAt = win.document.hidden ? since : null;
+  const unseen = readPark(win.location.search, win.location.hash);
+  const look = () => {
+    const heap = win.performance.memory ? { used: win.performance.memory.usedJSHeapSize, limit: win.performance.memory.jsHeapSizeLimit } : null;
+    const why = letGoWhy({ parkedMs: now() - since, hiddenMs: hiddenAt == null ? 0 : now() - hiddenAt, heap, deviceGb: win.navigator.deviceMemory, unseen });
+    if (why) instance?.letGoParked(why);
+  };
+  const seen = () => {
+    look(); // (before the hidden time is forgotten: a tab come back after long is let go, and made again)
+    hiddenAt = win.document.hidden ? now() : null;
+  };
+  win.document.addEventListener('visibilitychange', seen);
+  keeper = { timer: setInterval(look, Math.min(PARK.look, unseen ?? PARK.look)), seen };
+}
 
 // The level Auto holds now that the renderer tier is kept (lib/device reads
 // it again): a change is taken by the runtime's quality and its video
@@ -142,6 +174,7 @@ export function runtime() {
     // source 'gpu'); without it every such world paced on the CPU's frame
     // time, which the renderer's own submit cost dominates
     gpuClock: (renderer) => createGpuTime(renderer),
+    onPark: keep,
   });
   // a world's install (install.js): the same one the gate and /worlds use
   instance.install = installer();

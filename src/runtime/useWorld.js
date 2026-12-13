@@ -24,7 +24,10 @@
 // 2026-10-13 a hung chip left the page dead. The world goes
 // (rt.unmount) a tick after the last page holding its module lets go, so
 // a handover's page can leave first and React's second run of an effect
-// in development keeps what the first one had.
+// in development keeps what the first one had. A module that says
+// `park: true` (the universe map) is parked then, not let go (./park.js,
+// rt.park): kept whole and still under the next page, and adopted by the
+// page that shows it again, which so comes up drawing, with no loading page.
 //
 // One world a page, however many pictures it shows. A page with several 3D
 // pictures in several boxes at once (Middle-earth: the map behind the page,
@@ -45,6 +48,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { use3D } from '../lib/gpu';
 import { runtime } from './index';
+import { parks } from './park';
 
 const useBeforePaint = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 const holders = new Map(); // module → how many mounted pages hold it
@@ -226,7 +230,9 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
       hold(module, -1);
       setTimeout(() => {
         if (holders.get(module)) return; // (another page, or this one again, has it)
-        if (rt.current?.module === module) rt.unmount();
+        // (a module kept under the next page, ./park.js: parked whole and still,
+        // for the page that shows it again to adopt; any other is let go)
+        if (rt.current?.module === module) parks(module, rt.status) ? rt.park() : rt.unmount();
         // (a mount of this module still on its way: only this page wanted it)
         else if (rt.loading === module) rt.unmount();
       }, 0);

@@ -15,7 +15,7 @@
 //
 // Pure: runs in Node.
 //
-//   skyOf(spec) → null (the fifty: no sky of their own) | { clouds: { cover, colour, drift },
+//   skyOf(spec, seen) → null (the fifty: no sky of their own) | { clouds: { cover, colour, drift },
 //     rings: { tilt (the latitude they're seen from), yaw (the way north), colour } | null,
 //     moons: [{ dir, size, colour }] }
 //   noonOf(spec) → [x, y, z]: the spot under the planet's sun, on its own sphere: the dive's
@@ -24,8 +24,9 @@
 //     of its height) }: where the sun stands over the chart's middle
 //   hourOf(h) → { day, low, night, dusk }: 0…1 each: how much daylight, how low a risen sun
 //     is, how much night, and how much of the low sun's colour is in the air
-//   skyLookOf(spec, { star }) → null (no sky) | the look (below); `star` is its system's
-//     { color, size, companions? } (./star.js), null for a rogue
+//   skyLookOf(spec, { star, moons }) → null (no sky) | the look (below); `star` is its system's
+//     { color, size, companions? } (./star.js), null for a rogue; `moons` what ./moonsSeen.js
+//     sees (null: its sky's seeded count, in its rock's colour)
 //   LIGHT → the flight's daylight, as it always was (the sun's and the sky's strength)
 //
 // The look: { sun: { dir, h, colour, size, glow } | null, companions: [{ dir, colour, size, glow }]
@@ -33,7 +34,8 @@
 // (colours as '#rrggbb', the fog's and the dome's alike), stars (0…1), murk (0…1: dust or ash
 // in the air), clouds: { cover, lit, shade, drift, veil }, moons: [{ dir, size, colour }],
 // rings: { tilt, yaw, colour } | null, band: [x, y, z] (the pole of the galaxy's band across
-// the night), light: { dir, colour, strength, sky, ground, skyStrength }, reach (the share
+// the night), light: { dir, colour, strength, sky, ground, skyStrength, second: { dir, colour,
+// strength } | null (the brightest companion over the horizon's) }, reach (the share
 // of the day's fog distance the hour leaves), seed }
 
 import { seeded } from '../../../lib/seeded';
@@ -56,6 +58,7 @@ const WET = new Set(['rain', 'snow']);
 const DUSTY = new Set(['dust', 'ash']);
 
 const COMPANIONS = 2; // (a trinary's two: gen/companions.js)
+const COMPANION_LIGHT = 0.6; // (a companion's light, of the sun's, for one its own size: ./scene.js's second light)
 const COMPANION_LEAST = 0.0035; // (a companion's disc at the least, so a far small one is a point, not lost)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -71,17 +74,21 @@ const times = (a, b) => a.map((v, i) => v * (typeof b === 'number' ? b : b[i]));
 const lumOf = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const grey = (c, k) => mix(c, Array(3).fill(lumOf(c)), k);
 
-export function skyOf(spec) {
+export function skyOf(spec, seen = null) {
   const sky = spec?.sky;
   if (!sky) return null;
   const rnd = seeded((spec.seed ?? 0) ^ SKY_SALT);
   const between = (a, b) => a + (b - a) * rnd();
   // (drawn in this order whatever the sky has, so a moon's place never moves with its rings)
   const ring = { tilt: between(0.25, 0.6), yaw: between(0, Math.PI * 2) };
-  const moons = Array.from({ length: Math.max(0, Math.min(3, sky.moons ?? 0)) }, () => {
-    const up = between(15, 60) * DEG;
+  // the world's own moons where they are known (./moonsSeen.js: each its look's colour and its
+  // true size; over a moon its planet first, higher), else as many as its sky was given, its rock's
+  const own = Array.isArray(seen) ? seen.slice(0, 3) : null;
+  const moons = Array.from({ length: own ? own.length : Math.max(0, Math.min(3, sky.moons ?? 0)) }, (_, i) => {
+    const up = (own?.[i].planet ? between(55, 80) : between(15, 60)) * DEG;
     const round = between(0, Math.PI * 2);
-    return { dir: [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], size: between(0.03, 0.07), colour: spec.palette.rock };
+    const size = between(0.03, 0.07);
+    return { dir: [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], size: own ? own[i].size : size, colour: own ? own[i].colour : spec.palette.rock };
   });
   return {
     clouds: { cover: sky.clouds, colour: sky.cloudColour, drift: 0.004 },
@@ -125,8 +132,8 @@ export function hourOf(h) {
   return { day, low, night: 1 - day, dusk: low * day };
 }
 
-export function skyLookOf(spec, { star = null } = {}) {
-  const hangs = skyOf(spec);
+export function skyLookOf(spec, { star = null, moons = null } = {}) {
+  const hangs = skyOf(spec, moons);
   if (!hangs) return null;
   const sky = spec.sky;
   const at = star ? sunOver(spec) : null;
@@ -213,6 +220,15 @@ export function skyLookOf(spec, { star = null } = {}) {
   // its system's other stars, each its own colour and size where it stands off the sun, and
   // behind the same air (the light on the ground stays the sun's)
   const companions = at ? (star.companions ?? []).slice(0, COMPANIONS).map((c) => ({ dir: offSun(at.dir, c.angle * c.side), size: Math.max(COMPANION_LEAST, size * c.k), colour: hexOf(rgbOf(c.color)), glow: through })) : [];
+  // and the brightest of them over the horizon lights the ground a little, from where it stands
+  // in its own colour: by its disc's size against the sun's (a companion is a smaller, nearer
+  // star, so its light goes with its size, not its area), through the same clouds and air
+  let second = null;
+  companions.forEach((c, i) => {
+    const strength = LIGHT.sun * COMPANION_LIGHT * Math.min(1, star.companions[i].k) * smooth(0.0, 0.16, c.dir[1]) * (1 - 0.55 * closed) * (1 - 0.3 * murk);
+    if (strength > 0 && (!second || strength > second.strength)) second = { dir: c.dir, colour: c.colour, strength };
+  });
+  light.second = second;
 
   return {
     sun: at ? { dir: at.dir, h: at.h, colour: hexOf(sunC), size, glow: through } : null,

@@ -18,7 +18,10 @@
 //         quiet? (no tick: the lock taken where none is drawn, the whole-map view),
 //         device?() → 'mouse' | 'pad' | 'touch' (the hand that aims: targeting.js's ASSIST_BY;
 //           named, the help is that hand's, fades past REACH, gives nothing on a slipping lock,
-//           and a pad's or touch's nudge only amplifies the stick; unnamed, AIM's own cones) }
+//           and a pad's or touch's nudge only amplifies the stick; unnamed, AIM's own cones),
+//         ahead?(target) → seconds (how far this frame's fight will carry it: the scene steps its
+//           targets after the sight, so the lead is taken from where it will be, at + vel × ahead;
+//           the frame's fight steps, n × each, a hunter's slowed by Force Focus; none: where it is) }
 //     inReach()                       the lead within a shot's life
 //     aim(dir, ship, strength) → dir  a shot's direction, bent onto the lead while in reach
 //     nudge(ship, stick, strength) → { turn, climb } | null   the stick's nudge toward it
@@ -44,6 +47,17 @@ export function shotReach(w, ship, out = {}) {
 
 const NONE = Object.freeze([]);
 
+// where a target will be `secs` on along its way (into `out`); none, where it is
+export function ahead(t, secs, out) {
+  const k = Number.isFinite(secs) && secs > 0 ? secs : 0;
+  const p = t.at;
+  const v = t.vel;
+  out.x = (p.x ?? p[0]) + (k && v ? (v.x ?? v[0] ?? 0) * k : 0);
+  out.y = (p.y ?? p[1]) + (k && v ? (v.y ?? v[1] ?? 0) * k : 0);
+  out.z = (p.z ?? p[2]) + (k && v ? (v.z ?? v[2] ?? 0) * k : 0);
+  return out;
+}
+
 // the candidate with this id, or null (a loop, not find: no closure a frame)
 function byId(cands, id) {
   for (let i = 0; i < cands.length; i++) if (cands[i].id === id) return cands[i];
@@ -64,6 +78,7 @@ export function createSight(state) {
   // (track's options and the nose, kept: update runs every frame)
   const opts = { cycle: 0, ring };
   const aim = [0, 0, 0];
+  const at = { x: 0, y: 0, z: 0 }; // (the lock's place after this frame's fight, kept)
   const sight = {
     cands: NONE,
     foes: NONE,
@@ -82,7 +97,7 @@ export function createSight(state) {
       state.lockTarget = tgt;
       // (the nose follows only what the scene says it should, or one picked by hand)
       state.trackable = Boolean(tgt && (o.tracks(tgt) || state.lock.manual));
-      state.lead = tgt ? intercept(ship, o.speed, tgt.at, tgt.vel) : null;
+      state.lead = tgt ? intercept(ship, o.speed, ahead(tgt, o.ahead ? o.ahead(tgt) : 0, at), tgt.vel) : null;
       cone = o.device ? (ASSIST_BY[o.device()] ?? ASSIST_BY.mouse) : null;
       // (a slipping lock gets no help; the rest less past the guns' effective reach)
       fade = !cone || !state.lead ? 1 : state.lock.out > 0 ? 0 : helpAt(Math.hypot(state.lead.x - ship.x, state.lead.y - ship.y, state.lead.z - ship.z));

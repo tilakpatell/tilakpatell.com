@@ -1,0 +1,133 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "angle": "swiftshader",
+  "software": true,
+  "quality": "low",
+  "idle": 6000,
+  "runs": 3,
+  "summary": {
+    "toMap1": {
+      "answered": 44,
+      "seen": 5394,
+      "gone": 5394,
+      "loadingSeen": true,
+      "longestFrame": 2117
+    },
+    "toClassic1": {
+      "answered": 800,
+      "seen": 1932,
+      "gone": 2199,
+      "loadingSeen": false,
+      "longestFrame": 433
+    },
+    "toMap2": {
+      "answered": 45,
+      "seen": 4428,
+      "gone": 4428,
+      "loadingSeen": true,
+      "longestFrame": 1550
+    },
+    "toClassic2": {
+      "answered": 1219,
+      "seen": 1902,
+      "gone": 2168,
+      "loadingSeen": false,
+      "longestFrame": 450
+    }
+  },
+  "all": [
+    {
+      "toMap1": {
+        "answered": 58,
+        "seen": 8241,
+        "gone": 8241,
+        "loadingSeen": true,
+        "longest": 3617
+      },
+      "toClassic1": {
+        "answered": 800,
+        "seen": 2650,
+        "gone": 2650,
+        "loadingSeen": false,
+        "longest": 517
+      },
+      "toMap2": {
+        "answered": 45,
+        "seen": 4428,
+        "gone": 4428,
+        "loadingSeen": true,
+        "longest": 1533
+      },
+      "toClassic2": {
+        "answered": 1252,
+        "seen": 1902,
+        "gone": 2168,
+        "loadingSeen": false,
+        "longest": 450
+      },
+      "errors": []
+    },
+    {
+      "toMap1": {
+        "answered": 44,
+        "seen": 5210,
+        "gone": 5210,
+        "loadingSeen": true,
+        "longest": 1733
+      },
+      "toClassic1": {
+        "answered": 789,
+        "seen": 1489,
+        "gone": 1756,
+        "loadingSeen": false,
+        "longest": 417
+      },
+      "toMap2": {
+        "answered": 44,
+        "seen": 4510,
+        "gone": 4510,
+        "loadingSeen": true,
+        "longest": 1617
+      },
+      "toClassic2": {
+        "answered": 1173,
+        "seen": 1440,
+        "gone": 1690,
+        "loadingSeen": false,
+        "longest": 400
+      },
+      "errors": []
+    },
+    {
+      "toMap1": {
+        "answered": 44,
+        "seen": 5394,
+        "gone": 5394,
+        "loadingSeen": true,
+        "longest": 2117
+      },
+      "toClassic1": {
+        "answered": 1199,
+        "seen": 1932,
+        "gone": 2199,
+        "loadingSeen": false,
+        "longest": 433
+      },
+      "toMap2": {
+        "answered": 45,
+        "seen": 4378,
+        "gone": 4378,
+        "loadingSeen": true,
+        "longest": 1550
+      },
+      "toClassic2": {
+        "answered": 1219,
+        "seen": 2852,
+        "gone": 3119,
+        "loadingSeen": false,
+        "longest": 533
+      },
+      "errors": []
+    }
+  ]
+}
