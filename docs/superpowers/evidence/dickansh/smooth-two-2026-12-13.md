@@ -8,8 +8,8 @@ The smooth lane’s second round, 2026-12-13: `createTiffin` sliced across frame
 
 | coming near the Tiffin House | low | mid |
 | --- | ---: | ---: |
-| `createTiffin`, ms in all | BEFORE_LOW_MS → AFTER_LOW_MS | BEFORE_MID_MS → AFTER_MID_MS |
-| its longest unbroken run, ms | BEFORE_LOW_RUN → AFTER_LOW_RUN | BEFORE_MID_RUN → AFTER_MID_RUN |
+| `createTiffin`, ms in all | 250 → 230 | 258 → 287 |
+| its longest unbroken run, ms | 75 → 53 | 77 → 56 |
 
 A run is cut by any sample that is not under it (the emulator’s GL calls show as `(program)`, apart from the stack), so the runs read short on both; what moves is that on `main` the whole build was one task, now it is about nine, a frame apart. The hall’s draws and pictures at low were looked at after: the house’s people are there once it is done (222 draws, 506k triangles on foot in the hall, with today’s `main` under it).
 
