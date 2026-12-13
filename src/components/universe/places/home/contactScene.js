@@ -151,7 +151,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     az.add(el);
     // (the bowl: a paraboloid, turned; its ribs and its ring behind; the feed on four struts)
     const profile = Array.from({ length: 15 }, (_, i) => new THREE.Vector2((R * i) / 14 || 0.001, (((R * i) / 14) ** 2) / (4 * F)));
-    const bowl = new THREE.Mesh(keep(new THREE.LatheGeometry(profile, low ? 28 : 48)), keep(grain(new THREE.MeshStandardMaterial({ color: '#eef1f5', roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, emissive: '#3b3f4a' }), 'metal', { repeat: 6, strength: 0.5, tier })));
+    const bowl = new THREE.Mesh(keep(new THREE.LatheGeometry(profile, low ? 28 : 48)), keep(grain(new THREE.MeshStandardMaterial({ color: '#9aa0ab', roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide }), 'metal', { repeat: 6, strength: 0.5, tier })));
     bowl.position.y = -0.4;
     el.add(bowl);
     const depth = R ** 2 / (4 * F);
@@ -193,9 +193,34 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     });
   }
 
+  const worlds = boothsOf(B.row);
+  // rings and a mote a world going round: the signals the array hears, over a table or a dais
+  const holo = (room, x, y, z, k) => {
+    if (low) return;
+    const rings = new THREE.Group();
+    rings.position.set(x, y, z);
+    rings.scale.setScalar(k);
+    const hoops = one([new THREE.TorusGeometry(2.4, 0.012 / k, 8, 64).rotateX(Math.PI / 2), new THREE.TorusGeometry(1.7, 0.012 / k, 8, 64).rotateX(Math.PI / 2 + 0.35), new THREE.TorusGeometry(1.1, 0.012 / k, 8, 48).rotateX(Math.PI / 2 - 0.5)], beam(accent, 0.7), 'rings');
+    rings.add(hoops);
+    const motes = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.07 / Math.sqrt(k), 12, 8)), keep(new THREE.MeshBasicMaterial({ toneMapped: false })), worlds.length);
+    worlds.forEach((w, i) => motes.setColorAt(i, colour.set(w.accent).multiplyScalar(1.6)));
+    motes.frustumCulled = false;
+    rings.add(motes);
+    inRoom(room, rings);
+    steps.push((dt, t) => {
+      if (!shows(room)) return;
+      hoops.rotation.y = t * 0.2;
+      worlds.forEach((w, i) => {
+        const r = 1.1 + (i % 3) * 0.65;
+        const a = t * (0.5 - (i % 3) * 0.13) + i * 2.4;
+        motes.setMatrixAt(i, m4.makeTranslation(Math.cos(a) * r, Math.sin(a * 0.7 + i) * 0.25, Math.sin(a) * r));
+      });
+      motes.instanceMatrix.needsUpdate = true;
+    });
+  };
+
   // ── the hall: the lines in its floor (the aisle’s edges, a way to each wing’s door), the dais under
   // the array’s model, a mote a world going round over it ──
-  const worlds = boothsOf(B.row);
   {
     const line = (x0, z0, x1, z1) => new THREE.BoxGeometry(Math.abs(x1 - x0) + 0.08, 0.02, Math.abs(z1 - z0) + 0.08).translate((x0 + x1) / 2, 0.03, (z0 + z1) / 2);
     const lines = [];
@@ -208,26 +233,12 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     inRoom('hall', one(lines, glow(accent, 0.75), 'contact-floor-lines'));
     const [x, z] = [-10, mid];
     inRoom('hall', one([new THREE.RingGeometry(2.05, 2.2, 48).rotateX(-Math.PI / 2).translate(x, 0.03, z), new THREE.RingGeometry(2.75, 2.8, 48).rotateX(-Math.PI / 2).translate(x, 0.03, z)], pink, 'contact-dais'));
-    if (!low) {
-      const rings = new THREE.Group();
-      rings.position.set(x, 4.3, z);
-      rings.add(one([new THREE.TorusGeometry(2.4, 0.012, 8, 64).rotateX(Math.PI / 2), new THREE.TorusGeometry(1.7, 0.012, 8, 64).rotateX(Math.PI / 2 + 0.35), new THREE.TorusGeometry(1.1, 0.012, 8, 48).rotateX(Math.PI / 2 - 0.5)], beam(accent, 0.7), 'rings'));
-      const motes = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.07, 12, 8)), keep(new THREE.MeshBasicMaterial({ toneMapped: false })), worlds.length);
-      worlds.forEach((w, i) => motes.setColorAt(i, colour.set(w.accent).multiplyScalar(1.6)));
-      motes.frustumCulled = false;
-      rings.add(motes);
-      inRoom('hall', rings);
-      steps.push((dt, t) => {
-        if (!shows('hall')) return;
-        rings.children[0].rotation.y = t * 0.2;
-        worlds.forEach((w, i) => {
-          const r = 1.1 + (i % 3) * 0.65;
-          const a = t * (0.5 - (i % 3) * 0.13) + i * 2.4;
-          motes.setMatrixAt(i, m4.makeTranslation(Math.cos(a) * r, Math.sin(a * 0.7 + i) * 0.25, Math.sin(a) * r));
-        });
-        motes.instanceMatrix.needsUpdate = true;
-      });
-    }
+    holo('hall', x, 4.3, z, 1);
+  }
+  // (and a small one over the lounge’s table)
+  {
+    const G = B.lounge;
+    holo('lounge', G.x0 + 4.4, 2.1, (G.z0 + G.z1) / 2 - 0.2, 0.42);
   }
 
   // ── embassy row ──
