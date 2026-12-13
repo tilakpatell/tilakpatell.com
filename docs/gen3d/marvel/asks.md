@@ -45,6 +45,8 @@ Which try each model is on is its row’s `ask` in the manifest (`try`, the issu
 
 **The rock, try 2, and the shelf’s cut** (#2235, #2210). The rock came back pale and squat, its columns stacked like brickwork. Its colour matters less than its shape: the house’s rock is one scanned set laid over everything by the scene (the design, §4.4), as Hogwarts’ `bare` models are painted by position (`src/components/hogwarts/world/heroes.js`), so a rock is judged by its outline. Its try 3 asks for a sea stack, much taller than wide, with long unbroken faces. The shelf failed its cut again: at 28,000 faces its light cut came to 5,446 triangles against 4,667, and at 30,000 to 5,328 against 5,000. Fewer faces did not bring it down, so the floor is its texture seams, not the ask; it is left failed for the owner, whose call it is whether the shelf’s light cut may go over its budget or the shelf is asked in a plainer shape.
 
+**The stair and the landing, try 2** (#2211, #2212; 4/10 each), asked before the carved look said near-black, so both came back pale grey; the clean, crisp forms the new looks ask for held through the bake. The stair came back a narrow flight between two big pedestals with a platform behind: “parapet walls” drew pedestals, so its try 3 asks for long low sloping side walls running the length of the flight, like a cathedral stair’s, and no pedestals. The landing came back a bare slab with a solid orange square: its try 3 asks for its walls raised, its corner blocks taller than the walls and the gold as a narrow border. The front’s middle, try 3 (#2248), stopped in the desktop’s picture step, the third such crash today (the decoder, after two in the diffusion model on #2211 and #2212, both of which ran on their next go): it was let run again. The west part’s try 3 (#2251) crashed the same way, the fourth, and was let run again too.
+
 Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
 ## Batch 1: the boot stretch
@@ -57,13 +59,13 @@ Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot st
 
 ### mv-stair-run
 - look: stone
-- what: a very wide, shallow monumental flight of twelve broad stone steps between two thick, low, solid stone parapet walls with a gold line along their tops, the whole on a mass of rough rock; matte dark grey stone
-- prompt: a very wide and shallow monumental flight of twelve broad stone steps, three times wider than it is long, rising gently between two thick, low, solid stone parapet walls with flat tops and a thin gold line inlaid along each top, the whole flight resting on a mass of rough broken rock, open at its top and bottom
+- what: a broad monumental staircase of twelve very wide, shallow steps filling the whole width between two long, low, sloping stone side walls that run down beside the steps from the top to the bottom, a gold line along each wall’s top, on rough rock
+- prompt: a broad monumental staircase of twelve very wide, shallow steps, the steps filling the whole width between two long, low, sloping solid stone side walls that run down beside them from the top step to the bottom one like the cheek walls of a grand cathedral stair, a thin gold line inlaid along the top of each side wall, no pedestals and no posts, the whole flight resting on rough broken rock
 
 ### mv-stair-landing
 - look: stone
-- what: a square, flat stone platform as wide as it is long, a thin gold square inlaid in its floor, a low solid stone parapet along its left and right edges, a squat stone block at each corner, on a mass of rough rock, with no steps
-- prompt: a perfectly square, flat and level stone platform as wide as it is long, a thick slab of dressed stone with a thin gold square inlaid in its floor, a low solid stone parapet wall along its left edge and along its right edge, a squat square stone block at each of its four corners, the slab resting on a mass of rough broken rock
+- what: a square stone platform with a low solid wall raised along its left and right edges, a squat stone block at each corner standing above the walls, a thin gold line inlaid as a square border in its floor, on rough rock
+- prompt: a square stone platform as wide as it is long, a low solid stone wall raised along its left edge and along its right edge, a squat square stone block at each of its four corners standing taller than the walls, a thin gold line inlaid as a narrow square border around its floor, the platform resting on a mass of rough broken rock, flat and level with no steps
 
 ### mv-crown-centre
 - look: stone
