@@ -6,6 +6,7 @@
 //
 //   OUT=lab/sky node scripts/flight-sky-shot.mjs <planet>[@lat,lon] … [--views sun,anti,up,side]
 //   QUALITY=low|mid|high …   (the device tier; high by default)
+//   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
 //   LABEL=<word> …            (in the file's name, after the planet: day, night)
 //   WIDTH=390 HEIGHT=844 …    (a narrow desktop window)
 //
@@ -41,7 +42,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 let failed = 0;
 for (const arg of argv) {
   const [id, spot] = arg.split('@');
-  const ctx = await browser.newContext({ viewport: size });
+  // (TOUCH=1: a tablet, by touch; with WIDTH and HEIGHT its screen)
+  const ctx = await browser.newContext({ viewport: size, ...(process.env.TOUCH ? { hasTouch: true, isMobile: false } : {}) });
   await ctx.addInitScript((q) => {
     const set = (k, v) => window.localStorage.setItem(k, v);
     set('tp-intro', '1');
@@ -96,7 +98,7 @@ for (const arg of argv) {
       // (held where the view wants it: the chase has caught up by now)
       await page.evaluate(([pitch]) => (window.__FLIGHT__.ship = { pitch, roll: 0 }), [pitch]);
       await page.waitForTimeout(600);
-      const file = `${out}/${id.replace(/[:,]/g, '_')}${label}-${v}-${quality}${size.width < 600 ? '-narrow' : ''}.png`;
+      const file = `${out}/${id.replace(/[:,]/g, '_')}${label}-${v}-${quality}${size.width < 600 ? '-narrow' : ''}${process.env.TOUCH ? '-touch' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
       const frame = await page.evaluate(() => new Promise((done) => {
         const gaps = [];

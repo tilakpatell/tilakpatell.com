@@ -29,6 +29,7 @@ import { boardAt, frameOf, handsAt, handsTarget, targets } from './spots';
 import { foldGesture, grabbable } from './stations/tawa';
 import { STATION_KINDS } from './stations';
 import { DISHES } from './menu';
+import { metal } from './foodkit';
 import { STATIONS } from './plan';
 
 const CLICK = 0.008; // metres moved before a press on the board is a drag, not a cut
@@ -211,14 +212,32 @@ function pickedOf(kind, view, list) {
 function createHands(food) {
   const group = new THREE.Group();
   group.name = 'tiffin-hands';
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.85, roughness: 0.32 });
-  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.01, 0.24), steel);
-  tray.position.y = 0.005;
+  // (pressed steel, as a tiffin centre's trays are: a flat bed with its edges eased, a rolled lip
+  // round it, brushed as the house's steel is (./foodkit.js metal); it was a grey slab)
+  const steel = metal(food.kit, 'steel');
+  const rounded = (w, d, r) => {
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2 + r, -d / 2);
+    s.lineTo(w / 2 - r, -d / 2);
+    s.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r);
+    s.lineTo(w / 2, d / 2 - r);
+    s.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2);
+    s.lineTo(-w / 2 + r, d / 2);
+    s.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r);
+    s.lineTo(-w / 2, -d / 2 + r);
+    s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2);
+    return s;
+  };
+  const bedGeo = new THREE.ExtrudeGeometry(rounded(0.32, 0.22, 0.03), { depth: 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.003, bevelSegments: 2, curveSegments: 6 }).rotateX(-Math.PI / 2);
+  const lip = rounded(0.35, 0.25, 0.04);
+  lip.holes.push(rounded(0.33, 0.23, 0.032));
+  const rimGeo = new THREE.ExtrudeGeometry(lip, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 3, curveSegments: 6 }).rotateX(-Math.PI / 2);
+  const tray = new THREE.Mesh(bedGeo, steel);
+  tray.position.y = 0.002;
   tray.receiveShadow = true;
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.02, 0.25), steel);
-  rim.scale.set(1, 1, 1);
-  rim.position.y = 0.01;
-  rim.visible = false;
+  const rim = new THREE.Mesh(rimGeo, steel);
+  rim.position.y = 0.003;
+  rim.castShadow = rim.receiveShadow = true;
   group.add(tray, rim);
   let key = '';
   let minis = [];
@@ -275,9 +294,9 @@ function createHands(food) {
     dispose() {
       for (const m of minis) food.release(m);
       group.removeFromParent();
-      tray.geometry.dispose();
-      rim.geometry.dispose();
-      steel.dispose();
+      bedGeo.dispose();
+      rimGeo.dispose();
+      // (the steel is the food kit's, shared)
     },
   };
 }
