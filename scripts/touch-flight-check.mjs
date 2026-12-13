@@ -132,8 +132,17 @@ const readout = (page) =>
       nudge: Boolean(bar?.hasAttribute('data-nudge')),
       bar: bar ? Math.round(bar.getBoundingClientRect().height) : 0,
       mark: mark && mark.content !== 'none' ? parseFloat(mark.height) : 0,
-      // (the figure inside its box, not cut off at its edge)
-      inside: Boolean(n && n.closest('.fc-ship') && n.getBoundingClientRect().right <= n.closest('.fc-ship').getBoundingClientRect().right + 0.5),
+      // (the figure and the bar inside the deflectors' box, not cut off at its edges nor spilling out of it)
+      inside: Boolean(
+        n &&
+          bar &&
+          n.closest('.fc-ship') &&
+          [n, bar].every((el) => {
+            const b = el.getBoundingClientRect();
+            const box = n.closest('.fc-ship').getBoundingClientRect();
+            return b.left >= box.left - 0.5 && b.right <= box.right + 0.5 && b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5;
+          }),
+      ),
     };
   });
 // (the scene's ship still and on its own, the throttle set at nothing: each leg starts from rest)
@@ -196,7 +205,7 @@ async function run(name, viewport, route = 'universe') {
   if (process.env.DEBUG) console.log('--  ', JSON.stringify(await page.evaluate((k) => ({ stick: window[k].state.stick, set: window[k].throttleSet, speed: window[k].state.ship.speed, frozen: window[k].state.frozen, at: document.elementFromPoint(100, 300)?.className }), debug)), JSON.stringify(await v.grid().then((g) => g && g.box)));
   ok(Boolean(during), `${name}: at Set it, the readout says the speed set while the thumb moves it (${during?.text ?? 'never SET'})`);
   ok(during && during.px >= 0.7 * during.rem, `${name}: in the readout’s type, at least 0.7 rem (${during?.px} px)`);
-  ok(during && during.inside && shown, `${name}: its two figures inside the deflectors’ box, not cut off (${during?.text}, inside: ${during?.inside})`);
+  ok(during && during.inside && shown, `${name}: its two figures and the bar inside the deflectors’ box, not cut off (${during?.text}, inside: ${during?.inside})`);
   ok(during && during.bar >= 8 && during.mark >= 8, `${name}: the bar and its mark 8 px or taller by touch (${during?.bar}, ${during?.mark})`);
   await page.waitForTimeout(500);
   const after = await readout(page);

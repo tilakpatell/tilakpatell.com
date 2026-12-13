@@ -295,6 +295,9 @@
     align-content: center;
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block > .hud-line { flex-direction: row; justify-content: center; gap: 5px; }
+  /* (with the Throttle at Set it, the speed's bar under the shields', 8 px by touch, and SET over it while the thumb moves the set:
+     the block grows down from its row to hold them, runtime/hud/flight/flight.css) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block:has(.fc-speed[data-set]) { height: auto; min-height: 44px; }
   /* (quiet, in a short viewport: the nav's height is nothing there, so this row starts at the screen's top, where the
      flight menu's chip is, 112 px wide at 14 px in: the shields go beside the chip, on its line, not under it) */
   @media (max-height: 500px) {
