@@ -23,6 +23,7 @@ import { pastPeople } from './solid';
 import { DESTINATIONS, DIAL, GARAGE_BACK, isBigPlanet, isPlanet } from './dimensions/destinations';
 import { CABINET_TASKS } from './games/cabinet';
 import { SZECHUAN_AREA, SZECHUAN_DOOR, SZECHUAN_ITEMS, SZECHUAN_NAME, SZECHUAN_PEOPLE, SZECHUAN_SPOTS, SZECHUAN_TASKS } from './town/szechuan';
+import { HERPSON_AREA, HERPSON_DOOR, HERPSON_ITEMS, HERPSON_NAME, HERPSON_PEOPLE, HERPSON_SPOTS } from './town/herpson';
 import { CROSS, LANE, TOWN, TOWN_PEOPLE, TOWN_ROOFS, TOWN_SOLIDS, TOWN_SPOTS, TOWN_STANDING, TOWN_STEPS, TOWN_TASKS, TOWN_TREES, onRoad } from './town/plan';
 
 export { behindYaw, cameraMove } from '../../middleearth/towns/walker';
@@ -53,10 +54,12 @@ export const AREAS = {
   wong: { x0: -305, x1: -295, z0: 894, z1: 904 },
   // Szechuan Palace, inside, through its door on the town's shop row (./town/szechuan.js)
   szechuan: SZECHUAN_AREA,
+  // The Herpson, the town's cinema, inside, through its door on the shop row (./town/herpson.js)
+  herpson: HERPSON_AREA,
   // the multiverse's destinations, through the garage portal as it's dialled (./dimensions/destinations.js)
   ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.area])),
 };
-export const ROOM_IDS = ['house', 'upstairs', 'garage', 'school', 'arcade', 'basement', 'mindblowers', 'oval', 'diner', 'wong', 'szechuan'];
+export const ROOM_IDS = ['house', 'upstairs', 'garage', 'school', 'arcade', 'basement', 'mindblowers', 'oval', 'diner', 'wong', 'szechuan', 'herpson'];
 export const OUTDOOR = ['street', 'annex', ...DESTINATIONS.filter((d) => d.kind === 'outdoor').map((d) => d.id)];
 
 // `pad` grows the area (shrinks it, below zero) all round
@@ -221,6 +224,9 @@ export const LINKS = [
   // Szechuan Palace, on the shop row
   { id: 'szechuan-door', area: 'street', ...SZECHUAN_DOOR, r: 1.4, kind: 'door', to: 'szechuan', label: SZECHUAN_NAME, arrive: into('szechuan'), town: true },
   exit('szechuan', 'street', beside(SZECHUAN_DOOR, 0, -2.4)),
+  // The Herpson, on the shop row: the cinema's glass door
+  { id: 'herpson-door', area: 'street', ...HERPSON_DOOR, r: 1.4, kind: 'door', to: 'herpson', label: HERPSON_NAME, arrive: into('herpson'), town: true },
+  exit('herpson', 'street', beside(HERPSON_DOOR, 0, -2.4)),
   // every destination's portal, home to the garage (the garage's goes where the dial is set: ./dimensions/destinations.js's linkTarget)
   ...DESTINATIONS.map((d) => ({ id: `${d.id}-portal`, area: d.id, x: d.back.x, z: d.back.z, r: 1.4, kind: 'portal', to: 'garage', label: 'Back to the garage', arrive: GARAGE_BACK })),
 ];
@@ -381,6 +387,7 @@ export const PLAN = [
   room('shoneys', 'diner', 'Shoney’s', -307, -293, 794, 804, 0xe8e2d2),
   room('wongoffice', 'wong', 'Dr. Wong’s office', -305, -295, 894, 904, 0x9a8a72),
   room('szechuanroom', 'szechuan', SZECHUAN_NAME, SZECHUAN_AREA.x0, SZECHUAN_AREA.x1, SZECHUAN_AREA.z0, SZECHUAN_AREA.z1, 0x8a2e2c),
+  room('herpsonhall', 'herpson', HERPSON_NAME, HERPSON_AREA.x0, HERPSON_AREA.x1, HERPSON_AREA.z0, HERPSON_AREA.z1, 0x3a2050),
 ];
 
 // The round rooms: an ellipse in the area, `a` across x and `b` along z from
@@ -597,6 +604,8 @@ export const FURNITURE = [
   item('wong-desk', 'desk', 'wong', -296.4, 894.5, 1.6, 0.7, 0.75),
   // Szechuan Palace (./town/szechuan.js): the counter, the shelf of sauce, six tables and their chairs
   ...SZECHUAN_ITEMS.map(([id, kind, x, z, w, d, h, turn]) => item(id, kind, 'szechuan', x, z, w, d, h, turn)),
+  // The Herpson (./town/herpson.js): its rows of seats, a block each side of the aisle
+  ...HERPSON_ITEMS.map(([id, kind, x, z, w, d, h, turn]) => item(id, kind, 'herpson', x, z, w, d, h, turn)),
 ];
 
 // ── the people ──
@@ -660,6 +669,7 @@ export const PEOPLE = [
   { id: 'diane', area: 'basement', x: -303.6, z: 504.6, face: -Math.PI / 4, holo: true },
   { id: 'drwong', area: 'wong', x: -300, z: 895.9, face: S, sits: true },
   ...SZECHUAN_PEOPLE,
+  ...HERPSON_PEOPLE,
   // the destinations' people (./dimensions/destinations.js)
   ...DESTINATIONS.flatMap((d) => d.people),
 ];
@@ -743,6 +753,7 @@ export const COLLIDERS = {
   diner: furnished('diner'),
   wong: furnished('wong'),
   szechuan: furnished('szechuan'),
+  herpson: furnished('herpson'),
   // each destination's buildings and fittings, and its people (but those who
   // roam, people or crowd: they're never where they started for long)
   ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, [...d.solids.map((o) => ({ ...(o.r ? circle(o.id, o.x, o.z, o.r) : box(o.id, o.x, o.z, o.w, o.d, o.turn)), ...(o.top != null && { top: o.top }), ...(o.ledge && { ledge: true }) })), ...d.people.filter((o) => !o.roams).map((o) => person(o.id, o.x, o.z, o.ai)), ...d.extras.flatMap((o, n) => (o.roams ? [] : [person(`${d.id}-extra-${n}`, o.x, o.z, o.ai)]))]])),
@@ -764,6 +775,7 @@ export const WALLS = {
   diner: [],
   wong: [],
   szechuan: [],
+  herpson: [],
   ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, []])),
 };
 // The parked cruiser is not here: it moves, so whoever walks passes it in.
@@ -864,6 +876,7 @@ export const HOTSPOTS = [
   spot('diane', 'basement', -303.35, 504.35, 'Diane', 'Look'),
   spot('therapy', 'wong', -300, 895.9, 'Dr. Wong', 'Family therapy'),
   ...SZECHUAN_SPOTS.map(([id, x, z, label, verb]) => spot(id, 'szechuan', x, z, label, verb)),
+  ...HERPSON_SPOTS.map(([id, x, z, label, verb, more]) => spot(id, 'herpson', x, z, label, verb, more)),
   // the destinations' people and things (./dimensions/destinations.js)
   ...DESTINATIONS.flatMap((d) => d.hotspots),
 ];
@@ -913,7 +926,7 @@ export const newMorty = (at = START, mode = null) => ({ x: at.x, z: at.z, face: 
 // as high as he gets onto anything: the top of a jump, and a step over it
 export const CLIMB = MORTY.step + MORTY.jump ** 2 / (2 * MORTY.gravity);
 // each area's ceiling (in the rooms, as ./interiors draws them; outside, the sky)
-export const CEILING = { street: Infinity, annex: Infinity, house: 2.6, upstairs: 2.6, garage: 2.9, school: 2.9, arcade: 8, basement: 4.4, mindblowers: 3.6, oval: 3.4, diner: 3, wong: 2.8, szechuan: 3.2, ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.kind === 'outdoor' ? Infinity : d.ceiling])) };
+export const CEILING = { street: Infinity, annex: Infinity, house: 2.6, upstairs: 2.6, garage: 2.9, school: 2.9, arcade: 8, basement: 4.4, mindblowers: 3.6, oval: 3.4, diner: 3, wong: 2.8, szechuan: 3.2, herpson: 5.6, ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.kind === 'outdoor' ? Infinity : d.ceiling])) };
 
 // What Morty can stand on in an area: what's low enough to get onto (or a
 // place's ledge, `ledge: true`: got onto from the one below it, however high:

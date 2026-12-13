@@ -3,6 +3,7 @@ import { pushOut } from '../../middleearth/towns/walker';
 import { DESTINATIONS } from './dimensions/destinations';
 import { TOWN_TASKS } from './town/plan';
 import { DINERS } from './town/szechuan';
+import { SEAT as HERPSON_SEAT } from './town/herpson';
 import { createPress } from '../../../lib/press';
 import {
   AREAS,
@@ -147,8 +148,8 @@ function canWalk(area, a, b, r, opts) {
 }
 const inRoom = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 // where a room is first walked into, and out of
-const WAY_IN = { house: 'house-door', upstairs: 'stairs-up', garage: 'garage-door', school: 'school-door', arcade: 'arcade-door', basement: 'garage-hatch', mindblowers: 'basement-mind', oval: 'garage-oval', diner: 'diner-door', wong: 'wong-door', szechuan: 'szechuan-door' };
-const WAY_OUT = { house: 'front', upstairs: 'stairs-down', garage: 'garage-exit', school: 'school-exit', arcade: 'arcade-exit', basement: 'basement-ladder', mindblowers: 'mind-door', oval: 'oval-portal', diner: 'diner-exit', wong: 'wong-exit', szechuan: 'szechuan-exit' };
+const WAY_IN = { house: 'house-door', upstairs: 'stairs-up', garage: 'garage-door', school: 'school-door', arcade: 'arcade-door', basement: 'garage-hatch', mindblowers: 'basement-mind', oval: 'garage-oval', diner: 'diner-door', wong: 'wong-door', szechuan: 'szechuan-door', herpson: 'herpson-door' };
+const WAY_OUT = { house: 'front', upstairs: 'stairs-down', garage: 'garage-exit', school: 'school-exit', arcade: 'arcade-exit', basement: 'basement-ladder', mindblowers: 'mind-door', oval: 'oval-portal', diner: 'diner-exit', wong: 'wong-exit', szechuan: 'szechuan-exit', herpson: 'herpson-exit' };
 const startOf = (area) => (area === 'street' ? START : DEST.has(area) ? DESTINATIONS.find((d) => d.id === area).arrive : link(WAY_IN[area]).arrive);
 // the doorways between the rooms of the plan, by pair
 const DOORS = {
@@ -237,7 +238,7 @@ describe('C-137: the areas', () => {
   });
 
   it('knows the rooms from the outdoors, and pads in and out of an area', () => {
-    expect(ROOM_IDS).toEqual(['house', 'upstairs', 'garage', 'school', 'arcade', 'basement', 'mindblowers', 'oval', 'diner', 'wong', 'szechuan']);
+    expect(ROOM_IDS).toEqual(['house', 'upstairs', 'garage', 'school', 'arcade', 'basement', 'mindblowers', 'oval', 'diner', 'wong', 'szechuan', 'herpson']);
     expect(OUTDOOR.filter((id) => !DEST.has(id))).toEqual(['street', 'annex']);
     expect(inArea('street', 150, 0)).toBe(true);
     expect(inArea('street', 150.1, 0)).toBe(false);
@@ -830,7 +831,7 @@ describe('C-137: the Smith house, room by room', () => {
   it('has the ground floor and the first floor as areas, with the rooms of the plan', () => {
     expect(AREAS.house).toEqual({ x0: -312, x1: -288, z0: -8, z1: 8.5 });
     expect(AREAS.upstairs).toEqual({ x0: -306, x1: -294.7, z0: 394, z1: 410.3 });
-    expect(PLAN.map((r) => r.id)).toEqual(['kitchen', 'living', 'den', 'dining', 'entry', 'hall', 'stairs', 'rickroom', 'summer', 'morty', 'upHall', 'master', 'balcony', 'stairTop', 'clonelab', 'mind', 'office', 'shoneys', 'wongoffice', 'szechuanroom']);
+    expect(PLAN.map((r) => r.id)).toEqual(['kitchen', 'living', 'den', 'dining', 'entry', 'hall', 'stairs', 'rickroom', 'summer', 'morty', 'upHall', 'master', 'balcony', 'stairTop', 'clonelab', 'mind', 'office', 'shoneys', 'wongoffice', 'szechuanroom', 'herpsonhall']);
     const room = (id) => PLAN.find((r) => r.id === id);
     expect(room('kitchen')).toMatchObject({ area: 'house', name: 'The kitchen', x0: -312, x1: -306.7, z0: -8, z1: 3.4 });
     expect(room('living')).toMatchObject({ x0: -306.7, x1: -296.9, z0: -8, z1: -1.9 });
@@ -1190,6 +1191,7 @@ describe('C-137: doors, exits and portals', () => {
       'garage-kitchen',
       'garage-oval',
       'garage-portal',
+      'herpson-exit',
       'house-door',
       'kitchen-garage',
       'mind-door',
@@ -1237,7 +1239,7 @@ describe('C-137: doors, exits and portals', () => {
 
   it('never lands you inside the parked cruiser, wherever you come out into the street', () => {
     const landings = LINKS.filter((l) => l.to === 'street');
-    expect(landings.map((l) => l.id).sort()).toEqual(['diner-exit', 'front', 'garage-exit', 'school-exit', 'szechuan-exit', 'wong-exit']);
+    expect(landings.map((l) => l.id).sort()).toEqual(['diner-exit', 'front', 'garage-exit', 'herpson-exit', 'school-exit', 'szechuan-exit', 'wong-exit']);
     for (const l of landings) expect(Math.hypot(l.arrive.x - BOARD.x, l.arrive.z - BOARD.z), l.id).toBeGreaterThanOrEqual(CRUISER.radius + MORTY.radius + 0.3);
   });
 
@@ -1254,7 +1256,7 @@ describe('C-137: doors, exits and portals', () => {
 
   it('gives every door from outside an exit back, arriving a little way outside it', () => {
     const doors = LINKS.filter((l) => l.kind === 'door' && OUTDOOR.includes(l.area));
-    expect(doors.map((d) => d.id).sort()).toEqual(['arcade-door', 'diner-door', 'garage-door', 'house-door', 'school-door', 'szechuan-door', 'wong-door']);
+    expect(doors.map((d) => d.id).sort()).toEqual(['arcade-door', 'diner-door', 'garage-door', 'herpson-door', 'house-door', 'school-door', 'szechuan-door', 'wong-door']);
     for (const door of doors) {
       const exit = LINKS.find((l) => l.kind === 'exit' && l.area === door.to);
       expect(exit, door.id).toBeTruthy();
@@ -1419,6 +1421,9 @@ describe('C-137: the things to touch', () => {
       'sz-diner4',
       'sz-diner5',
       'sz-diner6',
+      'hp-seat',
+      'hp-goer1',
+      'hp-goer2',
     ]);
     const at = (id) => HOTSPOTS.find((h) => h.id === id);
     expect(at('cable')).toMatchObject({ area: 'house', r: 1.4, label: 'Watch interdimensional cable', verb: 'Watch' });
@@ -1460,7 +1465,7 @@ describe('C-137: the things to touch', () => {
   it('puts every hotspot in front of what it is for, not inside it, but for the ones that sit on a piece', () => {
     // Jerry is on the couch and the butter robot is on the dining table; and
     // Phase 2's sitters, each on what they sit on
-    const on = { jerry: 'couch', butter: 'table', dineragent: 'booth2n', poopybutthole: 'couch', spacebeth: 'stool-garage', nancy: 'bed-summer', tricia: 'bed-summer', therapy: 'wong-armchair', ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`sz-diner${n}`, `sz-t${n}n`])) };
+    const on = { jerry: 'couch', butter: 'table', dineragent: 'booth2n', poopybutthole: 'couch', spacebeth: 'stool-garage', nancy: 'bed-summer', tricia: 'bed-summer', therapy: 'wong-armchair', ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`sz-diner${n}`, `sz-t${n}n`])), 'hp-goer1': 'hp-B-west', 'hp-goer2': 'hp-D-east' };
     for (const h of HOTSPOTS) {
       const inside = FURNITURE.filter((f) => f.area === h.area && pieceDist(f, h.x, h.z) < 1e-9).map((f) => f.id);
       expect(inside, h.id).toEqual(on[h.id] ? [on[h.id]] : []);
@@ -1861,8 +1866,8 @@ describe('C-137: the people', () => {
   const hotspotOf = (p) => HOTSPOT_OF[p.id] ?? p.id;
 
   it('has Jerry, Beth, Summer, Rick and the teacher, each in their own room, and the visitors in theirs', () => {
-    expect(builtIn(PEOPLE).map((p) => p.id)).toEqual(['jerry', 'beth', 'summer', 'rick', 'teacher', 'president', 'secretservice', 'agent1', 'agent2', 'agent3', 'ovalpresident', 'general1', 'general2', 'principal', 'jessica', 'brad', 'tammy', 'ethan', 'tinyrick', 'dineragent', 'poopybutthole', 'spacebeth', 'nancy', 'tricia', 'diane', 'drwong', 'sz-guard', 'sz-diner1', 'sz-diner2', 'sz-diner3', 'sz-diner4', 'sz-diner5', 'sz-diner6']);
-    expect(builtIn(PEOPLE).map((p) => p.area)).toEqual(['house', 'house', 'upstairs', 'garage', 'school', 'street', 'street', 'street', 'street', 'street', 'oval', 'oval', 'oval', 'school', 'school', 'school', 'school', 'school', 'school', 'diner', 'house', 'garage', 'upstairs', 'upstairs', 'basement', 'wong', ...Array(7).fill('szechuan')]);
+    expect(builtIn(PEOPLE).map((p) => p.id)).toEqual(['jerry', 'beth', 'summer', 'rick', 'teacher', 'president', 'secretservice', 'agent1', 'agent2', 'agent3', 'ovalpresident', 'general1', 'general2', 'principal', 'jessica', 'brad', 'tammy', 'ethan', 'tinyrick', 'dineragent', 'poopybutthole', 'spacebeth', 'nancy', 'tricia', 'diane', 'drwong', 'sz-guard', 'sz-diner1', 'sz-diner2', 'sz-diner3', 'sz-diner4', 'sz-diner5', 'sz-diner6', 'hp-goer1', 'hp-goer2']);
+    expect(builtIn(PEOPLE).map((p) => p.area)).toEqual(['house', 'house', 'upstairs', 'garage', 'school', 'street', 'street', 'street', 'street', 'street', 'oval', 'oval', 'oval', 'school', 'school', 'school', 'school', 'school', 'school', 'diner', 'house', 'garage', 'upstairs', 'upstairs', 'basement', 'wong', ...Array(7).fill('szechuan'), 'herpson', 'herpson']);
     // each new one says which model they are, where it's not their id
     // (Szechuan Palace's: its guard, an agent, and visitors at its tables, ./town/szechuan.js)
     for (const p of builtIn(PEOPLE).filter((o) => o.who)) expect(['president', 'fedagent', 'general', 'secretservice', ...DINERS], p.id).toContain(p.who);
@@ -1881,7 +1886,11 @@ describe('C-137: the people', () => {
     expect(Math.cos(at('jerry').face)).toBeCloseTo(1, 6);
     const desk = FURNITURE.find((f) => f.id === 'goldenfold-desk');
     expect(at('teacher').z).toBeLessThan(desk.z - desk.d / 2);
-    expect(PEOPLE.filter((p) => p.sits).map((p) => p.id)).toEqual(['jerry', ...CLASS, 'dineragent', 'poopybutthole', 'spacebeth', 'nancy', 'tricia', 'drwong', ...[1, 2, 3, 4, 5, 6].map((n) => `sz-diner${n}`)]);
+    expect(PEOPLE.filter((p) => p.sits).map((p) => p.id)).toEqual(['jerry', ...CLASS, 'dineragent', 'poopybutthole', 'spacebeth', 'nancy', 'tricia', 'drwong', ...[1, 2, 3, 4, 5, 6].map((n) => `sz-diner${n}`), 'hp-goer1', 'hp-goer2']);
+  });
+  it('has room for Morty in The Herpson’s seat on the aisle, clear of the rows round it', () => {
+    expect(free('herpson', HERPSON_SEAT.x, HERPSON_SEAT.z)).toBe(true);
+    expect(free('herpson', link('herpson-door').arrive.x, link('herpson-door').arrive.z)).toBe(true);
   });
 
   it('puts each one at the hotspot that talks to them: just behind it, or Jerry on the couch', () => {
@@ -2222,7 +2231,7 @@ describe('C-137: the cruiser', () => {
   const BODY = CRUISER.radius + MORTY.radius;
 
   it('never sets down where Morty comes out of a door, nor on a door', () => {
-    expect(DOORS.map((l) => l.id).sort()).toEqual(['diner-door', 'garage-door', 'house-door', 'school-door', 'szechuan-door', 'wong-door']);
+    expect(DOORS.map((l) => l.id).sort()).toEqual(['diner-door', 'garage-door', 'herpson-door', 'house-door', 'school-door', 'szechuan-door', 'wong-door']);
     for (const a of ARRIVALS) expect(canLand({ ...newCruiser(), x: a.x, z: a.z }), a.id).toBe(false);
     for (const l of DOORS) expect(canLand({ ...newCruiser(), x: l.x, z: l.z + Math.sign(-l.z) * (l.r - 0.1) }), l.id).toBe(false);
     // the ones the review found: over the house's way out, and hard by the garage's and the school's doors
