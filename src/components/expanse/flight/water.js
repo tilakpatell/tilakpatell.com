@@ -22,6 +22,10 @@ export const TILE = 40;
 export const FOAM_FROM = 0.5;
 export const DRIFT = [0.004, 0.0027]; // tiles a second
 export const waveScale = (chop) => 0.08 + 0.9 * chop;
+// the whitecaps' second and third readings of the crests, against the tile: each makes the snap's 25
+// tiles a whole number of its own (turned by a 3-4-5 rotation), so the sheet's jump never moves them
+export const CLUMP = 0.2;
+export const TEAR = 4;
 
 
 // (a touch screen: a tablet, where the waves' cost measured past the 5 % the plan allowed, so they're
@@ -68,7 +72,7 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
   // fewer and larger: the clumps five tiles across and the calm between them wide;
   // and they go with distance, so far out they can't shimmer or show the tile's grid)
   float crest = texture2D( normalMap, vNormalMapUv ).a;
-  float clump = smoothstep( 0.2, 0.6, texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 0.2 + 0.13 ).a );
+  float clump = smoothstep( 0.2, 0.6, texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * ${CLUMP.toFixed(2)} + 0.13 ).a );
   float edge = 1.2 - ( uFoamChop - ${FOAM_FROM.toFixed(2)} ) * 0.9 - 0.45 * clump;
   float whitecap = smoothstep( edge, edge + 0.16, crest )
     * smoothstep( ${FOAM_FROM.toFixed(2)}, ${(FOAM_FROM + 0.15).toFixed(2)}, uFoamChop )
@@ -76,9 +80,9 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
   // (and, where one breaks, read a third time, finer and turned the other way, so a whitecap is torn
   // foam, not a flat white shape: seen low over the sea, a solid one reads as paper)
   // (its mip level taken before the branch, and read at it plainly: a tear needs no anisotropy)
-  float tlod = log2( max( max( length( dFdx( vNormalMapUv ) ), length( dFdy( vNormalMapUv ) ) ) * ${(WAVE_SIZE * 4.1).toFixed(1)}, 1.0 ) );
+  float tlod = log2( max( max( length( dFdx( vNormalMapUv ) ), length( dFdy( vNormalMapUv ) ) ) * ${(WAVE_SIZE * TEAR).toFixed(1)}, 1.0 ) );
   if ( whitecap > 0.0 ) {
-    float torn = smoothstep( 0.25, 0.75, textureLod( normalMap, mat2( 0.6, 0.8, -0.8, 0.6 ) * vNormalMapUv * 4.1 + 0.57, tlod ).a );
+    float torn = smoothstep( 0.25, 0.75, textureLod( normalMap, mat2( 0.6, 0.8, -0.8, 0.6 ) * vNormalMapUv * ${TEAR.toFixed(1)} + 0.57, tlod ).a );
     // (torn close by, where it shows; whole further out, where a tear is finer than a pixel and would only fade it)
     float close = 1.0 - smoothstep( 200.0, 700.0, length( vViewPosition ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.9, 0.94, 0.96 ), whitecap * mix( 1.0, mix( 0.15, 1.0, torn ), close ) * 0.85 );
@@ -98,8 +102,9 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
     mesh,
     place(ship, at, t = 0) {
       mesh.position.set(Math.round(ship.x / SNAP) * SNAP - at[0], w.level - at[1], Math.round(ship.z / SNAP) * SNAP - at[2]);
-      // (the swell drifting by the scene's time alone, wrapped so a long flight keeps its fine steps)
-      if (waves) waves.offset.set((t * DRIFT[0]) % 1, (t * DRIFT[1]) % 1);
+      // (the swell drifting by the scene's time alone, wrapped so a long flight keeps its fine steps: at
+      // 25 tiles, the snap's, so the whitecaps' larger and finer readings never jump at a wrap)
+      if (waves) waves.offset.set((t * DRIFT[0]) % 25, (t * DRIFT[1]) % 25);
     },
     // (the wave texture is the page's, shared: a sea's dispose leaves it be)
     dispose() {

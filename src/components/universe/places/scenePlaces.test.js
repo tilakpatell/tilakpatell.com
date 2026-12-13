@@ -39,7 +39,7 @@ const fakePool = () => ({
   request: vi.fn(async (name, m) => sectorJob(m).answer),
   cancel: vi.fn(),
 });
-function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named } = {}) {
+function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named, isGone } = {}) {
   const shown = [];
   // (keyed as lane 2's chunk grid names a cell, not by the sector's id)
   const own = sectors ?? new Map([['1,0,0', universe ? fullSector(universe, 1, 0, 0) : s]]);
@@ -75,6 +75,7 @@ function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 
     makeTags: () => ({ show: (list) => { shown.push(list); return list; }, dispose() {} }),
     frame: () => ({ w: 1280, h: 720 }),
     named,
+    isGone,
   });
   const tick = (ship, more = {}) => {
     camera = fakeCamera(ship, group);
@@ -322,6 +323,25 @@ describe('the scene’s generated places', () => {
     tick(ship);
     expect(p.aimTargets('main', null)).not.toBe(a);
   });
+  it('leaves out of what’s round it and of the aim a place gone for this visitor, as each is listed again', () => {
+    const gone = new Set();
+    const { p, tick } = make({ isGone: (r) => gone.has(r.id) });
+    const ship = { ...park, speed: 0 };
+    tick(ship);
+    const was = p.around().map((r) => r.id);
+    expect(was).toContain(st.system);
+    expect(p.aimTargets('main', null).some((x) => x.id === st.system)).toBe(true);
+    gone.add(st.system);
+    tick(ship);
+    expect(p.around().map((r) => r.id)).toEqual(was.filter((id) => id !== st.system));
+    expect(p.aimTargets('main', null).some((x) => x.id === st.system)).toBe(false);
+    // (back: listed again)
+    gone.clear();
+    tick(ship);
+    expect(p.around().map((r) => r.id)).toEqual(was);
+    expect(p.aimTargets('main', null).some((x) => x.id === st.system)).toBe(true);
+  });
+
   it('fetches a place outside its sectors from the worker pool, once a sector, and says when it’s found', async () => {
     const workers = fakePool();
     const { p, events, tick } = make({ workers, startAt: 'E:9,0:0:0' });

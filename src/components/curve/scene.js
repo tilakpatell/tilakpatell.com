@@ -45,7 +45,7 @@ import { createSpeedFx } from '../../lib/three/speedFx';
 import { disposeTree } from '../../lib/three/renderer';
 import { setJumpShip } from '../../lib/jumpShip';
 import { takeEmerge } from '../../lib/emerge';
-import { PLACES, SUN, crashPlace, placeById, startOf } from './places';
+import { CURVE_EDGE, PLACES, SUN, crashPlace, placeById, startOf } from './places';
 import { curveSpace } from './space';
 import { flare, keepInside, nearness } from './rules';
 import { bubbles } from './bubbles';
@@ -56,6 +56,9 @@ import { createWall } from './wall';
 import { createSun } from './sun';
 import { createPortalDraw } from './portalDraw';
 import { createKeys } from './keys';
+import { createCurveTraffic } from './traffic';
+import { createHunt } from './hunt';
+import { createCurveFleet } from './fleet';
 import { createCurvePad } from './pad';
 import { readPad } from '../games/pad';
 import { createEmergeOut, flyOut, handsOn, homeBehind, homeFrom, keepHome, shotView } from './emergeOut';
@@ -70,6 +73,8 @@ const LAND_AT = 3; // how near a place's middle it offers a landing, in its radi
 const HOME = '/universe/rickmorty'; // out of the Curve: beside Rick and Morty's world on the map
 const CROSS = 0.35; // seconds from into the goo to out the other side (the page's flash covers it)
 const KIND = 'cruiser'; // Rick's, whoever's crew is flying it
+const RING_NEAR = 900; // how near the Citadel its saucers' rings are drawn
+const GAZORPAZORP = placeById('gazorpazorp'); // (where the Gazorpians hunt)
 const PLAIN = readControls(null); // (the flight settings as they come, till the page's are in)
 
 export function create(canvas, ctx) {
@@ -113,6 +118,11 @@ export function create(canvas, ctx) {
   const wall = createWall(scene, bubbles());
   const sun = createSun(scene);
   const portalDraw = createPortalDraw(scene);
+  // its people and ships: the traffic through its portals, the Council's rings
+  // round the Citadel and the Gazorpians' hunt (traffic.js, hunt.js, fleet.js)
+  const traffic = createCurveTraffic();
+  const hunt = createHunt();
+  const fleet = createCurveFleet(scene, { renderer });
 
   // the worlds, as the map draws them, each lit from the Curve's sun
   const worlds = [];
@@ -404,6 +414,11 @@ export function create(canvas, ctx) {
     wall.update(sceneryTime, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
     sun.update(sceneryTime, camera);
     for (const w of worlds) w.update?.(t, camera);
+    const nose = noseOf(s);
+    traffic.update(dt, t, s, nose, PLACES, CURVE_EDGE);
+    const pack = hunt.update(dt, t, s, nose, { home: GAZORPAZORP, away: Boolean(state.crossing) || landing });
+    if (pack.said) say(`hunt-${pack.said}`);
+    fleet.update(t, { trips: traffic.live, ringNear: Math.hypot(s.x, s.y, s.z) < RING_NEAR, hunt: pack });
     if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), sceneryTime, state.portal.to === 'home'); // (home: its tunnel down through it)
     else if (shot?.portal && !leftHome) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it, till it’s the way home)
     else portalDraw.hide();
@@ -449,6 +464,8 @@ export function create(canvas, ctx) {
     window.__CURVE__ = {
       ...api,
       state,
+      traffic,
+      hunt,
       keys: held.keys,
       teleport: (x, y, z, heading = 0, pitch = 0) => {
         state.ship = { ...spawn(null, { x, y, z, heading }), pitch };
@@ -479,7 +496,7 @@ export function create(canvas, ctx) {
       const step = shareSteps((v, s) => onProgress?.(v, s));
       const live = () => alive() && !disposed;
       step('world', 0, 'load');
-      await settle(citadelIn, 20000);
+      await Promise.all([settle(citadelIn, 20000), settle(fleet.ready, 10000)]);
       if (!live()) return;
       step('world', 1, 'load');
       step('ship', 0, 'ship');
@@ -510,6 +527,7 @@ export function create(canvas, ctx) {
       wall.dispose();
       sun.dispose();
       portalDraw.dispose();
+      fleet.dispose();
       for (const w of worlds) {
         scene.remove(w.group);
         disposeTree(w.group);
