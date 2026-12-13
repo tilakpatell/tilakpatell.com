@@ -11,9 +11,12 @@ const CUT = /\.(lo|hq|ultra|lod\d)\.glb$|-(hq|ultra|xl|lo)\.glb$/;
 // under src/ but its own, src/components/universe/phone.test.js, so the list
 // can't name its folder)
 const LEFT_OUT = /(^|\/)(battlefront|bf2017|bf2-web|dickansh)(\/|$)/i;
+// (the guests' folder holds the bodies scripts/guest-rig.mjs writes and
+// nothing else, scripts/guest-rig.test.mjs)
+const KEPT_WHOLE = /^models\/guests\//;
 
 // a plain model, outside Battlefront
-export const isCandidate = (rel) => rel.endsWith('.glb') && !CUT.test(rel) && !LEFT_OUT.test(rel);
+export const isCandidate = (rel) => rel.endsWith('.glb') && !CUT.test(rel) && !LEFT_OUT.test(rel) && !KEPT_WHOLE.test(rel);
 
 // whether a model already has a lighter cut of its own: <name>.lo.glb, the
 // galaxy surface's <name>.lod1.glb, a station's <name>lo.glb

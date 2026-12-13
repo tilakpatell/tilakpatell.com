@@ -5,7 +5,7 @@ describe('lighter cuts: which models get one', () => {
   it('takes a plain model, never a cut or Battlefront', () => {
     expect(isCandidate('models/c137/rm/house.glb')).toBe(true);
     expect(isCandidate('games/meshy/knight.glb')).toBe(true);
-    for (const r of ['models/a/x.lo.glb', 'models/a/x.hq.glb', 'models/a/x.ultra.glb', 'models/galaxy/surface/a.lod1.glb', 'models/a/x-hq.glb', 'models/a/x-ultra.glb', 'models/a/x-xl.glb', 'models/battlefront/x.glb', 'models/dickansh/x.glb', 'models/bf2017/x.glb', 'models/a/x.png']) expect(isCandidate(r)).toBe(false);
+    for (const r of ['models/a/x.lo.glb', 'models/a/x.hq.glb', 'models/a/x.ultra.glb', 'models/galaxy/surface/a.lod1.glb', 'models/a/x-hq.glb', 'models/a/x-ultra.glb', 'models/a/x-xl.glb', 'models/battlefront/x.glb', 'models/dickansh/x.glb', 'models/guests/rick.glb', 'models/bf2017/x.glb', 'models/a/x.png']) expect(isCandidate(r)).toBe(false);
   });
   it('leaves a model that has a cut of its own', () => {
     const on = (set) => (r) => set.includes(r);
