@@ -18,7 +18,7 @@
 //   are (aim as the searchlight's, lamp by lamp; `beams` their one mesh)
 
 import * as THREE from 'three';
-import { createKit } from './herokit';
+import { BEAD_MIN_PX, createKit } from './herokit';
 import { BEAM_NEAR, HAZE, LAMP } from './partylight';
 
 // how thick the night's air is to a beam, its lamp's hot spot and where it fades out near the eye:
@@ -28,6 +28,8 @@ export { HAZE } from './partylight';
 
 // (a rig's beams are one instanced mesh: each its own place and colour)
 const BEAM_VS = /* glsl */ `
+uniform float px;
+varying float vThin;
 varying float vAlong;
 varying float vDepth;
 varying vec3 vN;
@@ -35,7 +37,19 @@ varying vec3 vView;
 varying vec3 vTint;
 void main() {
   vAlong = -position.y;
-  vec4 at = vec4(position, 1.0);
+  vec3 p = position;
+  // (never thinner than BEAD_MIN_PX across, as ./herokit.js's beads: widened to it and dimmed by as much,
+  // so a laser seen from across the lawn is a steady line, not dashes crawling as it sweeps)
+  mat4 place = mat4(1.0);
+#ifdef USE_INSTANCING
+  place = instanceMatrix;
+#endif
+  float axisDepth = max(-(modelViewMatrix * place * vec4(0.0, p.y, 0.0, 1.0)).z, 1e-3);
+  float wide = 2.0 * length(p.xz) * length(place[0].xyz) * px / axisDepth;
+  float grow = max(1.0, ${BEAD_MIN_PX.toFixed(2)} / max(wide, 1e-6));
+  p.xz *= grow;
+  vThin = 1.0 / grow;
+  vec4 at = vec4(p, 1.0);
   vec3 n = normal;
   vTint = vec3(1.0);
 #ifdef USE_INSTANCING
@@ -60,6 +74,7 @@ uniform vec3 color;
 uniform float strength;
 uniform float len;
 uniform float time;
+varying float vThin;
 varying float vAlong;
 varying float vDepth;
 varying vec3 vN;
@@ -76,7 +91,7 @@ void main() {
   float haze = exp(-vDepth * HAZE);
   float motes = 0.82 + 0.18 * sin(vAlong * 1.7 - time * 1.3 + vN.x * 4.0) * sin(vAlong * 0.6 + time * 0.7);
   float near = smoothstep(NEAR_A, NEAR_B, vDepth); // (gone as the eye comes into it: a beam beside you is air, not a white wall)
-  gl_FragColor = vec4(color * vTint * strength * edge * fall * lamp * motes * near * haze, 1.0);
+  gl_FragColor = vec4(color * vTint * strength * edge * fall * lamp * motes * near * haze * vThin, 1.0);
 }`;
 
 export function beamMaterial(kit, hex, strength, len, time) {
@@ -84,7 +99,7 @@ export function beamMaterial(kit, hex, strength, len, time) {
     new THREE.ShaderMaterial({
       vertexShader: BEAM_VS,
       fragmentShader: BEAM_FS,
-      uniforms: { color: { value: new THREE.Color(hex) }, strength: { value: strength }, len: { value: len }, time },
+      uniforms: { color: { value: new THREE.Color(hex) }, strength: { value: strength }, len: { value: len }, time, px: kit.view ?? { value: 900 } },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
