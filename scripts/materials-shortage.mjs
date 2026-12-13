@@ -4,7 +4,7 @@
 // docked at the Core's exchange, the market is handed a system whose fight is
 // on and short now (found by the app's own shortage.js, served by Vite to the
 // page), through its own setSystems, as the scene hands it a generated
-// station's. A shield cell aboard, its row then says “Short here · ×1.25 ·
+// station's. A shield cell aboard, its row then says “Short here · ×1.2 ·
 // n min” on a line of its own, its Sell price up by the shortage's multiplier,
 // the row no wider and its buttons no smaller than before; then the shortage
 // taken off again and the row as it was. A picture each size. Each step is
@@ -55,7 +55,7 @@ export async function checkShortage({ page, market, size, check, until, shot }) 
   if (!found) return;
   await until(page, () => Boolean(document.querySelector('.universe-market-rows li[data-good="cells"] .universe-market-short')), null, 8000);
   const after = await look();
-  check(/^Short here · ×1\.25 · \d+ min$/.test(after.short), `${size.name}: the row says it: “${after.short}”`);
+  check(/^Short here · ×1\.2 · \d+ min$/.test(after.short), `${size.name}: the row says it: “${after.short}”`);
   check(after.sell > before.sell && Math.abs(after.sell / before.sell - found.mul) < 0.06, `${size.name}: its Sell price up by the shortage: ${before.sell} to ${after.sell} ¢`);
   check(Math.abs(after.width - before.width) < 1 && after.inRow && after.least >= Math.min(44, before.least), `${size.name}: the row no wider (${Math.round(before.width)} to ${Math.round(after.width)} px) and its buttons no smaller (${Math.round(after.least)} px)`);
   await row.scrollIntoViewIfNeeded().catch(() => {});

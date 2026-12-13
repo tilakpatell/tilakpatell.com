@@ -31,7 +31,7 @@ import { parseSpaceId } from '../../../lib/space/address';
 import { fightCycle } from '../events/fightsOut';
 
 export const SHORTAGE = Object.freeze({
-  mul: 1.25, // (the most the pacing test's three-times rule takes: the RV's Mk III trade is already 2.84 times its fighting, ships/pacing.js's shortageGain)
+  mul: 1.2, // (the most the pacing test's three-times rule takes at the duty this file's test holds, SHORT_DUTY: the RV's Mk III trade is already 2.84 times its fighting, ships/pacing.js's shortageGain)
   share: 0.75,
   goods: Object.freeze(['munitions', 'medicine', 'fuelcells', 'patches', 'cells', 'ammo']),
 });

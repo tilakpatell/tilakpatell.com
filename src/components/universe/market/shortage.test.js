@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STATION_BASE, UNIVERSE, fullSector, stationsOf } from '../../expanse/shared/gen';
 import { FIGHTS_OUT, fightOf } from '../events/fightsOut';
+import { SHORT_DUTY } from '../ships/pacing';
 import { SHORTAGE, SHORT_NEAR, minutesLeft, shortMul, shortNews, shortOf, stationSystems, systemIdOf } from './shortage';
 
 const DAY = 86400 * 1000; // (the market's clock, ms; the fights' shared clock is its seconds)
@@ -35,9 +36,16 @@ describe('a station short of war goods while its system fights', () => {
     for (const { st, sys } of fighting) {
       const k = shareShort(sys);
       expect(k, st.id).toBeGreaterThanOrEqual(0.15);
-      expect(k, st.id).toBeLessThanOrEqual(0.25);
+      expect(k, st.id).toBeLessThanOrEqual(SHORT_DUTY); // (the pacing test's bound, ships/pacing.js: the two held together)
     }
     for (const { sys } of calm.slice(0, 20)) expect(shareShort(sys)).toBe(0);
+  });
+
+  it('is never short longer than the pacing test counts on: the worst station’s day at most SHORT_DUTY', () => {
+    // (ships/pacing.js's shortageGain bounds the shortage's gain by SHORT_DUTY: the bound and the rule move together)
+    const worst = Math.max(...stations.filter(({ sys }) => fights(sys)).map(({ sys }) => shareShort(sys)));
+    expect(worst).toBeGreaterThan(0);
+    expect(worst).toBeLessThanOrEqual(SHORT_DUTY);
   });
 
   it('is short only while the fight is on, three cycles in four, until the fight goes out', () => {

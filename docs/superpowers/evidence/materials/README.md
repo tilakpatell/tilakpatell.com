@@ -363,14 +363,15 @@ The galaxy ports’ tablet pictures (`port-*-tablet.jpg`) show the same Market t
 
 The rule taken is the only one whose worst station stays within 15–25 %. A 10-minute tail made it the price, not a shortage. `shortage.test.js` holds the stations within 4 rings of the Core to the band over a day, and a station whose system never fights to 0 %.
 
-**The multiplier.** `ships/pacing.js`’s `shortageGain` is the trade’s own takings raised by the shortage for the worst station’s share of the day: trade × (mul − 1) × 0.217. That is an upper bound: a pilot camped where a system fights, every sale a war good. The pacing test holds every kind of play within three times the least, for every ship at every tier. The worst ratio by multiplier:
+**The multiplier.** `ships/pacing.js`’s `shortageGain` is the trade’s own takings raised by the shortage for the most of a day a station is short, `SHORT_DUTY`: trade × (mul − 1) × 0.25. A single day’s duty varies around its mean of 20 %. A day holds about 96 fights, three in four of them short, so the spread is about ±1.2 %. The test’s own day across the stations within 4 rings had a worst of 22.5 %, so the bound is the band’s top, 25 %, which `shortage.test.js` holds every station to and imports from `pacing.js`, so the two can’t drift apart. (The first version used the 21.7 % worst of one day, 0.217, which another day passed.) That is an upper bound: a pilot camped where a system fights, every sale a war good. The pacing test holds every kind of play within three times the least, for every ship at every tier. The worst ratio by multiplier:
 
 | multiplier | the worst ratio | where |
 | --- | --- | --- |
 | none | 2.84 | RV, Mk III |
-| ×1.35 | 3.054 | RV, Mk III |
-| ×1.30 | 3.023 | RV, Mk III |
-| **×1.25 (taken)** | **2.993** | RV, Mk III |
+| ×1.35 | 3.07 | RV, Mk III |
+| ×1.25 | 3.016 | RV, Mk III |
+| **×1.20 (taken)** | **2.981** | RV, Mk III |
+| ×1.15 | 2.945 | RV, Mk III |
 
 The RV at Mk III is the binding case: its trade is already 2.84 times its fighting.
 
@@ -378,7 +379,7 @@ The RV at Mk III is the binding case: its trade is already 2.84 times its fighti
 
 | picture | what it shows |
 | --- | --- |
-| `short-laptop.jpg`, `short-tablet.jpg` | docked at the Core’s exchange, a shield cell aboard, and the exchange handed a system short now: “Short here · ×1.25 · 3 min” on a line of its own under the name, Sell 136 → 170 ¢, the row no wider (298 → 298 px on the laptop, 702 → 702 on the tablet) |
+| `short-laptop.jpg`, `short-tablet.jpg` | docked at the Core’s exchange, a shield cell aboard, and the exchange handed a system short now: “Short here · ×1.2 · n min” on a line of its own under the name, Sell up by a fifth, the row no wider (298 → 298 px on the laptop, 702 → 702 on the tablet) |
 
 `scripts/materials-shortage.mjs`, in the main run: the laptop 76 of 76, the tablet and the desktop clean. A stand-in system short now is found by the app’s own `shortage.js`, served to the page, and handed to the market’s own `setSystems`. With the shortage taken off, the row says nothing of one.
 

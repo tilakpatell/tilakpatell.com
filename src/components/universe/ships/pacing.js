@@ -16,7 +16,8 @@
 //   the dearest good a station orders and the most units: an upper bound); shortageGain(tier, ship) →
 //   credits a minute a far fight's shortage adds (market/shortage.js): the trade's own takings, every
 //   sale of them a war good at a short station, raised by the shortage's multiplier for the share of the
-//   time a station whose system fights is short (SHORT_DUTY, measured over a day of the clock: an upper
+//   time a station whose system fights is short (SHORT_DUTY, the most of any day a station is short, as
+//   market/shortage.test.js holds it, over the measured 19.9 % mean and 22.5 % worst day: an upper
 //   bound, a pilot camped where a system fights, every sale a war good)
 
 import { EARN } from '../economy';
@@ -147,6 +148,6 @@ export function ordersGain() {
   return ((ORDER.premium - 1) * ORDER.n[1] * dearest * PRICE.need) / PLAY.ordersEvery;
 }
 
-// the share of the day a station whose system fights is short, as measured (market/shortage.js, its test)
-export const SHORT_DUTY = 0.217;
+// the most of a day a station whose system fights is short (market/shortage.test.js holds every station to it)
+export const SHORT_DUTY = 0.25;
 export const shortageGain = (tier, ship = 'neutral') => perMinute(tier, ship).trade * (SHORTAGE.mul - 1) * SHORT_DUTY;
