@@ -146,10 +146,13 @@ export function skyDue(last, sig, now, { step = 0.02, minMs = 1500, big = 0.25 }
 // face with albedo · E / π from a sky light and albedo · L from an
 // environment, so the share handed over is matched on a face turned up, to
 // the dome's light overhead.
+// A dome too dark for its share under MAX_ENV (a night's) gives what it can,
+// and the sky light keeps the rest.
 export function envShare({ hemiLuma, hemi, domeLuma, share = SHARE }) {
-  if (!(domeLuma > 0)) return { hemi, env: 0 };
-  const env = Math.min(MAX_ENV, ((1 - share) * hemiLuma * hemi) / (Math.PI * domeLuma));
-  return { hemi: hemi * share, env };
+  if (!(domeLuma > 0) || !(hemiLuma > 0)) return { hemi, env: 0 };
+  const env = ((1 - share) * hemiLuma * hemi) / (Math.PI * domeLuma);
+  if (env <= MAX_ENV) return { hemi: hemi * share, env };
+  return { hemi: hemi - (MAX_ENV * Math.PI * domeLuma) / hemiLuma, env: MAX_ENV };
 }
 
 const luma = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -197,8 +200,8 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
     c.far = BACK * 2;
     c.layers.set(LIGHT_LAYER);
     c.updateProjectionMatrix();
-    sun.shadow.bias = -0.0002;
-    sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0003;
+    sun.shadow.normalBias = 0.06;
     sun.shadow.radius = plan.size >= 4096 ? 3 : 2.5;
     receive(outdoors);
     castMovers();

@@ -32,9 +32,11 @@ export const FIGURE = 0.84; // a figure's blob, across (the circles it replaces 
 const coarse = () => typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
 
 // what a town asks its stage for: the sun's shadow pass where ./sunlight.js
-// will draw it, and the occlusion (High and Ultra: ../nodes/stage.js)
-export function townStage() {
-  return { shadows: Boolean(townShadows(budget(), { coarse: coarse() })), occlusion: true };
+// will draw it, and the occlusion (High and Ultra: ../nodes/stage.js). A
+// town under rain cloud or by night (`sun: false`: Bree, Weathertop) keeps
+// the bake for its shadows, and takes the sky and the occlusion.
+export function townStage({ sun = true } = {}) {
+  return { shadows: sun && Boolean(townShadows(budget(), { coarse: coarse() })), occlusion: true };
 }
 
 export function groundTown({ renderer, scene, terrain, outdoors, sun, height, people = [], skip = [], tier = 'mid', centre = [0, 0], radius = 60, shade = 0x2e2620, sunFloor = 0, matcap = [], bounce = {}, clip = false, stage = null, sky = null, hemi = null }) {

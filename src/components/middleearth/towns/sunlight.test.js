@@ -57,7 +57,10 @@ describe('the sky as a town’s light', () => {
 
   it('never blows a dark dome up past its cap, and gives a sky light nothing back when there is no dome', () => {
     const night = envShare({ hemiLuma: 0.1, hemi: 1.1, domeLuma: 0.0005, share: 0.35 });
-    expect(night.env).toBeLessThanOrEqual(6);
+    expect(night.env).toBe(6);
+    // (what the capped environment can't give, the sky light keeps: the upward face as lit as before)
+    expect(night.hemi * 0.1 / Math.PI + night.env * 0.0005).toBeCloseTo((1.1 * 0.1) / Math.PI, 9);
+    expect(night.hemi).toBeGreaterThan(1.1 * 0.35);
     const none = envShare({ hemiLuma: 0.6, hemi: 1, domeLuma: 0, share: 0.35 });
     expect(none).toEqual({ hemi: 1, env: 0 });
   });

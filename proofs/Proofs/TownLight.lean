@@ -14,6 +14,9 @@ map's snap is Albuquerque's rule, proved in `SunShadow.lean`. Over the reals:
   gave alone (`hL` the sky light's luma, `h` its strength, `s` the share it keeps, `dL` the dome's
   luma overhead);
 * `share_nonneg`: the environment's strength is never below nought;
+* `capped_conserves`, `capped_keeps_more`: a dome too dark for its share (a night's) gives the
+  environment's most, `m`, and the sky light keeps the rest, more than its share, so the face is
+  lit as before;
 * `due_waits`: under a cut (`big`), the sky is not baked again sooner than its wait (`minMs`).
 -/
 
@@ -37,6 +40,26 @@ theorem share_nonneg {s hL h dL : ℝ} (hs : s ≤ 1) (hl : 0 ≤ hL) (hh : 0 �
   have hp : 0 < Real.pi := Real.pi_pos
   have : 0 ≤ 1 - s := by linarith
   positivity
+
+/-- What the sky light keeps when the environment is held at its cap `m`. -/
+noncomputable def keptOf (h hL dL m : ℝ) : ℝ := h - m * Real.pi * dL / hL
+
+theorem capped_conserves {h hL dL m : ℝ} (hl : 0 < hL) :
+    keptOf h hL dL m * hL / Real.pi + m * dL = h * hL / Real.pi := by
+  unfold keptOf
+  have hp : 0 < Real.pi := Real.pi_pos
+  field_simp
+  ring
+
+theorem capped_keeps_more {s h hL dL m : ℝ} (hl : 0 < hL) (hd : 0 < dL)
+    (hov : m < envOf s hL h dL) : s * h < keptOf h hL dL m := by
+  unfold envOf at hov
+  unfold keptOf
+  have hp : 0 < Real.pi := Real.pi_pos
+  have hpd : 0 < Real.pi * dL := by positivity
+  rw [lt_div_iff₀ hpd] at hov
+  rw [lt_sub_iff_add_lt, ← lt_sub_iff_add_lt', div_lt_iff₀ hl]
+  nlinarith
 
 /-- `skyDue`, once baked: a cut, or a step after the wait. -/
 def due (d step big now t₀ minMs : ℝ) : Prop := big ≤ d ∨ (step ≤ d ∧ minMs ≤ now - t₀)
