@@ -19,6 +19,8 @@
 
 import * as THREE from 'three';
 import { COURSES } from './courses/index';
+import { createWorldCast } from '../../lib/npc/world';
+import { KING, WORLD as CAST_WORLD, kingLine, newFight, notesOf } from './rules/remember';
 import { drain, enterArea, enterCourse, exitCourse, newGame, stepGame, tick, deliverDialogs } from './rules/game';
 import { createDesktopSocial } from '../../lib/ai/desktopSocial';
 import { createToadFocus } from './rules/toadSocial';
@@ -96,6 +98,14 @@ export default {
     const scene = createScene(renderer, { small, post: rt.gfx.post });
     scene.setLook(save.look);
     const g = newGame({ save });
+    // The living cast: the king on the summit remembers earlier visits' fights
+    // (rules/remember.js), written when the world is left or the page goes.
+    const cast = createWorldCast({ world: CAST_WORLD });
+    const fight = newFight();
+    const tauntMemory = {};
+    g.lineFor = (who, concept, taunt) => (who === 'king' && concept === 'taunt' ? kingLine(cast.recall(KING), tauntMemory, taunt) : null);
+    const visitOver = () => cast.flush();
+    if (typeof window !== 'undefined') window.addEventListener?.('pagehide', visitOver);
     const desktop = createDesktopSocial();
     const detachSocial = typeof window !== 'undefined' ? desktop.attach(window) : null;
     const toadFocus = createToadFocus(desktop);
@@ -294,7 +304,10 @@ export default {
         // where he is, to the others online in the area he's in (./online.js),
         // once past the title (reading a sign, he's still there to see)
         if (!loading && g.mode !== 'title' && shown === g.areaId) others?.()?.pose(...stepOf(g.mario, g.areaId));
-        for (const e of drain(g)) handle(e);
+        for (const e of drain(g)) {
+          handle(e);
+          for (const n of notesOf(fight, e, g.areaId)) cast.note(KING, { authored: true }, n);
+        }
         if (g.saveDirty) {
           g.saveDirty = false;
           persist();
@@ -396,6 +409,8 @@ export default {
         persist();
       },
       dispose() {
+        visitOver();
+        if (typeof window !== 'undefined') window.removeEventListener?.('pagehide', visitOver);
         detachSocial?.();
         gone = true;
         rt.input.unbind();
