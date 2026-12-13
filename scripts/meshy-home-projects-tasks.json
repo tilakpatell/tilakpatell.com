@@ -1,1 +1,122 @@
-{}
+{
+  "home-projects-translator": {
+    "image": "01a2718e-1adf-74ee-b5fb-24f016f419c9",
+    "model": "01a27191-85e2-71a4-a663-966a47139f01"
+  },
+  "home-projects-devspace": {
+    "image": "01a2718e-84f0-75dd-8548-9169fe16b370",
+    "model": "01a27192-96c9-7470-bd72-60472a7ae343"
+  },
+  "home-projects-copilot": {
+    "image": "01a2718e-c736-74ce-989b-a7a491f0cbf5",
+    "model": "01a27193-a6e2-7550-8f96-ca5d293b5efb"
+  },
+  "home-projects-fusefs": {
+    "image": "01a2718f-21f7-7365-8626-3351ce90a7bd",
+    "model": "01a27194-b680-7603-938e-25f0dac81df2"
+  },
+  "home-projects-shell": {
+    "image": "01a2718f-627d-72d5-a3bc-117b7bf4fb3f",
+    "model": "01a27196-3ec2-70f6-81ca-ec1d57588e4f"
+  },
+  "home-projects-finance": {
+    "image": "01a2718f-def9-7754-b676-28c71377eb30",
+    "model": "01a27197-3af8-71aa-959a-b090172fb635"
+  },
+  "home-projects-summarizer": {
+    "image": "01a27190-1fe0-704b-b6d7-e86c513f67cb",
+    "model": "01a27198-7296-7548-ae1a-676a1e2b441e"
+  },
+  "home-projects-gpu": {
+    "image": "01a27190-883f-76cf-bc6f-25048aefb7bd",
+    "model": "01a27199-fa42-71b3-8634-5711c8ac2978"
+  },
+  "home-projects-arcadecab": {
+    "image": "01a27190-c8b9-76c0-91ad-11932a4084e2",
+    "model": "01a2719b-094d-723a-b945-f62b228d9023"
+  },
+  "home-projects-keepsake": {
+    "image": "01a27191-09bf-776d-a600-f9b50fae9af3",
+    "model": "01a2719b-c79a-7739-8ff2-d8f957017aef"
+  },
+  "home-projects-translatorlo": {
+    "image": "01a2718e-1adf-74ee-b5fb-24f016f419c9",
+    "model": "01a27191-85e2-71a4-a663-966a47139f01"
+  },
+  "home-projects-translatorhq": {
+    "image": "01a2718e-1adf-74ee-b5fb-24f016f419c9",
+    "model": "01a27191-85e2-71a4-a663-966a47139f01"
+  },
+  "home-projects-devspacelo": {
+    "image": "01a2718e-84f0-75dd-8548-9169fe16b370",
+    "model": "01a27192-96c9-7470-bd72-60472a7ae343"
+  },
+  "home-projects-devspacehq": {
+    "image": "01a2718e-84f0-75dd-8548-9169fe16b370",
+    "model": "01a27192-96c9-7470-bd72-60472a7ae343"
+  },
+  "home-projects-copilotlo": {
+    "image": "01a2718e-c736-74ce-989b-a7a491f0cbf5",
+    "model": "01a27193-a6e2-7550-8f96-ca5d293b5efb"
+  },
+  "home-projects-copilothq": {
+    "image": "01a2718e-c736-74ce-989b-a7a491f0cbf5",
+    "model": "01a27193-a6e2-7550-8f96-ca5d293b5efb"
+  },
+  "home-projects-fusefslo": {
+    "image": "01a2718f-21f7-7365-8626-3351ce90a7bd",
+    "model": "01a27194-b680-7603-938e-25f0dac81df2"
+  },
+  "home-projects-fusefshq": {
+    "image": "01a2718f-21f7-7365-8626-3351ce90a7bd",
+    "model": "01a27194-b680-7603-938e-25f0dac81df2"
+  },
+  "home-projects-shelllo": {
+    "image": "01a2718f-627d-72d5-a3bc-117b7bf4fb3f",
+    "model": "01a27196-3ec2-70f6-81ca-ec1d57588e4f"
+  },
+  "home-projects-shellhq": {
+    "image": "01a2718f-627d-72d5-a3bc-117b7bf4fb3f",
+    "model": "01a27196-3ec2-70f6-81ca-ec1d57588e4f"
+  },
+  "home-projects-financelo": {
+    "image": "01a2718f-def9-7754-b676-28c71377eb30",
+    "model": "01a27197-3af8-71aa-959a-b090172fb635"
+  },
+  "home-projects-financehq": {
+    "image": "01a2718f-def9-7754-b676-28c71377eb30",
+    "model": "01a27197-3af8-71aa-959a-b090172fb635"
+  },
+  "home-projects-summarizerlo": {
+    "image": "01a27190-1fe0-704b-b6d7-e86c513f67cb",
+    "model": "01a27198-7296-7548-ae1a-676a1e2b441e"
+  },
+  "home-projects-summarizerhq": {
+    "image": "01a27190-1fe0-704b-b6d7-e86c513f67cb",
+    "model": "01a27198-7296-7548-ae1a-676a1e2b441e"
+  },
+  "home-projects-gpulo": {
+    "image": "01a27190-883f-76cf-bc6f-25048aefb7bd",
+    "model": "01a27199-fa42-71b3-8634-5711c8ac2978"
+  },
+  "home-projects-gpuhq": {
+    "image": "01a27190-883f-76cf-bc6f-25048aefb7bd",
+    "model": "01a27199-fa42-71b3-8634-5711c8ac2978"
+  },
+  "home-projects-arcadecablo": {
+    "image": "01a27190-c8b9-76c0-91ad-11932a4084e2",
+    "model": "01a2719b-094d-723a-b945-f62b228d9023"
+  },
+  "home-projects-arcadecabhq": {
+    "image": "01a27190-c8b9-76c0-91ad-11932a4084e2",
+    "model": "01a2719b-094d-723a-b945-f62b228d9023"
+  },
+  "home-projects-keepsakelo": {
+    "image": "01a27191-09bf-776d-a600-f9b50fae9af3",
+    "model": "01a2719b-c79a-7739-8ff2-d8f957017aef"
+  },
+  "home-projects-keepsakehq": {
+    "image": "01a27191-09bf-776d-a600-f9b50fae9af3",
+    "model": "01a2719b-c79a-7739-8ff2-d8f957017aef"
+  }
+}

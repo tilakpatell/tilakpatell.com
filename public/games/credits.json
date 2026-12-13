@@ -6869,6 +6869,146 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/projects/translator": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27191-85e2-71a4-a663-966a47139f01",
+    "files": [
+      "public/models/universe/home/projects/translatorhq.glb",
+      "public/models/universe/home/projects/translator.glb",
+      "public/models/universe/home/projects/translatorlo.glb"
+    ],
+    "name": "A book scanner on the Swaminarayan Translator’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/devspace": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27192-96c9-7470-bd72-60472a7ae343",
+    "files": [
+      "public/models/universe/home/projects/devspacehq.glb",
+      "public/models/universe/home/projects/devspace.glb",
+      "public/models/universe/home/projects/devspacelo.glb"
+    ],
+    "name": "A small GPU board in its cradle with a screen of two cursors, on DevSpace’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/copilot": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27193-a6e2-7550-8f96-ca5d293b5efb",
+    "files": [
+      "public/models/universe/home/projects/copilothq.glb",
+      "public/models/universe/home/projects/copilot.glb",
+      "public/models/universe/home/projects/copilotlo.glb"
+    ],
+    "name": "A co-pilot’s console with its recovery handle, on github/awesome-copilot’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/fusefs": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27194-b680-7603-938e-25f0dac81df2",
+    "files": [
+      "public/models/universe/home/projects/fusefshq.glb",
+      "public/models/universe/home/projects/fusefs.glb",
+      "public/models/universe/home/projects/fusefslo.glb"
+    ],
+    "name": "A block of file drawers cut away to show its tree, on the FUSE file system’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/shell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27196-3ec2-70f6-81ca-ec1d57588e4f",
+    "files": [
+      "public/models/universe/home/projects/shellhq.glb",
+      "public/models/universe/home/projects/shell.glb",
+      "public/models/universe/home/projects/shelllo.glb"
+    ],
+    "name": "A teletype with its roll of paper, on the Unix shell’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/finance": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27197-3af8-71aa-959a-b090172fb635",
+    "files": [
+      "public/models/universe/home/projects/financehq.glb",
+      "public/models/universe/home/projects/finance.glb",
+      "public/models/universe/home/projects/financelo.glb"
+    ],
+    "name": "A small vault door with its ledger drum, on the Finance Platform’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/summarizer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27198-7296-7548-ae1a-676a1e2b441e",
+    "files": [
+      "public/models/universe/home/projects/summarizerhq.glb",
+      "public/models/universe/home/projects/summarizer.glb",
+      "public/models/universe/home/projects/summarizerlo.glb"
+    ],
+    "name": "A press that takes a stack of pages to one card, on the Smart Summarizer’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/gpu": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27199-fa42-71b3-8634-5711c8ac2978",
+    "files": [
+      "public/models/universe/home/projects/gpuhq.glb",
+      "public/models/universe/home/projects/gpu.glb",
+      "public/models/universe/home/projects/gpulo.glb"
+    ],
+    "name": "A graphics card in a freeze-frame case, on GPU checkpoint-restart’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/arcadecab": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2719b-094d-723a-b945-f62b228d9023",
+    "files": [
+      "public/models/universe/home/projects/arcadecabhq.glb",
+      "public/models/universe/home/projects/arcadecab.glb",
+      "public/models/universe/home/projects/arcadecablo.glb"
+    ],
+    "name": "The arcade’s upright cabinet that plays the Game Boy emulator’s game, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/keepsake": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2719b-c79a-7739-8ff2-d8f957017aef",
+    "files": [
+      "public/models/universe/home/projects/keepsakehq.glb",
+      "public/models/universe/home/projects/keepsake.glb",
+      "public/models/universe/home/projects/keepsakelo.glb"
+    ],
+    "name": "The fabricator’s keepsake, a small printed rocket on its stand, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/home/bay": {
     "source": "https://www.meshy.ai",
     "id": "01a26430-9a07-7772-b85a-2fe63dfa4ef4",
