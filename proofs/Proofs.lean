@@ -71,6 +71,7 @@ public import Proofs.FarShadow
 public import Proofs.Broom
 public import Proofs.BayLift
 public import Proofs.TiffinPass
+public import Proofs.TiffinFrame
 public import Proofs.TiffinShop
 public import Proofs.PhotoFit
 public import Proofs.WallsNear
