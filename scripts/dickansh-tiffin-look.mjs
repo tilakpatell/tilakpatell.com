@@ -15,8 +15,13 @@
 // For each spot: `still`, the mean change in a pixel's lightness (0 to 255)
 // over six frames of one instant against the first, `pops` the share of
 // pixels that changed by more than a tenth in any of them, and `where`, the
-// box on the screen (in tenths of the frame) the changed pixels fall in; with
-// --shots the picture and, where anything changed, a map of where. It seals
+// box on the screen (in tenths of the frame) the changed pixels fall in; then
+// `flips`, with the camera still and the clock running (ten frames 1/30 s
+// apart), the share of pixels that jump by more than a tenth and straight
+// back the next frame, up then down or down then up: a flicker, where what
+// moves smoothly (people, a fan) moves on and doesn't come back, and
+// `flipsAt` their box. With --shots the picture and, where anything changed
+// or flipped, a map of where. It seals
 // the same made-up museum as scripts/dickansh-cost.mjs and puts the owner's
 // sealed.json back. Software GL: pictures and counts, not frame times.
 
@@ -137,6 +142,49 @@ const STILL = async ({ T, n, png }) => {
     g.putImageData(img, 0, 0);
     map = c2.toDataURL('image/png');
   }
+  // the clock running, the camera where it is: what jumps and comes straight back
+  const T1 = T + 1000;
+  const run = [];
+  for (let k = 0; k < 10; k++) {
+    v.render(1000 / 30, T1 + (k * 1000) / 30);
+    g.clearRect(0, 0, w, h);
+    g.drawImage(canvas, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    const L = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) L[i] = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+    run.push(L);
+  }
+  const flip = new Uint8Array(w * h);
+  for (let k = 1; k < run.length - 1; k++)
+    for (let i = 0; i < flip.length; i++) {
+      const a1 = run[k][i] - run[k - 1][i];
+      const a2 = run[k + 1][i] - run[k][i];
+      if (Math.abs(a1) > 25.5 && Math.abs(a2) > 25.5 && Math.sign(a1) !== Math.sign(a2)) flip[i] = 1;
+    }
+  let flips = 0;
+  const fbox = [w, 0, h, 0];
+  for (let i = 0; i < flip.length; i++)
+    if (flip[i]) {
+      flips += 1;
+      const x = i % w;
+      const y = Math.floor(i / w);
+      fbox[0] = Math.min(fbox[0], x);
+      fbox[1] = Math.max(fbox[1], x);
+      fbox[2] = Math.min(fbox[2], y);
+      fbox[3] = Math.max(fbox[3], y);
+    }
+  let flipMap = null;
+  if (png && flips > 0) {
+    const img = g.createImageData(w, h);
+    for (let i = 0; i < flip.length; i++) {
+      img.data[i * 4] = flip[i] ? 255 : run[0][i] * 0.3;
+      img.data[i * 4 + 1] = run[0][i] * 0.3;
+      img.data[i * 4 + 2] = run[0][i] * 0.3;
+      img.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    flipMap = c2.toDataURL('image/png');
+  }
   const tenth = (p, s) => +((p / s) * 10).toFixed(1);
   return {
     w,
@@ -144,8 +192,11 @@ const STILL = async ({ T, n, png }) => {
     still: +(sum / (a.length * (n - 1))).toFixed(3),
     pops: +((pops / a.length) * 100).toFixed(3),
     where: pops ? [tenth(box[0], w), tenth(box[1], w), tenth(box[2], h), tenth(box[3], h)] : null,
+    flips: +((flips / flip.length) * 100).toFixed(3),
+    flipsAt: flips ? [tenth(fbox[0], w), tenth(fbox[1], w), tenth(fbox[2], h), tenth(fbox[3], h)] : null,
     shot,
     map,
+    flipMap,
   };
 };
 
@@ -169,7 +220,7 @@ const WALK = async ({ secs, ms, T0 }) => {
   v.manual(true);
   const rows = [];
   let T = T0;
-  v.party.stick(0, -1);
+  v.party.stick(0, 1);
   for (let k = 0; k < Math.round((secs * 1000) / ms); k++) {
     T += ms;
     v.step(ms, T);
@@ -256,10 +307,12 @@ try {
       const r = await d(STILL, { T: 600000, n: 6, png: Boolean(shots) });
       if (shots && r.shot) writeFileSync(join(shots, `${tier}-${W}-${id}.png`), Buffer.from(r.shot.split(',')[1], 'base64'));
       if (shots && r.map) writeFileSync(join(shots, `${tier}-${W}-${id}-flicker.png`), Buffer.from(r.map.split(',')[1], 'base64'));
+      if (shots && r.flipMap) writeFileSync(join(shots, `${tier}-${W}-${id}-flips.png`), Buffer.from(r.flipMap.split(',')[1], 'base64'));
       delete r.shot;
       delete r.map;
+      delete r.flipMap;
       (results[tier] ??= {})[id] = r;
-      console.log(`  ${id.padEnd(8)} still ${String(r.still).padStart(7)}  pops ${String(r.pops).padStart(7)}%  where ${JSON.stringify(r.where)}`);
+      console.log(`  ${id.padEnd(8)} still ${String(r.still).padStart(7)}  pops ${String(r.pops).padStart(7)}%  where ${JSON.stringify(r.where)}  flips ${String(r.flips).padStart(7)}%  at ${JSON.stringify(r.flipsAt)}`);
     }
     if (first) await d(() => window.__dickansh.party.first());
     if (walkThrough) {
@@ -270,7 +323,7 @@ try {
       ]) {
         await d((a) => window.__dickansh.party.walk(true, a), at);
         await settle(4000);
-        const r = await d(WALK, { secs: 4, ms: 1000 / 30, T0: 700000 });
+        const r = await d(WALK, { secs: 3, ms: 1000 / 30, T0: 700000 });
         (results[tier] ??= {})[`walk-${name}`] = r;
         console.log(`  walk ${name.padEnd(4)} biggest jump in mean lightness ${r.jump.d} at x ${r.jump.at}`);
       }

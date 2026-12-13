@@ -4,9 +4,9 @@
 // handle at its meeting edge), in an anodised frame lining the opening, on
 // pivots at its jambs, over a steel threshold; and the kitchen's swing door,
 // the kit's panelled `Door_1` painted the house's green, with its round
-// window, on a double-acting hinge. ./doorway.js says where each wants to be
-// (the front's open as someone comes up and shut behind them, the swing door
-// pushed away from whoever comes to it) on the world's clock; reduced motion
+// window, opening into the kitchen. ./doorway.js says where each wants to be
+// (open as someone comes up to it, from either side, and shut behind them)
+// on the world's clock; reduced motion
 // has them there at once. Until the kit's file is in, each leaf is a plain one
 // of the same size, so the doors are there from the first frame.
 //
@@ -15,7 +15,7 @@
 // draw can't be both in front and behind), its depth not written, drawn
 // after what's solid.
 //
-// buildDoors(group, { detail, renderer, glass, frame, steel, k, boxAt }) → {
+// buildDoors(group, { detail, renderer, glass, steel, k, boxAt }) → {
 //   update(dt, people, { reduced }), leaves: [Object3D], ready, dispose }
 //   people: [[x, z], …] whoever could come to a door (you, the house's people)
 //   (the walk's solids for the leaves are ./plan.js's `doorSolids`)
@@ -51,7 +51,7 @@ function leafFrom(model, w, h, d) {
   return wrap;
 }
 
-export function buildDoors(group, { detail = 'high', renderer = null, glass, frame, steel, k, boxAt }) {
+export function buildDoors(group, { detail = 'high', renderer = null, glass, steel, k, boxAt }) {
   const low = detail === 'low';
   const own = [];
   const keep = (x) => (own.push(x), x);
@@ -74,7 +74,7 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, fra
 
   // ---- the leaves ----
   // pivots: the front's at the inner face of each jamb (they open inward, into the hall), the
-  // swing door's in the middle of the wall's depth (it swings both ways)
+  // swing door's in the middle of the wall's depth (it opens into the kitchen)
   const front = [-1, 1].map((s) => {
     const p = new THREE.Group();
     p.name = 'tiffin-door';
@@ -170,7 +170,7 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, fra
 
   const doors = [
     { pivots: front, open: OPEN.front, door: { mid: [X0, (D0 + D1) / 2], normal: [1, 0], reach: 2.6, half: (D1 - D0) / 2, oneWay: true }, state: { open: 0, way: 0 } },
-    { pivots: [swing], open: OPEN.swing, door: { mid: [MID, (S0 + S1) / 2], normal: [1, 0], reach: 1.9, half: (S1 - S0) / 2 }, state: { open: 0, way: 0 } },
+    { pivots: [swing], open: OPEN.swing, door: { mid: [MID, (S0 + S1) / 2], normal: [1, 0], reach: 1.9, half: (S1 - S0) / 2, oneWay: true }, state: { open: 0, way: 0 } },
   ];
   const place = () => {
     for (const d of doors) for (const p of d.pivots) p.rotation.y = p.userData.base + p.userData.dir * d.state.open * d.open;

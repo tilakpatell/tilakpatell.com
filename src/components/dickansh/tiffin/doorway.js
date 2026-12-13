@@ -1,9 +1,9 @@
 // How the Tiffin House's doors move, as plain numbers (no three.js, so it's
 // tested in Node; ./doors.js draws the leaves from it): the front's pair of
 // glass doors open inward as someone comes up to them, from either side,
-// and close behind them; the kitchen's swing door is double-acting, pushed
-// open away from whoever comes to it and swinging shut once they're
-// through. Every ease is on the world's clock (../pacing.js `follow`), so a
+// and close behind them, and the kitchen's swing door into the kitchen the
+// same (`oneWay`); a double-acting door (no `oneWay`) is pushed open away
+// from whoever comes to it and swings shut once they're through. Every ease is on the world's clock (../pacing.js `follow`), so a
 // door swings the same at 30 and 144 frames a second; under reduced motion
 // a door is where it's going at once, with no swing.
 //
