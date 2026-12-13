@@ -363,6 +363,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const moving = useMemo(() => liveMarks(now), [now]);
   const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
   const marks = useMemo(() => mergeMarks(HAND_MARKS, moving, charted.marks, pickMark), [moving, charted.marks, pickMark]);
+  // (the card's kind line: a scanned rich field's says its grade, as its mark does (chart/marks.js's ore marks); the scene's lookup has its kind alone)
+  const kindOf = (d) => marks.find((m) => m.id === d.id && m.named === true)?.type ?? d.type;
   // A remote view gets its own local places before the list's generated limit.
   const expanseDetail = preset === 'all' && focusRegion.id.startsWith('R:') && level !== 'universe';
   const nearFocus = useMemo(() => {
@@ -567,7 +569,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                 <button type="button" className="navmap-back" onClick={() => setPick(null)}>
                   <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> All places
                 </button>
-                <p className="navmap-kicker">{picked.type}</p>
+                <p className="navmap-kicker">{kindOf(picked)}</p>
                 <h3 className="navmap-place-name" style={{ color: picked.color }}>
                   {picked.name}
                 </h3>

@@ -1,0 +1,102 @@
+// The Citadel at the End of Time’s models: the fifty the design’s table asks
+// for (docs/superpowers/specs/2026-12-13-marvel-citadel-design.md, §4.6), one
+// row each, and where its ask to the owner’s desktop stands. Pure data and
+// pure reads, so the asks (scripts/mv-asks.mjs), the tests and, from lane M4,
+// the scene read the same list.
+//
+// name   the model’s name: it lands as public/models/gen3d/<name>{.hq,,.lo}.glb
+// what   what it is, in the design’s words
+// faces  the top cut’s triangles, as the table gives them (scripts/gen3d/budget.mjs
+//        scales the other two cuts from it)
+// hero   ships its 4096 cut on High; every other row ships its 2048 cut and its
+//        light one, so its ask says `tex: 2048`
+// group  the stretch it streams with: boot (the shelf, the causeway and the front,
+//        before the first frame), hall (as you climb), study (as the lift rises),
+//        ruin (as you pass the lift). M4 turns these into the asset manifest’s
+//        `tier` and `pos` (docs/asset-manifest.md) once the plan has positions.
+// batch  which of the asks of eight it goes in, in the order they are sent
+// ask    null: not asked yet; { issue }: asked, the gen3d issue’s number;
+//        { issue, pr }: made, the runner’s pull request
+//
+// What each ask says (its `what:` and the prompt’s subject) is in
+// docs/gen3d/marvel/asks.md, with the art direction every prompt shares.
+
+export const GROUPS = Object.freeze(['boot', 'hall', 'study', 'ruin']);
+
+const row = (name, what, faces, { hero = false, group, batch, ask = null }) => Object.freeze({ name, what, faces, hero, group, batch, ask: ask && Object.freeze(ask) });
+
+export const MODELS = Object.freeze([
+  // batch 1: the boot stretch, the first eight
+  row('mv-shelf', 'the landing ledge', 30000, { group: 'boot', batch: 1, ask: { issue: 2137 } }),
+  row('mv-stair-run', 'one flight of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2138 } }),
+  row('mv-stair-landing', 'a landing of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2139 } }),
+  row('mv-crown-centre', 'the carved front’s middle, the rock becoming wall', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2140 } }),
+  row('mv-crown-west', 'the carved front’s west part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2141 } }),
+  row('mv-crown-east', 'the carved front’s east part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2142 } }),
+  row('mv-crown-tower', 'the tower with the one lit window', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2143 } }),
+  row('mv-rock-a', 'a cliff of the asteroid’s body', 20000, { group: 'boot', batch: 1, ask: { issue: 2144 } }),
+
+  // batch 2: the doors and the hall
+  row('mv-door-left', 'the doors’ left leaf', 40000, { hero: true, group: 'boot', batch: 2, ask: { issue: 2145 } }),
+  row('mv-door-right', 'the doors’ right leaf', 40000, { hero: true, group: 'boot', batch: 2, ask: { issue: 2146 } }),
+  row('mv-hall-bay', 'one bay of the nave: two columns and their vault', 60000, { group: 'hall', batch: 2, ask: { issue: 2147 } }),
+  row('mv-hall-column', 'a tessellated column, alone', 30000, { hero: true, group: 'hall', batch: 2, ask: { issue: 2148 } }),
+  row('mv-dial', 'the floor’s clock, inlaid', 40000, { hero: true, group: 'hall', batch: 2, ask: { issue: 2149 } }),
+  row('mv-pendulum', 'the pendulum’s bob and rod', 20000, { group: 'hall', batch: 2, ask: { issue: 2150 } }),
+  row('mv-lift-car', 'the lift’s car', 40000, { group: 'hall', batch: 2, ask: { issue: 2151 } }),
+  row('mv-lift-gate', 'the lift’s gate', 15000, { group: 'hall', batch: 2, ask: { issue: 2152 } }),
+
+  // batch 3: the rest of the boot stretch, the rocks and the sentinels
+  row('mv-rock-b', 'a low ledge of the asteroid’s body', 20000, { group: 'boot', batch: 3 }),
+  row('mv-rock-c', 'an overhanging crag of the asteroid’s body', 20000, { group: 'boot', batch: 3 }),
+  row('mv-rock-d', 'a cluster of rock columns', 20000, { group: 'boot', batch: 3 }),
+  row('mv-rock-e', 'a tilted slab outcrop', 20000, { group: 'boot', batch: 3 }),
+  row('mv-rock-f', 'a weathered rock mass', 20000, { group: 'boot', batch: 3 }),
+  row('mv-sentinel-left', 'the robed figure with the hourglass’s lower half', 60000, { hero: true, group: 'boot', batch: 3 }),
+  row('mv-sentinel-right', 'the robed figure with the hourglass’s upper half', 60000, { hero: true, group: 'boot', batch: 3 }),
+  row('mv-sentinel-fallen', 'the fourth figure, broken across the stair', 30000, { group: 'boot', batch: 3 }),
+
+  // batch 4: the study
+  row('mv-study', 'the study’s shell and window frame', 80000, { group: 'study', batch: 4 }),
+  row('mv-fireplace', 'the study’s fireplace', 40000, { hero: true, group: 'study', batch: 4 }),
+  row('mv-desk', 'the study’s desk', 40000, { hero: true, group: 'study', batch: 4 }),
+  row('mv-chair', 'a chair before the desk', 30000, { hero: true, group: 'study', batch: 4 }),
+  row('mv-curio-a', 'an hourglass', 10000, { group: 'study', batch: 4 }),
+  row('mv-curio-b', 'an astrolabe', 10000, { group: 'study', batch: 4 }),
+  row('mv-curio-c', 'a sextant', 10000, { group: 'study', batch: 4 }),
+  row('mv-curio-d', 'an armillary sphere', 10000, { group: 'study', batch: 4 }),
+
+  // batch 5: the last curios and the clock’s fixed and turning parts
+  row('mv-curio-e', 'a stack of pages', 10000, { group: 'study', batch: 5 }),
+  row('mv-curio-f', 'a small bell', 10000, { group: 'study', batch: 5 }),
+  row('mv-clock-base', 'the clock’s movement and frame', 60000, { hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-dial', 'the clock’s dial', 20000, { hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-hand', 'the clock’s one hand', 10000, { hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-arm-a', 'the clock’s first arm', 15000, { hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-arm-b', 'the clock’s second arm', 15000, { hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-globe-here', 'this Earth, on its arm', 20000, { hero: true, group: 'study', batch: 5 }),
+
+  // batch 6: the other Earth, and the fallen north end
+  row('mv-clock-globe-other', 'the other Earth, on its arm', 20000, { hero: true, group: 'study', batch: 6 }),
+  row('mv-ruin-wall-a', 'a fallen wall with a broken window', 60000, { group: 'ruin', batch: 6 }),
+  row('mv-ruin-wall-b', 'a broken buttress and wall corner', 60000, { group: 'ruin', batch: 6 }),
+  row('mv-ruin-wall-c', 'a broken arcade', 60000, { group: 'ruin', batch: 6 }),
+  row('mv-ruin-stair', 'the broken stair to the throne', 40000, { group: 'ruin', batch: 6 }),
+  row('mv-throne', 'the gold throne, empty', 120000, { hero: true, group: 'ruin', batch: 6 }),
+  row('mv-rubble-a', 'fallen stone: a piece of moulding', 4000, { group: 'ruin', batch: 6 }),
+  row('mv-rubble-b', 'fallen stone: a column’s drum', 6000, { group: 'ruin', batch: 6 }),
+
+  // batch 7: the last of the rubble
+  row('mv-rubble-c', 'fallen stone: a broken slab', 8000, { group: 'ruin', batch: 7 }),
+  row('mv-rubble-d', 'fallen stone: a block with part of an arch', 10000, { group: 'ruin', batch: 7 }),
+]);
+
+export const modelOf = (name) => MODELS.find((m) => m.name === name) ?? null;
+
+// 'waiting' (written, not sent), 'asked' (an issue is open for it) or 'made'
+export const askState = (m) => (!m.ask ? 'waiting' : m.ask.pr ? 'made' : 'asked');
+
+// the texture its top cut is asked at: a hero’s 4096, everyone else’s 2048
+export const texOf = (m) => (m.hero ? 4096 : 2048);
+
+export const batchOf = (n) => MODELS.filter((m) => m.batch === n);
