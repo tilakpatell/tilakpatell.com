@@ -41,6 +41,8 @@ Which try each model is on is its row’s `ask` in the manifest (`try`, the issu
 
 **The front’s west part, try 2** (#2214; 4/10): a free-standing chest with a lid, the carving a framed panel, glossy brown. “A wide, low block” is a chest: a wing needs a cliff’s outline, not a box’s. Its try 3, and the east part’s queued try 2 (#2215, rewritten again), ask for a jagged ridge of cliff with a broken skyline, falling away to its outer end, rough rock on its top, sides and back.
 
+**The tower, try 2, and the east part, try 2** (#2219, #2215; 4/10 each). The tower is the nearest yet: near-black, a Gothic tower and spire rising out of rock, its light cut keeping its detail. Not yet at the bar: four windows glow where one should, and the base is a lump of boulders under a built tower. Two tries have lit many windows, so the picture model will not light one: the light is a volume of its own (the design, §4.6, rule 2), so the tower now asks for every window dark and the scene lights the one. The east part came back a jagged ridge of black rock, the outline right at last, but its carving one window and no buttresses: its try 3, and the west part’s queued try 3 (#2251, rewritten), ask for a row of five lancets with a buttress between each pair.
+
 Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
 ## Batch 1: the boot stretch
@@ -68,18 +70,18 @@ Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot st
 
 ### mv-crown-west
 - look: stone
-- what: a jagged ridge of jet-black cliff with a broken, irregular skyline, highest at its right end and falling away to its left, a row of tall narrow Gothic lancet windows and buttresses cut deep into its face, the carving fading into raw cliff toward its left end
-- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its right end and falling away toward its left, a row of tall narrow Gothic lancet windows and deep buttresses cut into its face like a rock-cut temple, recessed into the cliff, the carving fading into raw cracked cliff toward its left end, rough fractured rock on its top, sides and back
+- what: a jagged ridge of jet-black cliff with a broken skyline, highest at its right end, a row of five tall narrow Gothic lancet windows with deep buttresses between them cut into its face, the carving fading into raw cliff toward its left end
+- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its right end and falling away toward its left, a row of five tall narrow Gothic lancet windows side by side cut deep into its face like a rock-cut temple, a deep buttress between each pair of windows, the carving fading into raw cracked cliff toward its left end, rough fractured rock on its top, sides and back
 
 ### mv-crown-east
 - look: stone
-- what: a jagged ridge of jet-black cliff with a broken, irregular skyline, highest at its left end and falling away to its right, a row of tall narrow Gothic lancet windows and buttresses cut deep into its face, the carving fading into raw cliff toward its right end
-- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its left end and falling away toward its right, a row of tall narrow Gothic lancet windows and deep buttresses cut into its face like a rock-cut temple, recessed into the cliff, the carving fading into raw cracked cliff toward its right end, rough fractured rock on its top, sides and back
+- what: a jagged ridge of jet-black cliff with a broken skyline, highest at its left end, a row of five tall narrow Gothic lancet windows with deep buttresses between them cut into its face, the carving fading into raw cliff toward its right end
+- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its left end and falling away toward its right, a row of five tall narrow Gothic lancet windows side by side cut deep into its face like a rock-cut temple, a deep buttress between each pair of windows, the carving fading into raw cracked cliff toward its right end, rough fractured rock on its top, sides and back
 
 ### mv-crown-tower
 - look: stone
-- what: a needle-thin spire of black cliff rock five times taller than it is wide, tapering to a sharp point, a Gothic tower carved into its upper half, every window dark but one tall pointed window near the top glowing amber
-- prompt: a needle-thin spire of rough cliff rock five times taller than it is wide, tapering to a sharp point, a Gothic tower carved into its upper half with pinnacles and narrow pointed windows cut into the rock face, cracked raw rock covering its lower half and showing between the carving, every window dark and unlit except one single tall pointed window near the very top glowing warm amber
+- what: a needle-thin spire of black cliff rock tapering to a sharp point, the rock rising unbroken into a Gothic tower carved from the same stone, pinnacles and narrow pointed windows cut into it, every window dark
+- prompt: a needle-thin spire of jet-black cliff rock five times taller than it is wide, tapering to a sharp point, the cracked raw rock rising unbroken into a Gothic tower carved from the same stone, one single mass with no seam between rock and tower, clustered pinnacles and narrow pointed windows cut deep into it, every window dark and unlit
 
 ### mv-rock-a
 - look: rock
