@@ -39,6 +39,7 @@ const game = (town, mode, field, make, extra = '') =>
   new Function('g', `return import('/src/components/middleearth/towns/${town}/rules.js').then((m) => { const s = window[g].sim; s.talk = null; s.talking = null; ${extra} s.${field} = m.${make}; s.mode = '${mode}'; s.busy = false; });`);
 // town: [chapter, DEV hook, { run: { setup(hook), drive: the body of (s, i) each frame } }]
 const TOWNS = {
+  shire: ['shire', '__SHIRE__', { eye: { setup: (g) => Object.assign(window[g].sim, { talk: null, mode: 'walk', wearing: true }), drive: 's.wearing = true; s.gaze = 0.1 + (i % 120) / 150;' } }],
   bree: ['bree', '__BREE__', {
     eye: { setup: (g) => (window[g].sim.wearing = true), drive: 's.wearing = true; s.gaze = 0.1 + (i % 120) / 150;' },
     pints: { setup: (g) => Object.assign(window[g].sim, { wearing: false, gaze: 0, mode: 'inside', beat: 'pints', talk: null, pour: { level: 0.2, head: 0.1, pouring: false, tries: 0, good: 0, state: 'ready' } }), drive: 's.pour.level = 0.2 + (i % 120) / 240;' },

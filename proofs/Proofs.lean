@@ -78,4 +78,7 @@ public import Proofs.PhotoFit
 public import Proofs.ViewWay
 public import Proofs.HomeLights
 public import Proofs.WallsNear
+public import Proofs.Cast
+public import Proofs.Pressure
 public import Proofs.IslandLanding
+public import Proofs.Night
