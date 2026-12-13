@@ -14,8 +14,10 @@
 // each frame where their systems are and named where labelPlace.js finds room; an uncharted one without a label (past
 // the few dozen an open sector's given) is pressed by where it's drawn, as the rest are.
 //
-//   createHoloScene({ small, reduced }) → { scene, camera, frame(dt, now, link, size, ratio) → busy, dispose }
-//     (ratio: the device pixels to a CSS one the frame's drawn at, which the stars' sizes follow)
+//   createHoloScene({ small, reduced }) → { scene, camera, frame(dt, now, link, size, ratio) → { busy, draw }, dispose }
+//     (ratio: the device pixels to a CSS one the frame's drawn at, which the stars' sizes follow; busy: whether it wants
+//     another frame; draw: whether this one goes through the post chain, at every frame something moves and at 30 a
+//     second while nothing does, ./rest.js)
 
 import * as THREE from 'three';
 import { HIDDEN, estimateWidth, hangOf, placeLabels, sideOf } from '../labelPlace';
@@ -25,6 +27,7 @@ import { opsOf } from '../warMap';
 import { FAR, FOV, ease, eye, lensOf, settled } from './holoCamera';
 import { arcText, flatText } from './holoText';
 import { createMarks, worldOf } from './holoMarks';
+import { createRest, writeLabel } from './rest';
 import { RINGS, SECTORS, holders, outline, rimNames, sectorById, sectorOf } from './sectors';
 import { sectorSystems, sectorWilds, tableLabels } from './sectorSystems';
 
@@ -510,6 +513,7 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
   const v = new THREE.Vector3();
   let places = {};
   let placedAt = null;
+  const given = new WeakMap(); // (each label element’s last transform and flags: a new element has none, and is written whole)
   globalThis.document?.fonts?.ready.then(() => (widths.clear(), (placedAt = null)));
   const label = (link, size, force) => {
     const items = [];
@@ -541,28 +545,24 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
       places = placeLabels(items, { bounds: { x0: 0, y0: 0, x1: size.w - right, y1: size.h - bottom }, blocks: link.blocks ?? [], hideUnder: true });
     }
     const shown = new Set(items.map((i) => i.id));
+    let wrote = false;
     for (const s of labelled) {
       const el = link.labels.get(s.id);
       if (!el) continue;
       const p = link.screen.get(s.id);
-      el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
       const place = places[s.id];
-      const dot = p.on;
-      if (!dot) el.setAttribute('data-off', '');
-      else el.removeAttribute('data-off');
       const quiet = !shown.has(s.id) || !place || place === HIDDEN;
-      // (on the whole galaxy, where you are has its YOU tag and no name)
-      el.toggleAttribute('data-tag', !open && s.id === here);
-      if (quiet) el.setAttribute('data-quiet', '');
-      else el.removeAttribute('data-quiet');
-      el.dataset.place = quiet ? 'r' : sideOf(place) ?? 'r';
-      const hang = quiet ? null : hangOf(place);
-      if (hang) el.dataset.hang = hang;
-      else delete el.dataset.hang;
+      // (only what differs from the last frame’s is written, as the flight’s labels are: a still map then costs the page no
+      // style recalculation; on the whole galaxy, where you are has its YOU tag and no name)
+      const next = { tf: `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`, off: !p.on, tag: !open && s.id === here, quiet, place: quiet ? 'r' : sideOf(place) ?? 'r', hang: quiet ? null : hangOf(place) };
+      if (writeLabel(el, next, given.get(el))) (given.set(el, next), (wrote = true));
     }
+    return wrote;
   };
 
   let lastNow = null;
+  const due = createRest();
+  let seenAt = null;
   return {
     scene,
     camera,
@@ -592,8 +592,15 @@ export function createHoloScene({ small = false, reduced = false } = {}) {
       marks.animate(t);
       const force = lastNow === null;
       lastNow = now;
-      label(link, size, force);
-      return !reduced || moving;
+      // (the labels every frame, so they follow on the first that moves; they write nothing while it’s still)
+      const wrote = label(link, size, force);
+      // (drawn at every frame something moves or changes, a label included, so a name never moves off its system’s
+      // last drawn place; else at the rest’s 30 a second, which the beat reads the same at. With motion reduced there’s
+      // no beat: the frame asked for is drawn and the map then idles.)
+      const seen = `${version}:${size.w}x${size.h}:${ratio}:${link.inset?.top}:${link.inset?.right}:${link.inset?.bottom}`;
+      const draw = reduced || due(now, force || moving || wrote || seen !== seenAt);
+      seenAt = seen;
+      return { busy: !reduced || moving, draw };
     },
     dispose() {
       for (const kind of Object.keys(edges)) edge(kind, null);

@@ -3,8 +3,8 @@
 .pm-loop { position: relative; display: grid; gap: 1.9rem; }
 .pm-loop::before { content: ''; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 22%, transparent)); }
 .pm-step { position: relative; padding-left: 3.1rem; }
-.pm-node { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--accent); border-radius: var(--r-chip, 999px); background: var(--bg); font: 700 0.72rem/1 var(--font-mono); color: var(--accent-text); }
-.pm-label { padding-top: 0.5rem; font: 600 0.72rem/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); }
+.pm-node { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--accent); border-radius: var(--r-chip, 999px); background: var(--bg); font: 700 var(--fs-xs)/1 var(--font-mono); color: var(--accent-text); }
+.pm-label { padding-top: 0.5rem; font: 600 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); }
 @media (min-width: 1024px) {
   .pm-loop { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.6rem; }
   .pm-loop::before { left: 16px; right: calc((100% - 6.4rem) / 5 - 16px); top: 15px; bottom: auto; width: auto; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent)); }

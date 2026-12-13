@@ -50,8 +50,10 @@ describe('Minecraft, the world module', () => {
 
   it('settled: every chunk wanted is in, none in flight or being meshed again', () => {
     const loaded = new Set(['0,0', '1,0']);
-    const at = (o) => settledOf({ wanted: ['0,0', '1,0'], has: (k) => loaded.has(k), flying: 0, remeshing: 0, ...o });
+    const at = (o) => settledOf({ wanted: ['0,0', '1,0'], has: (k) => loaded.has(k), flying: 0, remeshing: 0, dirty: 0, ...o });
     expect(at()).toBe(true);
+    // (a column still to be built in a frame isn't on screen yet)
+    expect(at({ dirty: 1 })).toBe(false);
     expect(at({ flying: 1 })).toBe(false);
     expect(at({ remeshing: 2 })).toBe(false);
     expect(at({ wanted: ['0,0', '1,0', '2,0'] })).toBe(false);

@@ -9,42 +9,10 @@ import { byPath } from '../universes';
 import { GALAXY, SYSTEM_NAMES, inGalaxyFlight, systemOfPath } from '../../galaxy/names';
 import { chapter } from '../../middleearth/chapters';
 import { hidden } from '../../middleearth/hidden';
+import { AWAY, MIDDLE_EARTH, UNIVERSE } from './whereKey';
 
-export const UNIVERSE = '/universe';
-// a page that isn't on any map says so to no one: the other pilots see
-// "somewhere else", with no way to follow
-export const AWAY = '/away';
-export const UNLISTED_WORLDS = new Set(['/dickansh']);
-const MIDDLE_EARTH = '/middle-earth';
-
-export function whereOf(pathname) {
-  if (pathname === '/' || pathname.startsWith('/universe')) return UNIVERSE;
-  if (UNLISTED_WORLDS.has(pathname)) return AWAY;
-  if (pathname.startsWith(MIDDLE_EARTH)) {
-    const place = pathname.slice(MIDDLE_EARTH.length).split('/')[1];
-    return place ? `${MIDDLE_EARTH}/${place}` : MIDDLE_EARTH;
-  }
-  if (pathname.startsWith('/experience')) return '/experience';
-  // a building's game opens over the compound, so the others still see you at
-  // Avengers HQ (gone indoors), and the roster doesn't say you left each time a
-  // game opens; matched here because universe/ may not import avengers/world/links.js
-  if (pathname.startsWith('/avengers/')) return '/avengers';
-  return pathname;
-}
-
-// somewhere you fly (the universe map, or a system in the galaxy): the other
-// pilots there are ships, not pointers on a page
-export const isFlight = (where) => where === UNIVERSE || inGalaxyFlight(where);
-
-// a page that draws who's online itself, in its own corner (Universe.jsx,
-// Galaxy.jsx, GalaxySurface.jsx): the site leaves it to them
-export const ownCorner = (where) => isFlight(where) || /^\/galaxy\/[a-z0-9-]+\/surface$/.test(where ?? '');
-
-// a page key as it came in, or null if it isn't one
-export function cleanWhere(raw) {
-  if (typeof raw !== 'string' || raw.length > 64 || !/^\/[a-z0-9/-]*$/.test(raw)) return null;
-  return raw;
-}
+// (the page keys, which need no names: ./whereKey.js, the shell's)
+export { AWAY, UNIVERSE, UNLISTED_WORLDS, cleanWhere, isFlight, ownCorner, whereOf } from './whereKey';
 
 const NAMES = { [AWAY]: 'somewhere else', [UNIVERSE]: 'the universe', [GALAXY]: 'a galaxy far, far away', '/deathstar': 'the Death Star', '/deathstar/inside': 'the Death Star’s corridors', '/projects': 'Projects', '/travel': 'Travel', '/resume': 'the résumé', '/c-137/citadel': 'the Citadel', '/middle-earth/road': 'the Road' };
 
