@@ -11,7 +11,9 @@
 //   makeProp(kind, { house, rt, tint }) → a THREE.Group (the stand-in at once;
 //     the model swapped in when it comes), with userData.kind and, where a
 //     part moves, userData.parts (the Snitch’s wings, the chest’s lid, the
-//     brazier’s fire’s seat, the Mandrake’s root)
+//     brazier’s fire’s seat, the Mandrake’s root, the broom’s stirrups)
+//   BROOM_FORM, shaftY(z), shaftR(z), STIRRUP_DROP → the broom’s shape, for the
+//     rider sat on it (play/ride.js)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -167,42 +169,117 @@ export function wandGeometry(wood = '#5a3d27') {
   ]);
 }
 
-// a broom’s tail: a bundle of birch twigs, each its own length and splay, bound twice in iron
-function twigBundle(z0 = -0.5, n = 26) {
-  const parts = [];
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.399;
-    const ring = Math.sqrt((i + 0.5) / n);
-    const len = 0.5 + ((i * 7) % 5) * 0.035;
-    const splay = ring * 0.26;
-    const g = new THREE.CylinderGeometry(0.004, 0.011, len, 4).translate(0, -len / 2, 0).rotateX(Math.PI / 2);
-    // (now along −z from the binding; splayed outward by where it sits in the bundle)
-    g.rotateX(Math.sin(a) * splay).rotateY(-Math.cos(a) * splay);
-    parts.push([g.translate(Math.cos(a) * ring * 0.035, Math.sin(a) * ring * 0.035, z0), i % 3 ? '#8a6a3a' : '#6e5230']);
-  }
-  parts.push([new THREE.CylinderGeometry(0.05, 0.042, 0.07, 10).rotateX(Math.PI / 2).translate(0, 0, z0 - 0.03), '#3a3a40']);
-  parts.push([new THREE.CylinderGeometry(0.066, 0.056, 0.035, 10).rotateX(Math.PI / 2).translate(0, 0, z0 - 0.16), '#3a3a40']);
-  return parts;
-}
+// The broom, in its own frame: the shaft along +z (its handle forward), the
+// seat `seat` metres along it (play/broom.js sets the prop that far ahead of
+// the rider’s frame, so the seat is the frame’s origin), the brush bound at
+// its tail. A racing broom’s, after the films’ shape and not any one of
+// theirs: a long tapered shaft of polished wood that lifts a little toward
+// the handle, brass at its tip and its binding, and a brush of birch drawn
+// tight at the binding, swelling to a teardrop and trimmed ragged at the
+// tail. The stirrups ride clamps on the shaft just ahead of the brush and
+// fold back along it (play/ride.js sets where they stand and how far they
+// swing down: under the rider’s own feet).
+export const BROOM_FORM = Object.freeze({
+  seat: -0.3, // the seat, along the shaft
+  tail: -0.72, // where the shaft goes into the binding
+  tip: 0.6, // the handle’s end (a first-year’s broom: the hands a hand’s breadth or two short of it)
+  bound: -0.66, // where the brush is bound
+  brush: 0.64, // its length behind the binding
+  arm: 0.32, // a stirrup’s arm, clamp to peg
+  peg: 0.1, // the peg’s middle, out from the shaft
+  folded: 1.42, // radians: a stirrup folded back along the shaft
+});
 
-// the shaft: not a dowel, a length of ash with a bend in it, thicker at the tail, a knob at the handle’s end
+// the shaft’s height over its line and its radius at z (in the broom’s frame): straight under the
+// rider, lifting toward the handle, a little thicker at the brush than at the tip
+export const shaftY = (z) => (z > 0.1 ? 0.05 * ((z - 0.1) / (BROOM_FORM.tip - 0.1)) ** 2 : 0);
+export const shaftR = (z) => 0.0225 + (0.0165 - 0.0225) * Math.min(1, Math.max(0, (z - BROOM_FORM.tail) / (BROOM_FORM.tip - BROOM_FORM.tail)));
+
+// how far under its clamp a stirrup’s peg stands, the arm leaning out to it
+export const STIRRUP_DROP = BROOM_FORM.arm * Math.cos(Math.atan2(BROOM_FORM.peg - 0.02, BROOM_FORM.arm));
+
+// the brush’s radius t of the way back from its binding: tight at the binding, a teardrop, the tail a little in
+const brushR = (t) => 0.028 + 0.092 * (1 - (1 - t) ** 2.2) * (1 - 0.42 * t ** 3);
+
+// a little hash, so every broom’s twigs fall the same way
+const jit = (i, k) => {
+  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
 function shaftParts() {
-  const g = new THREE.CylinderGeometry(0.016, 0.023, 1.7, 8, 10).rotateX(Math.PI / 2).translate(0, 0, 0.2);
+  const F = BROOM_FORM;
+  const len = F.tip - F.tail;
+  const g = new THREE.CylinderGeometry(1, 1, len, 16, 28).rotateX(Math.PI / 2).translate(0, 0, F.tail + len / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const k = (p.getZ(i) + 0.65) / 1.7; // 0 the tail, 1 the handle
-    p.setY(i, p.getY(i) + Math.sin(k * Math.PI) * 0.035 + Math.max(0, k - 0.8) * 0.12);
+    const z = p.getZ(i);
+    const r = shaftR(z);
+    p.setXYZ(i, p.getX(i) * r, p.getY(i) * r + shaftY(z), z);
   }
   g.computeVertexNormals();
+  const brass = '#b08a3e';
+  const ring = (z, r, l, colour) => [new THREE.CylinderGeometry(r, r, l, 16).rotateX(Math.PI / 2).translate(0, shaftY(z), z), colour];
   return [
-    [g, '#6a4a2c'],
-    [new THREE.SphereGeometry(0.022, 8, 6).translate(0, 0.024, 1.05), '#4a321e'],
-    // the footrests: an iron stirrup either side, just ahead of the twigs
-    ...[-1, 1].map((x) => [new THREE.TorusGeometry(0.045, 0.007, 4, 10, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x * 0.03, -0.03, -0.3), '#3a3a40']),
-    [new THREE.CylinderGeometry(0.006, 0.006, 0.16, 4).rotateZ(Math.PI / 2).translate(0, -0.075, -0.3), '#3a3a40'],
+    [g, '#5b3a22'],
+    // the handle’s end: a turned knob, and a brass ferrule behind it
+    [new THREE.SphereGeometry(0.0185, 16, 12).scale(1, 1, 1.25).translate(0, shaftY(F.tip), F.tip + 0.004), '#3e2715'],
+    ring(F.tip - 0.075, shaftR(F.tip - 0.075) + 0.0022, 0.018, brass),
+    ring(F.tip - 0.105, shaftR(F.tip - 0.105) + 0.0016, 0.006, brass),
+    // the collar where the shaft goes into the brush
+    [new THREE.CylinderGeometry(0.03, 0.026, 0.05, 16).rotateX(Math.PI / 2).translate(0, 0, F.bound + 0.03), brass],
   ];
 }
 
+// the brush: a core so it reads full, and over it the twigs, each a strand from the binding to the
+// ragged tail, following the teardrop at its own depth in the bundle with a little curl of its own;
+// bound in brass at the binding and once in iron a hand back
+function brushParts(n = 64) {
+  const F = BROOM_FORM;
+  const zAt = (t) => F.bound - t * F.brush;
+  const parts = [];
+  const core = [new THREE.Vector2(0, zAt(0) + 0.01)];
+  for (let k = 0; k <= 14; k++) core.push(new THREE.Vector2(brushR(k / 14) * 0.8, zAt(k / 14)));
+  core.push(new THREE.Vector2(0, zAt(1) + 0.02));
+  parts.push([new THREE.LatheGeometry(core, 16).rotateX(Math.PI / 2), '#4e3a24']);
+  const shades = ['#8a6a3a', '#a27e4a', '#6e5230', '#b9925a'];
+  for (let i = 0; i < n; i++) {
+    const a0 = i * 2.39996;
+    const depth = 0.5 + 0.5 * Math.sqrt((i + 0.5) / n); // (the outer ones the most: they’re what is seen)
+    const reach = 0.9 + jit(i, 1) * 0.14; // (the tail trimmed ragged)
+    const curl = (jit(i, 2) - 0.5) * 0.5;
+    const g = new THREE.CylinderGeometry(0.0042, 0.0018, 1, 5, 8, true); // faceted: a twig a few millimetres across, seen as a line
+    const p = g.attributes.position;
+    for (let v = 0; v < p.count; v++) {
+      const t = (0.5 - p.getY(v)) * reach;
+      const a = a0 + curl * t;
+      const r = brushR(Math.min(1, t)) * depth;
+      p.setXYZ(v, Math.cos(a) * r + p.getX(v), Math.sin(a) * r + p.getZ(v), zAt(t));
+    }
+    g.computeVertexNormals();
+    parts.push([g, shades[i % shades.length]]);
+  }
+  const band = (t, extra, l, colour) => [new THREE.CylinderGeometry(brushR(t) + extra, brushR(t) + extra, l, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, zAt(t)), colour];
+  parts.push(band(0.035, 0.004, 0.035, '#b08a3e'), band(0.17, 0.003, 0.022, '#3a3a40'));
+  return parts;
+}
+
+// a stirrup, about its clamp on the shaft (side 1 the broom’s left, +x): a ring round the shaft, an
+// iron arm down to a peg that stands out from it, the peg’s end turned up so a foot stays on it
+function stirrupGeometry(side) {
+  const F = BROOM_FORM;
+  const r = shaftR(F.bound + 0.1) + 0.004;
+  const arm = new THREE.CylinderGeometry(0.0065, 0.0075, F.arm, 12).translate(0, -F.arm / 2, 0);
+  // (leaning out from the clamp to the peg)
+  arm.rotateZ(side * Math.atan2(F.peg - 0.02, F.arm)).translate(side * 0.02, 0, 0);
+  const foot = -STIRRUP_DROP;
+  return merged([
+    [new THREE.TorusGeometry(r, 0.0045, 8, 16), '#3a3a40'],
+    [arm, '#3a3a40'],
+    [new THREE.CylinderGeometry(0.009, 0.009, 0.075, 12).rotateZ(Math.PI / 2).translate(side * F.peg, foot, 0), '#3a3a40'],
+    [new THREE.CylinderGeometry(0.006, 0.006, 0.03, 12).translate(side * (F.peg + 0.038), foot + 0.013, 0), '#3a3a40'],
+  ]);
+}
 // a first-year’s school hat, blown off: a soft point leaning over a wide brim (play/air.js’s finds)
 function hat(house) {
   const cone = new THREE.ConeGeometry(0.2, 0.46, 12, 4, true).translate(0, 0.25, 0);
@@ -216,8 +293,19 @@ function hat(house) {
 }
 
 function broom(house) {
-  // the shaft along +z (its handle forward), the twigs bound at the tail
-  return mesh(merged([...shaftParts(), ...twigBundle()]), house);
+  // the shaft and the brush in one draw; the two stirrups each on a pivot at its clamp (folded till ridden)
+  const group = new THREE.Group();
+  group.add(mesh(merged([...shaftParts(), ...brushParts()]), house));
+  const stirrups = [1, -1].map((side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0, BROOM_FORM.bound + 0.1);
+    pivot.rotation.x = BROOM_FORM.folded;
+    pivot.add(mesh(stirrupGeometry(side), house));
+    group.add(pivot);
+    return pivot;
+  });
+  group.userData.parts = { stirrups };
+  return group;
 }
 
 // a wing of the Snitch: five feathers fanned from the root (at the origin, out along +x), each a
@@ -281,7 +369,7 @@ function rider(house, { tint = '#7f0909' } = {}) {
   return mesh(
     merged([
       ...shaftParts(),
-      ...twigBundle(-0.5, 14),
+      ...brushParts(24),
       [robe, '#1e1c22'],
       [hem, tint],
       [shoulders, '#1e1c22'],

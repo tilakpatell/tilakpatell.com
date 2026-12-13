@@ -4,7 +4,9 @@
 // layout, the phone crop and the beam's line all match it. The page tells it
 // the state (idle, charging, firing, boom, gone; the station destroyed; a
 // new arrival) and it animates from there. Loaded only with a graphics chip;
-// the SVG stays as the fallback.
+// the SVG stays as the fallback. It draws on the runtime's renderer, a view
+// of its canvas (the page's world, ./module.js; runtime/views.js), with the
+// look its own renderer had: the house tone map at 1.05, the dish's shadow.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -14,8 +16,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { paintStation } from './plating';
 import { paintGiant, paintPlanet } from './planetPaint';
 import { pixelRatio } from '../../lib/device';
-import { houseOn } from '../../lib/three/house';
-import { precompile, precompilePasses, quiet, releaseContext } from '../../lib/three/renderer';
+import { createHouse, houseOn } from '../../lib/three/house';
+import { precompile, precompilePasses } from '../../lib/three/renderer';
 import { sharpen } from '../../lib/three/textures';
 import { BLOOMS } from './look';
 
@@ -74,19 +76,29 @@ function atmosphere(radius, color, sun) {
   );
 }
 
-export function createDeathStar3D(canvas, { onLost } = {}) {
+// (`world`: the page's world, up: ./module.js)
+export function createDeathStar3D(canvas, { world, onLost } = {}) {
+  const renderer = world.renderer;
+  const sharpest = pixelRatio(1.5); // lib/device: lower on a phone or a weak device
+  let ratio = sharpest;
+  // (the tone is the house’s, as houseOn, below, gave its own renderer: Neutral,
+  // this 1.05 lifted by the house's 1.4, as bright as ACES had it; ./look.js)
+  const tone = createHouse({ fog: false });
   // opaque, in the page's own black: the canvas is the hero's whole backdrop
-  const renderer = quiet(new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // (the tone is the house’s: houseOn, below, maps it Neutral and lifts this
-  // exposure by its 1.4, as bright as ACES had it; ./look.js)
-  renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true; // for the dish rim's shadow in the bowl
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const view = world.views.add(canvas, {
+    ratio,
+    opaque: true,
+    state: {
+      toneMapping: tone.toneMapping,
+      toneMappingExposure: 1.05 * tone.exposure,
+      outputColorSpace: THREE.SRGBColorSpace,
+      shadows: { enabled: true, type: THREE.PCFShadowMap }, // for the dish rim's shadow in the bowl
+      clear: { color: new THREE.Color(0x000000), alpha: 1 },
+      infoReset: true,
+    },
+  });
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const big = renderer.capabilities.maxTextureSize >= 4096 && !coarse;
-  let ratio = pixelRatio(1.5); // lib/device: lower on a phone or a weak device
-  renderer.setPixelRatio(ratio);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x03040a);
@@ -654,52 +666,44 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
     animateBlast(planetBlast);
     animateBlast(stationBlast);
     stars.material.uniforms.time.value = still ? 0 : clock;
-    if (useBloom) composer.render();
-    else renderer.render(scene, camera);
-    watch(ms);
+    // (the view's ratio moves when the runtime's buffer grows to fit it, after
+    // the picture was sized: drawn at the ratio it has now)
+    if (view.ratio !== drawnAt) resize(size.w, size.h, frame);
+    view.draw(() => {
+      if (useBloom) composer.render();
+      else renderer.render(scene, camera);
+    });
   }
 
-  // a machine that can't keep up: fewer pixels first, then tell the page
-  const perf = { acc: 0, n: 0, last: performance.now(), told: false };
-  const watch = () => {
-    const t = performance.now();
-    const gap = t - perf.last;
-    perf.last = t;
-    if (gap > 1000) {
-      perf.acc = perf.n = 0;
-      return;
-    }
-    perf.acc += gap;
-    perf.n += 1;
-    if (perf.acc < 3000 || perf.n < 4) return;
-    const avg = perf.acc / perf.n;
-    perf.acc = perf.n = 0;
-    if (avg < 36) return; // a battery-saving 30 fps cap (33.3 ms) isn't struggling; under 28 fps is, the site's floor being 30
-    if (ratio > 1) {
-      ratio = 1;
+  // a machine that can't keep up (the runtime's governor, ./module.js's
+  // lowerQuality): fewer pixels first, then no bloom, as its own watchdog had it
+  const setLevel = (level) => {
+    const r = level >= 1 ? Math.min(1, sharpest) : sharpest;
+    useBloom = level < 2;
+    if (r !== ratio) {
+      ratio = r;
       resize(size.w, size.h, frame);
-    } else useBloom = false;
+    }
   };
+  let drawnAt = 0; // (the view's ratio the composer was last sized at)
   const resize = (w, h, f = null) => {
     size = { w: Math.max(1, w), h: Math.max(1, h) };
     frame = f;
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(size.w, size.h, false);
-    composer.setPixelRatio(ratio);
+    view.setRatio(ratio);
+    view.resize(size.w, size.h);
+    // (drawn at the view's own ratio: what fits of the one it asked for)
+    const r = view.ratio;
+    drawnAt = r;
+    composer.setPixelRatio(r);
     composer.setSize(size.w, size.h);
     bloom.resolution.set(size.w / 2, size.h / 2);
-    stars.material.uniforms.dpr.value = ratio;
+    stars.material.uniforms.dpr.value = r;
     fitCamera();
   };
-  const onContextLost = (e) => {
-    e.preventDefault();
-    lost = true;
-    onLost?.();
-  };
-  canvas.addEventListener('webglcontextlost', onContextLost);
 
   const dispose = () => {
-    canvas.removeEventListener('webglcontextlost', onContextLost);
+    off();
+    view.dispose();
     const seen = new Set();
     scene.traverse((o) => {
       if (o.geometry && !seen.has(o.geometry)) {
@@ -718,16 +722,24 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
     for (const t of giants.values()) t.dispose();
     env.dispose();
     composer.dispose?.();
-    renderer.dispose();
-    releaseContext(renderer); // (lib/three/renderer: given back once nothing is compiling)
   };
+  // (the world's quality, and its loss: the page shows the SVG again)
+  const off = world.stage({
+    setLevel,
+    lose: () => {
+      lost = true;
+      onLost?.();
+    },
+  });
 
   // every shader (the scene's, into the composer's buffer, and the passes')
   // linked in the background: the hero waits for this before its first frame
   // the house look (lib/three/house): the shade one colour from the light
   // out here, under the house tone mapper (its exposure lifted from ACES;
   // the fog left as it is), on everything, before the shaders are linked
-  houseOn({ renderer, scene, sun, hemi: dsHemi, look: { fog: false } });
+  houseOn({ renderer, scene, sun, hemi: dsHemi, toneMap: false, look: { fog: false } });
+  // (linked under the view's look: its tone map, its shadows)
+  world.views.enter(canvas);
   const ready = Promise.all([precompile(renderer, scene, camera, scene, composer.readBuffer), precompilePasses(renderer, composer, camera)]);
   return { update, render, resize, dispose, ready, get lost() { return lost; } };
 }
