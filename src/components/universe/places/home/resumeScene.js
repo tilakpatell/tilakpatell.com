@@ -15,11 +15,14 @@
 // going round the print room’s line; the vault’s light. Lit by the room’s
 // own lights; what glows is unlit and past white, for the bloom.
 //
-//   createScene({ tier, plan, things, inRoom, keep, load, url, shows }) → { ready, update(dt, me), dispose() }   (homeDress.js’s)
+// The things to do (the archivist’s way, the seals) are resumeWay.js’s, stepped and asked from here.
+//
+//   createScene({ tier, plan, things, inRoom, keep, load, url, shows, doing }) → { ready, update(dt, me), offers(spot), use(spot, me), dispose() }   (homeDress.js’s)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ARCHIVE, archiveOf } from './resume';
+import { createWay } from './resumeWay';
 
 const { DECK, UP } = ARCHIVE;
 const RAIL_H = 1.05;
@@ -175,7 +178,7 @@ const rings = () =>
 const ease = (v, to, k) => v + (to - v) * Math.min(1, k);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function createScene({ tier = 'high', plan, things, inRoom, keep, load, url, shows }) {
+export function createScene({ tier = 'high', plan, things, inRoom, keep, load, url, shows, doing }) {
   const low = tier === 'low';
   const boxOf = (id) => {
     const r = plan.rooms.find((x) => x.id === id);
@@ -699,13 +702,17 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, u
     });
   }
 
+  const way = things ? createWay({ plan, things, inRoom, keep, doing }) : null;
   let clock = 0;
   return {
     ready: Promise.all(models).then(() => undefined),
     update(dt, me) {
       clock += dt;
       for (const step of steps) step(dt, me, clock);
+      way?.update(dt, me, clock);
     },
+    offers: (spot) => way?.offers(spot) ?? true,
+    use: (spot, me) => way?.use(spot, me),
     dispose() {
       gone = true;
     },
