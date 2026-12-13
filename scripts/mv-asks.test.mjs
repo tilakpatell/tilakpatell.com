@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ASKS, batchIssues, inputsOf, parseAsks } from './mv-asks.mjs';
+import { ASKS, batchIssues, inputsOf, parseAsks, plan } from './mv-asks.mjs';
 import { MODELS } from '../src/components/avengers/manifest.js';
 import { parseIssue } from './gen3d/runner.mjs';
 
@@ -26,11 +26,19 @@ describe('the Citadel’s asks', () => {
   it('gives every prompt one of three looks, each naming the materials and a plain ground', () => {
     expect(Object.keys(looks).sort()).toEqual(['rock', 'stone', 'study']);
     for (const look of Object.values(looks)) {
-      for (const words of ['three-quarter view', 'plain white background', 'the whole object in frame', 'no people', 'no text', 'no logos', 'black']) expect(look).toContain(words);
-      expect(look).toMatch(/gold/);
+      for (const words of ['three-quarter view', 'plain white background', 'the whole object in frame', 'no people', 'no text', 'no logos']) expect(look).toContain(words);
+      expect(look).toMatch(/black|charcoal/);
     }
+    // the carved stone and the study carry their gold; the rock’s vein is the scene’s material (the design, §4.4), so its look asks for none
+    expect(looks.stone).toMatch(/gold/);
+    expect(looks.study).toMatch(/gold/);
+    expect(looks.rock).toMatch(/no veins/);
+    for (const m of MODELS.filter((x) => asks[x.name].look === 'rock')) expect(`${asks[m.name].what} ${asks[m.name].prompt}`, m.name).not.toMatch(/gold|vein/);
     expect(looks.study).toMatch(/brass/);
     expect(looks.stone).toMatch(/dust/);
+    // the first tries’ lessons (asks.md, “The tries”): matte stone, not lacquer, and chunky forms the bake keeps
+    for (const look of [looks.rock, looks.stone]) expect(look).toMatch(/matte/);
+    expect(looks.stone).toMatch(/chunky/);
     expect(looks.study).toMatch(/no dust/);
   });
 
@@ -42,6 +50,8 @@ describe('the Citadel’s asks', () => {
     for (const look of Object.values(looks)) expect(look).not.toMatch(NAMES);
     for (const n of ['mv-sentinel-left', 'mv-sentinel-right', 'mv-sentinel-fallen']) expect(asks[n].prompt, n).toMatch(/faceless/);
     expect(asks['mv-throne'].prompt).toMatch(/empty/);
+    // words that drew the wrong thing on the first tries stay out of the outside’s asks
+    for (const m of MODELS.filter((x) => x.group === 'boot')) expect(asks[m.name].prompt, m.name).not.toMatch(/balustrade|plinth at each|section of/);
   });
 
   it('makes requests the desktop reads back as asked', () => {
@@ -74,5 +84,24 @@ describe('the Citadel’s asks', () => {
     expect(() => batchIssues(1, { md, models: first })).toThrow(/already asked/);
     expect(() => batchIssues(9, { md, models: waiting })).toThrow(/no batch/);
     expect(batchIssues(1, { md, models: waiting })).toHaveLength(8);
+  });
+
+  it('asks again only what came back and did not pass, rewrites only what is queued, releases only what is held', () => {
+    const shelf = MODELS.find((m) => m.name === 'mv-shelf');
+    const as = (ask) => [{ ...shelf, ask }];
+    const retry = plan('retry', ['mv-shelf'], { md, models: as({ issue: 7, pr: 8, back: true }) });
+    expect(retry).toEqual([expect.objectContaining({ do: 'open', name: 'mv-shelf', title: 'mv-shelf' })]);
+    expect(retry[0].body).toContain('try 2, the issues before it #7');
+    expect(() => plan('retry', ['mv-shelf'], { md, models: as({ issue: 7 }) })).toThrow(/is asked/);
+    expect(() => plan('retry', ['mv-shelf'], { md, models: as({ issue: 7, pr: 8, back: true, merged: true }) })).toThrow(/is made/);
+    expect(() => plan('retry', ['mv-nothing'], { md, models: as(null) })).toThrow(/no model/);
+    expect(plan('rewrite', ['mv-shelf'], { md, models: as({ issue: 7 }) })).toEqual([expect.objectContaining({ do: 'edit', issue: 7 })]);
+    expect(() => plan('rewrite', ['mv-shelf'], { md, models: as({ issue: 7, pr: 8, back: true }) })).toThrow(/is answered/);
+    const held = MODELS.filter((m) => m.batch === 2).map((m, i) => ({ ...m, ask: { issue: 100 + i, held: true } }));
+    const released = plan('release', 2, { md, models: held });
+    expect(released.map((s) => s.do)).toEqual(Array(8).fill('release'));
+    expect(released.map((s) => s.issue)).toEqual(held.map((m) => m.ask.issue));
+    expect(() => plan('release', 3, { md, models: held })).toThrow(/nothing held/);
+    expect(() => plan('dance', 1, { md, models: held })).toThrow(/no action/);
   });
 });

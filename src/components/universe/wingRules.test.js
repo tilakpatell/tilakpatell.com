@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHunt } from './hunterRules';
 import { WING, WING_KINDS, createWing } from './wingRules';
 import { SHIP } from './ship';
+import { PLATING } from './sides';
 
 // a seeded random, so a fight is the same every time
 const seeded = (seed = 7) => () => {
@@ -287,7 +288,8 @@ describe('a wing', () => {
   it('is a help and not a turret: it takes a while to see off a pack on its own', () => {
     const lasts = [];
     const firsts = [];
-    for (const seed of [3, 5, 9]) {
+    // (a dozen seeds: three swung with the hunters' random draws, 2026-12-13)
+    for (let seed = 1; seed <= 12; seed++) {
       const rand = seeded(seed);
       const hunt = createHunt({ rand });
       const wing = createWing({ rand });
@@ -441,7 +443,7 @@ describe('a wing', () => {
   });
 
   it('hits as hard as its kind does: a Y-wing’s bolt is worth more than one', () => {
-    for (const [kind, worth] of [['xwing', 1], ['ywing', WING_KINDS.ywing.damage]]) {
+    for (const [kind, worth] of [['xwing', PLATING.per], ['ywing', WING_KINDS.ywing.damage * PLATING.per]]) {
       const seen = new Set();
       const rand = seeded(5);
       const hunt = createHunt({ rand });

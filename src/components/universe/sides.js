@@ -260,9 +260,19 @@ const BREAKINGBAD = {
   ahead: { suv: 3, lowrider: 2, pollostruck: 1, deachopper: 1 },
 };
 
+// A hunter's hull against the guns' rate (the living cast's lane B,
+// 2026-12-13). The rows give hits as they were tuned when a bolt was a
+// kill; the guns fire five to eight a second, so a kill was a frame and
+// a pack was gone before it could shoot. Every row's hp is PLATING.per
+// of that, never under PLATING.floor: a fighter is a moment of holding
+// the sights on it, a heavy a second or more, an ace a fight
+export const PLATING = { per: 4, floor: 4 };
+export const plated = (kind) => ({ ...kind, hp: Math.max(PLATING.floor, Math.round((kind.hp ?? 1) * PLATING.per)) });
+
 const finish = (s) => {
-  // (their speeds as tuned, at the ship's pace: ship.js's PACE)
-  s.kinds = pacedAll(s.kinds);
+  // (their speeds as tuned, at the ship's pace: ship.js's PACE; their hulls
+  // against the guns' rate: PLATING)
+  s.kinds = Object.fromEntries(Object.entries(pacedAll(s.kinds)).map(([k, v]) => [k, plated(v)]));
   s.allies = pacedAll(s.allies);
   const roles = new Set(Object.values(s.factions).map((f) => f.role));
   // what the director's events need of a side

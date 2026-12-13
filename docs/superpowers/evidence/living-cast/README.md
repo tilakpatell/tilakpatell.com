@@ -53,6 +53,74 @@ Two pilots are flown: a *lazy* one (the trigger held, the stick never touched, t
 - The live page: headless WebGL ran the game’s clock at about an eighth of real time, so no flown fight was recorded. Lane B checks its changes in a browser by hand and by `scripts/universe-npc-check.mjs`.
 - How often an event comes is a model with an upper bound (a hostile event every 38 ± 23 s at a place on Normal, if only an 8 s fight held the director).
 
+## After lane B
+
+Lane B ([the hand-off](../../HANDOFF-living-cast.md)) changes the fight a cause or two a pull request, in the order above, and the sims are now a test: `scripts/ai-e2e/fight-bench.test.mjs`, in `npm run test:ai`, holds each figure below (forty seeds a row, as before). `player-lethality.mjs` gained a third pilot, `pursuit-jink`: the pursuit broken every 2.4 s by 0.6 s of a hard jink. A row is added as a pull request lands; a figure the test holds is in bold.
+
+| measure, on Normal | before | reach and plating (1, 2) |
+| --- | --- | --- |
+| the lazy pilot: won, shot down | 40, 0 | **37, 3** |
+| … length of the fight (s), shield lost | 8.4, 25 | **12.8, 38** |
+| the pursuit pilot: length (s), shield lost | 4.2, 3 | **6.6, 19** |
+| the pursuit pilot who jinks: won, length (s), shield lost | not flown | 38, 9.9, 31 |
+| a ship that does nothing (still): shot down in 120 s | not flown | 28 of 40 |
+| … flying straight at cruise | 23 of 40 | 23 of 40 |
+| three TIEs against a ship flying straight: shot down | 0 of 40 | 0 of 40 |
+
+What moved, and what did not: a pack now comes in past its own guns (`hunterRules.js`’s `ENTRY`: 36 behind, 46 ahead, 22 out of portals, where it was 26, 38 and 9) and fires from 30 (`FIGHT.range`, was 16) as it comes, and a fighter takes four times the hits it did (`sides.js`’s `PLATING`), so a fight lasts long enough for both sides to shoot. The assist still aims for the lazy pilot (cause 3), the scatter is still the only accuracy rule, so jinking costs aim and buys nothing and three TIEs still cannot kill (cause 5), and 36 fights of 40 still end with the pack leaving (cause 4). On the other levels: Story’s lazy pilot wins 40 of 40 for 13 shield; Hard’s 25 of 40, Outlaw’s 7 of 40. Measured with `VITEST=1 npx vite-node` on a script importing `fight` and `table`, at the pull request that made the change.
+
+### The help by the hand (cause 3)
+
+The guns’ bend and the nose’s nudge are now the aiming hand’s (`lib/combat/flight/targeting.js`’s `ASSIST_BY`, named by each scene through `aimHand`): a mouse full to 0.7° and none by 1.5° with no nudge, a pad full to 3° and none by 6.6°, touch full to 5° and none by 10°, a pad’s and touch’s nudge only amplifying a stick already pushing toward the lead, all of it fading from 34 to 50 units and none on a slipping lock. `player-lethality.mjs`’s `fight` takes a `device`; without one it flies the old cones, as the rows above did. The test now flies each hand, so the bold figures above are no longer held; these are.
+
+| on Normal | mouse | pad | touch |
+| --- | --- | --- | --- |
+| the lazy pilot: won, shot down | **23, 17** | **25, 15** | **25, 15** |
+| … length of the fight (s), shield lost | **23.2, 84** | **22.9, 79** | **21.7, 78** |
+| the pursuit pilot: won, length (s), shield lost | 29, 13.0, 55 | **37, 9.7, 32** | **38, 8.5, 25** |
+| the pursuit pilot who jinks: won, length (s), shield lost | 24, 18.9, 72 | 35, 12.8, 46 | 36, 11.5, 36 |
+
+Every one of the lazy pilot’s wins is a pack that left (cause 4, next): it no longer kills anything itself to speak of, landing 5.5 to 8% of its shots. The pursuit pilot here is a stick with a fifth of a second’s lag; a mouse points the nose itself (`controls.js`’s fine aim), which this pilot does not fly, so the mouse’s pursuit row is a floor, not a measure of a person with a mouse. Jinking still costs aim and buys nothing (cause 5). With a pad on the other levels: Story’s lazy pilot won 33 of 40 for 45 shield, its pursuit pilot 40 for 7; Hard’s lazy 9 of 40, pursuit 25; Outlaw’s lazy none, pursuit 16. `scripts/fight-aim-check.mjs` saw the cones by mouse, pad and touch at 1180 × 820 in a browser.
+
+### The hit budget and its numbers by level, and the pack that flies home (causes 5 and 4)
+
+A laser at you lands only when lane A’s `lib/npc/pressure.js` says so (what you are doing read by `fightMotion.js`): a shooter holding one of the level’s tokens, and your wait run out, the wait the level’s base halved when you fly straight, doubled when you jink (a turn broken or reversed) or boost, halved within 20, and shorter for a better pilot. A landing shot has the whole lead and no scatter; a refused one goes by 0.7 to 1.5 off and cannot hurt. Bombs and missiles are still dodged by flying. Each level’s budget is `difficulty.js`’s `pressure`; with it Hard hits for 1.2 (was 1.35) with packs of the usual size (was one more), Outlaw 1.25 (was 1.65) with one more (was two). A rammer that bursts on you no longer counts as lost to its pack’s nerve. And nobody is deleted for losing: a pack that breaks or loses you flies for home at its own top speed (a TIE a shade slower than your boost), still a target you can lock and shoot, and one that gets 220 clear or home is gone with a `fled` event (what lane C will record); a pack run down to the last clears as `chased`. `player-lethality.mjs`’s `fight` takes `over` (a level’s numbers changed), runs on until every one is down or away (so a fight’s length now takes in the chase), its pursuit pilot boosts after a fleeing target and its jinking pilot breaks only when a hunter within 30 comes at it nose-on. The test holds the figures in bold.
+
+| on Normal | mouse | pad | touch |
+| --- | --- | --- | --- |
+| the lazy pilot: won, shot down | **2, 38** | **3, 37** | **4, 36** |
+| the pursuit pilot: won, shot down, shield lost | 26, 14, 74 | **33, 7, 51** | **35, 5, 43** |
+| the pursuit pilot who jinks: won, shot down, shield lost | 12, 28, 102 | **32, 8, 66** | **31, 9, 60** |
+| the pursuit pilot: of a pack that broke, run down, got home (a fight) | | **0.65, 0.38** | |
+
+| by level, a pad | Story | Normal | Hard | Outlaw |
+| --- | --- | --- | --- | --- |
+| the lazy pilot: won, shot down | **28, 12** | 3, 37 | 0, 40 | 0, 40 |
+| the pursuit pilot: won, shield lost | **40, 12** | 33, 51 | 29, 72 | 11, 101 |
+| … at Normal’s damage (1.1) | | 33, 51 | **31, 67** | **15, 96** |
+| a ship that does nothing (still): shot down in 120 s, the mean second | 40, 35 | 40, 13 | 40, 9 | 40, 7 |
+| … boosting away: shot down | 1 | 29 | 29 | 35 |
+
+A ship that does nothing is shot down by every faction’s pack as it is sent, on Normal in at least 35 of 40 seeds (the cartel’s pairs of car bombs the fewest, 35), but by the two that never fire until fired on (the Cousins, Krombopulos Michael), which close and sit there as they always have. Hard and Outlaw differ from Normal by more than their damage: at Normal’s, Hard’s pursuit pilot loses 66 shield to Normal’s 50, and Outlaw’s wins 16 of 40 to Normal’s 32. Before lane B 36 fights of 40 on Normal ended with the pack climbing away to be deleted; now none is deleted, and a pilot who chases runs down two thirds of a leaver a fight. The mouse’s rows are a stick-and-lag pilot without the mouse’s own pointing, so they are a floor; that pilot jinking costs it aim it cannot spare. Boosting away is no longer free (on Normal, shot down in 22 of 40), and four in five of the lazy pilot’s shots on Story still win it the fight.
+
+### The nemesis on real bolts (cause 6)
+
+A character’s shots at you are real bolts through a hit budget of their own, at the level’s damage; a nemesis fights with no clock, circles you and falls back to stations in the map’s directions and inside its own reach, has its roster hull plated by half of a hunter’s plating (Vader 20, Tammy 18, Tuco 16; were 10, 9, 8), and broken off hurt it stays on the guns, flying off at three quarters of its speed, slower than your boost. `nemesis-guns.mjs`’s `duel` is exported, takes `level` and `device`, flies on through a retreat, and its pursuit pilot boosts after one flying off. Forty duels a row, a pad, the figures in bold held by the test:
+
+| | Story | Normal | Hard | Outlaw |
+| --- | --- | --- | --- | --- |
+| Vader, the pursuit pilot: shot it down, shield lost | 23, 17 | **30**, 60 | 26, 62 | 30, 84 |
+| Tammy, the pursuit pilot: shot it down, shield lost | 28, 11 | **30**, 44 | 29, 44 | 29, 67 |
+| Tuco, the pursuit pilot: shot it down, shield lost | 35, 11 | **37**, 47 | 35, 52 | 36, 64 |
+| Vader, the lazy pilot: shot down, the mean second | 40, **39.8** | **40**, **19.3** | 40, 17.8 | 40, 15.6 |
+
+Before lane B a nemesis was shot down in none of 960 duels, left at 15% of its hull or at 90 s, and hit Story and Outlaw alike. Now a pilot who flies at it brings it down in more than half of the duels on every level, the rest of the time running it off hurt (a few get away); one who never steers is shot down by every one of them, two and a half times sooner on Normal than on Story. A duel with the pursuit pilot lasts about a minute.
+
+### The director, and a death that costs (causes 7 and 8)
+
+The director’s `calm` (nothing hostile under half shields) is gone; in its place one saved sliver a fight (`director.js`’s `createSliver`: the first hit in a fight that would down you leaves 6 shield, once). Its intensity is set so a fight peaks: run on the fights the table at the top measured, `intensity.mjs` now gives Normal’s lazy pilot 0.77 and every Outlaw fight and every pilot shot down 1.00 (were 0.16 to 0.57 against a threshold of 0.75), Normal’s old four-second pursuit 0.58; on today’s fights the director’s test holds a nine-second fight with three kills and half the shields lost, or seventeen seconds to be shot down, over the peak, and Story’s eight seconds with two kills and 12 lost under it. From the peak till it has fallen under 0.35, then 30 to 45 s more, nothing new comes, unless it comes with a cause. A death now costs the memory of whoever downed you: a named character that did shoots faster when it comes back (a fifth less between shots), on top of the repair, the pod and the bounty that were there before; and running by boost is no longer free (shot down in 29 of 40 on Normal, above). The difficulty already differs by more than damage: its tokens, how fast aim settles and its wait (the budget above), whether they break when you line up on them (`hunterRules.js`’s `SKILLS`, a tier a level) and how many come a tier better or as aces (`promote`).
+Before lane B a nemesis was shot down in none of 960 duels, left at 15% of its hull or at 90 s, and hit Story and Outlaw alike. Now a pilot who flies at it brings it down in more than half of the duels on every level, the rest of the time running it off hurt (a few get away); one who never steers is shot down by every one of them, twice as soon on Normal as on Story. Its bolts go through lane A’s budget like the hunters’, and to hold that Story’s budget waits 3.5 s between hits that may land (was 2.4, `difficulty.js`): on Story the lazy pilot against a pack now wins 29 of 40 for 71 shield, the pursuit pilot 40 for 12. A duel with the pursuit pilot lasts about a minute.
+A ship that does nothing is shot down by every faction’s pack as it is sent, on Normal in at least 35 of 40 seeds (the cartel’s pairs of car bombs the fewest, 35), but by the two that never fire until fired on (the Cousins, Krombopulos Michael), which close and sit there as they always have. Hard and Outlaw differ from Normal by more than their damage: at Normal’s, Hard’s pursuit pilot loses 67 shield to Normal’s 51, and Outlaw’s wins 15 of 40 to Normal’s 33. Before lane B 36 fights of 40 on Normal ended with the pack climbing away to be deleted; now none is deleted, and a pilot who chases runs down two thirds of a leaver a fight. The mouse’s rows are a stick-and-lag pilot without the mouse’s own pointing, so they are a floor; that pilot jinking costs it aim it cannot spare. Boosting away is no longer free (on Normal, shot down in 29 of 40), and four in five of the lazy pilot’s shots on Story still win it the fight.
 ## Twelve of one people (lane D), on a stand-in
 
 `variation-standin.webp`: twelve people drawn on one model by `src/lib/three/castLookNodes.js`, each the look `castLook.js` gives the seed `biped-0` to `biped-11` from `castKits.js`’s biped table (12 different looks), playing the library’s idle at a phase each, with four of their ships behind, each painted in its pilot’s palette. On 13 December the Meshy account held 1 credit, so no people of its own was made: the body is the site’s plain Meshy man (`public/models/people/man.glb`) and the ship the map’s hauler (`public/models/universe/props/hauler.glb`), each put through the peoples’ cut first. The cut found the man’s three colours as cloth, skin and hair, and the hauler’s as three greys. Both files came out under 0.5 MB (147 KB and 469 KB). What reads at a glance is the palette (six) and the build (the heavy at the right end is a tenth bigger, with a thicker chest and arms); scars show close, not at this distance. The kit pieces are not in it, since the stand-in has none. The same picture for each people replaces this one once they are made. To make it again:

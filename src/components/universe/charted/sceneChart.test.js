@@ -61,9 +61,9 @@ function fakePlaces() {
     }),
   };
 }
-function make({ store = fresh(), shared = true, places = fakePlaces(), workers = fakePool(), giants = 0, rim = 0 } = {}) {
+function make({ store = fresh(), shared = true, places = fakePlaces(), workers = fakePool(), giants = 0, rim = 0, isGone = null } = {}) {
   let now = 0;
-  const chart = createSceneChart({ places: () => places, sectors: () => loaded, workers, universe: UNIVERSE, shared, store, t: () => 0, clock: () => now, giants, rim });
+  const chart = createSceneChart({ places: () => places, sectors: () => loaded, workers, universe: UNIVERSE, shared, store, t: () => 0, clock: () => now, giants, rim, isGone });
   return { chart, places, workers, store, later: (s) => (now += s) };
 }
 const ask = (focus, level, range, search = false) => ({ focus, level, range, search, key: `${level}|${focus}|${range}${search ? '|search' : ''}` });
@@ -133,6 +133,24 @@ describe('the scene’s chart', () => {
     chart.debug.hold(false);
     expect(chart.rows(ask(mid, 'neighbourhood', 150000)).rows.length).toBeGreaterThan(0);
   });
+  it('leaves out what’s gone for this visitor, and shows it again once it’s back', () => {
+    const out = new Set();
+    const { chart, later } = make({ isGone: (row) => out.has(parseSpaceId(row.id).system) });
+    const q = ask(mid, 'neighbourhood', 200000);
+    const all = chart.rows(q).rows;
+    const sys = all.find((r) => r.place === 'system');
+    const system = parseSpaceId(sys.id).system;
+    out.add(system);
+    later(CHARTED.every);
+    const left = chart.rows(q).rows;
+    // (the system and every world and moon in it, and nothing else)
+    expect(left.map((r) => r.id)).toEqual(all.filter((r) => parseSpaceId(r.id).system !== system).map((r) => r.id));
+    expect(left.length).toBeLessThan(all.length);
+    out.clear();
+    later(CHARTED.every);
+    expect(chart.rows(q).rows.map((r) => r.id)).toEqual(all.map((r) => r.id));
+  });
+
   it('previews a remote region’s central systems once without recording a discovery', async () => {
     const { chart, places, workers, store, later } = make();
     await chart.ready;

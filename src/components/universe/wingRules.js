@@ -30,7 +30,7 @@
 import { clearOf, fightSpeed, shipVelocity, turnToward } from './hunterRules';
 import { RIGHT, UP, fromAngles, rotate } from './orient';
 import { intercept, nose, sweptHit } from './targeting';
-import { alliesOf } from './sides';
+import { PLATING, alliesOf } from './sides';
 import { pacedAll } from './ship';
 
 // how each kind of friend flies (sides.js's allies, every side's): top
@@ -144,7 +144,7 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
     b.vz = (az / l) * speed;
     b.life = WING.life;
     b.target = t.id;
-    b.damage = w.type.damage ?? 1;
+    b.damage = (w.type.damage ?? 1) * PLATING.per; // (a wing's bolt as it was tuned, against a hunter's plated hull)
     w.cool = between(rand, w.type.fire);
     fired += 1;
   };
