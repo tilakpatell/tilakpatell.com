@@ -26,6 +26,7 @@ import { paint } from './herokit';
 import { floorPlane, hipRoof } from './housekit';
 import { LANES, planHorizon } from './granbyhorizonplan';
 import { wearPlaster } from './mansionfacade';
+import { treeCards } from './treecards';
 
 const SILL = 0.6; // a house’s plinth
 const STOREY = 3.3;
@@ -347,9 +348,9 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
     extras.push(pools);
   }
 
-  // ---- the trees: the nature kit’s models in the near yards, its puffs of cards for the rest ----
+  // ---- the trees: the nature kit’s models in the near yards, cards with their pictures for the rest ----
   const time = { value: 0 };
-  const nature = loadKit('naturemega', { wind: { time } });
+  const nature = loadKit('naturemega', { wind: { time }, puffs: false });
   const group = new THREE.Group();
   group.name = 'horizon trees';
   scene.add(group);
@@ -380,10 +381,12 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
           for (const part of parts) place(items, part.local)(new THREE.InstancedMesh(part.geometry, part.material, items.length));
         }),
         ...Object.entries(byName(far)).map(async ([name, items]) => {
-          const puff = nature.puff(name);
-          if (gone || !puff) return;
-          // (a puff's cards face +z: each turned to the lawn, where it's seen from)
-          place(items)(new THREE.InstancedMesh(puff.geometry, puff.material, items.length));
+          // (the far ones as two crossed cards wearing a picture of the model: ./treecards.js)
+          const parts = await nature.lod1(name);
+          if (gone) return;
+          const cards = treeCards(parts, items.length);
+          place(items)(cards.mesh);
+          extras.push({ removeFromParent() {}, dispose: cards.dispose });
         }),
       ]),
     )
