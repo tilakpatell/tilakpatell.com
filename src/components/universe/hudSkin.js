@@ -19,10 +19,11 @@
 // and Morty's all through.
 //
 // worldNear({ x, y, z }, was?) → a hand-made world's id, or null
-// hudSkin({ ship, world }) → { skin, corners, world }
-//   skin: one of SKINS; corners: index.css's look (decisions/2026-12-07-corners-by-character.md)
-// rainColumns(width, rand?) → the shift's rain, [{ key, text, head, delay, fall }] (HudShift.jsx draws it)
+// hudSkin({ ship, world }) → { skin, corners, world, dress }
+//   skin: one of SKINS; corners: index.css's look (decisions/2026-12-07-corners-by-character.md);
+//   dress: the ship's own (the house look with none), whose motion the shift plays
 // SHIFT: the shift, { outMs, inMs, lit, faint }; PARTS: what it fades (HudShift.jsx plays it)
+// shiftStyle(dress) → the shift's motion for the ship you fly, one of SHIFT_STYLE's (shift.css draws each)
 // shiftFor({ busy, settling, same }) → what a new skin asked for does: 'none', 'now', 'shift' or 'wait'
 
 import { POSITIONS, REACH, mapSectorOf } from './layout';
@@ -120,24 +121,23 @@ export function hudSkin({ ship = null, world = null } = {}) {
   const own = dressFor(ship);
   const there = world && WORLD_SKIN[world] ? world : null;
   const skin = there && SHIP_WORLD[ship] !== there ? WORLD_SKIN[there] : own;
-  return { skin, corners: SKIN_CORNERS[skin], world: there };
+  return { skin, corners: SKIN_CORNERS[skin], world: there, dress: own };
 }
 
-const GLYPHS = '0123456789ABCDEFΞΣΛΔΨΩ=+*<>:|';
-
-// the rain's columns, one every 36 px: a string of glyphs falling, a bright
-// glyph at its head, each at its own pace and start
 // The shift is a dissolve, not a cut (the owner: “make the transition to the
 // new region theme smooth, not abrupt”): the HUD's parts (PARTS) ease down
-// to a glimmer (lit to faint, outMs) through a fall of code, the new skin is
-// put on, and they come back up in it (inMs). Each step waits for the one
-// before: the swap for the parts to be faint, the way back for the swap, so
-// a page busy loading a world holds the HUD faint longer, never swaps it
-// lit. With reduced motion there's no shift: the new skin goes straight on.
-export const SHIFT = Object.freeze({ outMs: 560, inMs: 760, lit: 'opacity(1) blur(0px) brightness(1)', faint: 'opacity(0.06) blur(3px) brightness(1.5)' });
+// to a glimmer (lit to faint, outMs) as the ship's own motion plays over
+// them (SHIFT_STYLE), the new skin is put on, and they come back up in it
+// (inMs). Each step waits for the one before: the swap for the parts to be
+// faint, the way back for the swap, so a page busy loading a world holds the
+// HUD faint longer, never swaps it lit. With reduced motion there's no
+// shift: the new skin goes straight on. The fade is opacity alone: a blur
+// on each part, redrawn every frame of the fade, cost frames on a tablet
+// (decisions/2026-12-13-the-shift-is-the-ships.md).
+export const SHIFT = Object.freeze({ outMs: 560, inMs: 760, lit: 'opacity(1)', faint: 'opacity(0.05)' });
 // (the kit's HUD, the top row, the labels, the cluster and the hold, the
 // comms, the prompts, the notes, the menu if it's up, and the nav map on its
-// own; skins.css eases their colours over with the same list)
+// own)
 export const PARTS = Object.freeze(['.hud', '.universe-toprow', '.universe-labels', '.universe-cluster', '.universe-cargo', '.universe-comms', '.universe-prompt', '.universe-hint', '.universe-earn', '.hud-pause-tabs', '.hud-pause-panel', '.navmap:not([data-embedded])']);
 
 // A new skin asked for: the one shown already ('none'); on at once while the
@@ -151,14 +151,14 @@ export function shiftFor({ busy = false, settling = false, same = false }) {
   return settling ? 'now' : 'shift';
 }
 
-export function rainColumns(width, rand = Math.random) {
-  const n = Math.max(8, Math.round(width / 36));
-  const glyph = () => GLYPHS[Math.floor(rand() * GLYPHS.length)];
-  return Array.from({ length: n }, (_, i) => ({
-    key: i,
-    text: Array.from({ length: 10 + Math.floor(rand() * 16) }, glyph).join('\n'),
-    head: glyph(),
-    delay: Math.round(rand() * 320),
-    fall: 0.75 + rand() * 0.4,
-  }));
-}
+// The shift's motion is the ship's you fly, not a rain of code (the owner,
+// 2026-12-13: “get rid of the matrix shift when we switch GUI, make it more
+// based on the theme of the vehicle”): the cruiser opens a portal, the
+// X-wing's targeting computer scans and locks, the Falcon jumps to
+// lightspeed, the RV's lab tiles rise through the cook's haze, and with no
+// ship a sheen of light crosses. It's the ship you fly as the shift starts
+// (a new ship's own, when the shift is to it), in that ship's colour, so
+// the motion never changes mid-shift. shift.css draws each from one element,
+// moving and fading only (what the compositor does alone).
+export const SHIFT_STYLE = Object.freeze({ house: 'sheen', cruiser: 'portal', xwing: 'scan', falcon: 'jump', rv: 'haze' });
+export const shiftStyle = (dress) => SHIFT_STYLE[dress] ?? SHIFT_STYLE.house;

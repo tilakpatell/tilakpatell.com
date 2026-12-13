@@ -1,0 +1,219 @@
+/* The HUD's shift to a new skin, in the motion of the ship you fly
+   (HudShift.jsx plays it; hudSkin.js's SHIFT_STYLE says whose is which, its
+   SHIFT the timing). As the skin changes, the HUD's parts ease down to a
+   glimmer (data-hud-glitch='out'), take the new skin once faint, and come
+   back up in it ('in'), while one element over them plays the ship's own
+   motion in its colour:
+
+   - the cruiser (portal): a portal's green ring opens from the middle and
+     swirls out past the edges;
+   - the X-wing (scan): the targeting computer's line sweeps down the screen
+     twice as its brackets close in and lock;
+   - the Falcon (jump): the stars stretch into lightspeed's streaks, with a
+     flash as the new skin goes on;
+   - the RV (haze): the lab's grid of element tiles rises through the cook's
+     blue haze;
+   - no ship (sheen): a band of light crosses.
+
+   It replaced a rain of code (the owner, 2026-12-13: “get rid of the matrix
+   shift … make it more based on the theme of the vehicle”). Its two layers
+   are drawn once and only move and fade (transform, opacity), which the
+   compositor does without the page: no text, no blend mode, no filter, no
+   layout. A layer that grows is drawn at its largest and starts scaled
+   down, never scaled past 1: the browser draws a layer at the largest scale
+   it will be shown at, so a small one scaled up costs the big one's pixels
+   and more. Over the 3D and the HUD, under the guide and anything the page puts
+   over them; never in the way of a click. With reduced motion there's no
+   shift: the new skin goes straight on.
+   decisions/2026-12-13-the-shift-is-the-ships.md */
+
+.hud-shift {
+  position: fixed;
+  z-index: calc(var(--z-float) + 1);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  /* each ship's accent (skins.css's --skin-accent for its dress), set on the
+     element so a shift keeps its ship's colour as the skin on <html> changes
+     under it; the house look's the jump's hyperspace blue */
+  --ink: #9fd4ff;
+}
+.hud-shift[data-dress='cruiser'] { --ink: #97ce4c; }
+.hud-shift[data-dress='xwing'] { --ink: #7fb2ff; }
+.hud-shift[data-dress='falcon'] { --ink: #ffb347; }
+.hud-shift[data-dress='rv'] { --ink: #7fd6ff; }
+
+.hud-shift::before,
+.hud-shift::after {
+  content: '';
+  position: absolute;
+  opacity: 0;
+}
+/* each half runs its layer's keyframes (a style names them, --b-* for
+   ::before, --a-* for ::after); the way back starts where the way down
+   ended, so the motion carries through the swap however late it comes */
+:root[data-hud-glitch='out'] .hud-shift::before { animation: var(--b-out, none) var(--hud-out-ms, 560ms) ease-in both; }
+:root[data-hud-glitch='out'] .hud-shift::after { animation: var(--a-out, none) var(--hud-out-ms, 560ms) ease-in both; }
+:root[data-hud-glitch='in'] .hud-shift::before { animation: var(--b-in, none) var(--hud-in-ms, 760ms) ease-out both; }
+:root[data-hud-glitch='in'] .hud-shift::after { animation: var(--a-in, none) var(--hud-in-ms, 760ms) ease-out both; }
+
+/* ── no ship: a sheen of light crossing ── */
+.hud-shift[data-style='sheen'] { --b-out: shift-sheen-out; --b-in: shift-sheen-in; }
+.hud-shift[data-style='sheen']::before {
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 40vw;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 18%, transparent) 38%, color-mix(in srgb, var(--ink) 42%, transparent) 50%, color-mix(in srgb, var(--ink) 18%, transparent) 62%, transparent);
+}
+.hud-shift[data-style='sheen']::after { content: none; }
+@keyframes shift-sheen-out {
+  from { opacity: 0; transform: translateX(-45vw) skewX(-16deg); }
+  to { opacity: 1; transform: translateX(30vw) skewX(-16deg); }
+}
+@keyframes shift-sheen-in {
+  from { opacity: 1; transform: translateX(30vw) skewX(-16deg); }
+  to { opacity: 0; transform: translateX(110vw) skewX(-16deg); }
+}
+
+/* ── the cruiser: a portal opening, its ring and its swirl in one layer ── */
+.hud-shift[data-style='portal'] { --b-out: shift-portal-out; --b-in: shift-portal-in; }
+/* (at its largest the ring is past the screen's top and foot, gone by the
+   time it nears the corners; the swirl's spokes are masked to the ring's
+   band, so turning the layer turns only them) */
+.hud-shift[data-style='portal']::before {
+  top: 50%;
+  left: 50%;
+  width: 100vmax;
+  height: 100vmax;
+  margin: -50vmax 0 0 -50vmax;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, transparent 72%, color-mix(in srgb, var(--ink) 18%, transparent) 80%, color-mix(in srgb, var(--ink) 62%, transparent) 86%, color-mix(in srgb, var(--ink) 24%, transparent) 90%, transparent 97%),
+    repeating-conic-gradient(color-mix(in srgb, var(--ink) 24%, transparent) 0deg 4deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(closest-side, transparent 62%, #000 76%, #000 92%, transparent);
+}
+.hud-shift[data-style='portal']::after { content: none; }
+@keyframes shift-portal-out {
+  from { opacity: 0; transform: scale(0.03) rotate(0deg); }
+  to { opacity: 1; transform: scale(0.5) rotate(140deg); }
+}
+@keyframes shift-portal-in {
+  from { opacity: 1; transform: scale(0.5) rotate(140deg); }
+  to { opacity: 0; transform: scale(1) rotate(320deg); }
+}
+
+/* ── the X-wing: the targeting computer's scan, and its brackets locking ── */
+.hud-shift[data-style='scan'] { --b-out: shift-scan; --b-in: shift-scan; --a-out: shift-lock-out; --a-in: shift-lock-in; }
+/* (the line in the foot of a screen-high layer, so the sweep is a move of a
+   whole layer's height: off the top to off the foot, once each way) */
+.hud-shift[data-style='scan']::before {
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 76%, color-mix(in srgb, var(--ink) 7%, transparent) 88%, color-mix(in srgb, var(--ink) 22%, transparent) 96.5%, color-mix(in srgb, var(--ink) 85%, transparent) 99%, transparent);
+}
+.hud-shift[data-style='scan']::after {
+  --l: color-mix(in srgb, var(--ink) 80%, transparent);
+  inset: 0;
+  background:
+    linear-gradient(var(--l), var(--l)) left top / 6vmin 2px no-repeat,
+    linear-gradient(var(--l), var(--l)) left top / 2px 6vmin no-repeat,
+    linear-gradient(var(--l), var(--l)) right top / 6vmin 2px no-repeat,
+    linear-gradient(var(--l), var(--l)) right top / 2px 6vmin no-repeat,
+    linear-gradient(var(--l), var(--l)) left bottom / 6vmin 2px no-repeat,
+    linear-gradient(var(--l), var(--l)) left bottom / 2px 6vmin no-repeat,
+    linear-gradient(var(--l), var(--l)) right bottom / 6vmin 2px no-repeat,
+    linear-gradient(var(--l), var(--l)) right bottom / 2px 6vmin no-repeat;
+}
+@keyframes shift-scan {
+  from { opacity: 1; transform: translateY(-100%); }
+  to { opacity: 1; transform: translateY(4%); }
+}
+/* (the brackets drawn at the screen's edge close in to lock a little inside it) */
+@keyframes shift-lock-out {
+  from { opacity: 0; transform: scale(1); }
+  to { opacity: 1; transform: scale(0.86); }
+}
+@keyframes shift-lock-in {
+  from { opacity: 1; transform: scale(0.86); }
+  to { opacity: 0; transform: scale(0.83); }
+}
+
+/* ── the Falcon: the jump to lightspeed, its streaks and its flash ── */
+.hud-shift[data-style='jump'] { --b-out: shift-jump-out; --b-in: shift-jump-in; --a-out: shift-flash-out; --a-in: shift-flash-in; }
+.hud-shift[data-style='jump']::before {
+  top: 50%;
+  left: 50%;
+  width: 100vmax;
+  height: 100vmax;
+  margin: -50vmax 0 0 -50vmax;
+  /* (two runs of streaks at their own spacing, so they don't read as a wheel's spokes) */
+  background:
+    repeating-conic-gradient(from 0.8deg, color-mix(in srgb, var(--ink) 70%, transparent) 0deg 0.3deg, transparent 0.6deg 4.6deg),
+    repeating-conic-gradient(from 2.9deg, color-mix(in srgb, var(--ink) 45%, transparent) 0deg 0.25deg, transparent 0.5deg 7.3deg);
+  mask-image: radial-gradient(closest-side, transparent 14%, #000 34%, #000 62%, transparent);
+}
+.hud-shift[data-style='jump']::after {
+  top: 50%;
+  left: 50%;
+  width: 80vmax;
+  height: 80vmax;
+  margin: -40vmax 0 0 -40vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 30%, transparent), transparent);
+}
+@keyframes shift-jump-out {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: scale(0.6); }
+}
+@keyframes shift-jump-in {
+  from { opacity: 1; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1); }
+}
+@keyframes shift-flash-out {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 0.9; transform: scale(0.7); }
+}
+@keyframes shift-flash-in {
+  from { opacity: 0.9; transform: scale(0.7); }
+  to { opacity: 0; transform: scale(1); }
+}
+
+/* ── the RV: the lab's element tiles rising through the cook's haze ── */
+.hud-shift[data-style='haze'] { --b-out: shift-tiles-out; --b-in: shift-tiles-in; --a-out: shift-haze-out; --a-in: shift-haze-in; }
+/* (a band of tiles under the screen's foot to start, faded in and out at its edges, rising past the top) */
+.hud-shift[data-style='haze']::before {
+  --t: color-mix(in srgb, var(--ink) 32%, transparent);
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 45%;
+  background:
+    repeating-linear-gradient(to right, var(--t) 0 1px, transparent 1px 9vmin),
+    repeating-linear-gradient(to bottom, var(--t) 0 1px, transparent 1px 9vmin);
+  mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 69%, transparent);
+}
+/* (a quarter taller than the screen, so its foot never shows as it rises) */
+.hud-shift[data-style='haze']::after {
+  inset: 0 0 -25%;
+  background: linear-gradient(to top, color-mix(in srgb, var(--ink) 22%, transparent) 20%, color-mix(in srgb, var(--ink) 6%, transparent) 52%, transparent 76%);
+}
+@keyframes shift-tiles-out {
+  from { opacity: 0; transform: translateY(0); }
+  to { opacity: 1; transform: translateY(-144%); }
+}
+@keyframes shift-tiles-in {
+  from { opacity: 1; transform: translateY(-144%); }
+  to { opacity: 0; transform: translateY(-322%); }
+}
+@keyframes shift-haze-out {
+  from { opacity: 0; transform: translateY(25%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shift-haze-in {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-15%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-shift { display: none; }
+}

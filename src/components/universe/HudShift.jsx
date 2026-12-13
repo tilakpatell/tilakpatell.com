@@ -1,23 +1,26 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { PARTS, SHIFT, SKIN_FONTS, rainColumns, shiftFor } from './hudSkin';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PARTS, SHIFT, SKIN_FONTS, shiftFor, shiftStyle } from './hudSkin';
 import { loadThemeFonts } from '../../theme/themeFonts';
 import { prefersReducedMotion } from '../../lib/hooks';
 import './skins.css';
 import './frames.css'; // (each skin's shapes, and the radar's face)
+import './shift.css'; // (the shift's motion, a ship's each)
 
 // The universe HUD's skin on <html> (data-hud-skin, data-hud-corners:
 // skins.css and index.css draw them), and the shift between two: the HUD's
-// parts ease down to a glimmer through a fall of code, the new skin goes on
-// once they're faint, and they come back up in it, its colours easing over
-// (the owner: “it shifts (glitches like matrix)”, then “make the transition
-// … smooth not abrupt”). Each step waits for the one before, on the
-// animations' own clock, so a page busy loading a world holds the HUD faint
-// a little longer and never swaps it lit. With reduced motion the new skin
-// just goes on. The first look as the map comes up goes on at once; a skin
-// asked for during a shift waits for it (hudSkin.js's shiftFor).
-// decisions/2026-12-07-the-shift-is-a-dissolve.md
+// parts ease down to a glimmer as the ship you fly plays its own motion over
+// them (hudSkin.js's SHIFT_STYLE: the cruiser's portal, the X-wing's scan,
+// the Falcon's jump, the RV's tiles, the house look's sheen), the new skin
+// goes on once they're faint, and they come back up in it (the owner: “make
+// the transition … smooth not abrupt”, then “get rid of the matrix shift …
+// make it more based on the theme of the vehicle”). Each step waits for the
+// one before, on the animations' own clock, so a page busy loading a world
+// holds the HUD faint a little longer and never swaps it lit. With reduced
+// motion the new skin just goes on. The first look as the map comes up goes
+// on at once; a skin asked for during a shift waits for it (hudSkin.js's
+// shiftFor). decisions/2026-12-13-the-shift-is-the-ships.md
 //
-// <HudShift skin corners /> → the rain while it shifts, else nothing
+// <HudShift skin corners dress /> → the ship's motion while it shifts, else nothing
 
 const SETTLE_MS = 1500; // (a skin that changes this soon after the map comes up goes on with no shift)
 
@@ -26,9 +29,11 @@ const same = (a, b) => a.skin === b.skin && a.corners === b.corners;
 const fade = (from, to, timing) => [...document.querySelectorAll(PARTS.join(', '))].map((el) => el.animate?.([{ filter: from }, { filter: to }], timing)).filter(Boolean);
 const settled = (anims) => Promise.all(anims.map((a) => a.finished.catch(() => {})));
 
-export default function HudShift({ skin, corners }) {
+export default function HudShift({ skin, corners, dress = 'house' }) {
   const [shown, setShown] = useState({ skin, corners });
-  const [raining, setRaining] = useState(0); // (a shift's number while it rains; 0 dry)
+  const [playing, setPlaying] = useState(null); // (the shift under way: { n, dress }, its number and the ship whose motion it plays)
+  const ship = useRef(dress); // (the ship flown now, read as a shift starts)
+  ship.current = dress;
   const now = useRef(shown); // (the skin on <html>, or going on)
   const want = useRef(shown); // (the newest asked for)
   const phase = useRef('idle'); // ('out': going down; 'swap': the new skin going on; 'in': coming back up)
@@ -55,7 +60,7 @@ export default function HudShift({ skin, corners }) {
     root.style.setProperty('--hud-in-ms', `${SHIFT.inMs}ms`);
     root.dataset.hudGlitch = 'out';
     shifts.current += 1;
-    setRaining(shifts.current);
+    setPlaying({ n: shifts.current, dress: ship.current });
     const down = fade(SHIFT.lit, SHIFT.faint, { duration: SHIFT.outMs, easing: 'ease-in', fill: 'forwards' });
     fading.current = down;
     settled(down).then(() => {
@@ -79,7 +84,7 @@ export default function HudShift({ skin, corners }) {
       phase.current = 'idle';
       fading.current = [];
       delete root.dataset.hudGlitch;
-      setRaining(0);
+      setPlaying(null);
       if (!same(want.current, now.current)) shift();
     });
   }, [shift, stop]);
@@ -117,15 +122,7 @@ export default function HudShift({ skin, corners }) {
     else if (step === 'shift') shift();
   }, [skin, corners, shift]);
 
-  const rain = useMemo(() => (raining ? rainColumns(typeof window === 'object' ? window.innerWidth : 1280) : null), [raining]);
-  if (!rain) return null;
-  return (
-    <div className="hud-rain" aria-hidden="true" key={raining}>
-      {rain.map((c) => (
-        <span key={c.key} data-head={c.head} style={{ '--delay': `${c.delay}ms`, '--fall': c.fall }}>
-          {c.text}
-        </span>
-      ))}
-    </div>
-  );
+  if (!playing) return null;
+  // (one element, its two layers moving and fading only: shift.css)
+  return <div className="hud-shift" aria-hidden="true" key={playing.n} data-style={shiftStyle(playing.dress)} data-dress={playing.dress} />;
 }
