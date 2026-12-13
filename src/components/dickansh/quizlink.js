@@ -40,8 +40,8 @@ export const BEAT_MS = 100;
 export const JOIN_MS = 2500; // listened for a table before holding one of your own
 export const STATE_MS = 1000; // the value sent whole at least this often
 export const HELLO_MS = 3000;
-export const HOST_QUIET_MS = 4000;
-export const QUIET_MS = 9000;
+export const HOST_QUIET_MS = 8000; // (a page drawing heavily, or a tab put behind another, can be still for seconds)
+export const QUIET_MS = 15000;
 
 const hex = (n) => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
 const seed32 = () => globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
@@ -133,6 +133,16 @@ export function createQuizLink({
           hold({ ...s, seq: Math.max(s.seq, msg.s.seq) + 1 });
           sentAt = -Infinity;
         }
+        return;
+      }
+      // (a friend of a table with two hosts follows the lower; another host's value is taken
+      // only once its own has gone quiet, the hand-over's own rule)
+      if (s && msg.s.id === s.id && msg.s.host === from && from !== s.host && !isHost()) {
+        if (from > s.host && now() - hostHeard <= HOST_QUIET_MS) return;
+        hostHeard = now();
+        hold(msg.s);
+        if (!s.players[self] || s.players[self].off) hello();
+        onChange();
         return;
       }
       if (!better(msg.s, s)) return;

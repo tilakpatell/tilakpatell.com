@@ -99,15 +99,8 @@ async function friend(name, { tablet = false, pad = false } = {}) {
       localStorage.setItem('tp-universe-online', JSON.stringify('on'));
       localStorage.setItem('tp-universe-callsign', JSON.stringify(n));
       if (onTablet) localStorage.setItem('tp-3d', 'on');
-      let view = null;
-      Object.defineProperty(window, '__dickansh', {
-        configurable: true,
-        get: () => view,
-        set(v) {
-          if (v) v.lowerQuality = () => {};
-          view = v;
-        },
-      });
+      // (the world's watchdog is left on, unlike the cost check's: four pages in software GL
+      // stall each other for seconds, and the quiz is what's measured, not the frame)
       if (withPad) {
         // a standard controller, its buttons pressed from the check (A 0, B 1, X 2, Y 3)
         const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
