@@ -35,9 +35,9 @@ describe('a long task’s window', () => {
 
 describe('a function’s longest task', () => {
   it('is the longest window that ran it, and the time under it in all', () => {
-    expect(under(PROFILE, [[1.5, 4], [10, 3]], 'step')).toEqual({ longest: 4, ms: 4 });
-    expect(under(PROFILE, [[0, 20], [1.5, 4]], 'build')).toEqual({ longest: 20, ms: 4 });
-    expect(under(PROFILE, [[1.5, 4]], 'nothing')).toEqual({ longest: 0, ms: 0 });
+    expect(under(PROFILE, [[1.5, 4], [10, 3]], 'step')).toEqual({ longest: 4, ms: 4, run: 4 });
+    expect(under(PROFILE, [[0, 20], [1.5, 4]], 'build')).toEqual({ longest: 20, ms: 4, run: 4 });
+    expect(under(PROFILE, [[1.5, 4]], 'nothing')).toEqual({ longest: 0, ms: 0, run: 0 });
   });
 });
 

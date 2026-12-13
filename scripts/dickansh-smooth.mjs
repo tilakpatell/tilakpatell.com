@@ -162,11 +162,11 @@ async function measureTier(browser, tier) {
       longTaskMs: Math.round(rec.tasks.reduce((a, [, b]) => a + b, 0)),
       busyMs: Math.round(runs.reduce((a, r) => a + r.ms, 0)),
       // (and the builds that are sliced, or should be: the longest task each ran in, and their time in all)
-      builds: Object.fromEntries(WATCH.map((name) => [name, under(profile, rec.tasks.map(([t0, len]) => [t0 - at, len]), name)]).filter(([, u]) => u.ms > 0).map(([name, u]) => [name, { longest: Math.round(u.longest), ms: Math.round(u.ms) }])),
+      builds: Object.fromEntries(WATCH.map((name) => [name, under(profile, rec.tasks.map(([t0, len]) => [t0 - at, len]), name)]).filter(([, u]) => u.ms > 0).map(([name, u]) => [name, { longest: Math.round(u.longest), ms: Math.round(u.ms), run: Math.round(u.run) }])),
       ...(ms ? busiest(profile, within(profile, start - at, ms)) : { self: [], ours: [] }),
     };
   };
-  const say = (row) => console.log(`  ${tier} stall ${row.id.padEnd(16)} longest task ${String(row.longestTask).padStart(5)} ms, frame ${String(row.longestFrame).padStart(5)} ms, ${row.longTasks} long tasks; ${row.ours[0]?.[0] ?? row.self[0]?.[0] ?? ''}${Object.entries(row.builds).map(([n, b]) => `; ${n} ${b.ms} ms, its longest task ${b.longest} ms`).join('')}`);
+  const say = (row) => console.log(`  ${tier} stall ${row.id.padEnd(16)} longest task ${String(row.longestTask).padStart(5)} ms, frame ${String(row.longestFrame).padStart(5)} ms, ${row.longTasks} long tasks; ${row.ours[0]?.[0] ?? row.self[0]?.[0] ?? ''}${Object.entries(row.builds).map(([n, b]) => `; ${n} ${b.ms} ms, its longest run ${b.run} ms (in a task of ${b.longest})`).join('')}`);
   const profiled = async (id, what, act) => {
     const from = await d(() => performance.now());
     await cdp.send('Profiler.start');

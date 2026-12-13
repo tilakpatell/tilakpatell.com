@@ -14,7 +14,8 @@
 //     the profile's start, for `ms` (a long task's window), for busiest()
 //   under(profile, windows, name) → the longest of the windows ([start, ms], ms from the
 //     profile's start: long tasks) that ran `name` (on the stack of a sample inside it), and
-//     the ms of samples under `name` in all
+//     the ms of samples under `name` in all, and the longest unbroken run of them (`run`, ms:
+//     a build's longest slice, whatever task it shares)
 //   stray(a, b) → the largest distance between two paths' matching points
 //   wobble(track) → { max, rms } of how far each of a track's points ({ t, x,
 //     y }, screen px) is off the line between its neighbours in time
@@ -112,12 +113,20 @@ export function under(profile, windows, name) {
   const at = timesOf(profile);
   let ms = 0;
   let longest = 0;
+  let run = 0;
+  let from = -1;
   for (let i = 0; i < at.length; i++) {
-    if (!runs(profile.samples[i])) continue;
-    ms += (i + 1 < at.length ? at[i + 1] : at[i]) - at[i];
+    if (!runs(profile.samples[i])) {
+      from = -1;
+      continue;
+    }
+    const end = i + 1 < at.length ? at[i + 1] : at[i];
+    ms += end - at[i];
+    if (from < 0) from = at[i];
+    run = Math.max(run, end - from);
     for (const [start, len] of windows) if (at[i] >= start && at[i] <= start + len) longest = Math.max(longest, len);
   }
-  return { longest, ms };
+  return { longest, ms, run };
 }
 
 export function stray(a, b) {
