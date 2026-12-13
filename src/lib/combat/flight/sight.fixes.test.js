@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aimAngles, dirTo } from './targeting';
+import { AIM, aimAngles, dirTo, intercept } from './targeting';
 import { WEAPONS } from '../../arms/ship';
-import { createSight, shotReach } from './sight';
+import { ahead, createSight, shotReach } from './sight';
 import { DT, T, feed, fresh, ship, v } from './fixtures/fight';
 
 describe('the T ring', () => {
@@ -87,5 +87,40 @@ describe('the whole-map view', () => {
     expect([st.lock, st.lockTarget]).toEqual([{ id: 'a', out: 0 }, a]);
     expect(sight.update(ship, [a], DT, feed())).toBe(false);
     expect(sight.update(ship, [T('b', 1, 0, -15)], DT, feed())).toBe(true);
+  });
+});
+
+describe('the lead from where this frame’s fight carries the lock', () => {
+  const moving = T('m', 4, 0, -30, v(6, 0, 0)); // (crossing, 6 units a second)
+  const lock = (st) => (st.lock = { id: 'm', out: 0, manual: true });
+
+  it('takes it from where the target will be, `ahead` seconds on along its way', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    lock(st);
+    sight.update(ship, [moving], DT, feed({ ahead: () => 0.05 }));
+    const there = { x: 4 + 6 * 0.05, y: 0, z: -30 };
+    expect(st.lead).toEqual(intercept(ship, AIM.bolt, there, moving.vel));
+  });
+
+  it('is the lead from where it is with no `ahead`, or none to go (as it was)', () => {
+    for (const o of [feed(), feed({ ahead: () => 0 }), feed({ ahead: () => NaN })]) {
+      const st = fresh();
+      lock(st);
+      createSight(st).update(ship, [moving], DT, o);
+      expect(st.lead).toEqual(intercept(ship, AIM.bolt, moving.at, moving.vel));
+    }
+  });
+
+  it('leaves the target where it is', () => {
+    const st = fresh();
+    lock(st);
+    createSight(st).update(ship, [moving], DT, feed({ ahead: () => 1 }));
+    expect(moving.at).toEqual(v(4, 0, -30));
+  });
+
+  it('reads a place and a way given as arrays too', () => {
+    expect(ahead({ at: [1, 2, 3], vel: [2, 0, -2] }, 0.5, {})).toEqual({ x: 2, y: 2, z: 2 });
+    expect(ahead({ at: { x: 1, y: 2, z: 3 }, vel: null }, 0.5, {})).toEqual({ x: 1, y: 2, z: 3 });
   });
 });
