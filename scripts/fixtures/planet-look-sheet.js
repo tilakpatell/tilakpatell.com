@@ -5,9 +5,13 @@
 // it: at a tier, lit from behind for its night side, `near` radii out, or a galaxy world's own
 // look by name (canon); with `ring` ({ inner, outer } in radii, band: 1 a ring's, 0 a belt's dust,
 // seed), its ring as expanse/scene/near.js lays one, in the giant's bands' colours; `aim`: a
-// close-up's view of a giant's pole or its chain of ovals.
+// close-up's view of a giant's pole or its chain of ovals; `orbit` (a width: 256, 512, 1024), the
+// planet's own orbit map baked here at that width (lib/land/flight/orbitMap.js, as its worker
+// bakes it) and worn as the universe wears it, faded all the way in before the picture.
 import * as THREE from 'three';
 import { LOOKS, buildBody } from '../../src/components/galaxy/bodies.js';
+import { bakeOrbitMap } from '../../src/lib/land/flight/orbitMap.js';
+import { planetSpecOf } from '../../src/lib/land/flight/planetSpec.js';
 import { planetLook } from '../../src/lib/space/planetLook.js';
 import { createRingMaterial } from '../../src/components/expanse/scene/ringLook.js';
 
@@ -25,7 +29,7 @@ let halo = null;
 
 window.__LOOKS__ = {
   ready: true,
-  show(row, moon = false, { tier = 'high', night = false, canon = null, near = 0, ring = null, tilt = 0, aim = null } = {}) {
+  show(row, moon = false, { tier = 'high', night = false, canon = null, near = 0, ring = null, tilt = 0, aim = null, orbit = 0 } = {}) {
     if (body) {
       scene.remove(body.group);
       body.dispose?.();
@@ -38,7 +42,9 @@ window.__LOOKS__ = {
     }
     const r = moon ? 6 : 40;
     const look = canon ? LOOKS[canon] : planetLook(row);
-    body = buildBody(look, { r, tier, small: moon });
+    const spec = orbit && row ? planetSpecOf(row.id, { expanse: [row] }) : null;
+    const map = spec ? bakeOrbitMap(spec, { width: orbit, height: orbit / 2 }) : null;
+    body = buildBody(look, { r, tier, small: moon, ...(map ? { orbit: { map: Promise.resolve(map), glow: look.family === 'lava' } } : {}) });
     // (tilted toward the camera by `tilt` radians, its north pole in view; or aimed at a giant's own:
     // `pole`, tilted further; `chain`, turned and tilted so its ovals face the camera)
     body.group.rotation.x = tilt;
@@ -69,6 +75,12 @@ window.__LOOKS__ = {
     body.setSuns?.([night ? { dir: new THREE.Vector3(0.85, 0.2, -0.5).normalize(), color: sun.color } : sun]);
     body.setDetail?.(1);
     body.update(12.3, camera, 0);
+    // (an orbit map in, faded all the way: the frame's step a tenth of a second at a time)
+    if (map) return Promise.resolve().then(() => {
+      for (let i = 0; i < 20 && body.orbitIn() < 1; i++) body.update(12.3, camera, 0.1);
+      renderer.render(scene, camera);
+      return true;
+    });
     renderer.render(scene, camera);
     return true;
   },

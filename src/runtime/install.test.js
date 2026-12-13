@@ -69,6 +69,18 @@ describe('installing a world’s pack', () => {
     expect(await inst.installed('/earth')).toEqual({ v: 'v1', bytes: 5500 });
   });
 
+  it('takes only what the device’s level and browser ask for, and is whole with that', async () => {
+    const s = site();
+    // (m0 the ultra cut, m1 the high, m2 a lighter cut up to mid, m3 and m4 the two Rapier builds)
+    const tags = [{ from: 'ultra' }, { from: 'high' }, { upTo: 'mid' }, { simd: true }, { simd: false }];
+    s.state.manifests.v1 = manifestOf('v1', FILES.map((f, i) => ({ ...f, ...tags[i] })));
+    const { inst } = make(s, fakeCaches(), { level: () => 'mid', simd: () => true });
+    const done = await inst.install('/earth');
+    expect(s.state.fetched.sort()).toEqual(['/models/earth/m2.glb', '/models/earth/m3.glb', ...FILES.slice(5).map((f) => f.url)].sort());
+    expect(done.bytes).toBe(300 + 400 + 600 + 700 + 800 + 900 + 1000);
+    expect(await inst.installed('/earth')).toEqual({ v: 'v1', bytes: done.bytes });
+  });
+
   it('resumes: only the missing files are fetched, and the bar starts at what is cached', async () => {
     const s = site();
     const caches = fakeCaches();
@@ -142,6 +154,29 @@ describe('installing a world’s pack', () => {
     expect(await inst.list()).toEqual([]);
     expect(notify.mock.calls.map((c) => c[0])).toEqual(['install', 'uninstall']);
     expect(await inst.estimate()).toEqual({ used: 5, quota: 50 });
+  });
+
+  it('clears an install the build no longer packs (a world that streams now), but not without the index to say so', async () => {
+    const GAL = [file('/models/galaxy/g0.glb', 300)];
+    const packs = { galaxy: true };
+    const fetch = vi.fn(async (url) => {
+      url = String(url);
+      if (url.startsWith('/packs/index.json')) return Response.json({ '/earth': { slug: 'earth', bytes: 5500, v: 'v1' }, ...(packs.galaxy ? { '/galaxy': { slug: 'galaxy', bytes: 300, v: 'g1' } } : {}) });
+      if (url.startsWith('/packs/earth.json')) return Response.json(manifestOf('v1'));
+      if (url.startsWith('/packs/galaxy.json')) return Response.json({ v: 'g1', id: '/galaxy', bytes: 300, files: GAL });
+      const f = [...FILES, ...GAL].find((x) => x.url === url);
+      return f ? new Response(new Uint8Array(f.bytes)) : new Response('no', { status: 404 });
+    });
+    const { inst, caches } = make({ fetch });
+    await inst.install('/earth');
+    await inst.install('/galaxy');
+    packs.galaxy = false; // (the next build streams the galaxy: no pack for it)
+    const phone = make({ fetch }, caches).inst;
+    expect((await phone.list({ localOnly: true })).map((r) => r.to).sort()).toEqual(['/earth', '/galaxy']);
+    expect(await caches.keys()).toHaveLength(2);
+    const later = make({ fetch }, caches).inst;
+    expect(await later.list()).toEqual([{ to: '/earth', slug: 'earth', v: 'v1', bytes: 5500, current: true }]);
+    expect(await caches.keys()).toEqual([cacheName('earth', 'v1')]);
   });
 
   it('says a pack’s size before it is installed, and nothing where there are no packs', async () => {

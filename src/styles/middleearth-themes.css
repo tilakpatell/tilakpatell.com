@@ -157,11 +157,11 @@ html[data-mode='dark'][data-theme='mordor'] :is(h1, [data-page-title]).display:n
    doesn’t win.) */
 :is([data-theme='shire'], [data-theme='mordor']) .card:not(.overflow-y-auto, .overflow-auto)::after { content: ''; position: absolute; pointer-events: none; transition: border-color 0.2s ease, background-color 0.2s ease; }
 [data-theme='shire'] .card::after { inset: 4px; border: 1px solid color-mix(in srgb, var(--border) 65%, var(--border-strong)); border-radius: calc(var(--r-card) - 5px); }
-html[data-theme='shire'] :is(a.card, button.card, .card-hover, .card-lift):is(:hover, :focus-visible) { box-shadow: var(--me-card-lift); }
-html[data-theme='shire'] :is(a.card, button.card, .card-hover, .card-lift):is(:hover, :focus-visible)::after { border-color: color-mix(in srgb, var(--border-strong) 55%, var(--border)); }
+html[data-theme='shire'] :is(a.card, button.card, .card-lift):is(:hover, :focus-visible) { box-shadow: var(--me-card-lift); }
+html[data-theme='shire'] :is(a.card, button.card, .card-lift):is(:hover, :focus-visible)::after { border-color: color-mix(in srgb, var(--border-strong) 55%, var(--border)); }
 [data-theme='mordor'] .card::after { inset: 0 0 auto; height: 3px; border-radius: 1px 1px 0 0; background: var(--me-strap); }
-html[data-theme='mordor'] :is(a.card, button.card, .card-hover, .card-lift):is(:hover, :focus-visible) { box-shadow: var(--me-card-lift); }
-html[data-theme='mordor'] :is(a.card, button.card, .card-hover, .card-lift):is(:hover, :focus-visible)::after { background: var(--me-strap-hot); }
+html[data-theme='mordor'] :is(a.card, button.card, .card-lift):is(:hover, :focus-visible) { box-shadow: var(--me-card-lift); }
+html[data-theme='mordor'] :is(a.card, button.card, .card-lift):is(:hover, :focus-visible)::after { background: var(--me-strap-hot); }
 
 /* The Shire’s button is the round door: green (brass by night) in a brass
    ring, on a sill it presses into. Mordor’s is a square slab with a heavy

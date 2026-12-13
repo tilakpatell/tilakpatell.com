@@ -4,7 +4,7 @@
 // past the render distance; its worker pool (runtime/workers.js) has
 // ./worker.js make and mesh them, with the player's edits in them
 // (rules/jobs.js's protocol). What an edit changed is lit and meshed again
-// first. A late answer, for a chunk let go of meanwhile or for an older
+// first, the edited chunk ahead of its neighbours. A late answer, for a chunk let go of meanwhile or for an older
 // world (a new seed: the grid's generation moved on), is dropped, never
 // drawn. No three.js: the scene's chunks come in as { setMesh, drop }.
 //
@@ -21,6 +21,28 @@ const IN_FLIGHT = 8;
 const KEEP = 2; // chunks past the render distance before one is let go of
 
 const cell = (k) => k.split(',').map(Number);
+
+// An edit's asks to be lit and meshed again, ahead of any load: the chunks it
+// changed first, so the hole or the block shows after one job, then the eight
+// round each (light reaches 14 blocks), which only show if a vertex changed.
+// `edited` is the [cx, cz] of each chunk with dirty sections; `has(key)` is
+// whether the world holds that chunk.
+export const EDITED = -2;
+export const AROUND = -1;
+export function remeshAsks(edited, has) {
+  const out = new Map();
+  for (const [cx, cz] of edited) {
+    const k = chunkKey(cx, cz);
+    if (has(k)) out.set(k, { key: k, cx, cz, priority: EDITED });
+  }
+  for (const [cx, cz] of edited)
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const k = chunkKey(cx + dx, cz + dz);
+        if (!out.has(k) && has(k)) out.set(k, { key: k, cx: cx + dx, cz: cz + dz, priority: AROUND });
+      }
+  return [...out.values()];
+}
 
 export function createStream({ workers, chunks }) {
   const grid = createChunkGrid({ size: 16, radius: 10, inFlight: IN_FLIGHT, hysteresis: KEEP });
@@ -93,27 +115,29 @@ export function createStream({ workers, chunks }) {
     }
   }
 
-  // What an edit changed, lit and meshed again first in the worker's queue: its
-  // chunk and the eight round it, since light reaches 14 blocks. Each ask has its
-  // own number, so an older answer still on its way can't land as the newer one.
+  // What an edit changed, lit and meshed again first in the worker's queue
+  // (remeshAsks: its chunk ahead of the eight round it). Each ask has its own
+  // number, so an older answer still on its way can't land as the newer one.
   function remesh() {
     if (gone || !g) return;
-    const want = new Set();
+    const edited = [];
     for (const c of g.world.chunks.values()) {
       if (!c.dirty.size) continue;
       c.dirty.clear();
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (g.world.chunks.has(chunkKey(c.cx + dx, c.cz + dz))) want.add(chunkKey(c.cx + dx, c.cz + dz));
+      edited.push([c.cx, c.cz]);
     }
+    if (!edited.length) return;
     const game = g;
-    for (const k of want) {
+    for (const { key: k, priority } of remeshAsks(edited, (k) => g.world.chunks.has(k))) {
       const c = g.world.chunks.get(k);
       if (remeshing.has(k)) workers.cancel(WORKER, remeshing.get(k));
       const ask = `${k}:m${++asked}`;
       remeshing.set(k, ask);
-      workers.request(WORKER, { type: 'chunk', key: ask, seed: game.seed, cx: c.cx, cz: c.cz, priority: -1, edits: editsAround(c.cx, c.cz) }).then((msg) => {
+      workers.request(WORKER, { type: 'chunk', key: ask, seed: game.seed, cx: c.cx, cz: c.cz, priority, edits: editsAround(c.cx, c.cz) }).then((msg) => {
         if (gone || !msg || g !== game || g.world.chunks.get(k) !== c || remeshing.get(k) !== ask) return;
         remeshing.delete(k);
         c.light = msg.light;
+        // (a section whose vertices came back the same is left as it is: scene/chunks.js)
         for (let s = 0; s < 16; s++) chunks.setMesh(c.cx, c.cz, s, msg.meshes[s]);
       });
     }
