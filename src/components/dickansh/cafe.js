@@ -17,6 +17,7 @@ import { HAND, SANS, cards, write } from './cards';
 import { WORDS } from './signs';
 import { NET, partitions } from './stations';
 import { standModel } from './terrace';
+import { stickOn } from './sticker';
 import { rng } from './textures';
 
 const BEIGE = 0xc9bfa6;
@@ -399,6 +400,7 @@ export function buildCafe({ b, keep }) {
   const main = crt(b, { x: -0.35, top: DESK, front: -0.268 - 0.007, wide: 1.2 });
   leds.push([...main.led, 0x40ff60]);
   leds.push(...tower(b, { x: 1.25, y: DESK, z: -0.85 }));
+  keep(stickOn(group, { at: [1.34, DESK + 0.43, -0.255] })); // (his face as a sticker on its front, once it's opened: ./sticker.js)
   keyboard(b, { x: -0.35, y: DESK, z: 0.0 });
   mouse(b, { x: 0.62, y: DESK, z: 0.02, to: [1.05, DESK + 0.02, -0.6] });
   // (a webcam on its clip, and the speakers nobody may turn up)

@@ -16,7 +16,8 @@
 // lineOf(stop) → its words: the sealed `trail.<id>` (./names.js) if the owner
 //   set one, else the neutral line here
 // stampsFor(what) → the stamp ids that event gives (none, one or more)
-// progress(have) → { got, of, next, done }: next is the first stop not stamped
+// progress(have) → { got, of, next, done, stamped }: next is the first stop not
+//   stamped, stamped the ids of those that are
 // stampNews(have, next) → the line the world says for a stamp just given, or null
 
 import { nameOf } from './names';
@@ -49,7 +50,7 @@ export function progress(have = []) {
   const got = new Set(have.filter(isStamp));
   const stamped = TRAIL.filter((s) => got.has(stampId(s.id)));
   const next = TRAIL.find((s) => !got.has(stampId(s.id))) ?? null;
-  return { got: stamped.length, of: TRAIL.length, next, done: !next };
+  return { got: stamped.length, of: TRAIL.length, next, done: !next, stamped: stamped.map((t) => t.id) };
 }
 
 export function stampNews(have, next) {
