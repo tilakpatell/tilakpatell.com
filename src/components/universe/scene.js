@@ -630,7 +630,7 @@ export async function create(canvas, ctx) {
   const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
-  // and the Vault far out in the Core, a phone hung inside it as its lock (phone.js)
+  // and the Vault a short flight out of the home system, under its beacon, a phone hung inside it as its lock (phone.js)
   const phone = createPhone({ small, reduced });
   map.add(phone.group);
   // the supernovas, when the director sets one off
