@@ -1,6 +1,5 @@
 // Hogwarts' keys: written once, here, and read by the guide's /hogwarts page
-// (./pages.js) and the world's basics (tour/briefs.js), so the two never
-// say different things. A file of its own, as ./cybertron.js and
+// (./pages.js). A file of its own, as ./cybertron.js and
 // ./mario64.js are, so the guide's pages stay small. Every key the world
 // will have is here from the first (the design's §4.5, §4.6 and §4.8): the
 // wand comes at the first lesson, the broom at the flying lesson and the

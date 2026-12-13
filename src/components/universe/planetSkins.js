@@ -21,7 +21,7 @@ export function potter(p, { u, T }) {
   const mat = new THREE.MeshStandardMaterial({
     map: T.potter,
     normalMap: T['potter-normal'] ?? null,
-    normalScale: new THREE.Vector2(1.3, 1.3),
+    normalScale: new THREE.Vector2(1, 1),
     // (the lochs and the sea glossy, the moor matte)
     roughnessMap: T['potter-rough'] ?? null,
     roughness: 1,

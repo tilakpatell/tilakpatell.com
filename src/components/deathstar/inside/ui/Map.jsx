@@ -11,7 +11,7 @@ import './map.css';
 // small one sits under the security readout, follows you and opens the
 // whole sheet (M or Tab does too); the whole one fits every room drawn.
 //
-//   <MiniMap station seen here at route onOpen />       data-tour="ds-map"
+//   <MiniMap station seen here at route onOpen />
 //   <MapPanel station seen here at route onClose />     the whole sheet, a dialog
 //     seen: [roomId]; here: the room you are in; at: { x, z, yaw } where you stand, if the world says;
 //     route: [[x, z]] the way to the story's target, drawn dashed to a diamond at its end
@@ -97,7 +97,6 @@ export function MiniMap({ station, seen, here, at, route, onOpen }) {
     <button
       type="button"
       className="ds-mini"
-      data-tour="ds-map"
       onClick={onOpen}
       aria-label={name ? `Station map: you are in ${name}. Open the map` : 'Station map: the rooms you’ve seen are drawn in as you go. Open the map'}
     >

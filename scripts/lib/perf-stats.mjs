@@ -11,6 +11,10 @@
 // summarise({ frames, marks, loaf }) → a row a phase
 // playOf(marks) → [t0, t1] | null, late(frames, marks, afterMs) → count | null
 // mdRow(name, run) → a row of docs/superpowers/evidence/perf/README.md’s table
+// joinTakes(takes) → one take: the recorder’s takes from the documents a
+//   journey went through (a leg on a fresh page: scripts/perf-probe.mjs’s
+//   h.fresh), each frame and long frame put on the first document’s clock;
+//   the kinds and the slow callers of them all, the heap the last one’s
 //
 // A number nobody measured is null and printed as a dash, never 0: a world
 // off the runtime has no GPU clock, and “0 ms on the chip” would read as
@@ -142,4 +146,27 @@ export function mdRow(name, run) {
   if (!run.play) return `| ${head.join(' | ')} | stopped: ${run.failed ?? 'no frames'} |${' |'.repeat(7)}`;
   const p = run.play;
   return `| ${[...head, p.fps, p.p50, p.w1, p.main, p.gpu, p.draws, p.progs, run.late].map(dash).join(' | ')} |`;
+}
+
+// (a take's times are from its own document's start, performance.timeOrigin)
+export function joinTakes(takes) {
+  const got = takes.filter(Boolean);
+  if (got.length <= 1) return got[0] ?? null;
+  const origin = got[0].origin;
+  const frames = [];
+  const loaf = [];
+  const kinds = new Set();
+  const stacks = new Map();
+  for (const take of got) {
+    const shift = take.origin - origin;
+    for (const f of take.frames ?? []) {
+      const g = f.slice();
+      g[F.t] += shift;
+      frames.push(g);
+    }
+    for (const l of take.loaf ?? []) loaf.push({ ...l, t: l.t + shift });
+    for (const k of take.kinds ?? []) kinds.add(k);
+    for (const [k, ms] of take.stacks ?? []) stacks.set(k, (stacks.get(k) ?? 0) + ms);
+  }
+  return { ...got.at(-1), origin, frames, loaf, kinds: [...kinds], stacks: [...stacks.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8) };
 }

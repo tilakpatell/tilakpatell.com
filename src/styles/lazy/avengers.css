@@ -168,3 +168,11 @@
 .hq-archive[open] > summary::before { transform: rotate(45deg); }
 .hq-archive > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 4px; border-radius: 4px; /* a focus ring */ }
 @media (prefers-reduced-motion: reduce) { .hq-archive > summary::before { transition: none; } }
+
+/* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
+@keyframes ar-blast { from { transform: scale(1); opacity: 1; } to { transform: scale(3.4); opacity: 0; stroke-width: 1; } }
+@keyframes mj-bolt { 0%, 18%, 36% { opacity: 1; } 9%, 27%, 100% { opacity: 0; } }
+@keyframes portal-flash { 0% { opacity: 0; transform: scale(0.2); } 40% { opacity: 1; transform: scale(1.2); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes arrive { from { opacity: 0; transform: scale(0.9); } }
+@keyframes hq-fly { 0% { transform: translate(0, 0); opacity: 0; } 3% { opacity: 1; } 55% { transform: translate(var(--fx), var(--fy)); opacity: 1; } 56%, 100% { transform: translate(var(--fx), var(--fy)); opacity: 0; } }
+@keyframes hq-shimmer { from { transform: translate(-6px, -3px); opacity: 0.6; } to { transform: translate(8px, 4px); opacity: 1; } }
