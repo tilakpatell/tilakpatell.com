@@ -60,6 +60,9 @@
 //   facing in, on the best way in as any place's (the way the ship comes from first). So a trip
 //   there, the autopilot's or a jump's (trips.js's outOfJump comes out at this park), stops at the
 //   field's edge, the field in front of it and no rock within PARK_GAP.deep of the ship
+// A lone rock or ice shard of the lattice (LONE_KINDS) is parked PARK_GAP.near off the skin it's drawn and
+//   solid at (its card's r, twice its size): inside E's reach (things/rules.js's near, 2.3 sizes, and
+//   cargo/rocks.js's ROCKS.reach past it), so the course arrives ready to mine, not a few units short
 // placeSpace(space, dest) → space with the place among its goals ({ id, at,
 //   r, reach }, at its own copy of where it is, which a trip moves in place);
 //   every other goal as it was, as pilotGoal.js's pilotSpace has it
@@ -71,6 +74,9 @@ import { atTime } from './ids';
 export const FIELD_KINDS = new Set(['field', 'icefield']);
 export const FIELD_EDGE = 1.1;
 const fieldOf = (dest) => (FIELD_KINDS.has(dest?.src?.row?.kind) && dest.src.row.size > 0 ? dest.src.row : null);
+// (a lone rock or ice shard of the lattice: mined at its skin, parked just off it, inside E's reach)
+export const LONE_KINDS = new Set(['rock', 'ice']);
+const loneOf = (dest) => LONE_KINDS.has(dest?.src?.row?.kind) && dest.r > 0;
 const WAYS = 32;
 const SYSTEM_MARGIN = PARK_GAP.deep + 40; // past each planet's extent, either side of its orbit
 
@@ -117,6 +123,7 @@ export function moonGap(offset, moon) {
 
 export function parkDistance(dest) {
   if (dest.stand) return dest.stand.reach + PARK_GAP.deep;
+  if (loneOf(dest)) return dest.r + PARK_GAP.near;
   const d = dest.reach + (dest.deep ? PARK_GAP.deep : PARK_GAP.near);
   const field = fieldOf(dest);
   if (field) return Math.max(d, field.size * FIELD_EDGE + PARK_GAP.deep);

@@ -126,7 +126,8 @@ export function bearing(s, p) {
 // `candidates` are { id, at, vel, size, threat?, side? } (hunters.targets; threat
 // 0 to 1, how much it's coming at you; side, sideOf's: a friend is never
 // picked up nor cycled to, only kept once a hand has picked it, a tap). Returns the new lock, or null. With
-// `cycle` (true or 1, or −1 the other way), moves on to the next candidate
+// `cycle` (true or 1, or −1 the other way), moves on to the next candidate (or
+// 'threat': to what's on you, onYou, locked as by hand; the lock as it was with none)
 // round the nose (nearest the nose first); with `ring` too (an array of ids
 // the caller keeps from press to press), round that instead, updated in place:
 // what's no longer held drops out, what's newly held joins the end (nearest
@@ -138,6 +139,12 @@ export const SIDES = Object.freeze(['foe', 'friend', 'neutral']);
 export const sideOf = (c) => (c?.side === 'friend' || c?.side === 'neutral' ? c.side : 'foe');
 
 export function track(s, candidates, lock, dt, { cycle = false, ring = null } = {}) {
+  // (what's on you: a hold of the target key, the pad's RB or the touch Target button)
+  if (cycle === 'threat') {
+    const on = onYou(s, candidates);
+    if (on) return { id: on.id, out: 0, manual: true };
+    cycle = false;
+  }
   const seen = look(s, candidates, lock);
   const current = lock ? find(seen, lock.id) : null;
   if (cycle && seen.length && ring) {
@@ -222,6 +229,23 @@ function look(s, candidates, lock) {
   seenList.length = n;
   for (let i = n; i < seenPool.length; i++) seenPool[i].c = null; // (no candidate kept alive by a record not in use)
   return seenList;
+}
+
+// The one after you nearest the ship, wherever it is (behind too), never a friend or a neutral: what a hold of the
+// target key picks (lane 2, slice 4); null with nothing after you
+export function onYou(s, candidates) {
+  let best = null;
+  let near = Infinity;
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    if (!(c.threat > 0) || sideOf(c) !== 'foe') continue;
+    const d = Math.hypot(X(c.at) - s.x, Y(c.at) - s.y, Z(c.at) - s.z);
+    if (d < near) {
+      near = d;
+      best = c;
+    }
+  }
+  return best;
 }
 
 const held = (e) => e.off < AIM.hold && e.dist <= AIM.range * 1.3;
