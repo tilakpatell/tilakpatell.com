@@ -340,7 +340,7 @@ describe('the first minute', () => {
   });
 
   it('resumes a returning pilot where they left off, says so once the canvas shows, and frames it straight in', () => {
-    // (parked where Avengers HQ was laid: where it is at 0 on the worlds' clock, which nothing steps here)
+    // (parked where the Marvel planet was laid: where it is at 0 on the worlds' clock, which nothing steps here)
     const at = parkFor('marvel', [0, 0]);
     const r = rig({ saved: saveAt(at, 'marvel', 0), view: ONE });
     const ship = r.spawn();
@@ -357,9 +357,9 @@ describe('the first minute', () => {
     expect(r.deps.charted.named).not.toHaveBeenCalled();
     expect(r.traffic.cross).not.toHaveBeenCalled();
     expect(r.deps.events.arrive).toHaveBeenCalledTimes(1);
-    expect(destinationById('marvel').name).toBe('Avengers HQ');
+    expect(destinationById('marvel').name).toBe('The Citadel at the End of Time');
     expect(r.deps.note).toHaveBeenCalledTimes(1);
-    expect(r.deps.note).toHaveBeenCalledWith(ARRIVAL_WORDS.back('Avengers HQ'), FIRST.line);
+    expect(r.deps.note).toHaveBeenCalledWith(ARRIVAL_WORDS.back('The Citadel at the End of Time'), FIRST.line);
     expect(r.first.debug.plan().settled).toBeNull(); // (a hand-made place: never settled)
     // (a generated place: its sector asked for at the start)
     const g = rig({ saved: saveAt({ x: 120400, y: 5, z: -300, heading: 1 }, SYSTEM) });

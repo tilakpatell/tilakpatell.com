@@ -23,7 +23,7 @@ describe('where the loading page says the ship is bound', () => {
 
   it('is bound for a picked world where it was laid, by its world’s name', () => {
     const w = loadingWhere({ selected: 'marvel' });
-    expect(w).toMatchObject({ kind: 'bound', chart: 'universe', id: 'marvel', name: 'Avengers HQ' });
+    expect(w).toMatchObject({ kind: 'bound', chart: 'universe', id: 'marvel', name: 'The Citadel at the End of Time' });
     expect(w.at).toEqual([...LAID.marvel]);
   });
 
@@ -54,7 +54,7 @@ describe('where the loading page says the ship is bound', () => {
 
   it('goes back where a save left off, named for its place, its region or the home system', () => {
     const [x, y, z] = LAID.marvel;
-    expect(loadingWhere({ saved: save(x + 400, y, z, 'marvel') })).toMatchObject({ kind: 'resume', id: 'marvel', name: 'Avengers HQ' });
+    expect(loadingWhere({ saved: save(x + 400, y, z, 'marvel') })).toMatchObject({ kind: 'resume', id: 'marvel', name: 'The Citadel at the End of Time' });
     const n = neighbourhoodById('heroes');
     expect(loadingWhere({ saved: save(n.centre[0] + 900, 0, n.centre[2] + 300) }).name).toBe('Hero Reach');
     expect(loadingWhere({ saved: save(0, 40, HOME_RADIUS + 100) }).name).toBe('the home system');
@@ -78,7 +78,7 @@ describe('what the loading page says', () => {
   it('titles the chart for what it charts, and says over it where the ship is bound', () => {
     expect(wordsOf(loadingWhere({}))).toEqual({ title: 'Charting the universe', kicker: 'Arriving at the home system', tag: 'You arrive' });
     expect(wordsOf(loadingWhere({ pocket: 'Marble' }), 'Marble')).toEqual({ title: 'Charting Marble', kicker: 'Pocket universe', tag: 'You arrive' });
-    expect(wordsOf(loadingWhere({ selected: 'marvel', pocket: 'Marble' }), 'Marble')).toEqual({ title: 'Charting Marble', kicker: 'Pocket universe · Bound for Avengers HQ', tag: 'Avengers HQ' });
+    expect(wordsOf(loadingWhere({ selected: 'marvel', pocket: 'Marble' }), 'Marble')).toEqual({ title: 'Charting Marble', kicker: 'Pocket universe · Bound for the Citadel at the End of Time', tag: 'The Citadel at the End of Time' });
     expect(wordsOf(loadingWhere({ link: 'maw' }))).toMatchObject({ kicker: 'Bound for the Maw', tag: 'The Maw' });
     expect(wordsOf(loadingWhere({ link: 'E:2,1:w0' }))).toMatchObject({ kicker: 'Bound for deep space', tag: LOADING_WORDS.tags.bound });
     expect(wordsOf(loadingWhere({ saved: save(...curveAt(800, 300)) }))).toEqual({ title: 'Charting the Central Finite Curve', kicker: 'Back where you left off: the Central Finite Curve', tag: 'Your ship' });
