@@ -115,6 +115,10 @@ const t0 = Date.now();
 await page.goto(`${base}/#/albuquerque`, { waitUntil: 'load', timeout: 180000 });
 await page.waitForFunction(() => window.__ABQ__?.api, null, { timeout: 600000, polling: 1000 });
 console.log(`world up in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+// and everything on the graphics chip, its loading screen gone (software
+// WebGL takes minutes over it; a picture taken before is the page behind)
+await page.waitForFunction(() => !document.querySelector('.loading-veil:not(.is-done)'), null, { timeout: 1200000, polling: 2000 });
+console.log(`drawing after ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 await page.evaluate(() => window.__ABQ__.api.settle());
 // let models and the first compile finish
 await page.waitForTimeout(Number(args.settle ?? 15000));
