@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { onTrail, trailNow } from './trailstore';
 
 const MARIGOLD = new THREE.Color(0xffa726);
-const EMBER = new THREE.Color(0x7a3a12);
+const EMBER = new THREE.Color(0xb07a2e); // (a stop to come: muted gold, under the bloom's threshold)
 
 export function markLook(id, p) {
   if (p.done || p.stamped?.includes(id)) return { show: false, lit: false, scale: 0 };

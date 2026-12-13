@@ -19,7 +19,7 @@ import { TIFFIN } from './plan';
 // where, along the wall between (z), and how big (w × h, m), bottom edge over the floor (y)
 export const FRAMES = {
   hall: { z: TIFFIN.pass[1] + 2.75, y: 1.5, w: 0.42, h: 0.54, use: ['portrait', 'wall'] },
-  kitchen: { z: (TIFFIN.pass[0] + TIFFIN.pass[1]) / 2, y: TIFFIN.passLintel + 0.3, w: 0.72, h: 0.5, use: ['kitchen'] },
+  kitchen: { z: (TIFFIN.pass[0] + TIFFIN.pass[1]) / 2, y: TIFFIN.passLintel + 0.75, w: 0.72, h: 0.5, use: ['kitchen'] },
 };
 
 export function hangPhotos(k, { F, MID, t }) {
