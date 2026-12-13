@@ -41,6 +41,7 @@
 // the house look was tuned on Lambert.
 
 import * as THREE from 'three';
+import { luma } from '../../colour';
 
 export const FINISH = {
   uSlBurley: { value: 1 },
@@ -52,8 +53,6 @@ export const FINISH = {
 };
 
 export const FILL = Object.freeze({ colour: 0.5, cap: 0.35 });
-
-const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 export function shadeLight({ shadow, irradiance, fill = 0, ref = null }) {
   const grey = luma(irradiance);
