@@ -41,7 +41,7 @@ import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
 import { createPace, shows } from './pace';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -426,6 +426,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   let swirl = 0;
   let travel = 0;
   let clock = 0; // the tunnel's own time: it goes on flowing while a jump is held in it
+  let flashedAt = null; // (the tunnel's own time as the flash went over: the streaks give way to the tunnel after it)
   let peaked = false;
   let exited = false;
   let done = false;
@@ -496,6 +497,8 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     // blue-white from the flash (which hides the change) until the exit
     starU.uTunnel.value = t < T.tunnel ? clamp((t - (T.jump - 80)) / 200) : 1 - ease(clamp((t - T.tunnel) / 260));
     starU.uFade.value = rev ? rev.points : t > T.tunnel ? dark : join;
+    if (flashedAt === null && t >= T.flash) flashedAt = clock;
+    if (!rev && flashedAt !== null) starU.uFade.value *= streaksIn(clock - flashedAt); // (in the tunnel, its walls go by, not lines: timeline.js)
     glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
     if (rev) glowU.uGlow.value = join * rev.cover;
     flashU.uFlash.value = Math.max(flashAt(t), rev?.flash ?? 0); // (and the flash as it drops out of hyperspace)
