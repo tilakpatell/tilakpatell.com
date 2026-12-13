@@ -236,6 +236,7 @@ import { createExplosions } from '../../lib/three/explosions';
 import { createSpaceLight } from './spaceLight';
 import { createInfall } from './infall';
 import { DISK_N, MAW, captured, fallAt, fallWatch, plungeAt, startFall, wellOf } from './maw';
+import { createMawEats } from './mawEats';
 import { pullFrom } from './wellFall';
 import { createEscape, strainFeel, strainFor } from './escape';
 import { TRACE, traceDisk, traceTake } from './holeTrace';
@@ -729,8 +730,9 @@ export async function create(canvas, ctx) {
   // the planet powers (B in flight, through the attack sight) and the space physics they set off: the expanse's worlds go where it has them, and its suns
   // can be blown (a blue giant's supernova flashed across the sky as the map's own far ones are) (cataclysm/play.js; state and wall are declared further down)
   const planetPlay = createPlanetPlay({ parent: map, universe, tier, reduced, bodies: () => expanse.bodies(), stars: () => expanse.stars(), supernova: (at, o) => novae.explode(at, o), emit: (e) => emit(e), note: (text, s = 3) => (state.note = { text, until: wall() + s }), shake: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); } });
+  const mawEats = createMawEats(); // (the Maw, roaming, tears up the generated worlds it passes over, on the worlds' clock: mawEats.js)
   const expanse = createExpanse(map, {
-    disturb: planetPlay.cosmos,
+    disturb: mawEats.wrap(planetPlay.cosmos),
     drawers: thingDrawers.drawers,
     universe,
     tier,
@@ -6193,7 +6195,7 @@ export async function create(canvas, ctx) {
     expanse.setStep(at.step, at.floor);
     places.setStep(at.step, at.floor);
     events.setStep(at.step, at.floor); // (the events at once: budget.js)
-    deep.nebulae.setLevel(at.step); // (fewer steps near: nebula/budget.js's nebulaAtStep)
+    deep.nebulae.setLevel(at.step); // (fewer steps near: budget.js's nebulaAtStep)
     mapSky.setStep(at.step); // (its makings in the open in finer strips: mapSky.js)
     spaceLit.setStep(at.step); // (the live probe, then the shadow's sharpness, then the lights: ./spaceLight.js)
     return at;

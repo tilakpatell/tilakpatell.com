@@ -139,6 +139,16 @@ export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
 // the jump) holds its tunnel RIDE seconds past its join, on a hold of its
 // own (holdFor), so a galaxy already loaded still gives the ship its time in
 // hyperspace; held by a page too, it lasts the longer of the two.
+// The stars' streaks give way to the tunnel once the ship is in it: the films
+// stretch the stars only as the jump is made, and then it is the tunnel's
+// walls going by, not lines (the owner, 2026-12-13: “The hyperspace tunnel
+// doesn't look like the movies just a bunch of streaks”). streaksIn(s) → how
+// much of the streaks show, `s` seconds after the flash (the tunnel's own
+// clock: it runs on through a hold): whole till SETTLE.from, then easing down
+// to SETTLE.left by SETTLE.to.
+export const SETTLE = Object.freeze({ from: 0.35, to: 1.4, left: 0.22 });
+export const streaksIn = (s, settle = SETTLE) => (s > settle.from ? 1 - (1 - settle.left) * ease(clamp((s - settle.from) / (settle.to - settle.from))) : 1);
+
 export const RIDE = 2.2;
 
 // A jump's first frame, drawn: each version calls jumpStarted() as it

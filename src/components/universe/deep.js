@@ -326,44 +326,43 @@ export function moveDeep(t) {
 }
 
 // The Maw roams (2026-12-12; the owner, 2026-12-08: "the Maw roams too", "like if it's a orbit or moves very
-// slowly"): a slow wander round where it was laid, on the hand-made worlds' clock, as the Twins and the deep
-// stars' planets go round. Its own `at` is moved in place (worldsNow.js, with what rides with it: its ramp), so
-// every holder of that array follows by itself: maw.js's MAW, its solid, PLACES, the drive's marks, the
-// waypoints' keep-clear, its light (lighting.js), its zone (events/zones.js), the landmark and deepspace.js's
-// drawing. Two turns laid over each other, a week's and one of MAW_ROAM.second of that, and a gentle rise and
-// fall: out from where it was laid and back, and round it, never more than MAW_ROAM.r level from there, so its disk stays inside the room the generated
-// universe keeps clear round it (expanse/gen/keepOuts.js: three of its reaches, 6,480), and it eats nothing
-// yet. At t 0 it is where it was laid (a pose's picture is the same on any day). At its fastest it goes about a
-// tenth of a unit a second: its pull, 8 a second at its point of no return, never notices.
-// MAW_ROAM = { id, r, rise, period, second }; MAW_LAID where it was laid; mawAt(t, out) where it is at t;
-// mawSpeed(t) how fast it goes at t, map units a second
-export const MAW_ROAM = Object.freeze({ id: 'maw', r: 3600, rise: 300, period: 7 * 86400, second: 0.37 });
+// slowly"): a slow wander on the hand-made worlds' clock, as the Twins and the deep stars' planets go round.
+// Its own `at` is moved in place (worldsNow.js, with what rides with it: its ramp), so every holder of that
+// array follows by itself: maw.js's MAW, its solid, PLACES, the drive's marks, the waypoints' keep-clear, its
+// light (lighting.js), its zone (events/zones.js), the landmark and deepspace.js's drawing.
+// It drifts round the home sun, along the shell between Glacia's ring inside it and the Wanderer's outside,
+// MAW_ROAM.arc radians either way of where it was laid (25,000 of the way round), in and out by MAW_ROAM.out
+// and up and down by MAW_ROAM.rise: two turns laid over each other, a week's and one of MAW_ROAM.second of
+// that. That takes it out of the room the generated universe keeps clear round where it was laid
+// (expanse/gen/keepOuts.js: three of its reaches, 6,480) and over generated space, where it tears up what it
+// passes (mawEats.js); never over a hand-made place's room, the home sphere's or a world's ring
+// (mawRoam.test.js). At t 0 it is where it was laid (a pose's picture is the same on any day). At its fastest
+// it goes under half a unit a second: its pull, 8 a second at its point of no return, hardly notices.
+// MAW_ROAM = { id, arc, out, rise, period, second }; MAW_LAID where it was laid; mawAt(t, out) where it is at
+// t; mawSpeed(t) how fast it goes at t, map units a second
+export const MAW_ROAM = Object.freeze({ id: 'maw', arc: 0.75, out: 2800, rise: 300, period: 7 * 86400, second: 0.37 });
 const HOLE_ROW = WONDERS.find((w) => w.id === MAW_ROAM.id);
 export const MAW_LAID = Object.freeze([...HOLE_ROW.at]);
-const roamOff = (t, out) => {
+const LAID_ROUND = Math.atan2(MAW_LAID[2], MAW_LAID[0]); // (its angle round the home sun, and how far out, level)
+const LAID_OUT = Math.hypot(MAW_LAID[0], MAW_LAID[2]);
+const LAID_X = LAID_OUT * Math.cos(LAID_ROUND);
+const LAID_Z = LAID_OUT * Math.sin(LAID_ROUND);
+export function mawAt(t, out = [0, 0, 0]) {
   const a = (2 * Math.PI * t) / MAW_ROAM.period;
   const b = a / MAW_ROAM.second;
-  // (out from where it was laid and back, as the two turns come together and part; round, by the slow one,
-  // swayed by the quick one)
-  const away = MAW_ROAM.r * Math.sin((a + b) / 2) ** 2;
-  const round = a + 0.6 * Math.sin(b);
-  out[0] = away * Math.cos(round);
-  out[1] = MAW_ROAM.rise * Math.sin(a - b);
-  out[2] = away * Math.sin(round);
-  return out;
-};
-export function mawAt(t, out = [0, 0, 0]) {
-  roamOff(t, out);
-  out[0] += MAW_LAID[0];
-  out[1] += MAW_LAID[1];
-  out[2] += MAW_LAID[2];
+  const round = LAID_ROUND + MAW_ROAM.arc * (0.6 * Math.sin(a) + 0.4 * Math.sin(b));
+  const far = LAID_OUT + MAW_ROAM.out * Math.sin(a - b) * Math.cos(b / 3);
+  // (as a step from where it was laid, so at t 0 it is there to the last bit)
+  out[0] = MAW_LAID[0] + (far * Math.cos(round) - LAID_X);
+  out[1] = MAW_LAID[1] + MAW_ROAM.rise * Math.sin(a + b);
+  out[2] = MAW_LAID[2] + (far * Math.sin(round) - LAID_Z);
   return out;
 }
 const ROAM_A = [0, 0, 0];
 const ROAM_B = [0, 0, 0];
 export function mawSpeed(t) {
-  roamOff(t - 0.5, ROAM_A);
-  roamOff(t + 0.5, ROAM_B);
+  mawAt(t - 0.5, ROAM_A);
+  mawAt(t + 0.5, ROAM_B);
   return Math.hypot(ROAM_B[0] - ROAM_A[0], ROAM_B[1] - ROAM_A[1], ROAM_B[2] - ROAM_A[2]);
 }
 
