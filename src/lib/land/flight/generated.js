@@ -104,6 +104,7 @@ function clutterOf(family, v, biomes = []) {
   const debris = rows.find((r) => r.kind === 'debris');
   if (low && debris) {
     debris.perKm2 = Math.round(COVER_PER_KM2[v.flora.family] * d);
+    debris.dry = true;
     const open = ids.filter((id) => !BARE.includes(id));
     if (open.length && open.length < ids.length) debris.where = share((id) => !BARE.includes(id), 0);
   }

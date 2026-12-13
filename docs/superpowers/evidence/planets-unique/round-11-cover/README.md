@@ -8,7 +8,8 @@ Lane P1’s eleventh round, its second part, 2026-12-13, with the flying lane’
 - **Chosen by family, then by climate.** The flora family names the list: a forest’s plants and ferns, a temperate world’s plants, grasses and clover, an ocean world’s plants and grasses, a desert’s dry plants and its wispy grass. `coverWet` reads a world’s wetness from its weather (its kind and amount) and its flora’s density, and `coverOf` picks among the three covers nearest it, by the flora’s own seeded pick, so a world’s cover is the same on every load.
 - **Kept to the plant’s weight.** Grass_Wheat (1,190 triangles), Grass_Wispy_Tall (622) and Clover_2 (615) are left out: each is heavier than the heaviest plant, Plant_4’s 560.
 - **Recoloured.** `floraLook.js` recolours the cover’s `Leaves` (plants, ferns, clover) and now `Grass` (`grass.glb`’s only material), so no grass keeps the kit’s own green.
-- **The checks.** `landmarkTables.test.js`: every cover at or under the plant’s triangles, no Grass_Wheat, two worlds of one family with different climates picking differently, a world’s pick stable, every family growing more than one cover across 200 systems. `floraLook.test.js`: every material every cover wears is recoloured (it fails without `Grass`). `landmarkFiles.test.js`: a fern, a grass and a clover world each ask for their file, and the pack lists it. `flight-shore-shot.mjs` gains the `low` and `plant` views, the plant view finding the nearest cover above the sea.
+- **Over the sea only.** The cover had been placed with no regard to the sea: on Ouzhio, 39 of the plants loaded round the ship stood under it, one 49 m down. A generated world’s cover row is now `dry` (`generated.js`), and `leafMesh.js` places no `dry` placement under 0.3 m over the sea’s level, the rest where they stood. No other row is `dry`, so the fifty and every other kind are placed as they were.
+- **The checks.** `landmarkTables.test.js`: every cover at or under the plant’s triangles, no Grass_Wheat, two worlds of one family with different climates picking differently, a world’s pick stable, every family growing more than one cover across 200 systems. `floraLook.test.js`: every material every cover wears is recoloured (it fails without `Grass`). `leafMesh.test.js`: a `dry` row keeps over the sea, the rest where they stood. `landmarkFiles.test.js`: a fern, a grass and a clover world each ask for their file, and the pack lists it. `flight-shore-shot.mjs` gains the `low` and `plant` views, the plant view finding the nearest cover above the sea.
 
 ## The picks
 
@@ -55,7 +56,7 @@ The `here` view (40 m over the spot), 1280 × 720, before (main’s cover) and a
 | Yeaooei (Clover_1) | high, 60 frames | 109 → 109 | 1,073,494 → 1,073,462 | 1,749.1 → 1,646.3 ms |
 | Skokytust (Grass_Wide_Tall) | high, 60 frames | 95 → 95 | 1,005,640 → 1,006,270 | 2,817.7 → 2,731.3 ms |
 
-No new draw: a world’s cover is one model in one pool, as before. The triangles move by under 0.5 %, and the frame by software GL’s noise.
+No new draw: a world’s cover is one model in one pool, as before. These frames were taken before the cover was kept over the sea, which only takes placements away. The triangles move by under 0.5 %, and the frame by software GL’s noise.
 
 ## The bytes
 
