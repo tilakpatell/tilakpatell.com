@@ -3,7 +3,9 @@ import { exposureFor, sunShareOf } from './exposure';
 
 describe('the exposure', () => {
   it('stops down into the sun and opens up in the dark', () => {
-    expect(exposureFor({ sunShare: 1, last: 1, dt: 10 })).toBeCloseTo(0.85);
+    expect(exposureFor({ sunShare: 1, last: 1, dt: 10 })).toBeCloseTo(0.7);
+    // (a sun small on the frame barely moves it)
+    expect(exposureFor({ sunShare: 0.02, darkShare: 0.98, last: 1, dt: 10 })).toBeGreaterThan(1.2);
     expect(exposureFor({ darkShare: 1, sunShare: 0, last: 1, dt: 10 })).toBeCloseTo(1.25);
   });
 

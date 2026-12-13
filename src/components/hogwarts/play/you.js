@@ -10,34 +10,32 @@
 //
 // The figure is one of the school's six students (cast/figures.js's
 // studentFor), the same one every visit: its seed is kept in this browser
-// (ownSeed, `tp-hogwarts-you`), walking at your pace, sat on the broom when you fly,
-// in your house's trim (cast/house.js): dressed again when you are sorted.
+// (ownSeed, `tp-hogwarts-you`), walking at your pace, astride the broom when you fly
+// and getting on and off it (play/ride.js), in your house's trim (cast/house.js):
+// dressed again when you are sorted.
 //
 //   ownSeed(store) → this browser's seed for your body (made once, kept in `store`, a localStorage-like)
-//   createYou({ rt, scene, camera, house, seed }) → (house(): your house's id, or null) { group, seen ('third' | 'first'), turn() → seen,
+//   createYou({ rt, scene, camera, house, seed, wand }) → (house(): your house's id, or null; wand(): what the
+//     wand carries, play/wandfx.js's carried(), put in your hand for the picture: play/hold.js) { group, seen ('third' | 'first'), turn() → seen,
 //     frame(dt, on) → restore(), dispose() }
 //   on: what the step left this frame; null when you stand held (a
 //     lesson's hold: the camera glides in to your eye), false when the
 //     camera is the world's own (the arrival's shots, a check's view: cut
 //     there, no glide over someone else's shot):
 //     { feet: [x, y, z], yaw, vx, vz, world }            on foot
-//     { seat: Object3D (the broom's group), world }     on the broom
+//     { seat: Object3D (the broom's group), world }     on the broom (getting on or off it
+//       as its userData.ride says, its broom userData.broom: play/broom.js; your standing
+//       hips told back to it as userData.hips, for it to come under you at)
 
 import * as THREE from 'three';
 import { figure, studentFor } from '../cast/figures';
 import { BEHIND, NEAR, behindOf } from '../rules/behind';
 import { easeView, hidden, isFirst, otherView } from '../../../lib/viewMode';
+import { holdWand } from './hold';
+import { baseFor, seatOn } from './ride';
 
 const NOTHING = () => {};
-// (how far under the broom's shaft the hips' joint sits: the pelvis's own depth. The feet hang
-// as far under it as the sitting clip puts them, measured: a fixed drop put the shaft through the chest)
-export const PELVIS = 0.08;
-const SEAT_DROP = 0.5; // (until the figure has loaded and can be measured)
-// where a sitting figure's feet go under the seat, eased toward its hips as measured
-export const seatDrop = (was, hips, dt) => {
-  const want = Number.isFinite(hips) && hips > 0 ? hips - PELVIS : SEAT_DROP;
-  return was == null ? want : was + (want - was) * (1 - Math.exp(-dt * 8));
-};
+const SEAT_DROP = 0.5; // (m under the seat, until the figure has loaded and can be sat properly)
 
 const SEED_KEY = 'tp-hogwarts-you';
 export function ownSeed(store = typeof localStorage === 'undefined' ? null : localStorage) {
@@ -53,7 +51,7 @@ export function ownSeed(store = typeof localStorage === 'undefined' ? null : loc
   }
 }
 
-export function createYou({ rt, scene, camera, house = () => null, seed = ownSeed() }) {
+export function createYou({ rt, scene, camera, house = () => null, seed = ownSeed(), wand = null }) {
   const body = studentFor(seed);
   let seen = 'third';
   let k = null; // (the blend: 0 behind, 1 at the eyes)
@@ -63,7 +61,6 @@ export function createYou({ rt, scene, camera, house = () => null, seed = ownSee
   group.visible = false;
   scene.add(group);
   let dressed = house?.() ?? null;
-  let drop = null; // (how far under the broom's seat your feet are, while you ride)
   let boom = null; // (how far back the camera stands, m: in at once to clear a wall, out again over a moment)
   let fig = figure(body, { rt, seed: 3, house: dressed });
   group.add(fig.group);
@@ -85,7 +82,12 @@ export function createYou({ rt, scene, camera, house = () => null, seed = ownSee
   const u = new THREE.Vector3();
   const eye = new THREE.Vector3();
   const was = new THREE.Quaternion();
+  let lastYaw = null;
+  let turn = 0; // (rad/s, + left: how fast you’re turning, for the figure to lean into it)
+  let putBack = NOTHING; // (the wand, put back at your eye: play/hold.js)
   const restore = () => {
+    putBack();
+    putBack = NOTHING;
     camera.position.copy(eye);
     camera.quaternion.copy(was);
   };
@@ -124,12 +126,20 @@ export function createYou({ rt, scene, camera, house = () => null, seed = ownSee
       group.visible = show;
       if (show) {
         if (on.seat) {
-          drop = seatDrop(drop, fig.hipsHeight?.() ?? null, dt);
+          // (the group where the seat is, and the figure sat in it after its clip: play/ride.js)
+          const ride = on.seat.userData.ride ?? null;
           group.quaternion.copy(on.seat.quaternion);
-          group.position.set(0, -drop, 0).applyQuaternion(on.seat.quaternion).add(on.seat.position);
-          fig.set({ base: 'sit.idle', speed: 0, side: 0 });
+          group.position.copy(on.seat.position);
+          fig.set({ base: baseFor(ride), speed: 0, side: 0 });
+          fig.tick(dt);
+          const body = seatOn(fig, { broom: on.seat.userData.broom ?? null, ride });
+          if (body) on.seat.userData.hips = body.hips;
+          else fig.group.position.set(0, -SEAT_DROP, 0);
+          putBack = holdWand(fig, wand?.(), { eye, riding: true });
+          lastYaw = null;
+          turn = 0;
         } else {
-          drop = null;
+          fig.group.position.set(0, 0, 0);
           group.position.set(on.feet[0], on.feet[1], on.feet[2]);
           // (the walk looks along (−sin, −cos); the cast faces +z)
           group.rotation.set(0, on.yaw + Math.PI, 0);
@@ -139,9 +149,13 @@ export function createYou({ rt, scene, camera, house = () => null, seed = ownSee
           const sin = Math.sin(on.yaw);
           const vx = on.vx ?? 0;
           const vz = on.vz ?? 0;
-          fig.set({ base: null, speed: -vx * sin - vz * cos, side: vx * cos - vz * sin });
+          const dy = lastYaw == null || !(dt > 0) ? 0 : Math.atan2(Math.sin(on.yaw - lastYaw), Math.cos(on.yaw - lastYaw)) / dt;
+          lastYaw = on.yaw;
+          turn += (Math.max(-6, Math.min(6, dy)) - turn) * (1 - Math.exp(-(dt || 0) * 8));
+          fig.set({ base: null, speed: -vx * sin - vz * cos, side: vx * cos - vz * sin, turn });
+          fig.tick(dt);
+          putBack = holdWand(fig, wand?.(), { eye });
         }
-        fig.tick(dt);
       }
       return restore;
     },
