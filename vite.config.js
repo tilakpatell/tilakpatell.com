@@ -14,6 +14,9 @@ import { shellGroup } from './scripts/shell-chunk.mjs'
 // React and the router (the `vendor` chunk below)
 const VENDOR = /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/](?!.*server)/
 
+// the shell's modules that stay with the entry, out of the `shell` chunk
+const SHELL_KEEP = ['src/App.jsx', 'src/components/jumps/styles.js', 'src/components/ambience/Ambience.jsx', 'src/components/HomeLanded.jsx', 'src/components/tour/TourHost.jsx', 'src/components/games/PadHost.jsx', 'src/components/Guide.jsx', 'src/components/universe/online/PartyHost.jsx']
+
 // Archivo's latin file (the one every page's words start in, the welcome's
 // title among them) asked for with the page itself, not found later in the
 // CSS, so the title is set in it from the first paint: a preload put at the
@@ -90,8 +93,14 @@ export default defineConfig({
             // stays out, so it only loads with that world.
             { name: 'vendor', test: VENDOR, priority: 2 },
             // the rest of what the entry imports statically, the shell's
-            // own modules, in one file rather than seventy (scripts/shell-chunk.mjs)
-            { ...shellGroup('src/main.jsx', VENDOR), priority: 1 },
+            // own modules, in one file rather than seventy (scripts/shell-chunk.mjs).
+            // An install pack (scripts/packs.mjs) follows this chunk's lazy
+            // imports but not the entry's, so what fetches the shell's own
+            // later code (every page, the jumps' overlays, the fan themes'
+            // scenes, a landing's arrival, the tour, the pad, the guide's
+            // checklist, the party's dialog) stays with the entry, as it was
+            // before this group, and a world's pack doesn't take it.
+            { ...shellGroup('src/main.jsx', VENDOR, { keep: SHELL_KEEP }), priority: 1 },
           ],
         },
       },

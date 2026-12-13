@@ -27,13 +27,17 @@ describe('the shell chunk', () => {
     expect(inShell('/r/src/index.css', closure, VENDOR)).toBe(false);
     expect(inShell('/r/node_modules/react/index.js', closure, VENDOR)).toBe(false);
     expect(inShell('/r/src/Widget.jsx', closure, VENDOR)).toBe(false);
+    // (the module that imports every page stays with the entry)
+    expect(inShell('/r/src/App.jsx', closure, VENDOR, new Set(['/r/src/App.jsx']))).toBe(false);
   });
 
   it('names a module shell or leaves it, the closure read once', () => {
     let reads = 0;
     const ctx = { getModuleInfo: (id) => (reads++, info(id)) };
-    const { name } = shellGroup('src/main.jsx', VENDOR, '/r');
-    expect(name('/r/src/App.jsx', ctx)).toBe('shell');
+    const { name } = shellGroup('src/main.jsx', VENDOR, { keep: ['src/App.jsx'], root: '/r' });
+    expect(name('/r/src/Nav.jsx', ctx)).toBe('shell');
+    expect(name('/r/src/App.jsx', ctx)).toBe(null);
+    expect(name('/r/src/main.jsx', ctx)).toBe(null);
     const after = reads;
     expect(name('/r/src/Page.jsx', ctx)).toBe(null);
     expect(reads).toBe(after);

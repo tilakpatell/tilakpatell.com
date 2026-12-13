@@ -6,10 +6,14 @@
 // line. This group gathers them into one chunk, `shell`. It moves no code
 // into or out of the first load: a module statically reachable from the
 // entry is downloaded with it whatever chunk it sits in. React and the
-// router stay in `vendor` (the group before this one), and stylesheets
-// where the build puts them.
+// router stay in `vendor` (the group before this one), stylesheets where
+// the build puts them, and the modules named in `keep` with the entry (and
+// the entry module itself): src/App.jsx, which can import every page, and
+// the hosts whose lazy imports are the shell's own later code, so the
+// install packs (scripts/packs.mjs, which follows lazy imports but not the
+// entry's) don't take them with a world's (vite.config.js's SHELL_KEEP).
 //
-//   codeSplitting.groups: [{ name: 'vendor', … }, shellGroup('src/main.jsx')]
+//   codeSplitting.groups: [{ name: 'vendor', … }, shellGroup('src/main.jsx', VENDOR, { keep: SHELL_KEEP })]
 //
 // docs/superpowers/specs/2026-12-13-classic-performance-and-bloat-design.md, lane B task 11.
 import { resolve } from 'node:path';
@@ -31,18 +35,20 @@ export function staticClosure(entry, info) {
 }
 
 // Whether a module goes in the shell's chunk: in the entry's closure, not a
-// stylesheet, and not one the vendor group takes.
-export const inShell = (id, closure, vendor) => closure.has(id) && !/\.css($|\?)/.test(id) && !vendor.test(id);
+// stylesheet, not one the vendor group takes and not one kept with the entry.
+export const inShell = (id, closure, vendor, keep = new Set()) => closure.has(id) && !keep.has(id) && !/\.css($|\?)/.test(id) && !vendor.test(id);
 
 // The group: its name is 'shell' for a module in the entry's closure, null
 // for any other (left to the default). The closure is worked out once a build.
-export function shellGroup(entry, vendor, root = process.cwd()) {
+export function shellGroup(entry, vendor, { keep = [], root = process.cwd() } = {}) {
   const at = resolve(root, entry);
+  // (the entry itself stays in its chunk too: a module the group takes brings what it imports)
+  const kept = new Set([at, ...keep.map((k) => resolve(root, k))]);
   let closure = null;
   return {
     name: (id, ctx) => {
       closure ??= staticClosure(at, (m) => ctx.getModuleInfo(m));
-      return inShell(id, closure, vendor) ? 'shell' : null;
+      return inShell(id, closure, vendor, kept) ? 'shell' : null;
     },
   };
 }
