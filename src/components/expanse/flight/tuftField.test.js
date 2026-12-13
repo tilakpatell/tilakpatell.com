@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createTuftField, TUFT_FLYING, TUFT_PRIORITY } from './tuftField';
+import { createTuftField, TUFT_FAST, TUFT_FLYING, TUFT_PRIORITY } from './tuftField';
 import { WORKER } from './groundCore';
 import { MAP_PRIORITY } from './map';
 import { planetSpecOf } from './planets';
@@ -73,7 +73,7 @@ describe('the tuft field', () => {
 
   it('shows a chunk only over the finest ground, and hides it the frame that ground goes', async () => {
     let depth = MAX_DEPTH;
-    const { workers, field } = make({ depthUnder: () => depth });
+    const { workers, field } = make({ depthUnder: () => depth, heightUnder: () => 0 });
     const rows = new Float32Array([10, 1, 5, 0, 1, 90]);
     for (let i = 0; i < 6; i++) {
       field.update({ x: 0, z: 5 });
@@ -91,6 +91,17 @@ describe('the tuft field', () => {
     expect(field.stats().drawn).toEqual([0, 0]);
     depth = MAX_DEPTH;
     field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([1, 0]);
+    // (none too fast or too high, and nothing asked; back as the eye slows or comes down)
+    const asked = workers.asked.length;
+    field.update({ x: 0, z: 5, speed: TUFT_FAST + 1 });
+    expect(field.stats().drawn).toEqual([0, 0]);
+    field.update({ x: 0, z: 5, speed: 30 });
+    expect(field.stats().drawn).toEqual([1, 0]);
+    field.update({ x: 0, z: 5, y: 200 });
+    expect(field.stats().drawn).toEqual([0, 0]);
+    expect(workers.asked.length).toBe(asked);
+    field.update({ x: 0, z: 5, y: 3 });
     expect(field.stats().drawn).toEqual([1, 0]);
     // (gone with its chunk the frame the eye leaves it a chunk behind)
     field.update({ x: 400, z: 5 });

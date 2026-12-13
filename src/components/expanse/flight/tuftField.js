@@ -8,18 +8,22 @@
 // most, whatever else is queued. A chunk the eye leaves a chunk behind is
 // dropped, its ask cancelled, its tufts gone the same frame. A chunk is
 // shown only over the finest ground (`depthUnder` MAX_DEPTH at its corners):
-// never on a stale parent or one of the stream's covers, which stand off it. Drawn in two instanced levels: the full model within
+// never on a stale parent or one of the stream's covers, which stand off it.
+// None while the eye is higher over the ground than the radius (nothing
+// would be in it) or faster than TUFT_FAST (a tuft would be a smear):
+// nothing is asked or drawn then. Drawn in two instanced levels: the full model within
 // TUFT.full, its LOD1 beyond, each tuft scaled in over the last metres
 // before its own `appear` (none blinks into place). They take the ground's
 // shadows and cast none, and are no solids: nothing stands on them.
 //
 // Under the ground's root, in world metres, as the kit's clutter is.
 //
-//   createTuftField(root, { workers, spec, tier, touch, n, kitOf, depthUnder }) → {
+//   createTuftField(root, { workers, spec, tier, touch, n, kitOf, depthUnder, heightUnder }) → {
 //     update(ship), stats() → { chunks, flying, waiting (chunks wanted and not yet in), drawn: [full, lod1], tris },
 //     dispose() }
 //   kitOf(pack) → the kit ./kitClutter.js loaded (null: none, no tufts)
-//   depthUnder(x, z) → the drawn leaf's depth there (./groundCore.js's)
+//   depthUnder(x, z) → the drawn leaf's depth there, heightUnder(x, z) → its height (./groundCore.js's)
+//   ship: { x, z, y?, speed? } (the eye)
 
 import * as THREE from 'three';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
@@ -30,12 +34,13 @@ import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 // behind the ground's leaves (their depth, 0…6), its covers and the map's rasters (20)
 export const TUFT_PRIORITY = 30;
 export const TUFT_FLYING = 1;
+export const TUFT_FAST = 150; // m/s
 const MOVE = 0.5; // metres the eye moves before the tufts are written again
 const CAP = 512; // a level's instances to start (it grows by half again)
 
 const keyOf = (ix, iz) => `tuft:${ix}:${iz}`;
 
-export function createTuftField(root, { workers, spec, tier = 'mid', touch = false, n = 33, kitOf = () => null, depthUnder = () => MAX_DEPTH } = {}) {
+export function createTuftField(root, { workers, spec, tier = 'mid', touch = false, n = 33, kitOf = () => null, depthUnder = () => MAX_DEPTH, heightUnder = () => NaN } = {}) {
   const radius = tuftRadius(tier, touch);
   const base = tuftBase(spec, tier, touch);
   const row = base > 0 ? clutterKitOf(spec)?.debris : null;
@@ -195,10 +200,28 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
     }
   }
 
+  function hide() {
+    for (let lvl = 0; lvl < 2; lvl++) {
+      drawn[lvl] = 0;
+      for (const m of levels[lvl]?.meshes ?? []) {
+        m.count = 0;
+        m.visible = false;
+      }
+    }
+    dirty = true;
+  }
+
   return {
     group,
     update(ship) {
       if (gone || !kit || !ship) return;
+      // (too high or too fast: none drawn, none asked, till the eye comes down or slows)
+      const h = heightUnder(ship.x, ship.z);
+      const off = (ship.speed ?? 0) > TUFT_FAST || (Number.isFinite(h) && Number.isFinite(ship.y) && ship.y - h > radius);
+      if (off) {
+        if (drawn[0] || drawn[1]) hide();
+        return;
+      }
       stream(ship.x, ship.z);
       fineness();
       if (!dirty && Math.hypot(ship.x - last.x, ship.z - last.z) < MOVE) return;
