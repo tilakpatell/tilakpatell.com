@@ -33,6 +33,11 @@ html[data-mode='dark'] {
 }
 
 /* ─── One kit ────────────────────────────────────────────────────────────── */
+/* One padding for a panel: its body, and its head (the × keeps 12px to the
+   edge, its words line up with the body's). The guide, the settings, the
+   tour's card and offer, and the guide's note read them. */
+:root { --dialog-pad: 20px; --dialog-head: 12px 12px 12px var(--dialog-pad); }
+@media (min-width: 640px) { :root { --dialog-pad: 24px; } }
 :is(.dialog, .palette) { isolation: isolate; }
 .start-card { position: relative; }
 :is(.dialog:not(.overflow-y-auto), .palette)::before { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
@@ -45,9 +50,17 @@ html[data-mode='dark'] {
 /* A colour’s dot keeps an edge, so a dark one (Bose’s) shows on a dark panel */
 .swatch-dot { box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent); }
 
-/* The toast rises over a dialog’s dim (it may be the dialog that unlocked
-   it), under the tour and the covers. */
+/* The toast's one depth: over a dialog's dim, under the tour and the covers
+   (it waits in its queue while a modal dialog is up: Achievements.jsx). From
+   640px a page's toast takes the corner, as a notice does, left of the
+   guide's ? (its 16px from the edge, its 42px and a gap: the worlds'
+   --guide-reserve, which the shell has no copy of); over the tour's offer
+   when that strip is in the corner too. */
 .toast-host { z-index: calc(var(--z-dialog) + 2); }
+@media (min-width: 640px) {
+  .toast-host:not([data-in-world]) { left: auto; right: calc(16px + 42px + 0.9rem + env(safe-area-inset-right)); justify-content: flex-end; padding-inline: 0; }
+  body:has(.tour-offer:not([data-foot])) .toast-host:not([data-in-world]) { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
 
 /* ─── A tooltip in the house’s face ──────────────────────────────────────── */
 /* The nav’s icons name themselves on hover and on keyboard focus, in the
@@ -69,7 +82,7 @@ html[data-mode='dark'] {
     background: var(--surface);
     color: var(--text);
     box-shadow: var(--shadow-float);
-    font: 600 0.75rem/1.2 var(--font-sans);
+    font: 600 var(--fs-xs)/1.2 var(--font-sans);
     font-stretch: normal;
     letter-spacing: 0;
     text-transform: none;

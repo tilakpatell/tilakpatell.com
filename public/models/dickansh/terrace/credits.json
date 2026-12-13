@@ -1,0 +1,20 @@
+{
+  "stool": {
+    "source": "https://polyhaven.com/a/painted_wooden_stool",
+    "id": "painted_wooden_stool",
+    "name": "Poly Haven’s painted_wooden_stool, at 1K, welded, simplified and meshopt-compressed by scripts/dickansh-terrace-models.mjs",
+    "authors": [
+      "Kirill Sannikov"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "roundstool": {
+    "source": "https://polyhaven.com/a/wooden_stool_01",
+    "id": "wooden_stool_01",
+    "name": "Poly Haven’s wooden_stool_01, at 1K, welded, simplified and meshopt-compressed by scripts/dickansh-terrace-models.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  }
+}

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { MOUTH, buildGateway, stand } from './gateway';
 import { SHOWS, spinAt, surgeAt } from '../universe/portalShow';
 import { MOUTH_EDGE } from './gatewayGlsl';
+import { reachOf, sectionsOf } from './gateRing';
+import { THROUGH } from '../universe/gateFleetPlan';
 
 const R = 150;
 const find = (root, name) => {
@@ -49,10 +51,20 @@ describe('the way into the galaxy, built', () => {
     expect(Array.from(count().array.slice(0, 30))).toEqual(Array.from(count().array.slice(0, 30)));
   });
 
-  it('builds nothing round the mouth: stars, gas, the mouth and its light, four draws and the systems’ marks', () => {
+  it('builds the ring round the mouth in few draws: stars, gas, the field, the crackle, the hull’s two and the lights, and the systems’ marks', () => {
     const gate = buildGateway(R);
-    expect(all(gate.group, (o) => o.isMesh)).toHaveLength(3); // (the gas, the mouth, its light)
-    expect(all(gate.group, (o) => o.isMesh && o.material.isMeshStandardMaterial)).toHaveLength(0);
+    expect(all(gate.group, (o) => o.isMesh)).toHaveLength(6); // (the gas, the field, the crackle, the sections, the pylons, the lights)
+    const hull = all(gate.group, (o) => o.isInstancedMesh && o.material.isMeshStandardMaterial);
+    expect(hull.map((o) => o.name).sort()).toEqual(['gate-pylons', 'gate-sections']);
+    expect(hull[0].material).toBe(hull[1].material); // (one hull, lit by the map's own lights)
+    expect(find(gate.group, 'gate-sections').count).toBe(sectionsOf(false));
+    expect(find(buildGateway(R, { small: true }).group, 'gate-sections').count).toBe(sectionsOf(true));
+  });
+
+  it('keeps the whole ring, pylons and all, inside where the ship is taken through', () => {
+    for (const small of [false, true]) expect(reachOf(sectionsOf(small)) * MOUTH).toBeLessThan(THROUGH);
+    // (and round the mouth: the field's edge is behind its inner rim)
+    expect(MOUTH_EDGE).toBeGreaterThan(1);
   });
 
   it('stands a group with its front to `face` and its top up', () => {
@@ -128,7 +140,7 @@ describe('the way into the galaxy, built', () => {
     expect(uLane.value.z).toBeCloseTo(1);
   });
 
-  it('flares when a ship comes out of it', () => {
+  it('flashes when a ship comes out of it', () => {
     const gate = buildGateway(R);
     const pulse = find(gate.group, 'gate-mouth').material.uniforms.uPulse;
     gate.update(3, null);
@@ -150,7 +162,12 @@ describe('the way into the galaxy, built', () => {
   it('plays the gate’s show: its tunnel turning all the time, and surging now and then', () => {
     const gate = buildGateway(R);
     const mouth = find(gate.group, 'gate-mouth').material.uniforms;
-    const corona = find(gate.group, 'gate-corona').material.uniforms;
+    const corona = find(gate.group, 'gate-crackle').material.uniforms;
+    const lights = find(gate.group, 'gate-lights');
+    const node = () => new THREE.Color().fromArray(lights.instanceColor.array, 0).r; // (the first light is a node)
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(0, 0, 900);
+    camera.updateMatrixWorld(true);
     gate.update(0, null);
     expect(mouth.uSpin.value).toBe(spinAt(SHOWS.gate, 0));
     gate.update(4, null);
@@ -161,9 +178,13 @@ describe('the way into the galaxy, built', () => {
     // (its pulse less its breath, which goes by the clock: what is left is the surge's swell)
     const breath = (t) => 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3);
     const calm = mouth.uPulse.value - breath(4);
-    gate.update(height, null);
+    gate.update(4, camera);
+    const resting = node();
+    gate.update(height, camera);
     expect(corona.uSurge.value).toBeGreaterThan(0.99);
     expect(mouth.uSpin.value).toBeCloseTo(spinAt(SHOWS.gate, height), 6);
     expect(mouth.uPulse.value - breath(height)).toBeGreaterThan(calm + 1);
+    // (and the emitters charged bright with it)
+    expect(node()).toBeGreaterThan(resting * 2);
   });
 });

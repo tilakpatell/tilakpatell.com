@@ -17,13 +17,13 @@
 /* (a heading takes the focus when the panel is opened at its section,
    SettingsContent.jsx: it is not a control, so no ring) */
 .settings-body :is(h3, h4):focus { outline: none; }
-.settings-body :is(h3, h4) { margin-bottom: 8px; font-size: 0.7rem; /* an eyebrow: the smallest the house reads */ font-weight: 650; letter-spacing: var(--eyebrow-tracking, 0.12em); text-transform: uppercase; color: var(--muted); }
+.settings-body :is(h3, h4) { margin-bottom: 8px; font-size: var(--fs-xs); /* an eyebrow: the smallest the house reads */ font-weight: 650; letter-spacing: var(--eyebrow-tracking, 0.12em); text-transform: uppercase; color: var(--muted); }
 .settings-group { padding-top: 16px; }
 
 .settings-row { padding: 8px 0 12px; }
 .settings-row-head { margin-bottom: 8px; }
 .settings-row-title { font-size: var(--fs-sm); font-weight: 600; }
-.settings-badge { margin-left: 8px; vertical-align: middle; font-size: 0.7rem; /* the eyebrow's size */ }
+.settings-badge { margin-left: 8px; vertical-align: middle; font-size: var(--fs-xs); /* the eyebrow's size */ }
 .settings-row-hint, .settings-note { max-width: var(--measure); margin-top: 2px; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
 .settings-row-control { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 .settings-row-control:empty { display: none; }
@@ -75,7 +75,7 @@
 .settings-facts dt { color: var(--muted); }
 .settings-facts dd { overflow-wrap: anywhere; }
 .settings-live { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-.settings-live span { padding: 8px 12px; border-radius: var(--r-chip); background: var(--surface-2); font-size: 0.72rem; /* three across on a phone */ color: var(--muted); }
+.settings-live span { padding: 8px 12px; border-radius: var(--r-chip); background: var(--surface-2); font-size: var(--fs-xs); /* three across on a phone */ color: var(--muted); }
 .settings-live b { display: block; font-family: var(--font-mono); font-size: var(--fs-base); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* ─── The sheet ──────────────────────────────────────────────────────────── */
@@ -104,7 +104,7 @@
 @keyframes settings-in {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }
 }
-.settings-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 12px 12px 12px 24px; border-bottom: 1px solid var(--border); }
+.settings-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: var(--dialog-head); border-bottom: 1px solid var(--border); }
 .settings-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
 /* the section list: a row of chips over the body, until there is room for a column */
@@ -122,7 +122,7 @@
 .settings-sheet .settings-body { flex: 1; min-height: 0; container-type: inline-size; }
 .settings-sheet .settings-body section { padding: 24px 0 12px; }
 .settings-sheet .settings-body section:first-child { padding-top: 20px; }
-.settings-sheet .settings-body h3 { margin-bottom: 4px; scroll-margin-top: 16px; font-size: var(--fs-lg); letter-spacing: 0; text-transform: none; color: var(--text); }
+.settings-sheet .settings-body h3 { margin-bottom: 4px; scroll-margin-top: 16px; font-size: var(--fs-base); /* (under the sheet's title, never over it) */ letter-spacing: 0; text-transform: none; color: var(--text); }
 .settings-sheet .settings-fold-section { padding: 8px 0; }
 .settings-sheet .settings-fold > summary { scroll-margin-top: 16px; }
 .settings-sheet .settings-fold > .settings-note { margin: 0 0 4px 24px; /* under the summary's words, past its arrow */ }
