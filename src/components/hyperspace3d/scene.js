@@ -363,13 +363,16 @@ function resetStage(stage, entry) {
   gl.setRatio(maxRatio(entry ? 1 : 1.5));
 }
 
-// What a jump added to the scene, freed and taken out (the passes stay)
+// What a jump added to the scene (the passes stay), and that freed and taken out
+const ownOf = (stage) => stage.scene.children.filter((c) => !stage.passes.includes(c));
+const freeUnder = (root) =>
+  root.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.dispose();
+  });
 function clearStage(stage) {
-  for (const o of stage.scene.children.filter((c) => !stage.passes.includes(c))) {
-    o.traverse((x) => {
-      x.geometry?.dispose();
-      x.material?.dispose();
-    });
+  for (const o of ownOf(stage)) {
+    freeUnder(o);
     stage.scene.remove(o);
   }
 }
@@ -672,7 +675,8 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   // pictures to be sent to this renderer’s chip a slice at a time
   const pictures = [...(ship?.pictures() ?? []), ...(cross?.pictures() ?? [])];
   const sent = pictures.length ? uploadSlices(renderer, pictures, { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
-  const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => precompile(renderer, ship.scene, ship.camera)) : null;
+  // (not once the jump has stopped: its materials are freed, and a program linked for one now would stay on the kept renderer)
+  const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => (failed ? null : precompile(renderer, ship.scene, ship.camera))) : null;
   // and then everything drawn once, out of sight, a picture a frame (lib/three/gpuWork’s warmDraw):
   // a shader linked is not yet one the chip has drawn with, and the first draw of each (its state
   // made, its geometry sent) stopped the crossing a fifth of a second in software GL as the gate’s
@@ -685,10 +689,12 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
       await warmDraw(renderer, () => renderer.render(s, c), [s]);
     }
   };
-  Promise.all([precompile(renderer, scene, camera), shipReady, sent])
+  // (`linking` while any of that is in flight: a jump stopped meanwhile frees its own things after it)
+  let linking = Promise.all([precompile(renderer, scene, camera), shipReady, sent])
     .then(() => (crossing ? warmed() : null))
     .catch(() => {})
     .then(() => {
+      linking = null;
       if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
     });
 
@@ -702,9 +708,18 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     letRideGo?.();
     unexpect();
     line.dispose();
-    ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
-    cross?.dispose(); // (and its traffic’s, the models’)
-    clearStage(stage);
+    // what this jump added: out of the kept scene now, and freed once none
+    // of it is still linking (freed under a link in flight, the programs
+    // that link went on to make would stay on the kept renderer)
+    const own = ownOf(stage);
+    for (const o of own) scene.remove(o);
+    const free = () => {
+      ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
+      cross?.dispose(); // (and its traffic’s, the models’)
+      for (const o of own) freeUnder(o);
+    };
+    if (linking) linking.then(free, free);
+    else free();
     keep.give(stage, ok); // (kept for the next jump: no context given back, no program linked again)
   }
 
