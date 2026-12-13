@@ -17,7 +17,7 @@ import { useEffect, useRef } from 'react';
 import pageWorld, { askAgain, refuse } from './pageWorld';
 import { useWorld } from './useWorld';
 
-export default function PageWorld({ wants }) {
+export default function PageWorldMount({ wants }) {
   const world = useWorld(pageWorld, { enabled: wants > 0 });
   const tried = useRef(false);
   useEffect(() => {

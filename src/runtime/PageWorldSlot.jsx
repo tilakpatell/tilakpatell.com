@@ -1,4 +1,4 @@
-// Where App mounts the pages' world (./PageWorld.jsx), beside the ambience:
+// Where App mounts the pages' world (./PageWorldMount.jsx), beside the ambience:
 // nothing, and nothing downloaded, until the first page scene wants it
 // (./pageWants.js); from then on the world itself, mounted while any does.
 // Its chunk failing to load refuses the scenes waiting, which fall back.
@@ -6,8 +6,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { onWanted, refuse, wanted } from './pageWants';
 
-const PageWorld = lazy(() =>
-  import('./PageWorld').catch(() => {
+const PageWorldMount = lazy(() =>
+  import('./PageWorldMount').catch(() => {
     refuse('no world');
     return { default: () => null };
   }),
@@ -27,7 +27,7 @@ export default function PageWorldSlot() {
   if (!asked) return null;
   return (
     <Suspense fallback={null}>
-      <PageWorld wants={wants} />
+      <PageWorldMount wants={wants} />
     </Suspense>
   );
 }

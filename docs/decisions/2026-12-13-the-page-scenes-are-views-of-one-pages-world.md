@@ -6,7 +6,7 @@ Lane FL2’s last rows put each picture on the runtime’s one renderer and loop
 
 ## Decision
 
-One world, `runtime/pageWorld.js`, mounted by `runtime/PageWorld.jsx` beside the ambience while any scene wants it; each scene a view of its canvas on a tick of its loop. useScene keeps its face and body and gains a `drive` (its own loop by default); `runtime/usePageScene.js` is useScene with the world as its drive, and a scene module calls `ctx.createRenderer` where it called `createRenderer`. Scenes move one group a pull request. On a handheld (`lib/handheld`, the Universe gate’s test) every scene keeps its own renderer: `onRuntimeHere` in `usePageScene.js` is the one switch.
+One world, `runtime/pageWorld.js`, mounted by `runtime/PageWorldMount.jsx` beside the ambience while any scene wants it; each scene a view of its canvas on a tick of its loop. useScene keeps its face and body and gains a `drive` (its own loop by default); `runtime/usePageScene.js` is useScene with the world as its drive, and a scene module calls `ctx.createRenderer` where it called `createRenderer`. Scenes move one group a pull request. On a handheld (`lib/handheld`, the Universe gate’s test) every scene keeps its own renderer: `onRuntimeHere` in `usePageScene.js` is the one switch.
 
 ## Consequences
 

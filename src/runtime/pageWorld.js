@@ -3,7 +3,7 @@
 // one by one the rest), each a view of the runtime's one canvas
 // (./views.js), where each made a WebGLRenderer and a loop of its own
 // through lib/three/useScene. One world for them all, mounted by
-// <PageWorld /> (./PageWorld.jsx, which App's ./PageWorldSlot.jsx loads)
+// <PageWorldMount /> (./PageWorldMount.jsx, which App's ./PageWorldSlot.jsx loads)
 // beside the ambience while any scene wants it (./pageWants.js); a scene's hook (./usePageScene.js) waits for it
 // (`whenUp`), hands its scene a renderer that is a view of the world's
 // (`viewRenderer`) and draws it on a tick of the world's loop.
