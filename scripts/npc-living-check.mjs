@@ -17,6 +17,9 @@ const webgl = process.argv.includes('--webgl');
 // --cast: the living cast's ground check (lane E) alone: someone met, left, the page reloaded, and the same person met again
 // (on Nevarro: Tatooine's ground is the Battlefront engine's now, gameLevels.js's surfaceTo)
 const castOnly = process.argv.includes('--cast');
+// --flight: the planet flight's half (lane E): someone met low over a planet, the page reloaded, the same one met again; then in a pocket universe (?seed=)
+const flightOnly = process.argv.includes('--flight');
+const planet = process.argv.find((a) => a.startsWith('--planet='))?.slice(9) ?? 'hoth';
 const route = process.argv.find((a) => a.startsWith('--world='))?.slice(8) ?? (castOnly ? 'nevarro' : 'tatooine');
 const fixtureOnly = process.argv.includes('--fixture-only');
 const out = resolve('lab/npc-living');
@@ -43,7 +46,8 @@ function record(name, pass, evidence) {
 function attachDiagnostics(page, phase) {
   page.on('pageerror', (e) => result.errors.push({ phase, type: 'pageerror', text: e.message }));
   page.on('console', (m) => { if (m.type() === 'error') result.errors.push({ phase, type: 'console', text: m.text().slice(0, 500) }); });
-  page.on('requestfailed', (r) => result.failedRequests.push({ phase, url: r.url(), error: r.failure()?.errorText }));
+  // (the cast's and the flight's halves reload on purpose: a request cut short by that is no failure)
+  page.on('requestfailed', (r) => !((castOnly || flightOnly) && r.failure()?.errorText === 'net::ERR_ABORTED') && result.failedRequests.push({ phase, url: r.url(), error: r.failure()?.errorText }));
   page.on('response', (r) => { if (r.status() >= 400) result.failedResponses.push({ phase, status: r.status(), url: r.url() }); });
 }
 
@@ -346,6 +350,72 @@ async function warCheck(page) {
   return { first, hurt, again, met };
 }
 
+// planet flight: begin
+// The planet flight: a predator, a patrol or a hostile streamed in round the
+// ship is somebody; the ship hovers low beside it (a close pass, a meeting),
+// the page reloads, and the same one, remembered, says or is told of its line
+// with its name over it. Then the same planet from a pocket universe: its
+// own people and its own ledger.
+async function flightCheck(page, base) {
+  const ready = async (word = 'tilakverse') => {
+    const ok = await page.waitForFunction((w) => window.__FLIGHT_LIFE__?.cast?.universe === w && (window.__FLIGHT_LIFE__.cast.view() ?? []).some((v) => v.role !== 'hostile'), word, { timeout: 180000 }).then(() => true).catch(() => false);
+    if (!ok) return null;
+    return page.evaluate(() => window.__FLIGHT_LIFE__.cast.view());
+  };
+  const hover = (actor) => page.evaluate((id) => {
+    const a = window.__FLIGHT_LIFE__.actors.get(id);
+    if (!a) return false;
+    window.__FLIGHT__.ship = { x: a.b.x + 25, z: a.b.z, y: a.b.y + 20, yaw: 0, pitch: 0, roll: 0, speed: 0 };
+    return true;
+  }, actor);
+  const one = async (actor) => (await page.evaluate(() => window.__FLIGHT_LIFE__.cast.view())).find((v) => v.actor === actor);
+  // (a hash alone doesn't make the flight again: a reload does)
+  const visit = async (hash, word) => {
+    await page.goto(`${base}?quality=low#${hash}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    return ready(word);
+  };
+  await page.goto(`${base}?quality=low#/fly/${planet}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.evaluate(() => window.localStorage.removeItem('tp-cast-v1'));
+  const list = await visit(`/fly/${planet}`);
+  record('flight: a planet’s predators, patrols and hostiles are somebody', Boolean(list?.length), { list: list?.slice(0, 6) });
+  if (!list?.length) return { list };
+  const target = list.find((v) => v.role !== 'hostile');
+  await hover(target.actor);
+  await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.tally?.met >= 1, target.actor, { timeout: 60000 }).catch(() => {});
+  const first = await one(target.actor);
+  record('flight: a close pass is a meeting, written to the ledger', first?.tally?.met >= 1 && !first.remembered, first);
+  await page.screenshot({ path: resolve(out, 'flight-first-meeting.png') });
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+  await ready();
+  await hover(target.actor);
+  await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.line, target.actor, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const again = await one(target.actor);
+  record('flight: after a reload the same one is back, remembered, with its line and its name over it', again?.id === first?.id && again.remembered && Boolean(again.line) && again.plate, again);
+  await page.screenshot({ path: resolve(out, 'flight-met-again.png') });
+  // a pocket universe: the same planet and the same roster, its own people and ledger
+  const pocketList = await visit(`/fly/${planet}?seed=bright%20sea`, 'bright sea');
+  const inPocket = pocketList?.find((v) => v.actor === target.actor) ?? null;
+  record('flight: in a pocket universe the same actor is someone else, met for the first time', inPocket && inPocket.id !== first.id && !inPocket.remembered, inPocket);
+  if (inPocket) {
+    await hover(target.actor);
+    await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.tally?.met >= 1, target.actor, { timeout: 60000 }).catch(() => {});
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    await ready('bright sea');
+    await hover(target.actor);
+    await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.line, target.actor, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+  }
+  const pocketAgain = inPocket ? await one(target.actor) : null;
+  const save = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tp-cast-v1') ?? 'null'));
+  const words = Object.keys(save?.universes ?? {});
+  record('flight: the pocket remembers its own, in its own ledger, and the home one is untouched', pocketAgain?.remembered && Boolean(pocketAgain.line) && words.includes('bright sea') && words.includes('tilakverse'), { pocketAgain, words });
+  await page.screenshot({ path: resolve(out, 'flight-pocket-again.png') });
+  return { first, again, inPocket, pocketAgain, words };
+}
+// planet flight: end
+
 async function seedContext(context) {
   await context.addInitScript(() => {
     for (const [key, value] of Object.entries({ 'tp-intro': '1', 'tp-start': '"home"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-tour': '"skipped"', 'tp-galaxy-panel': '"tucked"' })) window.localStorage.setItem(key, value);
@@ -408,7 +478,20 @@ try {
   const page = await context.newPage();
   attachDiagnostics(page, 'desktop');
   const url = `${base}?quality=low${webgl ? '&gpu=webgl' : ''}#/galaxy/${route}/surface`;
-  if (castOnly) {
+  // planet flight: begin
+  // (the flight's half: /fly/<planet>, read through window.__FLIGHT_LIFE__)
+  if (flightOnly) {
+    try {
+      result.flight = await flightCheck(page, base);
+    } catch (e) {
+      result.routeFailure = String(e.stack);
+      record('flight scenario completed', false, e.message);
+    }
+  }
+  // planet flight: end
+  if (flightOnly) {
+    // (the flight's half ran above)
+  } else if (castOnly) {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
       result.loaded = await routeReady(page);
@@ -436,7 +519,7 @@ try {
       record('real route scenario completed', false, e.message);
     }
   }
-  if (!captureOnly && !castOnly) {
+  if (!captureOnly && !castOnly && !flightOnly) {
     await page.close();
     const fixturePage = await context.newPage();
     attachDiagnostics(fixturePage, 'fixture');
@@ -452,7 +535,7 @@ try {
   console.error(e.message);
 } finally {
   result.completed = new Date().toISOString();
-  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : castOnly ? 'cast-report.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
+  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : flightOnly ? 'flight-report.json' : castOnly ? 'cast-report.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
   const summary = {
     started: result.started, completed: result.completed, route, assets: result.assets, software, webgl, fixtureOnly, sources: result.sources,
     checks: result.checks.map(({ name, pass, evidence }) => ({ name, pass, ...(typeof evidence?.moved === 'number' ? { metres: evidence.moved } : {}) })),
@@ -462,7 +545,7 @@ try {
     errors: result.errors, failedResponses: result.failedResponses, failedRequests: result.failedRequests, fatal: result.fatal, routeFailure: result.routeFailure,
     screenshots: (await readdir(out)).filter((name) => name.endsWith('.png')),
   };
-  await writeFile(resolve(out, castOnly ? 'cast-summary.json' : fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
+  await writeFile(resolve(out, flightOnly ? 'flight-summary.json' : castOnly ? 'cast-summary.json' : fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
   await browser?.close();
   await server.close();
 }
