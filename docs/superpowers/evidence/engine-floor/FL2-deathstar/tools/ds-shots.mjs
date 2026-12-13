@@ -13,6 +13,7 @@
 //
 //   node ds-shots.mjs --ref origin/main --out <dir> [--tiers low,high] [--frames 40]
 //   node ds-shots.mjs --out <dir> ...                 (this checkout)
+//   node ds-shots.mjs --root <checkout> --out <dir>   (another, as it stands)
 //   node ds-shots.mjs --compare <dirA> <dirB>
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -84,7 +85,8 @@ async function serve(root, cacheDir) {
 
 let wt = null;
 let root = ROOT;
-if (args.ref) {
+if (args.root) root = resolve(args.root); // (a checkout as it stands, an experiment's uncommitted change in it)
+else if (args.ref) {
   wt = mkdtempSync(join(tmpdir(), 'ds-shots-'));
   rmSync(wt, { recursive: true, force: true });
   execFileSync('git', ['worktree', 'add', '--detach', wt, args.ref], { cwd: ROOT, stdio: 'ignore' });
