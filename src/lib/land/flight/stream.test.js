@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLeafStream } from './stream';
-import { keyOf, leafOf } from './quadtree';
+import { keyOf, leafOf, leavesFor } from './quadtree';
 
 const want = (...keys) => new Map(keys.map((k) => [k, leafOf(...k.split(':').map(Number))]));
 const far = (i) => keyOf(6, 1000 + i * 3, 1000);
@@ -151,5 +151,103 @@ describe('createLeafStream', () => {
       expect(s.blocked.size).toBe(0);
       expect(s.update(split).ask).toContain(children[3]);
     });
+  });
+});
+
+describe('ground no leaf has covered yet, covered coarse first', () => {
+  const COVER = 3;
+  const view = leavesFor(100, 100);
+  const parse = (k) => k.split(':').map(Number);
+  // (two keys' squares share ground)
+  const share = (a, b) => {
+    const [[d1, x1, z1], [d2, x2, z2]] = parse(a)[0] <= parse(b)[0] ? [parse(a), parse(b)] : [parse(b), parse(a)];
+    const f = 2 ** (d2 - d1);
+    return Math.floor(x2 / f) === x1 && Math.floor(z2 / f) === z1;
+  };
+  // answer every ask whose depth passes `take`, in the order asked, until none is left
+  const answer = (s, take) => {
+    for (let i = 0; i < 200; i++) {
+      const { ask } = s.update(view);
+      const go = ask.filter((k) => take(parse(k)[0]));
+      for (const k of ask) s.began(k, s.gen);
+      for (const k of ask) if (!go.includes(k)) s.failed(k, s.gen);
+      for (const k of go) s.done(k, s.gen);
+      if (!go.length) return;
+    }
+  };
+
+  it('asks the cover depth’s squares first on arrival, a handful for the whole view', () => {
+    const s = createLeafStream({ inFlight: 64, cover: COVER });
+    const { ask } = s.update(view);
+    const covers = ask.filter((k) => parse(k)[0] === COVER && !view.has(k));
+    expect(covers.length).toBeGreaterThan(0);
+    expect(covers.length).toBeLessThanOrEqual(16);
+    // (the covers lead: none of the wanted leaves finer than them is asked before them)
+    const firstFine = ask.findIndex((k) => parse(k)[0] > COVER);
+    expect(firstFine === -1 || ask.slice(firstFine).every((k) => !covers.includes(k))).toBe(true);
+    // and with no cover, nothing but the wanted leaves
+    expect(createLeafStream({ inFlight: 64 }).update(view).ask.every((k) => view.has(k))).toBe(true);
+  });
+
+  it('leaves no square of the view a hole once the coarse level is in, before any finer leaf is', () => {
+    const s = createLeafStream({ inFlight: 64, cover: COVER });
+    expect(s.holes().length).toBe(0); // (nothing wanted yet)
+    s.update(view);
+    expect(s.holes().length).toBe(view.size);
+    // only the coarse level comes: the covers and the wanted leaves no finer than them
+    answer(s, (d) => d <= COVER);
+    expect([...s.loaded].every((k) => parse(k)[0] <= COVER)).toBe(true);
+    expect(s.holes()).toEqual([]);
+    // without the covers, the same coarse level leaves the fine ground round the ship a hole
+    const bare = createLeafStream({ inFlight: 64 });
+    answer(bare, (d) => d <= COVER);
+    expect(bare.holes().length).toBeGreaterThan(0);
+    expect(bare.holes().every((k) => parse(k)[0] > COVER)).toBe(true);
+  });
+
+  it('draws a cover as a stale parent: never with a leaf under it, gone once they are all in', () => {
+    const s = createLeafStream({ inFlight: 64, cover: COVER });
+    answer(s, (d) => d <= COVER);
+    const covers = [...s.loaded].filter((k) => !view.has(k));
+    expect(covers.length).toBeGreaterThan(0);
+    // the fine leaves come one at a time: at every step no shown leaf shares ground with another, and no hole
+    for (let i = 0; i < 400 && s.loaded.size < view.size + covers.length; i++) {
+      const { ask, drop } = s.update(view);
+      for (const k of drop) expect(s.loaded.has(k)).toBe(false);
+      const shown = [...s.loaded].filter((k) => s.shows(k));
+      for (let a = 0; a < shown.length; a++) for (let b = a + 1; b < shown.length; b++) expect(share(shown[a], shown[b]), `${shown[a]} ${shown[b]}`).toBe(false);
+      expect(s.holes()).toEqual([]);
+      const next = ask.find((k) => view.has(k));
+      for (const k of ask) s.began(k, s.gen);
+      for (const k of ask) if (k !== next) s.failed(k, s.gen);
+      if (!next) break;
+      s.done(next, s.gen);
+    }
+    // all in: the covers dropped, every wanted leaf shown
+    s.update(view);
+    s.update(view);
+    expect(covers.every((k) => !s.loaded.has(k))).toBe(true);
+    expect([...view.keys()].every((k) => s.shows(k))).toBe(true);
+  });
+
+  it('asks no cover where ground is already in, and refuses one its leaves beat', () => {
+    const s = createLeafStream({ inFlight: 64 });
+    settle(s, view);
+    // now with covers on, over ground all in: nothing more to ask
+    const c = createLeafStream({ inFlight: 64, cover: COVER });
+    const first = c.update(view).ask;
+    const cover = first.find((k) => !view.has(k));
+    for (const k of first) c.began(k, c.gen);
+    // the fine leaves under that cover all come first: the cover is cancelled, or refused if it comes
+    for (const k of first) if (k !== cover && view.has(k)) c.done(k, c.gen);
+    for (let i = 0; i < 50; i++) {
+      const { ask } = c.update(view);
+      for (const k of ask) c.began(k, c.gen);
+      for (const k of ask) if (view.has(k)) c.done(k, c.gen);
+      if (!ask.length) break;
+    }
+    expect(c.done(cover, c.gen)).toBe(false);
+    expect(c.loaded.has(cover)).toBe(false);
+    expect(c.update(view).ask).toEqual([]);
   });
 });

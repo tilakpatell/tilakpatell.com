@@ -284,7 +284,9 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             <Arms keys={armsKeys} />
             {!foot && (
               <div className="hud-glass fc-target" aria-hidden="true">
-                <span className="hud-label">Target</span>
+                <span className="hud-label">
+                  Target <b className="fc-target-side" /> <span className="fc-target-on">On you</span>
+                </span>
                 <b className="fc-target-name" />
                 <span className="hud-line">
                   <b className="fc-target-dist" />
