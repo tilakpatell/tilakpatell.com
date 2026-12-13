@@ -5,6 +5,7 @@ export const PACK = {
   src: ['src/components/curve', 'src/pages/Curve.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
     '/models/c137/rm/citadel-exterior.glb', // (the Citadel, as the map draws it: universe/citadelModel.js)
+    '/models/c137/rm/gazorp-ship.glb', // (the Gazorpians' ship, the Curve's traffic and hunters: fleet.js)
   ], // single files
   globs: [], // folders: `*` within a folder, `**` any depth
 };

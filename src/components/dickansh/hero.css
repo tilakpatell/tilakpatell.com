@@ -325,7 +325,8 @@
    (./HeroClip.jsx). Its place is a transform the component sets from
    ./clipplay.js cornerOf on a resize, a move or a size, never a frame; on its
    own layer, so the iframe is never laid out or painted with the scene's
-   frames. Top right in the entry, bottom right at the party. */
+   frames. Top right in the entry, bottom right at the party; large in the
+   middle when it comes first; folded to a bar for just the sound. */
 .hx-clip {
   position: absolute;
   left: 0;
@@ -447,6 +448,16 @@
 .hx-clip-btn:focus-visible,
 .hx-clip-tap:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 1px; }
 .hx-clip-btn[aria-pressed='false'] { color: var(--px-muted); }
+/* the clip first: large in the middle, the entry waiting behind it */
+/* (over the party's loading card too: it goes on behind, and shows again once the clip is aside or over) */
+.hx-clip[data-view='large'] { z-index: calc(var(--z-cover, 90) + 1); box-shadow: 0 0 0 100vmax rgb(10 4 8 / 0.72), 0 0 60px -10px rgb(255 160 60 / 0.35); }
+/* just the sound: the same player folded to a small picture and its strip, still on the screen */
+.hx-clip[data-view='bar'] { grid-template-columns: 96px minmax(0, 1fr); }
+.hx-clip[data-view='bar'] .hx-clip-strip { height: 54px; padding-left: 8px; }
+.hx-clip[data-view='bar'] .hx-clip-say { display: none; }
+.hx-clip[data-view='bar'] .hx-clip-tap { inset: 0; justify-content: center; border-radius: 0; font-size: 0; }
+.hx-clip[data-view='bar'] .hx-clip-tap svg { font-size: 1.1rem; }
+.hx-clip-yt { color: var(--px-gold); text-transform: none; letter-spacing: 0; font-family: var(--font-sans, sans-serif); }
 @media (pointer: coarse) {
   .hx-clip-strip { height: 44px; }
   .hx-clip-btn { width: 40px; height: 40px; }

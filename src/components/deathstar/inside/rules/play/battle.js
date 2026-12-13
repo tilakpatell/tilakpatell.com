@@ -103,9 +103,10 @@ function breakAt(g, e) {
   }
 }
 
-export function youDown(g) {
+export function youDown(g, by = null) {
   const you = g.you;
-  g.events.push({ type: 'down', x: you.x, z: you.z });
+  // (who downed you, for the cast's ledger: remember.js)
+  g.events.push({ type: 'down', x: you.x, z: you.z, ...(by ? { by } : {}) });
   if (g.plot && !g.plot.done) {
     feedPlot(g, { type: 'died' });
     you.hp = you.max ?? COMBAT.health;
@@ -135,8 +136,8 @@ export function stepBattle(g, dt, open, { guard = false } = {}) {
         if (g.scene) continue;
         const shooter = g.crew.byId.get(e.owner);
         const what = hurt(you, e.damage, g.time);
-        g.events.push({ type: 'hurt', amount: e.damage, from: shooter ? { x: shooter.x, z: shooter.z } : null, what });
-        if (what === 'dead') youDown(g);
+        g.events.push({ type: 'hurt', amount: e.damage, from: shooter ? { x: shooter.x, z: shooter.z } : null, what, ...(shooter ? { by: shooter.id } : {}) });
+        if (what === 'dead') youDown(g, shooter?.id ?? null);
       } else {
         const p = g.crew.byId.get(e.target);
         if (p) {

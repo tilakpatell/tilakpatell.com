@@ -59,6 +59,18 @@ describe('the hit budget', () => {
     expect(hits({})).toBeLessThanOrEqual(61);
   });
 
+  it('lets a better shot wait less (lane B: a shooter’s own factor, `k`), never a negative wait', () => {
+    const hits = (k) => {
+      const p = createPressure({ tokens: 1, settle: 0, base: 1 });
+      let n = 0;
+      for (let t = 0; t < 20; t += 0.05) if (p.want('a', t) && p.shot('a', t, {}, k) === 'hit') n += 1;
+      return n;
+    };
+    expect(hits(0.5)).toBeGreaterThan(hits(1) * 1.7);
+    expect(hits(1.4)).toBeLessThan(hits(1));
+    expect(hits(-3)).toBe(hits(1)); // (a factor that isn't one is taken as 1)
+  });
+
   it('makes the levels differ by more than the wait', () => {
     expect([LEVELS.easy.tokens, LEVELS.normal.tokens, LEVELS.hard.tokens]).toEqual([2, 3, 4]);
     expect([LEVELS.easy.settle, LEVELS.normal.settle, LEVELS.hard.settle]).toEqual([2.5, 1.5, 0.8]);

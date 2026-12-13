@@ -275,7 +275,10 @@ const king = {
     if (a.state === 'wait') {
       if (distTo(a, m.pos.x, m.pos.z) < 1400 && Math.abs(m.pos.y - a.pos.y) < 300) {
         a.state = 'walk';
-        tell(g, 'dialog', { title: 'King Bob-omb', text: a.def.taunt ?? KING_TAUNT });
+        // (g.lineFor, when the module gives one, is the living cast's: the same taunt to a
+        // stranger, a callback to someone he has fought before; rules/remember.js)
+        const taunt = a.def.taunt ?? KING_TAUNT;
+        tell(g, 'dialog', { title: 'King Bob-omb', text: g.lineFor?.('king', 'taunt', taunt) ?? taunt });
       }
       return;
     }

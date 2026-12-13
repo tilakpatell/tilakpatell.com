@@ -22,6 +22,7 @@
 //   pull(cold) → the walk’s share of its pace (1 none … DEMENTORS.pull at the worst)
 //   drain(cold) → 0…1, how far the house look’s shade goes to grey
 //   NOTES: the world’s three rising notes in D, [Hz, seconds in]
+//   COME, FAINT, DRIVEN: the night’s toasts
 
 export const DEMENTORS = {
   count: 3,
@@ -49,8 +50,10 @@ export const NOTES = [
   [440, 0.84], // A, held
 ];
 
-const FAINT = 'You woke in your own bed with chocolate on the pillow and a note from Madam Pomfrey.';
-const DRIVEN = 'The dementors fled over the water, and the night is yours.';
+// what the night says as they come, as you faint, as they flee (rules/remember.js asks for them through the cast)
+export const COME = 'The lake has gone flat and still, and a cold is coming off it.';
+export const FAINT = 'You woke in your own bed with chocolate on the pillow and a note from Madam Pomfrey.';
+export const DRIVEN = 'The dementors fled over the water, and the night is yours.';
 
 export const nightOf = (day, hour) => (hour < 12 ? day - 1 : day);
 export const canCome = (week, hour) => week >= DEMENTORS.week && (hour >= 21 || hour < 5);

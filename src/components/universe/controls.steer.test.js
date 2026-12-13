@@ -47,4 +47,38 @@ describe('steerInput', () => {
     steerInput(hands({ keys: {}, throttle: mem }));
     expect(mem.set).toBe(0); // (the settings back to hold: the set speed let go)
   });
+
+  it('slides with the touch screen’s slide rocker, as A and D do at Strafe', () => {
+    expect(steerInput(hands({ strafe: 1 })).strafe).toBe(1);
+    expect(steerInput(hands({ strafe: -1, keys: { a: true }, c: { ...DEFAULTS, ad: 'strafe' } })).strafe).toBe(-1); // (held to its throw)
+    expect(steerInput(hands({})).strafe).toBe(0);
+  });
+
+  it('at Set it, the touch stick’s up nudges the set speed rather than adding its own throttle', () => {
+    const mem = throttleMem();
+    const c = { ...DEFAULTS, throttle: 'set' };
+    const up = { on: true, dx: 0, dy: -999, pointer: 'touch' };
+    let out;
+    for (let i = 0; i < 60; i++) out = steerInput(hands({ stick: up, throttle: mem, c }));
+    expect(out.throttle).toBeCloseTo(0.6, 5); // (a second all the way up: THROTTLE_SET.pad, not all of it at once)
+    expect(mem.nudging).toBe(true);
+    const lifted = steerInput(hands({ stick: null, throttle: mem, c }));
+    expect(lifted.throttle).toBeCloseTo(0.6, 5); // (the thumb lifted: held)
+    expect(mem.nudging).toBe(false);
+  });
+
+  it('at Hold W, the touch stick is the throttle while it’s held, as it always was', () => {
+    const up = { on: true, dx: 0, dy: -999, pointer: 'touch' };
+    expect(steerInput(hands({ stick: up })).throttle).toBe(1);
+    expect(steerInput(hands({ stick: null })).throttle).toBe(0);
+  });
+
+  it('with Drag up and down at Pitch, the stick sets no speed: it tips the nose', () => {
+    const mem = throttleMem();
+    const c = { ...DEFAULTS, throttle: 'set', dragUp: 'pitch' };
+    const out = steerInput(hands({ stick: { on: true, dx: 0, dy: -999, pointer: 'touch' }, throttle: mem, c }));
+    expect(out.throttle).toBe(0);
+    expect(out.climb).toBe(1);
+    expect(mem.set).toBe(0);
+  });
 });

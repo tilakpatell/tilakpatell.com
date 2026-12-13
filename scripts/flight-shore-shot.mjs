@@ -6,14 +6,16 @@
 // __FLIGHT__), and hovers there. Through the dev server (npx vite --port 5188).
 //
 //   OUT=lab/shore node scripts/flight-shore-shot.mjs <planet>@lat,lon[@name] …
-//   VIEWS=out,along,in …      (from the land looking out; low over the water along the shore; from the sea looking in)
+//   VIEWS=out,along,in,far,here … (from the land looking out; low over the water along the shore; from the
+//                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
 //   LABEL=<word> …            (in the file's name: before, after)
+//   FRAMES=<n> …             (frames timed after each shot, 180 by default; fewer where a frame takes seconds)
 //   FREEZE=<ms> …             (the page's clock pinned there: the flight's events go by the wall clock, so every run meets the same weather)
 //
 // Each shot prints where it hovered, then the frame's draw calls and
-// triangles, and the mean, the median and the worst of 180 frames after it.
+// triangles, and the mean, the median and the worst of the frames after it.
 // (Software GL's frames come in 16.7 ms steps: the mean is the finer measure.)
 
 import { chromium } from 'playwright-core';
@@ -24,6 +26,7 @@ const quality = process.env.QUALITY ?? 'mid';
 const label = process.env.LABEL ? `-${process.env.LABEL}` : '';
 const size = { width: Number(process.env.WIDTH ?? 1280), height: Number(process.env.HEIGHT ?? 720) };
 const views = (process.env.VIEWS ?? 'out,along').split(',');
+const frames = Number(process.env.FRAMES ?? 180);
 mkdirSync(out, { recursive: true });
 let failed = 0;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -61,6 +64,7 @@ for (const arg of process.argv.slice(2)) {
         const sx = s.x;
         const sz = s.z;
         const level = f.scene.getObjectByName('flight-water')?.position.y ?? 0;
+        if (v === 'here') return { x: sx, z: sz, y: level + 40, yaw: 0, pitch: -0.35 };
         // (the ground drawn under a point: the dev hook reads it under the ship, so the ship is put there a moment)
         const H = (x, z) => {
           f.ship = { x, z };
@@ -94,7 +98,9 @@ for (const arg of process.argv.slice(2)) {
         const dz = Math.sin(pick.t);
         if (v === 'out') return { ...pick, x: pick.x - dx * 120, z: pick.z - dz * 120, y: level + Math.max(40, pick.hi + 30), yaw: Math.atan2(-dx, -dz), pitch: -0.25 };
         // in: out over the sea, looking back at the land
-        if (v === 'in') return { ...pick, x: pick.x + dx * 170, z: pick.z + dz * 170, y: level + 28, yaw: Math.atan2(dx, dz), pitch: -0.1 };
+        // far: from the land, higher and further back, the shore running out past a kilometre
+        if (v === 'far') return { ...pick, x: pick.x - dx * 250, z: pick.z - dz * 250, y: level + Math.max(110, pick.hi + 90), yaw: Math.atan2(-dx, -dz) + 0.6, pitch: -0.12 };
+                if (v === 'in') return { ...pick, x: pick.x + dx * 170, z: pick.z + dz * 170, y: level + 28, yaw: Math.atan2(dx, dz), pitch: -0.1 };
         // along: out over the water, looking along the shore with the land to one side
         return { ...pick, x: pick.x + dx * 45, z: pick.z + dz * 45, y: level + 12, yaw: Math.atan2(dz, -dx), pitch: -0.06 };
       }, [v]);
@@ -110,20 +116,20 @@ for (const arg of process.argv.slice(2)) {
       }
       const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
-      const frame = await page.evaluate(() => new Promise((done) => {
+      const frame = await page.evaluate((n) => new Promise((done) => {
         const gaps = [];
         let last = 0;
         const tick = (t) => {
           if (last) gaps.push(t - last);
           last = t;
-          if (gaps.length < 180) return requestAnimationFrame(tick);
+          if (gaps.length < n) return requestAnimationFrame(tick);
           const i = window.__RUNTIME__?.gfx?.renderer?.info?.render;
           const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
           gaps.sort((a, b) => a - b);
-          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[90]), worst: Math.round(gaps[179]) });
+          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[Math.floor(n / 2)]), worst: Math.round(gaps[n - 1]) });
         };
         requestAnimationFrame(tick);
-      }));
+      }), frames);
       console.log(file, JSON.stringify(plan), JSON.stringify(frame));
     }
   } catch (e) {

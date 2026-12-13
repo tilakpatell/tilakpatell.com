@@ -47,14 +47,16 @@
 // in range, so the chart never draws more than it can name (Review Focus 3).
 //
 // createSceneChart({ places, sectors, workers = null, universe = UNIVERSE,
-//   shared = true, store = null, t = () => 0, clock, giants, rim }) → {
+//   shared = true, store = null, t = () => 0, clock, giants, rim, isGone }) → {
 //   ready, heard(e), named(ids), rows(q), debug, dispose() }
 //   places() → lane 3's scene places (resolve, missing); sectors() → lane
 //   2's loaded sectors; workers: the runtime's pool (none: nothing fetched);
 //   shared: false in a pocket universe, whose ids aren't the shared table's,
 //   so nothing is read, recorded or shown from it (its own gargantuans still
 //   show); store: the table's (runtime/local.js's universeStore()); t() →
-//   the shared clock; clock() → seconds, when to ask again
+//   the shared clock; clock() → seconds, when to ask again; isGone(row) → a
+//   place gone for this visitor (a star blown, a world broken, a place the Maw
+//   has torn up: ./gone.js), left out of every answer, the place still known
 // heard(e): a place arrived at or docked at ({ type: 'place', what: 'arrive'
 //   | 'dock', id }) is visited, and its system with it
 // named(ids): the ids newly named in flight, known by name when knowable
@@ -127,7 +129,7 @@ const timed = (list, ms) => {
   if (list.length > TIMED) list.shift();
 };
 
-export function createSceneChart({ places, sectors, workers = null, universe = UNIVERSE, shared = true, store = null, t = () => 0, clock = () => performance.now() / 1000, giants = CHARTED.giants, rim = CHARTED.rim }) {
+export function createSceneChart({ places, sectors, workers = null, universe = UNIVERSE, shared = true, store = null, t = () => 0, clock = () => performance.now() / 1000, giants = CHARTED.giants, rim = CHARTED.rim, isGone = null }) {
   const known = shared ? createKnown({ store }) : null;
   const ready = known ? known.ready : Promise.resolve();
   const found = new Map(); // id → ChartRow: the known places found, and the gargantuans fetched
@@ -413,6 +415,9 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
   }
 
   // ── the answer ──
+  // (what's gone left out as it's answered: a star blown is known, and shows again if it's back)
+  const still = (rows) => rows.filter((r) => !isGone(r));
+  const without = (a) => (typeof isGone === 'function' ? { ...a, rows: still(a.rows), known: still(a.known), rim: still(a.rim) } : a);
   function work(q) {
     sync();
     const focus = q.focus;
@@ -489,13 +494,13 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       if (holding) return HELD;
       if (!sound(q)) {
         const n = left();
-        return { rows: [], known: knownRows, rim: [], left: n };
+        return without({ rows: [], known: knownRows, rim: [], left: n });
       }
       const now = clock();
       askedAt = now;
       if (last && typeof q.key === 'string' && last.q.key === q.key && now - last.at < CHARTED.every) return last.answer;
       const t0 = performance.now();
-      const answer = work(q);
+      const answer = without(work(q));
       answers++;
       last = { q, answer, at: now };
       go();
