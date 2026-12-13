@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHASES, ROWS, SAGAS, along, branchRow, dayMonth, grouped, quietYears, sagaOf, tally, yearOf } from './saga';
+import { PHASES, ROWS, SAGAS, along, branchRow, dayMonth, grouped, quietYears, sagaOf, tally, yearOf } from './saga.js';
 
 describe('the saga', () => {
   it('runs in the order they came out, every date a real day', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CITADEL_OPEN, CITADEL_TO, SLIDE_LEAST, SLIDE_MOST, WRECK_KEY, cardCorner, cracks, downCard, furrow, readWreck, slideFor } from './wreck';
+import { CITADEL_OPEN, CITADEL_TO, SLIDE_LEAST, SLIDE_MOST, WRECK_KEY, cardCorner, cracks, downCard, furrow, readWreck, slideFor } from './wreck.js';
 
 const DRESS = { kind: 'falcon', loadout: { hull: 'stock' }, build: null, tiers: null, level: 'high' };
 const nums = (d) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);

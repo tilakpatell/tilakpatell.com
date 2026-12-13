@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../../ErrorBoundary';
 import { CloseButton } from '../../ui';
 import { dropLanded, landedOn, noteBack, takeHomeArrival } from '../../../lib/homeLanded';
-import { WRECK_KEY, cardCorner, cracks, downCard, furrow, readWreck, slideFor } from './wreck';
+import { WRECK_KEY, cardCorner, cracks, downCard, furrow, readWreck, slideFor } from './wreck.js';
 
 // The crash on the Doomsday page, and the wreck it leaves. Flown into the Marvel
 // planet too fast, the ship comes down here (universe/playAs.js's CRASH_PAGES):

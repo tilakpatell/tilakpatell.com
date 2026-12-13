@@ -1,5 +1,5 @@
 import { jumpTo } from '../../../lib/anchors';
-import { ROWS, along, branchRow, dayMonth, grouped, quietYears, tally, yearOf } from './saga';
+import { ROWS, along, branchRow, dayMonth, grouped, quietYears, tally, yearOf } from './saga.js';
 
 // The saga: every film, series and special from Iron Man to Doomsday. On top,
 // the whole run as one strip, its six phases the way down to each; under it
