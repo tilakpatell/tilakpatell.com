@@ -130,7 +130,7 @@
   border-color: #ff7a5a;
   background: rgb(80 20 12 / 0.95);
 }
-.dk-quiz-choice kbd {
+.dk-quiz-choice > :first-child {
   flex: none;
 }
 .dk-quiz-board {

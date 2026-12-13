@@ -45,12 +45,15 @@ export default function QuizCard({ museum, photos = [], room = null, online = nu
   const card = useRef(null);
   const ended = useRef(null); // the round whose score was kept
   const canFriends = Boolean(online?.on && online?.name && room);
+  // (the room and the name are read as the table is made: a new one is made only by choosing again)
+  const made = useRef({ room, name: online?.name });
+  made.current = { room, name: online?.name };
 
   // the table: made as you choose, let go as you leave or close
   useEffect(() => {
     if (!mode) return undefined;
     let gone = false;
-    let made = null;
+    let table = null;
     (async () => {
       let join = null;
       if (mode === 'friends') {
@@ -58,17 +61,18 @@ export default function QuizCard({ museum, photos = [], room = null, online = nu
         join = import.meta.env.DEV && window.__TOWN_RELAY__ ? await window.__TOWN_RELAY__() : (await import('../universe/shared/room')).joinAsVisitor;
       }
       if (gone) return;
-      made = createQuizLink({
+      const { room: r, name } = made.current;
+      table = createQuizLink({
         join,
-        key: mode === 'friends' ? room.key : null,
-        room: room?.room ?? 'quiz',
-        name: online?.name ?? 'You',
+        key: mode === 'friends' ? (r?.key ?? null) : null,
+        room: r?.room ?? 'quiz',
+        name: name ?? 'You',
         answers: () => questions.current.map((q) => q.answer),
         onChange: () => setTick((n) => n + 1),
         onSay: (id, i) => setSaid((s) => ({ ...s, [id]: { i, at: Date.now() } })),
       });
-      link.current = made;
-      if (import.meta.env.DEV) window.__dkQuiz = made;
+      link.current = table;
+      if (import.meta.env.DEV) window.__dkQuiz = table;
       setTick((n) => n + 1);
     })().catch(() => {});
     // (the clock on the card: a few times a second is smooth enough for a bar)
@@ -76,12 +80,10 @@ export default function QuizCard({ museum, photos = [], room = null, online = nu
     return () => {
       gone = true;
       clearInterval(clock);
-      made?.leave();
+      table?.leave();
       link.current = null;
-      if (import.meta.env.DEV && window.__dkQuiz === made) window.__dkQuiz = null;
+      if (import.meta.env.DEV && window.__dkQuiz === table) window.__dkQuiz = null;
     };
-    // (the room and the name are read as the table is made: a new one is made only by choosing again)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   const v = link.current?.view() ?? { s: null, left: 0, host: false, mine: -1, ready: false };
