@@ -34,22 +34,24 @@ export const BOOTH = Object.freeze({ w: 3.2, d: 2.2, h: 2.6 });
 export const TUBES = Object.freeze(['email', 'github', 'linkedin']);
 export const CHANNEL_NAMES = Object.freeze({ email: 'Email', github: 'GitHub', linkedin: 'LinkedIn' });
 export const ENVOYS = Object.freeze({
-  starwars: 'neimoidian',
-  music: 'bith',
+  starwars: 'rodian',
+  music: 'flitwick',
   middleearth: 'elrond',
   transformers: 'orrin',
   marvel: 'sable',
   breakingbad: 'saul',
   office: 'dwight',
-  rickmorty: 'birdperson',
+  rickmorty: 'meeseeks',
   gaming: 'vex',
   travel: 'lumen',
   caribbean: 'fernando',
-  invincible: 'cecil',
+  invincible: 'mossa',
   potter: 'mcgonagall',
 });
 // (the folk table’s worlds, by the map’s world: an envoy from the table’s own world speaks as themselves)
-const FOLK_WORLD = Object.freeze({ starwars: 'galaxy', middleearth: 'middleearth', breakingbad: 'albuquerque', office: 'office', rickmorty: 'c137', invincible: 'invincible', potter: 'hogwarts' });
+// (the row is held to its frame: its envoys are the table’s lighter figures, 8,000 to 14,500 triangles each,
+// so Invincible’s three, at 31,000, give way to one of the universe’s own)
+const FOLK_WORLD = Object.freeze({ starwars: 'galaxy', middleearth: 'middleearth', breakingbad: 'albuquerque', office: 'office', rickmorty: 'c137', potter: 'hogwarts' });
 const ENVOY_OUT = 1.6; // metres an envoy stands out from its booth’s middle, toward the row’s middle
 const ENVOY_ALONG = 2.3; // and along the wall from it, toward the row’s middle: past the booth’s end
 const SUN = '#ffd9a0'; // the sun’s light in through the glass
@@ -252,7 +254,7 @@ export default Object.freeze({
       { who: 'finn', room: 'post', does: 'work', core: true, line: 'Pick a tube and send your word. It goes the moment you do.' },
       { who: 'gonk', room: 'post' },
       { who: 'rae', does: 'walk', to: ['post', 'hall', 'row', 'hall'], core: true, line: 'Couriers carry what the tubes cannot. Not much, these days.' },
-      { who: 'barbara', does: 'walk', to: ['row', 'hall', 'lounge', 'hall'], line: 'Every envoy on the row knows where their world is. Ask them.' },
+      { who: 'barbara', does: 'walk', to: ['lobby', 'hall', 'lounge', 'hall'], line: 'Every envoy on embassy row knows where their world is. Ask them.' },
       { who: 'twilek', room: 'lounge', does: 'sit', line: 'The envoys rest here between audiences.' },
     ];
   },
