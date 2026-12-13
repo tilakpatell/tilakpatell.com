@@ -22,7 +22,9 @@
 // its ground stays drawn (stream.js's rule), so a broken leaf is never a
 // hole.
 //
-//   createGroundCore({ workers, sink, spec, tier, warn }) → { update(ship, { uploads }),
+//   createGroundCore({ workers, sink, spec, tier, sun, warn }) → { update(ship, { uploads }),
+//     (`sun`, the way to the sun as [x, y, z], or null: each leaf is asked with its own shade
+//     baked, ./horizon.js, from the tier it starts at, kept when the tier is lowered)
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
 //     origin(at), setTier(tier), stats() →
 //     { leaves, flying, pending, clutter, failed }, dispose() }
@@ -55,7 +57,7 @@ const finite = (a) => {
 export function wholeAnswer(a, n) {
   if (!a || a.n !== n) return false;
   const verts = n * n + 4 * n - 4;
-  const { positions, normals, indices, heights, clutter, tints = null } = a;
+  const { positions, normals, indices, heights, clutter, tints = null, light = null } = a;
   if (!(positions instanceof Float32Array) || positions.length !== verts * 3) return false;
   if (!(normals instanceof Float32Array) || normals.length !== verts * 3) return false;
   if (!(indices instanceof Uint32Array) || indices.length !== ((n - 1) * (n - 1) + 4 * n - 4) * 6) return false;
@@ -63,11 +65,13 @@ export function wholeAnswer(a, n) {
   if (!(clutter instanceof Float32Array) || clutter.length % 6) return false;
   // (a round planet's leaf: its biomes' tints, four bytes a vertex)
   if (tints !== null && (!(tints instanceof Uint8Array) || tints.length !== verts * 4)) return false;
+  // (on High and Ultra: the ground's own shade, two bytes a vertex, ./horizon.js)
+  if (light !== null && (!(light instanceof Uint8Array) || light.length !== verts * 2)) return false;
   for (let i = 0; i < indices.length; i++) if (indices[i] >= verts) return false;
   return finite(positions) && finite(normals) && finite(heights) && finite(clutter);
 }
 
-export function createGroundCore({ workers, sink, spec, tier = 'mid', warn = (...a) => console.warn(...a) }) {
+export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null, warn = (...a) => console.warn(...a) }) {
   const stream = createLeafStream({ inFlight: IN_FLIGHT, keep: 2 });
   const n = gridFor(tier);
   let uploads = UPLOADS_PER_FRAME[tier] ?? 2;
@@ -121,7 +125,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', warn = (..
     stream.began(key, gen);
     // (priority is the depth: the pool takes the lowest first, so coarse
     // ground, which covers the most, comes first, as the streamer asks)
-    workers.request(WORKER, { key, priority: leaf.d, spec, leaf, n, tier: leafTier }).then(
+    workers.request(WORKER, { key, priority: leaf.d, spec, leaf, n, tier: leafTier, sun }).then(
       (answer) => {
         // (not ours any more: cancelled, or asked again since)
         if (disposed || tickets.get(key) !== mine) return;
