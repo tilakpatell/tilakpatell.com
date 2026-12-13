@@ -6,21 +6,21 @@
 //
 // A generated sea with a chop (lib/space/variety.js's `sea`) also wears waves: the shared tiling
 // normal map (./waveMap.js) a 40 m tile, its strength the chop, drifting with the scene's time; past
-// FOAM_FROM, whitecaps on its crests. Never on the low tier or a touch screen, nor on the fifty's or a
-// site's water.
+// FOAM_FROM, whitecaps on its crests, in clumps, torn close by. Its shore's foam is the ground's own
+// (./shore.js). Never on the low tier or a touch screen, nor on the fifty's or a site's water.
 //
 //   createWater(scene, spec, { tier, touch }?) → { place(ship, at, t?), dispose() } | null (no water)
 
 import * as THREE from 'three';
 import { WATER_LOOKS as LOOKS } from '../../../lib/land/flight/planetTables';
-import { waveMap } from './waveMap';
+import { WAVE_SIZE, waveMap } from './waveMap';
 
 const SIZE = 60000; // m: past the fog's far edge either way
 const SNAP = 1000;
 // (a wave tile's metres: the 1 km snap is 25 whole tiles, so the sheet's jump never shows)
 export const TILE = 40;
 export const FOAM_FROM = 0.5;
-const DRIFT = [0.004, 0.0027]; // tiles a second
+export const DRIFT = [0.004, 0.0027]; // tiles a second
 export const waveScale = (chop) => 0.08 + 0.9 * chop;
 
 
@@ -64,15 +64,25 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
             '#include <normal_fragment_maps>',
             `#include <normal_fragment_maps>
   // (the crests read twice, the second time larger and turned: where it is high the chop breaks
-  // white more readily, where low hardly at all, so whitecaps gather in clumps, never the tile's rows;
+  // white more readily, where low hardly at all, so whitecaps gather in clumps, never the tile's rows,
+  // fewer and larger: the clumps five tiles across and the calm between them wide;
   // and they go with distance, so far out they can't shimmer or show the tile's grid)
   float crest = texture2D( normalMap, vNormalMapUv ).a;
-  float clump = smoothstep( 0.2, 0.6, texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 0.37 + 0.13 ).a );
-  float edge = 1.05 - ( uFoamChop - ${FOAM_FROM.toFixed(2)} ) * 0.9 - 0.3 * clump;
-  float whitecap = smoothstep( edge, edge + 0.1, crest )
+  float clump = smoothstep( 0.2, 0.6, texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 0.2 + 0.13 ).a );
+  float edge = 1.2 - ( uFoamChop - ${FOAM_FROM.toFixed(2)} ) * 0.9 - 0.45 * clump;
+  float whitecap = smoothstep( edge, edge + 0.16, crest )
     * smoothstep( ${FOAM_FROM.toFixed(2)}, ${(FOAM_FROM + 0.15).toFixed(2)}, uFoamChop )
     * ( 1.0 - smoothstep( 1500.0, 4000.0, length( vViewPosition ) ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.9, 0.94, 0.96 ), whitecap * 0.85 );`,
+  // (and, where one breaks, read a third time, finer and turned the other way, so a whitecap is torn
+  // foam, not a flat white shape: seen low over the sea, a solid one reads as paper)
+  // (its mip level taken before the branch, and read at it plainly: a tear needs no anisotropy)
+  float tlod = log2( max( max( length( dFdx( vNormalMapUv ) ), length( dFdy( vNormalMapUv ) ) ) * ${(WAVE_SIZE * 4.1).toFixed(1)}, 1.0 ) );
+  if ( whitecap > 0.0 ) {
+    float torn = smoothstep( 0.25, 0.75, textureLod( normalMap, mat2( 0.6, 0.8, -0.8, 0.6 ) * vNormalMapUv * 4.1 + 0.57, tlod ).a );
+    // (torn close by, where it shows; whole further out, where a tear is finer than a pixel and would only fade it)
+    float close = 1.0 - smoothstep( 200.0, 700.0, length( vViewPosition ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.9, 0.94, 0.96 ), whitecap * mix( 1.0, mix( 0.15, 1.0, torn ), close ) * 0.85 );
+  }`,
           );
       };
       material.customProgramCacheKey = () => 'flight-water-foam';
