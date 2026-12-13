@@ -11,6 +11,7 @@ The before is `main` at `c22572955`, with its `ground.js`, `water.js` and `modul
 | a beach and a cliff at mid, before (left) and after (right) | [shore-mid.jpg](shore-mid.jpg) |
 | low along a beach, and a cliff from the sea, before and after | [low-mid.jpg](low-mid.jpg) |
 | the whitecaps 250 m up, before and after | [whitecaps-mid.jpg](whitecaps-mid.jpg) |
+| the open sea beside the beach, main (left) and this branch (right), the same view and clock, the patch and the sea beside it boxed and measured | [open-sea-mid.jpg](open-sea-mid.jpg) |
 | two shallow banks far from any coast: before, the first version, and after | [banks-mid.jpg](banks-mid.jpg) |
 | the beach on an emulated tablet (1024 × 768, touch, mid), after: as before | [tablet-mid.jpg](tablet-mid.jpg) |
 
@@ -38,6 +39,8 @@ Three runs each, before and after alternated, the clock pinned; the mean of 180 
 
 The machine sped up across these runs, which flatters the afters, so read them as no cost seen. Against the earlier base, three pairs each: the beach 175.7 → 180.5 ms (+2.7 %), the cliff 170.0 → 166.8, the same draws and triangles. The very first version read the waves with the sea’s anisotropy everywhere on the ground: +7 % on the beach and +8.5 % on the cliff (176.8 → 189.1 and 165.5 → 179.5 ms).
 
+**Low** and a touch screen: the shore is off, the ground’s and the sea’s materials the same text and key as before (tested), so there is nothing to time.
+
 **High**, the final build:
 
 | view | draws / triangles | mean (ms) | per pair | worst |
@@ -45,7 +48,7 @@ The machine sped up across these runs, which flatters the afters, so read them a
 | the beach | 86 / 1,688,403 | 2,734.3 → 2,831 | +2.5, +0.2 % | 3,117 → 3,217 |
 | the cliff | 106–108 / 1,549,547–1,558,811 | 1,953.8 → 2,039.9 | +1.6, +5.5, +0.4 % | 2,300 → 2,350 |
 
-The beach’s first after came in at 79 calls and 1,638,169 triangles, the flight’s ladder having shed some of the frame, so it is left out. An earlier set at high put the beach at +8.8 %. In it, every run of 87 calls, before or after, was some 7 % slower than one of 86, and two of the afters had 87. A split test (the band alone, the whitecap tune alone, both, neither, two runs each) couldn’t place the cost inside a 6 % spread between runs of one build. So the band was made cheaper anyway: its lace is read only within 600 m, and neither reading is taken where the slope’s cut keeps none of it.
+The beach’s first after came in at 79 calls and 1,638,169 triangles, the flight’s ladder having shed some of the frame, so it is left out. An earlier set at high put the beach at +8.8 %. In it, every run of 87 calls, before or after, was some 7 % slower than one of 86, and two of the afters had 87. A split test on the beach at high, two runs each, couldn’t place the cost inside a 6 % spread between runs of one build. Mean (ms) and draw calls, first run then second: neither (main) 2,860.2 (86) and 3,107.9 (87); the band alone 2,836.0 (86) and 3,179.9 (87); the whitecap tune alone 2,834.6 (86) and 3,020.7 (87); both 2,965.4 (86) and 3,170.1 (86). So the band was made cheaper anyway: its lace is read only within 600 m, and neither reading is taken where the slope’s cut keeps none of it.
 
 **Draws and triangles at mid** (`FREEZE=1797163200000 QUALITY=mid node scripts/flight-sky-shot.mjs e:2,3:7:0@36.1494,-147.4298 --views north`, 250 m up, before and after alternated): 96 / 1,370,915 before and 96 / 1,370,915 after in the first pair, the same. The second pair gave 96 / 1,370,915 before and 96 / 1,369,943 after, and the first set 96 / 1,369,943 before and 97 / 1,373,219 after. The count moves between runs of one build either way (the streaming ground’s leaves), and the shore’s view holds 80 / 1,310,607 in every run, before and after.
 
