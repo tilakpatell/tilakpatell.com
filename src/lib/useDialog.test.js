@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dialogStack } from './useDialog';
+import { covered, dialogStack } from './useDialog';
 
 // a window and a document just big enough for the stack
 const room = () => {
@@ -109,5 +109,19 @@ describe('the dialogs’ stack', () => {
     s.remove(d);
     s.remove(pop);
     expect(s.top()).toBe(null);
+  });
+
+  it('says the page is covered by a modal on the stack, one with its own keys, or the phone menu', () => {
+    const { win, doc } = room();
+    const s = dialogStack(win, doc);
+    const page = (modal, menu) => ({ ...doc, documentElement: { dataset: menu ? { menu: '' } : {} }, querySelector: () => (modal ? {} : null) });
+    expect(covered(page(false, false), s)).toBe(false);
+    expect(covered(page(true, false), s)).toBe(true);
+    expect(covered(page(false, true), s)).toBe(true);
+    const d = s.push({ el: () => null, modal: true });
+    expect(covered(page(false, false), s)).toBe(true);
+    s.remove(d);
+    s.push({ el: () => null, modal: false });
+    expect(covered(page(false, false), s)).toBe(false);
   });
 });
