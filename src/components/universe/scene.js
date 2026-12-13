@@ -6086,7 +6086,7 @@ export async function create(canvas, ctx) {
     } else post.shafts(null);
     share = Math.min(1, share);
     exposure = exposureFor({ sunShare: share, darkShare: 1 - share, last: exposure, dt, reduced });
-    ownLook.exposure = onFoot() ? 1 : exposure;
+    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) : exposure; // (in a home station: its room's grade, places/homeLights.js)
     post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 

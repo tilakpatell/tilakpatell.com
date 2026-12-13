@@ -82,7 +82,12 @@ const frame = (page) =>
       renderer.info.autoReset = auto;
     }
     const m = renderer.info.memory;
-    return { calls, triangles, textures: m.textures, geometries: m.geometries };
+    // (and the time a frame takes here, the mean of six: software in a cloud session, so a figure to set beside
+    // another run’s on the same machine, never a real chip’s)
+    const t0 = performance.now();
+    await window.__universe().frames(6);
+    const ms = Math.round(((performance.now() - t0) / 6) * 10) / 10;
+    return { calls, triangles, ms, textures: m.textures, geometries: m.geometries };
   });
 
 async function visit(id) {

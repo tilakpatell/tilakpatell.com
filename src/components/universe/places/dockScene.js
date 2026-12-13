@@ -21,6 +21,13 @@
 // (the ship's own sky cube, or the scene's) as the map shows. The inside's
 // own materials are readied behind the lift's frames (prepare, scene.js's
 // prepareLanding), the lift holding, lamps going round, until they are.
+// A home station has lamps of its own besides (lane F3: homeLights.js says
+// them, homeLamps.js draws them): a fixed pool of real lights in the scene
+// for as long as the map is hidden, so the lift, the rooms and the rise have
+// one set of lights and its materials are made once, behind the lift, for
+// that set (readyBuild waits for the map to be hidden); each room's own
+// grade on the three lights, eased through a door, its exposure (exposure())
+// and your lead's shadow are theirs too.
 //
 // Walking: the rooms library's body against the layout's walls, doors and
 // the ship on its pad, turned by the keys and the look, the camera behind
@@ -89,6 +96,7 @@
 //   light(key, fill, ambient) → the scene's lights set for indoors, the ship's rim and the hangar's reflections
 //     with them (while it hides the map; the ship's own back once it doesn't); and the sun's taken down behind a
 //     home bay's shut doors, the camera in with the ship
+//   exposure() → the picture's exposure where you stand in a home station (its room's grade, homeLights.js), else 1
 //   haul({ good, n, way, spot }) → whether a loader takes it: what was just bought ('load') or sold ('unload') at a
 //     spot, carried between the stall and the ship (haul.js, drawn by haulDraw.js); the trade itself is done already
 //   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds, folk } while you walk, else null (folk: homeFolk.js's debug)
@@ -232,12 +240,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (indoor) shedEnv(worn, indoor.texture);
     envAt = 0;
   };
-  const makeIndoor = (glow) => {
+  const makeIndoor = (glow, colours = null) => {
     envOut();
     indoor?.dispose();
     indoor = null;
     try {
-      indoor = envMaker?.make(glow) ?? null;
+      indoor = envMaker?.make(glow, colours) ?? null; // (colours: a home station's own room, homeLights.js's reflectOf)
     } catch {
       indoor = null; // (the space's reflections indoors, as before)
     }
@@ -306,11 +314,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     try {
       const home = buildHome(station, { tier, inside: insideOpts });
       if (!home) return send('fail');
-      const { layout, inside, dress } = home;
-      scene.add(inside.root, inside.lift);
-      built = { layout, inside, dress, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: home.spots, goods: null, goodsRooms: [], crates: home.solids, nav: createNav(layout), haul: createHaul(), sleds: null, home: station.home };
-      makeIndoor(built.look.glow);
-      readyBuild(home.ready, mine);
+      const { layout, inside, dress, lamps } = home;
+      scene.add(inside.root, inside.lift, lamps.pool); // (lane F3: the lamps' real lights, in the scene while the map is hidden)
+      built = { layout, inside, dress, lamps, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: home.spots, goods: null, goodsRooms: [], crates: home.solids, nav: createNav(layout), haul: createHaul(), sleds: null, home: station.home };
+      makeIndoor(built.look.glow, home.reflect);
+      readyBuild(home.ready, mine, () => lamps.adopt([inside.root], holder));
     } catch {
       send('fail');
     }
@@ -324,6 +332,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     dolly = null;
     through = null;
     built?.dress?.dispose();
+    built?.lamps?.dispose();
+    for (const r of onHide.splice(0)) r();
     built?.goods?.dispose();
     built?.sleds?.dispose();
     built?.inside.dispose();
@@ -379,11 +389,16 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // the figure in the stand-in's place, its shaders made
   const showFigure = () => {
     if (!figure || gone) return;
+    built?.lamps?.adopt([], holder); // (lane F3: your lead throws a shadow)
     figure.body.visible = true;
     stand.visible = false;
   };
   // the kit (or a home station's things) and the lead, as long as KIT_WAIT at most, then the shaders of the
   // inside, the lift and who walks, behind the lift's frames
+  // (lane F3: a home station's lamps are in the frame only while the map is hidden, and a shader is made for the
+  // lights its frame has, so its build's shaders wait for the lift to hide the map: made once, with the pool)
+  const onHide = [];
+  const hidden = () => (map.visible ? new Promise((r) => onHide.push(r)) : Promise.resolve());
   const readyBuild = (kit, mine, made = () => null) => {
     let late = null;
     const who = fetchFigure();
@@ -393,7 +408,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         clearTimeout(late);
         if (mine !== wanted || gone) return null;
         made();
-        return prepare([built.inside.root, built.inside.lift, holder], () => mine === wanted && !gone);
+        const ready = () => (mine !== wanted || gone ? null : prepare([built.inside.root, built.inside.lift, holder], () => mine === wanted && !gone));
+        return built.lamps ? hidden().then(ready) : ready();
       })
       .then(() => {
         if (mine !== wanted) return;
@@ -474,6 +490,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const indoors = p === 'page' && pageFrom === 'inside';
     const hide = p === 'lift' || p === 'inside' || p === 'rise' || indoors;
     map.visible = !hide;
+    if (built?.lamps) built.lamps.show(hide), p !== 'inside' && built.lamps.update(0, null); // (lane F3: its lights in the frame only while the map is hidden)
+    if (hide) for (const r of onHide.splice(0)) r();
     if (!hide) envOut();
     envAt = 0; // (what this phase shows wears the hangar's at once)
     if (built) {
@@ -598,6 +616,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // (a home station's: an exhibit, the screen, or whoever you are at and facing, homeFolk.js's near, kind 'talk': homeCast.js's pickSpot says which)
     spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
     built.dress?.update(dt, { x: body.x, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
+    built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r)); // (lane F3: the pool to the lamps nearest)
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
     built.sleds?.set(sledsOf(built.haul), clock, (r) => built.inside.shows(r));
@@ -1026,6 +1045,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       // (the ship's edges from the fill's way, in the station's colour: over what scene.js gave them for the map)
       model?.rim?.(lit.rim);
       envIn();
+      // (lane F3: a home station's room's own grade over the hangar's, eased through a door; your lead's shadow)
+      built?.lamps?.grade(key, fill, ambient, body && s?.phase === 'inside' ? { x: body.x, y: body.y, z: body.z, room: room ?? body.room } : null, worn);
+    },
+    // the picture's exposure in the room you are in (a home station's grade, homeLights.js), 1 anywhere else
+    exposure() {
+      return built?.lamps && this.hides() ? built.lamps.exposure() : 1;
     },
     // who walks, once their figure has come (not the stand-in): for a picture of them (leadShot.js)
     lead: () => (figure && holder.parent ? holder : null),
