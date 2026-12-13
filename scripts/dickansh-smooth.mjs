@@ -4,7 +4,13 @@
 // share of a frame, the garbage it makes, the stalls as a place opens, and
 // whether motion keeps to the clock whatever the frame rate.
 //
-//   node scripts/dickansh-smooth.mjs [--tiers low,mid] [--parts steady,stalls,paths,jitter] [--out <dir>] [--shots <dir>]
+//   node scripts/dickansh-smooth.mjs [--tiers low,mid] [--parts steady,stalls,paths,jitter] [--places a,b] [--out <dir>] [--shots <dir>]
+//
+// --places measures only these (a steady place, a move, a path or `jitter`, by the ids in its
+// report: gate, island, island-foot, party, party-foot, tiffin-hall, tiffin-station; open,
+// gate-island, island-terrace, gate-party, lawn-walk, tiffin-near, tiffin-in, mela; crossing,
+// orbit, island-walk, party-orbit, party-walk), still going the whole way to each, and stops
+// after the island when nothing past it is asked for.
 //
 // steady: at each place (the gate, the island, on foot on it, the party's
 //   overview, on foot at the party, the Tiffin House's hall, at its tawa), the
@@ -54,6 +60,8 @@ const opt = (name, fallback) => {
 const tiers = opt('tiers', 'low,mid').split(',');
 const parts = new Set(opt('parts', 'steady,stalls,paths,jitter').split(','));
 const out = opt('out', 'docs/superpowers/evidence/dickansh');
+const only = opt('places', null)?.split(',');
+const wanted = (id) => !only || only.includes(id);
 const shots = opt('shots', null);
 const PORT = 5198;
 let base = process.env.BASE;
@@ -170,7 +178,7 @@ async function measureTier(browser, tier) {
 
   // ── steady: the step's JS time and garbage, the draw left out ──
   const steady = async (id, what) => {
-    if (!parts.has('steady')) return;
+    if (!parts.has('steady') || !wanted(id)) return;
     await frames(4);
     const STEPS = 120;
     // (the clock's grain is a tenth of a millisecond: steps timed in tens, and the slowest ten)
@@ -325,7 +333,7 @@ async function measureTier(browser, tier) {
     return paths;
   }, [scenario, RATES, MARKS]);
   const paths = async (scenario, what) => {
-    if (!parts.has('paths')) return;
+    if (!parts.has('paths') || !wanted(scenario)) return;
     const p = await pathOf(scenario);
     const ref = p['60'];
     const row = { id: scenario, what, stray: {} };
@@ -338,7 +346,7 @@ async function measureTier(browser, tier) {
 
   // ── jitter: the walker's head on the screen, at uneven frames ──
   const jitter = async () => {
-    if (!parts.has('jitter')) return;
+    if (!parts.has('jitter') || !wanted('jitter')) return;
     const track = await d(async () => {
       const v = window.__dickansh;
       v.manual(true);
@@ -408,7 +416,7 @@ async function measureTier(browser, tier) {
   {
     const { profile } = await cdp.send('Profiler.stop');
     const rec = await d(() => ({ gaps: window.__smooth.gaps, tasks: window.__smooth.tasks, origin: performance.timeOrigin }));
-    if (want('stalls')) {
+    if (want('stalls') && wanted('open')) {
       const row = stallRow('open', 'the world opening, to the gate drawn', profile, began - rec.origin, rec);
       result.stalls.push(row);
       say(row);
@@ -423,7 +431,7 @@ async function measureTier(browser, tier) {
     await frames(3);
   }
 
-  const stall = (id, what, act) => (want('stalls') ? profiled(id, what, act) : act());
+  const stall = (id, what, act) => (want('stalls') && wanted(id) ? profiled(id, what, act) : act());
   await stall('gate-island', 'the gate to the island, through the portal', async () => {
     await d(() => window.__dickansh.enter());
     await waitMode('universe');
@@ -446,6 +454,10 @@ async function measureTier(browser, tier) {
   await waitMode('gate');
   await frames(3);
 
+  if (only && !['gate-party', 'party', 'party-orbit', 'party-foot', 'party-walk', 'jitter', 'lawn-walk', 'tiffin-near', 'tiffin-in', 'tiffin-hall', 'tiffin-station', 'mela'].some(wanted)) {
+    await ctx.close();
+    return result;
+  }
   await d(() => (window.__dkGate = window.__dickansh.scene));
   await stall('gate-party', 'the gate to the party, built and compiled', async () => {
     await d(() => window.__dickansh.hero(true));
