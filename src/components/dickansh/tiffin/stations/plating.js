@@ -16,10 +16,12 @@
 // view() → { plates: [{ base, food ({ as, kind } or null), sides: { id:
 //   amount (0–1.5, a ladle's worth is 1) } }], counter: [{ as, kind, name }],
 //   active ({ plate, side } being ladled, or null) }.
-// judgePlate(plate, dish) → { total, parts, notes }: the base and the sides.
+// judgePlate(plate, dish, ladle) → { total, parts, notes }: the base and the sides
+//   (`ladle`: a side's right amount, LADLE unless a better ladle's bought, ../shop.js).
 // matchOrder(items, plates, cookOf) → [{ item, plate, cook, plated }]: each
 //   of the ticket's asks with the plate that suits it best (each plate used
-//   once). cookOf(food, dishId) → its cook's { total, notes }.
+//   once). cookOf(food, dishId) → its cook's { total, notes }. matchOrder(…, ladle)
+//   judges the sides by that band.
 
 import { DISHES, SIDES } from '../menu';
 import { bandScore, clamp01 } from './kit';
@@ -31,7 +33,7 @@ const MAX = 1.5; // the most a katori holds, in ladles
 export const LADLE = [0.85, 1.15];
 const RATE = 0.6; // ladles a second
 
-export function judgePlate(plate, dish) {
+export function judgePlate(plate, dish, ladle = LADLE) {
   const wants = dish.sides ?? [];
   const parts = [{ id: 'base', weight: wants.length ? 30 : 90, v: plate?.base === dish.serve ? 1 : 0, note: plate?.base ? 'Wrong plate' : 'No plate' }];
   const had = Object.keys(plate?.sides ?? {}).filter((id) => plate.sides[id] > 0.04);
@@ -39,21 +41,21 @@ export function judgePlate(plate, dish) {
   for (const id of wants) {
     const v = plate?.sides?.[id] ?? 0;
     const name = (SIDES[id]?.name ?? id).toLowerCase();
-    const k = id === 'appadam' ? (v > 0.5 ? 1 : 0) : v <= 0.04 ? 0 : bandScore(v, LADLE);
-    parts.push({ id: `side:${id}`, weight: 70 / wants.length, v: k, note: v <= 0.04 ? `No ${name}` : v < LADLE[0] ? `Short on ${name}` : `Too much ${name}` });
+    const k = id === 'appadam' ? (v > 0.5 ? 1 : 0) : v <= 0.04 ? 0 : bandScore(v, ladle);
+    parts.push({ id: `side:${id}`, weight: 70 / wants.length, v: k, note: v <= 0.04 ? `No ${name}` : v < ladle[0] ? `Short on ${name}` : `Too much ${name}` });
   }
   if (extra.length) parts.push({ id: 'extra', weight: 10 * extra.length, v: 0, note: `${SIDES[extra[0]]?.name ?? extra[0]} not asked for` });
   if (!wants.length && dish.kind !== 'drink') parts.push({ id: 'sides', weight: 10, v: extra.length ? 0 : 1, note: null });
   return scored(parts);
 }
 
-export function matchOrder(items, plates, cookOf) {
+export function matchOrder(items, plates, cookOf, ladle = LADLE) {
   const pairs = [];
   items.forEach((item, i) =>
     plates.forEach((p, j) => {
       if (!p.food) return;
       const cook = cookOf(p.food, item.dish);
-      const plated = judgePlate(p, DISHES[item.dish]);
+      const plated = judgePlate(p, DISHES[item.dish], ladle);
       pairs.push({ i, j, cook, plated, sum: cook.total + (item.drink ? cook.total : plated.total) });
     }),
   );

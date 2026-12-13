@@ -67,4 +67,5 @@ public import Proofs.TownLight
 public import Proofs.FarShadow
 public import Proofs.Broom
 public import Proofs.TiffinPass
+public import Proofs.TiffinShop
 public import Proofs.PhotoFit
