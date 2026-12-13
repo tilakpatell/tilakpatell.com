@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { houseShader } from '../house';
-import { BURLEY_FROM, FINISH, SHADE_FROM, finishShader, teachFinish } from './finish';
+import { BURLEY_FROM, FILL, FINISH, SHADE_FROM, finishShader, shadeLight, teachFinish } from './finish';
 
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
 
@@ -14,13 +14,16 @@ describe('finishShader', () => {
     expect(out.swapped).toEqual({ burley: true, f90: true, ao: true, shade: true });
     expect(out.fragmentShader).not.toContain(BURLEY_FROM);
     expect(out.fragmentShader).toContain('slBurley( slNV, dotNL, slLH, material.roughness )');
-    expect(out.fragmentShader).toContain('slShadeTint( normal )');
+    expect(out.fragmentShader).toContain('slShade( normal, uLookShadow, uLookRef )');
+    expect(out.fragmentShader).toContain('slShadeTint( nView )');
+    expect(out.fragmentShader).toContain('slFill( nView )');
     expect(out.vertexShader).toContain('vSlOpen = 1.0 - _ao.x;');
   });
   it('declares everything it uses before it is used', () => {
     const { fragmentShader: fs } = finishShader(houseShader(physical(), { fog: false }));
-    for (const name of ['slBurley(', 'slMultiBounce(', 'slOpen(', 'slLift(', 'slShadeTint(']) expect(fs.indexOf(name)).toBeLessThan(fs.lastIndexOf(name));
+    for (const name of ['slBurley(', 'slMultiBounce(', 'slOpen(', 'slLift(', 'slShadeTint(', 'slFill(', 'slShade(']) expect(fs.indexOf(name)).toBeLessThan(fs.lastIndexOf(name));
     expect(fs.indexOf('vec3 slShadeTint')).toBeGreaterThan(fs.indexOf('#include <lights_pars_begin>'));
+    expect(fs.indexOf('vec3 slFill')).toBeGreaterThan(fs.indexOf('#include <lights_pars_begin>'));
   });
   it('leaves a shader without the material lines as it was', () => {
     const plain = { vertexShader: 'void main() {}', fragmentShader: 'void main() {}' };
@@ -75,9 +78,65 @@ describe('teachFinish', () => {
     teachFinish(moved);
     expect(moved.userData.maskSafe).toBeUndefined();
   });
+  it('reads its fill in the shade from the material, as it is now (none unless asked)', () => {
+    const m = new THREE.MeshStandardMaterial();
+    teachFinish(m);
+    const sh = { uniforms: {}, ...physical() };
+    m.onBeforeCompile(sh, null);
+    expect(sh.uniforms.uSlFill.value).toBe(0);
+    m.userData.fill = 1.2; // (set after it was taught: a Meshy rock's look, laid on a copy)
+    expect(sh.uniforms.uSlFill.value).toBe(1.2);
+  });
   it('is not carried to a copy', () => {
     const m = new THREE.MeshStandardMaterial();
     teachFinish(m);
     expect(m.clone().userData.spaceLight).toBeUndefined();
+  });
+});
+
+// the map's light in a rock's shade, as measured on it (2026-12-12, the home belt at mid): the house
+// look's shade colour and the probe's irradiance (its L0, linear); the belt's stone's mean albedo
+const MAP = { shadow: [0.0561, 0.0545, 0.1529], irradiance: [0.123, 0.145, 0.255], ref: [0.7872, 0.5492, 0.3741] };
+const STONE = [0.226, 0.182, 0.139];
+const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+describe('shadeLight', () => {
+  it('is the house look’s shade alone where a material asks for no fill, capped or not', () => {
+    expect(shadeLight({ ...MAP, ref: null, fill: 0 })).toEqual(MAP.shadow);
+    expect(shadeLight({ ...MAP, fill: 0 })).toEqual(MAP.shadow);
+  });
+  it('holds the shade within the cap of the full light, so the soft terminator never rings', () => {
+    // (a face turned to a bright lit world: three times the sky's light)
+    const bright = shadeLight({ ...MAP, irradiance: MAP.irradiance.map((c) => c * 3), fill: 1.2 });
+    expect(luma(bright)).toBeCloseTo(FILL.cap * luma(MAP.ref), 6);
+    // (scaled, never its hue: the fill's share of each channel is the uncapped one's)
+    const free = shadeLight({ ...MAP, ref: null, irradiance: MAP.irradiance.map((c) => c * 3), fill: 1.2 });
+    const k = (bright[0] - MAP.shadow[0]) / (free[0] - MAP.shadow[0]);
+    for (const i of [1, 2]) expect((bright[i] - MAP.shadow[i]) / (free[i] - MAP.shadow[i])).toBeCloseTo(k, 6);
+    // (a shade already over it is left as it was: the cap only ever takes from the fill)
+    const dark = { ...MAP, ref: MAP.ref.map((c) => c * 0.1) };
+    expect(shadeLight({ ...dark, fill: 1.2 })).toEqual(MAP.shadow);
+  });
+  it('gives exactly the shade under a dark probe, never 0/0, whether or not the shade is over the cap', () => {
+    const black = [0, 0, 0];
+    for (const ref of [MAP.ref, MAP.ref.map((c) => c * 0.1)]) {
+      const got = shadeLight({ ...MAP, irradiance: black, ref, fill: 1.2 });
+      expect(got).toEqual(MAP.shadow);
+      expect(got.every(Number.isFinite)).toBe(true);
+    }
+  });
+  it('lifts stone’s far side out of black, toward grey more than the sky’s blue, and under its lit side', () => {
+    const fill = 1.2;
+    const lit = shadeLight({ ...MAP, fill }).map((c, i) => c * STONE[i]);
+    const bare = MAP.shadow.map((c, i) => c * STONE[i]);
+    // (a linear 0.02 is about sRGB 40 before the tone map: read as a hole beside the sky's glow)
+    expect(luma(bare)).toBeLessThan(0.012);
+    expect(luma(lit)).toBeGreaterThan(0.03);
+    // (and still dark rock: the key at its floor, 0.9, on the same stone face on is lit / π)
+    expect(luma(lit)).toBeLessThan((0.9 * luma(STONE)) / Math.PI);
+    // (the fill's colour half the probe's: the far side reads as stone, not a lilac lump)
+    const tint = (c) => c[2] / c[0];
+    expect(tint(shadeLight({ ...MAP, fill }))).toBeLessThan(tint(MAP.irradiance));
+    expect(FILL.colour).toBeCloseTo(0.5, 5);
   });
 });
