@@ -99,13 +99,15 @@ export function buildRotunda(ctx, bags) {
     const k = (i + 0.5) / ROLES;
     const a = k * HELIX.turns * TAU;
     const [x, y, z] = helixAt(k, HELIX.r + 0.75);
-    const g = ctx.sheet.quad(i, 3.2, 0.5);
-    g.rotateY(Math.PI / 2 - a);
-    g.translate(x, y + 0.34, z);
-    names.push(g);
-    // (a dark plate behind its words, so they read against the pale wall beyond)
-    const plate = new THREE.PlaneGeometry(3.3, 0.62).rotateY(Math.PI / 2 - a).translate(x - Math.cos(a) * 0.02, y + 0.34, z - Math.sin(a) * 0.02);
-    plates.push(plate);
+    // (its words on both faces of a dark plate, so they are read from either side as it goes round)
+    const front = ctx.sheet.quad(i, 3.2, 0.5);
+    front.computeBoundingBox();
+    const wide = front.boundingBox.max.x - front.boundingBox.min.x + 0.3;
+    const back = front.clone();
+    const out = [Math.cos(a) * 0.02, Math.sin(a) * 0.02];
+    names.push(front.rotateY(Math.PI / 2 - a).translate(x + out[0], y + 0.34, z + out[1]));
+    names.push(back.rotateY(-Math.PI / 2 - a).translate(x - out[0], y + 0.34, z - out[1]));
+    plates.push(new THREE.PlaneGeometry(wide, 0.62).rotateY(Math.PI / 2 - a).translate(x, y + 0.34, z));
     const h = helixAt(k);
     arms.push(ball(0.09, 14).translate(h[0], h[1], h[2]));
     arms.push(new THREE.BoxGeometry(0.75, 0.014, 0.014).rotateY(-a).translate((h[0] + x) / 2, y, (h[2] + z) / 2));

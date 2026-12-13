@@ -19,7 +19,7 @@ The models are the repository’s where it has them (the dish, the rack, the cab
 ## Consequences
 
 - The walk from the ship to the screen is what it was, and nothing stands within 4 m of the spine (`experience/tour.test.js` holds both).
-- The whole museum is in one frame from the nave: 170 draw calls and 444,000 triangles at most on mid, against half its row’s 250 and 750,000 ([the counts](../superpowers/evidence/home-experience/README.md)). A room’s standing pieces are merged into three meshes to keep it there.
+- The whole museum is in one frame from the nave: 175 draw calls and 474,000 triangles at most on mid (190 and 579,000 from the rotunda looking back into it), against half its row’s 250 and 750,000 ([the counts](../superpowers/evidence/home-experience/README.md)). A room’s standing pieces are merged into three meshes to keep it there.
 - The alcoves are not rooms, so the light’s lane grades the nave as one room, and a thing to do at an alcove is a spot in the hall.
 - The found models are real things (a scanned turbine engine, a museum’s spectrometer), which suits a museum, but they are not one hand: a Meshy pass for a matched set is left open in the hand-off.
 - Four models are CC BY, so their credit must stay in `public/games/credits.json`.
