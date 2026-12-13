@@ -9,7 +9,7 @@
 import { join } from 'node:path';
 
 export function createHealStep({ open, debug, until, pass, fail, numbers, OUT }) {
-  const OFF = 18; // (off the rock's drawn skin, nose on: the rock square in the picture, inside E's reach)
+  const OFF = Number(process.env.HEAL_OFF ?? 18); // (off the rock's drawn skin, nose on: the rock square in the picture, inside E's reach)
   return async function chipsHeal() {
     const { ctx, page } = await open({ width: 1280, height: 800 });
     // (the nearest big lone rock with ore left, the ship OFF its drawn skin, nose on: the picture's pose)
