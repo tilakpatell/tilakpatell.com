@@ -9,7 +9,7 @@
 .hq-loading-ring { width: 34px; height: 34px; border: 2px solid rgba(255, 255, 255, 0.15); border-top-color: var(--hq-accent); border-radius: 999px; /* a spinner ring, round by nature */ animation: hq-spin 0.9s linear infinite; }
 @keyframes hq-spin { to { transform: rotate(360deg); } }
 
-.hq-overlay { position: absolute; z-index: 4; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.35rem; padding: clamp(1rem, 4vw, 2.5rem); text-align: center; color: #fff; background: radial-gradient(120% 90% at 50% 40%, rgba(4, 7, 12, 0.35), rgba(4, 7, 12, 0.82)); }
+.hq-overlay { position: absolute; z-index: 4; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.35rem; padding: clamp(1rem, 4vw, 2.5rem); text-align: center; color: #fff; background: radial-gradient(120% 90% at 50% 40%, rgba(4, 7, 12, 0.8), rgba(4, 7, 12, 0.9)); } /* (the words on glass at the HUD's floor or over: at 0.35 they sat bare on the street) */
 .hq-overlay-kicker { font: 600 0.7rem/1.2 var(--font-sans); font-stretch: 125%; letter-spacing: 0.16em; text-transform: uppercase; color: var(--hq-accent); }
 .hq-overlay-title { font: 700 clamp(1.6rem, 1rem + 2.6vw, 2.9rem)/1.05 var(--font-sans); font-stretch: 112%; letter-spacing: -0.01em; text-wrap: balance; }
 .hq-overlay-text { max-width: 54ch; margin-top: 0.35rem; font-size: clamp(0.82rem, 0.75rem + 0.3vw, 0.95rem); line-height: 1.5; color: rgba(255, 255, 255, 0.84); text-wrap: pretty; }
@@ -18,7 +18,7 @@
 .hq-overlay-best { margin-top: 0.5rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.6); }
 .hq-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.1rem; max-width: 48ch; margin-top: 0.8rem; font-size: 0.76rem; color: rgba(255, 255, 255, 0.78); }
 .hq-keys li { display: inline-flex; align-items: center; gap: 0.3rem; }
-.hq-keys kbd { min-width: 1.6em; padding: 0.1rem 0.4rem; border: 1px solid rgba(255, 255, 255, 0.35); border-bottom-width: 2px; border-radius: min(4px, var(--r-chip)); font: 600 0.7rem/1.4 var(--font-sans); text-align: center; color: #fff; }
+.hq-keys { --hud-key-face: var(--font-sans); } /* (a key is the house cap, kbd.hud-cap in src/index.css) */
 @media (hover: none) and (pointer: coarse) { .hq-keys { display: none; } }
 .hq-stone { display: inline-flex; align-items: center; gap: 0.55rem; margin-top: 0.7rem; padding: 0.45rem 0.85rem; border: 1px solid color-mix(in srgb, var(--glow) 55%, transparent); border-radius: var(--r-panel); background: color-mix(in srgb, var(--glow) 14%, rgba(0, 0, 0, 0.4)); font-size: 0.82rem; }
 .hq-stone .stone-dot { margin: 0; }
@@ -46,8 +46,7 @@
 .hq-toy-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0; font-size: 0.85rem; color: var(--muted); }
 .hq-start-blurb { max-width: 62ch; margin: 0; line-height: 1.5; text-wrap: pretty; }
 .hq-toy .hq-start-blurb { font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem); }
-.hq-overlay .hq-start-blurb { max-width: 54ch; margin-top: 0.35rem; font-size: clamp(0.82rem, 0.75rem + 0.3vw, 0.95rem); color: rgba(255, 255, 255, 0.84); }
-@media (max-height: 700px) { .hq-overlay .hq-start-blurb { display: none; } }
+.hq-overlay .hq-start-blurb { display: none; } /* (one paragraph on a start card: the game's own; the place's line said the same again under it) */
 @media (max-width: 639px) { .hq-bar-more, .hq-bar-key { display: none; } }
 /* touch help: in words and icons, where the key list hides */
 .hq-touch { display: none; gap: 0.4rem; max-width: 40ch; margin: 0.8rem 0 0; padding: 0; list-style: none; text-align: left; font-size: 0.8rem; line-height: 1.35; color: rgba(255, 255, 255, 0.84); }

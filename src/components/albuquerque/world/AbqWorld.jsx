@@ -731,7 +731,7 @@ function Place({ id, onLeave }) {
           </h2>
         </div>
         <button ref={back} type="button" className="btn btn-ghost" onClick={onLeave}>
-          Back to the car <kbd>Esc</kbd>
+          Back to the car <kbd className="hud-cap abq-key">Esc</kbd>
         </button>
       </header>
       <div className="abq-place-body">
