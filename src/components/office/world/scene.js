@@ -48,7 +48,8 @@ const EYES = { up: 1.6, rest: 0.24 };
 export async function createOfficeWorld(canvas, { onLost } = {}) {
   const tier = device().tier;
   const soft = tier === 'low';
-  const stage = createStage(canvas, { soft, shadows: tier === 'high', fov: 58, near: 0.05, far: 170, exposure: 0.94, bloom: LOOK.bloom, onLost });
+  // (occlusion, on High and Ultra: the shade in the room's corners, under the desks and round the people's feet)
+  const stage = createStage(canvas, { soft, shadows: tier === 'high', occlusion: true, fov: 58, near: 0.05, far: 170, exposure: 0.94, bloom: LOOK.bloom, onLost });
   // the show's look: fluorescent, a touch green and flat, with a little grain
   stage.grade({ contrast: 0.02, saturation: 0.92, vignette: 0.22, grain: 0.022, shadow: [0.0, 0.01, 0.006], high: [0.012, 0.012, 0.0] });
   const { scene, camera, renderer } = stage;
@@ -305,6 +306,20 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
         }
       }
   })();
+  // The fire drill's runners on their feet ahead, hidden, one a turn of the
+  // event loop once the cast is in: a standing copy clones its rig, skins its
+  // vertices and retargets its clips (../people.js), and the drill asks for
+  // all eight in the frame it begins. Their meshes and materials are the
+  // cast's; each holds its own skeleton from the start.
+  loading
+    .then(async () => {
+      for (const id of RUNNERS) {
+        if (gone) return;
+        stand(id);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    })
+    .catch(() => {});
   const was = new Map(); // who → the day's state for them last frame, and their talk
   // The chair's hand-over. The one at the desk sits forward, over the keys,
   // and up on the seat; the clips' sat hips are further back and lower, so

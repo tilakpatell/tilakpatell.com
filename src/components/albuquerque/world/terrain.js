@@ -8,9 +8,18 @@
 // red washes, pale caliche, cracked mud, wind ripples, and gravel thrown off
 // along the roads. The roads' asphalt and the dirt track are painted once
 // (lib/texture) with their own normal and roughness maps.
+//
+// On High and Ultra a scan lies under that (`groundScan`: Poly Haven's dry
+// ground with rocks, CC0, already the Road's and Cybertron's, through
+// scripts/cc0.mjs): its pebbles and grit in the colour, as a change about
+// its own mean so the painted desert keeps its colours from far off, and its
+// relief in the normal, 2.6 m a repeat, a second copy turned a quarter and
+// shifted blended in by a slow noise, so the repeat is never seen.
 
 import * as THREE from 'three';
 import { bufferCanvas, rng, surfaceMaps, tileCells, tileFbm, tileNoise } from '../../../lib/texture';
+import { loadTexture } from '../../../lib/three/textures';
+import { meanColour } from '../../../lib/three/core';
 
 const lin = (hex) => new THREE.Color(hex);
 
@@ -41,6 +50,14 @@ export function groundMaterial({ noise, roads, bump = true }) {
         uniform vec4 uRoadSeg[ABQ_ROADS];
         uniform float uRoadW[ABQ_ROADS];
         uniform vec3 uSandA, uSandB, uWash, uCaliche, uGravel;
+        #ifdef ABQ_SCAN
+        uniform sampler2D uScanMap, uScanNormal;
+        uniform vec3 uScanMean;
+        // the scan's two copies' weight here, and each copy's place in it
+        float abqScanW(vec2 p) { return smoothstep(0.3, 0.7, texture2D(uNoise, p * 0.013 + 0.5).b); }
+        vec2 abqScanUv(vec2 p) { return p / 2.6; }
+        vec2 abqScanUv2(vec2 p) { vec2 u = p / 2.6; return vec2(-u.y, u.x) + vec2(0.37, 0.61); }
+        #endif
         // metres past the nearest road's edge (negative under the road)
         float abqRoad(vec2 p) {
           float d = 1e4;
@@ -94,6 +111,13 @@ export function groundMaterial({ noise, roads, bump = true }) {
         float abqEdge = abqRoad(abqP);
         float abqShoulder = 1.0 - smoothstep(0.0, 2.6 + 3.2 * abqA.r, abqEdge);
         abqCol = mix(abqCol, uGravel * (0.72 + 0.5 * abqG.a), abqShoulder * 0.7);
+        #ifdef ABQ_SCAN
+        {
+          float w = abqScanW(abqP);
+          vec3 sc = mix(texture2D(uScanMap, abqScanUv(abqP)).rgb, texture2D(uScanMap, abqScanUv2(abqP)).rgb, w);
+          abqCol *= mix(vec3(1.0), sc / uScanMean, 0.85 * (1.0 - abqShoulder * 0.5));
+        }
+        #endif
         diffuseColor.rgb *= abqCol;`,
       )
       .replace(
@@ -106,10 +130,47 @@ export function groundMaterial({ noise, roads, bump = true }) {
           vec2 dH = vec2(abqHeight(abqP + dFdx(abqP)) - h0, abqHeight(abqP + dFdy(abqP)) - h0) * 0.7 * fade;
           normal = abqPerturb(-vViewPosition, normal, dH, faceDirection);
         }
+        #endif
+        #ifdef ABQ_SCAN
+        {
+          // (a floor's frame: u along x, v along z, up its normal; the turned
+          // copy's slope turned back)
+          float w = abqScanW(abqP);
+          vec2 a = texture2D(uScanNormal, abqScanUv(abqP)).xy * 2.0 - 1.0;
+          vec2 b = texture2D(uScanNormal, abqScanUv2(abqP)).xy * 2.0 - 1.0;
+          vec2 t = mix(a, vec2(b.y, -b.x), w) * 0.9;
+          normal = normalize(normal + (viewMatrix * vec4(t.x, 0.0, t.y, 0.0)).xyz);
+        }
         #endif`,
       );
   };
-  mat.customProgramCacheKey = () => `abq-ground-${roads.length}-${bump}`;
+  mat.customProgramCacheKey = () => `abq-ground-${roads.length}-${bump}-${mat.defines.ABQ_SCAN ? 'scan' : ''}`;
+  mat.userData.abqGround = uniforms;
+  return mat;
+}
+
+// The scan's two maps and its colour's mean (linear), or null if they don't
+// load (the desert is then as it was). 0.66 MB, High and Ultra only.
+export async function loadGroundScan(renderer) {
+  const dir = `${import.meta.env.BASE_URL}games/tex/desert-ground`;
+  try {
+    const [map, normalMap] = await Promise.all([loadTexture(`${dir}/color.webp`, { renderer, color: true, wrap: true }), loadTexture(`${dir}/normal.webp`, { renderer, color: false, wrap: true })]);
+    return { map, normalMap, mean: meanColour(map) ?? new THREE.Color(0.3, 0.25, 0.2) };
+  } catch {
+    return null;
+  }
+}
+
+// The scan under the desert (see the top), once its maps are in: `mean` its
+// colour map's mean, linear, which the detail is taken about.
+export function groundScan(mat, { map, normalMap, mean }) {
+  const u = mat.userData.abqGround;
+  if (!u || !map || !normalMap) return mat;
+  u.uScanMap = { value: map };
+  u.uScanNormal = { value: normalMap };
+  u.uScanMean = { value: mean };
+  mat.defines.ABQ_SCAN = 1;
+  mat.needsUpdate = true;
   return mat;
 }
 

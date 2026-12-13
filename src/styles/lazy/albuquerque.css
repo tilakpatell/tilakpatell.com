@@ -255,3 +255,11 @@
   .wm-canvas, .wm-tag-bar span { transition: none; }
 }
 @media (hover: none) and (pointer: coarse) { .wm kbd { display: none; } }
+
+/* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
+@keyframes said { from { transform: scale(0.8); opacity: 0; } }
+@keyframes hector-flash { 0% { opacity: 1; transform: scale(0.3); } 30% { opacity: 1; transform: scale(9); } 100% { opacity: 0; transform: scale(12); } }
+@keyframes smoke { 0% { opacity: 0.9; transform: scale(0.2); } 60% { opacity: 0.85; } 100% { opacity: 0.55; transform: scale(1.5); } }
+@keyframes tie { 50% { transform: scaleY(0.8) translateY(2px); } }
+@keyframes wm-call { 0% { opacity: 0; transform: translateX(-50%) translateY(6px) scale(1.25); } 18% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
+@keyframes wm-pay { from { opacity: 0; transform: translateY(8px) scale(1.4); } }

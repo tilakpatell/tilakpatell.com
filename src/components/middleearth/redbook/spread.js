@@ -10,14 +10,22 @@
 // on the page’s face, x across (the left page negative), z toward the reader.
 //
 //   buildSpread(index, kit) → { index, page, left, right, pickable, set(open),
-//     tick(dt, vision), act(piece, does) → what it told, pieceOf(id), dispose() }
+//     tick(dt, vision), act(piece, does) → what it told, pieceOf(id),
+//     lights(out) → the lights lit, { at, colour, strength, reach }, dispose() }
 //   kit: { mats, size (the tier’s scale for canvases) }
 //
 // A piece: { id, kind, at: [x, z], h (metres), w (else h × its art’s
 // aspect), y (its foot over the page), turn, lift (0 rises first, 1 last),
 // fold ('in' toward the reader, else back), art ({ outline, draw, aspect }:
 // ../figures.js, ../props.js), toy, does, ghost, find, soft, low, hidden,
-// shadow (false for none) }.
+// shadow (false for none) }. A glow (a light) takes: colour, size (how far
+// it lights, and its glare across unless `glare`), on, flicker, light
+// ({ strength, reach } over the defaults), and `of` (the piece it hangs
+// on) with `bulbs` ([u, v] on that piece's art: a glare at each, lit one
+// after another from the lowest, `stagger` s apart; `colours` to tint them)
+// and `lightAt` ([u, v], where its light shines from; the bulbs' middle
+// else). A glow is a glare the size of what shines plus a real light, never
+// a disc standing in for the light (its falloff: lib/three/glowMaps.js).
 //
 // The acts (a toy’s `does`, ./scenes): hop, sway, swing, knock, sniff,
 // creep, raise, tear, stare, thud (a shake), fly, sail, rise (a card that
@@ -41,6 +49,38 @@ const LIFT = 0.0006; // the ground over the block, the letters over the ground
 const DENSE = 4200; // a cut-out’s pixels a metre: crisp at the book’s distance
 const WIDE = 2300; // a flat’s, which is seen whole and from further
 const CAP = { flat: 1024, card: 512 };
+
+// a light on the pop-up: its glare drawn the size of what shines (a bulb's
+// for one that hangs on a piece), and a real light from a little in front
+// of it, toward the reader, for the module's pool to hand out (the paper
+// round it lit by it, falling off as the square of the distance)
+const LIGHT_OUT = 0.025; // m in front of what shines
+const BULB = 0.032; // a bulb's glare across, m
+const LIGHT_K = 0.06; // a light's strength (cd) a metre of its old glow's size
+export const glareSize = (spec) => spec.glare ?? (spec.of ? BULB : spec.size ?? 0.05);
+export function lightOf(spec) {
+  const size = spec.size ?? 0.07;
+  return {
+    strength: spec.light?.strength ?? LIGHT_K * size,
+    reach: spec.light?.reach ?? Math.min(0.6, Math.max(0.12, size * 3)),
+  };
+}
+
+// a point on a piece, (u, v) across its art from the top left, in the
+// mesh of the part it falls on (a flat is two parts across the gutter)
+function onPiece(st, u, v) {
+  const { spec, w, h } = st;
+  const flat = spec.kind === 'flat';
+  const x = flat ? spec.at[0] - w / 2 + u * w : (u - 0.5) * w;
+  let part = st.parts[0];
+  if (flat)
+    for (const p of st.parts) {
+      const g = p.mesh.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      if (x >= g.boundingBox.min.x - 1e-6 && x <= g.boundingBox.max.x + 1e-6) part = p;
+    }
+  return { mesh: part.mesh, x, y: (1 - v) * h };
+}
 
 // a page’s plane, lying on its face, with its UVs the spread’s half
 export function halfGeometry(side, { segments = 1 } = {}) {
@@ -159,15 +199,25 @@ export function buildSpread(index, { mats, size = 1 }) {
     const w = spec.w ?? (spec.art?.aspect ? h * spec.art.aspect : h);
     const state = { spec, w, h, parts: [], mat: null, anim: [], on: Boolean(spec.on), level: spec.on ? 1 : 0, shown: !spec.hidden, showFor: 0, shine: null, chain: [] };
     if (spec.kind === 'glow') {
-      const mat = mats.glow(spec.colour, 0);
-      const sprite = new THREE.Sprite(mat);
-      sprite.scale.setScalar(spec.size);
+      // a light: its glare (one at its foot, or one a bulb on the piece it
+      // hangs on, placed after every piece is made) and the point its real
+      // light shines from, a little toward the reader
       const hinge = new THREE.Object3D();
       hinge.position.set(spec.at[0], spec.y ?? 0, spec.at[1]);
-      hinge.add(sprite);
       (spec.at[0] < 0 ? left : right).add(hinge);
-      state.parts.push({ hinge, mesh: sprite, base: hinge.position.clone() });
-      state.mat = mat;
+      state.parts.push({ hinge, mesh: null, base: hinge.position.clone() });
+      state.bulbs = [];
+      state.onFor = 0;
+      state.lightAt = new THREE.Object3D();
+      if (!spec.of) {
+        const mat = mats.glow(spec.colour, 0);
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.setScalar(glareSize(spec));
+        hinge.add(sprite);
+        state.bulbs.push({ sprite, mat, delay: 0 });
+        state.lightAt.position.set(0, 0, LIGHT_OUT);
+        hinge.add(state.lightAt);
+      }
     } else {
       const [px, ph] = canvasSize(flat ? 'flat' : 'card', w, h, size);
       const canvas = cutout(px, ph, spec.art, { ppm: px / w, seed: 3 + order, margin: flat ? 0.0015 : 0.0011 });
@@ -217,6 +267,39 @@ export function buildSpread(index, { mats, size = 1 }) {
     }
     byId.set(spec.id, state);
   });
+
+  // the lights that hang on a piece: a bulb at each painted lamp, lit one
+  // after another from the lowest, and the light from their middle
+  for (const st of byId.values()) {
+    const { spec } = st;
+    if (spec.kind !== 'glow' || !spec.of) continue;
+    const host = byId.get(spec.of);
+    if (!host?.parts.length) continue;
+    st.host = host;
+    const bulbs = spec.bulbs?.length ? spec.bulbs : [[0.5, 0.5]];
+    const order = bulbs.map((b, i) => [b, i]).sort((a, b) => b[0][1] - a[0][1]);
+    let mx = 0;
+    let my = 0;
+    for (const [[u, v], i] of bulbs.map((b, i) => [b, i])) {
+      const { mesh, x, y } = onPiece(host, u, v);
+      const mat = mats.glow(spec.colours?.[i % spec.colours.length] ?? spec.colour, 0);
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.setScalar(glareSize(spec));
+      sprite.position.set(x, y, 0.002);
+      mesh.add(sprite);
+      st.bulbs.push({ sprite, mat, delay: order.findIndex(([, k]) => k === i) * (spec.stagger ?? 0.12) });
+      mx += x / bulbs.length;
+      my += y / bulbs.length;
+    }
+    const { mesh } = onPiece(host, ...(spec.lightAt ?? [0.5, 0.5]));
+    if (spec.lightAt) {
+      const p = onPiece(host, ...spec.lightAt);
+      mx = p.x;
+      my = p.y;
+    }
+    st.lightAt.position.set(mx, my, LIGHT_OUT);
+    mesh.add(st.lightAt);
+  }
 
   // fireworks: a few sparks, kept and reused
   const sparks = [];
@@ -293,16 +376,23 @@ export function buildSpread(index, { mats, size = 1 }) {
       }
       const ghostSeen = !spec.ghost || vision > 0.02;
       if (spec.kind === 'glow') {
-        // a glow: toward on or off, flickering if it’s a flame
+        // a glow: toward on or off, its bulbs one after another, flickering if it’s a flame
         for (let i = st.chain.length - 1; i >= 0; i--)
           if ((st.chain[i] -= dt) <= 0) {
             st.on = true;
             st.chain.splice(i, 1);
           }
+        st.onFor = st.on ? st.onFor + dt : 0;
         st.level += ((st.on ? 1 : 0) - st.level) * Math.min(1, dt * 4);
         const flicker = spec.flicker ? 0.82 + 0.18 * Math.sin(performance.now() * 0.013 + spec.at[0] * 40) * Math.sin(performance.now() * 0.007) : 1;
-        st.mat.opacity = st.level * flicker * r;
-        st.parts[0].mesh.visible = st.mat.opacity > 0.01;
+        const stand = st.host ? (st.host.r ?? rise(open, st.host.spec.lift ?? 0.5)) * (st.host.shown ? 1 : 0) : r;
+        st.shownAs = st.level * flicker * stand;
+        for (const b of st.bulbs) {
+          const want = st.on && st.onFor >= b.delay ? 1 : 0;
+          b.level = (b.level ?? 0) + (want - (b.level ?? 0)) * Math.min(1, dt * 5);
+          b.mat.opacity = (st.on ? b.level : st.level) * flicker * stand;
+          b.sprite.visible = b.mat.opacity > 0.01;
+        }
       }
       const into = spec.fold === 'in' ? 1 : -1;
       let shine = 0;
@@ -403,6 +493,16 @@ export function buildSpread(index, { mats, size = 1 }) {
     set,
     tick,
     pieceOf: (id) => byId.get(id) ?? null,
+    // the lights lit on the spread, for the module's pool: { at, colour, strength, reach }
+    lights(out = []) {
+      for (const st of byId.values()) {
+        if (st.spec.kind !== 'glow' || !(st.shownAs > 0.01)) continue;
+        const { strength, reach } = lightOf(st.spec);
+        const at = st.lightAt.getWorldPosition(st.lightWorld ?? (st.lightWorld = new THREE.Vector3()));
+        out.push({ at, colour: st.spec.colour, strength: strength * st.shownAs, reach });
+      }
+      return out;
+    },
     act(id, does = []) {
       const st = byId.get(id);
       if (!st) return [];
@@ -414,7 +514,10 @@ export function buildSpread(index, { mats, size = 1 }) {
     },
     dispose() {
       for (const x of made) x.dispose();
-      for (const st of byId.values()) st.mat?.dispose?.();
+      for (const st of byId.values()) {
+        st.mat?.dispose?.();
+        for (const b of st.bulbs ?? []) b.mat.dispose();
+      }
       for (const s of shadows) s.mat.dispose();
       for (const s of sparks) s.sprite.material.dispose();
       groundMat.dispose();

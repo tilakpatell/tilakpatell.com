@@ -256,13 +256,23 @@ export function litBox(rect, view, pad) {
   return right - left < 1 || bottom - top < 1 ? null : { left, top, width: right - left, height: bottom - top };
 }
 
+// (the least a crowded card is cut to: its title and a line or two)
+const MIN_CARD_H = 120;
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
 
 // Where the card goes: below its target, else above, else to the right or
 // the left, whichever it fits; with no room anywhere, the side with the most
 // (over the target, but on the screen). With no target, the middle. Rects
 // are the page's (getBoundingClientRect); `card` and `view` are { w, h }.
-export function placeCard(target, card, view, { gap = 14, margin = 16 } = {}) {
+// With no room anywhere it also says how to make some (a phone on its side,
+// a tall target): `scroll`, where to scroll the target to ('end' puts it at
+// the foot, the card above it; 'start' the other way), and `maxH`, the most
+// the card may then be, its body scrolling, so it never lies over what it
+// describes. `reach` ({ up, down }, in pixels) is how far the page can
+// scroll each way: the edge it can't get to is not asked for, and the card
+// is cut to the room the scroll can make (none once it has stopped).
+export function placeCard(target, card, view, { gap = 14, margin = 16, reach = null } = {}) {
   const inX = (left) => clamp(left, margin, view.w - card.w - margin);
   const inY = (top) => clamp(top, margin, view.h - card.h - margin);
   if (!target) return { side: 'center', top: inY((view.h - card.h) / 2), left: inX((view.w - card.w) / 2) };
@@ -273,7 +283,24 @@ export function placeCard(target, card, view, { gap = 14, margin = 16 } = {}) {
     right: room.right >= card.w + gap + margin,
     left: room.left >= card.w + gap + margin,
   };
-  const side = ['bottom', 'top', 'right', 'left'].find((s) => fits[s]) ?? (room.top > room.bottom ? 'top' : 'bottom');
+  const fitting = ['bottom', 'top', 'right', 'left'].find((s) => fits[s]);
+  let side = fitting ?? (room.top > room.bottom ? 'top' : 'bottom');
+  if (!fitting && reach) {
+    // ('end' scrolls up till the target's foot is at the window's; 'start' down till its head is at the top)
+    const can = { top: reach.up >= room.bottom - 1, bottom: reach.down >= room.top - 1 };
+    const other = side === 'top' ? 'bottom' : 'top';
+    if (!can[side] && can[other]) side = other;
+  }
+  if (!fitting) {
+    const scroll = side === 'top' ? 'end' : 'start';
+    // (the room it will have: what it has, and what the scroll can add)
+    const gain = side === 'top' ? Math.min(reach ? reach.up : Infinity, room.bottom) : Math.min(reach ? reach.down : Infinity, room.top);
+    const maxH = Math.max(MIN_CARD_H, Math.round((side === 'top' ? room.top : room.bottom) + gain - gap - margin));
+    const h = Math.min(card.h, maxH);
+    // (beside the target where it is now: once it's scrolled to the edge, clear of it)
+    const top = clamp(scroll === 'end' ? target.top - gap - h : target.bottom + gap, margin, view.h - h - margin);
+    return { side, top, left: inX(target.left + target.width / 2 - card.w / 2), scroll, maxH };
+  }
   const midX = target.left + target.width / 2 - card.w / 2;
   const midY = target.top + target.height / 2 - card.h / 2;
   if (side === 'bottom') return { side, top: inY(target.bottom + gap), left: inX(midX) };

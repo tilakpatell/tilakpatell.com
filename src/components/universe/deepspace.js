@@ -21,7 +21,8 @@
 //   inner parts faster, a blue-white blaze at its inner edge cooling to red
 //   embers at its rim, far brighter on the side coming toward you; jets run
 //   out of the poles, a bright spine with knots along it. It lights what's
-//   near it (lighting.js's HOLES). lens() is where it is, for the post's
+//   near it (lighting.js's HOLES). It roams, slowly (deep.js's mawAt), and
+//   its group follows it. lens() is where it is, for the post's
 //   trace of the light round it (holeLens.js), which draws it close in:
 //   traced(k) fades the meshes as it does.
 // - The Veil and the Cradle, nebulae: places fixed in the world, drawn by
@@ -58,7 +59,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { DEEP, WONDERS, binaryAt, planetAt, reachOf } from './deep';
+import { DEEP, MAW_ROAM, WONDERS, binaryAt, planetAt, reachOf } from './deep';
 import { systemOf } from './systems';
 import { WORLD_LIGHT } from './lighting';
 import { spaceSuns } from '../../lib/space/starlight';
@@ -1078,17 +1079,19 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   alphaAttr.setUsage(THREE.DynamicDrawUsage);
   labelGeo.setAttribute('aAlpha', alphaAttr);
   labelGeo.instanceCount = named.length;
-  // (the wonders that are worlds going round the home sun, Aurelia, Glacia and the Wanderer: worldsNow.js moves
-  // each one's own `at`; its group and its name follow it here, a draw at a time. They go a tenth of a unit a
-  // second or less, so the names' buffer is sent again only once one has gone a unit)
+  // (the wonders that are worlds going round the home sun, Aurelia, Glacia and the Wanderer, and the Maw as
+  // it roams (deep.js's mawAt): worldsNow.js moves each one's own `at`; its group and its name follow it here,
+  // a draw at a time. They go a tenth of a unit a second or less, so the names' buffer is sent again only once
+  // one has gone a unit)
   // (every wonder going round, named here or not; `i` its name's row, or -1)
   const rowOf = new Map(named.map(({ w }, i) => [w.id, i]));
-  const movingWonders = WONDERS.filter((w) => systemOf(w.id)?.round && wonderGroups[w.id]).map((w) => ({ w, i: rowOf.get(w.id) ?? -1, sent: [w.at[0], w.at[1], w.at[2]] }));
+  const movingWonders = WONDERS.filter((w) => (systemOf(w.id)?.round || w.id === MAW_ROAM.id) && wonderGroups[w.id]).map((w) => ({ w, i: rowOf.get(w.id) ?? -1, sent: [w.at[0], w.at[1], w.at[2]] }));
   const followWonders = () => {
     let resend = false;
     for (const m of movingWonders) {
       const { w, i, sent } = m;
       wonderGroups[w.id].position.set(w.at[0], w.at[1], w.at[2]);
+      if (w === maw) lensAt.at.set(w.at[0], w.at[1], w.at[2]); // (and where the post traces it from)
       if (i < 0 || Math.abs(w.at[0] - sent[0]) + Math.abs(w.at[1] - sent[1]) + Math.abs(w.at[2] - sent[2]) < 1) continue;
       const a = labelGeo.attributes.aAt;
       a.setXYZ(i, w.at[0], w.at[1] + lift(w), w.at[2]);

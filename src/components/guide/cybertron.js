@@ -1,7 +1,6 @@
 // Cybertron's world, its keys: written once, here, and read by the guide's
-// /cybertron page (./pages.js), the world's basics (tour/briefs.js) and the
-// start card the world opens with (cybertron/game/GameWorld.jsx), so the
-// three never say different things. A file of its own, not a const in
+// /cybertron page (./pages.js) and the start card the world opens with
+// (cybertron/game/GameWorld.jsx), so the two never say different things. A file of its own, not a const in
 // ./pages.js, so the world's chunk doesn't carry the whole guide to draw
 // nine rows. Rows as the guide writes them ([keys, what they do], ./keys.js).
 

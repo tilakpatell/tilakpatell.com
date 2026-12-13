@@ -7,12 +7,15 @@
 // the throttle set, the keys that fly), what a ship's tiers make of it and
 // the drive they open (ships/profiles.js's coreStats, ship.js's pulsedSpace),
 // its engine's sound (sounds.js's shipEngine), and how it meets what's solid
-// (handling.js's glance, scrapeSound.js's rasp).
+// (handling.js's glance, scrapeSound.js's rasp), the fight round it on its
+// clock (handling.js's fightSteps); and what its cockpit's metal
+// and glass reflect from the pilot's seat (seatProbe.js).
 export { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, camFollowK, catchUp, chaseViewOf, cockpitViewOf, createShipFollow, driveShip, feelSpeed, lensOf, newView, poseShip, rushOf } from '../flightRig';
 export { FOV } from '../flight';
 export { keyFlies, padAxes, readControls, steerInput, throttleMem } from '../controls';
 export { coreStats } from '../ships/profiles';
 export { SHIP, noseOf, pulsedSpace, spawn, step } from '../ship';
 export { shipEngine } from '../sounds';
-export { GLANCE, glanceShip } from '../handling';
+export { GLANCE, fightSteps, glanceShip } from '../handling';
 export { scrapeK, scrapeSound } from '../scrapeSound';
+export { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';

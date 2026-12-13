@@ -2,8 +2,9 @@
 // (prefetch, and build({ rich, coarse }) → the same result), its materials
 // node materials with the same settings and flags: the cel materials
 // MeshToonNodeMaterials on the same ramp, Morty from
-// rickmorty/portal/meshyCastNodes.js, Kenney’s suburbs turned toon by
-// rickmorty/portal/toonNodes.js, the kit from ../kitNodes.js (so the
+// rickmorty/portal/meshyCastNodes.js, the street (./cruiserStreet.js) and
+// the flume (./cruiserFlume.js) shared, on node materials (their shaders
+// ./cruiserNodesFlume.js’s), the kit from ../kitNodes.js (so the
 // galaxy frees what this made with kitNodes’s freeKit, not kit.js’s). The
 // shaders (the ink line, Morty’s cel snap, the portal, the dusk sky and the
 // dome) are line for line in TSL in ./cruiserNodesParts.js, split off to
@@ -17,27 +18,27 @@
 // Morty rides beside you. Drawn the way the show draws it: flat colours with
 // barely a shadow, and a bold dark ink line round everything (Morty's own
 // texture is snapped to his flat colours, so he looks drawn, not painted).
-// Your arms, in a lab coat's sleeves (./cruiserHands.js, shared): the
-// left hand round the wheel's rim, the right round the portal gun's grip,
-// or in flight round the throttle (the gun in its cradle), each following
-// what it holds as you fly. The grey hood runs away in front of you with its
+// Your arms, in a lab coat's sleeves (./cruiserHands.js, shared): both
+// hands round the wheel's rim at nine and three as you wait; in flight the
+// right round the throttle (the gun in its cradle), each following what it
+// holds as you fly. The grey hood runs away in front of you with its
 // two orange stripes and the headlights up on their stalks, under the bubble
 // of the glass dome; on the dash, a few big knobs, a little screen of
 // squiggles, a can in the holder and a hank of wires, and the finer things
 // of ./cruiserDetail.js (shared, on this file's node materials and kit):
 // seams and bolts, toggles under guards, lamps, a scope and gauges that read
 // the flight, the throttle between the seats. You're
-// hovering over the street outside the Smiths' house at dusk. Going: you
-// raise the portal gun and fire, the portal opens in the air ahead, Morty
-// panics, you floor it, the houses stream past, the swirl fills the glass,
-// and the green flash.
+// hovering over the street outside the Smiths' house at dusk. Going: your
+// right hand drops off the wheel for the portal gun at your hip, raises it
+// and fires, the portal opens in the air ahead, Morty panics, the gun goes
+// back down and you floor it, the houses stream past, the swirl fills the
+// glass, and the green flash; or on into the flume while the universe is made.
 //
 // The cruiser's floor is y = 0, its nose down −z; units are metres.
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { createMeshyCast } from '../../rickmorty/portal/meshyCastNodes';
-import { toonify } from '../../rickmorty/portal/toonNodes';
 import { glowSprite, painted, rng, roundedBox, screen, tubeAlong } from '../kitNodes';
 import { clamp01, smooth } from '../timeline';
 import { gltfLoader } from '../../../lib/three/gltf';
@@ -45,12 +46,13 @@ import { cel, domeMaterial, drawnSkin, duskSky, flatRamp, ink, portalDisc, porta
 import { WHEEL, cruiserDetail } from './cruiserDetail';
 import { onRim, riderArms } from './cruiserHands';
 import { cruiserCrew, mateIds, seatMate } from './cruiserMate';
+import { cruiserFlume, flumeAt } from './cruiserFlume';
+import { flumeLook, windowGlow } from './cruiserNodesFlume';
+import { STREET_FILES, cruiserStreet } from './cruiserStreet';
 
 const EYE = [-0.36, 1.42, 0.38];
 const HOVER = 3.4; // how high over the street the cruiser hangs
 const PORTAL_Z = -38; // where the portal opens, ahead
-const KENNEY = '/games/kenney';
-const MODELS = '/games/models';
 
 // Rick's, for your own arms
 const COAT = 0xe6eaec;
@@ -64,7 +66,7 @@ const MORTY_SKIN = 0xf6c8a8;
 const GUN_GRIP = new THREE.Vector3(0.015, 0, -0.015);
 
 export function prefetch() {
-  for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', `${KENNEY}/house-a.glb`, `${KENNEY}/house-c.glb`, `${KENNEY}/house-f.glb`, `${KENNEY}/house-k.glb`, `${KENNEY}/oak.glb`])
+  for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', ...STREET_FILES])
     fetch(f).catch(() => {});
 }
 
@@ -336,37 +338,59 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   disposers.push({ dispose: () => cast.dispose() });
 
   // ── your arms, in the lab coat (./cruiserHands.js) ──
-  const { arms, grip: closeOn, aim } = riderArms({ ship, M, kit, eye: EYE, who: crew.driver });
+  const { arms, grip: closeOn, aim, pose } = riderArms({ ship, M, kit, eye: EYE, who: crew.driver });
   const gun = portalGun(M);
-  // the gun in the right hand, its grip in the fist (the barrel along the
-  // knuckles, its top to the thumb), or in its cradle on the dash
-  const holster = (docked) => {
-    (docked ? detail.dock : arms.r.hand).add(gun);
+  // the gun: in the right hand, its grip in the fist (the barrel along the
+  // knuckles, its top to the thumb); in its cradle on the dash in flight; or
+  // at your hip, out of sight, while both hands are on the wheel
+  let gunAt = null;
+  const holster = (at) => {
+    if (at === gunAt) return;
+    gunAt = at;
+    (at === 'dock' ? detail.dock : arms.r.hand).add(gun);
+    gun.visible = at !== 'hip';
     gun.scale.setScalar(1.25);
-    gun.rotation.set(0, 0, docked ? 0 : -Math.PI / 2);
-    if (docked) gun.position.set(0, -0.0375, -0.075);
+    gun.rotation.set(0, 0, at === 'dock' ? 0 : -Math.PI / 2);
+    if (at === 'dock') gun.position.set(0, -0.0375, -0.075);
     else gun.position.copy(arms.r.hand.userData.grip).add(GUN_GRIP);
   };
-  holster(false);
-  // the left hand round the rim at nine, sliding along it half as far as the
-  // wheel turns (a hand that turned all the way with it would come over the
-  // top, its forearm along the rim); the rim's middle there, along it, and
-  // the way the back of the hand faces (./cruiserHands.js's onRim)
+  holster('hip');
+  // the hands round the rim, at nine and three, sliding along it half as far
+  // as the wheel turns (a hand that turned all the way with it would come
+  // over the top, its forearm along the rim); the rim's middle there, along
+  // it, and the way the back of the hand faces (./cruiserHands.js's onRim)
   const barAt = new THREE.Vector3();
   const barAlong = new THREE.Vector3();
   const barBack = new THREE.Vector3();
-  const holdWheel = (roll) => {
-    onRim(wheel, WHEEL.hold - wheel.rotation.z * 0.5, barAt, barAlong, barBack);
-    closeOn(arms.l, barAt, barAlong, barBack, roll);
+  const onWheel = (a, at, roll) => {
+    onRim(wheel, at - wheel.rotation.z * 0.5, barAt, barAlong, barBack);
+    closeOn(a, barAt, barAlong, barBack, roll);
   };
-  holdWheel(0);
-  const REST = { w: new THREE.Vector3(-0.1, 1.0, -0.14), dir: new THREE.Vector3(-0.15, 0.05, -1).normalize() };
+  onWheel(arms.l, WHEEL.hold, 0);
+  // the gun hand's places: at the hip (below the view, where the gun waits),
+  // and up and aimed at the street ahead
+  const HIP = { w: new THREE.Vector3(-0.02, 0.74, 0.1), dir: new THREE.Vector3(0.1, -0.5, -1).normalize() };
   const AIM = { w: new THREE.Vector3(-0.08, 1.16, -0.1), dir: new THREE.Vector3(0.02, 0.05, -1).normalize() };
+  // The right hand's launch, pose to pose (ms): off the wheel and down for
+  // the gun at the hip, up and aimed, fired (its kick at `fire`), held while
+  // the portal opens, down again, and onto the throttle to floor it.
+  const RIGHT = { take: 150, up: 320, fire: 330, lower: 860, stow: 1060, lever: 1380 };
+  // a pose taken of the right arm, and two of them blended (the wrist
+  // between, the hand's turn between, the elbow's way between)
+  const shape = () => ({ w: new THREE.Vector3(), q: new THREE.Quaternion(), pole: new THREE.Vector3() });
+  const take = (a, s) => (s.w.copy(a.hand.position), s.q.copy(a.hand.quaternion), s.pole.copy(a.pole), s);
+  const from = shape();
+  const to = shape();
+  const blendW = new THREE.Vector3();
+  const blend = (a, k) => {
+    a.hand.quaternion.slerpQuaternions(from.q, to.q, k);
+    a.pole.lerpVectors(from.pole, to.pole, k).normalize();
+    pose(a, blendW.lerpVectors(from.w, to.w, k));
+  };
   const rw = new THREE.Vector3();
   const rd = new THREE.Vector3();
   const tipAt = new THREE.Vector3();
   const sense = { throttle: 0, boost: 0, turn: 0, climb: 0, roll: 0, reduced };
-  let docked = false;
   let squeeze = 0;
 
   // the dome: a bubble of glass, faintly cyan, white where it turns away
@@ -407,96 +431,10 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   green.position.set(0, 1.4, -4);
   inside.add(hemi, sun, scopeGlow, green);
 
-  // ── outside: the street ──
-  const street = new THREE.Group();
-  street.position.y = -HOVER;
-  outside.add(street);
-  outside.add(duskSky());
-  const grass = cel(0x6fae5a);
-  const tar = cel(0x5a5d66);
-  const walk = cel(0xc9c3b8);
-  const line = cel(0xf2d14a);
-  disposers.push(grass, tar, walk, line);
-  const LEN = 420;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, LEN), grass);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.z = -LEN / 2 + 60;
-  street.add(ground);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(10, LEN), tar);
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.02, ground.position.z);
-  street.add(road);
-  for (const sx of [-1, 1]) {
-    const sw = new THREE.Mesh(new THREE.PlaneGeometry(2.4, LEN), walk);
-    sw.rotation.x = -Math.PI / 2;
-    sw.position.set(sx * 6.4, 0.03, ground.position.z);
-    street.add(sw);
-  }
-  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 2.4), line, 60);
-  for (let i = 0; i < 60; i++) dashes.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0.04, 40 - i * 7));
-  street.add(dashes);
-
-  // the houses either side, and their trees and fences
-  const [houses, oak, lamp] = await Promise.all([
-    Promise.all(['house-a', 'house-c', 'house-f', 'house-k'].map((n) => loadModel(`${KENNEY}/${n}.glb`))),
-    loadModel(`${KENNEY}/oak.glb`),
-    loadModel(`${MODELS}/street-lamp.glb`),
-  ]);
-  // Kenney's suburbs in the show's flat light
-  const flat = (root) => {
-    toonify(root);
-    root.traverse((o) => {
-      if (!o.isMesh) return;
-      for (const m of [o.material].flat()) {
-        m.gradientMap = flatRamp();
-        m.needsUpdate = true;
-      }
-    });
-    return root;
-  };
-  const kinds = houses.filter(Boolean).map(flat);
-  if (oak) flat(oak);
-  if (lamp) flat(lamp);
-  const SPACING = 15;
-  const ROWS = coarse ? 10 : 16;
-  for (let i = 0; i < ROWS; i++) {
-    for (const sx of [-1, 1]) {
-      const z = 30 - i * SPACING + (sx > 0 ? 6 : 0);
-      if (kinds.length) {
-        const h = kinds[Math.floor(r() * kinds.length)].clone();
-        h.scale.setScalar(8 + r() * 1.5);
-        h.position.set(sx * (17 + r() * 2), 0, z);
-        h.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
-        street.add(h);
-      }
-      if (oak && r() < 0.7) {
-        const tr = oak.clone();
-        tr.scale.setScalar(6 + r() * 2.5);
-        tr.position.set(sx * (10 + r() * 2), 0, z - 6 - r() * 3);
-        tr.rotation.y = r() * Math.PI * 2;
-        street.add(tr);
-      }
-      if (lamp && i % 2 === 0) {
-        const l = lamp.clone();
-        l.scale.setScalar(1.6);
-        l.position.set(sx * 5.4, 0, z + 3);
-        l.rotation.y = sx > 0 ? Math.PI : 0;
-        street.add(l);
-        const g = glowSprite('#ffe0a0', 3.2, 0.7);
-        g.position.set(sx * 5.4 - sx * 0.4, 6.0, z + 3);
-        street.add(g);
-      }
-    }
-  }
-  // lit windows as the evening comes on: the houses' own, a touch warmer
-  street.traverse((o) => {
-    if (o.isMesh && o.material?.isMeshToonMaterial && /window|glass/i.test(o.material.name ?? '')) o.material.emissive = new THREE.Color(0x553a10);
+  // ── outside: the street at dusk (./cruiserStreet.js, shared, on this file's node materials) ──
+  const { street, show: showStreet } = await cruiserStreet({
+    outside, cel, ramp: flatRamp(), ink, loadModel, glowSprite, rich, coarse, r, disposers, hover: HOVER, sky: duskSky(), lit: windowGlow, basic,
   });
-  // ink on the houses, a little heavier for the distance
-  if (rich) disposers.push(ink(street, 0.02, { skip: (o) => o === ground || o === road || o.isInstancedMesh || o.geometry?.type === 'PlaneGeometry' }));
-  const outLight = [new THREE.HemisphereLight(0xffd9e8, 0x4a4060, 1.7), new THREE.DirectionalLight(0xffc49a, 1.8)];
-  outLight[1].position.set(20, 30, 60);
-  outside.add(...outLight);
 
   // the portal, and the shot that opens it
   const portal = portalDisc();
@@ -504,6 +442,11 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   portal.mesh.visible = false;
   outside.add(portal.mesh);
   disposers.push(portal.mesh.material);
+  // and the flume past it (./cruiserFlume.js, its materials ./cruiserNodesFlume.js's)
+  const flume = cruiserFlume({ y: 1.4, look: flumeLook() });
+  outside.add(flume.group);
+  disposers.push(flume);
+  const dive = { in: 0, cut: null };
   const shot = glowSprite('#9dff6e', 0.9, 1);
   shot.visible = false;
   outside.add(shot);
@@ -529,9 +472,8 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
     glance: -0.8, // over at Morty
     rumble: 0.6,
     triggers: [wheel],
-    resize() {},
     launch() {},
-    update(dt, t, { launching, t: lt, plan, throttle, fly = null }) {
+    update(dt, t, { launching, t: lt, plan, throttle, fly = null, cruise = null, cruised = false }) {
       scr.tick(t);
       // beside you: sat up, glancing over, hands on the knees; arms up as you go
       mate?.update(t, { launching, lt });
@@ -548,23 +490,39 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
       // tighter one on the boost (both still with reduced motion)
       const settle = reduced ? 0 : Math.sin(t * 0.9) * 0.025 + Math.sin(t * 2.3 + 1) * 0.01;
       squeeze += ((reduced ? 0 : sense.boost) - squeeze) * Math.min(1, dt * 6);
-      holdWheel(settle - squeeze * 0.1);
-      if (docked !== Boolean(fly)) holster((docked = Boolean(fly)));
-      if (fly) {
-        detail.lever.handle(barAt, barAlong, barBack);
-        closeOn(arms.r, barAt, barAlong, barBack, squeeze * 0.14 - settle * 0.6);
-      }
-      // or the right on the gun: up and aimed from the start of the launch,
-      // a kick when it fires
-      const up = launching ? smooth(lt / 300) : 0;
-      const kick = launching ? Math.max(0, 1 - Math.abs(lt - 330) / 160) * (lt > 300 ? 1 : 0) : 0;
-      rw.lerpVectors(REST.w, AIM.w, up);
-      rw.z += kick * 0.035;
-      rw.y += reduced ? 0 : Math.sin(t * 1.7) * 0.004 * (1 - up);
-      rd.lerpVectors(REST.dir, AIM.dir, up);
-      rd.y += kick * 0.25;
-      rd.normalize();
-      if (!fly) aim(arms.r, rw, rd);
+      onWheel(arms.l, WHEEL.hold, settle - squeeze * 0.1);
+      // the right: on the throttle in flight; in the launch, off the wheel
+      // for the gun, the shot, and onto the throttle; else on the wheel at three
+      const L = launching ? lt : -1;
+      holster(fly ? 'dock' : L > RIGHT.take && L < RIGHT.stow ? 'hand' : 'hip');
+      const kick = launching ? Math.max(0, 1 - Math.abs(lt - RIGHT.fire) / 160) * (lt > RIGHT.fire - 30 ? 1 : 0) : 0;
+      const place = (kind, s) => {
+        if (kind === 'wheel') onWheel(arms.r, Math.PI - WHEEL.hold, -settle * 0.6);
+        else if (kind === 'lever') {
+          detail.lever.handle(barAt, barAlong, barBack);
+          closeOn(arms.r, barAt, barAlong, barBack, squeeze * 0.14 - settle * 0.6);
+        } else if (kind === 'hip') aim(arms.r, HIP.w, HIP.dir);
+        else {
+          rw.copy(AIM.w);
+          rw.z += kick * 0.035;
+          rd.copy(AIM.dir);
+          rd.y += kick * 0.25;
+          aim(arms.r, rw, rd.normalize());
+        }
+        return s && take(arms.r, s);
+      };
+      const step = (a, b, t0, t1) => {
+        place(a, from);
+        place(b, to);
+        blend(arms.r, smooth((L - t0) / (t1 - t0)));
+      };
+      if (fly || L >= RIGHT.lever) place('lever');
+      else if (L < 0) place('wheel');
+      else if (L < RIGHT.take) step('wheel', 'hip', 0, RIGHT.take);
+      else if (L < RIGHT.up) step('hip', 'aim', RIGHT.take, RIGHT.up);
+      else if (L < RIGHT.lower) place('aim');
+      else if (L < RIGHT.stow) step('aim', 'hip', RIGHT.lower, RIGHT.stow);
+      else step('hip', 'lever', RIGHT.stow, RIGHT.lever);
       muzzle.material.opacity = launching ? Math.max(0, 1 - Math.abs(lt - 330) / 120) : 0;
       muzzle.scale.setScalar(0.12 + 0.25 * muzzle.material.opacity);
       if (!launching || lt < 300) {
@@ -581,18 +539,25 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
       portal.u.t.value = t;
       const R = 5.2;
       portal.mesh.scale.set(R, R * 1.25, 1);
-      // floor it: the street comes at you, the portal with it
+      // floor it: the street comes at you, the portal with it; and in a
+      // cruise on through it into the flume, its far mouth rushing in for the flash
+      const d = flumeAt(dive, { launching, lt, plan, cruise, cruised });
       let travel = 0;
-      if (launching && lt > plan.spool) {
-        const k = clamp01((lt - plan.spool) / (plan.peak - plan.spool));
-        travel = -PORTAL_Z * Math.pow(k, 2.2);
-      }
+      if (launching && d.at > plan.spool) travel = -PORTAL_Z * Math.pow(clamp01((d.at - plan.spool) / (plan.peak - plan.spool)), 2.2);
+      showStreet(!d.through);
+      flume.update(t, d);
+      if (d.through) portal.mesh.visible = false;
       street.position.z = travel;
       // hovering: a slow bob, settling as you go
       street.position.y = -HOVER + Math.sin(t * 1.3) * 0.07 * (1 - throttle) + Math.sin(t * 0.7) * 0.03;
       portal.mesh.position.z = PORTAL_Z + travel;
-      green.intensity = launching ? 30 * open * (0.3 + 0.7 * throttle) : 0;
-      green.position.z = Math.min(-1.5, PORTAL_Z + travel);
+      // the goo's light on you: the portal's as it comes, the flume's all round
+      // (flickering as the rings go by), the far mouth's as it comes
+      green.intensity = d.through ? 16 + 10 * d.exit * d.exit + (reduced ? 0 : Math.sin(t * 11) * 2.5) : launching ? 30 * open * (0.3 + 0.7 * throttle) : 0;
+      green.position.z = d.through ? -3 : Math.min(-1.5, PORTAL_Z + travel);
+    },
+    resize(w, h) {
+      flume.resize(h);
     },
     dispose() {
       for (const d of disposers) d.dispose?.();

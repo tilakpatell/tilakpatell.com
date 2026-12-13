@@ -17,14 +17,12 @@
 // Sky crystals, the lamps, the RV's smoke, the pizza on Walt's roof) in
 // ./life.js. Bright things bloom, and the picture is graded warm.
 //
-// Nothing here casts a shadow in real time. The floor (the desert, the
-// streets, the sidewalks, the car parks) reads masks baked offline from the
-// city's own geometry (scripts/bake-floor-shadows.mjs, lib/three/grounding):
-// the sun's shadows at dawn, noon and golden hour, softened at their edges,
-// and the sky's, which darkens the foot of every wall and the gap between two
-// buildings; what moves stands on a soft blob slid away from the sun; and the
-// lower faces of everything take a little of the ground's colour. The shadow
-// pass that used to draw the city a second time every frame is gone.
+// The sky is the light (./sunlight.js), baked again as the hour turns. On
+// High and Ultra the sun casts real shadows from a map that follows the view;
+// elsewhere (and once shed) the floor reads masks baked from the city's own
+// geometry (scripts/bake-floor-shadows.mjs, lib/three/grounding), the sun's
+// and the sky's (kept under real shadows too), and what moves stands on a
+// blob. The models wear a finish of relief and varied shine (./finish.js).
 //
 // Other drivers online in Albuquerque at the same time drive about in yours
 // as ghosts from another world: a pale Aztek each, lit at the edges, their
@@ -42,11 +40,12 @@
 // come from Sketchfab, and their files.
 
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { HouseBloomPass } from '../../../lib/three/bloomPass';
+import { boundFigure } from '../../../lib/three/figureBounds';
+import { scatterOver } from './cells';
 import { creased, grain, lumpy } from '../../../lib/three/grain';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -80,7 +79,9 @@ import { createBalloons, createCrystals, createNightLights, createPizza, createS
 import { createStreets } from './roads';
 import { CITY, GRID, HOUSES, LANDMARKS, PLACES, RAIL, ROADS, TIMES, WASH, WORLD_RADIUS, collidersNear, groundHeight, onRoad, surfaceHeight } from './rules';
 import { createSky, lightAt, sunAt } from './sky';
-import { createMountains, groundMaterial } from './terrain';
+import { createSunlight } from './sunlight';
+import { finishModel } from './finish';
+import { createMountains, groundMaterial, groundScan, loadGroundScan } from './terrain';
 import { createFleet, footprint, paintFor } from './vehicles';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { dropTransmission } from '../../../lib/three/glass';
@@ -229,6 +230,10 @@ function paintIcon(g, open, glyph) {
 }
 const GLYPH = { home: 'W', rv: 'Me', saul: 'Sa', pollos: 'Po', superlab: 'Bl', casa: 'Ti' };
 
+// the desert's scatter in squares this many metres a side (./cells.js): the
+// sun's map is 192 m across, and a view over town sees a share of the desert
+export const CELL = 140;
+
 // The glow on bright things (the house's, lib/three/bloomPass): its strength
 // by day (times the device's fit), how much of it goes after dark, its
 // radius, the threshold and how soft the edge round it is (its knee), the
@@ -276,15 +281,11 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     antialias: !(fit.bloom > 0),
     maxRatio: 1.5,
     slowMs: 30,
-    // frames running long: the stage has already dropped sharpness or shadows; the glow goes next
-    onSlow: (step) => {
-      if (step >= 2 && post) post.bloom.enabled = false;
-      onSlow?.(step);
-    },
+    // (frames running long: the stage's ladder sheds the glow first, then
+    // sharpness, then shadows, and climbs back: office/stage3d)
+    onSlow,
   });
   const { renderer, scene, camera } = stage;
-  // (no shadow pass: the floor's shadows are baked, see the top)
-  renderer.shadowMap.enabled = false;
   // the house look (lib/three/house): one shadow colour on everything, from
   // the hour's sky light, fog the sky's colour, under the house tone mapper
   // (its exposure on top of the hour's, which were set under ACES)
@@ -298,12 +299,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   camera.updateProjectionMatrix();
   scene.background = new THREE.Color(0x0a0f1c);
   scene.fog = new THREE.Fog(0xe9c9a0, 170, 1500);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
-  scene.environment = env;
-  scene.environmentIntensity = 0.35;
-  const owned = [env];
+  const owned = [];
   const own = (...xs) => (owned.push(...xs), xs[0]);
   const mobile = stage.coarse;
   const still = prefersReducedMotion();
@@ -345,6 +341,11 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
       bloom.setSize(Math.round(w / 2), Math.round(h / 2));
       grade.uniforms.uAspect.value = w / h;
     };
+    // (the glow the first thing shed when frames run long: office/stage3d's ladder)
+    // (no ambient occlusion here: its second draw of the town is 90 to 310
+    // more calls, over High's 700 down Central; office/stage3d takes one
+    // where a scene's counts leave room)
+    stage.usePasses({ bloom });
   }
 
   // ── light: the sun or the moon (whichever's up), the sky, the warm ground ──
@@ -372,6 +373,9 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   const sky = own(createSky({ radius: 1300 }));
   sky.noise.anisotropy = aniso;
   scene.add(sky.mesh);
+  // the sky as the light, and the sun's shadows on High and Ultra (./sunlight.js)
+  const sunlight = own(createSunlight({ renderer, scene, sun, sky, fit, coarse: mobile, shade: SHADE }));
+  let jumped = false; // (a time asked for: the sky's light baked at once)
   const L = lightAt(TIMES[0].tod);
   let tod = TIMES[0].tod;
   let todTo = null; // a time being run to, fast
@@ -399,7 +403,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   // ── the streets, the sidewalks and the blocks, and the city on them ──
   const streets = own(createStreets({ ground: ground.material, aniso, small: mobile }));
   scene.add(streets.object);
-  const city = own(createCity({ noise: sky.noise }));
+  const city = own(createCity({ noise: sky.noise, kitTrees: fit.tier === 'high' }));
   scene.add(city.object);
   bounceAll(city.object, GRID.kerb);
 
@@ -418,30 +422,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     for (const p of PLACES) if (Math.hypot(x - p.door.x, z - p.door.z) < p.radius + 2) return false;
     return true;
   };
-  const scatter = (geo, mat, n, { pad = 2, rMin = 0, rMax = 420, scale = [0.7, 1.4], tint }) => {
-    const inst = new THREE.InstancedMesh(geo, mat, n);
-    const o = new THREE.Object3D();
-    const c = new THREE.Color();
-    let k = 0;
-    for (let tries = 0; k < n && tries < n * 30; tries++) {
-      const a = rand() * Math.PI * 2;
-      const r = rMin + Math.sqrt(rand()) * (rMax - rMin);
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      if (!clear(x, z, pad)) continue;
-      const s = scale[0] + rand() * (scale[1] - scale[0]);
-      o.position.set(x, groundHeight(x, z), z);
-      o.rotation.set(0, rand() * Math.PI * 2, 0);
-      o.scale.setScalar(s);
-      o.updateMatrix();
-      inst.setMatrixAt(k, o.matrix);
-      if (tint) inst.setColorAt(k, c.copy(tint[0]).lerp(tint[1], rand()));
-      k++;
+  // n of a thing over the desert, clear of the town (./cells.js: by the
+  // hundred, a draw a square of `cell` metres)
+  const scatter = (geo, mat, n, opts) => {
+    for (const inst of scatterOver(geo, mat, n, { rand, clear, height: groundHeight, ...opts })) {
+      bounceAll(inst);
+      scene.add(inst);
     }
-    inst.count = k;
-    bounceAll(inst);
-    scene.add(inst);
-    return inst;
   };
   {
     // creosote: a cluster of soft lumps (by the hundred, so a light one each, lighter on a tablet)
@@ -454,7 +441,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     const shrub = own(mergeGeometries(parts));
     for (const p of parts) p.dispose();
     const shrubMat = own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'leaf', { repeat: 2, tier: dev.tier }));
-    scatter(shrub, shrubMat, mobile ? 260 : 520, { pad: 1.5, tint: [new THREE.Color(0x6a7440), new THREE.Color(0x8f8a52)] });
+    scatter(shrub, shrubMat, mobile ? 260 : 520, { pad: 1.5, cell: CELL, tint: [new THREE.Color(0x6a7440), new THREE.Color(0x8f8a52)] });
     // yucca: a spray of blades
     const blades = [];
     for (let i = 0; i < 9; i++) {
@@ -481,7 +468,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     scatter(cholla, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 'leaf', { repeat: [2, 1], tier: dev.tier })), mobile ? 40 : 90, { pad: 2, scale: [0.8, 1.5], tint: [new THREE.Color(0x7d8f55), new THREE.Color(0x9aa46a)] });
     // rocks: a weathered lump, low and broad
     const rock = own(lumpy(0.8, { detail: 2, seed: 48, amount: 0.28, squash: [1.15, 0.6, 1.1] }));
-    scatter(rock, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'stone', { repeat: 2, tier: dev.tier })), mobile ? 120 : 240, { pad: 1, scale: [0.5, 2.2], tint: [new THREE.Color(0x9a7a5a), new THREE.Color(0xc0a07a)] });
+    scatter(rock, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'stone', { repeat: 2, tier: dev.tier })), mobile ? 120 : 240, { pad: 1, cell: CELL, scale: [0.5, 2.2], tint: [new THREE.Color(0x9a7a5a), new THREE.Color(0xc0a07a)] });
   }
 
   // (the street lamps are the city's)
@@ -654,11 +641,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   // (the floor's masks come with the models; a phone saving data on the low
   // tier goes without them, and its floor without their shadows)
   const lean = device().saveData && device().tier === 'low';
-  const [loaded, cloudTex, floorBake] = await Promise.all([
+  const [loaded, cloudTex, floorBake, scan] = await Promise.all([
     Promise.all(names.map((n) => loadModel(loader, n).then((o) => [n, o]))).then(Object.fromEntries),
     loadTexture('cloud.webp').catch(() => null),
     lean ? null : loadFloorShadow(SHADOW_DIR, { renderer, shade: SHADE }),
+    fit.tier === 'high' ? loadGroundScan(renderer) : null, // (the scan under the desert: ./terrain.js)
   ]);
+  if (scan) groundScan(ground.material, scan);
   cloud = cloudTex;
   if (cloud) for (const d of dust) d.s.material.map = cloud;
   // (`floor`: the height it stands on, for the bounce off it)
@@ -680,6 +669,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
       } else if (m.material.metalness > 0.2) m.material.metalness = 0.2; // under an open sky, bare metal has only the sky to show
       owned.push(m.geometry, m.material, ...(m.material.map ? [m.material.map] : []));
     });
+    if (own3) finishModel(o, building ? 'building' : 'car', { tier: fit.tier });
     bounceAll(o, floor);
     return o;
   };
@@ -754,10 +744,11 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   body.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => m?.userData.bounce && carBounce.add(m.userData.bounce.uBounceFloor)));
   const hank = new THREE.Group();
   hank.add(make('suv', 0));
+  const glow = own(glowTexture()); // (every glow's, each the size of what shines)
   const siren = ['#ff2a2a', '#2a6bff'].map((c, i) => {
-    const s = new THREE.Sprite(own(new THREE.SpriteMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+    const s = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glow, color: c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
     s.material.color.multiplyScalar(3);
-    s.scale.setScalar(1.8);
+    s.scale.setScalar(0.4);
     s.position.set(i ? 0.5 : -0.5, 2.25, 0.4);
     hank.add(s);
     return s;
@@ -798,14 +789,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   scene.add(ghosts.group);
 
   // ── the Aztek's lights: two beams out front after dark, tail lights always ──
-  const glow = own(glowTexture());
-  const beams = new THREE.SpotLight(0xfff1d0, 0, 70, 0.52, 0.7, 1.1);
+  const beams = new THREE.SpotLight(0xfff1d0, 0, 70, 0.52, 0.7, 2);
   beams.position.set(0, 1.1, 1.6);
   beams.target.position.set(0, 0.2, 16);
   car.add(beams, beams.target);
   const lampMat = own(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(0xfff1d0).multiplyScalar(2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   const tailMat = own(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(0xff2a1a).multiplyScalar(3), transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending }));
-  for (const [x, z, m, sc] of [[-0.7, 2.25, lampMat, 0.8], [0.7, 2.25, lampMat, 0.8], [-0.72, -2.2, tailMat, 0.6], [0.72, -2.2, tailMat, 0.6]]) {
+  for (const [x, z, m, sc] of [[-0.7, 2.25, lampMat, 0.3], [0.7, 2.25, lampMat, 0.3], [-0.72, -2.2, tailMat, 0.25], [0.72, -2.2, tailMat, 0.25]]) {
     const sp = new THREE.Sprite(m);
     sp.position.set(x, 0.95, z);
     sp.scale.setScalar(sc);
@@ -853,6 +843,11 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
           const errand = createErrand({ ring: ringOf(b.kerb), stops: c.stops, seed: 31 + i, pace: c.pace });
           cast.push({ id: c.id, p, clock: budgetClock(cast.length + 1), errand, phone: Boolean(c.phone), doing: null, talk: false });
         });
+        // (each drawn only where it's in view, the camera's and the sun's map's: lib/three/figureBounds)
+        for (const f of cast) {
+          sunlight.cast(finishModel(f.p.group, 'person', { tier: fit.tier }));
+          boundFigure(f.p.group, { centre: [0, 0.9, 0], radius: 1.6 });
+        }
       })
       .catch(() => {});
   }
@@ -917,12 +912,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     });
   }
   const crystals = own(createCrystals({ glow }));
-  const doors = PLACES.map((p) => ({ x: p.door.x, z: p.door.z, r: p.radius + 3, color: NEON[p.id] }));
+  const doors = PLACES.map((p) => ({ x: p.door.x, z: p.door.z, r: 3, color: NEON[p.id] }));
   const night = own(
     createNightLights({
       glow,
       lamps: lampHeads,
-      pools: [...lampHeads.map((l) => ({ x: l.x, z: l.z, r: 9 })), ...doors, ...LANDMARKS.map((l) => ({ x: l.at.x, z: l.at.z - 9, r: 12, color: 0x7ab8ff }))],
+      lights: mobile ? 4 : 6, // (the lamps' real lights: the road under each is theirs, not a disc's)
+      pools: [...doors, ...LANDMARKS.map((l) => ({ x: l.at.x, z: l.at.z - 9, r: 3, color: 0x7ab8ff }))],
     }),
   );
   scene.add(balloons.object, weeds.object, crystals.object, night.object);
@@ -1057,7 +1053,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     // just after sunrise, all of it from a few degrees up (the shadows' tint
     // and the blobs' strength follow it)
     const sunShare = L.key === L.sun ? THREE.MathUtils.smoothstep(L.sun.y, 0, 0.15) : 0;
-    setFloorTime(floorBake, tod, sunShare);
+    setFloorTime(floorBake, tod, sunShare); // (inside the sun's shadow map, its sun term stands down: ./sunlight.js)
     bounceColor.copy(L.hemiGround);
     // the blobs lie away from the sun while it's up, from the moon (and fainter) when it isn't
     if (L.sun.y > 0) blobs.setSun(L.sun, 0.5 + 0.5 * sunShare);
@@ -1070,18 +1066,19 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     hemi.groundColor.copy(L.hemiGround);
     hemi.intensity = L.hemiIntensity;
     scene.fog.color.copy(L.fog);
-    scene.environmentIntensity = L.env;
+    sunlight.light(L, tod, { jump: jumped });
+    jumped = false;
     renderer.toneMappingExposure = L.exposure * house.exposure;
     house.light({ sun, hemi });
     house.set({ shadow: shadowFor({ hemiSky: hemi.color.getHex(), hemi: hemi.intensity }) });
     house.sky({ low: L.fog, high: L.hemiSky, below: 1, sunDir: L.key });
     const dark = L.night;
-    night.update(dark);
+    night.update(dark, camera.position);
     fleet.update(dark);
     skyCols.top.copy(L.hemiSky);
     skyCols.low.copy(L.fog);
     skyCols.ground.copy(L.hemiGround);
-    beams.intensity = dark * 28; // (enough to see the road by, not to flare off every window)
+    beams.intensity = dark * 200; // (enough to see the road by, not to flare off every window; falling as the square)
     lampMat.opacity = dark * 0.7;
     for (const p of PLACES) {
       const s = signs[p.id];
@@ -1345,12 +1342,10 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     roadside?.step(dt, c);
     feel.setBaseFov(camera.fov);
     if (!peek) feel.update(dt, camera);
-    // the sun (or the moon) shines from where it is
-    sun.target.position.set(c.x, gy, c.z);
-    sun.position.copy(sun.target.position).addScaledVector(L.key, 160);
     // a blob under everything that moves: the Aztek, Hank, the traffic, the
     // cast, the tumbleweeds (by how high they've hopped) and the freight's cars
     blobs.clear();
+    blobs.mesh.visible = !sunlight.shadows; // (under real shadows, the things cast their own)
     let nb = 0;
     blobs.set(nb++, c, 0, 0, AZTEK_BLOB, c.yaw);
     blobs.set(nb++, state.hank, 0, 0, HANK_BLOB, state.hank.yaw);
@@ -1359,6 +1354,9 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     for (const w of weeds.weeds) blobs.set(nb++, w.w.position, w.w.position.y - groundHeight(w.x, w.z) - 0.62 * w.s, 0, [1.4 * w.s, 1.4 * w.s], 0);
     for (const t of town.train) if (t.visible) blobs.set(nb++, t.position, 0, 0, FREIGHT_BLOB, Math.PI / 2);
     sky.mesh.position.copy(camera.position);
+    // the sun (or the moon) shines from where it is, its shadows fitted round the view
+    sunlight.follow(camera, gy);
+    sunlight.watch(ms);
     renderer.info.reset();
     stage.render(ms);
   }
@@ -1369,6 +1367,9 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   // (everything built so far in the house look, before the shaders are)
   // cones, bins and crates along Central, for the Aztek to send flying (./roadside.js)
   const roadside = await createStreetProps({ parent: scene, dev, impacts: knocks }).catch(() => null);
+  await city.trees; // (the kit's trees, on High and Ultra: ./trees.js)
+  sunlight.cast(scene); // what stands casts the sun's shadow; the floors only take it
+  for (const f of [ground, streets.object, mountains.group]) sunlight.receive(f);
   house.adopt(scene);
   {
     const later = [night.object, drop, beamMesh, water];
@@ -1402,6 +1403,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
       if (jump) {
         tod = ((t % 1) + 1) % 1;
         todTo = null;
+        jumped = true;
       } else todTo = ((t % 1) + 1) % 1;
     },
     get time() {

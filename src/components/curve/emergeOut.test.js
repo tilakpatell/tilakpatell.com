@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { EMERGE_OUT, createEmergeOut, flyOut, handsOn, shotView, sideOf } from './emergeOut';
+import { EMERGE_OUT, createEmergeOut, flyOut, handsOn, homeBehind, homeFrom, keepHome, shotView, sideOf } from './emergeOut';
 import { EMERGE_LENGTH, EMERGE_SHOT, emergeAt, shipOut } from '../../lib/emergeShot';
 import { emerge, expectEmerge, takeEmerge } from '../../lib/emerge';
-import { PORTAL } from './travel';
+import { PORTAL, homePull, portalGone, portalOpen, throughPortal } from './travel';
 import { chaseViewOf, createShipFollow, newView } from '../universe/shared/rig';
 import { SHIP, cruiseOf, noseOf, spawn } from '../universe/ship';
 
@@ -82,16 +82,17 @@ describe('the rift’s last moment, in the Curve', () => {
     expect(after === null || (after.held === false && after.pose === null)).toBe(true);
   });
 
-  it('shuts the portal behind it a second in, on the gun’s own shut, and is over once it’s gone and the camera is home', () => {
+  it('leaves the portal it came out of open behind it, the way home, and is over once the camera is home and the glide done', () => {
     const t = fakeTake();
     const e = createEmergeOut(t.take, ship);
+    expect(e.portal.to).toBe('home');
     t.out();
     e.frame(DT);
-    expect(run(e, EMERGE_OUT.shut - 0.05).k).toBe(1);
-    const shutting = run(e, PORTAL.shut / 2);
-    expect(shutting.k).toBeGreaterThan(0);
-    expect(shutting.k).toBeLessThan(1);
-    expect(run(e, PORTAL.shut).portal).toBeNull();
+    for (const secs of [0.5, 1, PORTAL.shut, 1]) {
+      const f = run(e, secs);
+      expect(f.portal).toBe(e.portal);
+      expect(f.k).toBe(1); // (never shutting)
+    }
     expect(run(e, EMERGE_LENGTH + EMERGE_SHOT.coast)).toBeNull();
   });
 
@@ -189,6 +190,67 @@ describe('the rift’s last moment, in the Curve', () => {
     expect(t.heard()).toBe(1);
     e.dispose();
     expect(t.heard()).toBe(0);
+  });
+});
+
+describe('the portal home left behind', () => {
+  const n = noseOf(ship);
+  const along = (k) => ({ x: ship.x + n[0] * k, y: ship.y + n[1] * k, z: ship.z + n[2] * k });
+  const home = (now = 40) => homeFrom(createEmergeOut(fakeTake().take, ship).portal, now);
+
+  it('is handed to the scene’s clock open, held open, going home, and not yet clear of the ship', () => {
+    const p = home(40);
+    expect(p).toMatchObject({ to: 'home', clear: false });
+    expect(p.at).toEqual(createEmergeOut(fakeTake().take, ship).portal.at);
+    expect(portalOpen(p, 40)).toBe(1);
+    expect(portalOpen(p, 4000)).toBe(1);
+    expect(portalGone(p, 1e6)).toBe(false);
+  });
+
+  it('takes nothing while the ship is still in its mouth, the pull least of all, even with the stick taken at once', () => {
+    const p = home();
+    expect(throughPortal(ship, along(0.4), p, 41)).toBe(false);
+    expect(homePull(ship, p, 41)).toBe(false);
+    expect(keepHome(p, ship, 41)).toBe(p); // (still in it: nothing changes)
+  });
+
+  it('counts once the ship is clear of it, and is flown into turned round, as U’s is', () => {
+    let p = home();
+    p = keepHome(p, along(EMERGE_OUT.clear + 0.5), 42);
+    expect(p.clear).toBe(true);
+    const away = { ...along(10), heading: ship.heading };
+    expect(homePull(away, p, 43)).toBe(false); // (flying away from it: no pull)
+    const back = { ...away, heading: ship.heading + Math.PI };
+    expect(homePull({ ...along(3), heading: ship.heading + Math.PI }, p, 44)).toBe(true);
+    expect(throughPortal(back, along(-1), p, 45)).toBe(true);
+  });
+
+  it('shuts gently once the ship is far off, gone a shut later', () => {
+    let p = keepHome(home(), along(5), 41);
+    expect(keepHome(p, along(EMERGE_OUT.keep - 1), 50)).toBe(p);
+    p = keepHome(p, along(EMERGE_OUT.keep + 1), 60);
+    expect(portalOpen(p, 60)).toBe(1);
+    expect(portalOpen(p, 60 + PORTAL.shut / 2)).toBeGreaterThan(0);
+    expect(portalOpen(p, 60 + PORTAL.shut / 2)).toBeLessThan(1);
+    expect(portalGone(p, 60 + PORTAL.shut + 0.01)).toBe(true);
+    expect(keepHome(p, along(EMERGE_OUT.keep + 50), 60.1)).toBe(p); // (shutting already: left to shut)
+  });
+
+  it('leaves the gun’s own portals as they are', () => {
+    const gun = { to: 'birdworld', at: [0, 0, 0], normal: [0, 0, -1], heading: 0, born: 0 };
+    expect(keepHome(gun, along(500), 1)).toBe(gun);
+    expect(keepHome(null, ship, 1)).toBeNull();
+  });
+
+  it('with less motion stands behind the ship where it waits, facing its way', () => {
+    const p = homeBehind(ship, 3);
+    const off = p.at.map((v, i) => v - [ship.x, ship.y, ship.z][i]);
+    expect(Math.hypot(...off)).toBeCloseTo(EMERGE_OUT.behind, 9);
+    expect(off[0] * n[0] + off[1] * n[1] + off[2] * n[2]).toBeCloseTo(-EMERGE_OUT.behind, 9);
+    expect(p.normal).toEqual(n);
+    expect(p.to).toBe('home');
+    expect(portalOpen(p, 3)).toBe(1);
+    expect(keepHome(p, ship, 4).clear).toBe(true); // (already clear of it)
   });
 });
 

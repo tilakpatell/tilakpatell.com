@@ -27,57 +27,22 @@
 
 import * as THREE from 'three';
 import { budget } from '../../../lib/device';
-import { loadTexture, variant } from '../../../lib/three/textures';
 import { createKit, neonSign, paint } from '../herokit';
 import { banana, garland, kolamMaterial, lamp, toran } from '../housekit';
 import { nameOf, upper } from '../names';
 import { paintSign } from '../signs';
 import { CEILING, FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
 import { dressKitchen } from './kitchen';
+import { dressHall } from './hall';
 import { paintOver, splashGeo, splashMaterial } from './splash';
+import { scanInto, tiledBox } from './scans';
 
-const TEX = '/dickansh/tex';
 const [X0, X1, Z0, Z1] = TIFFIN.box;
 const MID = TIFFIN.partition;
 const ZC = (TIFFIN.door[0] + TIFFIN.door[1]) / 2;
 const DADO = 1.25; // the hall's tiles, to here
 const KTILE = 2.1; // the kitchen's
 const t = WALL / 2;
-
-// a box whose faces' UVs run in metres over `tile` (so a scan repeats at its own size, not stretched)
-function tiledBox(w, h, d, tile = 1) {
-  const g = new THREE.BoxGeometry(w, h, d);
-  const uv = g.attributes.uv;
-  // (BoxGeometry's faces in order: +x, −x, +y, −y, +z, −z, four vertices each)
-  const size = [
-    [d, h],
-    [d, h],
-    [w, d],
-    [w, d],
-    [w, h],
-    [w, h],
-  ];
-  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) uv.setXY(f * 4 + v, (uv.getX(f * 4 + v) * size[f][0]) / tile, (uv.getY(f * 4 + v) * size[f][1]) / tile);
-  return g;
-}
-
-// the scanned sets, laid on materials the kit already holds once they're in
-function scanInto(mat, set, { small, renderer, normal = true, arm = true, scale = 1 } = {}) {
-  const get = (map) => loadTexture(variant(`${TEX}/${set}/${map}.webp`, '-sm', small), { renderer, color: map === 'color', wrap: true }).catch(() => null);
-  return Promise.all([get('color'), normal ? get('normal') : null, arm ? get('arm') : null]).then(([c, n, a]) => {
-    if (c) mat.map = c;
-    if (n) {
-      mat.normalMap = n;
-      mat.normalScale.setScalar(scale);
-    }
-    if (a) {
-      mat.aoMap = null; // (the kit's merged geometry has one UV set; the arm map's roughness and metal are what's wanted)
-      mat.roughnessMap = a;
-      mat.metalnessMap = mat.metalness > 0 ? a : null;
-    }
-    mat.needsUpdate = true;
-  });
-}
 
 export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const low = detail === 'low';
@@ -91,23 +56,26 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const keep = (x) => (own.push(x), x);
 
   // ---- materials: the scans' sets over the colours they're painted in ----
+  // (lit by the room, not from inside: no surface glows to look lit. The house's own light
+  // is the tube lights' two lamps, the bins' lamp and the room's reflections, ./run.js `indoors`)
   const outside = k.mat('tf-outside', { color: 0xf1d79a, roughness: 0.9 });
   const band = k.mat('tf-band', { color: 0x8e1420, roughness: 0.7 });
-  const mint = k.mat('tf-mint', { color: 0xb9e2c6, roughness: 0.92, emissive: 0x0e1a12 });
-  const hallTile = k.mat('tf-halltile', { color: 0xf4f3ee, roughness: 0.25, emissive: 0x151515 });
-  const kitchenTile = k.mat('tf-ktile', { color: 0xeef0ee, roughness: 0.2, emissive: 0x121212 });
-  const ceiling = k.mat('tf-ceiling', { color: 0xf6f2e8, roughness: 0.95, emissive: 0x2a2822 });
-  const hallFloor = k.mat('tf-hallfloor', { color: 0xd9cdbb, roughness: 0.4, emissive: 0x0d0b09 });
-  const kitchenFloor = k.mat('tf-kfloor', { color: 0x9c8a7a, roughness: 0.6, emissive: 0x080706 });
-  const granite = k.mat('tf-granite', { color: 0x2a2a2c, roughness: 0.25, metalness: 0.05 });
-  const steel = k.mat('tf-steel', { color: 0xd8dade, roughness: 0.28, metalness: 1 });
-  // (the kitchen's worktops: brushed steel, kept bright under the work, as the HUD's counter is)
-  const counter = k.mat('tf-counter', { color: 0xd4d8de, roughness: 0.4, metalness: 0.45, emissive: 0x24262a });
-  // (the kitchen's walls over the tiles, a warm butter yellow; its tiles and floor painted, ./splash.js)
-  const kpaint = k.mat('tf-kpaint', { color: 0xf8dc8c, roughness: 0.9, emissive: 0x3a2c10 });
-  const painted = { tiles: paintOver(kitchenTile, 'tiles'), floor: paintOver(kitchenFloor, 'floor') };
-  for (const tex of Object.values(painted)) if (tex) keep(tex);
-  const wood = k.mat('tf-wood', { color: 0x7a4a26, roughness: 0.55 });
+  // (the hall's mint and the kitchen's butter yellow: distemper over plaster, its stains and patches the scan's)
+  const mint = k.mat('tf-mint', { color: 0xc2ecd0, roughness: 0.9 });
+  const hallTile = k.mat('tf-halltile', { color: 0xf4f3ee, roughness: 3 });
+  const kitchenTile = k.mat('tf-ktile', { color: 0xeef0ee, roughness: 0.2 });
+  const ceiling = k.mat('tf-ceiling', { color: 0xfaf3e2, roughness: 0.95, emissive: 0x16140f });
+  const hallFloor = k.mat('tf-hallfloor', { color: 0xe6dccb, roughness: 1 });
+  const kitchenFloor = k.mat('tf-kfloor', { color: 0xffffff, roughness: 0.9 });
+  const granite = k.mat('tf-granite', { color: 0x3a3a3c, roughness: 2.5, metalness: 0.05 });
+  const steel = k.mat('tf-steel', { color: 0xd8dade, roughness: 0.8, metalness: 1 });
+  // (the kitchen's worktops: brushed steel, its grain the scan's, reflecting the room rather than glowing)
+  const counter = k.mat('tf-counter', { color: 0xd6dade, roughness: 1, metalness: 1 });
+  const kpaint = k.mat('tf-kpaint', { color: 0xfbe2a0, roughness: 0.9 });
+  // (the kitchen's walls over the tiles: cream glazed tiles, a kolam diamond now and then, ./splash.js)
+  const painted = paintOver(kitchenTile);
+  if (painted) keep(painted), keep(kitchenTile.normalMap), keep(kitchenTile.roughnessMap);
+  const wood = k.mat('tf-wood', { color: 0x7a4a26, roughness: 1.6 });
   const frame = k.mat('tf-frame', { color: 0x3b2a1e, roughness: 0.5 });
   const glass = k.mat('tf-glass', new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.18, depthWrite: false }));
   const black = k.mat('tf-black', { color: 0x141416, roughness: 0.6 });
@@ -117,18 +85,29 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const paving = k.mat('tf-paving', { color: 0x8a8174, roughness: 0.9 });
   const red = k.mat('tf-red', { color: 0xb3122e, roughness: 0.5 });
   const blue = k.mat('tf-blue', { color: 0x1d4f9a, roughness: 0.5 });
+  // (a scanned material is kept its own draw: on `low` the kit puts every plain material in a few
+  // draws at build, before the scans have come, and a scan laid on one after was never seen)
+  const lay = (mat, set, o = {}) => scanInto(k.live(mat), set, { small, renderer, ...o });
   const scans = Promise.all([
-    scanInto(outside, 'plaster', { small, renderer }),
-    scanInto(mint, 'plaster', { small, renderer, normal: !low }),
-    scanInto(hallTile, 'walltile', { small, renderer }),
-    painted.tiles ? null : scanInto(kitchenTile, 'walltile', { small, renderer }),
-    scanInto(hallFloor, 'hallfloor', { small, renderer }),
-    painted.floor ? null : scanInto(kitchenFloor, 'hallfloor', { small, renderer, normal: !low }),
-    scanInto(granite, 'granite', { small, renderer }),
-    scanInto(steel, 'steel', { small, renderer, arm: !low }),
-    scanInto(counter, 'steel', { small, renderer }),
-    scanInto(wood, 'wood', { small, renderer }),
+    lay(outside, 'plaster'),
+    lay(mint, 'paint', { normal: !low }),
+    lay(kpaint, 'paint', { normal: !low }),
+    lay(ceiling, 'ceiling', { normal: !low, scale: 0.3 }),
+    lay(hallTile, 'walltile'),
+    painted ? null : lay(kitchenTile, 'walltile'),
+    lay(hallFloor, 'hallfloor'),
+    lay(kitchenFloor, 'kfloor'),
+    lay(granite, 'granite'),
+    lay(steel, 'steel', { arm: !low }),
+    lay(counter, 'steel'),
+    lay(wood, 'wood'),
   ]);
+  // (the roughness above multiplies each scan's own: the steel's is about 0.47, the floor's 0.5, the
+  // granite's 0.1, the tiles' 0.05, the wood's 0.25; so the granite and the tiles' 2.5 and 3 are
+  // polished and glazed, not the mirrors they were at a quarter)
+  // each scan's tile as big as it is in the world (the metres one repeat covers): the hall's floor
+  // 40 cm squares (its scan is four by four), the tiles 21 cm, the terracotta 26 cm
+  const SIZE = { floor: 1.6, kfloor: 2.08, tile: 1.5, paint: 2, ceiling: 2, granite: 1.2, wood: 1.2 };
 
   const boxAt = (mat, [x0, x1, z0, z1], y0, y1, tile = 1) => k.addGeo(tiledBox(x1 - x0, y1 - y0, z1 - z0, tile), mat, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
   const F = FLOOR;
@@ -139,13 +118,27 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const [lx0] = TIFFIN.lot;
   boxAt(paving, [lx0, X0, Z0 - 1, Z1 + 1], 0, 0.04, 0.6);
   boxAt(outside, [X0 - 0.35, X1 + 0.1, Z0 - 0.1, Z1 + 0.1], 0, F - 0.01, 1); // (its top a hair under the floors', so they don't fight)
-  boxAt(hallFloor, [X0 + t, MID - t, Z0 + t, Z1 - t], F - 0.02, F, 0.6);
-  boxAt(kitchenFloor, [MID + t, X1 - t, Z0 + t, Z1 - t], F - 0.02, F, 0.6);
-  boxAt(ceiling, [X0 + t, X1 - t, Z0 + t, Z1 - t], C, C + 0.05, 2);
+  boxAt(hallFloor, [X0 + t, MID - t, Z0 + t, Z1 - t], F - 0.02, F, SIZE.floor);
+  boxAt(kitchenFloor, [MID + t, X1 - t, Z0 + t, Z1 - t], F - 0.02, F, SIZE.kfloor);
+  boxAt(ceiling, [X0 + t, X1 - t, Z0 + t, Z1 - t], C, C + 0.05, SIZE.ceiling);
   // (the roof over it, flat, and the parapet round it)
   boxAt(outside, [X0 - t, X1 + t, Z0 - t, Z1 + t], C + 0.05, C + 0.3, 2);
 
   // ---- the walls: plaster outside, tiles and paint in ----
+  // (the hall's dado capped with a border of deep green glazed tile, and a granite skirting
+  // along the floor, each standing a little proud of the tiles, as they're laid: the joints
+  // that say where the wall turns from tile to paint and from wall to floor)
+  const border = k.mat('tf-border', { color: 0x1f5e4c, roughness: 0.18 });
+  // a wall's inside lining between lo and hi: rect(d0, d1) is the box from d0 to d1 into the room off its face
+  const lining = (rect, lo, hi, inside) => {
+    const dado = inside === 'kitchen' ? KTILE : DADO;
+    const tiles = inside === 'kitchen' ? kitchenTile : hallTile;
+    if (lo < F + dado) boxAt(tiles, rect(-0.01, 0.01), lo, Math.min(hi, F + dado), inside === 'kitchen' ? 0.6 : SIZE.tile);
+    if (hi > F + dado) boxAt(inside === 'kitchen' ? kpaint : mint, rect(-0.01, 0.01), Math.max(lo, F + dado), hi, SIZE.paint);
+    if (inside !== 'hall') return;
+    if (lo < F + DADO + 0.04 && hi > F + DADO - 0.04) boxAt(border, rect(-0.01, 0.022), F + DADO - 0.04, F + DADO + 0.04, SIZE.tile);
+    if (lo < F + 0.1) boxAt(granite, rect(-0.01, 0.025), F, F + 0.1, SIZE.granite);
+  };
   // a wall piece along z at x (or along x at z), its outside face and its inside lining
   const wallZ = (x, z0, z1, y0 = 0, y1 = TOP, inside = null, out = -1) => {
     boxAt(outside, [x - t, x + t, z0, z1], y0, y1, 1.5);
@@ -154,10 +147,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     const lo = Math.max(y0, F);
     const hi = Math.min(y1, C);
     if (hi <= lo) return;
-    const dado = inside === 'kitchen' ? KTILE : DADO;
-    const tiles = inside === 'kitchen' ? kitchenTile : hallTile;
-    if (lo < F + dado) boxAt(tiles, [face - 0.01, face + 0.01, z0, z1], lo, Math.min(hi, F + dado), 0.6);
-    if (hi > F + dado) boxAt(inside === 'kitchen' ? kpaint : mint, [face - 0.01, face + 0.01, z0, z1], Math.max(lo, F + dado), hi, 1.5);
+    lining((d0, d1) => [Math.min(face - out * d0, face - out * d1), Math.max(face - out * d0, face - out * d1), z0, z1], lo, hi, inside);
   };
   const wallX = (z, x0, x1, y0 = 0, y1 = TOP, inside = null, out = -1) => {
     boxAt(outside, [x0, x1, z - t, z + t], y0, y1, 1.5);
@@ -166,10 +156,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     const lo = Math.max(y0, F);
     const hi = Math.min(y1, C);
     if (hi <= lo) return;
-    const dado = inside === 'kitchen' ? KTILE : DADO;
-    const tiles = inside === 'kitchen' ? kitchenTile : hallTile;
-    if (lo < F + dado) boxAt(tiles, [x0, x1, face - 0.01, face + 0.01], lo, Math.min(hi, F + dado), 0.6);
-    if (hi > F + dado) boxAt(inside === 'kitchen' ? kpaint : mint, [x0, x1, face - 0.01, face + 0.01], Math.max(lo, F + dado), hi, 1.5);
+    lining((d0, d1) => [x0, x1, Math.min(face - out * d0, face - out * d1), Math.max(face - out * d0, face - out * d1)], lo, hi, inside);
   };
   // the front: either side of the doors, with the two windows in it (sill to head)
   const [w0, w1] = TIFFIN.windows;
@@ -336,6 +323,15 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     k.beads(along, [0xff3fa4, 0xffd34a, 0x3fd0ff, 0x7aff6a], 0.05, 3);
   }
 
+  // a tube light's fitting, as they're hung in every such room: a white enamel batten screwed to the
+  // ceiling, the tube under it round and lit, its two holders at the ends (it was a lit box on a steel bar)
+  const enamel = k.mat('tf-batten', { color: 0xf3f1ea, roughness: 0.35 });
+  const tubeLight = (x, z) => {
+    boxAt(enamel, [x - 0.04, x + 0.04, z - 0.64, z + 0.64], C - 0.035, C, 1);
+    k.add('cyl', tube, { p: [x, C - 0.05, z], r: [Math.PI / 2, 0, 0], s: [0.026, 1.2, 0.026] });
+    for (const e of [-0.61, 0.61]) boxAt(enamel, [x - 0.025, x + 0.025, z + e - 0.02, z + e + 0.02], C - 0.07, C - 0.035, 1);
+  };
+
   // ---- the hall ----
   // the tube lights along the ceiling, the fans' places
   const fans = [];
@@ -345,21 +341,32 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     [27.3, 83.7],
     [30.6, 83.7],
   ]) {
-    boxAt(tube, [x - 0.03, x + 0.03, z - 0.6, z + 0.6], C - 0.08, C - 0.04, 1);
-    boxAt(steel, [x - 0.05, x + 0.05, z - 0.65, z + 0.65], C - 0.04, C, 1);
+    tubeLight(x, z);
     const f = new THREE.Object3D();
     f.position.set(x + 0.9, C, z);
     group.add(f);
     fans.push(f);
   }
   // the tables: granite tops on steel legs; their chairs (red plastic, until the scanned ones come)
+  // (a jug a hand and a half tall, its belly and its lip; a tumbler with its rolled rim, open at the top)
+  const lathe = (pts, seg) => keep(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg));
+  const jugGeo = lathe([[0, 0], [0.05, 0], [0.058, 0.01], [0.062, 0.08], [0.056, 0.16], [0.046, 0.2], [0.05, 0.215], [0.053, 0.222], [0.047, 0.222], [0.04, 0.2], [0.05, 0.16], [0.056, 0.08], [0, 0.012]], low ? 16 : 24);
+  const tumblerGeo = lathe([[0, 0], [0.027, 0], [0.03, 0.004], [0.034, 0.09], [0.036, 0.094], [0.033, 0.094], [0.031, 0.09], [0.027, 0.006], [0, 0.006]], low ? 14 : 20);
   const tables = TIFFIN.tables.map(([x, z]) => {
     const h = TIFFIN.table / 2;
-    boxAt(granite, [x - h, x + h, z - h, z + h], F + TIFFIN.tableTop - 0.04, F + TIFFIN.tableTop, 0.6);
+    boxAt(granite, [x - h, x + h, z - h, z + h], F + TIFFIN.tableTop - 0.04, F + TIFFIN.tableTop, SIZE.granite);
     for (const dx of [-h + 0.06, h - 0.06]) for (const dz of [-h + 0.06, h - 0.06]) boxAt(steel, [x + dx - 0.02, x + dx + 0.02, z + dz - 0.02, z + dz + 0.02], F, F + TIFFIN.tableTop - 0.04, 1);
-    // (the steel water jug and its tumblers, the napkin stand)
-    k.add('cyl', steel, { p: [x + 0.25, F + TIFFIN.tableTop + 0.11, z - 0.25], s: [0.12, 0.22, 0.12] });
-    k.add('cyl', steel, { p: [x - 0.3, F + TIFFIN.tableTop + 0.035, z + 0.3], s: [0.06, 0.07, 0.06] });
+    // (the steel water jug and its tumblers, turned as they are: a tiffin centre's table is set with them)
+    const top = F + TIFFIN.tableTop;
+    k.addGeo(jugGeo, steel, { p: [x + 0.25, top, z - 0.25], r: [0, x * 1.7, 0] });
+    for (const [dx, dz] of [
+      [-0.3, 0.3],
+      [-0.18, 0.34],
+      [0.32, 0.12],
+    ])
+      k.addGeo(tumblerGeo, steel, { p: [x + dx, top, z + dz] });
+    // (the soft dark where the table stands, under its top)
+    k.shade(x, z, TIFFIN.table + 0.35, TIFFIN.table + 0.35, 0, F + 0.004);
     const a = new THREE.Object3D();
     a.position.set(x, F + TIFFIN.tableTop, z);
     group.add(a);
@@ -373,6 +380,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     // (the chair's back away from the table: the yaw sat facing it, turned)
     g.rotation.y = s.face + Math.PI;
     chairs.add(g);
+    k.shade(g.position.x, g.position.z, 0.62, 0.6, g.rotation.y, F + 0.005);
   }
   group.add(chairs);
   const chairGeo = keep(new THREE.BoxGeometry(0.44, 0.04, 0.42));
@@ -400,8 +408,9 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // the cash counter: a wooden body, a granite top, the till, the bell, the sweets' glass case
   {
     const [x0, x1, z0, z1] = TIFFIN.counter;
-    boxAt(wood, [x0, x1, z0, z1], F, F + 1.02, 0.8);
-    boxAt(granite, [x0 - 0.04, x1 + 0.04, z0 - 0.04, z1 + 0.06], F + 1.02, F + 1.06, 0.6);
+    boxAt(wood, [x0, x1, z0, z1], F, F + 1.02, SIZE.wood);
+    k.shade((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 + 0.3, z1 - z0 + 0.3, 0, F + 0.004);
+    boxAt(granite, [x0 - 0.04, x1 + 0.04, z0 - 0.04, z1 + 0.06], F + 1.02, F + 1.06, SIZE.granite);
     boxAt(black, [x0 + 0.6, x0 + 1.0, z0 + 0.25, z0 + 0.6], F + 1.06, F + 1.24, 1); // (the till)
     k.add('half', steel, { p: [x0 + 1.4, F + 1.06, z0 + 0.4], s: [0.09, 0.07, 0.09] }); // (the bell)
     boxAt(glass, [x1 - 1.1, x1 - 0.1, z0 + 0.1, z1 - 0.1], F + 1.06, F + 1.42, 1);
@@ -480,15 +489,21 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     k.add('cyl', steel, { p: [28.2, F + 0.62, Z0 + 0.88], r: [Math.PI / 2, 0, 0], s: [0.03, 0.12, 0.03] });
   }
 
+  // the hall's walls by the pass and the cash counter, dressed for service (./hall.js)
+  for (const tex of dressHall(k, { F, MID, t, steel, low })) keep(tex);
+
   // ---- the kitchen ----
   // the back wall's worktop: steel over its cupboards (./kitchen.js), the burners in it
   const back = X1 - t;
-  boxAt(counter, [back - 1.12, back, Z0 + t, 83.0], F + 0.88, F + 0.92, 0.6);
+  // (its top's grain along its length, as a worktop's steel is brushed: the scan's runs across u, and
+  // across this one's depth it read as streaks running away from the cook)
+  k.addGeo(tiledBox(1.12, 0.04, 83.0 - Z0 - t, 0.6, [0, 0], true), counter, { p: [back - 0.56, F + 0.9, (Z0 + t + 83.0) / 2] });
   // the painted backsplash over the worktops (./splash.js): along the back wall, behind the steamer and the coffee
   const splash = splashMaterial();
   if (splash) {
     keep(splash);
     keep(splash.map);
+    if (splash.normalMap) keep(splash.normalMap), keep(splash.roughnessMap);
     const SH = 0.62;
     const sy = F + 0.92 + SH / 2;
     const off = t + 0.025; // (in front of the walls' tile lining, wallZ's and wallX's)
@@ -563,11 +578,13 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     }
   }
   // the rest of a working kitchen: the cupboards, the hood, the utensil rail, the spice shelf, the masala dabba, the mats… (./kitchen.js)
-  dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE });
+  const kitchenScans = [];
+  const scan = (mat, set, o = {}) => kitchenScans.push(lay(mat, set, { normal: !low, ...o }));
+  dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE, scan, low });
   // the ticket rail over the pass (the kitchen's side), the orders' clips
   boxAt(steel, [MID + 0.15, MID + 0.2, TIFFIN.pass[0], TIFFIN.pass[1]], F + 2.0, F + 2.04, 1);
   // the kitchen's tube lights
-  for (const z of [72.5, 77.8, 83.1]) boxAt(tube, [35.6 - 0.03, 35.6 + 0.03, z - 0.6, z + 0.6], C - 0.08, C - 0.04, 1);
+  for (const z of [72.5, 77.8, 83.1]) tubeLight(35.6, z);
   // a brass lamp lit on the coffee counter's end (every kitchen's own little puja)
   lamp(k, STATIONS.coffee.box[0] + 0.15, STATIONS.coffee.box[3] - 0.15, 0.12, F + 0.92);
 
@@ -668,27 +685,29 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
 
   k.build(group);
 
-  // the lights inside: one warm over the hall, one over the kitchen's worktop; on while you're near
-  const lights = [new THREE.PointLight(0xfff1dc, 18, 11, 1.4), new THREE.PointLight(0xfff6ea, 16, 9, 1.4)];
+  // the lights inside: one warm over the hall, one over the kitchen's worktop; lit while you're near.
+  // Never hidden, only dimmed to nought: a light shown or hidden has every material in the scene
+  // built again (the decision of 2026-12-12, a glow is a glare and the light is a light). Decay 2,
+  // as light falls off, each as strong as it was at decay 1.4 where it works (old × d^0.6: the
+  // hall's tables 4 m below, the kitchen's worktop 3 m)
+  const POWER = [41, 31];
+  const lights = [new THREE.PointLight(0xfff1dc, 0, 11, 2), new THREE.PointLight(0xfff6ea, 0, 9, 2)];
   lights[0].position.set((X0 + MID) / 2, C - 0.4, ZC);
   lights[1].position.set(36, C - 0.4, 77.5);
-  for (const l of lights) {
-    l.visible = false;
-    group.add(l);
-  }
+  for (const l of lights) group.add(l);
 
   let gone = false;
   return {
     group,
     anchors: { stations, tables, pass, rail, fans, menu, menuMat, chairs, fallback },
     decor,
-    ready: Promise.all([ready, scans]),
+    ready: Promise.all([ready, scans, ...kitchenScans]),
     setDecor(ids) {
       const on = new Set(ids);
       for (const [id, d] of Object.entries(decor)) d.group.visible = on.has(id);
     },
     lit(on) {
-      for (const l of lights) l.visible = Boolean(on);
+      lights.forEach((l, i) => (l.intensity = on ? POWER[i] : 0));
     },
     update() {},
     dispose() {

@@ -790,5 +790,17 @@
   "courier-crate": {
     "status": "done",
     "by": "cloud"
+  },
+  "suburb-colonial": {
+    "status": "done",
+    "by": "local"
+  },
+  "suburb-ranch": {
+    "status": "done",
+    "by": "local"
+  },
+  "suburb-split": {
+    "status": "done",
+    "by": "local"
   }
 }

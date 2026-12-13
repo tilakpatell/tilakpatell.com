@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STEPS, createPace } from './pace';
+import { RUNTIME_STEPS, RUNTIME_WAIT, STEPS, climbs, createPace, nextHold, sharper, softer } from './pace';
 
 // feed `count` frames `ms` apart from `t`; the scales it moved to, and where it got to
 const run = (pace, t, count, ms) => {
@@ -159,6 +159,75 @@ describe('pace', () => {
     expect(pace.level).toBe(2);
     run(pace, 1000, 3000, 16.7);
     expect(pace.level).toBe(2);
+  });
+});
+
+describe('the pace’s rule (proofs/Proofs/Pace.lean)', () => {
+  it('doubles the wait after a climb that failed, never past the longest', () => {
+    expect(nextHold(4000, 60000)).toBe(8000);
+    expect(nextHold(40000, 60000)).toBe(60000);
+    expect(nextHold(60000, 60000)).toBe(60000);
+  });
+
+  it('climbs only where it may, past its wait, and never past its ceiling', () => {
+    const at = { climb: true, level: 2, ceiling: 0, clean: 8000, hold: 8000 };
+    expect(climbs(at)).toBe(true);
+    expect(climbs({ ...at, clean: 7999 })).toBe(false);
+    expect(climbs({ ...at, level: 0 })).toBe(false);
+    expect(climbs({ ...at, ceiling: 2 })).toBe(false);
+    expect(climbs({ ...at, climb: false })).toBe(false);
+  });
+
+  it('steps one at a time, between its ceiling and its last step', () => {
+    expect(softer(1, 4)).toBe(2);
+    expect(softer(4, 4)).toBe(4);
+    expect(sharper(2, 0)).toBe(1);
+    expect(sharper(1, 1)).toBe(1);
+  });
+});
+
+describe('the runtime’s pace (each step a canvas resize)', () => {
+  it('steps from the sharpest to a floor of 0.67, never to half', () => {
+    expect(RUNTIME_STEPS[0]).toBe(1);
+    expect(RUNTIME_STEPS.at(-1)).toBe(0.67);
+    expect(RUNTIME_STEPS.length).toBe(STEPS.length); // (the levels a calibration and a module’s onSlow count)
+    for (let i = 1; i < RUNTIME_STEPS.length; i++) expect(RUNTIME_STEPS[i]).toBeLessThan(RUNTIME_STEPS[i - 1]);
+    const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT });
+    expect(pace.steps).toBe(RUNTIME_STEPS);
+    const { t } = run(pace, 1000, 120, 16.7);
+    run(pace, t, 300, 50); // (15 s at 20 a second)
+    expect(pace.scale).toBe(0.67);
+  });
+
+  it('climbs back after clean windows, so one hitch while a world streams in does not soften it for the visit', () => {
+    const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT });
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 40, 50)); // (a stall: two runs late)
+    const down = pace.level;
+    expect(down).toBeGreaterThan(0);
+    // (not before its wait: a resize isn't risked on a few clean seconds)
+    ({ t } = run(pace, t, Math.floor((RUNTIME_WAIT - 1000) / 16.7), 16.7));
+    expect(pace.level).toBe(down);
+    ({ t } = run(pace, t, 60 * 30, 16.7));
+    expect(pace.level).toBe(0);
+  });
+
+  it('waits twice as long after a climb that brought the late frames straight back', () => {
+    const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT, settle: 0 });
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 20, 50));
+    expect(pace.level).toBe(1);
+    // (whole runs of 20 frames, so a late stretch fills runs of its own)
+    const runs = (ms) => Math.ceil(ms / 16.7 / 20) * 20;
+    const climbed = run(pace, t, runs(RUNTIME_WAIT + 1000), 16.7);
+    expect(climbed.changes).toEqual([1]);
+    ({ t } = run(pace, climbed.t, 20, 50)); // (late again at once)
+    expect(pace.level).toBe(1);
+    // (the first wait again is not enough now)
+    const early = run(pace, t, runs(RUNTIME_WAIT + 1000), 16.7);
+    expect(early.changes).toEqual([]);
+    const later = run(pace, early.t, runs(RUNTIME_WAIT), 16.7);
+    expect(later.changes).toEqual([1]);
   });
 });
 

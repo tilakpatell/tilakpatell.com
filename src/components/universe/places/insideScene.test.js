@@ -33,8 +33,8 @@ describe('a station’s inside, drawn', () => {
   it('draws in a handful of meshes whatever its size', () => {
     for (const size of ['small', 'middle', 'big']) {
       const inside = make({ size });
-      // floors, walls, ceilings, skirting, lamps, the field, the pad's disc and ring, the doors (the kit not in yet)
-      expect(meshes(inside.root).length, size).toBe(9);
+      // floors, walls, ceilings, skirting, lamps, the field, the pad's painted deck, the doors (the kit not in yet)
+      expect(meshes(inside.root).length, size).toBe(8);
       expect(meshes(inside.lift).length).toBe(5);
       inside.dispose();
     }

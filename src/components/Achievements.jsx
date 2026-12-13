@@ -2,12 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation } from 'react-router-dom';
 import { local, storage } from '../lib/hooks';
 import { keptOver } from '../lib/kept';
+import { useDialogUp } from '../lib/useDialog';
 import { useTheme } from '../theme/ThemeProvider';
 import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
-import { partsUnlockedBy } from './universe/outfit';
-import { paintsFor } from './universe/paint';
 import { useCovered, useTouring } from './tour/useTouring';
-import Gif from './Gif';
 import { flownAt } from './worlds/worlds';
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -333,12 +331,29 @@ const newThemes = (themeId) => {
 // "New in your shipyard: …": the paint jobs and ship parts an achievement opens
 // on the universe map (universe/outfit.js), or null.
 const list = (names) => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
-const newInHangar = (id) => {
-  const paints = paintsFor(id).map((p) => p.name);
-  const parts = partsUnlockedBy(id).map((p) => p.name);
+// The shipyard's tables are the Universe's (and every ship's), so they come
+// when an achievement is won, not with the shell; the toast waits on them.
+const newInHangar = (id) =>
+  Promise.all([import('./universe/paint'), import('./universe/outfit')]).then(
+    ([{ paintsFor }, { partsUnlockedBy }]) => hangarLine(paintsFor(id), partsUnlockedBy(id)),
+    () => null, // (offline with nothing kept: the toast without its line)
+  );
+const hangarLine = (paintsOpened, partsOpened) => {
+  const paints = paintsOpened.map((p) => p.name);
+  const parts = partsOpened.map((p) => p.name);
   const said = [paints.length ? `${list(paints)} ${paints.length === 1 ? 'paint' : 'paints'}` : null, parts.length ? list(parts) : null].filter(Boolean);
   return said.length ? `New in your shipyard: ${said.join('; ')}.` : null;
 };
+// A toast's gif (./Gif.jsx and the gifs' table): fetched as one is queued,
+// not with the shell, and the toast waits on it, so it never comes in late.
+let Gif = null;
+const loadGif = () =>
+  import('./Gif').then(
+    (m) => {
+      Gif = m.default;
+    },
+    () => {}, // (offline with nothing kept: the toast without its gif)
+  );
 const KEY = 'tp-achievements';
 
 const AchievementContext = createContext({ unlock: () => {}, notify: () => {}, unlocked: [] });
@@ -354,10 +369,22 @@ export function AchievementProvider({ children }) {
   const { pathname } = useLocation();
   const { seen } = useTheme();
 
-  // (`more`: { icon, action: { label, run }, ms } for a note with one thing to press, up for `ms`: the graphics note, WorldGate.jsx)
-  const notify = useCallback((title, desc = '', kind = 'note', gif = null, hangar = null, more = null) => {
-    setQueue((q) => [...q, { key: `${Date.now()}-${Math.random()}`, kind, title, desc, gif, hangar, ...more }]);
+  // (a queued toast held till what it says is here, its shipyard line or its gif: `holds` counts them)
+  const hold = useCallback((key, coming, patch) => {
+    coming.then((got) => setQueue((q) => q.map((t) => (t.key === key ? { ...t, ...patch(got), holds: t.holds - 1 } : t))));
   }, []);
+
+  // (`more`: { icon, action: { label, run }, ms } for a note with one thing to press, up for `ms`: the graphics note, WorldGate.jsx)
+  const notify = useCallback(
+    (title, desc = '', kind = 'note', gif = null, hangar = null, more = null) => {
+      const key = `${Date.now()}-${Math.random()}`;
+      const fetching = Boolean(gif) && !Gif;
+      setQueue((q) => [...q, { key, kind, title, desc, gif, hangar, ...more, holds: (more?.holds ?? 0) + (fetching ? 1 : 0) }]);
+      if (fetching) hold(key, loadGif(), () => ({}));
+      return key;
+    },
+    [hold],
+  );
 
   const unlock = useCallback(
     (id) => {
@@ -368,9 +395,11 @@ export function AchievementProvider({ children }) {
       setUnlocked(next);
       local.set(KEY, next);
       const theme = FAN_THEMES.find((t) => t.achievement === id);
-      notify(ACHIEVEMENTS[id].name, ACHIEVEMENTS[id].desc, theme ? `theme:${theme.id}` : 'achievement', null, newInHangar(id));
+      // (queued now, so it keeps its place; shown once its shipyard line is known)
+      const key = notify(ACHIEVEMENTS[id].name, ACHIEVEMENTS[id].desc, theme ? `theme:${theme.id}` : 'achievement', null, null, { holds: 1 });
+      hold(key, newInHangar(id), (hangar) => ({ hangar }));
     },
-    [notify],
+    [notify, hold],
   );
 
   useEffect(() => {
@@ -391,11 +420,15 @@ export function AchievementProvider({ children }) {
     if (THEME_ORDER.every((t) => seen.has(t))) unlock('cartographer');
   }, [seen, unlock]);
 
-  // (a toast waits while a tour runs: it'd sit over the tour's card; and
-  // while the launch covers the page: it'd come and go under it)
+  // (a toast waits while a tour runs: it'd sit over the tour's card; while
+  // the launch covers the page: it'd come and go under it;
+  // and while a modal dialog or the phone menu is up: it'd land on the
+  // palette's results, the menu's rows, or under the dialog's dim, cut
+  // (lib/useDialog))
   const touring = useTouring();
   const covered = useCovered();
-  const toast = touring || covered ? null : queue[0];
+  const dialogUp = useDialogUp();
+  const toast = touring || covered || dialogUp || queue[0]?.holds ? null : queue[0];
   const toastMs = toast ? (toast.ms ?? (toast.gif ? 7000 : 3800)) : 0;
   const shut = useCallback(() => setQueue((q) => q.slice(1)), []);
   useEffect(() => {
@@ -417,7 +450,7 @@ export function AchievementProvider({ children }) {
       {children}
       {/* taps pass through the toast to whatever is under it, except on its own controls */}
       {/* in language mode the toast reads plainly, and sits above the Back to English pill */}
-      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)] items-start' : ''} z-[var(--z-sheet)] flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
+      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)] items-start' : ''} flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
         {toast && (
           <div
             key={toast.key}
@@ -440,7 +473,7 @@ export function AchievementProvider({ children }) {
               {toast.desc && <p className="text-sm text-muted">{toast.desc}</p>}
               {themeId && <p className="mt-1 text-sm text-body">{newThemes(themeId)} Pick from the site colours.</p>}
               {toast.hangar && <p className="mt-1 text-sm text-body">{toast.hangar}</p>}
-              {toast.gif && <Gif name={toast.gif} eager />}
+              {toast.gif && Gif && <Gif name={toast.gif} eager />}
             </div>
             {toast.action && (
               <button

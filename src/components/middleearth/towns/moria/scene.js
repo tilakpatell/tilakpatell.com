@@ -110,7 +110,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
   scene.add(hemi, sun, sun.target);
   const POOL = tier === 'low' ? 3 : 5;
   const pool = Array.from({ length: POOL }, () => {
-    const l = new THREE.PointLight(0xffffff, 0, 14, 1.4);
+    const l = new THREE.PointLight(0xffffff, 0, 14, 2); // (a real light's falloff: each one handed it below is as strong as before where it lands)
     scene.add(l);
     return l;
   });
@@ -611,7 +611,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
       const at = company.gandalf.group.position.clone().add(V(0.3, 2.6, 0.2));
       const fire = zone === 'flight';
       staff?.set(fire ? 0.45 : 1);
-      lights.push([at, white, fire ? 2.5 : 7 + A.lit * 4, fire ? 10 : 16 + A.lit * 10]);
+      lights.push([at, white, fire ? 5.7 : 16 + A.lit * 9.2, fire ? 10 : 16 + A.lit * 10]);
     }
 
     // ── the West-gate: the Watcher ──
@@ -685,7 +685,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
       g.animate?.(t + i, { running: true });
     });
     // daylight on the tomb, from the high window
-    if (zone === 'halls' && h.z < -HALL.d / 2 + 2) lights.push([V(TOMB.x, 6, TOMB.z).add(AT.halls), dayCol, 6, 14]);
+    if (zone === 'halls' && h.z < -HALL.d / 2 + 2) lights.push([V(TOMB.x, 6, TOMB.z).add(AT.halls), dayCol, 18, 14]);
 
     // ── the flight: the Balrog behind, fire below ──
     const f = s.flight;
@@ -698,8 +698,8 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
       balrog.group.rotation.y = 0;
       balrog.update(t, { stride: s.mode === 'flight' ? 1 : 0.3, rage: s.mode === 'bridge' ? 1 : 0.6, whip: s.whip ?? 0 });
       const glow = balrog.group.position.clone().add(AT.flight).add(V(0, 6, 0));
-      lights.push([glow, fireCol, s.mode === 'bridge' ? 14 : 9, 40]);
-      lights.push([wpos('flight', (f?.s ?? 70) + 4, -14, 0), fireCol, 6, 40]);
+      lights.push([glow, fireCol, s.mode === 'bridge' ? 41 : 26, 40]);
+      lights.push([wpos('flight', (f?.s ?? 70) + 4, -14, 0), fireCol, 29, 40]);
       // embers rising out of the abyss
       A.fire += dt;
       while (A.fire > 0.04) {
@@ -834,6 +834,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
     timeScale: shake.feel.timeScale, // how much of a frame the game runs: less for a moment in a hitstop
     screenOf,
     resize: stage.resize,
+    prepare: stage.prepare, // (its shaders made before it is seen, its inner sets too: ../../nodes/stage.js)
     get info() {
       const i = renderer.info;
       return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, tier };

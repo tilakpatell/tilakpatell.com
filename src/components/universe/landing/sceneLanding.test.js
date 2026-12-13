@@ -245,6 +245,37 @@ describe('the scene’s landings: generated planets in their orbit maps', () => 
     expect(gone.release).not.toHaveBeenCalled();
   });
 
+  it('asks for a finer map when the body does, draws when it comes, and lets it go if the body goes first', async () => {
+    const fine = later();
+    const d = deps();
+    const asks = vi.fn(() => fine.promise);
+    d.link.orbit.mockReturnValue({ map: Promise.resolve(MAP), fine: asks, glow: false });
+    const landing = createSceneLanding(d);
+    const build = fakeBuild();
+    const b = landing.dress('moon-dust', { r: 30, of: planetOf }, build);
+    await tick();
+    const drawn = d.invalidate.mock.calls.length;
+    expect(asks).not.toHaveBeenCalled(); // (asked by the body, not the landing)
+    b.opts.orbit.fine();
+    expect(asks).toHaveBeenCalledTimes(1);
+    fine.resolve(MAP);
+    await tick();
+    expect(d.invalidate.mock.calls.length).toBe(drawn + 1);
+    b.dispose();
+    expect(d.link.release).not.toHaveBeenCalled(); // (both in: nothing to let go)
+    const slow = later();
+    d.link.orbit.mockReturnValue({ map: Promise.resolve(MAP), fine: () => slow.promise, glow: false });
+    const c = landing.dress('moon-dust', { r: 30, of: planetOf }, build);
+    await tick();
+    c.opts.orbit.fine();
+    c.dispose();
+    expect(d.link.release).toHaveBeenCalledWith(planetOf, { fine: true });
+    expect(d.link.release).toHaveBeenCalledTimes(1);
+    // (a tier with one map hands no ask on)
+    d.link.orbit.mockReturnValue({ map: Promise.resolve(MAP), fine: null, glow: false });
+    expect(landing.dress('moon-dust', { r: 30, of: planetOf }, build).opts.orbit.fine).toBeNull();
+  });
+
   it('still puts the ship outside a fandom planet’s air for a script', () => {
     const p = LANDABLE.find((o) => o.id === 'marvel');
     expect(p).toBeTruthy();
@@ -355,14 +386,17 @@ describe('the scene’s landings in the scene', () => {
   it('hands the landing the scene’s crash, and the way into a world with its cloud', () => {
     const made = scene.split('\n').find((line) => line.includes('= createSceneLanding({'));
     expect(made).toMatch(/[{,] crash: \(e\) => \{ if \(!state\.crash\) startCrash\(\{ type: 'crash', \.\.\.e \}\); \},/);
-    expect(made).toMatch(/[{,] flyInto: \(id, colour\) => flyInto\(id, colour\),/);
+    expect(made).toMatch(/[{,] flyInto: \(id, colour, outcome\) => flyInto\(id, colour, outcome\),/);
     // (the show readied whole, its cloud's picture sent with its shaders: the first dive's deck
     // was held back a frame or more by the frame guard, waiting for it)
     expect(made).toMatch(/[{,] prepare: \(o\) => sendAndWarm\(o\),/);
     // (the air's rumble is the scene's shake, never with reduced motion)
     expect(made).toMatch(/[{,] rumble: \(k\) => \{ if \(!reduced\) state\.shake = Math\.max\(state\.shake, k\); \},/);
-    const flyInto = between('\n  const flyInto = (id, colour = null) => {', '\n  };\n');
-    expect(flyInto).toMatch(/props\.onOpen\(to, colour \? \{ colour \} : undefined\);/);
+    const flyInto = between('\n  const flyInto = (id, colour = null, outcome = \'smooth\') => {', '\n  };\n');
+    const measured = flyInto.indexOf('const entrySpeed = flightVelocity(state.ship, travelVelocity);');
+    expect(measured).toBeGreaterThan(-1);
+    expect(measured).toBeLessThan(flyInto.indexOf('state.ship = { ...state.ship, speed: 0'));
+    expect(flyInto).toContain('props.onOpen(to, { colour, entrySpeed, outcome });');
   });
 
   // (flown in, the page's way in follows the landing's dive: its camera's plunge never starts over it)

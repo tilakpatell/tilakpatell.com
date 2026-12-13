@@ -15,7 +15,7 @@ import { CONTINENT_COUNT, COUNTRY_COUNT, HOME, HOME_CITY, PLACES, distanceKm } f
 import { PHOTOS } from '../data/photos';
 import { useSectionThemes } from '../theme/ThemeProvider';
 import { prefersReducedMotion, useDocumentTitle } from '../lib/hooks';
-import { usePageParams } from '../lib/page';
+import { usePageActive, usePageParams } from '../lib/page';
 import { jumpTo } from '../lib/anchors';
 import Egg from '../components/Egg';
 import Mist from '../components/mist/Mist';
@@ -37,9 +37,13 @@ const FACTS = [
 // Picking a place re-renders the page; these sections take nothing from it,
 // so they are memoised and sit that out.
 const Hero = memo(function Hero() {
+  // first in line only when the feed opened on this page: mounted a screen
+  // ahead under another, it would compete with what is being read
+  const active = usePageActive();
+  const [lead] = useState(active);
   return (
     <header className="travel-hero relative isolate overflow-hidden" aria-labelledby="travel-hero-title">
-      <Photo id="hero" priority sizes="100vw" className="absolute inset-0 -z-30 h-full w-full object-cover" />
+      <Photo id="hero" priority={lead} sizes="100vw" className="absolute inset-0 -z-30 h-full w-full object-cover" />
       <Mist photo="hero" clear={0.55} />
       <div className="travel-hero-scrim -z-20" aria-hidden="true" />
       <div className="fog fog-a -z-10" aria-hidden="true" />

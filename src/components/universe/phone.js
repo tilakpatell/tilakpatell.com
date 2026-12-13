@@ -10,12 +10,14 @@
 
 import * as THREE from 'three';
 import { build } from '../dickansh/galaxyPhone';
+import { HOME_OUT } from './layout';
 import { SUN_SCALE } from './scale';
 
 // Just beyond the belt, above the disc where the flight ceiling lifts (out
-// with the home system as it grew about its sun: scale.js's SUN_SCALE).
+// with the home system as it grew about its sun: scale.js's SUN_SCALE, and
+// as its ring moved out of the sun's glow: layout.js's HOME_OUT).
 // The gap between routes leaves room to reach it without interrupting trips.
-const AT = { angle: 2.44, out: 470 * SUN_SCALE, up: 60 * SUN_SCALE };
+const AT = { angle: 2.44, out: 470 * SUN_SCALE * HOME_OUT, up: 60 * SUN_SCALE };
 export const PHONE = { at: [Math.cos(AT.angle) * AT.out, AT.up, Math.sin(AT.angle) * AT.out], scale: 45, reach: 110, touch: 45 }; // (reach: about a planet's, 1.9 of half its height)
 
 export function createPhonePicker(group, hit) {

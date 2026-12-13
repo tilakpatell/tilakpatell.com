@@ -7,6 +7,15 @@ import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { guard } from '../../lib/three/frameGuard';
 import { MAP_LENS, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
 import { HoleTracePass } from './holeLens';
+
+// (the device's row: High, unless a test says otherwise)
+const row = { tier: 'high' };
+vi.mock('../../lib/device', async (own) => ({ ...(await own()), budget: () => row }));
+
+// (SMAA's two lookup pictures are images: enough of one for Node)
+globalThis.Image ??= class {
+  src = '';
+};
 import { SHADOW } from './holeTrace';
 
 // just enough of a renderer for the composer to be built (nothing is drawn)
@@ -214,11 +223,11 @@ describe('the finish (the map’s: FSR 1 up to a canvas of the screen’s pixels
     expect(grade.rcas.uniforms.uSharp.value).toBeCloseTo(2 ** -RCAS_STOPS);
     post.render(800, 600);
     expect(post.ratio).toBe(1.5);
-    expect(post.finish).toEqual({ up: false, samples: 2, cap: Infinity });
+    expect(post.finish).toEqual({ up: false, samples: 2, cap: Infinity, smaa: false });
     post.sharpness = 0.6;
     post.render(800, 600);
     expect(post.ratio).toBeCloseTo(0.9);
-    expect(post.finish).toEqual({ up: true, samples: 4, cap: Infinity });
+    expect(post.finish).toEqual({ up: true, samples: 4, cap: Infinity, smaa: false });
     expect([grade.up.graded.width, grade.up.graded.height]).toEqual([720, 540]);
     expect([grade.up.wide.width, grade.up.wide.height]).toEqual([64, 64]); // (the renderer's drawing buffer)
     expect(grade.rcas.uniforms.uSharp.value).toBeCloseTo(2 ** -rcasStops(0.9)); // (brought up a little: sharpened gently)
@@ -226,6 +235,30 @@ describe('the finish (the map’s: FSR 1 up to a canvas of the screen’s pixels
     post.render(800, 600);
     expect(post.finish.up).toBe(false);
     expect(r.setPixelRatio).not.toHaveBeenCalled();
+  });
+
+  it('puts SMAA after the grade on a retina screen, where it takes no samples, and only at the canvas’s own pixels and on High', () => {
+    const r = { ...renderer(), getPixelRatio: () => 2 };
+    const post = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 2, top: () => 2, smaa: true });
+    post.composer.render = () => {};
+    post.render(800, 600);
+    expect(post.finish).toMatchObject({ up: false, samples: 0, smaa: true });
+    expect(post.composer.passes.at(-1).constructor.name).toBe('SMAAPass');
+    // (brought up: RCAS is the edge, and the samples come back under 1.75)
+    post.sharpness = 0.8;
+    post.render(800, 600);
+    expect(post.finish).toMatchObject({ up: true, samples: 2, smaa: false });
+    // (the galaxy, which doesn't ask, and Mid: none)
+    const galaxy = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 2, top: () => 2 });
+    galaxy.composer.render = () => {};
+    galaxy.render(800, 600);
+    expect(galaxy.finish.smaa).toBe(false);
+    row.tier = 'mid';
+    const mid = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 2, top: () => 2, smaa: true });
+    mid.composer.render = () => {};
+    mid.render(800, 600);
+    expect(mid.finish.smaa).toBe(false);
+    row.tier = 'high';
   });
 
   it('sizes its wide picture again when the canvas comes to its size after the first frame brought up', () => {

@@ -14,7 +14,7 @@ import { AurebeshLine } from '../components/Wordmark';
 function Entry({ c }) {
   const gone = Boolean(c.reverted);
   return (
-    <article className="card relative p-6 sm:p-8" aria-labelledby={`change-${c.id}`}>
+    <article className="card relative p-6" aria-labelledby={`change-${c.id}`}>
       <Waypoint top="2rem" />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
         <span className="mono text-ink">#{pad(c.id)}</span>

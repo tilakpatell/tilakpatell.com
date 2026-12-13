@@ -18,6 +18,8 @@
 import * as THREE from 'three';
 import { neonSign, paint } from './herokit';
 import { say } from './signs';
+import { weaveNormal } from './surfaces';
+import { budget } from '../../lib/device';
 
 export const FOOD = {
   dosa: { x: -31, z: 24, w: 6, d: 1.6 },
@@ -141,7 +143,10 @@ export function foodStalls(kit, scene) {
   const flesh = kit.mat('coconutFlesh', { color: 0xf2ecd8, roughness: 0.8 });
   const dosaMat = kit.mat('dosa', { color: 0xd99a3a, roughness: 0.7 });
   const painted = (tex) => keep(new THREE.MeshStandardMaterial({ map: keep(tex), roughness: 0.75, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22 }));
-  const cut = (tex) => keep(new THREE.MeshStandardMaterial({ map: keep(tex), roughness: 0.8, alphaTest: 0.5, side: THREE.DoubleSide }));
+  // (the awnings' cloth, woven: a canvas's relief above low, so the stripes read as cloth close to and not paint)
+  const weave = budget().tier === 'low' ? null : keep(weaveNormal());
+  weave?.repeat.set(28, 28);
+  const cut = (tex) => keep(new THREE.MeshStandardMaterial({ map: keep(tex), roughness: 0.8, alphaTest: 0.5, side: THREE.DoubleSide, ...(weave ? { normalMap: weave } : {}) }));
   const plane = keep(new THREE.PlaneGeometry(1, 1));
   const bulbs = [];
 
@@ -317,10 +322,11 @@ export function foodStalls(kit, scene) {
     }
   }
 
-  // the bulbs under every awning, and the one warm lamp over the lot
+  // the bulbs under every awning, and the one warm lamp over the lot (a real
+  // light's falloff, as strong as it was at the dosa counter 4 m off)
   const string = keep(kit.beads(bulbs, ['#ffd890', '#fff0c8'], 0.05, 3.2));
   scene.add(string);
-  const lamp = new THREE.PointLight(0xffc070, 26, 15, 1.5);
+  const lamp = new THREE.PointLight(0xffc070, 52, 15, 2);
   lamp.position.set(-28, 3.4, 24);
   scene.add(lamp);
 

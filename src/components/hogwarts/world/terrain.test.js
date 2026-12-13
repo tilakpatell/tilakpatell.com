@@ -69,6 +69,24 @@ describe('the grounds’ heights', () => {
     expect(cover(-12, 46).rock).toBeGreaterThan(0.5);
   });
 
+  it('bring the loch’s far sides down to the water as hillsides, not sheer faces', () => {
+    // (across the loch’s north shore where it runs on west past the ground: the range’s hundred and more
+    // metres came down in forty-four, and stood in the haze as white slabs)
+    let steepest = 0;
+    let high = 0;
+    for (const x of [-900, -1000, -1100, -1200, -1300]) {
+      for (let z = -260; z < 60; z += 5) {
+        const h0 = heightAt(x, z);
+        const h1 = heightAt(x, z + 5);
+        if (Math.min(h0, h1) < LAKE) continue;
+        steepest = Math.max(steepest, Math.abs(h1 - h0) / 5);
+        high = Math.max(high, h0);
+      }
+    }
+    expect(high).toBeGreaterThan(60);
+    expect(steepest).toBeLessThan(1.25);
+  });
+
   it('raise the land into hills past the ground’s edge, under the far range', () => {
     let high = 0;
     for (let x = -1200; x <= 1200; x += 100) high = Math.max(high, heightAt(x, -1250));

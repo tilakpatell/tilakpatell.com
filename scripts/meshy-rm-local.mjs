@@ -383,6 +383,21 @@ const PHASE15 = {
   curioqueue: curio('A clear glass dome paperweight on a flat round base, inside it a tiny row of little grey people figures standing in a single line behind a small rope barrier on posts.'),
   curiokey: curio('A large old-fashioned brass key with an ornate round bow and chunky teeth, a small round paper tag tied to its bow with string, the tag blank with one crossed-out doodle of a door.'),
 };
+// The Smiths' street (2026-12-11): three neighbours' houses for the intro,
+// where Rick's cruiser hovers over the street at dusk
+// (src/components/cockpit/vehicles/cruiser.js), in place of Kenney's generic
+// suburbs. Original houses, nobody's in the show; seen from the street at
+// 10-60 m on both sides, so their big shapes matter more than detail: about
+// 12,000 faces and 2k maps, not heroes. Each stands on a thin lawn the
+// street can sink into the ground.
+const NEIGHBOUR = "A neighbour's house on the Smith family's suburban street in Rick and Morty, an ordinary American suburban home of the 2000s:";
+const LOT = 'the house standing on one thin flat rectangle of green lawn a little bigger than its footprint, its edges parallel to the walls, no text, no signs, no mailbox, no cars.';
+const suburb = (prompt) => ({ rig: false, poly: 12000, tex: 2048, prompt: `${NEIGHBOUR} ${prompt} ${LOT} ${BUILDING}` });
+const PHASE16 = {
+  'suburb-colonial': suburb('a two-storey colonial house with a simple box shape, pale butter-yellow horizontal siding, a dark slate-grey gabled roof with its ridge running from side to side, white-framed rectangular windows in a neat symmetrical row, two upstairs and two downstairs, a white front door in the middle under a small front porch with its own little slate-grey gabled roof held up by two round white columns, two low steps up to the porch, an attached single-storey one-car garage on the right side with a slate-grey roof and a plain white garage door, a short straight pale grey concrete front walk from the porch steps to the front edge of the lawn,'),
+  'suburb-ranch': suburb('a wide, low one-storey ranch house, much wider than it is tall, mint-green horizontal siding, a low brown hip roof sloping down on all four sides with short eaves, one big wide picture window with a white frame left of the middle, a red front door beside it, two smaller white-framed windows further left, an attached one-car garage at the right end under the same brown hip roof with a plain cream-white garage door, three round dark green bushes in a row along the front wall under the windows,'),
+  'suburb-split': suburb('a split-level house of two joined blocks side by side: on the right a two-storey block whose ground floor is a garage with a plain white garage door and whose upper floor has two white-framed windows, under a dark brown gabled roof; on the left a lower block whose dark brown roof sits about half a storey below the right block\'s roof, with a small three-sided bay window sticking out of its front wall and a dark brown front door at the top of three short steps; smooth salmon-pink walls, the lower part of every wall faced in plain brick-red up to the sills of the ground-floor windows, white window frames,'),
+};
 // the small props, whose textures the plan keeps to 1024 pixels
 const SMALL = new Set(['gearcog', 'purgewell', 'frundles', 'frundlesdog', 'snuffles', 'ghostinajar', 'tinkles', 'babywizard', 'stairgoblin', 'hepatitis', 'gonorrhoea', 'tuberculosis', 'plague', 'ecoli']);
 export const ASSETS = {};
@@ -402,6 +417,7 @@ for (const [phase, set] of [
   [13, PHASE13],
   [14, PHASE14],
   [15, PHASE15],
+  [16, PHASE16],
 ]) {
   for (const [n, a] of Object.entries(set)) ASSETS[n] = { phase, rig: !a.crowd, poly: a.crowd ? 9000 : a.hero ? 40000 : 30000, tex: a.crowd || SMALL.has(n) ? 1024 : 2048, ...a };
 }

@@ -16,7 +16,7 @@
 // (trafficKit.js's, one kit a ship), so nothing's copied however many are.
 //
 // CAPITAL_LIGHT = { key, fill, rim }: how a capital ship's hull takes the light
-// createCapitalLight({ make }) → { dress(kind, holder), standIn(kind, model), rim({ colour, dir, key }), dispose() }
+// createCapitalLight({ make }) → { dress(kind, holder), standIn(kind, model), rim({ colour, dir, key, back }), dispose() }
 //   make: the livery to teach with (livery.js's createLivery, the default)
 //   dress: the fleet's hook, a capital ship's model (capitalRules.js's LENGTH) only
 //   standIn: a built one (trafficModels.js's), handed back; taught if it's a capital ship's stand-in

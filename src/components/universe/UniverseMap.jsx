@@ -15,12 +15,10 @@ import FootHint from './FootHint';
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeWay = lazy(() => import('./places/HomeWay'));
-import { askBrief } from '../tour/brief';
-import LoadingVeil from '../worlds/LoadingVeil';
-import LoadingChart, { ChartedCount, ShipBrief } from './LoadingChart.jsx';
+const BayFilm = lazy(() => import('./places/BayFilm'));
+import UniverseLoading from './UniverseLoading.jsx';
 import { crewById } from './crews';
-import { loadStages } from './loadSteps';
-import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
+import { forgetMap, mapDrawing, mapLoading, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
 import { onPadInUse, padInUse } from '../../lib/padInUse';
 import { setMoneyShip } from '../../lib/money';
@@ -70,7 +68,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -113,6 +111,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
   // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
   const [homeWay, setHomeWay] = useState(null);
+  const [homeBay, setHomeBay] = useState(null); // (its bay's doors and air as the ship comes in and goes out: 'homeBay')
   const [homeIn, setHomeIn] = useState(null);
   const [homeCard, setHomeCard] = useState(null);
   const closeHomeCard = useCallback(() => setHomeCard(null), []);
@@ -148,8 +147,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   events.current = onEvent;
   const reduced = useReducedMotion();
   const flier = crewById(ship) ?? null; // (whose ship the loading screen says is coming)
-  const { host, on, meant, rt, progress, status } = useWorld(universeModule, {
+  const { host, on, meant, rt, status } = useWorld(universeModule, {
     near: '0px', // (made once its box is in view, as useScene had it)
+    progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
       universe, // (the Expanse's seed: a pocket universe's, or the shared one; read once, the map is keyed on it)
       reduced,
@@ -223,9 +223,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setHomeCard(null);
       }
       if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
+      if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour, landing: e.landing ?? null } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
-      if (e.type === 'homePage') (setHomeWay(null), setHomeCard(null));
+      if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
       if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
     },
@@ -274,9 +275,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       live = false;
     };
   }, [meant, on, status, rt]);
-  useEffect(() => {
-    if (meant && !on) mapProgress(progress.value, progress.step);
-  }, [meant, on, progress.value, progress.step]);
   useEffect(() => forgetMap, []);
 
   useEffect(() => {
@@ -300,10 +298,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     window.addEventListener('tp:board', board);
     return () => window.removeEventListener('tp:board', board);
   }, [meant]);
-  // the first flight's basics (components/tour), as the ship's under you
-  useEffect(() => {
-    if (ship && on) askBrief('/universe/fly');
-  }, [ship, on]);
   useEffect(() => {
     if (!arrive) return undefined;
     const t = setTimeout(() => setArrive(null), 6500);
@@ -378,27 +372,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const refit = () => view.current?.refit?.(); // (the grid's size changed: the scene measures the open map again)
 
   return (
-    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined}>
+    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined} data-home={(inStation && Boolean(homeIn)) || undefined}>
       {meant ? (
         <>
-          {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame) */}
-          {/* (drawn, the bar runs on to the end as the veil fades, by its own
-              transition: the map comes in a step or two before the last of the
-              prepare's, and the bar stood at 32 or 45% as it went) */}
-          {/* (the chart is the page, how far along under it; with a ship, a brief beside them: whose it is,
-              pictured (the flight menu's portrait, on black: universe.css), and the keys for the first
-              minute, read while there's nothing else to do) */}
-          <LoadingVeil
-            className="universe-loading"
-            shown={!on}
-            progress={on ? 1 : progress.value}
-            step={progress.step}
-            title="Charting the universe"
-            backdrop={<LoadingChart k={on ? 1 : progress.value} />}
-            stages={loadStages(Boolean(flier))}
-            line={<ChartedCount k={on ? 1 : progress.value} />}
-            brief={flier ? <ShipBrief ship={ship} flier={flier} /> : null}
-          />
+          {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame;
+              drawn, the bar runs on to the end as the veil fades, by its own transition. The chart is of where the ship is
+              going, how far along under it; with a ship, a brief beside them: UniverseLoading.jsx) */}
+          <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship={ship} flier={flier} selected={selected} link={startAt} universe={universe} pocket={pocket ? pocketName : null} />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
               <li key={u.id}>
@@ -554,6 +534,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               {homeWay && !onFoot && (
                 <Suspense fallback={null}>
                   <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />
+                </Suspense>
+              )}
+              {homeBay && !homeWay && !onFoot && (
+                <Suspense fallback={null}>
+                  <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} landing={homeBay.landing} />
                 </Suspense>
               )}
               {homeIn && inStation && !homeCard && !homeIn.stepping && (

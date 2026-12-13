@@ -32,7 +32,8 @@
 //   orbit clock, which may stand still (reduced motion, a held pose), dt the frame's own step, surfaceTime the scene clock for the planet textures,
 //   built() → Set of system ids drawn whole (every body made and readied; till then its discs show),
 //   stars() → [{ id, at, r, colour, strength, reach, system }] (one array, reused; a gone star left out),
-//   solids() → [{ id, at, r, reach }] (one array, its rows' `at` moved in place),
+//   solids() → [{ id, at, r, reach, sunset? }] (one array, its rows' `at` moved in place; a planet's or moon's
+//     `sunset`, its air's, '#rrggbb', or null with none: the light bent into its shadow, universe/keyShade.js),
 //   setStep(step): the pace's quality step, 0 to 3: fewer octaves on the ground,
 //   make(look, opts) → a body, built and dressed as a planet's is (rogues.js builds its worlds with it),
 //   bodies() → the built planets and moons, each { row, body, kind, planet?, system, family, swatch, solid, spin, normal, gone } (one array, reused;
@@ -167,7 +168,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         body.group.name = `planet:${p.id}`;
         body.setDetail?.(1 - step * 0.25);
         g.add(body.group);
-        const solid = { id: p.id, at: [0, 0, 0], r: p.radius, reach: (body.reach ?? p.radius) * 1.02 };
+        const solid = { id: p.id, at: [0, 0, 0], r: p.radius, reach: (body.reach ?? p.radius) * 1.02, sunset: look.atmo?.sunset ?? null }; // (its air's sunset: the light it bends round into its shadow, universe/keyShade.js)
         // (its turn about the way round its orbit, leaned; a ringed world upright in its ring)
         const spin = spinOf(p.id, { kind: look.family === 'gas' ? 'gas' : 'planet', ...(p.ringBand ? { tilt: 0 } : {}) });
         const rec = { row: p, body, kind: 'planet', system: s, family: look.family, swatch: look.swatch, solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full), ready: false, gone: false };
@@ -199,7 +200,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           const works = createWorkings(m, { tier });
           if (works) mb.group.add(works.mesh);
           g.add(mb.group);
-          const ms = { id: m.id, at: [0, 0, 0], r: m.radius, reach: m.radius * 1.05 };
+          const ms = { id: m.id, at: [0, 0, 0], r: m.radius, reach: m.radius * 1.05, sunset: moonLook.atmo?.sunset ?? null };
           const rec = { row: m, body: mb, kind: 'moon', planet: p, system: s, family: 'moon', swatch: moonLook.swatch, solid: ms, works, ready: false, gone: false, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
           show(mb.group, sys, () => (rec.ready = true));
           sys.bodies.push(rec);

@@ -6,8 +6,9 @@
 // (each with its board, Telugu over English, and its wares on the counter),
 // the bulbs strung back and forth over the street, the fireworks’ pad at the
 // far end with fireworks going up over the fair all night, and rockets
-// fired from the party’s rail bursting over it. Laid out by ./melaplan.js,
-// which ./partywalk.js walks.
+// fired from the party’s rail bursting over it, and the games’ stands
+// (./melagames/stands.js). Laid out by ./melaplan.js, which ./partywalk.js
+// walks.
 //
 // buildMela(kit, scene, { detail, fx }) → { update(dt, t, cue, beat), fire(what, at), spot, dispose }
 //   (call it before kit.build(scene): its still pieces go in the party’s
@@ -20,6 +21,7 @@ import { neonSign, paint } from './herokit';
 import { makeFx } from './herofx';
 import { catenary, say } from './signs';
 import { MELA, wheelCar } from './melaplan';
+import { buildStands } from './melagames/stands';
 
 const TIER = { low: 0, mid: 1, high: 2, ultra: 3 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -34,6 +36,10 @@ const BOARDS = {
   toys: ['బొమ్మలు', 'Toys'],
   'mirchi bajji': ['మిర్చి బజ్జీ', 'Mirchi bajji'],
   'ring toss': ['రింగ్ ఆట', 'Ring toss'],
+  jasmine: ['మల్లెపూలు', 'Jasmine'],
+  'tender coconut': ['కొబ్బరి బొండం', 'Tender coconut'],
+  'sugarcane juice': ['చెరుకు రసం', 'Sugarcane juice'],
+  'goli soda': ['గోలీ సోడా', 'Goli soda'],
 };
 const KINDS = Object.keys(BOARDS);
 
@@ -190,9 +196,40 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
         kit.add('cyl', wood, { p: [back + s * 0.6, 0.45 + (j % 2) * 0.3, z], s: [0.1, 0.9 + (j % 2) * 0.6, 0.1] });
         kit.add('box', ware(BULBS[j % BULBS.length]), { p: [back + s * 0.6, 1.1 + (j % 2) * 0.6, z], s: 0.22 });
       });
+    // jasmine by the arm's length: strings of it hung off a bar, and coiled in heaps on the counter
+    else if (st.kind === 'jasmine') {
+      kit.add('box', wood, { p: [wx, top + 1.5, st.z], s: [0.05, 0.05, st.w - 0.8] });
+      along(low ? 6 : 10, (z, j) => {
+        for (let k = 0; k < (low ? 4 : 7); k++) kit.add('sphere', ware(0xfffbea), { p: [wx, top + 1.42 - k * 0.11, z], s: 0.09 });
+        if (j % 2) kit.add('half', ware(0xfffbea), { p: [wx, top, z], s: [0.3, 0.14, 0.3] });
+      });
+    }
+    // green coconuts heaped on the counter, the cut ones with a straw in
+    else if (st.kind === 'tender coconut')
+      along(6, (z, j) => {
+        kit.add('sphere', ware(0x5d9a2e), { p: [wx, top + 0.18, z], s: [0.36, 0.4, 0.36] });
+        if (j % 2) kit.add('sphere', ware(0x6aa834), { p: [wx, top + 0.5, z + 0.2], s: [0.34, 0.38, 0.34] });
+        else kit.add('cyl', ware(0xff4fa8), { p: [wx, top + 0.5, z], r: [0, 0, 0.3], s: [0.02, 0.3, 0.02] });
+      });
+    // the cane press with its big wheel, canes stood against the post, glasses in a row
+    else if (st.kind === 'sugarcane juice') {
+      kit.add('box', ware(0x2e7d32), { p: [wx, top + 0.3, st.z], s: [0.5, 0.6, 0.7] });
+      kit.add('ring', ware(0xd8dce2), { p: [wx + s * 0.3, top + 0.4, st.z], r: [0, Math.PI / 2, 0], s: 0.9 });
+      for (let j = 0; j < 6; j++) kit.add('cyl', ware(j % 2 ? 0x9ab84a : 0x6d8f2e), { p: [back + s * 0.5, 1.2, z0 + 0.4 + j * 0.12], r: [0, 0, s * 0.12], s: [0.06, 2.4, 0.06] });
+      along(4, (z) => Math.abs(z - st.z) > 0.6 && kit.add('cyl', ware(0xc8d86a), { p: [wx, top + 0.09, z], s: [0.12, 0.18, 0.12] }));
+    }
+    // marble-stoppered bottles in their crate rows
+    else if (st.kind === 'goli soda')
+      along(low ? 6 : 9, (z, j) => {
+        kit.add('cyl', ware([0x7fd6c8, 0xffa63a, 0xd8f0e8][j % 3]), { p: [wx, top + 0.14, z], s: [0.12, 0.28, 0.12] });
+        kit.add('cyl', ware(0xbfe8e0), { p: [wx, top + 0.34, z], s: [0.06, 0.12, 0.06] });
+      });
     // a string of bulbs along the awning's edge
     swag(V(front + s * 0.9, 2.7, z0), V(front + s * 0.9, 2.7, z1), 0.15, low ? 0.6 : 0.3);
   }
+
+  // the games' stands on the maidan and by the arch (./melagames/stands.js)
+  buildStands(kit, { low, swag, keep });
 
   // the fireworks' pad: a platform behind a rope, its mortars standing up
   const P = MELA.pad;
@@ -343,9 +380,11 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
   addFx({ count: low ? 700 : 1400, kind: 'fireworks', shape: 'sparkle', size: 0.7, from: () => MELA.sky, color: () => 0xffffff, additive: true, box: [34, 14, 22], life: 3, rate: 11, groups: 5, glow: 2.2, seed: 31 });
   const rockets = [0, 1, 2].map((k) => addFx({ count: low ? 300 : 600, kind: 'burst', shape: 'sparkle', size: 0.6, from: () => [0, 0, 0], color: (i) => BULBS[(i + k) % BULBS.length], dir: [0, 0.15, 0], additive: true, rate: 12, life: 3, glow: 2.4, seed: 40 + k }));
 
-  // a warm light over the fair, where it's worth one
+  // a warm light over the fair, where it's worth one (falling off as a real
+  // light does: as strong as it was about 20 m off, the street under it and
+  // the rides either side)
   if (tier >= 2) {
-    const glow = new THREE.PointLight(0xffb870, 220, 70, 1.6);
+    const glow = new THREE.PointLight(0xffb870, 730, 70, 2);
     glow.position.set(0, 14, (MELA.z0 + MELA.z1) / 2);
     scene.add(glow);
   }

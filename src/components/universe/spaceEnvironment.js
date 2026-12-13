@@ -35,8 +35,15 @@ export function spaceEnvironment(renderer, sky, opts) {
 // _allocateTargets, _blurMaterial…): a three that renames them is primed for
 // nothing, and the make() after works as it did.
 //
+// And the sky in it can be the one the ship is in (./skyReflect.js's cube,
+// drawn round the ship as it flies): setSky(cube, gain) puts that cube on the
+// sphere in place of the picture, at `gain` times its light; setSky(null)
+// puts the picture back. Both spheres' shaders are primed, so the swap
+// compiles nothing.
+//
 // createSpaceEnvironment(renderer, sky) → { prime({ frame }) → Promise,
-//   make({ light, colour }) → a PMREM render target (yours to dispose), dispose() }
+//   make({ light, colour }) → a PMREM render target (yours to dispose),
+//   setSky(cube | null, gain), again() → make() with the last options, dispose() }
 export function createSpaceEnvironment(renderer, sky) {
   const env = new THREE.Scene();
   const made = [];
@@ -46,10 +53,24 @@ export function createSpaceEnvironment(renderer, sky) {
     made.push(geo, mat);
     return m;
   };
-  add(
+  const picture = add(
     new THREE.SphereGeometry(10, 48, 24),
     sky ? new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(3, 3, 3.4) }) : new THREE.MeshBasicMaterial({ color: '#0b0f1c', side: THREE.BackSide }),
   );
+  // (the live sky: its cube read the way out through each point of the sphere, as it was drawn)
+  const live = add(
+    picture.geometry,
+    new THREE.ShaderMaterial({
+      name: 'space.liveSky',
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { uSky: { value: null }, uGain: { value: 1 } },
+      vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
+      fragmentShader: 'uniform samplerCube uSky;\nuniform float uGain;\nvarying vec3 vDir;\nvoid main() {\n  gl_FragColor = vec4(textureCube(uSky, normalize(vDir)).rgb * uGain, 1.0);\n}',
+    }),
+  );
+  live.visible = false;
+  let last = {};
   const star = add(new THREE.SphereGeometry(1.5, 24, 12), new THREE.MeshBasicMaterial());
   add(new THREE.SphereGeometry(2.2, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.45, 1.1) })).position.copy(FILL).multiplyScalar(7);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -85,11 +106,21 @@ export function createSpaceEnvironment(renderer, sky) {
       }
     },
     make({ light = LIGHT, colour = null } = {}) {
+      last = { light, colour };
       // (a star's colour as a tint, half way: its brightest channel kept at the white's)
       star.material.color.setRGB(9, 8.2, 7.2);
       if (colour) star.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
       star.position.copy(light).normalize().multiplyScalar(7);
       return pmrem.fromScene(env, 0.02);
+    },
+    setSky(cube, gain = 1) {
+      live.material.uniforms.uSky.value = cube ?? null;
+      live.material.uniforms.uGain.value = gain;
+      live.visible = Boolean(cube);
+      picture.visible = !cube;
+    },
+    again() {
+      return this.make(last);
     },
     dispose() {
       pmrem.dispose();

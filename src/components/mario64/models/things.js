@@ -27,7 +27,9 @@ const COIN_GEO = (() => {
   ].map(([x, y]) => new THREE.Vector2(x, y));
   return new THREE.LatheGeometry(pts, 40).rotateX(Math.PI / 2);
 })();
-// (a loaded coin, its gold the kind's colour, one material a kind)
+// (a loaded coin, its gold the kind's colour, one material a kind; a little
+// glow of its own, 0.3, so its lit face still clears the bloom's threshold
+// of 1 as it cleared the 0.92 it had, ./look.js)
 const coinMats = new Map();
 function coinLook(hd, kind) {
   hd.traverse((o) => {
@@ -36,7 +38,7 @@ function coinLook(hd, kind) {
     if (!coinMats.has(key)) {
       const m = o.material.clone();
       m.color.set(COIN[kind]);
-      m.emissive?.set(COIN[kind]).multiplyScalar(0.18);
+      m.emissive?.set(COIN[kind]).multiplyScalar(0.3);
       coinMats.set(key, m);
     }
     o.material = coinMats.get(key);
@@ -52,7 +54,7 @@ function coin(a, hd) {
   spin.position.y = 0.5;
   root.add(spin);
   if (hd) spin.add(coinLook(hd, kind));
-  else spin.add(mesh(COIN_GEO, pbr(COIN[kind], { rough: 0.22, metal: 1, emissive: COIN[kind], emissiveIntensity: 0.18 }), { shadow: false }));
+  else spin.add(mesh(COIN_GEO, pbr(COIN[kind], { rough: 0.22, metal: 1, emissive: COIN[kind], emissiveIntensity: 0.3 }), { shadow: false }));
   return {
     root,
     update(_, t) {
@@ -86,7 +88,7 @@ function star(a, hd) {
   }
   const gold = ghost
     ? pbr('#9fd2ff', { rough: 0.1, metal: 0.2, transparent: true, opacity: 0.55, emissive: '#5aa8ff', emissiveIntensity: 0.4 })
-    : pbr('#ffd23a', { rough: 0.18, metal: 1, emissive: '#ffb000', emissiveIntensity: 0.45 });
+    : pbr('#ffd23a', { rough: 0.18, metal: 1, emissive: '#ffb000', emissiveIntensity: 0.6 });
   const geo = new THREE.ExtrudeGeometry(starShape(0.62, 0.28), { depth: 0.16, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.1, bevelSegments: 4, curveSegments: 6 });
   geo.translate(0, 0, -0.08);
   const root = new THREE.Group();
@@ -188,7 +190,7 @@ function doorModel(a) {
   root.add(mesh(new THREE.BoxGeometry(w + 0.3, 0.18, 0.3), frame, { y: h }));
   for (const sx of [-1, 1]) root.add(mesh(new THREE.BoxGeometry(0.15, h, 0.3), frame, { x: (sx * (w + 0.15)) / 2, y: h / 2 }));
   if (a?.type === 'stardoor') {
-    const star = mesh(new THREE.ExtrudeGeometry(starShape(0.32, 0.14), { depth: 0.04, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 }), pbr('#ffd23a', { rough: 0.2, metal: 1, emissive: '#ffb000', emissiveIntensity: 0.4 }), { y: h * 0.62, z: 0.08 });
+    const star = mesh(new THREE.ExtrudeGeometry(starShape(0.32, 0.14), { depth: 0.04, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 }), pbr('#ffd23a', { rough: 0.2, metal: 1, emissive: '#ffb000', emissiveIntensity: 0.55 }), { y: h * 0.62, z: 0.08 });
     star.userData.own = true;
     root.add(star);
     const n = a.def.need;

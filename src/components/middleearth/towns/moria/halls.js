@@ -419,25 +419,26 @@ export function rubbleGeo(seed = 1) {
 
 // ── Gandalf's staff ──
 
-// The staff-light: a soft white glow with a hot core, for the tip of the
-// staff. set(k): 0 out, 1 bright; it grows as it brightens.
+// The staff-light: a soft white glare with a hot core, for the tip of the
+// staff, the size of the stone that shines (the light it gives is a real
+// light, the scene's). set(k): 0 out, 1 bright; it grows as it brightens.
 export function staffLight(K) {
   const halo = new THREE.SpriteMaterial({ map: K.tex.glow, color: hot(0xdfe9ff, 1.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const core = new THREE.SpriteMaterial({ map: K.tex.glow, color: hot(0xffffff, 3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const core = new THREE.SpriteMaterial({ map: K.tex.glow, color: hot(0xffffff, 1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const sprite = new THREE.Sprite(halo);
   sprite.name = 'staffLight';
   const inner = new THREE.Sprite(core);
-  inner.scale.setScalar(0.32);
+  inner.scale.setScalar(0.4);
   sprite.add(inner);
   sprite.renderOrder = 5;
   inner.renderOrder = 5;
   const set = (k) => {
     const t = clamp01(k);
     sprite.visible = t > 0.001;
-    sprite.scale.setScalar(mix(0.25, 2.4, t));
-    halo.opacity = mix(0.3, 0.85, t);
+    sprite.scale.setScalar(mix(0.15, 0.4, t));
+    halo.opacity = mix(0.3, 0.7, t);
     core.opacity = mix(0.6, 1, t);
-    core.color.copy(hot(0xffffff, mix(1.5, 4, t)));
+    core.color.copy(hot(0xffffff, mix(1.1, 1.6, t)));
   };
   set(0.6);
   return { sprite, set };

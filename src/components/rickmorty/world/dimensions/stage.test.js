@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { stage } from './stage';
 import { REPLAY } from './records';
@@ -264,6 +264,25 @@ function withStore() {
 
 describe('a place’s game run again once won, every win a run kept (./records.js)', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  // (the first day from 2026-01-01 whose Rift is `place`, at noon)
+  const dayOf = (place) => {
+    for (let i = 0; i < 2000; i++) {
+      const t = new Date(2026, 0, 1 + i, 12);
+      if (riftOf(dayKey(t)).place === place) return t;
+    }
+    throw new Error(`no Rift at ${place}`);
+  };
+
+  // (each test here is played on gearworld’s Rift day, a place none of them visits, whatever today is: on a
+  // place’s own Rift day its replay’s clock is short and its win says the Rift’s word last, ./rift.js. The
+  // Rift’s own tests set their day over this one)
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(dayOf('gearworld'));
+  });
+  afterEach(() => vi.useRealTimers());
+
   // the Microverse's cells, carried in `steps` frames a trip
   const carry = (v, steps = 3) => {
     for (let i = 0; i < v.S.d.power.need; i++) {
@@ -523,15 +542,6 @@ describe('a place’s game run again once won, every win a run kept (./records.j
     expect(JSON.parse(m.get('tp-rm-bests')).gromflomites.stars).toBeGreaterThanOrEqual(1);
     expect(v.area.actions.npcs().every((n) => !n.hunting)).toBe(true);
   });
-
-  // (the first day from 2026-01-01 whose Rift is `place`, at noon)
-  const dayOf = (place) => {
-    for (let i = 0; i < 2000; i++) {
-      const t = new Date(2026, 0, 1 + i, 12);
-      if (riftOf(dayKey(t)).place === place) return t;
-    }
-    throw new Error(`no Rift at ${place}`);
-  };
 
   it('plays today’s Rift as the day says: its seed, its short clock, said as he arrives, its win the streak’s', async () => {
     const m = withStore();

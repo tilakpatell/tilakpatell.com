@@ -8,6 +8,8 @@
 //     outOf(id) → { station, mouth } for a launch out of its bay: the bay turned away from the sun (out
 //       to clear space) and held, or null
 //     hold(id) → that station’s bay held still (null: whichever was let go)
+//     moves(id) → () → where its bay’s mouth is now, in the map’s frame (the station goes round the sun:
+//       the dock’s run in and launch ride along with it, dockScene.js’s moves)
 //   }
 //   store: { get(key, fallback), set(key, value) } (lib/hooks.js's local)
 
@@ -50,5 +52,6 @@ export function createHomeLanding({ planetOf, store }) {
       return berth(id);
     },
     hold,
+    moves: (id) => () => planetOf[id]?.bay?.mouth().at ?? null,
   };
 }

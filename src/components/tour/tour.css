@@ -9,7 +9,9 @@
   border-radius: min(var(--r-card), 14px);
   box-shadow: 0 0 0 2px var(--accent), 0 0 0 200vmax color-mix(in srgb, var(--scrim-ink) 62%, transparent);
   pointer-events: none;
-  transition: top 0.3s var(--ease-smooth), left 0.3s var(--ease-smooth), width 0.3s var(--ease-smooth), height 0.3s var(--ease-smooth);
+  top: 0;
+  left: 0;
+  transition: translate 0.3s var(--ease-smooth), width 0.3s var(--ease-smooth), height 0.3s var(--ease-smooth); /* (its place by translate; its size still laid out, a box this small) */
 }
 /* The card: never taller than the window (a laptop at 150% is 646 high, at
    200% 360), its words scrolling in .tour-body and its buttons always in
@@ -25,16 +27,20 @@
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-dialog);
-  transition: top var(--t-slow) var(--ease-smooth), left var(--t-slow) var(--ease-smooth);
+  /* (placed by translate from the corner, so a move is the compositor's
+     alone; the entry's own rise is transform, which adds to it) */
+  top: 0;
+  left: 0;
+  transition: translate var(--t-slow) var(--ease-smooth);
   animation: tour-in var(--t-base) var(--ease-out) both;
 }
 /* over the map: the panel's own ink, solid (it may sit over the panel, and
    even 5% of the panel's white title shows through on that near-black) */
 .tour-card[data-map] { border-color: var(--border-strong); background: var(--glass-solid); }
-.tour-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.15rem 1.2rem 6px; } /* (6 px: the last action's focus ring, inside the scroller) */
-.tour-foot { flex: none; padding: calc(0.9rem - 6px) 1.2rem 1rem; }
-.tour-count { color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
-.tour-title { margin-top: 0.4rem; font-size: 1.125rem; font-stretch: 112%; font-weight: 650; line-height: 1.3; }
+.tour-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--dialog-pad) var(--dialog-pad) 6px; } /* (6 px: the last action's focus ring, inside the scroller) */
+.tour-foot { flex: none; padding: calc(0.9rem - 6px) var(--dialog-pad) 1rem; }
+.tour-count { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; text-transform: uppercase; }
+.tour-title { margin-top: 0.4rem; } /* (the house .dialog-title) */
 .tour-text { margin-top: 0.45rem; color: var(--text-body); font-size: var(--fs-sm); line-height: 1.55; }
 .tour-dots { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .tour-dots li { width: 6px; height: 6px; border-radius: 999px; background: var(--border-strong); transition: width 0.2s ease, background 0.2s ease; }
@@ -44,15 +50,11 @@
 .tour-progress { height: 3px; overflow: hidden; border-radius: 999px; background: var(--border); }
 .tour-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform var(--t-slow) var(--ease-smooth); }
 .tour-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.85rem; }
-.tour-skip { margin-right: auto; padding: 0.4rem 0.1rem; color: var(--muted); font-size: 0.8125rem; }
+.tour-skip { margin-right: auto; padding: 0.4rem 0.1rem; color: var(--muted); font-size: var(--fs-xs); }
 .tour-skip:hover { color: var(--text); text-decoration: underline; }
 .tour-card :focus-visible { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 2px; }
-/* a world's basics: the world shows through a lighter dim, and the card is
-   wider for its keys */
-.tour[data-kind='brief'] .tour-veil { background: color-mix(in srgb, var(--scrim-ink) 45%, transparent); }
-.tour[data-kind='brief'] .tour-spot { box-shadow: 0 0 0 2px var(--accent), 0 0 0 200vmax color-mix(in srgb, var(--scrim-ink) 45%, transparent); }
-.tour[data-kind='brief'] .tour-card { width: min(400px, calc(100vw - 32px)); }
-.tour-keys { margin-top: 0.7rem; font-size: 0.8125rem; }
+/* a stop's keys (the map's flying cards) */
+.tour-keys { margin-top: 0.7rem; font-size: var(--fs-xs); }
 .tour-keys th { width: 46%; padding: 0.35rem 0.6rem 0.35rem 0; }
 .tour-keys td { padding: 0.4rem 0; }
 /* a stop's actions: a row of their own above the buttons, wrapping; on a
@@ -72,7 +74,7 @@
 /* a world asking before it downloads: the gate takes the clicks, the card waits in a corner */
 .tour[data-asking] { z-index: calc(var(--z-sheet) - 1); }
 .tour[data-asking] .tour-veil { pointer-events: none; background: color-mix(in srgb, var(--scrim-ink) 25%, transparent); }
-.tour-notice { margin: 0.5rem 0 0; font-size: 0.8rem; color: var(--muted); }
+.tour-notice { margin: 0.5rem 0 0; font-size: var(--fs-xs); color: var(--muted); }
 @keyframes tour-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* while it runs: the nav and the guide's button stay in view (they hide on scroll, and a phone tucks the button away) */

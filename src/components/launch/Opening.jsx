@@ -19,7 +19,7 @@ import './launch.css';
 // pressed (data-keys, launch.css): a visitor with a mouse or a thumb never
 // asked for one.
 //
-// <Opening stage="welcome" | "tour" visit ways reduced map onPick tour={{ next, onDone, onSkipIntro, onCard }} />
+// <Opening stage="welcome" | "tour" visit ways reduced map onPick tour={{ next, onDone, onSkipIntro }} />
 
 export default function Opening({ stage, visit, ways, reduced = false, map, onPick, tour }) {
   const frame = useRef(null);

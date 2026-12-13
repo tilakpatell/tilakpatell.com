@@ -1,5 +1,5 @@
 // Lothlórien’s painted textures: the mallorns’ silver bark, the elves’
-// pale wood, the gold leaf cards, weathered stone, a halo, the sky in the
+// pale wood, the gold leaf cards, weathered stone, the sky in the
 // Mirror and what it shows of the Shire. Moved out of props.js as they were.
 
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, paintPixels, smooth } from '../../../../lib/paint';
@@ -214,20 +214,6 @@ export function weatheredCanvas(S, seed) {
     out[2] = bb;
   });
   return { c, field };
-}
-
-// A soft round glow, white, for the lamps' halos.
-export function haloCanvas() {
-  const c = makeCanvas(64);
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,0.9)');
-  g.addColorStop(0.18, 'rgba(255,255,255,0.45)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.12)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 64, 64);
-  return c;
 }
 
 // What polished silver shows of the wood round it: pale gold light above,

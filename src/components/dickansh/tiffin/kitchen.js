@@ -15,14 +15,16 @@
 // along the top of the tiles, the HUD's colour (./tiffin.css). All of it on
 // the house's kit: still, so one draw a material.
 //
-// dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile })
+// dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile, scan, low })
+//   scan(mat, set, { scale }): lays a scanned set on one of its materials (./scans.js scanInto, the house's)
 
 import * as THREE from 'three';
 import { STATIONS, TIFFIN } from './plan';
+import { tiledBox } from './scans';
 
 const SPICES = [0xf2b51b, 0xd8301e, 0xf2c430, 0xfbf8ef, 0x8a6034, 0x3a2216, 0xe07f0a, 0x3e8a2a];
 
-export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile }) {
+export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile, scan = () => {}, low = false }) {
   const back = X1 - t - 0.02; // (the back wall's tiled face)
   const top = F + 0.92; // the worktops'
   const mat = (name, color, extra = {}) => k.mat(`tf-k-${name}`, { color, roughness: 0.55, ...extra });
@@ -33,10 +35,61 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
   const white = mat('white', 0xf6f4ee, { roughness: 0.4 });
   const blue = mat('blue', 0x2a6fd0, { roughness: 0.5 });
   const batter = mat('batter', 0xf2ead0, { roughness: 0.3 });
-  const ink = mat('outline', 0x3b1d10, { roughness: 0.8 });
-  const teal = mat('teal', 0x2aa39e, { roughness: 0.5, emissive: 0x0b2b29 });
-  const side = mat('tealside', 0x1f7f7b, { roughness: 0.6, emissive: 0x08201f });
+  // (the cupboards' paint: teal over sheet steel, the scan's scratches and wear under it; the body
+  // between the doors a deeper teal, in the doors' shadow)
+  const teal = mat('teal', 0x2fb0aa, { roughness: 1, metalness: 0.15 });
+  const side = mat('tealside', 0x1d6e6a, { roughness: 1, metalness: 0.15 });
+  const gap = mat('gap', 0x0f2624, { roughness: 0.9 });
+  scan(teal, 'enamel');
+  scan(side, 'enamel');
   const box = (m, [x0, x1, z0, z1], y0, y1) => k.add('box', m, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], s: [x1 - x0, y1 - y0, z1 - z0] });
+  // a box of a scanned material, its UVs in metres (the scan 2.5 m a repeat), each started at its own patch
+  let patch = 0;
+  const scanned = (m, [x0, x1, z0, z1], y0, y1) => {
+    // (the scan's two seams run at a quarter and three quarters across: each door's window of it falls between them)
+    const u0 = 0.3 + ((patch * 0.137) % 0.22) + (patch % 2) * 0.5;
+    const v0 = (patch * 0.311) % 1;
+    patch++;
+    k.addGeo(tiledBox(x1 - x0, y1 - y0, z1 - z0, 2.5, [u0, v0]), m, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+  };
+
+  // (the knobs and pulls: brass, handled, not polished: polished, the bins' lamp burnt the drawer
+  // pull beside them into a glowing bar)
+  const pull = mat('pull', 0xc49a48, { metalness: 1, roughness: 0.5 });
+  // a door or drawer front w × h, panelled as a painted steel cupboard's is: a frame `rail` wide
+  // with its edges eased, round a field sunk 6 mm; its UVs in metres over the scan's 2.5 m, each
+  // its own patch; centred on `p`, its back on the body, its face turned out by `turn`
+  const roundRect = (W, H, r, path = new THREE.Shape()) => {
+    const [x, y] = [W / 2, H / 2];
+    path.moveTo(-x + r, -y);
+    path.lineTo(x - r, -y);
+    path.quadraticCurveTo(x, -y, x, -y + r);
+    path.lineTo(x, y - r);
+    path.quadraticCurveTo(x, y, x - r, y);
+    path.lineTo(-x + r, y);
+    path.quadraticCurveTo(-x, y, -x, y - r);
+    path.lineTo(-x, -y + r);
+    path.quadraticCurveTo(-x, -y, -x + r, -y);
+    return path;
+  };
+  const ease = low ? 0 : 0.004;
+  const panel = (W, H, rail, p, turn) => {
+    const u0 = 0.3 + ((patch * 0.137) % 0.22) + (patch % 2) * 0.5;
+    const v0 = (patch * 0.311) % 1;
+    patch++;
+    const outer = roundRect(W - 2 * ease, H - 2 * ease, 0.01);
+    outer.holes.push(roundRect(W - 2 * rail, H - 2 * rail, 0.006, new THREE.Path()));
+    // (one bevel step and one segment a corner: at two metres they read as eased; three and two were 48k triangles more at the tawa)
+    const bev = (d) => ({ depth: d, bevelEnabled: ease > 0, bevelThickness: ease, bevelSize: ease, bevelSegments: 1, curveSegments: 1 });
+    const parts = [new THREE.ExtrudeGeometry(outer, bev(0.012)), new THREE.ExtrudeGeometry(roundRect(W - 2 * rail - 2 * ease + 0.002, H - 2 * rail - 2 * ease + 0.002, 0.004), bev(0.006))];
+    for (const g of parts) {
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 2.5, v0 + uv.getY(i) / 2.5);
+      g.translate(0, 0, ease);
+      k.addGeo(g, teal, { p, r: [0, turn, 0] });
+      g.dispose();
+    }
+  };
 
   // ── the cupboards under the worktops: an outline-dark body, a plinth set back,
   // teal doors and drawers standing just proud of it, brass knobs; a rounded
@@ -47,24 +100,30 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
     const [a, b] = alongX ? [x0, x1] : [z0, z1];
     const front = face === '-x' ? x0 : face === '+z' ? z1 : z0;
     const out = face === '+z' ? 1 : -1;
-    const slab = (u0, u1, n0, n1, y0, y1, m) => box(m, alongX ? [u0, u1, Math.min(n0, n1), Math.max(n0, n1)] : [Math.min(n0, n1), Math.max(n0, n1), u0, u1], y0, y1);
-    box(side, [x0, x1, z0, z1], F + 0.1, F + 0.88);
-    slab(a, b, front - out * 0.002, front + out * 0.004, F + 0.1, F + 0.88, ink); // (what shows between the doors)
-    slab(a, b, front - out * 0.08, front - out * 0.5, F, F + 0.1, ink);
+    const slab = (u0, u1, n0, n1, y0, y1, m, how = box) => how(m, alongX ? [u0, u1, Math.min(n0, n1), Math.max(n0, n1)] : [Math.min(n0, n1), Math.max(n0, n1), u0, u1], y0, y1);
+    scanned(side, [x0, x1, z0, z1], F + 0.1, F + 0.88);
+    slab(a, b, front - out * 0.002, front + out * 0.004, F + 0.1, F + 0.88, gap); // (what shows between the doors, in their shadow)
+    slab(a, b, front - out * 0.08, front - out * 0.5, F, F + 0.1, gap);
     const n = Math.max(1, Math.round((b - a) / 0.55));
     const w = (b - a) / n;
+    // (each door and drawer front panelled, its face away from the body: `turn` the yaw that faces it out)
+    const turn = alongX ? (out > 0 ? 0 : Math.PI) : -Math.PI / 2;
+    const at = (u, y) => (alongX ? [u, y, front + out * 0.006] : [front + out * 0.006, y, u]);
     for (let i = 0; i < n; i++) {
-      const u0 = a + i * w + 0.018;
-      const u1 = a + (i + 1) * w - 0.018;
-      slab(u0, u1, front + out * 0.004, front + out * 0.026, F + 0.13, F + 0.7, teal);
-      slab(u0, u1, front + out * 0.004, front + out * 0.026, F + 0.73, F + 0.855, teal);
-      // (a knob by the door's free edge, the doors handed in pairs; a bar on the drawer)
-      const ku = i % 2 ? u0 + 0.06 : u1 - 0.06;
-      const kn = front + out * 0.04;
-      k.add('sphere', brass, { p: alongX ? [ku, F + 0.6, kn] : [kn, F + 0.6, ku], s: 0.04 });
+      const u0 = a + i * w + 0.006;
+      const u1 = a + (i + 1) * w - 0.006;
       const mu = (u0 + u1) / 2;
-      k.add('box', brass, { p: alongX ? [mu, F + 0.79, kn] : [kn, F + 0.79, mu], s: alongX ? [0.16, 0.022, 0.02] : [0.02, 0.022, 0.16] });
+      panel(u1 - u0, 0.59, 0.06, at(mu, F + 0.415), turn);
+      panel(u1 - u0, 0.138, 0.032, at(mu, F + 0.791), turn);
+      // (a knob by the door's free edge, the doors handed in pairs; a round bar on the drawer)
+      const ku = i % 2 ? u0 + 0.06 : u1 - 0.06;
+      const kn = front + out * 0.042;
+      k.add('sphere', pull, { p: alongX ? [ku, F + 0.6, kn] : [kn, F + 0.6, ku], s: 0.034 });
+      k.add('cyl', pull, { p: alongX ? [mu, F + 0.79, front + out * 0.05] : [front + out * 0.05, F + 0.79, mu], r: alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], s: [0.014, 0.15, 0.014] });
     }
+    // (the floor in the plinth's shadow)
+    if (alongX) k.shade((a + b) / 2, front + out * 0.05, b - a + 0.2, 0.5, 0, F + 0.004);
+    else k.shade(front + out * 0.05, (a + b) / 2, 0.5, b - a + 0.2, 0, F + 0.004);
     // the lip: a steel roll along the top's front edge
     const lipN = front + out * 0.03;
     const lipU = (a + b) / 2;
@@ -90,7 +149,7 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
     geo.dispose();
     const fx = X1 - t - 1.25 - bevel;
     box(mat('hoodred', 0xe2412f, { roughness: 0.45, emissive: 0x2a0806 }), [fx - 0.015, fx + 0.004, z0 + 0.02, z1 - 0.02], y + 0.02, y + 0.14);
-    box(ink, [fx - 0.018, fx + 0.004, z0 + 0.02, z1 - 0.02], y + 0.14, y + 0.155);
+    box(dark, [fx - 0.018, fx + 0.004, z0 + 0.02, z1 - 0.02], y + 0.14, y + 0.155);
     for (const kind of ['tawa', 'stove', 'fryer']) {
       const [x0, x1, s0, s1] = STATIONS[kind].box;
       k.add('cyl', k.glow('tf-k-hoodlamp', 0xffe2a8, 1.6), { p: [(x0 + x1) / 2, y - bevel - 0.006, (s0 + s1) / 2], s: [0.2, 0.012, 0.2] });
@@ -99,8 +158,10 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
     k.add('cyl', steel, { p: [X1 - t - 0.35, C - 0.04, 77.4], s: [0.56, 0.06, 0.56] });
   }
 
-  // ── the kitchen's ceiling: warm and bright, under the house's own ──
-  box(mat('ceiling', 0xfff3da, { roughness: 0.9, emissive: 0x4a4232 }), [MID + t, X1 - t, Z0 + t, Z1 - t], C - 0.012, C - 0.002);
+  // ── the kitchen's ceiling: warm distemper, under the house's own ──
+  const kceiling = mat('ceiling', 0xfff3da, { roughness: 0.95, emissive: 0x16130d });
+  scan(kceiling, 'ceiling', { scale: 0.3 });
+  scanned(kceiling, [MID + t, X1 - t, Z0 + t, Z1 - t], C - 0.012, C - 0.002);
 
   // ── on the wall by the pass, past it: a steel shelf of big pots and a brass lota ──
   {

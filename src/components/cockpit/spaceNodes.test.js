@@ -53,6 +53,10 @@ describe('space outside the glass as nodes, the twin of ./space', () => {
     expect(stars.material.uniforms.uFade.value).toBe(0.4);
     expect(stars.material.uniforms.uPx.value).toBe(2);
     expect(stars.count).toBe(50);
+    // the same stars in the same places (./starField.js)
+    const [, glStars] = meshes(a.group);
+    expect([...stars.geometry.getAttribute('aAt').array]).toEqual([...glStars.geometry.getAttribute('position').array]);
+    expect([...stars.geometry.getAttribute('aSize').array]).toEqual([...glStars.geometry.getAttribute('aSize').array]);
   });
 
   it('the planet: its body standard, its air additive', () => {
@@ -83,5 +87,12 @@ describe('space outside the glass as nodes, the twin of ./space', () => {
     const cn = new THREE.Color();
     expect(n.light(cn, { throttle: 0.7, tunnel: 0.2 })).toBe(a.light(ca, { throttle: 0.7, tunnel: 0.2 }));
     expect(cn.toArray()).toEqual(ca.toArray());
+  });
+
+  it('the jump: no streaking stars at rest in either', () => {
+    for (const h of [glsl.hyperspace({ count: 20 }), nodes.hyperspace({ count: 20 })]) {
+      h.update(0.1, 1, { throttle: 0, tunnel: 0 });
+      expect(meshes(h.group)[0].material.uniforms.uFade.value).toBe(0);
+    }
   });
 });

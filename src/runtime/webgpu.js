@@ -284,6 +284,134 @@ export async function adapterLimits(gpu = navigatorGpu()) {
 // where it follows the older one, and the device's adapterInfo after init)
 export const isFallback = (adapter, device = null) => Boolean(device?.adapterInfo?.isFallbackAdapter ?? adapter?.info?.isFallbackAdapter ?? adapter?.isFallbackAdapter);
 
+// The node renderer's own frame loop rested while nothing draws. three
+// starts a requestAnimationFrame chain of its own when the renderer is made
+// (renderer._animation: it moves the nodes' frame clock) and runs it until
+// the renderer is disposed; the runtime keeps its renderer between worlds,
+// so after Hogwarts, Earth or Middle-earth the Classic page was woken at the
+// display's rate for nothing. Here three's loop stops once `idle` frames
+// have passed with no draw (a world up draws every frame its wants() allows,
+// so it stops only under a world that holds still, or none), and starts
+// again inside the next draw, before it: three's start() steps the clock at
+// once, so that draw is stepped as every other is. `_animation` is three's
+// own: webgpu.test.js pins what is leaned on, so an upgrade that renames it
+// fails there.
+//
+// restWhenIdle(renderer, { idle }) → { resting, dispose() }
+export function restWhenIdle(renderer, { idle = 120 } = {}) {
+  const anim = renderer._animation;
+  const raf = anim?.getContext?.();
+  if (!anim || typeof anim.start !== 'function' || typeof anim.stop !== 'function' || typeof anim.setContext !== 'function' || typeof raf?.requestAnimationFrame !== 'function') return { resting: false, dispose() {} };
+  let quiet = 0;
+  let resting = false;
+  // (three's own beat counted as it comes, through the context it asks its
+  // frames of: no frame asked for beside it)
+  anim.setContext({
+    requestAnimationFrame: (cb) =>
+      raf.requestAnimationFrame((time, xr) => {
+        cb(time, xr);
+        quiet += 1;
+        if (quiet >= idle && !resting && anim.getAnimationLoop?.() == null) {
+          resting = true;
+          anim.stop();
+        }
+      }),
+    cancelAnimationFrame: (id) => raf.cancelAnimationFrame(id),
+  });
+  const wake = () => {
+    quiet = 0;
+    if (!resting) return;
+    resting = false;
+    anim.start();
+  };
+  const own = {};
+  for (const name of ['render', 'renderAsync', 'compute', 'computeAsync']) {
+    const fn = renderer[name];
+    if (typeof fn !== 'function') continue;
+    own[name] = fn;
+    renderer[name] = function (...args) {
+      wake();
+      return fn.apply(this, args);
+    };
+  }
+  return {
+    get resting() {
+      return resting;
+    },
+    dispose() {
+      for (const [name, fn] of Object.entries(own)) renderer[name] = fn;
+      anim.setContext(raf);
+      // (three's dispose stops its loop either way)
+      resting = false;
+    },
+  };
+}
+
+// What the node renderer keeps of a world after it's gone. three keeps a
+// render object for every mesh, material and pass it has drawn
+// (renderer._objects._renderObjects), each holding its scene, and lets one
+// go only when its mesh, material or geometry is disposed. A world's own are;
+// what the page-life caches share between visits (a model's geometry and
+// materials, a label's canvas) is not, so every world the runtime let go of
+// stayed whole, scene and all, on the renderer it keeps: the Shire's heap
+// grew 38 MB a visit. Three more of its own outlive a world the same way:
+// its shader builds (renderer._nodes.nodeBuilderCache), each holding the
+// material it was built for, and its geometries (renderer._geometries.
+// _geometryDisposeListeners: a geometry never disposed is never let go, its
+// buffers on the chip with it); and its render lists hold the last frame's
+// meshes until ten more frames are drawn, which none are with no world up.
+// leave() notes what is drawn as the last world goes (unmount: none is up)
+// and empties the lists; sweep(), after the next world's first frame, lets
+// go of what was noted for a scene that world doesn't draw, then of every
+// build and geometry no draw left uses (a geometry let go of goes up again
+// when it's next drawn, as three does after a dispose). Not at leave: a
+// render object let go of releases its pipeline when it is the last to use
+// it, and the next world, here the same one again, would link it again. A
+// scene drawn again (one a world keeps between visits) keeps its own.
+// These are three's own: webgpu.test.js pins what is leaned on.
+//
+// leftBehind(renderer) → { leave(), sweep() → render objects let go of }
+export function leftBehind(renderer) {
+  let noted = null;
+  const drawn = () => renderer?._objects?._renderObjects;
+  return {
+    leave() {
+      const all = drawn();
+      noted = all instanceof Set ? new Set(all) : null;
+      const lists = renderer?._renderLists?._activeLists;
+      if (lists instanceof Set) {
+        for (const list of lists) list.clear?.();
+        lists.clear();
+      }
+    },
+    sweep() {
+      const all = drawn();
+      if (!noted || !(all instanceof Set)) return 0;
+      const live = new Set();
+      for (const o of all) if (!noted.has(o)) live.add(o.scene);
+      let gone = 0;
+      for (const o of noted) {
+        if (!all.has(o) || live.has(o.scene)) continue;
+        o.dispose();
+        gone += 1;
+      }
+      noted = null;
+      // what the draws let go of leave behind: builds and geometries no draw uses
+      const builds = new Set();
+      const shapes = new Set();
+      for (const o of all) {
+        builds.add(renderer._nodes?.get?.(o)?.nodeBuilderState);
+        shapes.add(o.geometry);
+      }
+      const cache = renderer._nodes?.nodeBuilderCache;
+      if (cache instanceof Map) for (const [key, state] of [...cache]) if (!builds.has(state)) cache.delete(key);
+      const geometries = renderer._geometries?._geometryDisposeListeners;
+      if (geometries instanceof Map) for (const [geometry, free] of [...geometries]) if (!shapes.has(geometry)) free();
+      return gone;
+    },
+  };
+}
+
 // (hdr, lane H1: a half-float canvas, which three configures with the
 // 'extended' tone-mapping mode, so an HDR display shows the chain's range)
 export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, invalidate = null } = {}) {
@@ -320,6 +448,8 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   // (no frame waits for a pipeline: lib/three/pipelineGuard, the node
   // renderer's frame guard, on its WebGL 2 backend as on WebGPU)
   const guard = guardPipelines(renderer, { invalidate });
+  // (three's own frame loop, rested while nothing draws: restWhenIdle above)
+  const rest = restWhenIdle(renderer);
   // (three's renderer, asked for WebGPU and finding no adapter, quietly
   // draws on its WebGL 2 backend: that's the nodes-webgl kind, whatever
   // was asked, and the canvas is what says it's lost)
@@ -385,6 +515,7 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
     release: () => {
       released = true;
       guard?.dispose();
+      rest.dispose();
       jitter?.dispose();
       if (onWebGL) canvas.removeEventListener('webglcontextlost', onContextLost);
     },
@@ -393,5 +524,9 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   // (a decal's polygon offset the right way round for that buffer: three flips the test, not the offset)
   flipDepthBias(renderer, gfx.reversedDepth);
   gfx.jitter = (i) => (jitter ??= createJitter(renderer)).set(i);
+  // (a world's draws let go once it's gone: leftBehind above)
+  const behind = leftBehind(renderer);
+  gfx.leave = behind.leave;
+  gfx.sweep = behind.sweep;
   return gfx;
 }

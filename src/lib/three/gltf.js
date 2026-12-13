@@ -31,6 +31,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { fitTextures, sharpenTree } from './textures';
+import { lighterUrl } from './lighter';
+import { modelTexCap } from '../detail';
+import { ledger } from '../cacheLedger';
 import { basisUp, meshoptUp } from './wasmDecoders.js';
 import { loadBytes } from '../assetLoad';
 import { features } from '../wasm/features.js';
@@ -55,7 +58,9 @@ class SiteGLTFLoader extends GLTFLoader {
   // sidecars resolve against stays the site's, as three's own load has it.
   load(url, onLoad, onProgress, onError) {
     const resourcePath = this.resourcePath !== '' ? this.resourcePath : this.path !== '' ? THREE.LoaderUtils.resolveURL(THREE.LoaderUtils.extractUrlBase(url), this.path) : THREE.LoaderUtils.extractUrlBase(url);
-    const full = this.path !== '' ? THREE.LoaderUtils.resolveURL(url, this.path) : url;
+    // (the lighter cut where this level keeps maps at 1,024 or less and one
+    // was made, ./lighter.js: the same model with its maps resized offline)
+    const full = lighterUrl(this.path !== '' ? THREE.LoaderUtils.resolveURL(url, this.path) : url, modelTexCap());
     this.manager.itemStart(url);
     const fail = (e) => {
       if (onError) onError(e);
@@ -271,13 +276,15 @@ export function usesBasisu(data) {
 }
 
 const parsed = new Map(); // url → Promise<gltf | null>
+// (noted under the world in front, and forgotten when it alone asked: lib/cacheLedger)
+ledger.register('gltf', (url) => parsed.delete(url));
 
 // Fetch and parse, reading the KTX2 support from the scene's renderer where
 // one is given (the loader's own parse falls back to a probe context).
 function fetchGltf(url, renderer, opts) {
   // (the bucket's copy where it has one, through the pool: the same bytes,
   // so the same model; resolved against the site's path, as it always was)
-  return loadBytes(url, opts).then(async (buffer) => {
+  return loadBytes(lighterUrl(url, modelTexCap()), opts).then(async (buffer) => {
     if (renderer && usesBasisu(buffer)) await ktx2Loader({ renderer });
     const path = THREE.LoaderUtils.extractUrlBase(url);
     return gltfLoader().parseAsync(buffer, path);
@@ -302,6 +309,7 @@ export function loadGltfFile(url) {
 // world in front's, and 0); a caller whose signal has gone by the time the
 // model is there gets null, so a world left mid-load touches nothing.
 export function loadGltf(url, { renderer = null, fresh = false, prepare: prep = true, signal, priority } = {}) {
+  ledger.note('gltf', url);
   if (!parsed.has(url)) {
     const p = fetchGltf(url, renderer, { ...(signal !== undefined && { signal }), ...(priority !== undefined && { priority }) })
       .then((gltf) => {
@@ -386,13 +394,21 @@ export function tune(material, { roughness = null, metalness = null, metalNames 
 
 // The hero ships' finish (universe/shipModels.js): a clay-looking export
 // read as paint over metal. The paint a satin, 0.42 to 0.6 rough (the top
-// low enough that the key makes a real highlight on the hull), a tenth
-// metallic; the parts named as metal (not the hull or its plates, which are
-// painted on a ship) 0.65; and the space round it in the hull a little
-// brighter than the scene's own, 1.3, so the hull catches the stars.
+// low enough that the key makes a real highlight on the hull), and not
+// metallic at all: paint is a dielectric, its glint the 4% of three's
+// default reflectance (and F90's toward a grazing angle, lib/three/light/finish.js),
+// as Battlefront II's generic object preset has it (metallic 0, reflectance
+// 0.5: F0 = 0.16 × 0.5² = 0.04; the owner's bf2-web,
+// WebPort/validation/2026-10-16-pbr-material-models; a tenth metallic, as it
+// was, only darkened the paint and tinted its glint); the parts named as
+// metal (not the hull or its plates, which are painted on a ship) 0.65; and
+// the space round it in the hull a little brighter than the scene's own,
+// 1.3, so the hull catches the stars. (That last only where a material wears
+// an environment of its own, a station's inside: three r186 gives one lit by
+// scene.environment the scene's environmentIntensity, whatever its own.)
 export const SHIP_PROFILE = {
   roughness: [0.42, 0.6],
-  metalness: { metal: 0.65, paint: 0.1 },
+  metalness: { metal: 0.65, paint: 0 },
   metalNames: /metal|steel|iron|chrome|gold|silver|brass|copper|alumin|titan|trim|engine|exhaust|thruster|nozzle|gun|cannon|barrel|pipe/i,
   envMapIntensity: 1.3,
   // The hull's light (livery.js reads it): the key at full, the rim at a

@@ -20,6 +20,7 @@ import { lamp, panes, shell, signBoard } from './village/shell';
 import { BOTTLES, createStock, fill } from './village/stock';
 import { LINES, streetSide } from './village/plan';
 import { CROWD, figure } from '../cast/figures';
+import { createCastBudget } from '../cast/budget';
 
 const W = 16;
 const D = 12;
@@ -227,6 +228,8 @@ function build(rt, ctx = {}) {
   const street = streetSide('broomsticks');
   let poured = Boolean(props.found?.butterbeer);
   let t = 0;
+  // (the room’s people posed only on screen: cast/budget.js)
+  const budget = createCastBudget({ tier: rt?.quality?.tier });
   const out = {
     id: 'broomsticks',
     // (the exposure the room is seen at, under the rooms’ host: its lamps and its sky light are its own and bright)
@@ -259,12 +262,13 @@ function build(rt, ctx = {}) {
       poured = true;
       rosmerta.look?.(group.localToWorld(new THREE.Vector3(ASK[0], 1.5, ASK[1])));
     },
-    step(dt) {
+    step(dt, c) {
       t += dt;
       fire.step(dt);
-      for (const f of folk) f.tick(dt);
-      rosmerta.tick(dt);
-      hagrid?.tick(dt);
+      budget.frame(c?.camera);
+      for (const f of folk) f.tick(dt, budget);
+      rosmerta.tick(dt, budget);
+      hagrid?.tick(dt, budget);
       lamps.forEach((l, i) => l && (l.intensity = LAMP * (0.93 + 0.07 * Math.sin(t * 2.1 + i * 1.3))));
     },
     set() {},

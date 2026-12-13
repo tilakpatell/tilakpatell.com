@@ -20,8 +20,9 @@
 //
 // setWorldsTime(t, { at = worldAt, ids = MOVERS }) → t: every world in `ids` put where `at(id, t, out)`
 //   says, and what rides with it carried as far (the options are the tests': a law and a list of their own);
-//   and the deep stars' planets and the Twins where the same clock has them (deep.js's moveDeep), so they
-//   are where they are for every pilot too, in the scene and on a page with no scene alike
+//   and the deep stars' planets and the Twins where the same clock has them (deep.js's moveDeep), and the
+//   Maw where its roaming has it (deep.js's mawAt), so they are where they are for every pilot too, in the
+//   scene and on a page with no scene alike
 // worldsTime() → the time last set (0 before any)
 // ride(id, at, { turn = false }) → at: `at` ([x, y, z], its owner's own array) keeps its offset from that
 //   world from now on. Plain, the offset keeps its direction on the map (a ramp stays on the side it
@@ -41,13 +42,14 @@
 
 import { LAID, POSITIONS } from './layout';
 import { MOVERS, systemOf, worldAt } from './systems';
-import { WONDERS, moveDeep } from './deep';
+import { MAW_LAID, MAW_ROAM, WONDERS, mawAt, moveDeep } from './deep';
 
 // (a world's live place: a body's in POSITIONS, a wonder world's its own `at`, which PLACES, the solids and the
 // goals hold; and where it was laid: a wonder's row keeps a frozen copy)
-const WONDER_AT = Object.fromEntries(WONDERS.filter((w) => systemOf(w.id)).map((w) => [w.id, w.at]));
+// (and the Maw, roaming: deep.js's mawAt. Its ramp rides with it as a world's does)
+const WONDER_AT = Object.fromEntries(WONDERS.filter((w) => systemOf(w.id) || w.id === MAW_ROAM.id).map((w) => [w.id, w.at]));
 const placeOf = (id) => POSITIONS[id] ?? WONDER_AT[id] ?? null;
-const laidOf = (id) => LAID[id] ?? systemOf(id)?.at ?? null;
+const laidOf = (id) => LAID[id] ?? systemOf(id)?.at ?? (id === MAW_ROAM.id ? MAW_LAID : null);
 export const RIDES_WITH = Object.freeze({ rmportal: 'rickmorty' });
 
 const riders = new Map();
@@ -104,6 +106,8 @@ export function setWorldsTime(t, { at = worldAt, ids = MOVERS } = {}) {
     moved.add(id);
   }
   moveDeep(t);
+  put(MAW_ROAM.id, mawAt(t, P));
+  moved.add(MAW_ROAM.id);
   return t;
 }
 
