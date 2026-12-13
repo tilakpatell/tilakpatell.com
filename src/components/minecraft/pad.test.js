@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGameplayPadGate, hotbarAfter, hotbarStep, padPressed, slotPadAction } from './pad';
+import { createCoverClock, createGameplayPadGate, hotbarAfter, hotbarStep, padPressed, slotPadAction } from './pad';
 import { click, makeChest, makeScreen } from './rules/gui';
 import { makeInventory } from './rules/inventory';
 
@@ -42,5 +42,29 @@ describe('Minecraft controller actions', () => {
     expect(after.tapped).toEqual({});
     gate({ pad: {}, tapped: {} }, false);
     expect(gate(held, false).pad).toMatchObject({ a: true, rt: true, lx: 1, ry: 0.5 });
+  });
+});
+
+describe('Minecraft, the look for a menu over the world', () => {
+  it('looks at once, then every quarter second, and every step for a quarter second after a press', () => {
+    const clock = createCoverClock(0.25);
+    const at = (steps, pressedAt = -1) => steps.map((dt, i) => clock.look(dt, i === pressedAt));
+    expect(at([0.016])).toEqual([true]);
+    // 16 quiet steps at 60 a second: one look, as the quarter second is up
+    expect(at(Array(16).fill(1 / 60)).filter(Boolean)).toHaveLength(1);
+    // a press: that step and the next quarter second's every step
+    clock.reset();
+    clock.look(0.016, false);
+    const after = at(Array(20).fill(1 / 60), 2);
+    expect(after.slice(2, 17).every(Boolean)).toBe(true);
+    expect(after.slice(0, 2)).toEqual([false, false]);
+  });
+
+  it('looks at once after a reset', () => {
+    const clock = createCoverClock(0.25);
+    clock.look(0.016, false);
+    expect(clock.look(0.016, false)).toBe(false);
+    clock.reset();
+    expect(clock.look(0.016, false)).toBe(true);
   });
 });

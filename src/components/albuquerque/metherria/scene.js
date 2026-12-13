@@ -113,6 +113,11 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
   key.shadow.camera.far = 12;
   key.shadow.bias = -0.0005;
   key.shadow.radius = 4;
+  // (the key never moves and the cooks and the line only breathe, turn and
+  // shuffle: its map drawn every other frame, as Scranton's is)
+  key.shadow.autoUpdate = false;
+  key.shadow.needsUpdate = true;
+  let shadowFrame = 0;
   scene.add(key);
   scene.add(key.target);
   key.target.position.set(1, 0.8, 0);
@@ -1144,6 +1149,7 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
     renderer.shadowMap.enabled = shadows;
     // (and whatever's come in since: the people, the props)
     house.follow({ adopt: houseFrames++ % 60 === 0 });
+    if ((shadowFrame++ & 1) === 0) key.shadow.needsUpdate = true;
     renderer.render(scene, camera);
     watch();
   }

@@ -27,7 +27,7 @@ describe('the house look in the shader', () => {
     const fs = out.fragmentShader;
     expect(fs).toContain('uniform vec3 uLookShadow;');
     // (the look sits just before the output line, after everything that lit the point)
-    expect(fs.indexOf('uLookShadow, ')).toBeLessThan(fs.indexOf('#include <opaque_fragment>'));
+    expect(fs.indexOf('vec3 lkFlat = ')).toBeLessThan(fs.indexOf('#include <opaque_fragment>'));
     expect(fs).toContain('outgoingLight = mix(');
     // (emissive is kept out of the litness and added back as it was)
     expect(fs).toContain('totalEmissiveRadiance');
@@ -161,6 +161,86 @@ describe('a world’s house', () => {
     expect(house.uniforms.uLookRef.value.r).toBeGreaterThan(0);
   });
 
+  it('makes a standard one on asking, for a surface that takes a highlight; without asking, the same Lambert', () => {
+    const house = createHouse();
+    const plain = house.material({ color: 0x55aa33, standard: null });
+    expect(plain.isMeshLambertMaterial).toBe(true);
+    expect(plain.standard).toBeUndefined();
+    const std = house.material({ color: 0x55aa33, standard: true });
+    expect(std.isMeshStandardMaterial).toBe(true);
+    expect(std.color.getHex()).toBe(0x55aa33);
+    expect(std.roughness).toBe(0.6);
+    expect(std.metalness).toBe(0);
+    expect(std.userData.house).toBe(house.uniforms);
+    expect(compiled(std, 'meshphysical').fragmentShader).toContain('uLookTint');
+    const wet = house.material({ standard: { roughness: 0.2, metalness: 0.1 } });
+    expect([wet.roughness, wet.metalness]).toEqual([0.2, 0.1]);
+  });
+
+  it('knows the sky’s own light, and tints what light a shaded point still takes by the shadow against it', () => {
+    const house = createHouse({ shadow: 0x808080 });
+    const shadow = house.uniforms.uLookShadow.value;
+    // (no sky light given yet: nothing to measure shade's light against, so the flat shade)
+    expect(house.uniforms.uLookForm.value.x).toBe(0);
+    const sun = new THREE.DirectionalLight(0xffffff, Math.PI);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, Math.PI / 2);
+    house.light({ sun, hemi });
+    // (the sky alone gives an open face half of one; the tint is the shadow over that)
+    expect(house.uniforms.uLookTint.value.r).toBeCloseTo(shadow.r / 0.5, 5);
+    expect(house.uniforms.uLookForm.value.x).toBe(LOOK.form);
+    expect(house.uniforms.uLookForm.value.y).toBe(LOOK.formFloor);
+    expect(house.uniforms.uLookForm.value.z).toBe(LOOK.formCap);
+    // (so the light an open face takes in shade, tinted, is the flat shade again)
+    expect(0.5 * house.uniforms.uLookTint.value.g).toBeCloseTo(shadow.g, 5);
+    // (a new shadow colour retints)
+    house.set({ shadow: 0xffffff });
+    expect(house.uniforms.uLookTint.value.b).toBeCloseTo(2, 5);
+    // (a world asks for the flat shade)
+    house.set({ form: 0 });
+    expect(house.uniforms.uLookForm.value.x).toBe(0);
+    house.set({ form: 0.5 });
+    house.light({ sun, hemi: null });
+    expect(house.uniforms.uLookForm.value.x).toBe(0);
+    house.light({ sun, hemi });
+    expect(house.uniforms.uLookForm.value.x).toBe(0.5);
+  });
+
+  it('gives shade its form in the shader: the flat shade and the tinted light, mixed by the form, capped', () => {
+    const fs = houseShader(SHADER, {}, CHUNKS).fragmentShader;
+    expect(fs).toContain('uniform vec3 uLookTint;');
+    expect(fs).toContain('uniform vec3 uLookForm;');
+    expect(fs).toContain('vec3 lkFlat = lkAlbedo * uLookShadow;');
+    // (held between a floor and a cap, as shares of the flat: never black, never blown out)
+    expect(fs).toContain('clamp(lkLight * uLookTint, lkFlat * uLookForm.y, lkFlat * uLookForm.z)');
+    // (mix(light, mix(flat, formed, form), shade), written as the flat's blend and the formed's, mixed by the form)
+    expect(fs).toContain('outgoingLight = mix(mix(lkLight, lkAlbedo * uLookShadow, lkShade), mix(lkLight, clamp(');
+    expect(fs).toContain('lkShade), uLookForm.x) + totalEmissiveRadiance;');
+    // (the flat shade alone, on asking: the line as it was)
+    const flat = houseShader(SHADER, { form: false }, CHUNKS).fragmentShader;
+    expect(flat).toContain('outgoingLight = mix(lkLight, lkAlbedo * uLookShadow, lkShade) + totalEmissiveRadiance;');
+    expect(flat).not.toContain('uLookTint, ');
+  });
+
+  it('leaves a floor on baked floor light (lib/three/grounding) its own shade, the flat one, and keys it apart', () => {
+    const house = createHouse();
+    const floor = new THREE.MeshLambertMaterial();
+    floor.userData.floorShadow = { uShadeMix: { value: 0.5 } };
+    const wall = new THREE.MeshLambertMaterial();
+    house.adopt(new THREE.Mesh(new THREE.BufferGeometry(), [floor, wall]));
+    expect(compiled(floor).fragmentShader).toContain('outgoingLight = mix(lkLight, lkAlbedo * uLookShadow, lkShade) + totalEmissiveRadiance;');
+    expect(compiled(wall).fragmentShader).toContain('uLookTint, ');
+    expect(floor.customProgramCacheKey()).toContain(':flat');
+    expect(wall.customProgramCacheKey()).not.toContain(':flat');
+  });
+
+  it('leaves a material lib/three/light/finish.js taught its own form in shade', () => {
+    const house = createHouse();
+    const m = new THREE.MeshStandardMaterial();
+    house.adopt(new THREE.Mesh(new THREE.BufferGeometry(), m));
+    Object.defineProperty(m.userData, 'spaceLight', { value: {}, enumerable: false });
+    expect(compiled(m, 'meshphysical').fragmentShader).toContain('outgoingLight = mix(lkLight, lkAlbedo * uLookShadow, lkShade) + totalEmissiveRadiance;');
+  });
+
   it('takes a look, whole or in part', () => {
     const house = createHouse({ edge: [0.2, 0.7] });
     expect(house.uniforms.uLookEdge.value.toArray()).toEqual([0.2, 0.7]);
@@ -209,7 +289,7 @@ describe('the light the ground bounces up', () => {
     expect(fs).toContain('uniform sampler2D uGroundMap;');
     expect(fs).toContain('groundHeight(vLookPos.xz)');
     expect(fs.indexOf('groundColour(vLookPos.xz)')).toBeGreaterThan(fs.indexOf('#include <color_fragment>'));
-    expect(fs.indexOf('groundColour(vLookPos.xz)')).toBeLessThan(fs.indexOf('uLookShadow, '));
+    expect(fs.indexOf('groundColour(vLookPos.xz)')).toBeLessThan(fs.indexOf('vec3 lkFlat = '));
   });
 
   it('declares the ground once when the floor is already painted by the map', () => {
