@@ -77,12 +77,15 @@ describe.each(Object.keys(BRAINS))('every %s, over many meetings', (brain) => {
 });
 
 // how each brain's meeting ends (its header): the ones handed over end at once; the merchant
-// parks and waits for you (its ending); the nemesis keeps its modes moving
-const ENDS = { bounty: 'delegated', wingman: 'delegated', merchant: 'parked' };
+// parks and waits for you (its ending); the nemesis keeps its modes moving, and with no clock
+// (the living cast's lane B) ends a meeting with you sat still by shooting you down: its bolts
+// that met you over the two minutes are more than a ship's shields
+const ENDS = { bounty: 'delegated', wingman: 'delegated', merchant: 'parked', nemesis: 'downed you', rival: 'downed you' }; // (a rival's duel too: real bolts, through the budget)
 
 describe('no brain hangs about for ever', () => {
   it.each(Object.keys(BRAINS))('a %s with you sat still ends its meeting, or parks, inside two minutes', (brain) => {
     let ended = null;
+    let took = 0;
     meet({
       brain,
       npc: foe(brain, { stats: STATS }),
@@ -91,7 +94,9 @@ describe('no brain hangs about for ever', () => {
       world: () => ({ stations: [{ at: { x: 0, y: 0, z: -70 }, r: 10 }], next: 'hunters' }),
       each: (m, s, out, t) => {
         if (ended) return;
-        if (!m || m.leaving) ended = 'gone';
+        for (const e of out.events) if (e.type === 'laser') took += e.damage;
+        if (took > 100) ended = 'downed you';
+        else if (!m || m.leaving) ended = 'gone';
         else if (m.delegated) ended = 'delegated';
         else if (m.mind.parked) ended = 'parked';
         if (ended) ended = `${ended} at ${t.toFixed(0)} s`;
@@ -109,7 +114,7 @@ describe('no brain hangs about for ever', () => {
         brain: 'nemesis',
         seed,
         ...script(seed),
-        seconds: NPC.nemesis + 5,
+        seconds: 95,
         each: (m, s, out, t) => {
           if (!m || m.leaving) return;
           if (m.mind.mode !== mode) {

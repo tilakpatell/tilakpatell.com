@@ -36,7 +36,9 @@ export const NPC = {
   fallback: 12, // seconds it hangs back, firing from range, before it comes in again
   fury: 0.35, // of its hull left, and a nemesis throws everything at you (its third phase)
   retreat: 0.15, // of its hull left, and a nemesis breaks off
-  nemesis: 90, // seconds a nemesis fights before it breaks off anyway
+  limp: 0.75, // of its speed one that broke off hurt flies away at (a nemesis: your boost runs it down)
+  fleeFar: 140, // and it has got away once this far from you
+  fleeFor: 45, // or after this long
   dodge: 0.7, // how much of a shot's chance to land hard turning (and the boost) takes away, at most
   tail: 3, // seconds you sit on a nemesis's tail before it baits you into overshooting
   bait: 2.2, // seconds it slows for, so you fly past, before it swings in behind you
