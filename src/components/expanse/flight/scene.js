@@ -37,6 +37,7 @@ import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
 import { createSky, shownOf } from './sky';
 import { skyLookOf } from './skyLook';
+import { moonsSeen } from './moonsSeen';
 import { starOf } from './star';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
@@ -97,7 +98,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
   // drawn by ./sky.js): its air, its light and its fog are that look's. The fifty keep the
   // dome, the light and the fog they always had
-  const skyLook = skyLookOf(spec, { star: starOf(spec) });
+  const skyLook = skyLookOf(spec, { star: starOf(spec), moons: moonsSeen(spec) });
   const own = skyLook ? createSky(skyLook, { tier }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
   scene.add(sky);
