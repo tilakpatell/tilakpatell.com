@@ -11,7 +11,8 @@
 //     [--tier high|mid|low] [--mode all|rocks|night|canon|giants|canon-gas|oceans] [--near radii]
 //     [--disc px] [--names A,B] [--aim pole,chain] (each tile that many pixels; only the planets of
 //     those names, in that order; each aimed at its pole or its chain of ovals) [--moons E:…;E:…] (each
-//     planet's moons in a row of their own, in order: siblings past eight)
+//     planet's moons in a row of their own, in order: siblings past eight) [--orbit 512|1024] (each
+//     wearing its own orbit map baked at that width, as the universe draws it from orbit)
 //   rocks: `count` rock worlds and rocky moons, half each; night: `count` settled living
 //   worlds from their night side; canon: the galaxy's own Endor, Kashyyyk, Dagobah, Tatooine and
 //   grey moon, as their looks are, to show them unchanged; giants: `count` gas giants and ringed
@@ -38,9 +39,10 @@ const OUT = arg('out', 'lab/planets/looks');
 const TIER = arg('tier', 'high');
 const MODE = arg('mode', 'all');
 const NEAR = Number(arg('near', 0));
+const ORBIT = Number(arg('orbit', 0));
 const CANON = ['endor', 'kashyyyk', 'dagobah', 'tatooine', 'moon-grey'];
 const CANON_GAS = ['endor-giant', 'yavin', 'bespin'];
-const PORT = 5197;
+const PORT = Number(process.env.PORT ?? 5197); // (PORT=…: two sheets at once)
 const LANDABLE = new Set(['rock', 'ice', 'desert', 'forest', 'lava', 'ocean']);
 const COLS = arg('moons', '') ? 9 : 8;
 const DISC = Number(arg('disc', 200));
@@ -51,7 +53,7 @@ const NAMES = arg('names', '') ? new Set(arg('names', '').split(',')) : null;
 const CAPTION = 34;
 
 const { createServer } = await import('vite');
-const vite = await createServer({ root: ROOT, server: { port: PORT, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
+const vite = await createServer({ root: ROOT, server: { port: PORT, strictPort: true, host: '127.0.0.1', watch: null }, logLevel: 'error' }); // (no watcher: nothing changes under a sheet, and proofs/.lake alone would spend every one)
 await vite.listen();
 let browser;
 try {
@@ -134,7 +136,7 @@ try {
     const tilt = MODE === 'giants' || MODE === 'canon-gas' ? 0.45 : 0;
     // (--aim pole,chain: each named planet aimed in turn, the first at its pole, the second at its chain)
     const aim = AIM ? (AIM.split(',')[item.at ?? 0] ?? null) : null;
-    await page.evaluate(({ row, moon, night, canon, tier, near, ring, tilt, aim }) => window.__LOOKS__.show(row, moon, { tier, night, canon, near, ring, tilt, aim }), { ...item, tier: TIER, near: NEAR, ring: item.ring ?? null, tilt, aim });
+    await page.evaluate(({ row, moon, night, canon, tier, near, ring, tilt, aim, orbit }) => window.__LOOKS__.show(row, moon, { tier, night, canon, near, ring, tilt, aim, orbit }), { ...item, tier: TIER, near: NEAR, ring: item.ring ?? null, tilt, aim, orbit: ORBIT });
     return page.screenshot({ type: 'png' });
   };
 
