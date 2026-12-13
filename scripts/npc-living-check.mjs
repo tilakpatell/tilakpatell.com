@@ -20,7 +20,9 @@ const castOnly = process.argv.includes('--cast');
 // --flight: the planet flight's half (lane E): someone met low over a planet, the page reloaded, the same one met again; then in a pocket universe (?seed=)
 const flightOnly = process.argv.includes('--flight');
 const planet = process.argv.find((a) => a.startsWith('--planet='))?.slice(9) ?? 'hoth';
-const route = process.argv.find((a) => a.startsWith('--world='))?.slice(8) ?? (castOnly ? 'nevarro' : 'tatooine');
+// --foot: the lock-on on a supported touch tablet (744 × 1133): on by itself near a hostile, it turns the camera only for a hand that's aiming
+const footOnly = process.argv.includes('--foot');
+const route = process.argv.find((a) => a.startsWith('--world='))?.slice(8) ?? (castOnly || footOnly ? 'nevarro' : 'tatooine');
 const fixtureOnly = process.argv.includes('--fixture-only');
 const out = resolve('lab/npc-living');
 await mkdir(out, { recursive: true });
@@ -47,7 +49,7 @@ function attachDiagnostics(page, phase) {
   page.on('pageerror', (e) => result.errors.push({ phase, type: 'pageerror', text: e.message }));
   page.on('console', (m) => { if (m.type() === 'error') result.errors.push({ phase, type: 'console', text: m.text().slice(0, 500) }); });
   // (the cast's and the flight's halves reload on purpose: a request cut short by that is no failure)
-  page.on('requestfailed', (r) => !((castOnly || flightOnly) && r.failure()?.errorText === 'net::ERR_ABORTED') && result.failedRequests.push({ phase, url: r.url(), error: r.failure()?.errorText }));
+  page.on('requestfailed', (r) => !((castOnly || flightOnly || footOnly) && r.failure()?.errorText === 'net::ERR_ABORTED') && result.failedRequests.push({ phase, url: r.url(), error: r.failure()?.errorText }));
   page.on('response', (r) => { if (r.status() >= 400) result.failedResponses.push({ phase, status: r.status(), url: r.url() }); });
 }
 
@@ -416,6 +418,43 @@ async function flightCheck(page, base) {
 }
 // planet flight: end
 
+async function footCheck(browser, url) {
+  const context = await browser.newContext({ viewport: { width: 744, height: 1133 }, hasTouch: true, isMobile: true });
+  await seedContext(context);
+  const page = await context.newPage();
+  attachDiagnostics(page, 'tablet');
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    const loaded = await routeReady(page);
+    record('744 × 1133 touch tablet enters the real surface', loaded.ready, loaded);
+    if (!loaded.ready) return { loaded };
+    const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
+    await page.evaluate(() => window.__surfaceScene.cast.spawn('stormtrooper', { ahead: 8, hp: 99 }));
+    await waitSimulation(page, 1);
+    const cam = () => page.evaluate(() => window.__surfaceScene.cast.cam());
+    // (the camera turned off the trooper by 0.5 rad, inside the lock's cone, and no hand on the screen)
+    await page.evaluate(() => window.__surfaceScene.cast.turn(0.5));
+    const before = await cam();
+    await waitSimulation(page, 2);
+    const idle = await cam();
+    const turnedIdle = Math.abs(idle.yaw - before.yaw);
+    record('tablet: the lock-on comes on by itself near a hostile, and does not turn the camera for an idle hand', coarse && idle.lockOn && Boolean(idle.lock) && turnedIdle < 0.02, { coarse, before, idle, turnedIdle });
+    await page.screenshot({ path: resolve(out, 'foot-tablet-idle.png') });
+    // (a hand that's aiming: fired just now, again and again)
+    for (let i = 0; i < 8; i++) {
+      await page.evaluate(() => window.__surfaceScene.cast.aim());
+      await waitSimulation(page, 0.25);
+    }
+    const aimed = await cam();
+    const turnedAimed = Math.abs(aimed.yaw - idle.yaw);
+    record('tablet: it turns the camera onto the lock for a hand that is aiming', turnedAimed > 0.3, { aimed, turnedAimed });
+    await page.screenshot({ path: resolve(out, 'foot-tablet-aiming.png') });
+    return { coarse, before, idle, aimed, turnedIdle, turnedAimed };
+  } finally {
+    await context.close();
+  }
+}
+
 async function seedContext(context) {
   await context.addInitScript(() => {
     for (const [key, value] of Object.entries({ 'tp-intro': '1', 'tp-start': '"home"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-tour': '"skipped"', 'tp-galaxy-panel': '"tucked"' })) window.localStorage.setItem(key, value);
@@ -491,6 +530,13 @@ try {
   // planet flight: end
   if (flightOnly) {
     // (the flight's half ran above)
+  } else if (footOnly) {
+    try {
+      result.foot = await footCheck(browser, url);
+    } catch (e) {
+      result.routeFailure = String(e.stack);
+      record('foot scenario completed', false, e.message);
+    }
   } else if (castOnly) {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -519,7 +565,7 @@ try {
       record('real route scenario completed', false, e.message);
     }
   }
-  if (!captureOnly && !castOnly && !flightOnly) {
+  if (!captureOnly && !castOnly && !flightOnly && !footOnly) {
     await page.close();
     const fixturePage = await context.newPage();
     attachDiagnostics(fixturePage, 'fixture');
@@ -535,7 +581,7 @@ try {
   console.error(e.message);
 } finally {
   result.completed = new Date().toISOString();
-  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : flightOnly ? 'flight-report.json' : castOnly ? 'cast-report.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
+  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : footOnly ? 'foot-report.json' : flightOnly ? 'flight-report.json' : castOnly ? 'cast-report.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
   const summary = {
     started: result.started, completed: result.completed, route, assets: result.assets, software, webgl, fixtureOnly, sources: result.sources,
     checks: result.checks.map(({ name, pass, evidence }) => ({ name, pass, ...(typeof evidence?.moved === 'number' ? { metres: evidence.moved } : {}) })),
@@ -545,7 +591,7 @@ try {
     errors: result.errors, failedResponses: result.failedResponses, failedRequests: result.failedRequests, fatal: result.fatal, routeFailure: result.routeFailure,
     screenshots: (await readdir(out)).filter((name) => name.endsWith('.png')),
   };
-  await writeFile(resolve(out, flightOnly ? 'flight-summary.json' : castOnly ? 'cast-summary.json' : fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
+  await writeFile(resolve(out, footOnly ? 'foot-summary.json' : flightOnly ? 'flight-summary.json' : castOnly ? 'cast-summary.json' : fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
   await browser?.close();
   await server.close();
 }
