@@ -24,7 +24,7 @@ import { makeAtmosphere, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { makeTerrain } from '../../nodes/towns/ground';
-import { FIGURE, groundTown } from '../grounded';
+import { FIGURE, groundTown, townStage } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createAmonHenKit } from './props';
 import { lakeMaterial } from '../../nodes/towns/amonhen/sceneShaders';
@@ -99,7 +99,7 @@ const RING_FOG = new THREE.Color(0x5a5a5e);
 export function createAmonHenWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 52, near: 0.1, far: 1200, bloom: BLOOMS.amonhen, onLost });
+  const stage = createStage(canvas, { ...townStage(), fov: 52, near: 0.1, far: 1200, bloom: BLOOMS.amonhen, onLost });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; the moods move it
@@ -670,7 +670,7 @@ export function createAmonHenWorld(canvas, { onLost } = {}) {
     sky.dome.position.copy(camera.position);
     sun.position.copy(camera.position).addScaledVector(sunDir, 80);
     sun.target.position.copy(camera.position);
-    ground.update();
+    ground.update(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -704,7 +704,7 @@ export function createAmonHenWorld(canvas, { onLost } = {}) {
   // ── the floor's light, baked when the town is first drawn ──
   // (the woods keep some sun on their floor: the bake's sun never reaches it
   // under the crowns, and by the sky's term alone it went black)
-  const ground = groundTown({ renderer, scene, terrain, outdoors: land, sun, height, people: movers, skip: [sky.dome, ghosts.group], tier, centre: [-25, 0], radius: 72, shade: 0x2e2a1e, sunFloor: 0.4 });
+  const ground = groundTown({ renderer, scene, terrain, outdoors: land, sun, height, people: movers, skip: [sky.dome, ghosts.group], tier, centre: [-25, 0], radius: 72, shade: 0x2e2a1e, sunFloor: 0.4, stage, sky, hemi });
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
