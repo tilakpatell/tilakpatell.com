@@ -60,6 +60,8 @@ const SKY = ['heartward', 'heart', 'region-edge', 'region-in', 'region-other', '
 const LIGHT = ['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer', 'vesper', 'chorus', 'schism'];
 // (and the night side's, poses.js's NIGHT_POSES: a fandom's world and a generated one from their dark sides; named only, likewise)
 const NIGHT = ['middleearth-night', 'inner-night'];
+// (and the home stations', poses.js's HOME_STATION_POSES: each of the other five parked at as `station` is; named only, likewise)
+const HOME = ['station-experience', 'station-projects', 'station-resume', 'station-contact', 'station-terminal'];
 const TIERS = ['high', 'mid', 'low'];
 
 const args = {};
@@ -76,12 +78,14 @@ const tiers = !args.quality || args.quality === 'all' ? TIERS : list(args.qualit
 const poses = list(args.poses).length ? list(args.poses) : POSES;
 const FRAMES = Math.max(3, Number(args.frames) || 20);
 const DPR = Number(args.dpr) > 0 ? Number(args.dpr) : 1;
+// (--size 1440x900: the page's size in CSS pixels, 1280 × 720 by default)
+const [W, H] = String(args.size ?? '1280x720').split('x').map(Number);
 const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(args.level)));
 // (the hand-made worlds' clock a pose is held at, seconds on the shared clock: none, where each world was laid)
 const AT = args.at === undefined || args.at === 'none' ? null : Number(args.at);
 if (AT !== null && !Number.isFinite(AT)) throw new Error(`--at ${args.at}: seconds on the shared clock, or none`);
 for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
-for (const p of poses) if (![POSES, ENDLESS, NEBULA_POSES, FIRST, SKY, LIGHT, NIGHT].some((l) => l.includes(p))) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT, ...NIGHT].join(', ')})`);
+for (const p of poses) if (![POSES, ENDLESS, NEBULA_POSES, FIRST, SKY, LIGHT, NIGHT, HOME].some((l) => l.includes(p))) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT, ...NIGHT, ...HOME].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));
 
 // ── the server: the dev server, as autopilot-check.mjs starts its preview ──
@@ -178,11 +182,11 @@ const fail = (what) => {
 for (const tier of tiers) {
   const out = outFor(tier);
   await mkdir(out, { recursive: true });
-  const report = { tier, viewport: [1280, 720], dpr: DPR, level: LEVEL, poses: {} };
+  const report = { tier, viewport: [W, H], dpr: DPR, level: LEVEL, poses: {} };
   // a landing can't be flown back from in a script (the take-off is a
   // scene of its own): each pose gets a fresh page, the same start
   for (const name of poses) {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: DPR });
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
     await ctx.addInitScript(([q, near]) => {
       window.localStorage.setItem('tp-intro', '1');
       window.localStorage.setItem('tp-start', '"universe"');

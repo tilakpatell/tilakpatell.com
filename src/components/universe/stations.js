@@ -18,12 +18,16 @@ import { sharpen } from '../../lib/three/textures';
 import { tears } from '../../lib/glitch';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { HOME_SCALE, SUN_SCALE } from './scale';
+import { bakeStationAO, boxUV, withAO } from './stationFinish';
 
 // The stations are drawn HOME_SCALE bigger than their first models, and
 // SUN_SCALE again with the home system round them (scale.js), but their
 // plates, windows and solar cells keep the size they had: more of them, not
 // bigger ones, so a station reads as bigger rather than nearer.
 const DETAIL = HOME_SCALE * SUN_SCALE;
+// a plate tile's size in the map's units, every part of every station alike
+// (stationFinish.js's boxUV; a material's `repeat` packs it finer)
+const TILE = 5;
 
 // ── The kit the stations are built with ──
 
@@ -49,11 +53,12 @@ function paintVerts(geo, color = '#ffffff', name = 'color', k = 1) {
 // a part: its geometry, its paint, and where it goes
 const P = (geo, color, pos, rot, scale) => [geo, pos, rot, scale, color];
 
-// parts in their paints, merged into one mesh
-const build = (list, material) => new THREE.Mesh(parts(list.map(([geo, pos, rot, scale, color]) => [paintVerts(geo, color), pos, rot, scale])), material);
+// parts in their paints, merged into one mesh, the plating laid on the
+// station's own axes and a slot for its baked occlusion
+const build = (list, material) => new THREE.Mesh(withAO(boxUV(parts(list.map(([geo, pos, rot, scale, color]) => [paintVerts(geo, color), pos, rot, scale])), TILE)), material);
 
 // a round bar or a square one from a to b
-function rod(a, b, r, color, seg = 6) {
+function rod(a, b, r, color, seg = 16) {
   const A = v3(a);
   const B = v3(b);
   return P(new THREE.CylinderGeometry(r, r, A.distanceTo(B), seg), color, A.clone().add(B).multiplyScalar(0.5).toArray(), aim(B.clone().sub(A)));
@@ -118,14 +123,13 @@ function flat(geo) {
   return g;
 }
 
-// Plated metal whose colour comes from its parts. Without the colour map the
-// plates still show in the normal map, so painted white stays white instead
-// of the map's grey; `rough` trades the roughness map for an even value (a
-// broad soft sheen, where the map's glossy patches would flare in the bloom).
-function metal(T, { which = 'plates', repeat = 2, metal = 0.5, map = true, rough = null } = {}) {
-  const m = hull(T, '#ffffff', { repeat: repeat * DETAIL, metal, which });
-  if (!map) m.map = null;
-  if (rough !== null) Object.assign(m, { roughnessMap: null, roughness: rough });
+// Plated metal whose colour comes from its parts (the plating's colour near
+// white, each panel its own tone, its seams dark); `rough` the mean the
+// panels' roughness comes to (each its own sheen about it, so the light
+// finds the plates), `repeat` the tiles a build's TILE, finer.
+function metal(T, { which = 'plates', repeat = 2, metal = 0.5, rough = null } = {}) {
+  const m = hull(T, '#ffffff', { repeat, metal, which });
+  if (rough !== null) m.roughness = Math.min(1.6, rough / 0.5); // (the map's mean is about a half)
   m.vertexColors = true;
   return m;
 }
@@ -266,7 +270,7 @@ function faceCamera(group) {
   };
 }
 
-export const STATIONS = {
+export const STATIONS = finished({
   // Home: a wheel station, as in 2001. A lathed hub with a docking collar
   // ringed by lights, four spokes with pods, and the habitat ring: a plated
   // tube in twelve segments with rows of warm windows (some rooms dark). A
@@ -338,12 +342,13 @@ export const STATIONS = {
       64,
     );
     const ringMat = hull(T, '#ffffff', { repeat: 1, which: 'plates', metal: 0.3 });
-    Object.assign(ringMat, { map: skin, roughnessMap: null, roughness: 0.55 });
-    ringMat.normalMap?.repeat.set(40 * DETAIL, 2 * DETAIL);
+    // (the plating's normal, sheen and seams round the ring and its tube a tile a TILE or so, under its own paint)
+    Object.assign(ringMat, { map: skin, roughness: 1.1 });
+    for (const m of [ringMat.normalMap, ringMat.roughnessMap]) m?.repeat.set(40, 4);
     Object.assign(ringMat, { emissiveMap: windows, emissiveIntensity: 2.6 });
     ringMat.emissive.set('#ffffff');
     // a torus lies in xy; turned so its tube's top (v = 0.25) is up, and flattened a little
-    const ring = new THREE.Mesh(parts([[new THREE.TorusGeometry(R, r, 18, 128), [0, 0, 0], [-Math.PI / 2, 0, 0], [1, 1, 0.82]]]), ringMat);
+    const ring = new THREE.Mesh(withAO(parts([[new THREE.TorusGeometry(R, r, 32, 192), [0, 0, 0], [-Math.PI / 2, 0, 0], [1, 1, 0.82]]])), ringMat);
 
     const spokes = [0, 1, 2, 3].map((i) => (i / 4) * TAU + Math.PI / 4);
     const POD = [
@@ -377,18 +382,17 @@ export const STATIONS = {
               [0.11, 0.29],
               [0.075, 0.3],
               [0, 0.3],
-            ]),
-            40,
+            ]),48,
           ),
           WHITE,
         ),
-        P(new THREE.TorusGeometry(s * 0.217, s * 0.009, 6, 48), GREY, [0, s * 0.07, 0], [Math.PI / 2, 0, 0]),
-        P(new THREE.TorusGeometry(s * 0.217, s * 0.009, 6, 48), GREY, [0, -s * 0.07, 0], [Math.PI / 2, 0, 0]),
-        P(new THREE.CylinderGeometry(s * 0.06, s * 0.06, s * 0.02, 20), DARK, xyz(0, 0.3, 0)), // the docking port's hatch
+        P(new THREE.TorusGeometry(s * 0.217, s * 0.009, 12, 72), GREY, [0, s * 0.07, 0], [Math.PI / 2, 0, 0]),
+        P(new THREE.TorusGeometry(s * 0.217, s * 0.009, 12, 72), GREY, [0, -s * 0.07, 0], [Math.PI / 2, 0, 0]),
+        P(new THREE.CylinderGeometry(s * 0.06, s * 0.06, s * 0.02, 24), DARK, xyz(0, 0.3, 0)), // the docking port's hatch
         // the joints between the ring's segments
         ...Array.from({ length: JOINTS }, (_, i) => {
           const a = (i / JOINTS) * TAU;
-          return P(new THREE.TorusGeometry(r * 1.13, s * 0.015, 6, 20), GREY, [Math.cos(a) * R, 0, Math.sin(a) * R], [0, -a, 0], [1, 0.82, 1]);
+          return P(new THREE.TorusGeometry(r * 1.13, s * 0.015, 12, 32), GREY, [Math.cos(a) * R, 0, Math.sin(a) * R], [0, -a, 0], [1, 0.82, 1]);
         }),
         // the spokes, each with a conduit beside it, a pod part way out, a
         // collar where it leaves the hub and a block where it meets the ring
@@ -397,20 +401,20 @@ export const STATIONS = {
           const sn = Math.sin(a);
           const out = R - r * 0.75;
           return [
-            rod(xyz(c * 0.2, 0, sn * 0.2), [c * out, 0, sn * out], s * 0.026, WHITE, 10),
-            rod(xyz(c * 0.2, 0.045, sn * 0.2), [c * out, s * 0.045, sn * out], s * 0.008, GREY, 5),
-            P(lathe(prof(POD), 14), WHITE, xyz(c * 0.5, 0, sn * 0.5), aim([c, 0, sn])),
-            P(new THREE.CylinderGeometry(s * 0.04, s * 0.04, s * 0.05, 12), GREY, xyz(c * 0.225, 0, sn * 0.225), aim([c, 0, sn])),
+            rod(xyz(c * 0.2, 0, sn * 0.2), [c * out, 0, sn * out], s * 0.026, WHITE, 16),
+            rod(xyz(c * 0.2, 0.045, sn * 0.2), [c * out, s * 0.045, sn * out], s * 0.008, GREY, 16),
+            P(lathe(prof(POD), 32), WHITE, xyz(c * 0.5, 0, sn * 0.5), aim([c, 0, sn])),
+            P(new THREE.CylinderGeometry(s * 0.04, s * 0.04, s * 0.05, 16), GREY, xyz(c * 0.225, 0, sn * 0.225), aim([c, 0, sn])),
             P(new THREE.BoxGeometry(s * 0.1, s * 0.11, s * 0.09), GREY, [c * (R - r * 0.9), 0, sn * (R - r * 0.9)], [0, -a, 0]),
           ];
         }),
         // the mast through the hub: the solar panels' spar above, a
         // radiator module on a short mast below
-        rod(xyz(0, 0.3, 0), xyz(0, 1.17, 0), s * 0.016, GREY, 8),
-        P(new THREE.CylinderGeometry(s * 0.032, s * 0.032, s * 0.04, 12), DARK, xyz(0, 0.56, 0)),
-        P(new THREE.CylinderGeometry(s * 0.032, s * 0.032, s * 0.05, 12), DARK, xyz(0, 0.94, 0)),
+        rod(xyz(0, 0.3, 0), xyz(0, 1.17, 0), s * 0.016, GREY, 16),
+        P(new THREE.CylinderGeometry(s * 0.032, s * 0.032, s * 0.04, 16), DARK, xyz(0, 0.56, 0)),
+        P(new THREE.CylinderGeometry(s * 0.032, s * 0.032, s * 0.05, 16), DARK, xyz(0, 0.94, 0)),
         P(new THREE.BoxGeometry(s * 0.96, s * 0.016, s * 0.016), GREY, xyz(0, 0.94, 0)),
-        rod(xyz(0, -0.25, 0), xyz(0, -0.53, 0), s * 0.016, GREY, 8),
+        rod(xyz(0, -0.25, 0), xyz(0, -0.53, 0), s * 0.016, GREY, 16),
         P(
           lathe(
             prof([
@@ -420,8 +424,7 @@ export const STATIONS = {
               [0.065, -0.55],
               [0.045, -0.53],
               [0, -0.53],
-            ]),
-            16,
+            ]),32,
           ),
           GREY,
         ),
@@ -430,7 +433,7 @@ export const STATIONS = {
           return P(new THREE.BoxGeometry(s * 0.005, s * 0.12, s * 0.11), WHITE, [Math.cos(a) * s * 0.12, -s * 0.6, Math.sin(a) * s * 0.12], [0, Math.PI / 2 - a, 0]);
         }),
       ],
-      metal(T, { which: 'plates', repeat: 2, metal: 0.45, map: false, rough: 0.5 }),
+      metal(T, { which: 'plates', repeat: 2, metal: 0.45, rough: 0.5 }),
     );
 
     // four solar panels on the spar
@@ -505,8 +508,7 @@ export const STATIONS = {
           [R * 0.48, L / 2 - R * 0.14],
           [R * 0.48, L / 2],
           [0, L / 2],
-        ]),
-        20,
+        ]),32,
       );
     // [centre, axis, radius, length]: the lab ahead of the main node, two
     // off the forward node, two aft
@@ -523,8 +525,8 @@ export const STATIONS = {
           const at = (k) => xyz(c[0] + ax[0] * k, c[1] + ax[1] * k, c[2] + ax[2] * k);
           return [
             P(can(R, L), WHITE, xyz(...c), aim(ax)),
-            P(new THREE.CylinderGeometry(s * R * 1.035, s * R * 1.035, s * L * 0.08, 20, 1, true), BANDS[i], at(L * 0.2), aim(ax)),
-            P(new THREE.CylinderGeometry(s * R * 1.012, s * R * 1.012, s * L * 0.025, 20, 1, true), NODE, at(-L * 0.18), aim(ax)),
+            P(new THREE.CylinderGeometry(s * R * 1.035, s * R * 1.035, s * L * 0.08, 24, 1, true), BANDS[i], at(L * 0.2), aim(ax)),
+            P(new THREE.CylinderGeometry(s * R * 1.012, s * R * 1.012, s * L * 0.025, 24, 1, true), NODE, at(-L * 0.18), aim(ax)),
           ];
         }),
         // the nodes the modules join at
@@ -542,14 +544,13 @@ export const STATIONS = {
               [0.05, 0.05],
               [0.03, 0.075],
               [0, 0.08],
-            ]),
-            20,
+            ]),32,
           ),
           WHITE,
           xyz(0, 0, 0.725),
           aim([0, 0, 1]),
         ),
-        P(new THREE.CylinderGeometry(s * 0.0765, s * 0.0745, s * 0.014, 20, 1, true), BANDS[5], xyz(0, 0, 0.69), aim([0, 0, 1])),
+        P(new THREE.CylinderGeometry(s * 0.0765, s * 0.0745, s * 0.014, 24, 1, true), BANDS[5], xyz(0, 0, 0.69), aim([0, 0, 1])),
         // the cupola under the main node
         P(
           lathe(
@@ -560,8 +561,7 @@ export const STATIONS = {
               [0.056, -0.1],
               [0.06, -0.075],
               [0, -0.075],
-            ]),
-            12,
+            ]),32,
           ),
           NODE,
         ),
@@ -573,7 +573,7 @@ export const STATIONS = {
           ...[0.27, 0.385, 0.5].map((y) => P(new THREE.BoxGeometry(s * 0.15, s * 0.1, s * 0.008), '#f6f6f2', xyz(side * 0.36, y, 0), [0, side * 0.5, 0])),
         ]),
       ],
-      metal(T, { which: 'plates', repeat: 1, metal: 0.15, map: false, rough: 0.6 }),
+      metal(T, { which: 'plates', repeat: 1, metal: 0.15, rough: 0.6 }),
     );
 
     // the truss, its middle section, the rotating joints and the pylon down to the node
@@ -581,8 +581,8 @@ export const STATIONS = {
       [
         girder(xyz(-0.98, TY, 0), xyz(0.98, TY, 0), s * 0.075, s * 0.009, s * 0.1, STEEL),
         P(new THREE.BoxGeometry(s * 0.36, s * 0.1, s * 0.11), '#cfd3da', xyz(0, TY, 0)),
-        P(new THREE.CylinderGeometry(s * 0.07, s * 0.07, s * 0.06, 20), DARK, xyz(-0.49, TY, 0), [0, 0, Math.PI / 2]),
-        P(new THREE.CylinderGeometry(s * 0.07, s * 0.07, s * 0.06, 20), DARK, xyz(0.49, TY, 0), [0, 0, Math.PI / 2]),
+        P(new THREE.CylinderGeometry(s * 0.07, s * 0.07, s * 0.06, 24), DARK, xyz(-0.49, TY, 0), [0, 0, Math.PI / 2]),
+        P(new THREE.CylinderGeometry(s * 0.07, s * 0.07, s * 0.06, 24), DARK, xyz(0.49, TY, 0), [0, 0, Math.PI / 2]),
         P(new THREE.BoxGeometry(s * 0.05, s * 0.06, s * 0.05), STEEL, xyz(0, 0.105, 0)),
       ],
       metal(T, { which: 'plates', repeat: 1, metal: 0.65, rough: 0.5 }),
@@ -623,11 +623,11 @@ export const STATIONS = {
         const a = (i / 6) * TAU;
         return { geo: new THREE.BoxGeometry(s * 0.03, s * 0.022, s * 0.004), at: xyz(Math.cos(a) * 0.057, -0.105, Math.sin(a) * 0.057), rot: [0, Math.PI / 2 - a, 0], color: '#ffd9a0', k: 3.2 };
       }),
-      { at: xyz(0, -0.155, 0), geo: new THREE.CylinderGeometry(s * 0.024, s * 0.024, s * 0.004, 12), color: '#ffe2b0', k: 3 },
+      { at: xyz(0, -0.155, 0), geo: new THREE.CylinderGeometry(s * 0.024, s * 0.024, s * 0.004, 16), color: '#ffe2b0', k: 3 },
       ...MODS.flatMap(([c, ax, R, L]) =>
         [-0.28, -0.08, 0.32].map((k) => ({
           at: xyz(c[0] + ax[0] * L * k, c[1] + R * 0.99, c[2] + ax[2] * L * k),
-          geo: new THREE.CylinderGeometry(s * 0.011, s * 0.011, s * 0.004, 8),
+          geo: new THREE.CylinderGeometry(s * 0.011, s * 0.011, s * 0.004, 16),
           color: rand() < 0.2 ? '#2a2016' : '#ffd9a0',
           k: 3,
         })),
@@ -753,20 +753,20 @@ export const STATIONS = {
         ),
         P(new THREE.BoxGeometry(s * 0.05, s * 0.035, s * 0.46), '#c9d0da', xyz(0, 0.175, -0.22)),
         ...[-1, 1].flatMap((x) => [P(new THREE.BoxGeometry(s * 0.05, s * 0.016, s * 0.58), '#c9d0da', xyz(x * 0.236, -0.01, -0.27)), P(new THREE.BoxGeometry(s * 0.052, s * 0.005, s * 0.54), u.swatch, xyz(x * 0.236, -0.001, -0.27))]),
-        P(new THREE.TorusGeometry(s * 0.22, s * 0.012, 6, 40), '#9aa3b0', [0, 0, 0], [0, 0, 0], [EX[0], EX[1], 1]),
+        P(new THREE.TorusGeometry(s * 0.22, s * 0.012, 12, 64), '#9aa3b0', [0, 0, 0], [0, 0, 0], [EX[0], EX[1], 1]),
       ],
-      metal(T, { which: 'plates', repeat: 3, metal: 0.15, map: false, rough: 0.55 }),
+      metal(T, { which: 'plates', repeat: 3, metal: 0.15, rough: 0.55 }),
     );
     const canopy = new THREE.Mesh(
-      parts([[new THREE.SphereGeometry(s * 0.075, 20, 12), xyz(0, 0.128, -0.5), [0, 0, 0], [0.9, 0.55, 2.0]]]),
+      parts([[new THREE.SphereGeometry(s * 0.075, 24, 16), xyz(0, 0.128, -0.5), [0, 0, 0], [0.9, 0.55, 2.0]]]),
       new THREE.MeshStandardMaterial({ color: '#0a1622', metalness: 0.9, roughness: 0.08, emissive: '#1d6f8f', emissiveIntensity: 0.35 }),
     );
     // the unbuilt back: its ribs glowing, a dimmer core down the middle, the engine ring
     const ribs = build(
       [
-        ...[0.1, 0.22, 0.34, 0.46, 0.58, 0.7].map((z) => P(new THREE.TorusGeometry(s * RIB(z), s * 0.009, 6, 40), u.swatch, xyz(0, 0, z), [0, 0, 0], [EX[0], EX[1], 1])),
-        P(new THREE.CylinderGeometry(s * 0.04, s * 0.04, s * 0.62, 12), '#2b6f8f', xyz(0, 0, 0.4), [Math.PI / 2, 0, 0]),
-        P(new THREE.TorusGeometry(s * 0.12, s * 0.014, 8, 32), u.swatch, xyz(0, 0, 0.76)),
+        ...[0.1, 0.22, 0.34, 0.46, 0.58, 0.7].map((z) => P(new THREE.TorusGeometry(s * RIB(z), s * 0.009, 12, 64), u.swatch, xyz(0, 0, z), [0, 0, 0], [EX[0], EX[1], 1])),
+        P(new THREE.CylinderGeometry(s * 0.04, s * 0.04, s * 0.62, 16), '#2b6f8f', xyz(0, 0, 0.4), [Math.PI / 2, 0, 0]),
+        P(new THREE.TorusGeometry(s * 0.12, s * 0.014, 12, 48), u.swatch, xyz(0, 0, 0.76)),
       ],
       new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     );
@@ -780,7 +780,7 @@ export const STATIONS = {
           const from = v3(xyz(...at));
           const dir = seam.clone().multiplyScalar(s).sub(from);
           const len = dir.length() * 0.85;
-          const g = new THREE.ConeGeometry(len * 0.26, len, 20, 1, true).translate(0, -len / 2, 0);
+          const g = new THREE.ConeGeometry(len * 0.26, len, 24, 1, true).translate(0, -len / 2, 0);
           return [g, from.toArray(), aim(dir, new THREE.Vector3(0, -1, 0))];
         }),
       ),
@@ -800,14 +800,14 @@ export const STATIONS = {
     const crane = build(
       [
         ...gantry(0.03, 0.08, [
-          rod(xyz(0.06, TOP + 0.02, 0.03), xyz(0.06, 0.3, 0.03), s * 0.003, DARK, 4),
-          rod(xyz(0.1, TOP + 0.02, 0.03), xyz(0.1, 0.3, 0.03), s * 0.003, DARK, 4),
+          rod(xyz(0.06, TOP + 0.02, 0.03), xyz(0.06, 0.3, 0.03), s * 0.003, DARK, 16),
+          rod(xyz(0.1, TOP + 0.02, 0.03), xyz(0.1, 0.3, 0.03), s * 0.003, DARK, 16),
           P(new THREE.BoxGeometry(s * 0.12, s * 0.012, s * 0.03), DARK, xyz(0.08, 0.295, 0.03)),
           P(new THREE.BoxGeometry(s * 0.17, s * 0.008, s * 0.13), '#d8dee6', xyz(0.08, 0.28, 0.03), [0, 0, -0.3]),
         ]),
         ...gantry(0.5, -0.06, [bar(xyz(-0.06, TOP + 0.02, 0.5), xyz(-0.06, 0.3, 0.5), s * 0.02, YELLOW), bar(xyz(-0.06, 0.3, 0.5), xyz(-0.13, 0.24, 0.47), s * 0.016, YELLOW)]),
       ],
-      metal(T, { which: 'hull', repeat: 1, metal: 0.3, map: false, rough: 0.55 }),
+      metal(T, { which: 'hull', repeat: 1, metal: 0.3, rough: 0.55 }),
     );
 
     const lights = beads([
@@ -1022,8 +1022,8 @@ export const STATIONS = {
           const c = Math.cos(a);
           const sn = Math.sin(a);
           return [
-            rod(xyz(c * 0.5, Y0 + 0.04, sn * 0.5), xyz(c * 0.43, Y0 + 0.2, sn * 0.43), s * 0.018, '#bdb8cc', 8),
-            P(new THREE.CylinderGeometry(s * 0.032, s * 0.026, s * 0.05, 12), '#3a3650', xyz(c * 0.425, Y0 + 0.22, sn * 0.425), aim([-c * 0.6, 1, -sn * 0.6])),
+            rod(xyz(c * 0.5, Y0 + 0.04, sn * 0.5), xyz(c * 0.43, Y0 + 0.2, sn * 0.43), s * 0.018, '#bdb8cc', 16),
+            P(new THREE.CylinderGeometry(s * 0.032, s * 0.026, s * 0.05, 16), '#3a3650', xyz(c * 0.425, Y0 + 0.22, sn * 0.425), aim([-c * 0.6, 1, -sn * 0.6])),
           ];
         }),
       ],
@@ -1032,7 +1032,7 @@ export const STATIONS = {
 
     // its lights: the rim, the lens, the emitters' tips, a ring of points chasing round the inlay
     const lights = beads([
-      { geo: new THREE.TorusGeometry(s * 0.629, s * 0.006, 6, 96), at: xyz(0, Y0 + 0.012, 0), rot: [Math.PI / 2, 0, 0], color: GLOW, k: 3.2 },
+      { geo: new THREE.TorusGeometry(s * 0.629, s * 0.006, 12, 96), at: xyz(0, Y0 + 0.012, 0), rot: [Math.PI / 2, 0, 0], color: GLOW, k: 3.2 },
       { geo: new THREE.CylinderGeometry(s * 0.14, s * 0.14, s * 0.006, 32), at: xyz(0, Y0 + 0.081, 0), color: GLOW, k: 2.4 },
       ...EMIT.map((a) => ({ at: xyz(Math.cos(a) * 0.415, Y0 + 0.245, Math.sin(a) * 0.415), r: s * 0.02, color: GLOW, k: 5 })),
       ...Array.from({ length: 24 }, (_, i) => {
@@ -1057,7 +1057,7 @@ export const STATIONS = {
       const holder = new THREE.Group();
       holder.rotation.set(...tilt);
       holder.position.y = s * y;
-      const mesh = new THREE.Mesh(parts(Array.from({ length: n }, (_, i) => [new THREE.TorusGeometry(s * R, s * 0.004, 4, 40, (TAU / n) * fill), [0, 0, 0], [0, 0, (i / n) * TAU]])), ringMat);
+      const mesh = new THREE.Mesh(parts(Array.from({ length: n }, (_, i) => [new THREE.TorusGeometry(s * R, s * 0.004, 8, 64, (TAU / n) * fill), [0, 0, 0], [0, 0, (i / n) * TAU]])), ringMat);
       holder.add(mesh);
       st.add(holder);
       return [mesh, speed];
@@ -1135,7 +1135,7 @@ export const STATIONS = {
         const r = ((n - i) / n) * R;
         return [r, (r * r) / (4 * f)];
       });
-      return lathe(prof([...back, ...front]), 20);
+      return lathe(prof([...back, ...front]), 32);
     };
     const SMALL = [0.5, 2.6].map((a) => [a, [Math.cos(a), 0.8, Math.sin(a)]]);
     const MASTS = [
@@ -1165,15 +1165,15 @@ export const STATIONS = {
           ),
           WHITE,
         ),
-        P(new THREE.TorusGeometry(s * 0.302, s * 0.008, 6, 48), STEEL, xyz(0, Y0 - 0.045, 0), [Math.PI / 2, 0, 0]),
-        P(new THREE.TorusGeometry(s * 0.302, s * 0.008, 6, 48), STEEL, xyz(0, Y0 + 0.045, 0), [Math.PI / 2, 0, 0]),
+        P(new THREE.TorusGeometry(s * 0.302, s * 0.008, 12, 72), STEEL, xyz(0, Y0 - 0.045, 0), [Math.PI / 2, 0, 0]),
+        P(new THREE.TorusGeometry(s * 0.302, s * 0.008, 12, 72), STEEL, xyz(0, Y0 + 0.045, 0), [Math.PI / 2, 0, 0]),
         // radiator fins
         ...[1.6, 3.6].map((a) => P(new THREE.BoxGeometry(s * 0.005, s * 0.11, s * 0.24), '#f2f2ee', xyz(Math.cos(a) * 0.42, Y0, Math.sin(a) * 0.42), [0, Math.PI / 2 - a, 0])),
         // the small dishes on their booms
         ...SMALL.flatMap(([a, dir]) => [
           bar(xyz(Math.cos(a) * 0.29, Y0 - 0.02, Math.sin(a) * 0.29), xyz(Math.cos(a) * 0.42, Y0 + 0.02, Math.sin(a) * 0.42), s * 0.022, STEEL),
           P(dishShell(0.11, 0.09, 0.008), WHITE, xyz(Math.cos(a) * 0.45, Y0 + 0.04, Math.sin(a) * 0.45), aim(dir)),
-          rod(xyz(Math.cos(a) * 0.45, Y0 + 0.04, Math.sin(a) * 0.45), [Math.cos(a) * s * 0.45 + dir[0] * s * 0.07, s * (Y0 + 0.04) + dir[1] * s * 0.07, Math.sin(a) * s * 0.45 + dir[2] * s * 0.07], s * 0.004, DARK, 4),
+          rod(xyz(Math.cos(a) * 0.45, Y0 + 0.04, Math.sin(a) * 0.45), [Math.cos(a) * s * 0.45 + dir[0] * s * 0.07, s * (Y0 + 0.04) + dir[1] * s * 0.07, Math.sin(a) * s * 0.45 + dir[2] * s * 0.07], s * 0.004, DARK, 16),
         ]),
         // the antenna masts, leaning out, with their elements
         ...MASTS.flatMap((m) => {
@@ -1186,13 +1186,13 @@ export const STATIONS = {
             ...[0.35, 0.55, 0.75, 0.92].map((k) => {
               const c = [0, 1, 2].map((j) => from[j] + (to[j] - from[j]) * k);
               const w = s * 0.07 * (1.1 - k * 0.5);
-              return rod([c[0] - tang[0] * w, c[1], c[2] - tang[2] * w], [c[0] + tang[0] * w, c[1], c[2] + tang[2] * w], s * 0.003, STEEL, 4);
+              return rod([c[0] - tang[0] * w, c[1], c[2] - tang[2] * w], [c[0] + tang[0] * w, c[1], c[2] + tang[2] * w], s * 0.003, STEEL, 16);
             }),
             P(new THREE.BoxGeometry(s * 0.04, s * 0.03, s * 0.04), DARK, from, [0, -a, rise]),
           ];
         }),
       ],
-      metal(T, { which: 'plates', repeat: 2, metal: 0.2, map: false, rough: 0.6 }),
+      metal(T, { which: 'plates', repeat: 2, metal: 0.2, rough: 0.6 }),
     );
 
     // the alt-az mount: a turntable on the module and a yoke holding the axle
@@ -1243,7 +1243,7 @@ export const STATIONS = {
     const dishBack = build(
       [
         P(lathe(prof(backProf), 64), STEEL),
-        P(new THREE.TorusGeometry(s * D, s * 0.014, 6, 72), '#c4c9d1', xyz(0, depth(D) - 0.006, 0), [Math.PI / 2, 0, 0]),
+        P(new THREE.TorusGeometry(s * D, s * 0.014, 12, 72), '#c4c9d1', xyz(0, depth(D) - 0.006, 0), [Math.PI / 2, 0, 0]),
         // ribs under the back, following its curve in three straight runs
         ...Array.from({ length: RIBS }, (_, i) => {
           const a = (i / RIBS) * TAU;
@@ -1251,13 +1251,13 @@ export const STATIONS = {
           return [0.1, 0.27, 0.44].map((r0) => bar(pt(r0), pt(r0 + 0.17), s * 0.016, DARK, s * 0.03));
         }).flat(),
         // the hub behind it, the axle through it, an equipment box
-        P(new THREE.CylinderGeometry(s * 0.1, s * 0.13, s * 0.1, 20), DARK, xyz(0, 0.03, 0)),
-        P(new THREE.CylinderGeometry(s * 0.028, s * 0.028, s * 0.4, 12), STEEL, [0, 0, 0], [0, 0, Math.PI / 2]),
+        P(new THREE.CylinderGeometry(s * 0.1, s * 0.13, s * 0.1, 24), DARK, xyz(0, 0.03, 0)),
+        P(new THREE.CylinderGeometry(s * 0.028, s * 0.028, s * 0.4, 16), STEEL, [0, 0, 0], [0, 0, Math.PI / 2]),
         P(new THREE.BoxGeometry(s * 0.14, s * 0.08, s * 0.1), STEEL, xyz(0, -0.03, -0.08)),
         // the feed on its tripod, its horn opening toward the dish
         ...[0, 1, 2].map((i) => {
           const a = (i / 3) * TAU + Math.PI / 2;
-          return rod(xyz(Math.cos(a) * D * 0.97, depth(D * 0.97), Math.sin(a) * D * 0.97), xyz(0, V + F + 0.03, 0), s * 0.007, STEEL, 5);
+          return rod(xyz(Math.cos(a) * D * 0.97, depth(D * 0.97), Math.sin(a) * D * 0.97), xyz(0, V + F + 0.03, 0), s * 0.007, STEEL, 16);
         }),
         P(
           lathe(
@@ -1268,8 +1268,7 @@ export const STATIONS = {
               [0.05, V + F],
               [0.042, V + F],
               [0, V + F + 0.03],
-            ]),
-            16,
+            ]),32,
           ),
           DARK,
         ),
@@ -1285,7 +1284,7 @@ export const STATIONS = {
 
     // the message going out: rings leaving the feed along the dish's axis,
     // growing and fading, three at a time (one mesh; the shader moves them)
-    const pulseGeo = parts([0, 1, 2].map(() => [new THREE.TorusGeometry(1, s * 0.01, 4, 72), [0, 0, 0], [Math.PI / 2, 0, 0]]));
+    const pulseGeo = parts([0, 1, 2].map(() => [new THREE.TorusGeometry(1, s * 0.01, 8, 72), [0, 0, 0], [Math.PI / 2, 0, 0]]));
     const ph = new Float32Array(pulseGeo.attributes.position.count);
     for (let i = 0; i < ph.length; i++) ph[i] = Math.floor((i / ph.length) * 3) / 3;
     pulseGeo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
@@ -1407,7 +1406,7 @@ export const STATIONS = {
         // a sensor mast on top
         rod(xyz(0.22, 0.9, -0.02), xyz(0.22, 1.08, -0.02), s * 0.008, TRIM),
       ],
-      metal(T, { which: 'hull', repeat: 1, metal: 0.7, map: false, rough: 0.42 }),
+      metal(T, { which: 'hull', repeat: 1, metal: 0.7, rough: 0.42 }),
     );
 
     // the screen: the prompt typed out, the cursor blinking, redrawn only
@@ -1468,7 +1467,7 @@ export const STATIONS = {
       { at: xyz(0.22, 1.09, -0.02), r: s * 0.014, color: GREEN, k: 6, blink: [0.5, 0, 0.2] },
       // thin lines down the face's edges
       ...[-1, 1].map((x) => ({ geo: new THREE.BoxGeometry(s * 0.005, s * 1.3, s * 0.004), at: xyz(x * (W / 2 - 0.035), 0.16, FRONT + 0.002), color: GREEN, k: 1.8 })),
-      { at: xyz(0, -0.46, FRONT + 0.006), geo: new THREE.TorusGeometry(s * 0.02, s * 0.004, 6, 20), color: GREEN, k: 4, blink: [0.25, 0, 1.2] },
+      { at: xyz(0, -0.46, FRONT + 0.006), geo: new THREE.TorusGeometry(s * 0.02, s * 0.004, 12, 32), color: GREEN, k: 4, blink: [0.25, 0, 1.2] },
     ]);
 
     // code rain: glyphs drifting up round the tower (a 4×4 sheet of them,
@@ -1546,4 +1545,18 @@ export const STATIONS = {
       rainGeo.attributes.aGlyph.needsUpdate = true;
     });
   },
-};
+});
+
+// each station built, then its occlusion baked from its parts, off the page's
+// thread (stationFinish.js: none on low)
+function finished(builders) {
+  return Object.fromEntries(
+    Object.entries(builders).map(([id, build]) => [
+      id,
+      (p, opts) => {
+        build(p, opts);
+        bakeStationAO(p.body.parent ?? p.group, { tier: opts.tier });
+      },
+    ]),
+  );
+}
