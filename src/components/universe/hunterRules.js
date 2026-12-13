@@ -146,6 +146,9 @@ export const RAM = { damage: 28, reach: 0.6 };
 const MEDIC = { every: 2.5, reach: 20 };
 export const FLICKER = 2;
 export const LOSE = { far: 48, after: 5 }; // they give up once you're this far away for this long
+// One that gives up or breaks flies for home (its pack's `to`, else `home` out from you), at its own top
+// speed, still a target: so far from you, or there, or this many seconds on, and it has got away (event 'fled')
+export const LEAVE = { far: 220, home: 400, at: 6, for: 90 };
 export const SHIP_R = 0.2; // how close a laser must pass you to hit
 export const MISS = [0.7, 1.5]; // map units a refused shot goes by you at (lib/npc/pressure.js)
 export const FIGHT = {
@@ -704,7 +707,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // have), their ace (or a bounty hunter) a tier better and never under a
     // veteran; `kinds`: exactly who comes, in place of the faction's pick;
     // `more`: that many more of them (packPlan)
-    pack(faction, ship, { prey = null, size, ace, from = null, ahead = false, lead = 0, at = null, interdict = false, heat = 0, first = false, skill = null, kinds: given = null, more = 0 } = {}) {
+    pack(faction, ship, { prey = null, size, ace, from = null, ahead = false, lead = 0, at = null, interdict = false, heat = 0, first = false, skill = null, kinds: given = null, more = 0, to = null } = {}) {
       const f = factions[faction];
       if (!f || !ship) return [];
       const kinds = packPlan(f, { size, ace, heat, first, rand, kinds: given?.filter((k) => KINDS[k]), more });
@@ -716,7 +719,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         return SKILLS[TIER_ORDER[Math.min(TIER_ORDER.length - 1, best)]];
       };
       const runs = slotsFor(n) + (tier >= 0 ? SKILLS[skill].slots : 0);
-      const pack = { faction, skill: tier >= 0 ? skill : null, members: [], lost: 0, fade: 0, prey, wasPrey: Boolean(prey), kinds, interdict, attacking: 0, slots: runs, tokens: createTokens({ pools: { run: runs, tail: 1 }, timeout: 30 }), n0: n, nerve: 'neutral', nerveAt: 0, gone: false, angry: false, said: false, provoked: false };
+      const pack = { faction, skill: tier >= 0 ? skill : null, members: [], lost: 0, fade: 0, prey, wasPrey: Boolean(prey), kinds, interdict, attacking: 0, slots: runs, tokens: createTokens({ pools: { run: runs, tail: 1 }, timeout: 30 }), n0: n, nerve: 'neutral', nerveAt: 0, gone: false, flees: false, angry: false, said: false, provoked: false, to, fled: 0 };
       const around = allSolids();
       const fx = -Math.sin(ship.heading);
       const fz = -Math.cos(ship.heading);
@@ -827,7 +830,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           nearest = Math.min(nearest, Math.sqrt(dx * dx + dy * dy + dz * dz));
         }
         if (!alive) {
-          if (!pack.gone) events.push({ type: 'cleared', faction: pack.faction, rescued: pack.wasPrey });
+          // (every one of a pack that broke shot down as it fled: chased down, none got away)
+          if (!pack.gone || (pack.flees && !pack.fled)) events.push({ type: 'cleared', faction: pack.faction, rescued: pack.wasPrey && !pack.gone, ...(pack.gone ? { chased: true } : {}) });
           packs.splice(i, 1);
           continue;
         }
@@ -851,8 +855,14 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         if ((pack.lost > LOSE.after || !ship || broke || (pack.prey === null && pack.wasPrey && !pack.angry)) && !pack.gone) {
           pack.gone = true;
           pack.fade = 0;
-          for (const h of pack.members) release(h);
-          if (ship && !pack.wasPrey) events.push({ type: 'escaped', faction: pack.faction, why: broke ? 'broke' : 'lost' });
+          for (const h of pack.members) {
+            release(h);
+            // (home: the pack's `to`, else out from you the way it is from you)
+            const ax = h.pos.x - you.x, ay = h.pos.y - you.y, az = h.pos.z - you.z, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+            h.home = pack.to ?? { x: you.x + (ax / al) * LEAVE.home, y: you.y + (ay / al) * LEAVE.home * 0.3, z: you.z + (az / al) * LEAVE.home };
+          }
+          pack.flees = Boolean(ship) && !pack.wasPrey; // (it broke, or lost you: fleeing you, and still to be had)
+          if (pack.flees) events.push({ type: 'escaped', faction: pack.faction, why: broke ? 'broke' : 'lost' });
         }
         pack.tokens.audit(dt, (id) => pack.members.some((h) => h.id === id && h.alive));
         pack.attacking = pack.tokens.count('run');
@@ -1092,11 +1102,13 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             }
           }
         } else {
-          // leaving: on the way it's going, faster, climbing away
-          speed = type.speed * 1.2;
-          want[0] = dir[0] * speed;
-          want[1] = (dir[1] + 0.16) * speed;
-          want[2] = dir[2] * speed;
+          // leaving: for home at its top speed, as fast as it can and no faster (a TIE can be run down at the boost)
+          speed = type.speed;
+          const hx = h.home ? h.home.x - pos.x : dir[0], hy = h.home ? h.home.y - pos.y : dir[1], hz = h.home ? h.home.z - pos.z : dir[2];
+          const hl = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1;
+          want[0] = (hx / hl) * speed;
+          want[1] = (hy / hl) * speed;
+          want[2] = (hz / hl) * speed;
         }
         steerClear(h, speed);
         // the way it wants to go, and how fast: its nose comes round at its
@@ -1136,7 +1148,15 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           const dx = pos.x - you.x;
           const dy = pos.y - you.y;
           const dz = pos.z - you.z;
-          if (!ship || (pack.fade > 2 && dx * dx + dy * dy + dz * dz > 110 * 110) || pack.fade > 30) remove(h);
+          const home = h.home && (pos.x - h.home.x) ** 2 + (pos.y - h.home.y) ** 2 + (pos.z - h.home.z) ** 2 < LEAVE.at * LEAVE.at;
+          if (!ship || (pack.fade > 2 && dx * dx + dy * dy + dz * dz > LEAVE.far * LEAVE.far) || home || pack.fade > LEAVE.for) {
+            // (got away, with what it had left: lane C's record of it)
+            if (ship) {
+              pack.fled = (pack.fled ?? 0) + 1;
+              events.push({ type: 'fled', id: h.id, kind: h.kind, faction: pack.faction, hp: h.hp, of: type.hp, at: { x: pos.x, y: pos.y, z: pos.z } });
+            }
+            remove(h);
+          }
           continue;
         }
         // a rammer that reaches you bursts on you (the whole way each of
@@ -1267,7 +1287,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       let on = null; // (the hull's word on it, where its hull decided)
       let first = Infinity;
       for (const o of live) {
-        if (!o.alive || o.pack.gone || o.hidden > 0) continue;
+        if (!o.alive || (o.pack.gone && !o.pack.flees) || o.hidden > 0) continue; // (one fleeing you can be shot down too)
         // (its sphere as the broad phase, then its hull where it has one: a
         // shot over its back misses, one into its wing hits)
         const hull = hullOf(o);
@@ -1322,7 +1342,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // online/client.js has checked it could be): the same answer as hit's
     damage(id, n = 1) {
       const h = live.find((o) => o.id === id);
-      if (!h || !h.alive || h.pack.gone || h.hidden > 0) return null;
+      if (!h || !h.alive || (h.pack.gone && !h.pack.flees) || h.hidden > 0) return null;
       return wound(h, n);
     },
 
@@ -1430,8 +1450,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     get targets() {
       targets.length = 0;
       for (const h of live) {
-        if (!h.alive || h.pack.gone || h.hidden > 0 || h.falling) continue; // (one falling into a black hole is its, not yours)
+        if (!h.alive || (h.pack.gone && !h.pack.flees) || h.hidden > 0 || h.falling) continue; // (one falling into a black hole is its, not yours; one sent off, or off after its prey's gone, isn't yours either)
         h.target.prey = Boolean(h.pack.prey && !h.pack.angry); // (after someone else, not you)
+        h.target.fleeing = h.pack.gone; // (broken off and flying home: still to be had)
         h.target.held = h.held > 0;
         h.target.threat = h.mode !== 'set' && !h.target.prey && !h.target.held ? 1 : 0;
         targets.push(h.target);
@@ -1451,7 +1472,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // writePack rounds them)
     wire() {
       const out = [];
-      for (const h of live) if (h.alive && !h.pack.gone && !(h.hidden > 0)) out.push([h.id, h.kind, h.pos.x, h.pos.y, h.pos.z, h.vel.x, h.vel.y, h.vel.z, h.hp]);
+      for (const h of live) if (h.alive && !(h.pack.gone && !h.pack.flees) && !(h.hidden > 0)) out.push([h.id, h.kind, h.pos.x, h.pos.y, h.pos.z, h.vel.x, h.vel.y, h.vel.z, h.hp]);
       return out;
     },
   };

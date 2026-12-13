@@ -519,6 +519,48 @@ describe('a fight', () => {
     expect(seen.hunt.count).toBe(0); // (out of sight, and gone)
   });
 
+  it('flies a pack that broke for home at its top speed, still a target, and says so of each that gets away', () => {
+    const hunt = createHunt({ rand: seeded(8) });
+    let s = start();
+    hunt.pack('empire', s, { size: 4, ace: false, kinds: ['tie', 'tie', 'tie', 'tie'] });
+    hunt.update(DT, s);
+    for (const h of hunt.live.slice(0, 3)) hunt.damage(h.id, h.type.hp); // (three of four down at once: its nerve goes)
+    const events = [];
+    for (let t = 0; t < 3 && !events.includes('escaped'); t += DT) events.push(...hunt.update(DT, s).map((e) => e.type));
+    expect(events).toContain('escaped');
+    expect(hunt.active).toBe(false);
+    expect(hunt.targets.length).toBe(1);
+    expect(hunt.targets.every((c) => c.fleeing && c.threat === 0)).toBe(true);
+    let fastest = 0;
+    const fled = [];
+    for (let t = 0; t < 60 && hunt.count; t += DT) {
+      for (const e of hunt.update(DT, s)) if (e.type === 'fled') fled.push(e);
+      for (const h of hunt.live) fastest = Math.max(fastest, Math.hypot(h.vel.x, h.vel.y, h.vel.z));
+    }
+    expect(fastest).toBeLessThanOrEqual(HUNTER_KINDS.tie.speed + 1e-6); // (no faster than it flies: a boost runs it down)
+    expect(fled).toHaveLength(1);
+    expect(fled[0]).toMatchObject({ kind: 'tie', faction: 'empire', hp: HUNTER_KINDS.tie.hp, of: HUNTER_KINDS.tie.hp });
+    expect(hunt.count).toBe(0);
+  });
+
+  it('can be chased down as it flies home: the last of a broken pack shot down clears it', () => {
+    const hunt = createHunt({ rand: seeded(8) });
+    const s = start();
+    hunt.pack('empire', s, { size: 4, ace: false, kinds: ['tie', 'tie', 'tie', 'tie'] });
+    hunt.update(DT, s);
+    for (const h of hunt.live.slice(0, 3)) hunt.damage(h.id, h.type.hp);
+    for (let t = 0; t < 3 && hunt.active; t += DT) hunt.update(DT, s);
+    expect(hunt.active).toBe(false);
+    for (let t = 0; t < 4; t += DT) hunt.update(DT, s); // (well on its way)
+    const cleared = [];
+    for (const c of [...hunt.targets]) {
+      const h = hunt.live.find((o) => o.id === c.id);
+      expect(hunt.hit({ x: h.pos.x, y: h.pos.y + 1, z: h.pos.z }, { x: h.pos.x, y: h.pos.y - 1, z: h.pos.z }, h.type.hp)).toMatchObject({ down: true });
+    }
+    cleared.push(...hunt.update(DT, s).filter((e) => e.type === 'cleared'));
+    expect(cleared).toEqual([{ type: 'cleared', faction: 'empire', rescued: false, chased: true }]);
+  });
+
   it('leave() sends them all off without a moment’s vanishing, gone once well away from whoever’s looking', () => {
     const hunt = createHunt({ rand: seeded(3) });
     const you = start();

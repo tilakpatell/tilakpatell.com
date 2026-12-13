@@ -26,7 +26,9 @@ const PILOTS = {
     let dh = a.heading - ctx.ship.heading;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     const dp = a.pitch - (ctx.ship.pitch || 0);
-    return { throttle: 1, turn: clamp(-dh * 3, -1, 1), climb: clamp(dp * 3, -1, 1), fire: true };
+    // (boosting after one that's fleeing and far: a broken pack flies home faster than the cruise, lane B)
+    const far = Math.hypot(seen.x - ctx.ship.x, seen.y - ctx.ship.y, seen.z - ctx.ship.z) > 25;
+    return { throttle: 1, turn: clamp(-dh * 3, -1, 1), climb: clamp(dp * 3, -1, 1), fire: true, boost: Boolean(ctx.fleeing && far && Math.abs(dh) < 0.3) };
   },
   // the pursuit, broken by a hard jink, the stick full over and up or down for 0.6 s, whenever a hunter
   // within 30 is coming at it nose-on (a pilot who sees one lined up and breaks), side to side in turn
@@ -62,8 +64,8 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
   const sight = sightjs.createSight(state);
   const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => ({ assist, track }), tracks: () => true, foes: [], ...(device ? { device: () => device } : {}) };
   const guns = gunsjs.createGuns({ count: 40, point: () => ({ x: 0, y: 0, z: 0 }) });
-  const out = { n0, hp0, skill, shots: 0, hits: 0, kills: 0, killAt: [], full: 0, part: 0, none: 0, locked: 0, frames: 0, escapedAt: null, clearedAt: null, dead: null, lockOff: [], firstLockAt: null };
-  const hitSrc = [(from, to, b) => { const r = hunt.hit(from, to, b.punch); if (r) { out.hits += 1; if (r.down) { out.kills += 1; out.killAt.push(out.t); } } return r; }];
+  const out = { n0, hp0, skill, shots: 0, hits: 0, kills: 0, killAt: [], full: 0, part: 0, none: 0, locked: 0, frames: 0, escapedAt: null, clearedAt: null, dead: null, lockOff: [], firstLockAt: null, fled: 0, runDown: 0 };
+  const hitSrc = [(from, to, b) => { const r = hunt.hit(from, to, b.punch); if (r) { out.hits += 1; if (r.down) { out.kills += 1; out.killAt.push(out.t); if (out.escapedAt !== null) out.runDown += 1; } } return r; }];
   let cool = 0;
   const hist = []; // (what the pursuit pilot sees, lag seconds late)
   const jink = { until: -1, side: 1, climb: 0.7 }; // (the jinking pilot's)
@@ -81,14 +83,15 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
       const d = Math.hypot(dx, dy, dz), v = Math.hypot(h.vel.x, h.vel.y, h.vel.z);
       return d < 30 && v > 1e-3 && (dx * h.vel.x + dy * h.vel.y + dz * h.vel.z) / (d * v) > 0.95;
     });
-    const hands = PILOTS[pilot]({ ship, delayed, t, threat, jink });
-    const input = { throttle: hands.throttle, turn: hands.turn, climb: hands.climb, boost: false };
+    const hands = PILOTS[pilot]({ ship, delayed, t, threat, jink, fleeing: Boolean(state.lockTarget?.fleeing) });
+    const input = { throttle: hands.throttle, turn: hands.turn, climb: hands.climb, boost: Boolean(hands.boost) };
     const n = sight.nudge(ship, input, track);
     if (n) { input.turn = clamp(input.turn + n.turn, -1, 1); input.climb = clamp(input.climb + n.climb, -1, 1); }
     ship = step(ship, input, DT, [], SPACE).ship;
     for (const e of hunt.update(DT, ship)) {
       if (e.type === 'laser') sh.hit(e.damage * d.damage, t);
       else if (e.type === 'escaped') out.escapedAt ??= t;
+      else if (e.type === 'fled') out.fled += 1; // (one of a broken pack got away home: lane B)
       else if (e.type === 'cleared') out.clearedAt ??= t;
     }
     sh.tick(DT, t);
@@ -99,7 +102,7 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
     out.frames += 1;
     if (state.lockTarget) { out.locked += 1; out.firstLockAt ??= t; }
     cool -= DT;
-    if (hands.fire && cool <= 0 && hunt.active) {
+    if (hands.fire && cool <= 0 && cands.length) { // (anything to shoot at: a broken pack flying home too, lane B)
       cool = cadence;
       const f = nose(ship);
       const dir = sight.aim(f, ship, assist);
@@ -113,7 +116,7 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
     }
     guns.step(DT, hitSrc);
     if (!hunt.count) { if (out.kills >= n0) out.clearedAt ??= t; break; }
-    if (out.escapedAt !== null && !hunt.active) { /* the rest are flying off */ break; }
+    // (a broken pack flies home and can be run down, lane B: the fight goes on till each is down or away)
   }
   out.end = out.t;
   out.min = sh.st.min;
@@ -139,6 +142,8 @@ export function table(o) {
     'player died': `${runs.filter((r) => r.dead !== null).length}/${runs.length}`,
     'unresolved at cap': `${runs.filter((r) => r.dead === null && r.clearedAt === null && r.escapedAt === null).length}`,
     'ended by nerve/lose (escaped)': `${runs.filter((r) => r.escapedAt !== null).length}`,
+    'run down as they fled (mean)': mean(runs.map((r) => r.runDown)).toFixed(2),
+    'got away (mean)': mean(runs.map((r) => r.fled)).toFixed(2),
     'fight length s (won)': won.length ? fmt(won.map((r) => r.end), 1) : '-',
     'first kill at s': firstKill.length ? fmt(firstKill, 1) : '-',
     's per kill': gaps.length ? fmt(gaps, 1) : '-',

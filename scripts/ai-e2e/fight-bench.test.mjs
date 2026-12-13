@@ -41,6 +41,13 @@ describe('the ship’s fight, on Normal', () => {
     expect(mean(jink['shield lost (mean)'])).toBeGreaterThan(40);
   }, 60000);
 
+  it('deletes nobody for losing: a broken pack flies home, and a pilot who chases runs some of it down', () => {
+    const pursuit = player({ level: 'normal', pilot: 'pursuit', device: 'pad' });
+    // (before lane B: 36 fights of 40 ended with the pack climbing away to be deleted at 110 units or 30 s)
+    expect(Number(pursuit['run down as they fled (mean)'])).toBeGreaterThan(0.4);
+    expect(Number(pursuit['got away (mean)'])).toBeGreaterThan(0.1); // (and some get home)
+  }, 60000);
+
   it('shoots down a ship that does nothing, whatever the pack is made of', () => {
     // every faction's pack as it is sent, but the ones that never fire until fired on
     // (the Cousins, Krombopulos Michael: hunterRules.js's quietUntilFired, which close and sit there)
