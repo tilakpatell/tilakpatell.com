@@ -177,8 +177,16 @@ export default function TiffinHud({ party, onBusy }) {
   useEffect(() => {
     const down = (e) => {
       const v = latest.current;
-      if (!v || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!v) return;
       const st = v.job?.station;
+      // (Esc, or B through ../../games/PadNavigation.jsx, closes the day's end first)
+      if (e.key === 'Escape' && v.job?.summary) {
+        act('summary');
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'KeyF' && !e.repeat) {
         if (v.mode === 'walk' && v.near) act('near');
         else if (v.guest?.phase === 'eating') act('bite');
@@ -227,8 +235,9 @@ export default function TiffinHud({ party, onBusy }) {
       )}
       {day0 && <Line j={day0} act={act} pic={pic} at={p.mode === 'station' && day0.station?.plating ? 'plating' : null} waiting={nearKind === 'window' && p.mode === 'walk' ? null : day0.counter} />}
 
-      {/* (the notes, top middle of the free part: the sign as a day opens, the guest's order at the window, a word, what went out) */}
-      <div className="tf-notes">
+      {/* (the notes, top middle of the free part: the sign as a day opens, the guest's order at the window, a word, what went out;
+          none while a card is up in the middle, which they'd stand over) */}
+      <div className="tf-notes" hidden={modal || Boolean(j?.summary)}>
         {sign && day0 && <Logo />}
         {day0 && nearKind === 'window' && p.mode === 'walk' && <Asks ids={day0.asks} pic={pic} usual={day0.usual} />}
         {p.toast && (

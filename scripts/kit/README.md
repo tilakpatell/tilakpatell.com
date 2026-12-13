@@ -44,6 +44,19 @@ npx vitest run scripts/kit scripts/kit-check.test.mjs      # the pure half, the 
   them (`kits()` in `scripts/credits.mjs`) into one line of CREDITS.md's
   CC0 section: Quaternius, each pack and its model count.
 
+## OBJ-only models
+
+A model a pack keeps only as OBJ (the Stylized Nature Pack's five palms: its
+`glTF/` has the palms' maps but not the palms) is written as glTF first by
+`node scripts/kit/obj.mjs <pack> <Name> …` into `lab/assets/<pack>-obj/glTF/`
+(each face fanned into triangles in its material, each material wearing the
+pack's map of its name, a map with alpha cut out), then imported from there:
+
+```
+node scripts/kit/obj.mjs nature PalmTree_1 PalmTree_2 PalmTree_3 PalmTree_4 PalmTree_5
+node scripts/kit/import.mjs nature palmtree --from lab/assets/nature-obj
+```
+
 ## FBX packs
 
 `node scripts/kit/fbx.mjs <pack>` turns every `lab/assets/<pack>/FBX/*.fbx`

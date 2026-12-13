@@ -110,7 +110,9 @@ const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
 // mark's name, never under the dot of what moves: `over` speaks for the dots, `cover` for the names; what
 // moves is marks.js's isLive. A major area of the Expanse hides none: its wash and its name are the mark,
 // and the places you know stay on among them)
-const yields = (mark) => mark.generated === true;
+// (a scanned rich field, `named` (marks.js's ore marks, at most a dozen), is named as a place of the core's is:
+// it's why the chart has it at all)
+const yields = (mark) => mark.generated === true && mark.named !== true;
 const over = (mark) => !isLive(mark) && mark.kind !== 'area';
 const cover = (mark) => mark.kind !== 'area';
 const minus = (n) => String(n).replace('-', '−');
@@ -324,7 +326,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
     // room, far apart, and the rest come in one by one as it closes on them.
     // (A hand-made place in a crowd keeps a small light: it's one of the portfolio's. And a generated one
     // thinned only by a part of space's name is no crowd: it keeps its light, as the core's worlds do.)
-    const crowded = (p) => heap.has(p.id) && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
+    const crowded = (p) => heap.has(p.id) && p.mark.named !== true && (p.mark.generated === true || parseSpaceId(p.mark.id) !== null);
     // (one unnamed keeps the side the first placing gave it, where a hover shows its name)
     const placed = all.filter((p) => !crowded(p)).map((p) => (quiet.has(p.id) ? { ...p, side: null, under: named.get(p.id).under } : named.get(p.id)));
     const listed = placed.filter((p) => p.mark.pickable || REGION_OF[p.id] || labelOnly(p.mark) || p.mark.kind === 'area');
@@ -495,7 +497,7 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
             const type = d?.type ?? mark.type ?? (mark.kind === 'came' ? '' : mark.kind);
             const stem = Math.hypot(p.x - p.footX, p.y - p.footY) >= 1.5 ? (p.y < p.footY ? 'up' : 'down') : undefined;
             return (
-              <li key={mark.id} data-id={mark.id} style={{ ...pct(frame, p.x, p.y), '--c': mark.color, '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-class={classOf(mark)} data-caption={caption || undefined} data-side={p.side ?? undefined} data-stem={stem} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined} aria-hidden={hidden || undefined}>
+              <li key={mark.id} data-id={mark.id} style={{ ...pct(frame, p.x, p.y), '--c': mark.color, '--lx': `${p.dx}px`, '--ly': `${p.dy}px` }} data-kind={mark.kind === 'moon' ? 'world' : mark.kind} data-class={classOf(mark)} data-ore={mark.named === true || undefined} data-caption={caption || undefined} data-side={p.side ?? undefined} data-stem={stem} data-quiet={off} data-under={p.under || undefined} data-dim={dim?.has(mark.id) || undefined} data-hover={hover === mark.id || undefined} data-pick={pick === mark.id || undefined} aria-hidden={hidden || undefined}>
                 {hidden ? null : labelOnly(mark) ? (
                   <span className={`navmap-place ${LABELS[mark.kind]}`}>{name}</span>
                 ) : area ? (
