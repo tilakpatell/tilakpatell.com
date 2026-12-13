@@ -24,7 +24,7 @@
 //     me: who walks, { x, z, yaw, room } (dockScene.js’s), or null
 //     near(me) → who you are at and facing, as a spot for E (homePlan.js’s shape, kind 'talk'):
 //       { kind: 'talk', id, name, room, x, z, px, pz, say() → { name, line } } or null; say() gives their
-//       next line and has them talk
+//       next line and has them talk, and reports it (homeDo.at(id).happen({ by: 'talk', id: who }))
 //     bodies() → [{ x, z, r }] whoever walks (the doors open for them as for you)
 //     solids() → the walker’s circles for whoever stays where they are, so you walk round them
 //     debug() → { people: [{ id, who, room, x, z, does, alive, mate, upper (the clip on its arms and back) }], live }
@@ -39,6 +39,7 @@ import { stationOf } from './home';
 import { bakeParts, clipsFor, templateOf } from './homeBody';
 import { MOVES, chatTurn, idleOf, talkOf } from './homeMoves';
 import { LIVE, TALK, castOf, createWalk, easeYaw, greetStep, pickLive, stepWalk, talkNear } from './homeCast';
+import { homeDo } from './homeDo';
 import { partsOf } from './insideDress';
 
 const EYES = 1.5; // where they look at you, metres up
@@ -363,6 +364,8 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
           st.n = ((st.n ?? 0) + 1) % p.lines.length;
           st.said = clock + Math.max(2.5, line.length * 0.06);
           if (st.rig?.anim) gesture(st, Math.max(2.5, line.length * 0.06));
+          // (talked to: a station’s `talk` row counts who, homeDo.js)
+          homeDo.at(id).happen({ by: 'talk', id: p.who });
           return { name: p.name, line };
         },
       };
