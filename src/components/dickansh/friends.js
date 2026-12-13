@@ -4,10 +4,11 @@
 // opens them and hands them over: setPhotos). Before they've opened, or if
 // there are none, the polaroids carry the tribute's lines in marker instead.
 //
-// build({ tribute }) → { group, pickables, pose(), setPhotos([{ url, caption, w, h }]), update(dt, t), dispose }
+// build({ tribute }) → { group, pickables, pose(), setPhotos([{ url, caption, w, h, focus }]), update(dt, t), dispose }
 
 import * as THREE from 'three';
 import { sharpen } from '../../lib/three/textures';
+import { coverCrop } from './photofit';
 
 const FRIENDS_AT = new THREE.Vector3(0, 13, 0);
 const RING = 7.2;
@@ -30,7 +31,7 @@ function wrap(g, text, max) {
 
 // a polaroid's face: the photo square up top (or a line in marker), the
 // caption on the strip under it
-function face({ image = null, w = 1, h = 1, text = '', caption = '' }) {
+function face({ image = null, w = 1, h = 1, focus = [0.5, 0.4], text = '', caption = '' }) {
   const c = document.createElement('canvas');
   c.width = 640;
   c.height = 780;
@@ -39,9 +40,9 @@ function face({ image = null, w = 1, h = 1, text = '', caption = '' }) {
   g.fillRect(0, 0, 640, 780);
   const box = { x: 40, y: 40, s: 560 };
   if (image) {
-    // the middle square of the photo
-    const side = Math.min(w, h);
-    g.drawImage(image, (w - side) / 2, (h - side) / 2.6, side, side, box.x, box.y, box.s, box.s);
+    // a square of the photo round its focus, so his face is never cut (./photofit.js)
+    const c = coverCrop({ w, h, focus }, 1);
+    g.drawImage(image, c.sx, c.sy, c.sw, c.sh, box.x, box.y, box.s, box.s);
   } else {
     const grd = g.createLinearGradient(0, box.y, 0, box.y + box.s);
     grd.addColorStop(0, '#7a1420');
@@ -157,7 +158,7 @@ export function build({ tribute }) {
           (p) =>
             new Promise((resolve) => {
               const img = new Image();
-              img.onload = () => resolve({ image: img, w: img.naturalWidth, h: img.naturalHeight, caption: p.caption ?? '' });
+              img.onload = () => resolve({ image: img, w: img.naturalWidth, h: img.naturalHeight, focus: p.focus, caption: p.caption ?? '' });
               img.onerror = () => resolve(null);
               img.src = p.url;
             }),

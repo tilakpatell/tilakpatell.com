@@ -199,7 +199,7 @@ async function fresh(from, password, photosDir) {
 }
 
 async function main(argv) {
-  const [mode, a, b, c] = argv;
+  const [mode, a, b] = argv;
   if (mode === '--names') {
     if (!a || !b) throw new Error(USAGE);
     return names(a, b);

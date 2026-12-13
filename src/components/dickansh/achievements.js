@@ -13,9 +13,12 @@
 // for the last rank; 'entry' for
 // the hero's entry watched through, 'granby' for getting there, 'afoot' for
 // walking it, 'rounds' for every one of its places, 'mass' for the mass
-// meter filled: ./mass.js, and 'mela' for the fair down the street)
+// meter filled: ./mass.js, and 'mela' for the fair down the street; and
+// 'at:<place>' for each place at the party arrived at, for his trail:
+// ./trail.js, whose stamps it keeps here too, with 'trail' once they're all)
 
 import { nameOf } from './names';
+import { progress, stampNews, stampsFor } from './trail';
 
 export const EARNED = 'tp-dickansh-earned';
 
@@ -46,6 +49,7 @@ export const ACHIEVEMENTS = [
   { id: 'rounds', name: 'Everywhere at once', how: 'Go to every place at the party.' },
   { id: 'mass', name: 'Full mass', how: 'Fill the party’s mass meter by setting things off.' },
   { id: 'mela', name: 'Round and round', how: 'Find the mela at the end of the street.' },
+  { id: 'trail', name: 'All of him', how: 'Follow his trail to every stop: the menu’s His trail.' },
   { id: 'chopped', name: 'Not looking super chopped', how: 'His to earn.', his: true },
   { id: 'cruise', name: 'Finally coming on a double cruise with friends', how: 'His to earn.', his: true },
 ];
@@ -60,7 +64,19 @@ export function earn(have, what, exhibits = 0) {
     for (let i = 0; i < exhibits; i++) all = all && got.has(`x${i}`);
     if (all) got.add('tour');
   } else if (mine.has(what)) got.add(what);
+  // his trail's stamps, kept with the rest (./trail.js), and the trail done once every stop is
+  for (const s of stampsFor(what)) got.add(s);
+  if (progress([...got]).done) got.add('trail');
   return got.size === new Set(have).size ? have : [...got];
+}
+
+// what the world says as `have` becomes `next`: an achievement first, else a
+// stamp on his trail; null for nothing new
+export function newsOf(have, next) {
+  const fresh = ACHIEVEMENTS.find((a) => next.includes(a.id) && !have.includes(a.id));
+  if (fresh) return { id: fresh.id, text: `Achievement earned · ${fresh.name}` };
+  const said = stampNews(have, next);
+  return said ? { id: 'trail-stamp', text: said } : null;
 }
 
 // how many of the ones a visitor can earn are earned

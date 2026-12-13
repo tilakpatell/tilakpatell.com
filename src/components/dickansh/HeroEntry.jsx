@@ -153,6 +153,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const visit = (id) => {
     if (!id) return;
     if (id === 'mela') earned.current?.('mela');
+    earned.current?.(`at:${id}`); // (his trail's stop there, if it is one: ./trail.js)
     been.current.add(id);
     if (PARTY_PLACES.every(([p]) => been.current.has(p))) earned.current?.('rounds');
   };
