@@ -1,0 +1,296 @@
+// A generated planet's way in, flown (the decision: docs/decisions/2026-12-13-a-generated-planet-is-arrived-at-by-one-seeded-flight.md,
+// extending 2026-12-12's “arrivals are flown, not filmed”). The ship dived into the planet's air on the
+// universe map and the page came up under the cloud it dove through; this is what the flight then shows
+// before it hands the stick over: one arrival for every generated planet, two kinds, seeded by the
+// planet and the spot so the same dive comes down the same way every time.
+//   smooth  out of the cloud deck in a steep dive, a long pull-out onto the track the ship dove along,
+//           and level onto exactly the flight's own start (lib/land/flight/arrival.js's ARRIVE), at its
+//           speed and with no turn left in it: the flight goes on from there, the player's own
+//   skim    a crash with nowhere dry in reach (a sea or lava world): the same dive, down to skim the
+//           surface, and a pull-up onto ARRIVE
+//   crash   lib/landing.js's crash on the flight's own ground: a falling body out of the cloud, the
+//           strike on a dry spot ahead, a bounce, a plough and a slew to rest, the camera round onto
+//           the flight's view of the parked wreck; the flight goes on from there with the ship down
+// Pure: no three; the ground is the caller's (the flight's groundAt: the finest leaf in, else the field).
+//
+// The flight's ship: { x, y, z, pitch, yaw, roll, speed, vy } in metres, its nose (−sin yaw, −cos yaw)
+// on the ground's plane, pitch up positive, roll > 0 the right wing down (./flightRules.js). The
+// landing's: lib/landing.js's { at (the hull's bottom), heading, pitch, bank }, heading as yaw, its bank
+// three's z turn, so the flight's roll is −bank.
+//
+//   ARRIVE_IN → { smooth, skim, crash }: the numbers each kind flies by
+//   seedOf(spec, start) → (k) → 0…1: the arrival's dice, the same for one planet and spot
+//   smoothPath({ start, yaw }, groundAt, rnd, { water, low }) → { T, at(t) → ship, beat(t) }:
+//     out of the cloud and level onto ARRIVE (`low`: down to skim the surface on the way)
+//   strikeSpot(groundAt, aim, yaw, { water, reach }) → { x, z } | null: the nearest dry, not too steep
+//     point to `aim` within `reach` whose plough line ahead (PLOUGH m along `yaw`) is dry too
+//   crashWorld({ start, yaw }, groundAt, rnd, { water, scale, view }) → { hit, facing, world } | null:
+//     makeLanding's world, its strike, and the rest's heading the camera's last view is set behind
+//   arrivalOf({ outcome, landing, spec, groundAt, water, scale, view, reduced }) → null (none: the
+//     flight starts as it always has, at ARRIVE; `outcome` the page's `arrival` prop, 'smooth' or
+//     'crash', and `landing` the flight's own, lib/land/flight/arrival.js's landingOf), or {
+//     kind: 'smooth' | 'skim' | 'crash', T (s), still (s: from here any input hands over at once: the
+//     crash at rest, its phase 'down'; a skim level along the surface, flying on from where it is;
+//     none for a smooth one, whose whole is short; HANDS_BY at most), at(t) → { ship, camera: { at, look, fov } | null (the flight's own chase), beat },
+//     end: { phase: 'fly' | 'down', ship }, landing (makeLanding's, for the puffs), plan, hit }
+//   poseOf(q, lift) → the flight's ship from a landing's ship pose
+
+import { arrivalShip, ARRIVE } from '../../../../lib/land/flight/arrival.js';
+import { hash64 } from '../../../../lib/land/flight/hash.js';
+import { headingOf, makeLanding, FALCON } from '../../../../lib/landing.js';
+
+const G = 9.81;
+const DRY = 2; // m over the water's level: dry, as touchdown.js's LAND.dry
+const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth01 = (k) => {
+  const u = clamp(k, 0, 1);
+  return u * u * (3 - 2 * u);
+};
+const mix = (a, b, k) => a + (b - a) * k;
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const ahead = (yaw) => [-Math.sin(yaw), 0, -Math.cos(yaw)];
+
+export const ARRIVE_IN = {
+  // out of the cloud steeply and fast (pitch rad, m/s), down and onto ARRIVE over T s; the way it
+  // turns onto the track (rad off it, seeded either way)
+  smooth: { T: 6, pitch: -0.75, speed: 230, off: [0.12, 0.35], clear: 60, out: [0, 1.2], level: 1.5 },
+  // down to `over` m above the surface over T1 s, along it level at `speed`, `far` m short of the
+  // start, then up onto ARRIVE
+  skim: { T1: 5, over: 14, speed: 150, far: 1000 },
+  // out of the cloud `out` m over the strike, going `level` m/s along and `sink` down (each seeded by
+  // ±`vary`), aimed `aim` m ahead within `off` rad of the track; the strike looked for within the
+  // plough's length and a kilometre more of the aim, no steeper than `slope`
+  crash: { out: 170, level: 72, sink: 34, vary: 0.1, aim: [900, 1400], off: 0.26, slope: 0.3, step: 40, reach: 1350 },
+};
+// s: the most any arrival keeps the stick from the player (a crash's rest, a skim's bottom, a
+// smooth one's whole): the owner's call 5, “never more than about 9 s”
+export const HANDS_BY = 9.6;
+export const PLOUGH = 350; // m: as far as a plough runs past its strike, at most (checked dry)
+
+// ── the dice ──
+export function seedOf(spec, start) {
+  const id = spec?.seed ?? spec?.id ?? 0;
+  const at = Array.isArray(start) ? start.map((v) => Math.round(v / 10)) : [0, 0];
+  const h = hash64('arrive', String(id), at[0], at[1]);
+  const lo = Number(h & 0xffffffffn) >>> 0;
+  const hi = Number((h >> 32n) & 0xffffffffn) >>> 0;
+  return (k) => {
+    // (a small mix of the two halves with k: the same k, the same number)
+    let x = (lo ^ Math.imul(k + 1, 0x9e3779b1) ^ hi) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  };
+}
+
+// ── a flown path: a quintic between two poses, each its place, its velocity and no push ──
+function quintic(p0, v0, p1, v1, T) {
+  const at = (u) => {
+    const u2 = u * u, u3 = u2 * u, u4 = u3 * u, u5 = u4 * u;
+    const h0 = 1 - 10 * u3 + 15 * u4 - 6 * u5;
+    const h1 = u - 6 * u3 + 8 * u4 - 3 * u5;
+    const h4 = -4 * u3 + 7 * u4 - 3 * u5;
+    const h5 = 10 * u3 - 15 * u4 + 6 * u5;
+    return [0, 1, 2].map((j) => h0 * p0[j] + h1 * v0[j] * T + h4 * v1[j] * T + h5 * p1[j]);
+  };
+  return (t) => at(clamp(t / T, 0, 1));
+}
+
+// the ship along a path at t: its place, and its nose and bank from how it goes (a turn banked as
+// the air turns it: roll from the turn's rate), its height kept `clear` over the ground
+function shipOn(place, t, groundAt, clear, h = 1 / 120) {
+  const a = place(t - h);
+  const p = place(t);
+  const b = place(t + h);
+  const v = [(b[0] - a[0]) / (2 * h), (b[1] - a[1]) / (2 * h), (b[2] - a[2]) / (2 * h)];
+  const flat = Math.hypot(v[0], v[2]);
+  const yaw = headingOf(v[0], v[2]);
+  const was = place(t - 2 * h);
+  const yawWas = headingOf((p[0] - was[0]) / (2 * h), (p[2] - was[2]) / (2 * h));
+  const rate = Math.atan2(Math.sin(yaw - yawWas), Math.cos(yaw - yawWas)) / (2 * h);
+  const g = groundAt(p[0], p[2]);
+  const y = finite(g) ? Math.max(p[1], g + clear) : p[1];
+  return { x: p[0], y, z: p[2], pitch: Math.atan2(v[1], flat), yaw, roll: clamp(Math.atan((-rate * flat) / G), -0.9, 0.9), speed: Math.hypot(flat, v[1]), vy: v[1] };
+}
+
+const velocity = (yaw, pitch, speed) => [-Math.sin(yaw) * Math.cos(pitch) * speed, Math.sin(pitch) * speed, -Math.cos(yaw) * Math.cos(pitch) * speed];
+
+export function smoothPath(landing, groundAt, rnd, { water = null, low = false } = {}) {
+  const S = ARRIVE_IN.smooth;
+  const end = arrivalShip(landing, groundAt);
+  const E = [end.x, end.y, end.z];
+  const v1 = velocity(end.yaw, ARRIVE.pitch, ARRIVE.speed);
+  const side = rnd(1) < 0.5 ? -1 : 1;
+  const off = side * mix(S.off[0], S.off[1], rnd(2));
+  const yaw0 = end.yaw + off;
+  const v0 = velocity(yaw0, S.pitch, S.speed);
+  // (where it comes out of the cloud: as far back and up as the two speeds carry it over T, so the
+  // path neither overshoots nor sags; the turn onto the track taken on the way)
+  const back = (from, vFrom, vTo, T, yawBack) => {
+    const h = (T * (Math.hypot(vFrom[0], vFrom[2]) + Math.hypot(vTo[0], vTo[2]))) / 2;
+    const dy = (T * (vTo[1] + vFrom[1])) / 2;
+    return add([from[0], from[1] - dy, from[2]], ahead(yawBack), -h);
+  };
+  let legs;
+  if (!low) {
+    const P0 = back(E, v0, v1, S.T, (yaw0 + end.yaw) / 2);
+    legs = [{ T: S.T, place: quintic(P0, v0, E, v1, S.T) }];
+  } else {
+    const K = ARRIVE_IN.skim;
+    const L0 = add(E, ahead(end.yaw), -K.far);
+    const floor = Math.max(groundAt(L0[0], L0[2]), water?.level ?? -Infinity);
+    const L = [L0[0], (finite(floor) ? floor : E[1] - ARRIVE.up) + K.over, L0[2]];
+    const vL = velocity(end.yaw, 0, K.speed);
+    const P0 = back(L, v0, vL, K.T1, (yaw0 + end.yaw) / 2);
+    const T2 = (2 * K.far) / (K.speed + Math.hypot(v1[0], v1[2]));
+    legs = [
+      { T: K.T1, place: quintic(P0, v0, L, vL, K.T1) },
+      { T: T2, place: quintic(L, vL, E, v1, T2) },
+    ];
+  }
+  const T = legs.reduce((s, l) => s + l.T, 0);
+  // (one place along all the legs; past the ends, flown on straight at the end's velocity, so the
+  // differences at the ends see the speed the path has there)
+  const place = (t) => {
+    if (t <= 0) return add(legs[0].place(0), v0, t);
+    let u = t;
+    for (const l of legs) {
+      if (u <= l.T) return l.place(u);
+      u -= l.T;
+    }
+    return add(E, v1, t - T);
+  };
+  const clear = low ? 0 : S.clear;
+  const at = (t) => (t >= T ? { ...end, vy: v1[1] } : shipOn(place, Math.max(0, t), (x, z) => Math.max(groundAt(x, z), water?.level ?? -Infinity), clear));
+  const beat = (t) => (t < S.out[1] ? 'out' : t >= T ? 'flight' : t >= T - S.level ? 'level' : low && t >= legs[0].T - 1 && t < legs[0].T + 2 ? 'skim' : 'dive');
+  // (a skim's bottom: level along the surface, the stick handed over from here on any input)
+  return { T, at, beat, place, low: low ? legs[0].T : null };
+}
+
+// ── the crash ──
+const dryAt = (groundAt, water) => (x, z) => {
+  const h = groundAt(x, z);
+  return finite(h) && h >= (water?.level ?? -Infinity) + DRY;
+};
+
+export function strikeSpot(groundAt, aim, yaw, { water = null, reach = ARRIVE_IN.crash.reach, step = ARRIVE_IN.crash.step, slope = ARRIVE_IN.crash.slope } = {}) {
+  const dry = dryAt(groundAt, water);
+  const f = 9;
+  const way = ahead(yaw);
+  const fits = (x, z) => {
+    if (!dry(x, z)) return false;
+    const sx = Math.abs(groundAt(x + f, z) - groundAt(x - f, z));
+    const sz = Math.abs(groundAt(x, z + f) - groundAt(x, z - f));
+    if (!(Math.max(sx, sz) / (2 * f) <= slope)) return false;
+    for (let d = PLOUGH / 7; d <= PLOUGH + 1e-6; d += PLOUGH / 7) if (!dry(x + way[0] * d, z + way[2] * d)) return false;
+    return true;
+  };
+  // rings outward from the aim, nearest first (each ring's points by angle from the track)
+  const n = Math.ceil(reach / step);
+  for (let r = 0; r <= n; r++) {
+    const ring = [];
+    for (let i = -r; i <= r; i++) {
+      for (let j = -r; j <= r; j++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        if ((i * i + j * j) * step * step > reach * reach) continue;
+        ring.push([i * step, j * step]);
+      }
+    }
+    ring.sort((a, b) => a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1]) || Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+    for (const [dx, dz] of ring) if (fits(aim[0] + dx, aim[1] + dz)) return { x: aim[0] + dx, z: aim[1] + dz };
+  }
+  return null;
+}
+
+export function crashWorld(landing, groundAt, rnd, { water = null, scale = 1, view = {} } = {}) {
+  const C = ARRIVE_IN.crash;
+  const off = (rnd(3) * 2 - 1) * C.off;
+  const way = landing.yaw + off;
+  const dist = mix(C.aim[0], C.aim[1], rnd(4));
+  const aim = [landing.start[0] + ahead(way)[0] * dist, landing.start[1] + ahead(way)[2] * dist];
+  const hit = strikeSpot(groundAt, aim, way, { water });
+  if (!hit) return null;
+  const k = 1 + (rnd(5) * 2 - 1) * C.vary;
+  const v = [ahead(way)[0] * C.level * k, -C.sink * (2 - k), ahead(way)[2] * C.level * k];
+  const side = rnd(6) < 0.5 ? -1 : 1;
+  const { back = 19, up = 5, fov = 62, rest = 2.5 } = view;
+  const MIDDLE = FALCON.middle * scale;
+  const ground = (x, z) => {
+    const h = groundAt(x, z);
+    return finite(h) ? h : (water?.level ?? 0);
+  };
+  // (stand() is handed the rest's place alone: its heading is read from here, set from a first run)
+  const facing = { heading: landing.yaw };
+  return {
+    hit: [hit.x, hit.z],
+    facing,
+    world: {
+      ground,
+      scale,
+      // (you are in the ship: the flight's own view of it parked, behind it and over it, at the wreck)
+      stand: (at) => {
+        const h = facing.heading;
+        const b = [Math.sin(h), 0, Math.cos(h)];
+        const mid = [at[0], at[1] + rest + MIDDLE * 0.3, at[2]];
+        return { walker: { at: [at[0] - Math.cos(h) * 12 * scale, at[2] + Math.sin(h) * 12 * scale], yaw: h }, end: { at: add(add(mid, b, back), [0, 1, 0], up), look: mid, fov } };
+      },
+      crash: {
+        hit: [hit.x, hit.z],
+        out: C.out,
+        v,
+        camera: ({ impact, rest: r, way: w, right }) => ({
+          back: (t) => 24 + Math.min(t, impact),
+          up: (t) => 10 + 1.5 * Math.min(t, impact),
+          side: (t) => side * (5 + 2 * Math.min(t, impact)),
+          w: (t) => mix(5, 3.4, smooth01(t / impact)),
+          watch: { at: impact, spot: add(add(add(r, right, side * 42), w, -26), [0, 1, 0], 20), w: 0.75 },
+          fov: 56,
+        }),
+      },
+      smoke: scale,
+    },
+  };
+}
+export const poseOf = (q, lift = 2.5) => ({ x: q.at[0], y: q.at[1] + lift, z: q.at[2], pitch: q.pitch, yaw: q.heading, roll: -q.bank, speed: q.speed, vy: 0 });
+
+function crashArrival(landing, groundAt, rnd, opts) {
+  const made = crashWorld(landing, groundAt, rnd, opts);
+  if (!made) return null;
+  const lift = opts.view?.rest ?? 2.5;
+  const land = makeLanding(made.world);
+  // (the fall first, for the rest's heading; then the plan whose camera ends on the view of it)
+  const first = land.landingPlan('crash');
+  if (!first || first.impact == null || first.still == null) return null;
+  made.facing.heading = first.rest.heading;
+  const plan = land.landingPlan('crash');
+  const dry = dryAt(groundAt, opts.water);
+  if (!dry(plan.rest.at[0], plan.rest.at[2])) return null;
+  const rest = poseOf(plan.rest, lift);
+  const end = { phase: 'down', ship: { ...rest, pitch: 0, roll: 0, speed: 0 } };
+  const beat = (t) => (t < 1.2 ? 'out' : t < plan.impact ? 'fall' : t < plan.impact + 0.6 ? 'strike' : t < plan.still ? 'plough' : t < plan.T ? 'rest' : 'down');
+  const at = (t) => {
+    if (t >= plan.T) return { ship: end.ship, camera: plan.camera[plan.camera.length - 1], beat: 'down' };
+    const now = land.landingAt(plan, Math.max(0, t));
+    return { ship: poseOf(now.ship, lift), camera: now.camera, beat: beat(t) };
+  };
+  return { kind: 'crash', T: plan.T, still: plan.still, at, end, landing: land, plan, hit: made.hit };
+}
+
+export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.water ?? null, scale = 1, view = {}, reduced = false } = {}) {
+  if (!landing?.start || !finite(landing.yaw) || typeof groundAt !== 'function') return null;
+  if (outcome !== 'smooth' && outcome !== 'crash') return null;
+  const rnd = seedOf(spec, landing.start);
+  const flown = (low) => {
+    if (reduced) return null; // (calmed: the flight starts where it always has)
+    const p = smoothPath(landing, groundAt, rnd, { water, low });
+    const end = { phase: 'fly', ship: p.at(p.T) };
+    return { kind: low ? 'skim' : 'smooth', T: p.T, still: p.low, at: (t) => ({ ship: p.at(t), camera: null, beat: p.beat(t) }), end, landing: null, plan: null, hit: null };
+  };
+  if (outcome === 'smooth') return flown(false);
+  const crash = crashArrival(landing, groundAt, rnd, { water, scale, view });
+  if (!crash) return flown(true);
+  if (!reduced) return crash;
+  // (calmed: no fall; the wreck where it came to rest, already smoking)
+  return { ...crash, T: 0, at: () => ({ ship: crash.end.ship, camera: null, beat: 'down' }) };
+}
