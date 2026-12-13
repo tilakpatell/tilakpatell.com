@@ -16,18 +16,23 @@
 //   all              coming on at the same pace, swirling blues and whites
 //                    (starwars.com: “an endless tunnel of swirling blues”)
 //
-// So: big soft cloud for its body (deep navy to ultramarine), wisps through
-// it stretched long down it and ridged, so they’re streaks of azure and
-// pale light with dark between (the odd one lavender), the tin foil’s soft
-// crinkle over it all, a few long thin streaks running down it, bands of
-// light coming on toward you, a slow turn, and at its far end a small white
-// heart in a blue-lavender glow rather than a ball of white. (Its facets
-// drawn as facets, outlined where they meet, read as a honeycomb, and lit
-// flat as shards of glass: the films’ foil is in the light, not lines.) Looked down as a tunnel is: a pixel’s depth is one over
-// how far it is from the middle, the wall’s way round its angle (the facets
-// wrap round it with no seam: a whole number of them round). The way out
-// is through it: the far end opens from the middle and the place the ship
-// has come to rushes out to the edges behind a ring of light.
+// Seen as a tube from its axis, not as lines from a point (the owner,
+// 2026-12-13: “The hyperspace tunnel doesn't look like the movies just a
+// bunch of streaks”): its walls are big billows of ultramarine cloud about
+// twice as long as they are wide, winding in a slow helix and coming on
+// toward the eye, ridged wisps lit azure and pale over them (the odd one
+// lavender), the tin foil’s soft crinkle, six ribbons of light winding down
+// the walls, a veil of pale vapour on a thinner tube inside coming on faster
+// (the walls seen through it, for depth), now and then a burst of light
+// flashing down one side, bands of light, and the walls lost in a blue glow
+// toward a small white heart. (Its facets drawn as facets, outlined where
+// they meet, read as a honeycomb, and lit flat as shards of glass: the
+// films’ foil is in the light, not lines.) A pixel’s depth is one over how
+// far it is from the middle, the wall’s way round its angle (round with no
+// seam: the noise is taken on a circle, and a whole number of facets and
+// ribbons round it). The way out is through it: the far end opens from the
+// middle and the place the ship has come to rushes out to the edges behind
+// a ring of light.
 //
 // TUNNEL_LOOK: its colours as they show (nothing tone-maps them, look.js),
 //   `wind`: how far round its walls wind a unit down it; `turn`: how fast they
@@ -49,7 +54,7 @@ export const TUNNEL_LOOK = Object.freeze({
   pale: [0.68, 0.86, 1], // the creases and the streaks
   core: [0.95, 0.97, 1], // its heart, and the streaks’ cores (Clones’ near-white)
   lip: [0.85, 0.95, 1],
-  wind: 0.05,
+  wind: 0.16,
   turn: 0.3,
   flow: 4.2,
   fil: 0.7,
@@ -123,6 +128,18 @@ float cloud(vec3 p) {
   }
   return sum;
 }
+// (three octaves: the wisps and the veil, where a fourth is finer than shows)
+float cloud3(vec3 p) {
+  float a = 0.5;
+  float sum = 0.0;
+  for (int i = 0; i < 3; i++) {
+    sum += a * noise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    a *= 0.5;
+  }
+  return sum / 0.875;
+}
+const float PI = 3.1415927;
 // the tin foil: cellular noise on the wall, x round it (wrapping at n cells:
 // a whole number, so there's no seam) and y down it; the nearest two cells'
 // distances, and the nearest one's own shade
@@ -154,43 +171,61 @@ vec3 facets(vec2 x, float n) {
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y);
   float r = length(p) + 1e-4;
-  // (held off the very middle, where a wall's detail would be finer than a pixel: the far end's light covers it)
-  float depth = 0.5 / max(r, 0.015);
-  // round the tunnel, winding as it goes down and turning (clockwise, as the cockpit sees it)
+  // a tube seen from its axis: a pixel's wall lies one over its distance from the middle down it, in
+  // the tube's radii (held off the very middle, where the far end's light covers it)
+  float depth = 0.5 / max(r, 0.012);
+  float flow = uTime * uFlow;
+    // round it, the walls winding as they go down (a slow helix) and turning (clockwise, as the cockpit sees it)
   float turn = atan(p.y, p.x) + depth * uWind + uTime * uTurn;
   vec2 ring = vec2(cos(turn), sin(turn));
   float around = turn / TAU;
-  // further down is further on, so what's on the walls comes on toward the eye
-  float flow = uTime * uFlow;
-  // its body: big soft cloud, navy to ultramarine (Jedi's)
-  float n = cloud(vec3(ring * 1.6, depth * 0.8 + flow));
-  vec3 c = mix(uDeep, uMid, smoothstep(0.2, 0.72, n));
-  // wisps through it, stretched long down it (A New Hope's six times) and ridged, so they're streaks of
-  // light with dark between rather than fog: azure, the brightest pale, the odd one lavender (Clones')
-  float w = cloud(vec3(ring * 6.5 + 3.0, depth * 0.55 + flow * 1.1));
-  float wisp = pow(1.0 - abs(2.0 * w - 1.0), 3.0);
-  float lit = wisp * smoothstep(0.25, 0.65, n);
-  float lav = smoothstep(0.55, 0.8, noise(vec3(ring * 2.3 + 11.0, depth * 0.3 + flow * 0.5)));
-  c = mix(c, mix(uAzure, uViolet, lav * 0.7), smoothstep(0.15, 0.6, lit) * 0.7);
-  c = mix(c, uPale, smoothstep(0.55, 0.95, lit) * 0.65);
-  // the tin foil's crinkle over it all (A New Hope's): soft facets, stretched three times down it and the
-  // same size on the screen wherever they are (down it by the log of the depth), each lighter at its
-  // middle; faded out toward the far end, where they'd be finer than a pixel
+  float far = smoothstep(2.2, 10.0, depth); // (lost toward the light at its far end)
+
+  // its walls: big billows of cloud, about twice as long as they are wide, so they come on at you as
+  // masses on a wall and not as lines from a point (Jedi's navy to ultramarine)
+  float n = cloud(vec3(ring * 2.2, depth * 1.6 + flow * 0.6));
+  vec3 c = mix(uDeep, uMid, smoothstep(0.18, 0.7, n));
+  // ridged wisps over them, drawn out down the wall, lit azure to pale where the cloud is thick, the
+  // odd one lavender (Clones')
+  float w = cloud3(vec3(ring * 4.2 + 3.0, depth * 1.4 + flow * 0.55));
+  float ridge = pow(1.0 - abs(2.0 * w - 1.0), 4.0);
+  float lit = ridge * smoothstep(0.3, 0.7, n);
+  float lav = smoothstep(0.55, 0.8, noise(vec3(ring * 1.8 + 11.0, depth * 0.6 + flow * 0.25)));
+  c = mix(c, mix(uAzure, uViolet, lav * 0.75), smoothstep(0.12, 0.55, lit) * 0.85);
+  c = mix(c, uPale, smoothstep(0.5, 0.95, lit) * 0.7);
+  // the tin foil's crinkle over it all (A New Hope's): soft facets the same size on the screen down the
+  // wall (by the log of the depth), faded out toward the far end
   float detail = smoothstep(0.04, 0.3, r);
   vec3 foil = facets(vec2(around * uRound, (log(depth) + flow * 0.12) * uRound / (TAU * 3.0)), uRound);
-  c *= mix(1.0, 0.78 + 0.32 * smoothstep(0.9, 0.1, foil.x) + 0.12 * foil.z, detail);
-  // its streaks: long thin light running down it toward the eye, white at their cores (Clones')
-  float long1 = pow(smoothstep(0.6, 0.97, noise(vec3(ring * 22.0, depth * uFilLen + flow * 0.4))), 4.0);
-  float long2 = pow(smoothstep(0.66, 1.0, noise(vec3(ring * 47.0 + 4.0, depth * uFilLen * 1.8 + flow * 0.7))), 4.0);
-  float fil = (long1 * 1.1 + long2 * 0.7) * uFil * (0.4 + 0.9 * n);
-  c += mix(uPale, uCore, clamp(fil, 0.0, 1.0)) * fil;
+  c *= mix(1.0, 0.8 + 0.3 * smoothstep(0.9, 0.1, foil.x) + 0.1 * foil.z, detail);
+  // a handful of ribbons of light winding down the walls faster than they turn, each broken up along
+  // its length, white at its core: the streaks are on the walls, curving with them
+  float rib = (atan(p.y, p.x) + depth * uWind * 4.0 + uTime * uTurn * 2.0) / TAU * 6.0;
+  float id = floor(rib + 0.5);
+  float across = (rib - id) / (0.025 + 0.08 * smoothstep(0.1, 1.2, r));
+  float run = smoothstep(0.5, 0.85, noise(vec3(mod(id, 6.0) * 7.3, (depth + flow) * uFilLen * 3.0, 1.7)));
+  float ribbon = exp(-across * across) * run * uFil * smoothstep(0.12, 0.4, r);
+  c += mix(uPale, uCore, ribbon) * ribbon * 1.3;
+  // a veil of pale vapour on a thinner tube inside it, coming on faster: the walls seen through it
+  float d2 = 0.28 / max(r, 0.012);
+  float v = cloud3(vec3(ring * 3.2 + 7.0, d2 * 2.4 + flow * 0.9));
+  c += mix(uAzure, uPale, 0.6) * smoothstep(0.58, 0.9, v) * (1.0 - far) * 0.3;
+  // now and then a burst of light flashes down one side of it and is gone (Rogue One's, the shows')
+  float slot = floor(uTime / 1.7);
+  float since = uTime - slot * 1.7;
+  float burst = step(0.3, hash2(vec2(slot, 3.1))) * smoothstep(0.0, 0.05, since) * exp(-since * 5.0);
+  float side = abs(mod(atan(p.y, p.x) - hash2(vec2(slot, 7.7)) * TAU + PI, TAU) - PI);
+  float at = 8.0 - since * 18.0; // (it comes on down the tunnel toward the eye)
+  float stretch = exp(-side * side / 0.3) * exp(-pow((depth - at) / (1.5 + 0.4 * depth), 2.0));
+  c += mix(uPale, uCore, 0.5) * burst * (stretch * (0.5 + 1.5 * lit) + 0.12);
   // bands of light coming on down it, as if past rings of it
   float band = pow(0.5 + 0.5 * sin((depth * 0.32 + flow * 0.45) * TAU + n * 2.5), 6.0);
-  c *= 0.82 + 0.4 * band;
-  // its far end: the walls lost in the distance, a small white heart in a blue-lavender glow
-  c *= mix(0.1, 1.0, smoothstep(0.02, 0.5, r));
-  c += uCore * exp(-r * r / 0.0025) * 1.1 + uPale * exp(-r * r / 0.015) * 0.45 + uViolet * exp(-r * r / 0.05) * 0.2 + uMid * exp(-r * r / 0.14) * 0.7;
-  c *= 1.0 - 0.35 * smoothstep(1.0, 2.2, r);
+  c *= 0.86 + 0.3 * band;
+  // its far end: the walls lost in a blue glow toward the light, a small white heart in it
+  c = mix(c, mix(uMid, uPale, 0.3), far * 0.8);
+  c += uCore * exp(-r * r / 0.0018) * 1.2 + uPale * exp(-r * r / 0.012) * 0.55 + uViolet * exp(-r * r / 0.05) * 0.25 + uMid * exp(-r * r / 0.14) * 0.5;
+  // and darker by the eye, the walls rushing past there
+  c *= 1.0 - 0.45 * smoothstep(0.9, 2.1, r);
   // the way out: open from the middle, a ring of light on its lip
   float open = uHole > 0.0 ? smoothstep(uHole - 0.02, uHole + 0.22, r) : 1.0;
   float lip = uHole > 0.0 ? exp(-pow((r - uHole - 0.06) / 0.1, 2.0)) * (1.0 - smoothstep(1.6, 2.6, uHole)) : 0.0;

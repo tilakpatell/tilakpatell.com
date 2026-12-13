@@ -17,6 +17,8 @@ import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import ClipBoard from '../components/worlds/ClipBoard';
 import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { use3D } from '../lib/gpu';
+import { useWorld } from '../runtime';
+import deathStar, { askAgain, refuse } from '../components/deathstar/module';
 import { audioContext, onSoundChange, setSound, soundOn } from '../lib/audio';
 import ScriptToggle from '../components/ScriptToggle';
 import '../styles/lazy/deathstar.css';
@@ -104,6 +106,18 @@ export default function DeathStar() {
   const [phase, setPhase] = useState('idle');
   // in WebGL where there's a graphics chip for it, the SVG otherwise
   const three = use3D();
+  // the one renderer and loop both pictures draw with (the runtime's), in a
+  // box the size of the hero; without it they show their drawings (the SVG,
+  // the 2D trench)
+  const world = useWorld(deathStar, { enabled: three.on });
+  // (refused only for good: no 3D at all, or this page's own mount failed
+  // or was lost, not a status left over from the page before)
+  const tried = useRef(false);
+  useEffect(() => {
+    if (world.status === 'loading') tried.current = true;
+    if (world.meant) askAgain();
+    else if (world.status === 'idle' || tried.current) refuse();
+  }, [world.meant, world.status]);
   const [gl, setGl] = useState('off');
   const stageSvg = useRef(null);
   const [shots, setShots] = useState(0);
@@ -331,6 +345,7 @@ export default function DeathStar() {
 
   return (
     <div className="dark-scope relative z-10 min-h-[100svh] overflow-hidden" style={{ background: '#03040a' }} data-outcome={outcome || undefined}>
+      <div ref={world.host} className="ds-world" aria-hidden="true" />
       <div className="ds-stars pointer-events-none absolute inset-0" aria-hidden="true" />
       {phase === 'boom' && !reduced && <div className="ds-flash pointer-events-none fixed inset-0 z-50 bg-white" aria-hidden="true" />}
       {phase === 'boom' && outcome === 'empire' && !reduced && <div className="empire-shade pointer-events-none fixed inset-0 z-40" aria-hidden="true" />}
