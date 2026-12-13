@@ -221,6 +221,8 @@ export function createInstaller({ fetch, caches, storage = null, remember = null
       notify('uninstall');
     },
     // Phones can remove old installs without fetching even the pack index.
+    // With the index, an install of a world the build no longer packs (one
+    // that streams now, packs.js's STREAMED) is cleared, not listed.
     async list({ localOnly = false } = {}) {
       if (!supported) return [];
       const idx = localOnly ? null : await getIndex();
@@ -232,7 +234,8 @@ export function createInstaller({ fetch, caches, storage = null, remember = null
         const slug = name.slice(PREFIX.length, split);
         const v = name.slice(split + 1);
         const m = await stored(slug, v).catch(() => null);
-        if (m) out.push({ to: m.id, slug, v, bytes: m.bytes, current: v === idx?.[m.id]?.v });
+        if (m && idx && !idx[m.id]) await caches.delete(name);
+        else if (m) out.push({ to: m.id, slug, v, bytes: m.bytes, current: v === idx?.[m.id]?.v });
       }
       return out;
     },

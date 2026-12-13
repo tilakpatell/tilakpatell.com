@@ -1,6 +1,6 @@
 # Hand-off: the galaxy
 
-The Star Wars galaxy at `/galaxy`: a map of systems joined by hyperlanes, flown in a crew’s ship; a world to land on at every system but Alderaan under it at `/galaxy/:id/surface`, each with places, quests and people, seventeen with zones and a ground war; three fleet wars on a shared clock with set pieces at Endor, Hoth and Scarif; the crews’ ship powers and ship-to-ship contact; low flight over endless ground at `/fly/:planet` with a shared, durable world; the inside of both Death Stars at `/deathstar/inside`; and a lit stack (three’s node renderer, TSL and Rapier) under the surfaces, fed by the 2017 game’s own level records. The code is the truth where this file disagrees with it.
+The Star Wars galaxy at `/galaxy`: a map of systems joined by hyperlanes, flown in a crew’s ship; a world to land on under every hand-made system at `/galaxy/:id/surface`, each with places, quests and people, with zones and a ground war on many; Hoth landed in bf2-web’s engine, and the nine other worlds built on a Battlefront level closed until the engine plays them ([the decision](../decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md)); the galaxy streamed, never installed; three fleet wars on a shared clock with set pieces at Endor, Hoth and Scarif; the crews’ ship powers and ship-to-ship contact; low flight over endless ground at `/fly/:planet` with a shared, durable world; the inside of both Death Stars at `/deathstar/inside`; and a lit stack (three’s node renderer, TSL and Rapier) under the surfaces, fed by the 2017 game’s own level records. The code is the truth where this file disagrees with it.
 
 ## The designs
 
@@ -28,6 +28,7 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 
 ## Left
 
+- **The worlds built on a level, closed** (2026-12-08, [the decision](../decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md)): Tatooine, Endor, Kashyyyk, Naboo, Kamino, Geonosis, Scarif, Bespin and Kessel say “Coming with Battlefront II” and have no way down (`gameLevels.js`’s `landKind`, `MAP_WORLDS`). Each opens when bf2-web’s engine plays its level: its level goes in `src/data/bf2web/play.json`’s `levels`, and it lands in the engine as Hoth does; its briefing’s missions on its surface (Endor’s chase, the assaults) then want a line of their own, as `GalaxyMission.jsx` says “Coming with Battlefront II” for a mission whose ground is shut. Their sites, level code and data are kept; deleting them is a change of its own, once it is clear none comes back to the site’s renderer.
 
 - **NPC continuity in independent worlds**: the shared ground actors now have temperament, local witnessed memories and activity recovery. Office, Citadel, C-137 and handmade worlds still own separate brains; their integration must preserve their schedules and authored interactions. The current official enRAGE archive and controlled RDR2 runtime behaviour remain unverified; the research records the exact static evidence and historical source boundaries.
 
