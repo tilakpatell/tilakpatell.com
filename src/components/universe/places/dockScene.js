@@ -91,6 +91,8 @@
 //   haul({ good, n, way, spot }) → whether a loader takes it: what was just bought ('load') or sold ('unload') at a
 //     spot, carried between the stall and the ship (haul.js, drawn by haulDraw.js); the trade itself is done already
 //   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds } while you walk, else null
+//   put({ x, z, yaw? }) → you stood there, in whichever room holds it (a check’s way to a room, a walk
+//     across a station drawn in software taking minutes: scripts/home-inside-check.mjs); whether it took
 //   lead() → who walks (their group, in the scene), once their figure has come, else null
 //   page() → into the page: on the run in, once in the field; inside, the walk to the screen (homeDock.js's
 //     step, behind a blink from far off), and through it; false where it can't (not a home station, or before
@@ -588,7 +590,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
     spot = built.home ? homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
-    built.dress?.update(dt);
+    built.dress?.update(dt, { x: body.x, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
     built.sleds?.set(sledsOf(built.haul), clock, (r) => built.inside.shows(r));
@@ -995,6 +997,13 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     lead: () => (figure && holder.parent ? holder : null),
     // where you are and which way you face, and the rooms (the checks' and the probe's)
     debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul) } : null),
+    put({ x, z, yaw: to = yaw } = {}) {
+      const into = body && built && s?.phase === 'inside' && Number.isFinite(x) && Number.isFinite(z) ? built.layout.roomAt(x, 0, z) : null;
+      if (!into) return false;
+      step.cancel();
+      jumpTo({ x, z, room: into, yaw: to });
+      return true;
+    },
     haul({ good, n, way, spot } = {}) {
       if (s?.phase !== 'inside' || !built || !spot) return false;
       const pad = built.inside.pieces.pad ?? { x: 0, z: 0 };

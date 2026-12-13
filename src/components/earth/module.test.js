@@ -186,6 +186,48 @@ describe('earth module', () => {
     expect(world.sim.engine).toBe(null);
   });
 
+  it('holds still under the menu: one more frame drawn, then none asked for until it shuts', async () => {
+    const rt = fakeRt();
+    rt.invalidate = vi.fn();
+    const world = await earth.create(rt, {});
+    expect(world.wants()).toBe(true);
+    world.setStill(true);
+    // (the frame that makes the picture under the sheet the present one)
+    expect(rt.invalidate).toHaveBeenCalledTimes(1);
+    expect(world.wants()).toBe(true);
+    world.step(1 / 60, snapshot(), 0);
+    world.draw({ dt: 1 / 60, now: 0, renderer: {} });
+    expect(world.wants()).toBe(false);
+    world.setStill(true); // (said again: nothing more)
+    expect(rt.invalidate).toHaveBeenCalledTimes(1);
+    expect(world.wants()).toBe(false);
+    world.setStill(false);
+    expect(rt.invalidate).toHaveBeenCalledTimes(2);
+    expect(world.wants()).toBe(true);
+  });
+
+  it('wakes from the menu with the pad at rest: a button held to shut it is not a press in the air', async () => {
+    const rt = fakeRt();
+    rt.invalidate = vi.fn();
+    const world = await earth.create(rt, {});
+    world.dive();
+    run(world, DIVE + 0.1);
+    expect(world.sim.mode).toBe('fly');
+    world.setPaused(true);
+    world.setStill(true);
+    run(world, 1 / 60);
+    // the menu shut with X, which in the air is the way back to orbit: still down at the first frame back
+    world.setPaused(false);
+    world.setStill(false);
+    world.step(1 / 60, snapshot({ pad: { lx: 0, ly: 0, rx: 0, ry: 0, x: true }, tapped: { x: true } }), 0);
+    world.step(1 / 60, snapshot({ pad: { lx: 0, ly: 0, rx: 0, ry: 0, x: true }, tapped: {} }), 16);
+    expect(world.sim.mode).toBe('fly');
+    // let go and pressed again, it is
+    world.step(1 / 60, snapshot({ pad: { lx: 0, ly: 0, rx: 0, ry: 0 }, tapped: {} }), 32);
+    world.step(1 / 60, snapshot({ pad: { lx: 0, ly: 0, rx: 0, ry: 0, x: true }, tapped: { x: true } }), 48);
+    expect(world.sim.mode).toBe('rise');
+  });
+
   it('in development, a named view puts the world somewhere fixed and holds it still (the parity check’s)', async () => {
     const rt = fakeRt();
     const world = await earth.create(rt, {});

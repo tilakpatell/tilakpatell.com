@@ -1,0 +1,189 @@
+/* global window, document */
+// A home station’s inside, looked at room by room in a browser: the ship put
+// by the station, E to land, the walk chosen, and once out on foot you are
+// stood in each room in turn (the dock’s `put`, not walked: across a bay drawn
+// in software a walk takes minutes) and a picture taken from its south end
+// looking north, and from its north end looking back, with the frame’s draw
+// calls and triangles (the whole frame, every pass) and the chip’s textures
+// and geometries. Each frame is held against half its quality level’s row of
+// src/lib/budgets.js, as a trader’s station is (scripts/dock-check.mjs); a
+// page error or a frame over fails it.
+//
+//   node scripts/home-inside-check.mjs [--station home|experience|projects|resume|contact|terminal|all]
+//     [--quality mid] [--out lab/home-inside] [--ship falcon] [--port 5296] [--rooms hall,screen]
+//     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--no-budget]
+//
+// --rooms shoots only those rooms; --at adds views of your own (metres, the
+// station’s; yaw 0 looks north, toward the screen); --card opens an exhibit’s
+// card and shoots it; --no-budget reports the counts without failing on them.
+// It starts its own dev server. Headless Chromium draws in software: a station
+// takes a few minutes, and its frame times say nothing of a real chip’s.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
+import { BUDGET_ROWS, budget } from '../src/lib/budgets.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const HOMES = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
+const args = {};
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
+const which = String(args.station ?? 'home');
+const stations = which === 'all' ? HOMES : which.split(',');
+for (const id of stations) if (!HOMES.includes(id)) throw new Error(`--station is one of ${HOMES.join(', ')} or all, not ${id}`);
+const quality = String(args.quality ?? 'mid');
+if (!BUDGET_ROWS[quality]) throw new Error(`--quality is a row of src/lib/budgets.js, not ${quality}`);
+const ship = String(args.ship ?? 'falcon');
+const out = resolve(ROOT, String(args.out ?? 'lab/home-inside'));
+const port = Number(args.port ?? 5296);
+const only = args.rooms ? String(args.rooms).split(',') : null;
+const views = args.at ? String(args.at).split(';').map((v) => v.split(',').map(Number)) : [];
+const card = args.card ? String(args.card) : null;
+const held = !args['no-budget'];
+const half = { tris: budget(quality).tris / 2, calls: budget(quality).calls / 2 };
+await mkdir(out, { recursive: true });
+
+const { createServer } = await import('vite');
+process.chdir(ROOT);
+const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
+const screen = { width: 1280, height: 800 };
+const rows = [];
+const errors = [];
+let failed = false;
+const fail = (why) => {
+  failed = true;
+  console.error(`FAIL ${why}`);
+};
+
+// one whole frame’s count, every pass in it (dock-check.mjs’s way)
+const frame = (page) =>
+  page.evaluate(async () => {
+    const { renderer } = window.__universeDebug;
+    const auto = renderer.info.autoReset;
+    renderer.info.autoReset = false;
+    let calls = 0;
+    let triangles = 0;
+    try {
+      for (let i = 0; i < 8 && calls === 0; i++) {
+        renderer.info.reset();
+        await window.__universe().frames(1);
+        ({ calls, triangles } = renderer.info.render);
+      }
+    } finally {
+      renderer.info.autoReset = auto;
+    }
+    const m = renderer.info.memory;
+    return { calls, triangles, textures: m.textures, geometries: m.geometries };
+  });
+
+async function visit(id) {
+  const ctx = await browser.newContext({ viewport: screen, screen });
+  ctx.setDefaultNavigationTimeout(300000);
+  await ctx.addInitScript((ship) => {
+    const set = (k, v) => window.localStorage.setItem(k, v);
+    set('tp-intro', '1');
+    set('tp-start', '"universe"');
+    set('tp-sound', 'off');
+    set('tp-worlds', JSON.stringify('load'));
+    set('tp-software', JSON.stringify('on'));
+    set('tp-tour', 'skipped');
+    set('tp-map3d', 'force');
+    set('tp-home-way', JSON.stringify('walk'));
+    set('tp-universe-ship', JSON.stringify(ship));
+    window.__tpNoShaderChecks = true;
+  }, ship);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`${id}: ${String(e)}`));
+  const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { timeout, polling: 250 }).then(
+    () => true,
+    () => false,
+  );
+  const shot = async (name, extra = {}) => {
+    await page.waitForTimeout(700);
+    const row = { station: id, name, ...(await frame(page)), ...extra, shot: `${id}-${name}.jpg` };
+    await page.screenshot({ path: join(out, row.shot), type: 'jpeg', quality: 84, timeout: 120000 });
+    row.over = row.triangles > half.tris || row.calls > half.calls;
+    rows.push(row);
+    console.log(JSON.stringify(row));
+    if (held && row.over) fail(`${id} ${name}: ${row.calls} calls and ${row.triangles} triangles, over half of ${quality}’s row (${half.calls}, ${half.tris})`);
+    return row;
+  };
+  try {
+    await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded' });
+    if (!(await until(() => window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, 600000))) throw new Error('the map never came');
+    // the ship beside the station, still, till the map says it is there (the stations go round the sun: put again as it moves on)
+    const parked = await until(
+      (id) => {
+        const d = window.__universeDebug;
+        if (d.state.at === id) return true;
+        const at = d.home.at(id);
+        if (at && d.state.ship) d.teleport(at[0] + 6, at[1], at[2] + 6);
+        return false;
+      },
+      id,
+      120000,
+    );
+    if (!parked) throw new Error('never parked by the station');
+    // E: its code may still be coming (the first press says so), so press till it runs in
+    const ran = await until(
+      () => {
+        const d = window.__universeDebug;
+        if (d.dock.now().phase) return true;
+        d.home.press();
+        return false;
+      },
+      null,
+      120000,
+    );
+    if (!ran) throw new Error('the press did not land');
+    if (!(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 420000))) throw new Error(`never out on foot (${(await page.evaluate(() => window.__universeDebug.dock.now().phase)) ?? 'no phase'})`);
+    await page.waitForTimeout(2500);
+    await shot('bay-arrival');
+    const me = await page.evaluate(() => window.__universeDebug.dock.now().me);
+    const put = async (x, z, yaw) => {
+      if (!(await page.evaluate(([x, z, yaw]) => window.__universeDebug.dock.put(x, z, yaw), [x, z, yaw]))) return false;
+      await page.waitForTimeout(1800); // (the room streamed in and its doors’ leaves where they are)
+      return true;
+    };
+    for (const r of me.layout.rooms) {
+      if (only && !only.includes(r.id)) continue;
+      const b = r.box;
+      const x = (b.x0 + b.x1) / 2;
+      const depth = b.z1 - b.z0;
+      // from its south end looking north (yaw 0), and from its north end looking back
+      if (await put(x, b.z1 - Math.min(3, depth * 0.2), 0)) await shot(`${r.id}-north`, { room: r.id, kind: r.kind });
+      else fail(`${id}: no standing in ${r.id}`);
+      if (depth >= 12 && (await put(x, b.z0 + Math.min(3, depth * 0.2), Math.PI))) await shot(`${r.id}-south`, { room: r.id, kind: r.kind });
+    }
+    let n = 0;
+    for (const [x, z, yaw = 0] of views) {
+      if (await put(x, z, yaw)) await shot(`view-${++n}`, { at: [x, z, yaw] });
+      else fail(`${id}: --at ${x},${z} is in no room`);
+    }
+    if (card) {
+      await page.evaluate((slot) => window.__universeDebug.home.card(slot), card);
+      await page.waitForTimeout(900);
+      await shot(`card-${card}`, { card });
+    }
+  } catch (e) {
+    fail(`${id}: ${e.message}`);
+    await page.screenshot({ path: join(out, `${id}-failed.jpg`), type: 'jpeg', quality: 80, timeout: 60000 }).catch(() => {});
+  } finally {
+    await ctx.close();
+  }
+}
+
+try {
+  for (const id of stations) await visit(id);
+} finally {
+  await browser.close();
+  await server.close();
+}
+for (const e of errors) fail(`page error, ${e}`);
+await writeFile(join(out, 'report.json'), `${JSON.stringify({ quality, half, rows, errors }, null, 2)}\n`);
+console.log(`${rows.length} frames in ${out}${failed ? ', failed' : ''}`);
+process.exit(failed ? 1 : 0);
