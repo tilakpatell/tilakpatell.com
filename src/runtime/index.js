@@ -13,7 +13,7 @@
 import { createInput } from './input';
 import { createQuality } from './quality';
 import { readFps } from './cadence';
-import { createPace } from '../lib/three/pace';
+import { RUNTIME_STEPS, RUNTIME_WAIT, createPace } from '../lib/three/pace';
 import { createGpuTime } from '../lib/three/gpuTime';
 import { localSaves, universeStore, worldStore, winOf } from './local';
 import { createAssets } from './assets';
@@ -95,9 +95,11 @@ export function runtime() {
     // with the visitor's video settings in its samples, and the pace's level)
     makeBackend: (kind, opts) => browser().then((m) => m.makeBackend(kind, { ...opts, invalidate: () => instance?.invalidate(), chain: { row: () => budget(), level: () => instance?.quality.level ?? 0 } })),
     input: createInput(),
-    // (down only: each step resizes the canvas, lib/three/pace's `climb`; the
-    // least ratio is the budget row's own, quality.js's `minRatio`)
-    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ climb: false }) }),
+    // (each step resizes the canvas: so its own steps, the softest 0.67, and a
+    // longer wait before it climbs back, lib/three/pace's RUNTIME_STEPS and
+    // RUNTIME_WAIT; it climbs, so one hitch as a world streams in isn't the
+    // visit's sharpness. The least ratio is the budget row's own, quality.js's `minRatio`)
+    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }) }),
     saves: localSaves(),
     store: worldStore(),
     assets: createAssets({ loaders, forget }),
