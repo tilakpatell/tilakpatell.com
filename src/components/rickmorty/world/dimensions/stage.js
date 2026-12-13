@@ -42,6 +42,7 @@ import { CLOCK_SHARE, RELEASE_PACE, dayKey, riftOf, riftWonLine, winRift } from 
 import { BLOCKS } from './blocks';
 import { outskirtsOf } from './outskirts';
 import { groundSize, roomFog, surround, wallOpenings, watchOf } from './surround';
+import { createFigureClock } from './figureClock';
 
 // a speckled paint for a floor or the ground
 export const specks = (base, specks, seed = 7, n = 1600, size = 2) => (g, w, h) => speckle(g, w, h, { base, specks, n, size, seed });
@@ -590,6 +591,13 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   // comes up and talks with their hands when he talks to them (../living.js's
   // attend); null if it won't load
   const residents = [];
+  // each one's animator on a share of the frames by where it stands to the
+  // camera (./figureClock.js); its brain every frame all the same. Turned
+  // over once a frame, before any figure's tick (the room's ticks run in the
+  // order they were given, and every figure's comes after this). A tick with
+  // no camera (the tests') knows no clock: every frame, as before.
+  const clock = createFigureClock();
+  R.tick((t, dt, state, camera) => clock.frame(camera ?? null));
   const socialCast = () => residents.filter(({ c, n }) => c.group.visible && !n?.dead && !n?.hunting).map(({ c, row }) => ({ ...row, x: c.group.position.x, y: c.group.position.y, z: c.group.position.z }));
   const make = (kind, { x, z, face = 0, h = null, y = 0, until = null, after = null, when = null, onPlace = null, ai = null, id = kind, who = null, name = null, person = false }) => {
     const c = kit.cast?.make?.(kind);
@@ -601,13 +609,20 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     const n = ai ? N.add(c, { x, z, y, face, ai, id, who, name }) : null;
     if (person || ai) residents.push({ c, n, row: { id, who: kind, name: who ?? name, ai, rendered: true } });
     const b = person ? {} : null;
-    R.tick((t, dt, state) => {
+    const mem = {}; // (the clock's, of this figure)
+    R.tick((t, dt, state, camera) => {
       const done = state?.done ?? [];
       c.group.visible = when ? when(state) : (!until || !done.includes(until)) && (!after || done.includes(after));
       if (!c.group.visible) return;
-      if (n) N.step(n, t, dt, state);
-      else {
-        c.update?.(t, 0, 0, { dt });
+      // (a hunter after him, a duellist and whoever Morty's talking to: every
+      // frame. A hunter at home is a walker like any other till it comes for
+      // him, and is posed on the frame it does.)
+      const rate = camera ? clock.rate(c.group, (c.height ?? 1.8) * c.group.scale.y, Boolean(n?.hunting || ai?.hunt?.duel || state?.talk?.id === id), mem) : null;
+      if (n) {
+        n.rate = rate;
+        N.step(n, t, dt, state);
+      } else {
+        c.update?.(t, 0, 0, rate == null ? { dt } : { dt, lodRate: rate });
         if (b) attend(c, b, id, t, state, { y, near: 3 });
       }
     });
@@ -698,11 +713,13 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     // (every place settles when Morty leaves it: its hunters go home. A
     // builder adds its own actions to these. `npcs`: where everyone is, for
     // the QA scripts; `fire`, `bodies` and `hit`: Morty's shot in a duel,
-    // where it aims, what it can hit, and what it did when it landed.)
+    // where it aims, what it can hit, and what it did when it landed; `pause`:
+    // the Pause Pellet flicked at the nearest hunter after him, npc.js's.)
     // (a place run on power, a deal, a freeze, a find, a sequence or a climb: its spots, where its game is for the
     // checks, its meter for the HUD, and, in development, a way for the
     // checks to set it)
-    area.actions = { calm, npcs: N.list, residents: () => socialCast().concat(round?.residents() ?? []), people: N.posts, fire: N.fire, bodies: N.bodies, hit: N.hit };
+    // (`posed`: the figures the clock was asked about on the last frame and the animator steps due on it, for the QA scripts)
+    area.actions = { calm, posed: () => ({ ...clock.stats }), npcs: N.list, residents: () => socialCast().concat(round?.residents() ?? []), people: N.posts, fire: N.fire, pause: N.pause, bodies: N.bodies, hit: N.hit };
     // (a place run on a game: its run's seed, and in development a way for the checks to set the next ones)
     if (kind) Object.assign(area.actions, { seed: () => seedNow, ...(import.meta.env.DEV && { setSeed: (n) => ((seedBase = n | 0), (dealtN = 0), afresh()) }) });
     // (a place run on a game: its run so far, for the checks)

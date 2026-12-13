@@ -14,7 +14,13 @@ import { freePort } from './lib/noise.mjs';
 const captureOnly = process.argv.includes('--capture-only');
 const software = process.argv.includes('--software');
 const webgl = process.argv.includes('--webgl');
-const route = process.argv.find((a) => a.startsWith('--world='))?.slice(8) ?? 'tatooine';
+// --cast: the living cast's ground check (lane E) alone: someone met, left, the page reloaded, and the same person met again
+// (on Nevarro: Tatooine's ground is the Battlefront engine's now, gameLevels.js's surfaceTo)
+const castOnly = process.argv.includes('--cast');
+// --flight: the planet flight's half (lane E): someone met low over a planet, the page reloaded, the same one met again; then in a pocket universe (?seed=)
+const flightOnly = process.argv.includes('--flight');
+const planet = process.argv.find((a) => a.startsWith('--planet='))?.slice(9) ?? 'hoth';
+const route = process.argv.find((a) => a.startsWith('--world='))?.slice(8) ?? (castOnly ? 'nevarro' : 'tatooine');
 const fixtureOnly = process.argv.includes('--fixture-only');
 const out = resolve('lab/npc-living');
 await mkdir(out, { recursive: true });
@@ -40,7 +46,8 @@ function record(name, pass, evidence) {
 function attachDiagnostics(page, phase) {
   page.on('pageerror', (e) => result.errors.push({ phase, type: 'pageerror', text: e.message }));
   page.on('console', (m) => { if (m.type() === 'error') result.errors.push({ phase, type: 'console', text: m.text().slice(0, 500) }); });
-  page.on('requestfailed', (r) => result.failedRequests.push({ phase, url: r.url(), error: r.failure()?.errorText }));
+  // (the cast's and the flight's halves reload on purpose: a request cut short by that is no failure)
+  page.on('requestfailed', (r) => !((castOnly || flightOnly) && r.failure()?.errorText === 'net::ERR_ABORTED') && result.failedRequests.push({ phase, url: r.url(), error: r.failure()?.errorText }));
   page.on('response', (r) => { if (r.status() >= 400) result.failedResponses.push({ phase, status: r.status(), url: r.url() }); });
 }
 
@@ -254,6 +261,161 @@ async function fixture(page, base) {
   return { work, heard, recovering, threat, reloaded, persisted: persisted ? JSON.parse(persisted) : null };
 }
 
+// The living cast on the ground: a hostile from a fixed quest slot is hurt
+// badly and left alive; the page reloads (the ledger is written as the page
+// goes) and the same slot gives the same person back, remembered, scarred,
+// named over its head, with a line about last time. Then one downs you, and
+// after another reload it says so.
+async function castCheck(page) {
+  const view = () => page.evaluate(() => window.__surfaceScene.cast.view());
+  const spawn = async (kind) => {
+    await page.evaluate((k) => window.__surfaceScene.cast.spawn(k), kind);
+    await page.waitForFunction(() => window.__surfaceScene.cast.view().length > 0, null, { timeout: 30000 });
+    await waitSimulation(page, 1);
+  };
+  const reload = async () => {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    const loaded = await routeReady(page);
+    if (!loaded.ready) throw new Error('the route did not come back after the reload');
+  };
+  const meet = async () => {
+    // (it sees you: a line from one that remembers you, its plate up close)
+    await page.waitForFunction(() => window.__surfaceScene.cast.view()[0]?.line, null, { timeout: 30000 }).catch(() => {});
+    return (await view())[0];
+  };
+  await page.evaluate(() => window.localStorage.removeItem('tp-cast-v1'));
+  await spawn('stormtrooper');
+  const first = (await view())[0];
+  record('cast: a hostile on the ground is somebody, met for the first time', first && !first.remembered && /^TK-\d{4}$/.test(first.label), first);
+  await page.evaluate(() => { window.__surfaceScene.cast.hit(1); window.__surfaceScene.cast.hit(2); });
+  const hurt = (await view())[0];
+  await page.screenshot({ path: resolve(out, 'cast-first-meeting.png') });
+  await reload();
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tp-cast-v1') ?? 'null'));
+  await spawn('stormtrooper');
+  const again = await meet();
+  record('cast: after a reload the same slot gives the same person back, remembered', again && again.id === first.id && again.remembered && again.met >= 1, { first, hurt, again, saved: Boolean(saved) });
+  record('cast: it bears the mark of last time and its name over its head', again?.marks.includes('scar') && again.scarred && / the [A-Z]/.test(again.label), again);
+  record('cast: its line refers to last time (maimed)', Boolean(again?.line) && /feel the last one|healed|Damage on record|again/i.test(again.line[1]), again?.line);
+  await page.screenshot({ path: resolve(out, 'cast-met-again.png') });
+  await page.evaluate(() => window.__surfaceScene.cast.down());
+  const downer = (await view())[0];
+  record('cast: one who downs you says so', Boolean(downer?.line), downer?.line);
+  await reload();
+  await spawn('stormtrooper');
+  const third = await meet();
+  // (its line opens on the most salient thing between you, story.js's salient: maimed outranks downing you)
+  record('cast: the third meeting remembers both meetings, and opens on the worst of them', third?.id === first.id && third.met >= 2 && third.tally?.downedYou >= 1 && /feel the last one|healed|One of us/i.test(third?.line?.[1] ?? ''), third);
+  await page.screenshot({ path: resolve(out, 'cast-third-meeting.png') });
+  return { first, hurt, again, downer, third };
+}
+
+// The ground war's leaders: a squad's leader near you is somebody; hurt
+// badly, left, the page reloaded, the same leader at the same post remembers
+// you, scarred, named, carrying its counter, with its line once it looks for you.
+async function warCheck(page) {
+  const war = () => page.evaluate(() => window.__surfaceScene.cast.war());
+  const reload = async () => {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    const loaded = await routeReady(page);
+    if (!loaded.ready) throw new Error('the route did not come back after the reload');
+  };
+  const leader = async () => {
+    const ok = await page.waitForFunction(() => window.__surfaceScene.cast.war().length > 0, null, { timeout: 90000 }).then(() => true).catch(() => false);
+    return ok ? (await war())[0] : null;
+  };
+  await page.evaluate(() => window.localStorage.removeItem('tp-cast-v1'));
+  const first = await leader();
+  const soldiers = await page.evaluate(() => window.__surfaceScene.groundWar?.debug?.().length ?? 0);
+  record('war: a squad’s leader is somebody, a caller met for the first time', first && !first.remembered, { first, soldiers });
+  if (!first) return { first, soldiers };
+  // (hit from 16 m: picked off from range, story.js's `range`, so it comes back armoured)
+  await page.evaluate(() => window.__surfaceScene.cast.warNear(16));
+  await waitSimulation(page, 0.5);
+  await page.evaluate(() => window.__surfaceScene.cast.warHit(2));
+  const hurt = (await war()).find((v) => v.id === first.id);
+  await page.screenshot({ path: resolve(out, 'war-first-meeting.png') });
+  await reload();
+  const back = await leader();
+  const again = (await war()).find((v) => v.id === first.id) ?? back;
+  await page.evaluate(() => window.__surfaceScene.cast.warNear(10));
+  await page.evaluate(() => window.__surfaceScene.cast.warProvoke());
+  await page.waitForFunction((id) => window.__surfaceScene.cast.war().find((v) => v.id === id)?.line, first.id, { timeout: 45000 }).catch(() => {});
+  await waitSimulation(page, 0.5);
+  const met = (await war()).find((v) => v.id === first.id);
+  record('war: after a reload the same leader holds the same post, remembered', met?.remembered && met.met >= 1, { first, hurt, again, met });
+  record('war: it bears its mark and its name, and brings its counter', met?.marks.includes('scar') && met.scarred && met.plate && / the [A-Z]/.test(met.label) && met.counter?.hpMax > first.hp, met);
+  record('war: its line refers to last time', Boolean(met?.line), met?.line);
+  await page.screenshot({ path: resolve(out, 'war-met-again.png') });
+  return { first, hurt, again, met };
+}
+
+// planet flight: begin
+// The planet flight: a predator, a patrol or a hostile streamed in round the
+// ship is somebody; the ship hovers low beside it (a close pass, a meeting),
+// the page reloads, and the same one, remembered, says or is told of its line
+// with its name over it. Then the same planet from a pocket universe: its
+// own people and its own ledger.
+async function flightCheck(page, base) {
+  const ready = async (word = 'tilakverse') => {
+    const ok = await page.waitForFunction((w) => window.__FLIGHT_LIFE__?.cast?.universe === w && (window.__FLIGHT_LIFE__.cast.view() ?? []).some((v) => v.role !== 'hostile'), word, { timeout: 180000 }).then(() => true).catch(() => false);
+    if (!ok) return null;
+    return page.evaluate(() => window.__FLIGHT_LIFE__.cast.view());
+  };
+  const hover = (actor) => page.evaluate((id) => {
+    const a = window.__FLIGHT_LIFE__.actors.get(id);
+    if (!a) return false;
+    window.__FLIGHT__.ship = { x: a.b.x + 25, z: a.b.z, y: a.b.y + 20, yaw: 0, pitch: 0, roll: 0, speed: 0 };
+    return true;
+  }, actor);
+  const one = async (actor) => (await page.evaluate(() => window.__FLIGHT_LIFE__.cast.view())).find((v) => v.actor === actor);
+  // (a hash alone doesn't make the flight again: a reload does)
+  const visit = async (hash, word) => {
+    await page.goto(`${base}?quality=low#${hash}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    return ready(word);
+  };
+  await page.goto(`${base}?quality=low#/fly/${planet}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.evaluate(() => window.localStorage.removeItem('tp-cast-v1'));
+  const list = await visit(`/fly/${planet}`);
+  record('flight: a planet’s predators, patrols and hostiles are somebody', Boolean(list?.length), { list: list?.slice(0, 6) });
+  if (!list?.length) return { list };
+  const target = list.find((v) => v.role !== 'hostile');
+  await hover(target.actor);
+  await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.tally?.met >= 1, target.actor, { timeout: 60000 }).catch(() => {});
+  const first = await one(target.actor);
+  record('flight: a close pass is a meeting, written to the ledger', first?.tally?.met >= 1 && !first.remembered, first);
+  await page.screenshot({ path: resolve(out, 'flight-first-meeting.png') });
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+  await ready();
+  await hover(target.actor);
+  await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.line, target.actor, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const again = await one(target.actor);
+  record('flight: after a reload the same one is back, remembered, with its line and its name over it', again?.id === first?.id && again.remembered && Boolean(again.line) && again.plate, again);
+  await page.screenshot({ path: resolve(out, 'flight-met-again.png') });
+  // a pocket universe: the same planet and the same roster, its own people and ledger
+  const pocketList = await visit(`/fly/${planet}?seed=bright%20sea`, 'bright sea');
+  const inPocket = pocketList?.find((v) => v.actor === target.actor) ?? null;
+  record('flight: in a pocket universe the same actor is someone else, met for the first time', inPocket && inPocket.id !== first.id && !inPocket.remembered, inPocket);
+  if (inPocket) {
+    await hover(target.actor);
+    await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.tally?.met >= 1, target.actor, { timeout: 60000 }).catch(() => {});
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    await ready('bright sea');
+    await hover(target.actor);
+    await page.waitForFunction((id) => window.__FLIGHT_LIFE__.cast.view().find((v) => v.actor === id)?.line, target.actor, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+  }
+  const pocketAgain = inPocket ? await one(target.actor) : null;
+  const save = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tp-cast-v1') ?? 'null'));
+  const words = Object.keys(save?.universes ?? {});
+  record('flight: the pocket remembers its own, in its own ledger, and the home one is untouched', pocketAgain?.remembered && Boolean(pocketAgain.line) && words.includes('bright sea') && words.includes('tilakverse'), { pocketAgain, words });
+  await page.screenshot({ path: resolve(out, 'flight-pocket-again.png') });
+  return { first, again, inPocket, pocketAgain, words };
+}
+// planet flight: end
+
 async function seedContext(context) {
   await context.addInitScript(() => {
     for (const [key, value] of Object.entries({ 'tp-intro': '1', 'tp-start': '"home"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-tour': '"skipped"', 'tp-galaxy-panel': '"tucked"' })) window.localStorage.setItem(key, value);
@@ -310,13 +472,37 @@ try {
   await server.listen();
   const base = server.resolvedUrls.local[0];
   console.log(`NPC check: ${base} (${software ? 'SwiftShader' : 'ANGLE D3D11'})`);
-  browser = await chromium.launch({ executablePath: browserPath('edge', process.env), headless: true, args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  browser = await chromium.launch({ executablePath: browserPath('edge', process.env) ?? browserPath(null, process.env) ?? undefined, headless: true, args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await seedContext(context);
   const page = await context.newPage();
   attachDiagnostics(page, 'desktop');
   const url = `${base}?quality=low${webgl ? '&gpu=webgl' : ''}#/galaxy/${route}/surface`;
-  if (!fixtureOnly) {
+  // planet flight: begin
+  // (the flight's half: /fly/<planet>, read through window.__FLIGHT_LIFE__)
+  if (flightOnly) {
+    try {
+      result.flight = await flightCheck(page, base);
+    } catch (e) {
+      result.routeFailure = String(e.stack);
+      record('flight scenario completed', false, e.message);
+    }
+  }
+  // planet flight: end
+  if (flightOnly) {
+    // (the flight's half ran above)
+  } else if (castOnly) {
+    try {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      result.loaded = await routeReady(page);
+      record('real route advances its simulation clock', result.loaded.ready, result.loaded);
+      if (result.loaded.ready) result.cast = await castCheck(page);
+      if (result.loaded.ready && !process.argv.includes('--no-war')) result.war = await warCheck(page);
+    } catch (e) {
+      result.routeFailure = String(e.stack);
+      record('cast scenario completed', false, e.message);
+    }
+  } else if (!fixtureOnly) {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
       result.loaded = await routeReady(page);
@@ -333,7 +519,7 @@ try {
       record('real route scenario completed', false, e.message);
     }
   }
-  if (!captureOnly) {
+  if (!captureOnly && !castOnly && !flightOnly) {
     await page.close();
     const fixturePage = await context.newPage();
     attachDiagnostics(fixturePage, 'fixture');
@@ -349,7 +535,7 @@ try {
   console.error(e.message);
 } finally {
   result.completed = new Date().toISOString();
-  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
+  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : flightOnly ? 'flight-report.json' : castOnly ? 'cast-report.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
   const summary = {
     started: result.started, completed: result.completed, route, assets: result.assets, software, webgl, fixtureOnly, sources: result.sources,
     checks: result.checks.map(({ name, pass, evidence }) => ({ name, pass, ...(typeof evidence?.moved === 'number' ? { metres: evidence.moved } : {}) })),
@@ -359,7 +545,7 @@ try {
     errors: result.errors, failedResponses: result.failedResponses, failedRequests: result.failedRequests, fatal: result.fatal, routeFailure: result.routeFailure,
     screenshots: (await readdir(out)).filter((name) => name.endsWith('.png')),
   };
-  await writeFile(resolve(out, fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
+  await writeFile(resolve(out, flightOnly ? 'flight-summary.json' : castOnly ? 'cast-summary.json' : fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
   await browser?.close();
   await server.close();
 }

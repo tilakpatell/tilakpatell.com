@@ -11,8 +11,11 @@ import { readPad, typing } from '../../../games/pad';
 import { stepGaze } from '../../shire/rules';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
+import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { flag, meter, style, text } from '../gauges';
 import { drawMap } from '../map';
 import { nearest } from '../story';
 import { newTalk, talkNode, talkOn } from '../talk';
@@ -150,6 +153,47 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   sideRef.current = side;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the Eye, the fires, Frodo's cold, the Nine round the brand, the ride, the mark
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      meter(g.eye, Math.round(s.gaze * 100) / 100, s.gaze);
+      const f = s.fire;
+      if (f) {
+        f.heat.forEach((h, i) => style(g[`flame${i}`], 'transform', `scale(${0.45 + h * 0.75})`));
+        meter(g.fire, Math.ceil(f.left), f.left / FIRE.time);
+        text(g.fireTime, `${Math.ceil(f.left)}s`);
+      }
+      if (s.hunt) meter(g.cold, Math.round(s.hunt.cold * 100) / 100, s.hunt.cold);
+      const b = s.brand;
+      if (b) {
+        // (the Nine on the ring, each by where it is from the brand's aim; in the order React made them)
+        let n = 0;
+        for (const w of b.wraiths) {
+          if (w.mode === 'wait') continue;
+          const dot = g.radar?.children[n++];
+          const rel = w.a - b.aim;
+          const d = Math.min(1, w.r / BRAND.start) * 46;
+          style(dot, 'left', `${50 + Math.sin(rel) * d}%`);
+          style(dot, 'top', `${50 - Math.cos(rel) * d}%`);
+          flag(dot, 'data-near', w.r < BRAND.thrust + 0.6);
+        }
+        meter(g.hold, Math.round(b.t), Math.min(1, b.t / BRAND.hold));
+        meter(g.ring, Math.round(b.pull * 100) / 100, b.pull);
+      }
+      const r = s.ride;
+      if (r) {
+        meter(g.ford, Math.round(r.s), r.s / RIDE.length);
+        meter(g.nine, Math.round(r.gap), Math.max(0, Math.min(1, r.gap / (RIDE.gap * 1.6))));
+        text(g.nineTime, `${Math.max(0, Math.round(r.gap))}m`);
+      }
+      if (s.mark) {
+        const k = Math.min(1, revealed(s.mark) / MARK.need);
+        meter(g.mark, Math.round(k * 100) / 100, k);
+      }
+    },
+  );
   const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
@@ -198,7 +242,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createWeathertopWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -207,6 +251,9 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__WEATHERTOP__ = { api: a, sim: sim.current, complete }; // for the QA scripts
         fit();
+        // everything on the graphics chip before Weathertop is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -861,7 +908,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     const f = s.fire;
     const b = s.brand;
     const r = s.ride;
-    const key = [s.mode, s.near, s.moved, s.talking, s.talk?.at, s.wearing, Math.round(s.gaze * 20), f ? f.heat.map((x) => Math.round(x * 8)).join() : '', f ? Math.ceil(f.left) : '', s.stampable, s.plant, s.hunt ? Math.round(s.hunt.cold * 40) : '', s.found.length, b ? Math.round(b.t * 2) : '', b ? Math.round(b.pull * 30) : '', b ? b.wraiths.map((w) => `${Math.round(w.a * 8)}.${Math.round(w.r * 2)}.${w.mode}`).join() : '', b ? Math.round(b.aim * 12) : '', b && b.cool > 0, r ? Math.round(r.s / 6) : '', r ? Math.round(r.gap) : '', r && r.spurCool > 0, s.mark?.state, s.mark ? Math.round(revealed(s.mark) * 40) : ''].join('|');
+    const key = [s.mode, s.near, s.moved, s.talking, s.talk?.at, s.wearing, f ? f.heat.map((x) => (x > 0 ? 1 : 0)).join('') : '', f?.state, s.stampable, s.plant, Boolean(s.hunt), s.hunt?.found.length, s.found.length, b ? b.wraiths.map((w) => w.mode).join() : '', b?.state, b ? b.pull > 0.6 : '', b && b.cool > 0, r?.state, r && r.spurCool > 0, s.mark?.state].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
       setHud({
@@ -871,16 +918,19 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         talking: s.talking,
         line: s.talk?.at ?? null,
         wearing: s.wearing,
-        gaze: s.gaze,
-        fire: f ? { heat: [...f.heat], left: f.left, state: f.state } : null,
+        fire: f ? { out: f.heat.map((x) => x <= 0), state: f.state } : null,
         stampable: s.stampable,
         plant: s.plant,
-        hunt: s.hunt ? { cold: s.hunt.cold, found: s.hunt.found.length } : null,
-        brand: b ? { t: b.t, pull: b.pull, aim: b.aim, ready: b.cool <= 0, state: b.state, wraiths: b.wraiths.map((w) => ({ a: w.a, r: w.r, mode: w.mode })) } : null,
-        ride: r ? { s: r.s, gap: r.gap, ready: r.spurCool <= 0, state: r.state } : null,
-        mark: s.mark ? { state: s.mark.state, shown: revealed(s.mark) } : null,
+        hunt: s.hunt ? { found: s.hunt.found.length } : null,
+        brand: b ? { pulled: b.pull > 0.6, ready: b.cool <= 0, state: b.state, wraiths: b.wraiths.filter((w) => w.mode !== 'wait').map((w) => w.mode) } : null,
+        ride: r ? { ready: r.spurCool <= 0, state: r.state } : null,
+        mark: s.mark ? { state: s.mark.state } : null,
       });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(
+      `${Math.round(s.gaze * 20)}|${f ? `${f.heat.map((x) => Math.round(x * 8)).join()}.${Math.ceil(f.left)}` : ''}|${s.hunt ? Math.round(s.hunt.cold * 40) : ''}|${b ? `${Math.round(b.t * 2)}.${Math.round(b.pull * 30)}.${Math.round(b.aim * 12)}.${b.wraiths.map((w) => `${Math.round(w.a * 8)}.${Math.round(w.r * 2)}`).join()}` : ''}|${r ? `${Math.round(r.s / 6)}.${Math.round(r.gap)}` : ''}|${s.mark ? Math.round(revealed(s.mark) * 40) : ''}`,
+    );
     if (s.person && bubbleRef.current) {
       const at = a.screenOf('cast', s.person);
       if (at) {
@@ -1035,10 +1085,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
               {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd>R</kbd>}
             </button>
             {hud.wearing && (
-              <div className="shire-meter" role="meter" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.gaze * 100) / 100}>
+              <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">The Eye</span>
                 <span className="shire-meter-bar shire-meter-eye">
-                  <span style={{ transform: `scaleX(${hud.gaze})` }} />
+                  <span />
                 </span>
               </div>
             )}
@@ -1076,17 +1126,17 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {walking && F && (
         <div className="shire-panel wt-game" role="group" aria-label="Put the fire out">
           <p className="shire-panel-title">Put it out, you fools!</p>
-          <div className="wt-flames" aria-label={`${F.heat.filter((h) => h > 0).length} fires still burning`}>
-            {F.heat.map((h, i) => (
-              <span key={PATCHES[i].id} className="wt-flame" data-out={h <= 0 || undefined} style={{ transform: `scale(${0.45 + h * 0.75})` }} />
+          <div className="wt-flames" aria-label={`${F.out.filter((out) => !out).length} fires still burning`}>
+            {F.out.map((out, i) => (
+              <span key={PATCHES[i].id} className="wt-flame" data-g={`flame${i}`} data-out={out || undefined} />
             ))}
           </div>
-          <div className="shire-meter" role="meter" aria-label="Before they see it" aria-valuemin={0} aria-valuemax={FIRE.time} aria-valuenow={Math.ceil(F.left)}>
+          <div className="shire-meter" role="meter" data-g="fire" aria-label="Before they see it" aria-valuemin={0} aria-valuemax={FIRE.time}>
             <span className="shire-meter-label">Before they see it</span>
             <span className="shire-meter-bar wt-meter-fire">
-              <span style={{ transform: `scaleX(${F.left / FIRE.time})` }} />
+              <span />
             </span>
-            <span className="shire-meter-time">{Math.ceil(F.left)}s</span>
+            <span className="shire-meter-time" data-g="fireTime" />
           </div>
           {touch && (
             <div className="shire-panel-row">
@@ -1108,10 +1158,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
               Found <b>{hud.hunt.found}</b> of {ATHELAS.need}
             </span>
           </p>
-          <div className="shire-meter" role="meter" aria-label="How cold Frodo is" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.hunt.cold * 100) / 100}>
+          <div className="shire-meter" role="meter" data-g="cold" aria-label="How cold Frodo is" aria-valuemin={0} aria-valuemax={1}>
             <span className="shire-meter-label">Frodo’s cold</span>
             <span className="shire-meter-bar wt-meter-cold">
-              <span style={{ transform: `scaleX(${hud.hunt.cold})` }} />
+              <span />
             </span>
           </div>
           {hud.plant && (
@@ -1129,26 +1179,22 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         <div className="shire-panel wt-game" role="group" aria-label="Fire against the dark">
           <p className="shire-panel-title">{B.state === 'won' ? 'Strider!' : 'Fire against the dark'}</p>
           <div className="wt-game-row">
-            <div className="wt-radar" role="img" aria-label={`${B.wraiths.filter((w) => w.mode !== 'wait').length} Nazgûl round you`}>
-              {B.wraiths
-                .filter((w) => w.mode !== 'wait')
-                .map((w, i) => {
-                  const rel = w.a - B.aim;
-                  const d = Math.min(1, w.r / BRAND.start) * 46;
-                  return <i key={i} data-near={w.r < BRAND.thrust + 0.6 || undefined} data-held={w.mode === 'held' || undefined} style={{ left: `${50 + Math.sin(rel) * d}%`, top: `${50 - Math.cos(rel) * d}%` }} />;
-                })}
+            <div className="wt-radar" role="img" data-g="radar" aria-label={`${B.wraiths.length} Nazgûl round you`}>
+              {B.wraiths.map((m, i) => (
+                <i key={i} data-held={m === 'held' || undefined} />
+              ))}
             </div>
             <div style={{ flex: 1, display: 'grid', gap: '0.45rem' }}>
-              <div className="shire-meter" role="meter" aria-label="Until Strider comes" aria-valuemin={0} aria-valuemax={BRAND.hold} aria-valuenow={Math.round(B.t)}>
+              <div className="shire-meter" role="meter" data-g="hold" aria-label="Until Strider comes" aria-valuemin={0} aria-valuemax={BRAND.hold}>
                 <span className="shire-meter-label">Strider</span>
                 <span className="shire-meter-bar wt-meter-hold">
-                  <span style={{ transform: `scaleX(${Math.min(1, B.t / BRAND.hold)})` }} />
+                  <span />
                 </span>
               </div>
-              <div className="shire-meter wt-meter-ring" data-pull={B.pull > 0.6 || undefined} role="meter" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(B.pull * 100) / 100}>
+              <div className="shire-meter wt-meter-ring" data-pull={B.pulled || undefined} role="meter" data-g="ring" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">The Ring</span>
                 <span className="shire-meter-bar">
-                  <span style={{ transform: `scaleX(${B.pull})` }} />
+                  <span />
                 </span>
               </div>
             </div>
@@ -1170,18 +1216,18 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'ride' && R && (
         <div className="shire-panel wt-game" role="group" aria-label="The Flight to the Ford">
           <p className="shire-panel-title">The Flight to the Ford</p>
-          <div className="shire-meter" role="meter" aria-label="To the Ford" aria-valuemin={0} aria-valuemax={RIDE.length} aria-valuenow={Math.round(R.s)}>
+          <div className="shire-meter" role="meter" data-g="ford" aria-label="To the Ford" aria-valuemin={0} aria-valuemax={RIDE.length}>
             <span className="shire-meter-label">The Ford</span>
             <span className="shire-meter-bar wt-meter-road">
-              <span style={{ transform: `scaleX(${R.s / RIDE.length})` }} />
+              <span />
             </span>
           </div>
-          <div className="shire-meter" role="meter" aria-label="How far behind the Nine are" aria-valuemin={0} aria-valuemax={RIDE.gap * 2} aria-valuenow={Math.round(R.gap)}>
+          <div className="shire-meter" role="meter" data-g="nine" aria-label="How far behind the Nine are" aria-valuemin={0} aria-valuemax={RIDE.gap * 2}>
             <span className="shire-meter-label">The Nine</span>
             <span className="shire-meter-bar wt-meter-gap">
-              <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, R.gap / (RIDE.gap * 1.6)))})` }} />
+              <span />
             </span>
-            <span className="shire-meter-time">{Math.max(0, Math.round(R.gap))}m</span>
+            <span className="shire-meter-time" data-g="nineTime" />
           </div>
           {touch ? (
             <div className="shire-panel-row">
@@ -1225,10 +1271,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           <canvas ref={stone} className="wt-stone" width="300" height="180" aria-label="The stone’s face, under its lichen" onPointerDown={onStone} onPointerMove={onStone} onPointerUp={onStone} onPointerCancel={onStone} onLostPointerCapture={onStone} onContextMenu={(e) => e.preventDefault()} />
           {hud.mark.state === 'scrub' ? (
             <>
-              <div className="shire-meter" role="meter" aria-label="The mark, scraped clean" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(Math.min(1, hud.mark.shown / MARK.need) * 100) / 100}>
+              <div className="shire-meter" role="meter" data-g="mark" aria-label="The mark, scraped clean" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">Scraped clean</span>
                 <span className="shire-meter-bar">
-                  <span style={{ transform: `scaleX(${Math.min(1, hud.mark.shown / MARK.need)})` }} />
+                  <span />
                 </span>
               </div>
               <p className="shire-panel-help">{touch ? 'Drag across the stone to scrape the lichen off.' : 'Drag across the stone, or steer with the arrows, to scrape the lichen off.'}</p>

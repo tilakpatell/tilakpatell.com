@@ -7,12 +7,14 @@
 //
 // createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap })
 //   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none)
-//   → { update(state, dt, t), press(state) → boolean, work(target, ship) → the line said, or null,
+//   → { update(state, dt, t), press(state) → boolean, work(target, ship, t) → the line said, or null (t: the shared
+//   clock, the last update's if none),
 //   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r } | null (the mined-out moon whose band of
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
 //   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
 //   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
-//   a press gives breaks loose there (stow's `at` and `toward`: cargo/work.js). work() is the same
+//   a press gives breaks loose there (stow's `at` and `toward`: cargo/work.js; a mined-out moon's workings at the
+//   rig or hulk nearest the ship, with the moon's spin there, `carry`: cargo/rigs.js). work() is the same
 //   press for a target the guns broke a piece off ({ kind, id, row, sector, rock: { at, r } })
 //   store: a localStorage-like store for the surveys' log (lib/space/planetPlay.js), or none
 //   reap({ traits, id, sector }) → the line to say, a planet's harvest into the hold (the market's
@@ -34,11 +36,12 @@
 // A generated planet in orbit range is played too (lib/space/planetPlay.js): surveyed, its anomaly
 // probed, its secret moon searched, its hazard braved low in its orbit.
 
-import { THING_KINDS, moonAt, orbitAt, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
+import { KINDS, THING_KINDS, moonAt, orbitAt, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
 import { planetTraits, traitFacts } from '../places/cards';
 import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
 import { HOLD, THINGS } from '../words';
 import { ROCKS, faceOf, fieldRocksAt, nearestRock } from '../cargo/rocks';
+import { struckAt } from '../cargo/rigs';
 import { WORK_AS } from '../cargo/work';
 import { gradeOf } from '../market/yields';
 import { beamDirs } from './layout';
@@ -71,6 +74,7 @@ export function createThingPlay({
   let hazardAt = null; // { id, name, hazard } of the planet whose low orbit you're in
   let braveFor = 0;
   let looked = 0;
+  let now = 0; // (the shared clock at the last update: a press works where things are by it)
   let near = null; // { id, kind, row, reach }
   let band = null; // { id, at, r }: the mined-out moon whose band of tailings the ship is in
   let owed = null; // (the id of the thing in reach whose key is still to be said)
@@ -109,7 +113,7 @@ export function createThingPlay({
             if (ledger.paid(`${mm.id}:workings`)) continue;
             if (dm - mm.radius * w < best) {
               best = dm - mm.radius * w;
-              near = { id: `${mm.id}:workings`, kind: 'workings', verb: 'salvage', row: { ...mm, name: THINGS.workings(mm.name ?? p.name) }, sector: s, rock: { at: mc, r: dm - 10 } };
+              near = { id: `${mm.id}:workings`, kind: 'workings', verb: 'salvage', row: { ...mm, name: THINGS.workings(mm.name ?? p.name) }, sector: s, planet: p }; // (struck at the rig or hulk nearest the ship, where the moon is at the press: work())
             }
           }
           const m = tr.secret && p.moonList?.[tr.secret.moon];
@@ -158,7 +162,7 @@ export function createThingPlay({
         const d = len(at, ship) - reach;
         if (d < 0 && d < best) {
           best = d;
-          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * 2 } : null };
+          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * KINDS[THING_KINDS[th.kind[i]].kind].body } : null }; // (its solid's skin, as it's drawn)
         }
       }
     }
@@ -201,14 +205,17 @@ export function createThingPlay({
 
   // a press at a thing (E, or the guns breaking a piece off a rock): the ledger's act, and what it gives
   // broken loose by the hold's stow, at the rock's face or the wreck's side toward the ship; the line said
-  const work = (n, ship) => {
+  const work = (n, ship, at = now) => {
     const traits = n.kind === 'workings' ? {} : traitsOf(n.row);
     const r = act(ledger, { kind: n.kind, id: n.id, traits });
     if (!r) return null;
     const id = n.id ?? `${n.sector?.id}:t${n.i}`;
-    const body = n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
-    const face = ship ? faceOf(body, ship) : { at: body.at, out: null };
-    const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out, size: body.r }) ?? null;
+    // (a mined-out moon's workings shed at the struck rig's face, carrying the moon's spin there: cargo/rigs.js)
+    // (the moon where it is now, not where it was at the last look, LOOK seconds ago at most: it goes round its planet)
+    const rig = n.kind === 'workings' && n.planet && ship ? struckAt(n.row, moonAt(n.row, n.planet, at), ship, at) : null;
+    const body = rig ?? n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
+    const face = rig ? { at: rig.at, out: rig.out } : ship ? faceOf(body, ship) : { at: body.at, out: null };
+    const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out, size: body.r, carry: rig?.carry ?? null }) ?? null;
     if (stowed) {
       if (r.trap && stowed !== HOLD.stripped(n.row?.name ?? null)) trap?.(n.row);
       return stowed;
@@ -228,6 +235,7 @@ export function createThingPlay({
       const s = state.ship;
       if (!s || state.crash) return;
       const ship = [s.x, s.y, s.z];
+      now = t;
       looked -= dt;
       if (looked <= 0) {
         looked = LOOK;
@@ -329,7 +337,7 @@ export function createThingPlay({
         say(THINGS.did({ ...r, kind: near.kind, name: near.row?.name }));
         return true;
       }
-      const said = work(near, [state.ship.x, state.ship.y, state.ship.z]);
+      const said = work(near, [state.ship.x, state.ship.y, state.ship.z], Number.isFinite(state.spaceT) ? state.spaceT : now); // (by the clock the moon was drawn by)
       if (said) say(said);
       return Boolean(said);
     },

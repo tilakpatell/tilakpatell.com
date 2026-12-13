@@ -20,7 +20,11 @@
 // couch, the ball pit), and a stop it can't get any nearer to is passed by.
 //
 //   createNpcs({ id, area, solids, hard, words, others }) → { add(c, spot) → n, step(n, t, dt, state),
-//     calm(), hunt(on), lookout(mode), fire(shot), list(), posts(), npcs, hunting }
+//     calm(), hunt(on), lookout(mode), fire(shot), pause(at), list(), posts(), npcs, hunting }
+//   pause({ x, z }): the Pause Pellet (../adventure/perks.js's stun) flicked from
+//     there: the nearest hunter after Morty within PELLET.reach (not a duel's)
+//     forgets how legs work for PELLET.hold seconds, neither stepping nor
+//     catching; → { who, name, hold }, or null with nobody to hit
 //
 // id: the area's; area: its box { x0, x1, z0, z1 }, kept to; solids: what's
 // in the way ({ x, z, w, d } boxes and { x, z, r } posts, each with its id),
@@ -44,6 +48,9 @@ import { EYES, heard, lineHold, scanAt, stepMotion } from './living';
 import { PERSON_R, ownSolids, settle, solidGrid, solidsOf } from './solid';
 
 const SEARCH = 5; // seconds a hunter who's lost Morty looks about for him
+// the Pause Pellet: how far it's flicked, in metres, and how long the one it hits holds still (its
+// perk's line at Rick's bench says four seconds)
+export const PELLET = Object.freeze({ reach: 9, hold: 4 });
 // a walker no nearer its stop than this for this long goes on to the next
 const STALLED = { by: 0.15, after: 3 };
 const MORTY_R = 0.4; // the room Morty takes up, to a walker going round him (m)
@@ -86,6 +93,7 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
   //   home: kept where placed between behaviours; `calm` puts everyone back
   const npcs = [];
   let hunting = false;
+  let now = 0; // (the last step's clock: when a pellet lands)
   let lookouts = null; // (the place's game turning its lookouts: 'away' | 'look' | 'seen' | null)
   const ROOM_PAD = 0.8;
   const clampIn = (o) => {
@@ -261,6 +269,9 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
     const turned = Boolean(ai.lookout && lookouts && m);
     if (n.dead) {
       // down for the count: nothing more from him
+    } else if (n.hunting && m && n.pausedUntil > t) {
+      // hit by the Pause Pellet: stood where he was, his legs forgotten, catching nobody (he's still
+      // after Morty: once it wears off he comes on again)
     } else if (n.hunting && m) {
       look = eyes;
       if (h.duel && !n.duel) {
@@ -384,7 +395,8 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
     const motion = stepMotion(n.prev, next, dt, { scale: g.scale.x || 1 });
     n.prev = next;
     n.frame.forward.set(Math.sin(next.yaw), 0, Math.cos(next.yaw));
-    c.update?.(t, move, 0, { dt, motion, frame: n.frame });
+    // (`rate`: the share of frames its animator takes, set by whoever steps it with a camera: ./dimensions/stage.js; none, every frame)
+    c.update?.(t, move, 0, n.rate == null ? { dt, motion, frame: n.frame } : { dt, motion, frame: n.frame, lodRate: n.rate });
     // its head: asked again only while it's on something, or to let go
     if (look || n.looking) {
       c.look?.(look);
@@ -433,7 +445,10 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
     if (ai.clip) c.play?.(ai.clip, { loop: true });
     return n;
   };
-  const step = (n, t, dt, state) => stepNpc(n, t, dt, state);
+  const step = (n, t, dt, state) => {
+    now = t;
+    return stepNpc(n, t, dt, state);
+  };
   // where everyone is, for the QA scripts
   const list = () => npcs.map((n) => ({ id: n.id, x: +n.c.group.position.x.toFixed(1), y: n.c.group.position.y, z: +n.c.group.position.z.toFixed(1), hunting: n.hunting, visible: n.c.group.visible, hp: n.duel?.hp ?? null, dead: Boolean(n.dead) }));
   // where the walkers are, for Morty to walk into rather than through (one
@@ -443,6 +458,25 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
   const hunt = (on = true) => {
     hunting = on && !npcs.some((n) => n.dead);
     if (!hunting) for (const n of npcs) n.hunting = false;
+  };
+  // the Pause Pellet, flicked from where Morty stands: the nearest hunter after him in reach
+  const pause = ({ x, z } = {}) => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+    let hit = null;
+    let near = PELLET.reach;
+    for (const n of npcs) {
+      if (n.dead || !n.hunting || n.ai.hunt?.duel || !n.c.group.visible) continue;
+      const p = n.c.group.position;
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d <= near) {
+        hit = n;
+        near = d;
+      }
+    }
+    if (!hit) return null;
+    hit.pausedUntil = now + PELLET.hold;
+    hit.c.play?.('hit', { hold: 0 });
+    return { who: hit.id, name: hit.who ?? hit.name ?? null, hold: PELLET.hold };
   };
   // the duel's hunter, while he's after Morty and up
   const duellist = () => npcs.find((n) => n.ai.hunt?.duel && n.hunting && !n.dead && n.c.group.visible) ?? null;
@@ -489,6 +523,7 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
       lookouts = mode;
     },
     fire,
+    pause,
     bodies,
     hit,
     list,

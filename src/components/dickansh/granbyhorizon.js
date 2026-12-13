@@ -22,10 +22,13 @@ import * as THREE from 'three';
 import { loadKit } from '../../lib/three/kit';
 import { seeded } from '../../lib/seeded';
 import { glowMap } from '../../lib/three/glowMaps';
-import { paint } from './herokit';
+import { BEAD_MIN_PX, paint } from './herokit';
 import { floorPlane, hipRoof } from './housekit';
 import { LANES, planHorizon } from './granbyhorizonplan';
 import { wearPlaster } from './mansionfacade';
+import { treeCards } from './treecards';
+import { dressHouses } from './granbydress';
+import { COURT } from './granbyplan';
 
 const SILL = 0.6; // a house’s plinth
 const STOREY = 3.3;
@@ -141,6 +144,23 @@ const dotTexture = () =>
     g.fillRect(0, 0, w, w);
   });
 
+// (a far bulb never under a pixel and a half: grown to it and dimmed by the
+// area it grew, so it stays a steady dot instead of blinking as the eye
+// turns; the rule is ./herokit.js's beadGrow, for points)
+function steadyDots(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'varying float vDotDim;\nvoid main() {')
+      .replace('#include <logdepthbuf_vertex>', `#include <logdepthbuf_vertex>
+      vDotDim = min(1.0, gl_PointSize / ${BEAD_MIN_PX.toFixed(2)});
+      vDotDim *= vDotDim;
+      gl_PointSize = max(gl_PointSize, ${BEAD_MIN_PX.toFixed(2)});`);
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vDotDim;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vDotDim;');
+  };
+  material.customProgramCacheKey = () => 'steady-dots';
+  return material;
+}
+
 // a soft round of light for the ground under a lamp: the house's glow
 // (white, its light in the alpha; the pool's colour tints it), made once
 let poolGlow = null;
@@ -164,7 +184,6 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
   const render = kit.mat('render', { color: TINTS[0], roughness: 0.75 });
   const stone = kit.mat('stone', { color: 0xc9bca4, roughness: 0.85 });
   const frame = kit.mat('frame', { color: 0x1d1714, roughness: 0.5 });
-  const teak = kit.mat('teak', { color: 0x5a3216, roughness: 0.55 });
   const night = kit.mat('nightGlass', { color: 0x0b1424, roughness: 0.08, metalness: 0.6, emissive: 0x060a18 });
   const windowLit = kit.glow('windowLit', 0xffc27a, 1.6);
   const windowBright = kit.glow('windowBright', 0xffd9a0, 2.4);
@@ -238,12 +257,12 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
           const at = (off) => [h.x + ox * (half + off) + (ox ? 0 : a), y, h.z + oz * (half + off) + (oz ? 0 : a)];
           const size = (deep, k1 = 1) => (ox ? [deep, wh * k1, ww * k1] : [ww * k1, wh * k1, deep]);
           // (the far rows’ windows are their panes alone: a frame and a sill are a few pixels there)
-          if (!h.far || door) kit.add('box', frame, { p: at(0.03), s: size(0.06, 1.12) });
           if (door) {
-            kit.add('box', teak, { p: at(0.07), s: size(0.05) });
-            kit.add('box', lantern, { p: [...at(0.18)].map((v, j) => (j === 1 ? v + 1.45 : v)), s: [0.22, 0.28, 0.22] });
+            // (the door itself the city kit’s, in its frame: ./granbydress.js; its light beside it)
+            kit.add('box', lantern, { p: [...at(0.12)].map((v, j) => (j === 1 ? v + 0.9 : v + (j === 0 ? oz : -ox) * 1.45)), s: [0.22, 0.28, 0.22] });
             continue;
           }
+          if (!h.far) kit.add('box', frame, { p: at(0.03), s: size(0.06, 1.12) });
           const r = rand();
           kit.add('box', r < h.lit ? (r < h.lit * 0.35 ? windowBright : windowLit) : night, { p: at(0.065), s: size(0.03) });
           if (h.far) continue;
@@ -321,7 +340,7 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
     const g = kit.keep(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-    const bulbs = new THREE.Points(g, kit.keep(new THREE.PointsMaterial({ size: 0.16, map: kit.keep(dotTexture()), vertexColors: true, transparent: true, depthWrite: false, alphaTest: 0.05, toneMapped: false })));
+    const bulbs = new THREE.Points(g, kit.keep(steadyDots(new THREE.PointsMaterial({ size: 0.16, map: kit.keep(dotTexture()), vertexColors: true, transparent: true, depthWrite: false, alphaTest: 0.05, toneMapped: false }))));
     scene.add(bulbs);
     extras.push({ removeFromParent: () => bulbs.removeFromParent(), dispose() {} });
   }
@@ -347,9 +366,13 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
     extras.push(pools);
   }
 
-  // ---- the trees: the nature kit’s models in the near yards, its puffs of cards for the rest ----
+  // ---- the houses’ doors and AC units, the city kit’s (the court’s houses too) ----
+  const dressing = dressHouses(scene, plan.houses, COURT.houses, { detail });
+  extras.push({ removeFromParent() {}, dispose: dressing.dispose });
+
+  // ---- the trees: the nature kit’s models in the near yards, cards with their pictures for the rest ----
   const time = { value: 0 };
-  const nature = loadKit('naturemega', { wind: { time } });
+  const nature = loadKit('naturemega', { wind: { time }, puffs: false });
   const group = new THREE.Group();
   group.name = 'horizon trees';
   scene.add(group);
@@ -380,14 +403,16 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
           for (const part of parts) place(items, part.local)(new THREE.InstancedMesh(part.geometry, part.material, items.length));
         }),
         ...Object.entries(byName(far)).map(async ([name, items]) => {
-          const puff = nature.puff(name);
-          if (gone || !puff) return;
-          // (a puff's cards face +z: each turned to the lawn, where it's seen from)
-          place(items)(new THREE.InstancedMesh(puff.geometry, puff.material, items.length));
+          // (the far ones as two crossed cards wearing a picture of the model: ./treecards.js)
+          const parts = await nature.lod1(name);
+          if (gone) return;
+          const cards = treeCards(parts, items.length);
+          place(items)(cards.mesh);
+          extras.push({ removeFromParent() {}, dispose: cards.dispose });
         }),
       ]),
     )
-    .then(() => plastered)
+    .then(() => Promise.all([plastered, dressing.ready]))
     .then(() => !gone)
     .catch(() => false);
 

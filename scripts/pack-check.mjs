@@ -6,7 +6,8 @@
 // builds paths in) with the files it takes from there listed. Run after a change to a world: `node scripts/pack-check.mjs`
 // (exit 1 listing what is undeclared, or what a pack lists that public/ lacks).
 //
-// undeclared(src, pack) → string[]   (src: a file or folder, or a list of them)
+// undeclared(src, pack) → string[]   (src: a file or folder, or a list of them; pack.skip: folders
+//   or files inside it that are another pack's, left out)
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
@@ -62,8 +63,18 @@ const filesIn = (path) => {
   return readdirSync(path, { withFileTypes: true }).flatMap((d) => (d.name === 'node_modules' || d.name.startsWith('.') ? [] : filesIn(join(path, d.name))));
 };
 
+// (a pack's `skip`: folders or files inside its `src` that are another pack's, repo-relative:
+// the Doomsday page's world and its pack inside the Avengers folder the compound scans)
+const skipped = (f, skip) => {
+  const at = f.split('\\').join('/');
+  return skip.some((s) => {
+    const path = s.replace(/\/$/, '');
+    return at.includes(`/${path}/`) || at.endsWith(`/${path}`);
+  });
+};
 export function undeclared(src, pack) {
-  const files = [src].flat().flatMap(filesIn).filter((f) => CODE.has(extname(f)) && !/\.test\.[a-z]+$/.test(f));
+  const skip = pack.skip ?? [];
+  const files = [src].flat().flatMap(filesIn).filter((f) => CODE.has(extname(f)) && !/\.test\.[a-z]+$/.test(f) && !skipped(f, skip));
   const refs = new Set(files.flatMap((f) => assetRefs(readFileSync(f, 'utf8'))));
   return [...refs].filter((r) => !covered(r, pack)).sort();
 }
@@ -74,6 +85,22 @@ export function undeclared(src, pack) {
 // which a checkout never has: present all the same)
 // (`all`: publicFiles(publicDir, published), when the caller checks many packs and has it already)
 export const publicFiles = (publicDir, published = []) => [...new Set([...filesIn(publicDir).map((f) => `/${relative(publicDir, f).split('\\').join('/')}`), ...published])];
+// What a pack lists under public/ (its urls, and every file its globs take),
+// and their bytes on disk: what its install holds at most, every level's cut
+// together. A pack that declares `mb` (its install, in MB) is held to it by
+// pack-size.test.mjs, so a folder glob that takes in another world's files,
+// or a declared size left behind as the list grows, fails.
+// listedBytes(pack, publicDir, all?) → bytes
+export function listedBytes(pack, publicDir, all = publicFiles(publicDir)) {
+  const listed = new Set([...(pack.urls ?? []), ...all.filter((f) => (pack.globs ?? []).some((g) => globRe(g).test(f)))]);
+  let bytes = 0;
+  for (const f of listed) {
+    const path = join(publicDir, f);
+    if (existsSync(path)) bytes += statSync(path).size;
+  }
+  return bytes;
+}
+
 export function missing(pack, publicDir, published = [], all = publicFiles(publicDir, published)) {
   const listed = [...(pack.urls ?? []), ...all.filter((f) => (pack.globs ?? []).some((g) => globRe(g).test(f)))];
   const under = (dir) => (dir.endsWith('/') ? dir : `${dir}/`);

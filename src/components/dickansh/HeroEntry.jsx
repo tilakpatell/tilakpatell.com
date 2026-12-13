@@ -7,7 +7,8 @@ import { createBeat } from './herobeat';
 import { VIDEOS, embedFor, embedPick, musicAfter } from './hero';
 import { PLAYER, PLAYERS, faultOf, onYouTube, wallAt } from './watch';
 import MusicCard from './MusicCard';
-import HeroReel from './HeroReel';
+import HeroClip from './HeroClip';
+import { CLIP_SAVE, modeOf, nextMode, viewOf } from './clipplay';
 import MusicFind from './MusicFind';
 import SpeechCard from './SpeechCard';
 import TiffinHud from './tiffin/TiffinHud';
@@ -21,7 +22,7 @@ import { FINALE, massAfter, massFire } from './mass';
 import { MELA } from './melaplan';
 import { PARTY_PLACES, placeIdOf } from './ways';
 import { readPad, typing } from '../games/pad';
-import { createWorldPad, partyPadAction } from './pad';
+import { clipPadAction, createWorldPad, partyPadAction } from './pad';
 import { LAST_RANK } from './tiffin/menu';
 
 import './hero.css';
@@ -29,9 +30,10 @@ import './party.css';
 
 // What goes over the 3D for the hero’s entry and the party at Granby Ct
 // (./herostage.js runs the 3D). The entry: the count, a drum on each second
-// (./herobeat.js), the boom, the real entry (the birthday video’s 2:30 to
-// 3:55, ./HeroReel.jsx), the black bars of the slow motion and its title
-// cards. The party: where to go, what to set off, the birthday video on the
+// (./herobeat.js), the boom, the black bars of the slow motion and its title
+// cards, and the real entry (the birthday video’s 2:30 to 3:55,
+// ./HeroClip.jsx) in a corner from the boom, its sound the entry’s, on into
+// the party till it ends or is closed. The party: where to go, what to set off, the birthday video on the
 // stage’s wall (laid under the canvas where the scene says it is, the wall a
 // hole it shows through, so whoever stands in front of it is in front of the
 // video, as the picture hall’s is), Dickansh’s playlist (a friend’s for him, ./partymusic.js, first),
@@ -116,13 +118,28 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     who: () => view.current?.party.who() ?? null,
   });
   const beat = useRef(null);
-  const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
+  const reel = useRef(false); // the real entry is still to play, or playing (./HeroClip.jsx): the music waits for it
+  const [clip, setClip] = useState(false); // the real entry's corner player is up (made at the press, behind the count)
+  const [boomed, setBoomed] = useState(false); // the boom has come: the clip plays
+  const clipView = useRef(null);
+  const [entries, setEntries] = useState(0); // (each entry its own clip, from 2:30)
+  // how the visitor has the clip (./clipplay.js: first, at the side, just the sound, or none), kept;
+  // how it's shown now (large, side or the bar), changed while it plays; and whether the entry is
+  // waiting for it (the clip first: the stage held at its start till it's over, skipped or moved aside)
+  const [clipMode, setClipMode] = useState(() => modeOf(local.get(CLIP_SAVE, null)));
+  const [clipLook, setClipLook] = useState('side');
+  const [early, setEarly] = useState(false); // (told to play at the press: the clip first)
+  const [waiting, setWaiting] = useState(false);
+  const chooseClip = (m) => {
+    setClipMode(m);
+    local.set(CLIP_SAVE, m);
+  };
   const [music, setMusic] = useState(null);
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
   const [padDock, setPadDock] = useState(false);
-  const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true, or 'station' at one of its stations): the party's plate steps aside, and at a station its rail
+  const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true on foot, or 'station', 'seat' or 'card' where it holds you still): the party's own things step aside (./PartyHud.jsx quiet)
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [gaming, setGaming] = useState(null); // the mela's games: null, 'list' or a game's id (./melagames/MelaGames.jsx)
@@ -146,8 +163,18 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     // (in the click: the drums may sound from now)
     beat.current?.stop();
     beat.current = createBeat();
-    reel.current = !skip;
+    // (the clip's player made now, in the press, so its page is up by the boom and its sound may start;
+    // the clip first is told to play now, and the entry waits for it)
+    const look = skip ? null : viewOf(clipMode);
+    reel.current = Boolean(look);
+    setClip(Boolean(look));
+    setClipLook(look ?? 'side');
+    setEarly(look === 'large');
+    setWaiting(look === 'large');
+    setBoomed(false);
+    setEntries((n) => n + 1);
     view.current?.hero(skip);
+    if (look === 'large') view.current?.party.hold?.(true);
     if (skip && soundOn()) setMusic((m) => m ?? 'ours');
   };
   // where the party's camera is (one of PARTY_PLACES, or 'party'), and every place been to, for 'rounds'
@@ -226,26 +253,72 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
 
   // a drum for each second of the count; at the boom, the drop and the music
   useEffect(() => {
-    if (phase === 'count') beat.current?.count(n);
+    if (phase === 'count' && !waiting) beat.current?.count(n);
+    if (phase === 'boom' || phase === 'slowmo' || phase === 'reveal') setBoomed(true);
+    if (!phase && mode === 'party') setBoomed(true); // (at the party with no boom seen: never left cued, holding the music)
     if (phase === 'boom') {
       beat.current?.boom();
       if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'ours'));
     }
-  }, [phase, n]);
+  }, [phase, n, mode, waiting]);
   // the real entry over (played, skipped, or the party come by another way): the music
   const reelOver = () => {
     if (!reel.current) return;
     reel.current = false;
     if (soundOn()) setMusic((m) => m ?? 'ours');
   };
+  // (at the party with no clip up: it's over, or the party came by another way)
   useEffect(() => {
-    if (mode === 'party') reelOver();
+    if (mode === 'party' && !clip) reelOver();
+  });
+  // the entry let go, if it was waiting for the clip: the count from five
+  const letGo = () => {
+    if (!waiting) return;
+    setWaiting(false);
+    view.current?.party.hold?.(false);
+  };
+  // shown another way while it plays; the clip first moved aside lets the entry go, under it
+  const lookAt = (look) => {
+    setClipLook(look);
+    if (look !== 'large') letGo();
+    // (made large in the count, before the boom: it's the clip first after all, played now, the entry waiting)
+    else if (mode === 'hero' && !boomed && !early) {
+      setEarly(true);
+      setWaiting(true);
+      view.current?.party.hold?.(true);
+    }
+  };
+  // the party menu's switch: the next way to have it, kept, and shown so now if it's up
+  const turnClip = () => {
+    const m = nextMode(clipMode);
+    chooseClip(m);
+    if (!clip) return;
+    if (m === 'off') clipView.current?.close();
+    else lookAt(viewOf(m));
+  };
+  // the clip over, closed or not playing: gone from its corner, and the music may start (or, gone
+  // before the boom, at the boom as without it, the entry let go)
+  const clipGone = () => {
+    setClip(false);
+    if (mode === 'hero' && !boomed) {
+      reel.current = false;
+      letGo();
+    } else reelOver();
+  };
+  // (straight to the party: the real entry with it)
+  const skipEntry = () => {
+    clipView.current?.close();
+    view.current?.party.skip();
+  };
+  // (gone from the party with it up: put away, and the music, which goes wherever you go, may start)
+  useEffect(() => {
+    if (mode !== 'hero' && mode !== 'party' && clip) clipGone();
   });
 
   // The active overlay owns the controller. Keep held controls latched until
   // released when returning to the party, and release only movement we set.
   const padState = useRef(null);
-  padState.current = { mode, walking, menu, padDock, finding, interval, watching, walkTo, reelOver, onMenu };
+  padState.current = { mode, walking, menu, padDock, finding, interval, watching, walkTo, onMenu, clip, skipEntry };
   useEffect(() => {
     const sample = createWorldPad();
     let owned = false;
@@ -275,8 +348,11 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
       }
       if (!pad) return;
       if (state.mode === 'party' && (pad.rx || pad.ry)) party?.look((pad.rx ?? 0) * dt * 300, (pad.ry ?? 0) * dt * 300);
-      const action = partyPadAction(pressed, { mode: state.mode, walking: state.walking, house, lastRank: LAST_RANK });
-      if (action === 'skip') { state.reelOver(); party?.skip(); }
+      const action = clipPadAction(pressed, { clip: state.clip }) ?? partyPadAction(pressed, { mode: state.mode, walking: state.walking, house, lastRank: LAST_RANK });
+      if (action === 'clip-sound') clipView.current?.sound();
+      else if (action === 'clip-big') clipView.current?.turn();
+      else if (action === 'clip-close') clipView.current?.close();
+      else if (action === 'skip') state.skipEntry();
       else if (action === 'menu') state.onMenu?.();
       else if (action === 'dock') setPadDock(true);
       else if (action === 'back') {
@@ -396,7 +472,18 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   // skipped, then off your feet, then out of the party
   useEffect(() => {
     const onKey = (e) => {
+      // (the clip in its corner: M its sound, B its size; Esc makes it small before anything else)
+      if (clip && !typing(document.activeElement) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'm' || e.key === 'M' || e.key === 'b' || e.key === 'B')) {
+        if (e.key === 'm' || e.key === 'M') clipView.current?.sound();
+        else clipView.current?.turn();
+        e.preventDefault();
+        return;
+      }
       if (e.key !== 'Escape') return;
+      if (clip && clipView.current?.small()) {
+        e.preventDefault();
+        return;
+      }
       if (finding) {
         setFinding(false);
         e.preventDefault();
@@ -408,7 +495,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
       else if (view.current?.party.tiffin?.back()) {
         /* (up from the table, out of the station) */
       }
-      else if (mode === 'hero') view.current?.party.skip();
+      else if (mode === 'hero') skipEntry();
       else if (walking) walkTo(false);
       else view.current?.leave();
       e.preventDefault();
@@ -487,7 +574,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
 
       {phase && (
         <div className="hx-entry" data-phase={phase}>
-          {phase === 'count' && (
+          {phase === 'count' && !waiting && (
             <div key={n} className="hx-count" role="timer" aria-live="assertive">
               <small>Mass entry in</small>
               <span>{n}</span>
@@ -509,26 +596,15 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
               <strong>{title.big}</strong>
             </div>
           )}
-          {cue?.clip && (
-            <HeroReel
-              origin={origin}
-              onDone={() => {
-                reelOver();
-                view.current?.party.release();
-              }}
-              onSkip={() => {
-                reelOver();
-                view.current?.party.skip();
-              }}
-            />
-          )}
-          {phase !== 'count' && phase !== 'boom' && !cue?.clip && (
-            <button type="button" className="px-cta px-cta-ghost hx-skip" onClick={() => view.current?.party.skip()}>
+          {phase !== 'count' && phase !== 'boom' && (
+            <button type="button" className="px-cta px-cta-ghost hx-skip" onClick={skipEntry}>
               Skip to the party
             </button>
           )}
         </div>
       )}
+
+      {clip && (mode === 'hero' || mode === 'party') && <HeroClip key={entries} ref={clipView} origin={origin} sound={soundOn()} playing={boomed || early} view={clipLook} onView={lookAt} held={waiting} at={mode === 'party' ? 'party' : 'entry'} walking={walking} onGone={clipGone} />}
 
       {mode === 'party' && (
         <PartyHud
@@ -540,6 +616,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
           walk
           walking={walking}
           calm={calm}
+          clipMode={clipMode}
           quiet={cooking}
           players={players}
           here={here}
@@ -560,6 +637,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
             else if (what === 'play') chooseMusic('ours');
             else if (what === 'find') setFinding(true);
             else if (what === 'calm') setCalm((c) => (local.set(CALM, !c), !c));
+            else if (what === 'clip') turnClip();
           }}
         />
       )}

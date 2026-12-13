@@ -10,6 +10,9 @@ import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape } from '../townMenu';
+import { attr, meter, style, text } from '../gauges';
+import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
@@ -110,6 +113,27 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the line, the slope, the grip, the way out
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      const m = s.march;
+      if (m) {
+        const off = m.off / (MARCH.slack * 2);
+        attr(g.place, 'aria-valuenow', Math.round(off * 100));
+        style(g.you, 'left', `${50 + Math.max(-1, Math.min(1, off)) * 50}%`);
+        text(g.camp, String(Math.max(0, Math.ceil(MARCH.length - m.t))));
+      }
+      if (s.carry) meter(g.up, Math.round(s.carry.s), s.carry.s / CARRY.len);
+      const h = s.hang;
+      if (h) {
+        meter(g.grip, Math.round(h.grip * 100), h.grip);
+        meter(g.arm, Math.round(h.arm * 100), h.arm);
+      }
+      if (s.flight) meter(g.out, Math.round(s.flight.s), Math.min(1, s.flight.s / FLIGHT.len));
+    },
+  );
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
   // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
@@ -154,7 +178,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createDoomWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -163,6 +187,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__DOOM__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before Mordor is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -679,11 +706,15 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     }
 
     const rc = s.mode === 'remember' ? s.recall : null;
-    const key = [rc ? [rc.phase, rc.round, rc.said, rc.slips, rc.state, telling(rc), s.said?.say].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, m ? Math.round(m.off * 4) : '', m?.pace, m?.lashes, se ? Math.round(se.seen * 10) : '', s.hidden, c ? Math.round(c.s) : '', c ? c.tremorT > 0 : '', c?.last, g ? Math.round(g.grip * 20) : '', g ? Math.round(g.arm * 20) : '', g?.phase, f ? Math.round(f.s / 4) : '', f?.hits, p.done.length].join('|');
+    // (which way he has drifted out of his place, if he has)
+    const drift = m && Math.abs(m.off) > MARCH.slack ? Math.sign(m.off) : 0;
+    const key = [rc ? [rc.phase, rc.round, rc.said, rc.slips, rc.state, telling(rc), s.said?.say].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, m ? drift : '', m?.pace, m?.lashes, se ? se.seen > 0 : '', s.hidden, c ? c.tremorT > 0 : '', c?.last, g?.phase, f?.hits, p.done.length].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, hidden: Boolean(s.hidden), march: m ? { off: m.off, pace: m.pace, lashes: m.lashes, t: m.t } : null, search: se ? { seen: se.seen } : null, carry: c ? { s: c.s, tremor: c.tremorT > 0, last: c.last } : null, hang: g ? { grip: g.grip, arm: g.arm, phase: g.phase } : null, flight: f ? { s: f.s, hits: f.hits } : null, recall: rc ? { phase: rc.phase, round: rc.round, said: rc.said, slips: rc.slips, state: rc.state, telling: telling(rc), say: s.said } : null });
+      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, hidden: Boolean(s.hidden), march: m ? { drift, pace: m.pace, lashes: m.lashes } : null, search: se ? { seen: se.seen > 0 } : null, carry: c ? { tremor: c.tremorT > 0, last: c.last } : null, hang: g ? { phase: g.phase } : null, flight: f ? { hits: f.hits } : null, recall: rc ? { phase: rc.phase, round: rc.round, said: rc.said, slips: rc.slips, state: rc.state, telling: telling(rc), say: s.said } : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${m ? `${Math.round(m.off * 4)}.${Math.ceil(MARCH.length - m.t)}` : ''}|${c ? Math.round(c.s) : ''}|${g ? `${Math.round(g.grip * 20)}.${Math.round(g.arm * 20)}` : ''}|${f ? Math.round(f.s / 4) : ''}`);
     if (++s.frame % 120 === 0 && s.mode === 'walk' && s.search) local.set(AT, { zone: 'plain', x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
@@ -840,19 +871,19 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
 
       {node && <Convo title={title} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
-      {crossing && (hud.hidden || hud.search.seen > 0) && (
-        <div className="shire-panel doom-game" role="status" data-seen={hud.search.seen > 0 || undefined}>
-          <p className="shire-panel-title">{hud.search.seen > 0 ? 'The Eye! Into a rock’s shadow!' : 'In a rock’s shadow, hidden from the Eye'}</p>
+      {crossing && (hud.hidden || hud.search.seen) && (
+        <div className="shire-panel doom-game" role="status" data-seen={hud.search.seen || undefined}>
+          <p className="shire-panel-title">{hud.search.seen ? 'The Eye! Into a rock’s shadow!' : 'In a rock’s shadow, hidden from the Eye'}</p>
         </div>
       )}
       {mode === 'march' && Ma && (
-        <div className="shire-panel doom-game" role="group" aria-label="In the column" data-drift={Math.abs(Ma.off) > MARCH.slack || undefined}>
-          <p className="shire-panel-title">{Math.abs(Ma.off) > MARCH.slack ? (Ma.off > 0 ? 'Too far ahead! Hang back!' : 'Falling behind! Hurry!') : Ma.pace > 1 ? 'The drums quicken' : Ma.pace < 1 ? 'The drums slow' : 'Keep your place in the line'}</p>
-          <div className="shire-meter doom-place" role="meter" aria-label="Your place in the line" aria-valuemin={-100} aria-valuemax={100} aria-valuenow={Math.round((Ma.off / (MARCH.slack * 2)) * 100)}>
+        <div className="shire-panel doom-game" role="group" aria-label="In the column" data-drift={Ma.drift !== 0 || undefined}>
+          <p className="shire-panel-title">{Ma.drift ? (Ma.drift > 0 ? 'Too far ahead! Hang back!' : 'Falling behind! Hurry!') : Ma.pace > 1 ? 'The drums quicken' : Ma.pace < 1 ? 'The drums slow' : 'Keep your place in the line'}</p>
+          <div className="shire-meter doom-place" role="meter" data-g="place" aria-label="Your place in the line" aria-valuemin={-100} aria-valuemax={100}>
             <span className="shire-meter-label">Behind</span>
             <span className="doom-line">
               <span className="doom-line-ok" style={{ left: `${50 - 25}%`, width: '50%' }} />
-              <span className="doom-line-you" style={{ left: `${50 + Math.max(-1, Math.min(1, Ma.off / (MARCH.slack * 2))) * 50}%` }} />
+              <span className="doom-line-you" data-g="you" />
             </span>
             <span className="shire-meter-label">Ahead</span>
           </div>
@@ -860,7 +891,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
             <span>
               Lashes <b>{Ma.lashes}</b> of {MARCH.lashes}
             </span>
-            <span>To the camp {Math.max(0, Math.ceil(MARCH.length - Ma.t))}s</span>
+            <span>
+              To the camp <span data-g="camp" />s
+            </span>
           </p>
           {touch ? (
             <div className="shire-panel-row">
@@ -879,10 +912,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'carry' && Ca && (
         <div className="shire-panel doom-game" role="group" aria-label="Carrying Frodo" data-tremor={Ca.tremor || undefined}>
           <p className="shire-panel-title">{Ca.tremor ? 'The mountain shakes! Stand still!' : 'I can carry you'}</p>
-          <div className="shire-meter" role="meter" aria-label="How far up" aria-valuemin={0} aria-valuemax={CARRY.len} aria-valuenow={Math.round(Ca.s)}>
+          <div className="shire-meter" role="meter" data-g="up" aria-label="How far up" aria-valuemin={0} aria-valuemax={CARRY.len}>
             <span className="shire-meter-label">Up</span>
             <span className="shire-meter-bar doom-meter-up">
-              <span style={{ transform: `scaleX(${Ca.s / CARRY.len})` }} />
+              <span />
             </span>
           </div>
           <div className="shire-panel-row">
@@ -898,16 +931,16 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'hang' && Ha && (
         <div className="shire-panel doom-game" role="group" aria-label="Reach" data-reach={Ha.phase === 'reach' || undefined}>
           <p className="shire-panel-title">{Ha.phase === 'reach' ? 'He’s reaching! Reach!' : 'Don’t you let go!'}</p>
-          <div className="shire-meter" role="meter" aria-label="His grip" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Ha.grip * 100)}>
+          <div className="shire-meter" role="meter" data-g="grip" aria-label="His grip" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">His grip</span>
             <span className="shire-meter-bar doom-meter-grip">
-              <span style={{ transform: `scaleX(${Ha.grip})` }} />
+              <span />
             </span>
           </div>
-          <div className="shire-meter" role="meter" aria-label="Your reach" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Ha.arm * 100)}>
+          <div className="shire-meter" role="meter" data-g="arm" aria-label="Your reach" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">Your hand</span>
             <span className="shire-meter-bar doom-meter-reach">
-              <span style={{ transform: `scaleX(${Ha.arm})` }} />
+              <span />
             </span>
           </div>
           {touch ? (
@@ -925,10 +958,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'flight' && Fl && (
         <div className="shire-panel doom-game" role="group" aria-label="The eagles">
           <p className="shire-panel-title">Out of the fire</p>
-          <div className="shire-meter" role="meter" aria-label="How far out" aria-valuemin={0} aria-valuemax={FLIGHT.len} aria-valuenow={Math.round(Fl.s)}>
+          <div className="shire-meter" role="meter" data-g="out" aria-label="How far out" aria-valuemin={0} aria-valuemax={FLIGHT.len}>
             <span className="shire-meter-label">Out</span>
             <span className="shire-meter-bar doom-meter-up">
-              <span style={{ transform: `scaleX(${Math.min(1, Fl.s / FLIGHT.len)})` }} />
+              <span />
             </span>
           </div>
           <p className="shire-panel-stats">

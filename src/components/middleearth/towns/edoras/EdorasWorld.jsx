@@ -13,6 +13,7 @@ import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { readSide, recordSide } from '../side';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { useTravellers } from '../useTravellers';
+import { warmBudget } from '../warmBudget';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { ARRIVE, DOORS, FLOWERS, GRAVE, HALL_COLLIDERS, HALL_EXIT, HALL_IN, HALL_WALLS, HILL_COLLIDERS, MUSTER, PEAKS, validAt, walkable } from './layout';
 import { CONVOS, FOUND, QUESTS, SEAL, SIDE, SPEAKERS, edorasProgress } from './story';
@@ -171,7 +172,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         if (dead || !canvas.current) return null;
         return createEdorasWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -180,6 +181,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         api.current = a;
         if (import.meta.env.DEV) window.__EDORAS__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before Edoras is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {

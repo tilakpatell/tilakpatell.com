@@ -12,6 +12,9 @@ import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHu
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
+import { meter } from '../gauges';
+import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
@@ -119,6 +122,19 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the Ring's pull, the Ring coming off, how far off Sam is
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      if (s.unseen) meter(g.pull, Math.round(s.unseen.pull * 100), Math.min(1, s.unseen.pull));
+      if (s.seat) {
+        const k = s.seat.pulling / SEAT_GAZE.off;
+        meter(g.off, Math.round(k * 100), Math.min(1, k));
+      }
+      if (s.rescue) meter(g.gap, Math.round(s.rescue.gap), Math.max(0, Math.min(1, 1 - (s.rescue.gap - RESCUE.near) / (RESCUE.gap - RESCUE.near))));
+    },
+  );
   const needle = useRef(null);
   const power = useRef(null);
   const [toast, setToast] = useState(null);
@@ -169,7 +185,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createAmonHenWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -178,6 +194,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__AMONHEN__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before Parth Galen is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -705,11 +724,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       return;
     }
 
-    const key = [sk ? [sk.phase, sk.throws, sk.best, sk.flat.toFixed(2), s.said?.say].join(',') : '', s.mode, s.near, s.moved, s.talking, s.talk?.at, s.ring, s.unseen ? Math.round(s.unseen.pull * 40) : '', st ? Math.round(st.pulling * 20) : '', st ? gazeOn(st) : '', st?.heat, s.uruks?.list.some((w) => w.mode === 'chase' || w.mode === 'alert'), s.decoyed, r ? Math.round(r.gap * 4) : '', r ? samUp(r) : '', s.wood.got.length, p.done.length].join('|');
+    const key = [sk ? [sk.phase, sk.throws, sk.best, sk.flat.toFixed(2), s.said?.say].join(',') : '', s.mode, s.near, s.moved, s.talking, s.talk?.at, s.ring, Boolean(s.unseen), st ? gazeOn(st) : '', st?.heat, s.uruks?.list.some((w) => w.mode === 'chase' || w.mode === 'alert'), s.decoyed, r ? samUp(r) : '', s.wood.got.length, p.done.length].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, ring: s.ring, pull: s.unseen?.pull ?? null, seat: st ? { on: gazeOn(st), pulling: st.pulling / SEAT_GAZE.off, heat: st.heat } : null, hunted: Boolean(s.uruks?.list.some((w) => w.mode === 'chase' || w.mode === 'alert')), running: Boolean(s.uruks), rescue: r ? { gap: r.gap, up: samUp(r) } : null, sticks: s.wood.got.length, skip: sk ? { phase: sk.phase, flat: sk.flat, throws: sk.throws, best: sk.best, last: sk.last, tilt: sk.tilt, strength: sk.strength, say: s.said } : null });
+      setHud({ mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, ring: s.ring, unseen: Boolean(s.unseen), seat: st ? { on: gazeOn(st), heat: st.heat } : null, hunted: Boolean(s.uruks?.list.some((w) => w.mode === 'chase' || w.mode === 'alert')), running: Boolean(s.uruks), rescue: r ? { up: samUp(r) } : null, sticks: s.wood.got.length, skip: sk ? { phase: sk.phase, flat: sk.flat, throws: sk.throws, best: sk.best, last: sk.last, tilt: sk.tilt, strength: sk.strength, say: s.said } : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${s.unseen ? Math.round(s.unseen.pull * 40) : ''}|${st ? Math.round(st.pulling * 20) : ''}|${r ? Math.round(r.gap * 4) : ''}`);
     // the needle and the strength move every frame, so they're set here
     if (sk && needle.current) {
       const tilt = sk.phase === 'tilt' ? tiltAt(sk.clock) : sk.tilt;
@@ -792,7 +813,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   const walking = mode === 'walk';
   const convo = hud.talking ? CONVOS[hud.talking] : null;
   const node = convo && hud.line ? convo.nodes[hud.line] : convo ? convo.nodes[convo.start] : null;
-  const objective = hud.ring && hud.pull != null ? 'Get away from Boromir to the old stair, west. Walk softly.' : hud.ring ? 'Up the stair to the Seat of Seeing.' : hud.running ? 'Down through the woods to the boats on the lake, east. Stay unseen.' : prog.next === 'camp' ? `Firewood from the edge of the trees: ${hud.sticks ?? 0} of ${STICKS.length}.` : prog.objective;
+  const objective = hud.ring && hud.unseen ? 'Get away from Boromir to the old stair, west. Walk softly.' : hud.ring ? 'Up the stair to the Seat of Seeing.' : hud.running ? 'Down through the woods to the boats on the lake, east. Stay unseen.' : prog.next === 'camp' ? `Firewood from the edge of the trees: ${hud.sticks ?? 0} of ${STICKS.length}.` : prog.objective;
   return (
     <div ref={box} className="shire-stage amonhen-stage" data-touch={touch || undefined} data-mode={mode} data-ring={hud.ring || undefined} data-game={['seat', 'rescue', 'skipping'].includes(mode) || hud.ring || hud.running || undefined}>
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Amon Hen in 3D: the lawn of Parth Galen by the lake, the woods and the old kings' statues, and the Seat of Seeing on the summit" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
@@ -841,13 +862,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
 
       {node && <Convo title="Amon Hen" name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
-      {walking && hud.ring && hud.pull != null && (
+      {walking && hud.ring && hud.unseen && (
         <div className="shire-panel amonhen-game" role="group" aria-label="The Ring">
           <p className="shire-panel-title">The Ring is on</p>
-          <div className="shire-meter" role="meter" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.pull * 100)}>
+          <div className="shire-meter" role="meter" data-g="pull" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">The Eye</span>
             <span className="shire-meter-bar amonhen-meter-eye">
-              <span style={{ transform: `scaleX(${Math.min(1, hud.pull)})` }} />
+              <span />
             </span>
           </div>
           <p className="shire-panel-help">Walk: running pulls the Ring harder, and he hears it.</p>
@@ -862,10 +883,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'seat' && hud.seat && (
         <div className="shire-panel amonhen-game" role="group" aria-label="The Seat of Seeing" data-gaze={hud.seat.on || undefined}>
           <p className="shire-panel-title">{hud.seat.on ? 'The Eye is on you!' : 'Get the Ring off!'}</p>
-          <div className="shire-meter" role="meter" aria-label="The Ring coming off" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.seat.pulling * 100)}>
+          <div className="shire-meter" role="meter" data-g="off" aria-label="The Ring coming off" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">Off</span>
             <span className="shire-meter-bar amonhen-meter-off">
-              <span style={{ transform: `scaleX(${Math.min(1, hud.seat.pulling)})` }} />
+              <span />
             </span>
           </div>
           <p className="shire-panel-stats">
@@ -883,10 +904,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'rescue' && hud.rescue && (
         <div className="shire-panel amonhen-game" role="group" aria-label="Sam in the water" data-up={hud.rescue.up || undefined}>
           <p className="shire-panel-title">{hud.rescue.up ? 'He’s up! Grab him!' : 'Sam’s under…'}</p>
-          <div className="shire-meter" role="meter" aria-label="How far off he is" aria-valuemin={0} aria-valuemax={RESCUE.gap} aria-valuenow={Math.round(hud.rescue.gap)}>
+          <div className="shire-meter" role="meter" data-g="gap" aria-label="How far off he is" aria-valuemin={0} aria-valuemax={RESCUE.gap}>
             <span className="shire-meter-label">To Sam</span>
             <span className="shire-meter-bar amonhen-meter-near">
-              <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, 1 - (hud.rescue.gap - RESCUE.near) / (RESCUE.gap - RESCUE.near)))})` }} />
+              <span />
             </span>
           </div>
           <div className="shire-panel-row">

@@ -11,13 +11,16 @@
 // buildVenue({ detail, reduced, progress }) → { scene, screen, spots, portal, tiffin (./tiffin/house.js),
 //   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
 //   cue, beat), fire(what), setPower(p), setView(px), setCalm(on) (no
-//   strobe, the flashes dimmed), ready, dispose }
+//   strobe, the flashes dimmed), ready, models (ready, and his model, the elephants' and the
+//   bulls' in), dispose }
 // `beat`: the music's clock (./beatclock.js clockAt): the floor, the crowd,
 // the hero, the beams and the rave (./herorave.js) all move on it
 // `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob',
 //   'rockets' (bursts high over the lawn, and over the mela: ./granbymela.js)
 
 import * as THREE from 'three';
+import { loadGltf } from '../../lib/three/gltf';
+import { gen3dUrl } from '../../lib/three/gen3d';
 import { ARCH_SWAG, PARTY_VIEW } from './hero';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
@@ -239,6 +242,8 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   // whoever stands in front of it, as the hall's screen does, ./talkies.js)
   const holeMat = kit.keep(new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false }));
   const wall = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(WALL.w, WALL.h)), wallMat);
+  wall.name = 'video wall'; // (named, so the frame guard's word of a shader made in a frame says where)
+  holeMat.name = 'video wall hole';
   wall.position.set(WALL.x, WALL.y, WALL.z);
   wall.rotation.y = Math.PI / 2;
   scene.add(wall);
@@ -460,6 +465,9 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const unlend = lendEnvironment(scene, kit, { detail }); // (the night's room for the lawn and the gold: ./herosurfaces.js)
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
   const ready = Promise.all([mansion.ready, crowdOf.ready, groundWorn, propsWorn, roofsWorn]).catch(() => {});
+  // (and the models still coming, for the stage to wait on a moment before the boom: his, the
+  // showmen's, the elephants', the bulls'; ./herogen.js's loads are the same downloads, parsed once)
+  const models = Promise.all([ready, figure.ready, meshyPeople.ready, loadGltf(gen3dUrl('party-elephant', detail)), loadGltf(gen3dUrl('party-bull', detail))]).catch(() => {});
 
   progress?.(1);
 
@@ -693,6 +701,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     standing: rows.filter((r, i) => i !== HERO && !baraat.includes(i) && !(r.y > 0.3)).map((r) => [r.x, r.z]),
     setPower: mansion.setPower,
     ready,
+    models,
     shot,
     fire,
     update,
@@ -704,6 +713,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     setView(px) {
       fxPool.setView(px);
       lights.setView(px);
+      kit.setView(px); // (the lit beads' least size: ./herokit.js)
     },
     dispose() {
       unlend();

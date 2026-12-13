@@ -39,13 +39,14 @@
 
 /* an episode's card, as it starts: in the middle of the stage, under the
    portal's fade, on the page's glass (no blur), letting taps through to the world */
-.rm-episode { position: absolute; left: 50%; top: 50%; z-index: 5; display: grid; justify-items: center; gap: 0.45rem; width: min(26rem, calc(100% - 2rem)); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; padding: 1.1rem 1.3rem 1.25rem; border: 3px solid var(--rm-ink, #1b1424); border-radius: var(--r-card); background: var(--rm-glass, rgba(27, 20, 36, 0.86)); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translate(-50%, -50%); pointer-events: none; animation: rm-episode-in 0.3s ease-out both; }
+/* (in the toast's slot, top centre under the title, not dead centre over the player) */
+.rm-episode { position: absolute; left: 50%; top: max(clamp(5.5rem, 17%, 9rem), calc(var(--rm-under-l, 0px) + 0.5rem)); z-index: 5; display: grid; justify-items: center; gap: 0.45rem; width: min(26rem, calc(100% - 2rem)); max-height: calc(100% - max(clamp(5.5rem, 17%, 9rem), calc(var(--rm-under-l, 0px) + 0.5rem)) - var(--guide-clear, 5.5rem)); overflow-y: auto; padding: 1.1rem 1.3rem 1.25rem; border: 3px solid var(--rm-ink, #1b1424); border-radius: var(--r-card); background: var(--rm-glass, rgba(27, 20, 36, 0.86)); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translateX(-50%); pointer-events: none; animation: rm-episode-in 0.3s ease-out both; }
 .rm-episode p { margin: 0; }
 .rm-episode-n { color: rgba(255, 255, 255, 0.78); font: 700 0.74rem/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; }
 .rm-episode-title { color: var(--rm-lime, #c9ff5a); font: 400 clamp(1.8rem, 1.5rem + 1vw, 2.4rem)/1 'Luckiest Guy', var(--font-sans); letter-spacing: 0.03em; text-shadow: 0 3px 0 var(--rm-ink, #1b1424); }
 .rm-episode-line { font: 600 1rem/1.45 var(--font-sans); }
 .rm-episode-line b { color: var(--rm-lime, #c9ff5a); }
-@keyframes rm-episode-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } }
+@keyframes rm-episode-in { from { opacity: 0; transform: translate(-50%, 0.5rem) scale(0.96); } }
 /* on a phone the toast hangs mid-stage, under the top row: the card goes up
    top, over that row for its few seconds, so the closing line it comes with
    is read beside it, not under it */

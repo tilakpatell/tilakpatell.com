@@ -1,0 +1,437 @@
+/* global window, document, CSS, getComputedStyle, requestAnimationFrame */
+// The cargo check's newer steps (scripts/cargo-check.mjs runs them): the nav map's rich fields, a mined-out
+// moon's workings struck, and the spot both the grades' and the map's steps start from. Out of the check
+// itself to keep it under the size a file may be; every helper they use is the check's own, handed in.
+//
+// createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) → { gradedSpot(page), navmap(), workings(page), loneRock() }
+
+import { join } from 'node:path';
+
+export function createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) {
+  // a mined-out moon's workings, salvaged from inside the band round it: where its pieces break loose (at the
+  // struck rig's face, cargo/rigs.js, carrying the moon's spin there) and the draws and triangles before and after
+  const workings = async (page) => {
+    const moon = await debug(page, async () => {
+      const d = window.__universeDebug;
+      const { moonAt } = await import('/src/components/expanse/shared/gen.js');
+      const h = d.market().hold('rv', d.state.core.hold);
+      for (const g of h.goods()) h.remove(g.id, g.n);
+      const s = d.state.ship;
+      let best = null;
+      for (const sec of d.expanse.sectors().values())
+        for (const sys of sec.systems ?? [])
+          for (const p of sys.planets ?? [])
+            for (const m of p.moonList ?? []) {
+              if (!m.mined) continue;
+              const at = moonAt(m, p, d.state.spaceT);
+              const dd = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
+              if (!best || dd < best.dd) best = { dd, m, p, at };
+            }
+      if (!best) return null;
+      const { m, p, at } = best;
+      // (on its sunlit side, in the band, looking past its lit limb along the band)
+      const c = p.centre ?? [0, 0, 0];
+      const sun = [c[0] - at[0], c[1] - at[1], c[2] - at[2]];
+      const sl = Math.hypot(...sun) || 1;
+      const u = sun.map((v) => v / sl);
+      const side = [u[2], 0, -u[0]];
+      const sd = Math.hypot(...side) || 1;
+      const w = side.map((v) => v / sd);
+      const ship = [0, 1, 2].map((a) => at[a] + (u[a] * 0.75 + w[a] * 0.66) * m.radius * 1.7);
+      const look = [0, 1, 2].map((a) => at[a] - w[a] * m.radius * 0.9 - ship[a]);
+      d.teleport(ship[0], ship[1], ship[2], Math.atan2(-look[0], -look[2]), 0);
+      return { id: m.id, r: m.radius, planet: p.id };
+    });
+    if (!moon) {
+      console.log('skip no mined-out moon loaded round the ship');
+      return;
+    }
+    const got = await until(page, () => window.__universeDebug.thingPlay.near()?.kind === 'workings', null, 60000);
+    const mn = await debug(page, () => window.__universeDebug.thingPlay.near());
+    await page.waitForTimeout(2000);
+    const still = await frames(page);
+    await page.screenshot({ path: join(OUT, 'band.png') });
+    // (the spill a press makes, caught as it is made: where it starts against the ship, the moon's skin and the
+    // struck rig at that instant, and the speed it carries; the pieces drift, and the moon goes on round its planet)
+    await debug(
+      page,
+      async (moon) => {
+        const d = window.__universeDebug;
+        const { moonAt } = await import('/src/components/expanse/shared/gen.js');
+        let struckAt = null;
+        try {
+          ({ struckAt } = await import('/src/components/universe/cargo/rigs.js'));
+        } catch {
+          struckAt = null; // (a checkout without it: main's)
+        }
+        const p = [...d.expanse.sectors().values()].flatMap((sec) => sec.systems ?? []).flatMap((x) => x.planets ?? []).find((x) => x.id === moon.planet);
+        const m = p.moonList.find((x) => x.id === moon.id);
+        const drift = d.cargo.debug.drift;
+        const was = drift.spill;
+        const len = (v) => Math.hypot(v[0], v[1], v[2]);
+        const r2 = (v) => +v.toFixed(2);
+        window.__spills = [];
+        drift.spill = (o) => {
+          const t = d.state.spaceT;
+          const mc = moonAt(m, p, t);
+          const s = d.state.ship;
+          const rig = struckAt ? struckAt(m, mc, s, t) : null;
+          window.__spills.push({ ship: r2(len([o.at[0] - s.x, o.at[1] - s.y, o.at[2] - s.z])), skin: r2(len([o.at[0] - mc[0], o.at[1] - mc[1], o.at[2] - mc[2]]) - m.radius), n: o.goods.reduce((a, g) => a + g.n, 0), carry: o.carry ? o.carry.map(r2) : null, rig: rig && { part: rig.part, r: r2(rig.r), off: +len([o.at[0] - rig.at[0], o.at[1] - rig.at[1], o.at[2] - rig.at[2]]).toFixed(3), carry: rig.carry.map(r2), speed: r2(len(rig.carry)) } });
+          drift.spill = was;
+          return was(o);
+        };
+      },
+      moon,
+    );
+    await page.keyboard.press('e');
+    await until(page, () => window.__spills?.length > 0, null, 15000);
+    const spill = (await debug(page, () => window.__spills))[0] ?? null;
+    const shed = spill ? { n: spill.n, ship: [spill.ship], skin: [spill.skin], carry: spill.carry, rig: spill.rig } : { n: 0, ship: [0], skin: [0], rig: null };
+    await page.waitForTimeout(1500);
+    const loose = await frames(page);
+    const cargoDraws = await debug(page, () => window.__universeDebug.cargo.debug.draws());
+    await page.screenshot({ path: join(OUT, 'workings.png') });
+    numbers.workings = { moon: moon.id, radius: moon.r, still, loose, cargoDraws, shed };
+    if (got && shed.n > 0) pass(`a mined-out moon (${moon.id}, radius ${Math.round(moon.r)}): “${mn.verb} · ${mn.name}”, ${shed.n} broke loose, ${Math.min(...shed.ship)}–${Math.max(...shed.ship)} off the ship and ${Math.min(...shed.skin)}–${Math.max(...shed.skin)} off the moon's skin`);
+    else fail(`the mined-out moon ${moon.id}: near ${JSON.stringify(mn)}, ${JSON.stringify(shed)}`);
+    if (shed.rig) {
+      const same = shed.carry && shed.carry.every((v, i) => Math.abs(v - shed.rig.carry[i]) < 0.02);
+      if (shed.n > 0 && shed.rig.off < 0.05 && shed.rig.speed > 0 && same) pass(`they broke loose at the struck ${shed.rig.part}'s face (${shed.rig.off} off it), carrying the moon's spin there, ${shed.rig.speed} a second`);
+      else fail(`the workings' pieces against the struck rig: ${JSON.stringify(shed.rig)}`);
+    }
+    pass(`at the workings: ${still.calls} draws and ${still.triangles} triangles before the press, ${loose.calls} and ${loose.triangles} with its pieces loose (cargo's own draws ${cargoDraws})`);
+    await farEdge(page, moon.id);
+  };
+
+  // the band's outer edge of the largest mined moon in the first one's sector (2.1 radii, of 2.2), on the side whose struck face is
+  // furthest: a face past the tractor's reach, the spill started within it (cargo/rigs.js's SHED_MOST), and the
+  // pieces drawn in and taken aboard
+  const farEdge = async (page, done) => {
+    const big = await debug(
+      page,
+      async (done) => {
+        const d = window.__universeDebug;
+        const { moonAt } = await import('/src/components/expanse/shared/gen.js');
+        let struckAt = null;
+        try {
+          ({ struckAt } = await import('/src/components/universe/cargo/rigs.js'));
+        } catch {
+          return null; // (a checkout without it: main's)
+        }
+        const h = d.market().hold('rv', d.state.core.hold);
+        for (const g of h.goods()) h.remove(g.id, g.n);
+        let best = null;
+        for (const sec of d.expanse.sectors().values())
+          for (const sys of sec.systems ?? [])
+            for (const p of sys.planets ?? [])
+              for (const m of p.moonList ?? []) if (m.mined && m.id !== done && m.id.startsWith(done.split(':').slice(0, 2).join(':') + ':') && (!best || m.radius > best.m.radius)) best = { m, p };
+        if (!best) return null;
+        const { m, p } = best;
+        const t = d.state.spaceT;
+        const mc = moonAt(m, p, t);
+        let pick = null;
+        for (let i = 0; i < 48; i++) {
+          const y = 1 - (2 * (i + 0.5)) / 48;
+          const a = i * 2.39996;
+          const r = Math.sqrt(1 - y * y);
+          const s = [0, 1, 2].map((k) => mc[k] + [Math.cos(a) * r, y, Math.sin(a) * r][k] * m.radius * 2.1);
+          const hit = struckAt(m, mc, s, t);
+          const far = Math.hypot(hit.face[0] - s[0], hit.face[1] - s[1], hit.face[2] - s[2]);
+          if (!pick || far > pick.far) pick = { dir: [Math.cos(a) * r, y, Math.sin(a) * r], far };
+        }
+        return { id: m.id, planet: p.id, r: m.radius, dir: pick.dir, far: +pick.far.toFixed(1) };
+      },
+      done,
+    );
+    if (!big) {
+      console.log('skip the far edge: no second mined-out moon loaded, or no cargo/rigs.js');
+      return;
+    }
+    // (put there, by the moon where it is now, and kept there while the press is made: the moon goes on round)
+    await debug(
+      page,
+      async (big) => {
+        const d = window.__universeDebug;
+        const { moonAt } = await import('/src/components/expanse/shared/gen.js');
+        const p = [...d.expanse.sectors().values()].flatMap((sec) => sec.systems ?? []).flatMap((x) => x.planets ?? []).find((x) => x.id === big.planet);
+        const m = p.moonList.find((x) => x.id === big.id);
+        const mc = moonAt(m, p, d.state.spaceT);
+        const s = [0, 1, 2].map((k) => mc[k] + big.dir[k] * m.radius * 2.1);
+        d.teleport(s[0], s[1], s[2], Math.atan2(big.dir[0], big.dir[2]), 0);
+        const was = d.cargo.debug.drift.spill;
+        window.__farSpill = null;
+        d.cargo.debug.drift.spill = (o) => {
+          const sh = d.state.ship;
+          window.__farSpill = { ship: +Math.hypot(o.at[0] - sh.x, o.at[1] - sh.y, o.at[2] - sh.z).toFixed(2), n: o.goods.reduce((a, g) => a + g.n, 0) };
+          d.cargo.debug.drift.spill = was;
+          return was(o);
+        };
+      },
+      big,
+    );
+    const got = await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === `${id}:workings`, big.id, 60000);
+    const nearNow = await debug(page, () => window.__universeDebug.thingPlay.near());
+    await page.keyboard.press('e');
+    await until(page, () => window.__farSpill, null, 15000);
+    const spill = await debug(page, () => window.__farSpill);
+    const aboard = spill && (await until(page, (n) => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used >= n, spill.n, 60000));
+    const used = await debug(page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used);
+    await page.screenshot({ path: join(OUT, 'workings-far.png') });
+    numbers.workings.far = { ...big, got, near: nearNow, spill, used };
+    if (got && spill && spill.ship <= 9.61 && aboard) pass(`from the band's outer edge of ${big.id} (radius ${Math.round(big.r)}, 2.1 radii out), the struck face ${big.far} off the ship: the spill started ${spill.ship} off it, in the tractor's reach, and all ${spill.n} came aboard (hold ${used})`);
+    else fail(`the far edge of ${big.id}: ${JSON.stringify(numbers.workings.far)}`);
+  };
+
+  // the nav map's rich fields (cargo/richFields.js, chart/marks.js): before a scan, no mark for the rich field
+  // beside the ship; after it, the rich one marked with its name and “· rich”, the lean one never, and nowhere a
+  // “· lean”; on a touch screen the mark is a finger's 44 px; at 1280 × 800 its list row picked and its Go set
+  // the same course as the readout's, the ship under way to it
+  const navmap = async () => {
+    numbers.navmap = {};
+    for (const [w, h, touch] of [
+      [1280, 800, false],
+      [1024, 768, true],
+      [744, 1133, true],
+    ]) {
+      const tag = `${w}x${h}`;
+      const { ctx, page } = await open({ width: w, height: h }, touch);
+      const pick = await gradedSpot(page);
+      if (!pick.rich) {
+        fail(`${tag}: no spot with a rich and a lean field in a scan's reach: ${JSON.stringify(pick)}`);
+        await ctx.close();
+        continue;
+      }
+      const ids = await debug(
+        page,
+        async (p) => {
+          const { canonicalPlace } = await import('/src/components/universe/places/ids.js');
+          return {
+            rich: canonicalPlace(p.rich.id),
+            lean: canonicalPlace(p.lean.id),
+          };
+        },
+        pick,
+      );
+      await debug(page, (p) => window.__universeDebug.teleport(p.at[0], p.at[1] + p.size * 1.5, p.at[2] + p.size * 1.5, 0, 0), pick);
+      await page.waitForTimeout(2500);
+      // (the map as it was: open, settled, its marks read and pictured, shut)
+      const read = async (name) => {
+        await page.keyboard.press('m');
+        await until(page, () => document.querySelector('.navmap-chart li[data-id]'), null, 30000);
+        // (narrower than a tablet's 820 px the map opens on its list: the chart a tap away)
+        if ((await page.locator('.navmap').getAttribute('data-mode')) === 'list') await page.locator('.navmap-modes button', { hasText: 'Chart' }).tap({ force: true });
+        await page.waitForTimeout(1500);
+        // (pulled out till the chart's range takes in both fields: the map opens close in on the ship)
+        const far = await debug(
+          page,
+          (p) => {
+            const s = window.__universeDebug.state.ship;
+            return Math.max(...[p.rich, p.lean].map((f) => Math.hypot(f.at[0] - s.x, f.at[2] - s.z)));
+          },
+          pick,
+        );
+        for (let i = 0; i < 6 && Number(await page.locator('.navmap-chart').getAttribute('data-range')) < far * 1.6; i++) {
+          await page.locator('[aria-label="Zoom out"]').first().click();
+          await page.waitForTimeout(700);
+        }
+        await page.waitForTimeout(1500);
+        const out = await page.evaluate((ids) => {
+          const li = (id) => document.querySelector(`li[data-id="${CSS.escape(id)}"]`);
+          const btn = li(ids.rich)?.querySelector('.navmap-place');
+          const before = btn && getComputedStyle(btn, '::before');
+          const box = btn?.getBoundingClientRect();
+          // (named: its name drawn, not left a light till it's hovered, and inside the chart's frame)
+          const chart = document.querySelector('.navmap-chart')?.getBoundingClientRect();
+          const name = li(ids.rich)?.querySelector('.navmap-name')?.getBoundingClientRect();
+          const inView = Boolean(chart && name && name.width > 0 && name.left >= chart.left && name.right <= chart.right && name.top >= chart.top && name.bottom <= chart.bottom);
+          return {
+            rich: li(ids.rich)
+              ? {
+                  text: li(ids.rich).textContent.trim(),
+                  kind: li(ids.rich).dataset.kind,
+                  label: btn?.getAttribute('aria-label') ?? null,
+                  named: li(ids.rich).dataset.quiet !== 'true' && li(ids.rich).getAttribute('aria-hidden') !== 'true' && inView,
+                  box: box && [Math.round(box.width), Math.round(box.height)],
+                  finger: before && before.content !== 'none' ? [parseFloat(before.width), parseFloat(before.height)] : null,
+                }
+              : null,
+            lean: li(ids.lean) ? li(ids.lean).textContent.trim() : null,
+            leanAnywhere: (document.querySelector('.navmap')?.textContent ?? '').includes('· lean'),
+          };
+        }, ids);
+        await page.screenshot({ path: join(OUT, `navmap-${name}-${tag}.png`) });
+        // (after the scan, the rich field's mark picked, by a tap on a touch screen: its card and its course, pictured)
+        if (name === 'after' && out.rich) {
+          const mark = page.locator(`li[data-id="${ids.rich}"] .navmap-place`);
+          await (touch ? mark.tap({ force: true }) : mark.click({ force: true })).catch(() => {});
+          out.picked = await until(page, (id) => document.querySelector(`li[data-id="${id}"]`)?.dataset.pick === 'true', ids.rich, 10000);
+          await page.waitForTimeout(1500);
+          out.card = await page.evaluate(() => ({ kind: document.querySelector('.navmap-pick .navmap-kicker')?.textContent.trim() ?? null, title: document.querySelector('.navmap-pick .navmap-place-name')?.textContent.trim() ?? null }));
+          await page.screenshot({ path: join(OUT, `navmap-picked-${tag}.png`) });
+        }
+        return out;
+      };
+      const before = await read('before');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(800);
+      await page.keyboard.press('z');
+      await until(page, () => document.querySelector('.survey-ore'), null, 30000);
+      await page
+        .locator('[aria-label="Dismiss survey"]')
+        .click()
+        .catch(() => {});
+      await page.waitForTimeout(800);
+      const after = await read('after');
+      numbers.navmap[tag] = {
+        rich: pick.rich.name,
+        lean: pick.lean.name,
+        before,
+        after,
+      };
+      const named = `${pick.rich.name} · rich`;
+      const marked = after.rich && after.rich.text.includes(named) && after.rich.kind === 'wonder' && after.rich.named && after.card?.kind === 'Rich asteroid field';
+      const fit = (!touch || (after.rich?.finger && after.rich.finger[0] >= 44 && after.rich.finger[1] >= 44)) && after.picked;
+      if (!before.rich?.text.includes('· rich') && marked && !after.lean?.includes('· lean') && !after.leanAnywhere && fit)
+        pass(`${tag}: before the scan no “· rich” on the map; after it ${pick.rich.name} marked “${after.rich.text}”, ${pick.lean.name} (lean) ${after.lean ? `“${after.lean}”, no grade` : 'unmarked'}, no “· lean” anywhere; before any pick its name in view on the chart; its mark ${touch ? `${after.rich.finger.join('×')} to a finger, tapped` : 'clicked'} and picked, its card “${after.card.kind}” · “${after.card.title}”`);
+      else fail(`${tag}: the nav map's rich field: ${JSON.stringify(numbers.navmap[tag])}`);
+      if (!touch) {
+        // the list row: searched for, picked, and Go: under way to the field, as the readout's course takes it
+        // (the mark picked above has the panel on its card: back to every place first)
+        const back = page.locator('.navmap button', { hasText: 'All places' }).first();
+        if (await back.isVisible().catch(() => false)) await back.click();
+        await page.locator('.navmap-search input').fill(pick.rich.name);
+        const row = page.locator('.navmap-list button', { hasText: named }).first();
+        const listed = await row.waitFor({ timeout: 15000 }).then(
+          () => true,
+          () => false,
+        );
+        if (listed) await row.click();
+        const go = page.locator('.navmap-go');
+        const goable = listed && (await go.isEnabled().catch(() => false));
+        await page.screenshot({ path: join(OUT, `navmap-course-${tag}.png`) });
+        if (goable) await go.click();
+        const went =
+          goable &&
+          (await until(
+            page,
+            (id) => {
+              const st = window.__universeDebug.state;
+              const to = st.jump?.id ?? st.auto?.id ?? null;
+              return to === id;
+            },
+            ids.rich,
+            15000,
+          ));
+        const by = went ? await debug(page, () => (window.__universeDebug.state.jump ? 'a jump' : 'the autopilot')) : null;
+        numbers.navmap.course = { listed, goable, went, by };
+        if (went) pass(`${tag}: its row in the list (“${named}”) picked and Go: under way to it by ${by}, as the readout's course takes it`);
+        else fail(`${tag}: the list row's course: ${JSON.stringify(numbers.navmap.course)}`);
+      }
+      await ctx.close();
+    }
+  };
+
+  // a lone rock flown at nose-on (catalogue.js's body, nearThings.js's drawnScale: solid as it's drawn, twice its
+  // size): the ship stops at its drawn skin, within a ship's half-length, never inside it; a picture from just off it
+  const loneRock = async () => {
+    const { ctx, page } = await open({ width: 1280, height: 800 });
+    const rock = await debug(page, async () => {
+      const d = window.__universeDebug;
+      const { THING_KINDS, KINDS } = await import('/src/components/expanse/shared/gen.js');
+      const s0 = d.state.ship;
+      let best = null;
+      for (const s of d.expanse.sectors().values()) {
+        const th = s.things;
+        for (let i = 0; i < (th?.count ?? 0); i++) {
+          if (THING_KINDS[th.kind[i]].kind !== 'rock') continue;
+          const at = [s.origin[0] + th.at[i * 3], s.origin[1] + th.at[i * 3 + 1], s.origin[2] + th.at[i * 3 + 2]];
+          const dd = Math.hypot(at[0] - s0.x, at[1] - s0.y, at[2] - s0.z);
+          if (th.size[i] > 6 && (!best || dd < best.dd)) best = { at, size: th.size[i], skin: th.size[i] * KINDS.rock.body, dd };
+        }
+      }
+      return best;
+    });
+    if (!rock) {
+      fail('no lone rock loaded round the start');
+      await ctx.close();
+      return;
+    }
+    // (first the picture: the ship whole and at rest 4 off the drawn skin, nose on, E's prompt up)
+    await debug(page, (r) => window.__universeDebug.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 4, 0, 0), rock);
+    await until(page, () => /Mine/.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, 30000);
+    await page.waitForTimeout(2500);
+    const posed = await debug(page, () => ({ prompt: (document.querySelector('.universe-prompt')?.textContent ?? '').replace(/\s+/g, ' ').trim(), crash: Boolean(window.__universeDebug.state.crash) }));
+    await page.screenshot({ path: join(OUT, 'lone-skin.png') });
+    // (heading 0 faces −z: the ship on the rock's +z side, 6 off its drawn skin, nose on; then flown at it till it
+    // comes no nearer, the nearest it comes kept frame by frame: software GL runs the game's clock slow)
+    await debug(page, (r) => {
+      const d = window.__universeDebug;
+      d.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 6, 0, 0);
+      window.__lone = { least: Infinity, crash: false, fastest: 0 };
+      const tick = () => {
+        const s = d.state.ship;
+        window.__lone.least = Math.min(window.__lone.least, Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin);
+        if (!d.state.crash) window.__lone.fastest = Math.max(window.__lone.fastest, s.speed);
+        window.__lone.crash ||= Boolean(d.state.crash);
+        if (!window.__lone.done) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, rock);
+    await page.waitForTimeout(2500);
+    await page.keyboard.down('w');
+    let last = Infinity;
+    for (let i = 0; i < 60; i++) {
+      await page.waitForTimeout(1000);
+      const gap = await debug(page, (r) => { const s = window.__universeDebug.state.ship; return Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin; }, rock);
+      if (i > 3 && Math.abs(last - gap) < 0.01) break;
+      last = gap;
+    }
+    await page.keyboard.up('w');
+    await page.waitForTimeout(1500);
+    const flown = await debug(page, (r) => {
+      const d = window.__universeDebug;
+      window.__lone.done = true;
+      const s = d.state.ship;
+      return { least: +window.__lone.least.toFixed(3), now: +(Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin).toFixed(3), speed: +Math.abs(s.speed).toFixed(2), crash: window.__lone.crash, fastest: +window.__lone.fastest.toFixed(2) };
+    }, rock);
+    numbers.lone = { size: rock.size, skin: rock.skin, posed, ...flown };
+    if (!posed.crash && /Mine/.test(posed.prompt)) pass(`its picture from 4 off the drawn skin: the ship whole and at rest, the prompt “${posed.prompt}”`);
+    else fail(`the lone rock's picture: ${JSON.stringify(posed)}`);
+    if (flown.least >= -0.13 && flown.least < 3) pass(`a lone rock (${rock.size.toFixed(1)} across, drawn and solid at ${rock.skin.toFixed(1)}), flown at nose-on from 6 off at cruise (${flown.fastest} a second; over SHIP.crash's 2.4 a contact is a crash, on main too): it came no nearer than ${flown.least} to its drawn skin (within the ship's half-length, 0.13), ${flown.crash ? 'crashing there' : 'bumping there'}`);
+    else fail(`the lone rock flown at: ${JSON.stringify(numbers.lone)}`);
+    await ctx.close();
+  };
+
+  // a spot whose nearest graded fields in the scan's reach take in a rich one and a lean one
+  const gradedSpot = (page) =>
+    debug(page, async () => {
+      const d = window.__universeDebug;
+      const { gradeOf } = await import('/src/components/universe/market/yields.js');
+      const { ORE_SHOWN } = await import('/src/components/universe/explore/scan.js');
+      const reach = d.state.core?.scanReach ?? 10000;
+      const fields = [...d.expanse.sectors().values()]
+        .flatMap((sec) => sec.extras?.field ?? [])
+        .filter((r) => r.kind === 'field')
+        .map((r) => ({
+          id: r.id,
+          name: r.name,
+          at: r.at,
+          size: r.size,
+          grade: gradeOf('field', r.id),
+        }));
+      const graded = fields.filter((f) => f.grade !== 'common');
+      const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      for (const f of graded) {
+        const seen = graded
+          .filter((g) => far(g.at, f.at) <= reach)
+          .sort((a, b) => far(a.at, f.at) - far(b.at, f.at))
+          .slice(0, ORE_SHOWN);
+        const rich = seen.find((g) => g.grade === 'rich');
+        const lean = seen.find((g) => g.grade === 'lean');
+        if (rich && lean) return { at: f.at, size: f.size, rich, lean, fields: fields.length };
+      }
+      return { fields: fields.length, graded: graded.length };
+    });
+
+  return { gradedSpot, navmap, workings, loneRock };
+}

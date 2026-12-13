@@ -12,6 +12,9 @@ import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHu
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
+import { meter, style } from '../gauges';
+import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
@@ -125,6 +128,23 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the stair, the Mirror, the river, the bow and the breeze
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      if (s.mode === 'climb') meter(g.up, Math.round(s.climb * 100), s.climb);
+      if (s.pull) {
+        meter(g.pull, Math.round(s.pull.pull * 100), Math.min(1, s.pull.pull));
+        meter(g.strength, Math.round(s.pull.strength * 100), s.pull.strength);
+      }
+      if (s.boat) meter(g.river, Math.round(s.boat.s), Math.min(1, s.boat.s / RIVER.len));
+      if (s.mode === 'archery' && s.range) {
+        meter(g.draw, Math.round(s.range.draw * 100), s.range.draw);
+        style(g.wind, 'transform', `rotate(${-windOn(s.range).turn}rad)`);
+      }
+    },
+  );
   const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
@@ -174,7 +194,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createLorienWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -183,6 +203,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__LORIEN__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before the golden wood is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -727,11 +750,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
 
     const b = s.boat;
     const rg = s.mode === 'archery' ? s.range : null;
-    const key = [rg ? [rg.state, Math.round(rg.draw * 20), rg.arrows, rg.struck.length, tiredOf(rg) > 0.2, rg.wind.x.toFixed(1), rg.wind.z.toFixed(1), Math.round(rg.yaw * 20), s.said].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, Boolean(s.lead), s.lead?.waiting, s.mode === 'climb' ? Math.round(s.climb * 20) : '', pull ? Math.round(pull.pull * 30) : '', pull ? Math.round(pull.strength * 20) : '', pull ? eyeOn(pull) + eyeSoon(pull) * 2 : '', b ? Math.round(b.s / 4) : '', b?.hits, s.gifts?.carrying, s.gifts?.left.length, s.person, p.done.length].join('|');
+    const key = [rg ? [rg.state, rg.draw >= 1, rg.arrows, rg.struck.length, tiredOf(rg) > 0.2, windOn(rg).word, s.said].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, Boolean(s.lead), s.lead?.waiting, pull ? eyeOn(pull) + eyeSoon(pull) * 2 : '', b?.hits, s.gifts?.carrying, s.gifts?.left.length, s.person, p.done.length].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, leading: Boolean(s.lead), climb: s.climb, pull: pull ? { pull: pull.pull, strength: pull.strength, eye: eyeOn(pull), soon: eyeSoon(pull) } : null, boat: b ? { s: b.s, hits: b.hits } : null, carrying: s.gifts?.carrying ?? null, range: rg ? { state: rg.state, draw: rg.draw, arrows: rg.arrows, struck: rg.struck.length, shot: rg.shot, tired: tiredOf(rg), wind: windOn(rg), say: s.said } : null, left: s.gifts ? [...s.gifts.left] : GIFTS.map((g) => g.id), giveTo: s.gifts?.carrying && s.person ? (cast.find((c) => c.id === s.person && c.gift)?.name ?? null) : null });
+      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, leading: Boolean(s.lead), pull: pull ? { eye: eyeOn(pull), soon: eyeSoon(pull) } : null, boat: b ? { hits: b.hits } : null, carrying: s.gifts?.carrying ?? null, range: rg ? { state: rg.state, drawn: rg.draw >= 1, arrows: rg.arrows, struck: rg.struck.length, shot: rg.shot, tired: tiredOf(rg), word: windOn(rg).word, say: s.said } : null, left: s.gifts ? [...s.gifts.left] : GIFTS.map((g) => g.id), giveTo: s.gifts?.carrying && s.person ? (cast.find((c) => c.id === s.person && c.gift)?.name ?? null) : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${rg ? `${Math.round(rg.draw * 20)}.${rg.wind.x.toFixed(1)}.${rg.wind.z.toFixed(1)}.${Math.round(rg.yaw * 20)}` : ''}|${s.mode === 'climb' ? Math.round(s.climb * 20) : ''}|${pull ? `${Math.round(pull.pull * 30)}.${Math.round(pull.strength * 20)}` : ''}|${b ? Math.round(b.s / 4) : ''}`);
     // the sight, where the arrow would go if it didn't fall
     if (sightRef.current && s.mode === 'archery') {
       const at = a.screenOf('sight');
@@ -878,10 +903,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'climb' && (
         <div className="shire-panel lorien-game" role="group" aria-label="The stair">
           <p className="shire-panel-title">Up the great mallorn</p>
-          <div className="shire-meter" role="meter" aria-label="How far up" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.climb * 100)}>
+          <div className="shire-meter" role="meter" data-g="up" aria-label="How far up" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">The flet</span>
             <span className="shire-meter-bar lorien-meter-climb">
-              <span style={{ transform: `scaleX(${hud.climb})` }} />
+              <span />
             </span>
           </div>
           {touch ? (
@@ -898,16 +923,16 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'mirror' && P && (
         <div className="shire-panel lorien-game" role="group" aria-label="The Mirror" data-eye={P.eye || undefined} data-soon={P.soon || undefined}>
           <p className="shire-panel-title">{P.eye ? 'The Eye is looking for you!' : P.soon ? 'Something stirs in the water…' : 'The Mirror'}</p>
-          <div className="shire-meter" role="meter" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(P.pull * 100)}>
+          <div className="shire-meter" role="meter" data-g="pull" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">The pull</span>
             <span className="shire-meter-bar lorien-meter-pull">
-              <span style={{ transform: `scaleX(${Math.min(1, P.pull)})` }} />
+              <span />
             </span>
           </div>
-          <div className="shire-meter" role="meter" aria-label="Your strength" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(P.strength * 100)}>
+          <div className="shire-meter" role="meter" data-g="strength" aria-label="Your strength" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">Strength</span>
             <span className="shire-meter-bar lorien-meter-strength">
-              <span style={{ transform: `scaleX(${P.strength})` }} />
+              <span />
             </span>
           </div>
           <div className="shire-panel-row">
@@ -938,10 +963,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'river' && B && (
         <div className="shire-panel lorien-game" role="group" aria-label="Down the Anduin">
           <p className="shire-panel-title">Down the Anduin</p>
-          <div className="shire-meter" role="meter" aria-label="Down the river" aria-valuemin={0} aria-valuemax={RIVER.len} aria-valuenow={Math.round(B.s)}>
+          <div className="shire-meter" role="meter" data-g="river" aria-label="Down the river" aria-valuemin={0} aria-valuemax={RIVER.len}>
             <span className="shire-meter-label">The river</span>
             <span className="shire-meter-bar lorien-meter-river">
-              <span style={{ transform: `scaleX(${Math.min(1, B.s / RIVER.len)})` }} />
+              <span />
             </span>
           </div>
           <p className="shire-panel-stats">
@@ -965,7 +990,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       )}
       {A && (
         <>
-          <div ref={sightRef} className="lorien-sight" data-drawn={A.draw >= 1 || undefined} data-shake={A.tired > 0.2 || undefined} aria-hidden="true">
+          <div ref={sightRef} className="lorien-sight" data-drawn={A.drawn || undefined} data-shake={A.tired > 0.2 || undefined} aria-hidden="true">
             <span />
           </div>
           <div className="shire-panel lorien-archery" data-pad-menu={A.state === 'won' || A.state === 'out' ? '' : undefined} role="group" aria-label="Legolas’s targets">
@@ -984,10 +1009,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
               </span>
               <span className="lorien-wind" title="The breeze, as it blows across your aim">
                 Breeze{' '}
-                <i aria-hidden="true" style={{ transform: `rotate(${-A.wind.turn}rad)` }}>
+                <i aria-hidden="true" data-g="wind">
                   ↑
                 </i>{' '}
-                <b>{A.wind.word}</b>
+                <b>{A.word}</b>
               </span>
             </p>
             {A.state === 'won' || A.state === 'out' ? (
@@ -1001,10 +1026,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
               </div>
             ) : (
               <>
-                <div className="shire-meter" role="meter" aria-label="The draw" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(A.draw * 100)}>
+                <div className="shire-meter" role="meter" data-g="draw" aria-label="The draw" aria-valuemin={0} aria-valuemax={100}>
                   <span className="shire-meter-label">The draw</span>
                   <span className="shire-meter-bar lorien-meter-draw" data-tired={A.tired > 0.2 || undefined}>
-                    <span style={{ transform: `scaleX(${A.draw})` }} />
+                    <span />
                   </span>
                 </div>
                 <p className="shire-panel-help">{touch ? 'Press on the wood to draw, drag to aim, and lift your finger to loose.' : 'Hold Space (or the mouse) to draw, aim with the arrow keys or W A S D (or drag), and let go to loose.'}</p>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCompass3Line, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFireLine, RiFootprintLine, RiGamepadLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiRocket2Line, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
+import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCompass3Line, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFilmLine, RiFireLine, RiFootprintLine, RiGamepadLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiRocket2Line, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
 import { PARTY_PLACES as PLACES } from './ways';
 import { PlayersChip, Stick, TouchButton } from '../../runtime/hud';
 import WalkAs from './WalkAs';
@@ -26,12 +26,13 @@ import WalkAs from './WalkAs';
 //
 // <PartyHud view onAct={(what, arg) => …} here onGo onAt meter music start walk walking calm quiet players /> —
 // `onAct`: 'glitter', 'hype', 'interval', 'tiffin', 'games', 'watch', 'play', 'find',
-// 'walk', 'calm' (the No flashing switch; `calm`, whether it's on), 'menu',
+// 'walk', 'calm' (the No flashing switch; `calm`, whether it's on), 'clip' (the next way to
+// have the birthday clip, ./clipplay.js; `clipMode`, the one kept), 'menu',
 // 'fired' (arg: what was set off, for the meter); the rest go straight to
 // the scene. `here`: the place the camera's at (an id of PARTY_PLACES, or
 // 'party'), `onGo(id)` to go to one, `onAt(name)` where your feet are, named
 // as the walk names it; `meter`: a ref for the meter's bar, which the page
-// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `quiet`: the Tiffin House has you (its own bar takes the plate's place; 'station' at one of its stations, where the rail steps aside too). `players`: useWalkOnline's { on,
+// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `quiet`: the Tiffin House has you (the plate, the rail and the walking keys step aside, ./party.css; 'station', 'seat' or 'card' where it holds you still, and the stick and jump go too). `players`: useWalkOnline's { on,
 // count, allies, join, available }, shown while walking.
 
 const FIRE = [
@@ -44,8 +45,10 @@ const FIRE = [
   ['rockets', 'Rockets', RiRocket2Line, '#ff7ad0'],
 ];
 const OWN = new Set(['glitter', 'hype']);
+// (the birthday clip's ways, as the switch says them: ./clipplay.js CLIP_MODES)
+const CLIP_WORDS = { first: 'first, then the entry', side: 'at the side', audio: 'just the sound', off: 'none' };
 
-export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false, quiet = false, players = null, padDock = false, onPadDock }) {
+export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false, clipMode = 'side', quiet = false, players = null, padDock = false, onPadDock }) {
   // (who you walk as, for the menu's Walk as: ./WalkAs.jsx)
   const whoNow = useCallback(() => view.current?.party.who() ?? null, [view]);
   const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
@@ -254,6 +257,11 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
                 <li>
                   <button type="button" aria-pressed={calm} onClick={then(() => onAct('calm'))}>
                     <RiEyeOffLine aria-hidden="true" /> No flashing{calm ? ': on' : ''}
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={then(() => onAct('clip'))}>
+                    <RiFilmLine aria-hidden="true" /> The birthday clip: {CLIP_WORDS[clipMode]}
                   </button>
                 </li>
                 <li>

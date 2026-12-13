@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
-import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, quoteKind, sellGood, sellKind, stationFor } from '../market/trade';
+import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, placeMarkets, priceMoved, quoteKind, sellGood, sellKind, stationFor } from '../market/trade';
 import { accept, deliverAt, lapse, offersAt, orderAt } from '../market/contracts';
 import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
@@ -17,7 +17,7 @@ import GoodIcon from '../menu/GoodIcon';
 import WorksPanel from './WorksPanel';
 import MarketAnswer from './MarketAnswer';
 import { useWantsNear } from '../menu/useWantsNear';
-import { wantedOf } from '../market/wanted';
+import { bestKnown, wantedOf } from '../market/wanted';
 import { AREAS } from '../market/areas';
 import { CARGO_TAB } from '../words';
 import { useMoney } from '../../../lib/useMoney';
@@ -43,9 +43,11 @@ import './market.css';
 // a chip a bulk family held (raw, salvage, refined, trade goods) sells all of
 // it in one press (trade.js's sellKind: the same total as a press a unit),
 // keeping aboard what a delivery taken on needs, and says what it pays
-// (quoteKind, at the same moment the press sells at). A held good this station
-// doesn't pay more for says where it's paid more (market/wanted.js: the nearest
-// area that wants it, worked out at idle, and the kinds of station that need it).
+// (quoteKind, at the render's moment; every press buys or sells at its own, and
+// where the price has moved since, its line says so: trade.js's priceMoved). A held good
+// this station doesn't pay more for says where it's paid more (market/wanted.js:
+// the nearest area that wants it, worked out at idle, the kinds of station that
+// need it, and the nearest station you know that does, or “not charted yet”).
 // Where your own selling has a good's price here down a twentieth or more, its
 // row says by how much and when it's back to full (prices.js's yoursDown).
 // At a stall (StallDialog.jsx, given `vendor`: haggle.js's vendorAt), its
@@ -89,6 +91,11 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   }, [given, dest]);
   // (the nearest area wanting each good, from this station's sector: worked out at idle, said when ready)
   const near = useWantsNear({ sector: station.sector, pocket: station.pocket ?? null });
+  // (and the nearest station you know that pays more, said but not flown to from a dock: wanted.js's bestKnown)
+  const wayOf = (good) => {
+    const way = market ? bestKnown(good, [...market.known(), ...placeMarkets()], { sector: station.sector, pocket: station.pocket ?? null }) : null;
+    return way ? CARGO_TAB.wantedAt(way.station.label, way.d) : CARGO_TAB.wantedNone;
+  };
   // (into the trade log, as docked here: its name and where, for the tips at the other stations;
   // the late jobs dropped, and any due here delivered)
   useEffect(() => {
@@ -127,14 +134,17 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   };
   // (what's bought or sold face to face is carried between the stall and the ship: StallDialog.jsx's onTrade, the
   // dock's loaders, places/haul.js)
+  // (a press buys at its own moment, as a sale does: a price that's moved since the button was drawn, said)
   const buy = (r) => {
-    const b = buyGood({ ...args, good: r.id, n: 1, deal: dealOf(r.id) });
-    setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid) : MARKET.why[b.why], ...rowAt(r));
+    const b = buyGood({ ...args, t: Date.now(), good: r.id, n: 1, deal: dealOf(r.id) });
+    setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid, priceMoved(r.buy, b.paid)) : MARKET.why[b.why], ...rowAt(r));
     if (b.ok) onTrade?.({ good: r.id, n: b.n ?? 1, way: 'load' });
   };
+  // (a press sells at its own moment, not the render's: a price that's drifted since, said; one unit's quote is the button's)
   const sell = (r, n) => {
-    const s = sellGood({ ...args, good: r.id, n, deal: dealOf(r.id) });
-    setSaid(s.ok ? MARKET.sold(s.n, goodName(r.id, s.n), s.got) : MARKET.why[s.why], ...rowAt(r));
+    const s = sellGood({ ...args, t: Date.now(), good: r.id, n, deal: dealOf(r.id) });
+    const moved = n === 1 && s.n === 1 && priceMoved(r.sell, s.got);
+    setSaid(s.ok ? MARKET.sold(s.n, goodName(r.id, s.n), s.got, moved) : MARKET.why[s.why], ...rowAt(r));
     if (s.ok) onTrade?.({ good: r.id, n: s.n, way: 'unload' });
   };
   // (a counter at a stall, haggle.js's: both the row's prices a step your way, said in the vendor's words;
@@ -175,16 +185,16 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const order = orderAt({ market, station, t: args.t });
   const wants = STATION_TYPES[station.type]?.needs ?? [];
   // (a bulk family's goods sold at once: what it would sell, less a delivery's, and what it pays, quoted at
-  // this render's t by the sale's own loop, trade.js's quoteKind; the press sells at that same t, as every
-  // button here sells at the render's, so the chip's figure is what's paid, to the credit)
+  // this render's t by the sale's own loop, trade.js's quoteKind; the press sells at its own moment, so where
+  // the price has drifted since, what's paid isn't the chip's figure and the line says the price moved)
   // (none at a stall: face to face, a good at a time)
   const shows = (what) => (part ? (PARTS[part] ?? []).includes(what) : !family || what === 'rows');
   const kinds = KIND_SALE.filter((f) => !vendor && shows('rows') && (!family || f === family))
-    .map((f) => ({ family: f, t: args.t, ...quoteKind({ ...args, family: f }) }))
+    .map((f) => ({ family: f, ...quoteKind({ ...args, family: f }) }))
     .filter((k) => k.n > 0);
   const sellAll = (k) => {
-    const s = sellKind({ ...args, family: k.family, t: k.t });
-    setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why], 'wants');
+    const s = sellKind({ ...args, family: k.family, t: Date.now() });
+    setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept, s.n === k.n && priceMoved(k.got, s.got)) : MARKET.why[s.why], 'wants');
   };
   // (where your own selling has a good's price here down a twentieth or more: by how much, and when it's back, prices.js)
   const downs = Object.fromEntries(rows.map((r) => [r.id, yoursDown(market.yours(station.stationId, r.id, args.t))]).filter(([, d]) => d && d.down >= 0.05));
@@ -259,7 +269,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
               </span>
               {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
               {downs[r.id] && <span className="universe-market-yours">{MARKET.yoursDown(Math.round(downs[r.id].down * 100), downs[r.id].back)}</span>}
-              {r.have > 0 && !paysMore(r.id) && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)}</span>}
+              {r.have > 0 && !paysMore(r.id) && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)} · {wayOf(r.id)}</span>}
               {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
               {tips[r.id] && (
                 <span className="universe-market-tip">

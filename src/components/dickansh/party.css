@@ -13,7 +13,7 @@
 .px-speech,
 .px-watch,
 .px-find,
-.hx-reel,
+.hx-clip,
 .mg,
 .mg-offer,
 .hx-interval {
@@ -65,9 +65,18 @@
   background-clip: text;
 }
 .px-where-at { color: var(--px-body); font-size: 0.76rem; }
-.px-hud[data-quiet] .px-where { display: none; } /* (the Tiffin House's own day bar stands there) */
-.px-hud:has(~ .tf-hud .tf-reach) .px-hint { display: none; } /* (the Tiffin House's prompt, F to talk or to work, stands where the walking keys are) */
-.px-hud[data-quiet='station'] .px-dock { display: none; } /* (at a station: its work and its tickets; Esc or its card's close steps away) */
+/* While the Tiffin House has you (`quiet`: the job, sat, at a station, by the manager), the party's own
+   things go wholly out of its way, slid off their edge and back as it lets you go: the plate (the day's
+   card stands there), the rail (the line of tickets and the manager's card take its room), the walking
+   keys (the house's prompt stands there), the music and the speech (the work strip and the seat's bar). */
+.px-where, .px-dock, .px-hint, .px-music, .px-speech { transition: transform var(--t-base, 240ms) ease, opacity var(--t-base, 240ms) ease, visibility 0s; }
+.px-hud[data-quiet] :is(.px-where, .px-dock, .px-hint),
+:is(.px-music, .px-speech):has(~ .tf-hud[data-busy]) { opacity: 0; visibility: hidden; pointer-events: none; transition: transform var(--t-base, 240ms) ease, opacity var(--t-base, 240ms) ease, visibility 0s var(--t-base, 240ms); }
+.px-hud[data-quiet] .px-where { transform: translateX(-24px); }
+.px-hud[data-quiet] .px-dock { transform: translateX(24px); }
+.px-hud[data-quiet] .px-hint, :is(.px-music, .px-speech):has(~ .tf-hud[data-busy]) { transform: translateY(24px); }
+.px-hud:is([data-quiet='station'], [data-quiet='seat'], [data-quiet='card']) > :is(.px-stick, .px-jump) { display: none; } /* (the house holds you still: nowhere to walk) */
+.px-hud:has(~ .tf-hud .tf-prompt) .px-hint { display: none; } /* (the Tiffin House's prompt, F to talk or to work, stands where the walking keys are) */
 .px-where .px-where-who { justify-self: start; margin-top: 0.35rem; pointer-events: auto; }
 /* the mass meter: the page writes its fill into --mass (0 to 1) as it goes */
 .px-mass {
@@ -137,6 +146,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .px-mass-bar { transition: none; }
+  .px-where, .px-dock, .px-hint, .px-music, .px-speech { transform: none !important; }
   .px-full strong,
   .px-full small { animation: px-full-calm 2.6s linear both; }
   @keyframes px-full-calm {

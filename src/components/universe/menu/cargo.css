@@ -29,6 +29,9 @@
 .fm-good-worth span { color: var(--pause-muted); }
 .fm-good-makes { color: color-mix(in srgb, var(--c, var(--pause-accent)) 70%, var(--pause-ink)); font-size: 0.76rem; }
 .fm-good-wanted { color: var(--pause-muted, var(--pause-ink)); font-size: 0.76rem; }
+/* (its way there, CargoTab.jsx's WayThere: the nearest station you know that pays more, and Fly there, a finger's size everywhere) */
+.fm-good-way { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; color: var(--pause-muted, var(--pause-ink)); font-size: 0.76rem; }
+.fm-good-way .fm-good-go { min-height: 44px; } /* (over .fm-chip’s 36 on a desktop, menu.css) */
 .fm-good-use { justify-self: start; margin-top: 0.3rem; }
 .fm-good-use:disabled { opacity: 0.6; cursor: default; }
 .fm-job .good-icon { flex: none; }
@@ -41,6 +44,12 @@
 /* (one column, as the menu stacks it: the hold first, what's aboard before the money's record) */
 @media (max-width: 980px) {
   .fm-cargo .fm-hold { order: -1; }
+  .fm-cargo .fm-trade { order: -2; }
+}
+/* Trade here (parked at a station with a market): its Market across the tab, first; its presses a finger's on touch */
+.fm-trade { grid-column: 1 / -1; display: grid; gap: 0.5rem; }
+@media (pointer: coarse) {
+  .fm-trade button { min-height: 44px; }
 }
 /* the orders at the stations you know (OrdersPanel.jsx): under the hold, as the deliveries are, before them */
 .fm-orders { grid-column: -2; margin-top: -1rem; }

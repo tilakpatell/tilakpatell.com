@@ -29,7 +29,7 @@
 // starts the entry (or, skipped, goes straight to the party), and the scene
 // then tells the page 'mode' 'hero' and 'party' too, and 'cue' { phase, n,
 // title } as the entry goes. party.go(spot), party.fire(what),
-// party.skip(), party.release() (on from the real entry), party.through()
+// party.skip(), party.hold(on) (the entry waits at its start), party.through()
 // (to the island by the gazebo), party.walk(on, at) (on foot round it, the
 // scene telling the page 'partywalk' { on }), party.stick(x, y),
 // party.jump(down), party.first() and party.where() while walking,
@@ -182,6 +182,20 @@ export async function create(canvas, ctx) {
     reduced: Boolean(ctx.reduced),
     tell,
     target: () => composer.readBuffer, // (the composer's, made below: asked for only once the party is)
+    // (the party drawn once through the passes, out of sight, at the party's planes, before the boom
+    // shows it: lib/three/gpuWork warmDraw; the scene in front put back for the next frame)
+    warm: (s) => {
+      const was = pass.scene;
+      const near = [camera.near, camera.far];
+      pass.scene = s;
+      planes(PLANES.party);
+      try {
+        composer.render(0);
+      } finally {
+        pass.scene = was;
+        planes(near);
+      }
+    },
     onMode: (m) => {
       mode = m;
       tell({ type: 'mode', mode });
@@ -664,7 +678,7 @@ export async function create(canvas, ctx) {
       go: (spot) => stage.go(spot),
       fire: (what) => stage.fire(what),
       skip: () => stage.skip(),
-      release: () => stage.release(),
+      hold: (on) => stage.hold(on),
       through: () => stage.through(),
       walk: (go, at) => stage.walk(go !== false, at),
       stick: (x, y) => stage.walker?.stick(x, y),
@@ -687,6 +701,8 @@ export async function create(canvas, ctx) {
         act: (id, value, how) => stage.tiffin?.act(id, value, how) ?? false,
         back: () => stage.tiffin?.back() ?? false,
         thumb: (id) => stage.tiffin?.thumb(id) ?? '',
+        // (the part of the screen its HUD leaves free, a station's view fitted into it: ./tiffin/framing.js)
+        frame: (area) => stage.tiffin?.frame?.(area),
         // The controller cursor uses the same ray picking as the pointer.
         pointer: (kind, x, y) => {
           if (!stage.on || !stage.tiffin?.holds) return false;

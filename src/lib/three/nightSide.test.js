@@ -5,6 +5,13 @@ const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const sweep = (a, b, n = 200) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 
 describe('a world’s night side', () => {
+  it('has the numbers proofs/Proofs/Night.lean’s theorems ask of it', () => {
+    // (night_day, night_deep and night_anti want the edges the right way round; backlit_ahead a whole power above nought)
+    expect(NIGHT.deep).toBeLessThan(NIGHT.day);
+    expect(Number.isInteger(NIGHT.forward)).toBe(true);
+    expect(NIGHT.forward).toBeGreaterThan(0);
+  });
+
   it('takes no night light by day, all of it deep in the night, eased between and never back', () => {
     for (const ndl of [NIGHT.day, 0.3, 0.7, 1]) expect(nightOf(ndl)).toBe(0);
     for (const ndl of [NIGHT.deep, -0.6, -1]) expect(nightOf(ndl)).toBe(1);

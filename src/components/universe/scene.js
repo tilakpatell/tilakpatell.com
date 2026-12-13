@@ -172,6 +172,7 @@ import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { ION, shipVelocity } from './hunterRules';
 import { difficultyOf } from './difficulty';
+import { createSliver } from './director';
 import { AHEAD_OF, crewAt, factionsOf, kindsOf, lawAt, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
 import { FOOT_FOV, TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
@@ -259,7 +260,7 @@ import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, readLoadout, statsOf
 import { createNpcs } from './npcs';
 import { NPCS, visitorsOf } from './npcs/index';
 import { addVisitor, npcStation } from './npcs/portWatch';
-import { tells } from './npcRules';
+import { downedYou, tells } from './npcRules';
 import { createStanding } from './standing';
 import { vendorAt } from './market/haggle';
 import { createWanted } from './wanted';
@@ -270,14 +271,14 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
-import { AIM, nose } from './targeting';
+import { AIM, aimHand, nose } from './targeting';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
 import { contactPrompt, createFlightSocial } from '../../lib/ai/flightSocial';
 import { readPad } from '../games/pad';
 import { createPilotRadio } from './npcs/radio';
-import { setPadInUse } from '../../lib/padInUse';
+import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
@@ -321,6 +322,7 @@ import { UNIVERSE, createExpanse, leadAsk, sectorPools } from '../expanse/shared
 import { leadSystem, spaceTime } from '../expanse/shared/gen';
 import { createScenePlaces } from './places/scenePlaces';
 import { createSceneChart } from './charted/sceneChart';
+import { goneRow } from './charted/gone';
 import { createFirstMinute } from './arrival/firstMinute';
 import { createSceneLanding } from './landing/sceneLanding';
 import { approachOf, approachStep } from './landing/approach';
@@ -334,6 +336,7 @@ import { PAD_ACT, PAD_DUMP, createPadAct } from './cargo/padAct';
 import { createOreLabel } from './cargo/oreLabel';
 import { mkOf } from './cargo/work';
 import { planetsAround } from './places/planetsAround';
+import { richFields } from './cargo/richFields';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey } from './cabs';
 import { createRide } from './ride/ride';
 import { heldBySeat } from './ride/rideRules';
@@ -436,7 +439,7 @@ export async function create(canvas, ctx) {
   scene.add(key, fill, ambient);
   // the key's whole light, before a world's shadow takes any (keyShade.js): what
   // the house measures shade against, so a ship in shadow is in shade, and what
-  // the worlds still in their stars' light are given back (keyFix: lib/three/keySun.js)
+  // the worlds still in their stars' light are given back (keyFix: lib/three/bodyLight.js)
   const keyFull = { color: key.color.clone(), intensity: key.intensity };
   const keyFix = { value: new THREE.Color(1, 1, 1) };
   // the house look (lib/three/house) on the map's ships, stations and
@@ -446,7 +449,7 @@ export async function create(canvas, ctx) {
   const house = houseOn({ renderer, scene, sun: keyFull, ambient, toneMap: false, look: { fog: false } });
   let houseFrames = 0;
   // the key's direction in world space, shared with every planet, which
-  // puts its own sun in the key's place (planets.js's keyHook)
+  // puts its own sun in the key's place (lib/three/bodyLight.js, through planets.js)
   const keyW = { value: LIGHT.clone() };
 
   const rings = orbits();
@@ -761,7 +764,7 @@ export async function create(canvas, ctx) {
     },
   });
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour, outcome) => flyInto(id, colour, outcome), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
-  const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
+  const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT, isGone: goneRow({ sun: planetPlay.cosmos.sun, record: planetPlay.cosmos.record, eaten: mawEats.eaten }) }); // (the nav map's chart of them, and the places you know, less what's gone for this visitor: charted/sceneChart.js, charted/gone.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => sendSlicedAndWarm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
@@ -1129,6 +1132,8 @@ export async function create(canvas, ctx) {
     (d) => d.dispose(),
   );
   const dock = standIn(dockCode, { props: { phase: null } });
+  // (the picture is the dock's: a home bay's filmed shots, or its lift and rooms. No cluster, no hold's gauge)
+  const docked = () => Boolean(dock.phase && (dock.filmed() || dock.hides()));
   // on foot: down on a planet (footScene.js), or in a station (the dock
   // hiding the map); either way the ship isn't flown. footOn is the
   // planet's alone, for what asks footScene itself
@@ -1399,7 +1404,7 @@ export async function create(canvas, ctx) {
         place: placeNow,
         difficulty: diff,
         bounty: (tier, ship) => {
-          events.happen('bounty', ship, { force: true, hold: true }); // (past the zone and the calm; after the arrival's minute, a big one and a full budget)
+          events.happen('bounty', ship, { force: true, hold: true }); // (past the zone; after the arrival's minute, a big one and a full budget)
           if (tier >= 2) hunters.pack(pickFaction(lawAt(state.kind, holderNow) ?? sideFor(state.kind), 'bounty'), ship, { size: 1, ace: false });
         },
         say: lawSaid,
@@ -2819,7 +2824,7 @@ export async function create(canvas, ctx) {
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
   const foeBuf = [];
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   // (the fine aim, controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
@@ -3682,6 +3687,9 @@ export async function create(canvas, ctx) {
     events.clear();
     wingmen?.clear();
     skirmishes?.clear();
+    // (a character whose bolt was the last to hit you, just now, downed you: it remembers, and comes back surer)
+    if (state.hitByNpc && state.clock - state.hitByNpc.at < 1) downedYou(npcMemory, state.hitByNpc.id);
+    state.hitByNpc = null;
     npcs?.clear();
     engine?.set({ speed: 0, boost: false, on: false });
     if (by) net?.down(by, rammed); // everyone hears who got you
@@ -3714,12 +3722,14 @@ export async function create(canvas, ctx) {
       /* (no canvas to draw the mark on: the flash stands alone) */
     }
   };
+  const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
   const hurt = (damage, by = null, rammed = false) => {
     if (state.crash || !state.ship) return;
     if (!by && powers.mods.ghost) return; // (Never tell me the odds: nothing of the game's lands)
     if (by && state.clock < state.safeUntil) return;
     const before = state.shield;
-    state.shield = Math.max(0, state.shield - damage * state.stats.armor * (by ? 1 : state.stats.armorGame)); // (less, with plating fitted; and the skill tree's against the game's own)
+    const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
+    state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
     wear({ damage: before - state.shield }); // (the hull a little worn by it: ships/repairs.js)
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
@@ -4154,7 +4164,7 @@ export async function create(canvas, ctx) {
   // when each shows), the speed and the kills; the records are filled into
   // the HUD's each frame (flightHud.js writes them), nothing made
   const abilitiesWriter = createAbilitiesWriter(); // (on foot, on a touch screen: the abilities' buttons in the thumbs)
-  const clusterNow = { flying: false, onFoot: false, view: '', crash: false, dive: false, frozen: false, shield: 100, footInfo: null, armory: null };
+  const clusterNow = { flying: false, onFoot: false, view: '', crash: false, dive: false, frozen: false, filmed: false, shield: 100, footInfo: null, armory: null };
   const clusterOut = clusterView(clusterNow);
   // the law's strip (UniverseMap's): its stars, what it's doing (wanted, a
   // witness's report on its way, searching, or just the bounty), the bounty
@@ -4188,6 +4198,7 @@ export async function create(canvas, ctx) {
     c.crash = state.crash;
     c.dive = state.dive;
     c.frozen = props.frozen;
+    c.filmed = docked(); // (a home bay's shots and its lift: the picture is the dock's, the ship flies itself)
     c.shield = state.shield;
     c.footInfo = c.onFoot && foot.phase === 'walk' ? foot.info() : null;
     c.armory = state.kind ? arms() : null;
@@ -4241,6 +4252,7 @@ export async function create(canvas, ctx) {
     wingTargets.length = 0;
     if (live) for (const o of hunters.targets) if (!o.prey) wingTargets.push(o);
     const fighting = Boolean(live && hunters.active);
+    sliver.update(dt, fighting || Boolean(npcs?.targets.length)); // (a fight over, its sliver back)
     state.huntFor = fighting ? state.huntFor + dt : 0;
     if (!fighting) state.wingAsked = false; // (a wing still flying off from the last fight comes back of itself if another starts)
     if (fighting && !state.wingAsked && !wingmen.active && (state.huntFor > WING_CALL.after || (state.shield < WING_CALL.low && state.huntFor > WING_CALL.lowAfter))) {
@@ -4289,6 +4301,8 @@ export async function create(canvas, ctx) {
     npcWorld.hunters = live ? hunters.targets : [];
     npcWorld.heat = state.heat;
     npcWorld.shield = state.shield;
+    npcWorld.damage = diff().damage; // (the level's, for a character's bolts as for the hunters')
+    npcWorld.pressure = diff().pressure;
     npcWorld.wanted = law ? law.known : standing.wanted; // (an inspector's scan finds a bounty that's known here, not what you've shot down)
     npcWorld.feared = standing.feared;
     npcWorld.friend = standing.friend;
@@ -4305,14 +4319,15 @@ export async function create(canvas, ctx) {
       else if (e.type === 'tip') {
         emit({ type: 'npc', id, key: 'tip', sub: e.next?.id ?? null });
         if (npcs.live.find((m) => m.n === e.n)?.npc.brain === 'trickster') deed('paidToll'); // (you held still for a pirate)
-      } else if (e.type === 'shot' && e.hit) {
-        if (e.at === 'you') hurt(e.damage);
-        else {
-          const got = hunters.damage(e.at, e.damage);
-          if (got?.down) {
-            pops.hit({ point: got.at, normal: popDir.set(0, 1, 0), radius: got.size * 1.8 });
-            burn(got.at, got.size);
-          }
+      } else if (e.type === 'laser') {
+        state.hitByNpc = { id, at: state.clock }; // (first: if this is the one that downs you, it remembers, startDestroyed)
+        hurt(e.damage); // (a character's bolt that met you: npcRules.js, the level's damage in it)
+      }
+      else if (e.type === 'shot' && e.hit && e.at !== 'you') {
+        const got = hunters.damage(e.at, e.damage);
+        if (got?.down) {
+          pops.hit({ point: got.at, normal: popDir.set(0, 1, 0), radius: got.size * 1.8 });
+          burn(got.at, got.size);
         }
       } else if (e.type === 'delegate' && live) {
         // (the wing or the hunt flies this one: Birdperson, Fett)
@@ -4469,7 +4484,7 @@ export async function create(canvas, ctx) {
       thingPlay.update(state, dt, state.spaceT);
       // loose cargo drifting, drawn in by the tractor flown slowly (by hand or the autopilot), taken aboard
       const aboard = flying() && !onFoot() && !state.crash && !state.jump;
-      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind), t: state.clock, band: aboard ? thingPlay.band() : null });
+      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null });
       if (cargo.loose() || thingPlay.band()) busy = true;
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
       if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));
@@ -5881,7 +5896,7 @@ export async function create(canvas, ctx) {
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else {
-        text = d.phase === 'runIn' ? DOCK_WORDS.docking(d.station.name) : d.phase === 'lift' ? (d.lamps?.round != null ? DOCK_WORDS.ready : DOCK_WORDS.down(d.station.name)) : d.phase === 'rise' ? DOCK_WORDS.up : (d.roomName ?? '');
+        text = d.phase === 'runIn' ? DOCK_WORDS.docking(d.station.name) : d.phase === 'lift' ? (d.lamps?.round != null ? DOCK_WORDS.ready : d.goes === 'up' ? DOCK_WORDS.upTo(d.station.name) : DOCK_WORDS.down(d.station.name)) : d.phase === 'rise' ? (d.goes === 'down' ? DOCK_WORDS.downOut : DOCK_WORDS.up) : (d.roomName ?? '');
         plain = true;
       }
     } else if (info && foot.phase === 'walk' && landingReply) {
@@ -6077,7 +6092,7 @@ export async function create(canvas, ctx) {
     } else post.shafts(null);
     share = Math.min(1, share);
     exposure = exposureFor({ sunShare: share, darkShare: 1 - share, last: exposure, dt, reduced });
-    ownLook.exposure = onFoot() ? 1 : exposure;
+    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) : exposure; // (in a home station: its room's grade, places/homeLights.js)
     post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 
@@ -6168,7 +6183,7 @@ export async function create(canvas, ctx) {
     keyFull.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - keyFull.intensity));
     fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
-    // tinted at the ship (never quite nothing: keySun.js's fix divides by it),
+    // tinted at the ship (never quite nothing: bodyLight.js's fix divides by it),
     // not on foot, where the key is the ground's day
     const sh = state.ship;
     shadeEye[0] = sh ? sh.x : camAt[0];
@@ -7817,7 +7832,7 @@ export async function create(canvas, ctx) {
       return true;
     },
     ...places.handle, chart: (q) => charted.rows(q), // (the generated places: one found, or null and a 'found' event when its sector lands; one fetched; those round the ship; lane 3's lookup, which never fetches; and what the nav map's chart shows)
-    where: createWhere({ state, wall, onFoot, pilots, traffic, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), law: () => lawWhere() }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js)
+    where: createWhere({ state, wall, onFoot, pilots, traffic, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), ore: () => richFields(expanse.sectors().values(), { record: props.record, left: (id) => !props.market?.isEmpty?.(id), ship: state.ship, t: state.spaceT, rowAt }), law: () => lawWhere() }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js; the rich fields scanned, cargo/richFields.js)
     // the whole map: the view pulls out while you keep the ship (false
     // without one; the page clears the selection instead)
     whole() {

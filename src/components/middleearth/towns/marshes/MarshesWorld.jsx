@@ -12,6 +12,9 @@ import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape } from '../townMenu';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
+import { meter } from '../gauges';
+import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
@@ -120,6 +123,17 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the lights' hold, the rope, how close he has crept
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      const lure = s.lure?.k ?? 0;
+      meter(g.lure, Math.round(lure * 100), Math.min(1, lure));
+      if (s.descent) meter(g.rope, Math.round(s.descent.y), Math.min(1, s.descent.y / ROPE.len));
+      if (s.creep) meter(g.creep, Math.round(CREEP.from - s.creep.d), Math.min(1, (CREEP.from - s.creep.d) / (CREEP.from - CREEP.reach)));
+    },
+  );
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
   // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
@@ -164,7 +178,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createMarshesWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -173,6 +187,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__MARSHES__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before the Emyn Muil is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -711,11 +728,14 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     }
 
     const w = s.mode === 'way' ? s.way : null;
-    const key = [w ? [w.phase, w.row, w.slips, w.state, s.said].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, hiding, d ? Math.round(d.y) : '', d?.knocks, c ? Math.round(c.d * 2) : '', c?.phase, s.lure ? Math.round(s.lure.k * 20) : '', s.fell?.phase, s.lead?.waiting, s.scouts?.list.some((w) => w.mode === 'alert' || w.mode === 'chase'), p.done.length].join('|');
+    const lured = (s.lure?.k ?? 0) > 0.05;
+    const key = [w ? [w.phase, w.row, w.slips, w.state, s.said].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, hiding, d?.knocks, c?.phase, lured, s.fell?.phase, s.lead?.waiting, s.scouts?.list.some((w) => w.mode === 'alert' || w.mode === 'chase'), p.done.length].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, hiding, rope: d ? { y: d.y, knocks: d.knocks } : null, creep: c ? { d: c.d, phase: c.phase } : null, lure: s.lure?.k ?? 0, fell: s.fell?.phase ?? null, leading: Boolean(s.lead), hunted: Boolean(s.scouts?.list.some((x) => x.mode === 'alert' || x.mode === 'chase')), way: w ? { phase: w.phase, row: w.row, slips: w.slips, state: w.state, say: s.said } : null });
+      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, hiding, rope: d ? { knocks: d.knocks } : null, creep: c ? { phase: c.phase } : null, lured, fell: s.fell?.phase ?? null, leading: Boolean(s.lead), hunted: Boolean(s.scouts?.list.some((x) => x.mode === 'alert' || x.mode === 'chase')), way: w ? { phase: w.phase, row: w.row, slips: w.slips, state: w.state, say: s.said } : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${d ? Math.round(d.y) : ''}|${c ? Math.round(c.d * 2) : ''}|${s.lure ? Math.round(s.lure.k * 20) : ''}`);
     if (++s.frame % 120 === 0 && s.mode === 'walk' && !s.lead) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
@@ -822,13 +842,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
 
       {node && <Convo title={hud.zone === 'marsh' ? 'The Dead Marshes' : hud.zone === 'gate' ? 'The Black Gate' : 'The Emyn Muil'} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
-      {walking && hud.leading && hud.lure > 0.05 && (
+      {walking && hud.leading && hud.lured && (
         <div className="shire-panel marshes-game" role="group" aria-label="The lights">
           <p className="shire-panel-title">The light is drawing you…</p>
-          <div className="shire-meter" role="meter" aria-label="How far it has you" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.lure * 100)}>
+          <div className="shire-meter" role="meter" data-g="lure" aria-label="How far it has you" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">The light</span>
             <span className="shire-meter-bar marshes-meter-lure">
-              <span style={{ transform: `scaleX(${Math.min(1, hud.lure)})` }} />
+              <span />
             </span>
           </div>
           <p className="shire-panel-help">Walk on. Don’t look at it.</p>
@@ -837,10 +857,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'rope' && hud.rope && (
         <div className="shire-panel marshes-game" role="group" aria-label="Down the rope">
           <p className="shire-panel-title">Down the cliff</p>
-          <div className="shire-meter" role="meter" aria-label="How far down" aria-valuemin={0} aria-valuemax={ROPE.len} aria-valuenow={Math.round(hud.rope.y)}>
+          <div className="shire-meter" role="meter" data-g="rope" aria-label="How far down" aria-valuemin={0} aria-valuemax={ROPE.len}>
             <span className="shire-meter-label">Down</span>
             <span className="shire-meter-bar marshes-meter-rope">
-              <span style={{ transform: `scaleX(${Math.min(1, hud.rope.y / ROPE.len)})` }} />
+              <span />
             </span>
           </div>
           <p className="shire-panel-stats">
@@ -868,10 +888,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'creep' && hud.creep && (
         <div className="shire-panel marshes-game" role="group" aria-label="Sméagol" data-reach={hud.creep.phase === 'reach' || undefined} data-look={hud.creep.phase === 'look' || undefined}>
           <p className="shire-panel-title">{hud.creep.phase === 'reach' ? 'Now! Grab him!' : hud.creep.phase === 'look' ? 'He’s looking. Don’t move.' : 'Something creeps down the rock…'}</p>
-          <div className="shire-meter" role="meter" aria-label="How close he is" aria-valuemin={0} aria-valuemax={CREEP.from} aria-valuenow={Math.round(CREEP.from - hud.creep.d)}>
+          <div className="shire-meter" role="meter" data-g="creep" aria-label="How close he is" aria-valuemin={0} aria-valuemax={CREEP.from}>
             <span className="shire-meter-label">Close</span>
             <span className="shire-meter-bar marshes-meter-creep">
-              <span style={{ transform: `scaleX(${Math.min(1, (CREEP.from - hud.creep.d) / (CREEP.from - CREEP.reach))})` }} />
+              <span />
             </span>
           </div>
           <div className="shire-panel-row">

@@ -10,6 +10,9 @@ import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape } from '../townMenu';
+import { meter } from '../gauges';
+import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
@@ -106,6 +109,25 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the pull, the stairs, the phial, the dawn
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      const m = s.morgul;
+      if (m) meter(g.pull, Math.round(m.pull * 100), Math.min(1, m.pull));
+      const c = s.climb;
+      if (c) {
+        meter(g.up, Math.round(c.s), c.s / STAIRS.len);
+        meter(g.legs, Math.round(c.stamina * 100), c.stamina);
+      }
+      if (s.phial) meter(g.phial, Math.round(s.phial.charge * 100), s.phial.charge);
+      if (s.mode === 'crumbs' && s.crumbs) {
+        const left = crumbsLeft(s.crumbs);
+        meter(g.dawn, Math.round(left), left / CRUMBS.time);
+      }
+    },
+  );
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
   // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
@@ -150,7 +172,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createCirithUngolWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -159,6 +181,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__CIRITHUNGOL__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before the pass is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -699,11 +724,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     }
 
     const cr = s.mode === 'crumbs' ? s.crumbs : null;
-    const key = [cr ? [cr.state, cr.left, Math.round(crumbsLeft(cr)), cr.stirred, s.said].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, m ? Math.round(m.pull * 20) : '', m?.pausing, m ? Math.round(m.gaze * 10) : '', c ? Math.round(c.s) : '', c ? Math.round(c.stamina * 20) : '', c?.spent, ph ? Math.round(ph.charge * 20) : '', ph?.on, du?.phase, du?.wounds, du?.hearts, s.shelob?.list?.[0]?.mode, s.orcs?.list.some((w) => w.mode === 'alert' || w.mode === 'chase'), p.done.length].join('|');
+    const key = [cr ? [cr.state, cr.left, cr.stirred, s.said].join(',') : '', s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, m?.pausing, m ? Math.abs(m.gaze) < MORGUL.cone : '', c ? onLedge(c.s) : '', c ? crumbling(c.s) : '', c?.spent, ph?.on, du?.phase, du?.wounds, du?.hearts, s.shelob?.list?.[0]?.mode, s.orcs?.list.some((w) => w.mode === 'alert' || w.mode === 'chase'), p.done.length].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, morgul: m ? { pull: m.pull, pausing: m.pausing, gaze: m.gaze } : null, climb: c ? { s: c.s, stamina: c.stamina, spent: c.spent, ledge: onLedge(c.s), crumbling: crumbling(c.s) } : null, phial: ph ? { charge: ph.charge, on: ph.on } : null, hunted: ['alert', 'chase'].includes(s.shelob?.list?.[0]?.mode), duel: du ? { phase: du.phase, wounds: du.wounds, hearts: du.hearts } : null, spotted: Boolean(s.orcs?.list.some((w) => w.mode === 'alert' || w.mode === 'chase')), crumbs: cr ? { state: cr.state, left: cr.left, time: crumbsLeft(cr), stirred: cr.stirred, say: s.said } : null });
+      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, morgul: m ? { pausing: m.pausing, looking: Math.abs(m.gaze) < MORGUL.cone } : null, climb: c ? { spent: c.spent, ledge: onLedge(c.s), crumbling: crumbling(c.s) } : null, phial: ph ? { on: ph.on } : null, hunted: ['alert', 'chase'].includes(s.shelob?.list?.[0]?.mode), duel: du ? { phase: du.phase, wounds: du.wounds, hearts: du.hearts } : null, spotted: Boolean(s.orcs?.list.some((w) => w.mode === 'alert' || w.mode === 'chase')), crumbs: cr ? { state: cr.state, left: cr.left, stirred: cr.stirred, say: s.said } : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${cr ? Math.round(crumbsLeft(cr)) : ''}|${m ? Math.round(m.pull * 20) : ''}|${c ? Math.round(c.s) : ''}|${c ? Math.round(c.stamina * 20) : ''}|${ph ? Math.round(ph.charge * 20) : ''}`);
     if (++s.frame % 120 === 0 && s.mode === 'walk' && (s.zone === 'lair' || s.zone === 'tower')) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
@@ -810,11 +837,11 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
 
       {mode === 'morgul' && M && (
         <div className="shire-panel cirith-game" role="group" aria-label="Minas Morgul" data-pause={M.pausing || undefined}>
-          <p className="shire-panel-title">{M.pausing ? 'He’s feeling for you. Look away!' : Math.abs(M.gaze) < MORGUL.cone ? 'You’re looking at it…' : 'Don’t look at the city'}</p>
-          <div className="shire-meter" role="meter" aria-label="The city’s pull" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(M.pull * 100)}>
+          <p className="shire-panel-title">{M.pausing ? 'He’s feeling for you. Look away!' : M.looking ? 'You’re looking at it…' : 'Don’t look at the city'}</p>
+          <div className="shire-meter" role="meter" data-g="pull" aria-label="The city’s pull" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">The pull</span>
             <span className="shire-meter-bar cirith-meter-pull">
-              <span style={{ transform: `scaleX(${Math.min(1, M.pull)})` }} />
+              <span />
             </span>
           </div>
           {touch ? (
@@ -834,16 +861,16 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'climb' && Cl && (
         <div className="shire-panel cirith-game" role="group" aria-label="The stairs" data-crumbling={Cl.crumbling || undefined}>
           <p className="shire-panel-title">{Cl.spent ? 'Rest…' : Cl.crumbling ? 'The steps are crumbling! Keep going!' : Cl.ledge ? 'A ledge: rest here' : 'Up the stairs'}</p>
-          <div className="shire-meter" role="meter" aria-label="How far up" aria-valuemin={0} aria-valuemax={STAIRS.len} aria-valuenow={Math.round(Cl.s)}>
+          <div className="shire-meter" role="meter" data-g="up" aria-label="How far up" aria-valuemin={0} aria-valuemax={STAIRS.len}>
             <span className="shire-meter-label">Up</span>
             <span className="shire-meter-bar cirith-meter-up">
-              <span style={{ transform: `scaleX(${Cl.s / STAIRS.len})` }} />
+              <span />
             </span>
           </div>
-          <div className="shire-meter" role="meter" aria-label="Strength" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Cl.stamina * 100)}>
+          <div className="shire-meter" role="meter" data-g="legs" aria-label="Strength" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">Legs</span>
             <span className="shire-meter-bar cirith-meter-legs">
-              <span style={{ transform: `scaleX(${Cl.stamina})` }} />
+              <span />
             </span>
           </div>
           {touch ? (
@@ -860,10 +887,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {walking && hud.zone === 'lair' && hud.phial && (
         <div className="shire-panel cirith-game" role="group" aria-label="The phial" data-hunted={hud.hunted || undefined}>
           <p className="shire-panel-title">{hud.hunted ? 'She’s coming!' : 'The phial of Galadriel'}</p>
-          <div className="shire-meter" role="meter" aria-label="The phial’s light" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.phial.charge * 100)}>
+          <div className="shire-meter" role="meter" data-g="phial" aria-label="The phial’s light" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">Light</span>
             <span className="shire-meter-bar cirith-meter-phial">
-              <span style={{ transform: `scaleX(${hud.phial.charge})` }} />
+              <span />
             </span>
           </div>
           {touch ? (
@@ -912,10 +939,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
             </p>
           )}
           {Cr.state === 'on' && (
-            <div className="shire-meter" role="meter" aria-label="Till Frodo wakes" aria-valuemin={0} aria-valuemax={CRUMBS.time} aria-valuenow={Math.round(Cr.time)}>
+            <div className="shire-meter" role="meter" data-g="dawn" aria-label="Till Frodo wakes" aria-valuemin={0} aria-valuemax={CRUMBS.time}>
               <span className="shire-meter-label">Till he wakes</span>
               <span className="shire-meter-bar cirith-meter-dawn">
-                <span style={{ transform: `scaleX(${Cr.time / CRUMBS.time})` }} />
+                <span />
               </span>
             </div>
           )}

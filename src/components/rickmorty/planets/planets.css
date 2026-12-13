@@ -1,20 +1,21 @@
-/* The Rick and Morty planets' HUD (./RmSurface.jsx): the kit's parts in the
-   show's portal green over dark glass. The galaxy's surface.css draws the
+/* The Rick and Morty planets' HUD (./RmSurface.jsx): the kit's parts in
+   C-137's skin (../world/world.css: its purple glass, its ink line, its lime),
+   one skin for every Rick and Morty place. The galaxy's surface.css draws the
    stage, the compass and the landing's title; this only skins the kit. */
 
 .rm-hud {
-  --hud-accent: #8dff5a;
-  --hud-accent-ink: #0b1a06;
-  --hud-glass: rgba(6, 12, 8, 0.8);
-  --hud-glass-hi: rgba(6, 14, 8, 0.92);
-  --hud-line: rgba(141, 255, 90, 0.28);
+  --hud-accent: #c9ff5a;
+  --hud-accent-ink: #1b1424;
+  --hud-glass: rgba(27, 20, 36, 0.86);
+  --hud-glass-hi: rgba(27, 20, 36, 0.95);
+  --hud-line: #1b1424;
   --hud-bubble: #f4ffe9;
   --hud-bubble-ink: #10200a;
   --hud-bubble-name: #2f7a12;
   /* (the show's type for the titles, as the Citadel and C-137's world.css set theirs) */
   --hud-title-face: 'Luckiest Guy', var(--font-sans);
-  --hud-muted: #c6dcb8;
-  --hud-border: 1px solid var(--hud-line);
+  --hud-muted: #c9c2d6;
+  --hud-border: 2px solid var(--hud-line);
 }
 
 .rm-hud-world {

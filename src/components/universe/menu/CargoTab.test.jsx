@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import CargoTab from './CargoTab';
+import CargoTab, { WayThere } from './CargoTab';
+import CargoBody from './CargoBody';
+import { placeMarket } from '../market/trade';
+import { wantedOf } from '../market/wanted';
 
 const NOW = 1_800_000_000_000;
 const job = (o = {}) => ({ id: 'j1', to: 'core', toLabel: 'The Core’s exchange', good: 'food', n: 6, pay: 180, until: NOW + 12 * 60000, ...o });
@@ -59,5 +62,43 @@ describe('the Cargo tab’s hold', () => {
 
   it('says the hold is empty, with a word on the works', () => {
     expect(renderToStaticMarkup(<CargoTab now={NOW} />)).toContain('a station’s works make it into more');
+  });
+});
+
+describe('the Cargo tab parked at a station’s market (Trade here)', () => {
+  const home = placeMarket('home');
+  it('puts the station’s Market first, named, when the ship’s parked at one', () => {
+    const html = renderToStaticMarkup(<CargoTab trade={{ station: home, name: home.label }} crew="rv" now={NOW} />);
+    expect(html).toContain(`Trade here · ${home.label}`);
+    expect(html.indexOf('Trade here')).toBeLessThan(html.indexOf('Credits'));
+  });
+  it('has no Trade here when the ship isn’t parked at a market, or there’s no ship', () => {
+    expect(renderToStaticMarkup(<CargoTab crew="rv" now={NOW} />)).not.toContain('Trade here');
+    expect(renderToStaticMarkup(<CargoTab trade={{ station: home, name: home.label }} now={NOW} />)).not.toContain('Trade here');
+  });
+  it('has none on foot: the ground menu’s Cargo is the purse and the hold alone', () => {
+    expect(renderToStaticMarkup(<CargoBody ship="rv" />)).not.toContain('Trade here');
+    });
+});
+
+describe('the Cargo tab’s way to where a good is paid more', () => {
+  const card = { id: 'iron', name: 'Iron ore', n: 3, look: null, story: null, worth: 36, best: null, makes: [], use: null, wanted: wantedOf('iron') };
+
+  it('says not charted yet where no station you know pays more (no market yet: none known)', () => {
+    const html = renderToStaticMarkup(<CargoTab manifest={{ used: 3, room: 20, families: [], rows: [card] }} onFly={() => {}} now={NOW} />);
+    expect(html).toContain('Paid ');
+    expect(html).toContain('Nearest you know: not charted yet');
+    expect(html).not.toContain('fm-good-go');
+  });
+
+  it('names the nearest station you know that pays more and how far, with Fly there where the page can fly', () => {
+    const way = { station: { stationId: 'st-3-0-1', label: 'Forge works' }, mul: 1.4, d: 3 };
+    const html = renderToStaticMarkup(<WayThere way={way} onFly={() => {}} />);
+    expect(html).toContain('Nearest you know: Forge works, 3 sectors off');
+    expect(html).toContain('data-to="st-3-0-1"');
+    expect(html).toMatch(/class="fm-chip fm-good-go"[^>]*>Fly there</);
+    expect(renderToStaticMarkup(<WayThere way={{ ...way, d: 0 }} onFly={() => {}} />)).toContain('Forge works, this sector');
+    // (a page that can't fly there, the ground menu's: said, no button)
+    expect(renderToStaticMarkup(<WayThere way={way} onFly={null} />)).not.toContain('Fly there');
   });
 });

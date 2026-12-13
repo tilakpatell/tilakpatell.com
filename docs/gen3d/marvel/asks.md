@@ -1,0 +1,305 @@
+# The Citadel’s asks: what each model is made from
+
+The words of the fifty asks to the owner’s desktop for the Citadel at the End of Time ([the design](../../superpowers/specs/2026-12-13-marvel-citadel-design.md), §4.4 and §4.6; the facts in [the research note](../../research/2026-12-13-mcu-citadel-and-doomsday.md)). The list of models, their faces, heroes, stream groups and where each ask stands is `src/components/avengers/manifest.js`; this page holds only what each ask says. `node scripts/mv-asks.mjs` reads both and opens the issues, labelled `gen3d`: `--batch <n>` a batch’s first tries, `--retry <names>` a new try of models already answered, `--rewrite <names>` a queued issue’s words brought up to date, `--release <n>` a held batch put back in the queue (each with `--dry-run`).
+
+An ask’s block may also give `faces:`, below the design’s figure, never above, where a cut came out over its budget. Each ask is a prompt, not a picture: the desktop draws the concept picture from it (`scripts/gen3d/picture.mjs`, which adds a single object, centred, on plain white, in a three-quarter view from slightly above) and makes the model from that picture. The runner’s pull request carries the picture and the judging sheet, under `docs/gen3d/`, so each concept picture is seen beside its model before it merges. No film still, wiki picture or other frame is passed as an image.
+
+## The rules every ask keeps
+
+- **One place.** The house was carved by He Who Remains out of the asteroid it stands on: black rock with a vein of gold, and nothing else, no wood, no carpet, no paint. A showy Gothic Revival picked over by a recluse, with stranger tessellated columns. Dusty everywhere but the study, which is spotless. After the second season the north end has fallen in.
+- **One object an ask**, the whole of it in frame. A thing that moves is its own model: a door’s leaf, the pendulum, the clock’s hand, arms and globes.
+- **Nobody’s likeness, nobody’s mark.** No person, character, costume, logo, emblem, lettering or numeral in any ask. The causeway’s sentinels are robed and hooded with nothing inside the hood; the throne is empty. No ask names a film, a show, a studio or a character, so the picture model has nothing to reach for.
+- **The materials named** in each, through its look below.
+
+## The art direction
+
+Every prompt is its subject, a comma, and one of these three, so the fifty read as one place:
+
+```
+rock: dark charcoal-black basalt rock, matte, dry and rough with a dusty surface and sharp fractured faces, one even colour all over with no veins and no glow, uncarved, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos
+stone: carved from dark charcoal-grey basalt stone, matte, dry, rough and weathered with a fine layer of dust, massive chunky forms and deep bold carving in the Gothic Revival manner, thin lines of bright polished gold inlaid in the stone, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
+study: spotless and polished, made of black stone, gold and aged brass, fine Gothic Revival detail, no dust, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
+```
+
+## The tries
+
+Which try each model is on is its row’s `ask` in the manifest (`try`, the issues before it in `earlier`). A model is asked again under the same name, as a new issue: the runner makes it afresh and updates the same pull request (`scripts/gen3d/runner.mjs`), so the pull request always shows the newest try.
+
+**Try 1** (2026-12-13, #2137 to #2141 made; each judged by eye on its sheet, not by the runner’s number alone). None passed the model bar. The shelf (7/10) was rock and nearly right, but a blunt slab with orange cracks where the gold vein should be. The stair (4/10) was a narrow cast-iron stoop with spindle railings; the landing (4/10) a long slab with urns and three steps built on; the front’s middle (4/10) a free-standing grey box on a round display plinth; its west part (4/10) a whole parish church with a spire. Three causes, each answered in the words above:
+
+- **A part drawn as a whole.** The picture step draws “a single object, centred” (`scripts/gen3d/picture.mjs`), so “the middle section of a front” came out a whole building on a stand. The front’s parts are now each a block of cliff with the front carved into its face, like a rock-cut temple, which is a single object and what the house is.
+- **Black read as lacquer.** “Black” gave near-black gloss, iron or polished marble. The looks now say dark charcoal basalt, matte, dry, rough and dusty, and the gold “bright polished”, so it stands out from the stone instead of rusting into it.
+- **Words that mean other things.** “Balustrade” drew spindles, “plinth” drew urn-topped pedestals and a stair landing grew stairs. The asks now say solid parapet walls, squat blocks, a flat platform, and give the proportions (three times wider than long, square, deeper than wide). The carved look asks for massive, chunky forms and deep, bold carving, because fine filigree melted when the bake cut it down.
+
+**The first answer to the new words** (the tower, #2143, made from the rewritten words before it ran; the runner’s 5/10): matte stone at last, rising out of rock, and the light cut kept its shape. Still not at the bar: stubby (two and a half times as tall as wide), eight windows lit instead of one, a plain masonry shaft above the rock. The materials’ fix worked; its shape words are firmer in its try 2 (five times taller than wide, tapering to a point, every window dark but one).
+
+**The rock’s first answer** (#2144, made from the rewritten words; 5/10): matte rock with good fractured faces, but its gold vein glowed like lava and it stood squat, not tall. The vein is the scene’s own material, a mask that lifts gold out of every rock (the design, §4.4), so the rock look now asks for one even colour with no vein, and the rocks give their proportions.
+
+**Two second tries stopped on the desktop** (2026-12-13): the stair’s (#2211) in the picture step, the GPU’s diffusion model failing, so it was let run again as it was; the shelf’s (#2210) at the cut, its light cut 5,328 triangles over its budget of 5,000 (`scripts/gen3d/budget.mjs`, which allows 5 per cent). An ask may now give its own `faces:` below the design’s figure, never above (`scripts/mv-asks.mjs`); the shelf asks for 28,000, which puts its light cut under the budget with room.
+
+Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
+
+## Batch 1: the boot stretch
+
+### mv-shelf
+- look: rock
+- faces: 28000
+- what: a floating island of black rock: a flat, level, oval top you could walk on, over an underside that tapers down to one jagged point, deeper than it is wide
+- prompt: a floating island of rock shaped like an upside-down cone, its top a flat, level, walkable oval platform of worn rock, its underside tapering down to a single jagged point far below, deeper than it is wide, broken into sharp hanging crags
+
+### mv-stair-run
+- look: stone
+- what: a very wide, shallow monumental flight of twelve broad stone steps between two thick, low, solid stone parapet walls with a gold line along their tops, the whole on a mass of rough rock; matte dark grey stone
+- prompt: a very wide and shallow monumental flight of twelve broad stone steps, three times wider than it is long, rising gently between two thick, low, solid stone parapet walls with flat tops and a thin gold line inlaid along each top, the whole flight resting on a mass of rough broken rock, open at its top and bottom
+
+### mv-stair-landing
+- look: stone
+- what: a square, flat stone platform as wide as it is long, a thin gold square inlaid in its floor, a low solid stone parapet along its left and right edges, a squat stone block at each corner, on a mass of rough rock, with no steps
+- prompt: a perfectly square, flat and level stone platform as wide as it is long, a thick slab of dressed stone with a thin gold square inlaid in its floor, a low solid stone parapet wall along its left edge and along its right edge, a squat square stone block at each of its four corners, the slab resting on a mass of rough broken rock
+
+### mv-crown-centre
+- look: stone
+- what: a tall block of black cliff rock with a Gothic cathedral front carved into its face in deep relief, like a rock-cut temple: a towering open pointed-arch doorway at the centre, tracery windows and buttresses around it, raw rock framing it at the sides and above
+- prompt: a tall block of rough cliff rock with the front of a Gothic cathedral carved into its face in deep relief like a rock-cut temple, a towering pointed-arch doorway open and dark at its centre, tracery windows and buttresses carved around it, the raw cliff framing the carving on both sides and rising above it in a jagged crest, one single slab of cliff, flat at the back
+
+### mv-crown-west
+- look: stone
+- what: a wide, lower block of black cliff rock with tall narrow Gothic lancet windows and buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw cliff toward its left end
+- prompt: a wide, low block of rough cliff rock with a row of tall narrow Gothic lancet windows and buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw unworked cliff toward its left end, one single slab of cliff, flat at the back
+
+### mv-crown-east
+- look: stone
+- what: a wide, lower block of black cliff rock with tall narrow Gothic lancet windows and buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw cliff toward its right end
+- prompt: a wide, low block of rough cliff rock with a row of tall narrow Gothic lancet windows and stepped buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw unworked cliff toward its right end, one single slab of cliff, flat at the back
+
+### mv-crown-tower
+- look: stone
+- what: a needle-thin spire of black cliff rock five times taller than it is wide, tapering to a sharp point, a Gothic tower carved into its upper half, every window dark but one tall pointed window near the top glowing amber
+- prompt: a needle-thin spire of rough cliff rock five times taller than it is wide, tapering to a sharp point, a Gothic tower carved into its upper half with pinnacles and narrow pointed windows cut into the rock face, cracked raw rock covering its lower half and showing between the carving, every window dark and unlit except one single tall pointed window near the very top glowing warm amber
+
+### mv-rock-a
+- look: rock
+- what: a tall cliff of black basalt three times taller than it is wide, built of tall hexagonal columns with sharp broken tops
+- prompt: a tall cliff outcrop three times taller than it is wide, built of tall hexagonal basalt columns pressed together, their tops broken off at different heights, sharp fractured faces
+
+## Batch 2: the doors and the hall
+
+### mv-door-left
+- look: stone
+- what: a single colossal stone door slab, tall and thick, its straight right edge the taller, its top rising toward that edge as half of a pointed arch, deep Gothic panels carved in it with a branching gold vein through them, no handle
+- prompt: a single colossal door slab standing upright on its own, tall and thick, its straight right edge the taller, its top edge rising toward that edge as one half of a pointed arch, deep bold Gothic panels carved into its face with a branching vein of gold running through them, no handle, no symbols
+
+### mv-door-right
+- look: stone
+- what: a single colossal stone door slab, tall and thick, its straight left edge the taller, its top rising toward that edge as half of a pointed arch, deep Gothic panels carved in it with a branching gold vein through them, no handle
+- prompt: a single colossal door slab standing upright on its own, tall and thick, its straight left edge the taller, its top edge rising toward that edge as one half of a pointed arch, deep bold Gothic panels carved into its face with a branching vein of gold running through them, no handle, no symbols
+
+### mv-hall-bay
+- look: stone
+- what: a freestanding Gothic archway: two massive faceted stone columns joined overhead by a ribbed pointed arch, gold veins up the columns and along the ribs
+- prompt: a freestanding Gothic archway, two massive columns made of many narrow faceted faces joined high overhead by a thick ribbed pointed arch, gold veins running up the columns and along the ribs, standing on its own
+
+### mv-hall-column
+- look: stone
+- what: a single tall stone column whose shaft is many narrow faceted faces, each turned a little from the last, on a stepped base under a flared Gothic capital, with gold veins up the facets
+- prompt: a single tall column whose shaft is built of many narrow faceted faces, each face turned a little from the one below so the column seems to twist, a stepped base and a flared Gothic capital, gold veins climbing through the facets
+
+### mv-dial
+- look: stone
+- what: a great round clock face inlaid in a low stone disc: concentric rings, twelve long gold radial lines as the hours, no numerals, worn and dusty
+- prompt: a great round clock face inlaid in a low flat disc of stone, concentric rings and twelve long gold radial lines for the hours, plain gold marks and no numerals, a slightly raised worn rim, seen from high above at an angle
+
+### mv-pendulum
+- look: stone
+- what: a heavy pendulum: a long slender dark bronze rod with a pivot bracket at its top and a large lens-shaped stone bob banded in gold at its foot
+- prompt: a heavy pendulum hanging straight down, a long slender rod of dark bronze with a pivot bracket at its top, ending in a large lens-shaped bob of black stone banded in gold
+
+### mv-lift-car
+- look: stone
+- what: an open Gothic lift car: a square stone floor with a chunky gilded brass cage of pointed arches on three sides under a domed canopy, open at the front, empty
+- prompt: an open Gothic lift car, a square stone floor with a chunky cage of thick gilded brass pointed arches on three sides, a heavy domed canopy above, open at the front, empty
+
+### mv-lift-gate
+- look: stone
+- what: a closed folding lattice gate of dark gilded brass, criss-cross bars between two upright posts under a pointed-arch tracery header
+- prompt: a folding lattice gate of dark gilded brass standing closed, criss-cross diagonal bars between two upright posts, a pointed-arch header of tracery across the top
+
+## Batch 3: the rocks and the sentinels
+
+### mv-rock-b
+- look: rock
+- what: a wide low ledge of black basalt with stepped broken edges
+- prompt: a wide low ledge of rock with stepped, broken edges and a flat-ish top
+
+### mv-rock-c
+- look: rock
+- what: an overhanging crag of black basalt, a heavy rock jutting out over empty space
+- prompt: an overhanging crag, a heavy mass of rock jutting out sideways over empty space
+
+### mv-rock-d
+- look: rock
+- what: a cluster of tall hexagonal basalt columns of different heights
+- prompt: a cluster of tall hexagonal basalt columns of different heights standing together
+
+### mv-rock-e
+- look: rock
+- what: a tilted outcrop of broken black basalt slabs leaning against one another
+- prompt: a tilted outcrop of broken angular slabs leaning against one another
+
+### mv-rock-f
+- look: rock
+- what: a weathered rounded mass of black basalt, cracked and pitted
+- prompt: a weathered rounded mass of rock, cracked and pitted
+
+### mv-sentinel-left
+- look: stone
+- what: a colossal faceless robed statue on a square plinth, a deep hood with only darkness inside, the robe in heavy vertical folds, its sleeves meeting at the chest round the lower half of a gold and glass hourglass
+- prompt: a colossal statue of a faceless robed figure on a square plinth, a deep hood drawn far forward with only empty darkness inside it, no head and no features, a long heavy robe falling in deep vertical folds, its two wide sleeves meeting at chest height round the lower half of a large hourglass of gold and glass, abstract and anonymous
+
+### mv-sentinel-right
+- look: stone
+- what: a colossal faceless robed statue on a square plinth, a deep hood with only darkness inside, the robe in heavy vertical folds, its sleeves meeting at the chest round the upper half of a gold and glass hourglass
+- prompt: a colossal statue of a faceless robed figure on a square plinth, a deep hood drawn far forward with only empty darkness inside it, no head and no features, a long heavy robe falling in deep vertical folds, its two wide sleeves meeting at chest height round the upper half of a large hourglass of gold and glass, abstract and anonymous
+
+### mv-sentinel-fallen
+- look: stone
+- what: a toppled faceless robed statue broken into three large pieces lying close together on its side, the empty hood turned away, a broken half hourglass beside it
+- prompt: a toppled statue of a faceless robed figure lying on its side, broken into three large pieces lying close together, the empty hood turned away, a cracked half hourglass of gold beside it, chips of stone
+
+## Batch 4: the study
+
+### mv-study
+- look: study
+- what: the shell of a small grand Gothic study seen as a cutaway: a floor, two walls and a coffered ceiling, one wall a huge pointed-arch window frame of gold tracery with no glass
+- prompt: a cutaway of the shell of a small grand Gothic study room, a polished floor, two walls and a coffered ceiling, one wall filled by a huge pointed-arch window frame of gold tracery with no glass in it, empty of furniture
+
+### mv-fireplace
+- look: study
+- what: a grand Gothic fireplace of black stone, a tall carved hood, a pointed-arch firebox with an empty iron grate, and gold inlay along the mantel
+- prompt: a grand Gothic fireplace, a tall carved hood rising above a pointed-arch firebox with an empty iron grate, gold inlay along the mantel shelf
+
+### mv-desk
+- look: study
+- what: a large heavy writing desk of carved black stone, a polished empty top with a gold inlaid edge, Gothic panelled sides and drawers with brass pulls
+- prompt: a large heavy writing desk of carved black stone, a polished empty top with a gold inlaid edge, Gothic panelled sides and drawers with small brass pulls
+
+### mv-chair
+- look: study
+- what: a high-backed armchair with a frame of carved black stone and gilded brass and deep cushions of dark charcoal velvet
+- prompt: a high-backed armchair, its frame of carved black stone and gilded brass, deep seat and back cushions of dark charcoal velvet cloth
+
+### mv-curio-a
+- look: study
+- what: an ornate hourglass, twisted brass columns round clear glass bulbs of pale sand, on a black stone base
+- prompt: an ornate hourglass, twisted brass columns round two clear glass bulbs with pale sand in them, standing on a black stone base
+
+### mv-curio-b
+- look: study
+- what: an antique brass astrolabe standing upright on a small black stone stand
+- prompt: an antique brass astrolabe with pierced plates and a rotating rule, standing upright on a small black stone stand
+
+### mv-curio-c
+- look: study
+- what: an antique brass navigator’s sextant resting on its frame
+- prompt: an antique brass navigator’s sextant with its arc, mirrors and eyepiece, resting upright on its frame
+
+### mv-curio-d
+- look: study
+- what: an armillary sphere of brass and gold rings round a small central ball, on a black stone stand
+- prompt: an armillary sphere of interlocking brass and gold rings round a small central ball, on a turned black stone stand
+
+## Batch 5: the last curios and the clock
+
+### mv-curio-e
+- look: study
+- what: a neat stack of old yellowed loose pages tied with a dark ribbon, faint ruled lines and no writing
+- prompt: a neat stack of old yellowed loose pages with worn edges, tied with a dark ribbon, faint ruled lines and no writing on them
+
+### mv-curio-f
+- look: study
+- what: a small brass hand bell with a turned black stone handle
+- prompt: a small brass hand bell with a turned black stone handle
+
+### mv-clock-base
+- look: study
+- what: the frame and movement of a tall standing clock with no dial: a tower of brass and gold gears in an open frame of black stone and Gothic tracery, an empty round mount at the top
+- prompt: the frame and movement of a tall standing clock with no dial, a tower of brass and gold gears, wheels and escapement inside an open frame of black stone and Gothic tracery, an empty round mount at the top where a dial would go
+
+### mv-clock-dial
+- look: study
+- what: a round clock dial, black enamel face with a gold rim, twelve gold radial hour marks and no numerals, a hole at the centre
+- prompt: a round clock dial, a black enamel face with a raised gold rim, twelve slender gold radial hour marks and no numerals, a small hole at the centre
+
+### mv-clock-hand
+- look: study
+- what: a single long ornate clock hand of gilded brass, pierced filigree, a ring at its pivot end
+- prompt: a single long ornate clock hand of gilded brass, pierced filigree along its length, a ring at its pivot end, lying flat
+
+### mv-clock-arm-a
+- look: study
+- what: a long gently curved arm of gilded brass filigree, a hub ring at one end and a cup at the other to hold a globe
+- prompt: a long gently curved arm of gilded brass filigree, a hub ring at one end and an open cup at the other end made to hold a small globe
+
+### mv-clock-arm-b
+- look: study
+- what: a long arm of gilded brass filigree curving the other way, a hub ring at one end and a cup at the other to hold a globe
+- prompt: a long arm of gilded brass filigree curving in an S, a hub ring at one end and an open cup at the other end made to hold a small globe
+
+### mv-clock-globe-here
+- look: study
+- what: a small globe of the Earth, blue oceans, green and brown continents and white cloud, with no stand
+- prompt: a small polished globe of the Earth, blue oceans, green and brown continents and wisps of white cloud, a bare sphere with no stand
+
+## Batch 6: the other Earth and the fallen north end
+
+### mv-clock-globe-other
+- look: study
+- what: a small globe of another Earth: unfamiliar continents in different shapes, deep teal oceans, golden-brown land, faint cloud, no stand
+- prompt: a small polished globe of an Earth-like planet with unfamiliar continents in different shapes, deep teal oceans, golden-brown land and faint cloud, a bare sphere with no stand
+
+### mv-ruin-wall-a
+- look: stone
+- what: a fallen section of a Gothic stone wall with a broken pointed-arch window frame, a jagged collapsed top edge and cracks
+- prompt: a ruined section of a Gothic wall standing alone, a broken pointed-arch window frame in it, its top edge collapsed and jagged, deep cracks through the masonry
+
+### mv-ruin-wall-b
+- look: stone
+- what: a broken Gothic buttress and wall corner, sheared off at different heights
+- prompt: a ruined corner of a Gothic building, a broken buttress against the meeting of two walls, all of it sheared off at different heights
+
+### mv-ruin-wall-c
+- look: stone
+- what: a broken Gothic arcade, two pointed arches on faceted columns, one arch fallen half away
+- prompt: a ruined Gothic arcade, two pointed arches on faceted columns, one arch broken and half fallen away
+
+### mv-ruin-stair
+- look: stone
+- what: a broken monumental stone staircase climbing up, steps cracked and missing, one side collapsed, ending in a small landing at the top
+- prompt: a broken monumental staircase climbing upward, steps cracked and some missing, one side collapsed away, ending abruptly at the top in a small landing
+
+### mv-throne
+- look: stone
+- what: an empty grand throne of gold with a tall pointed Gothic back of tracery and branching vein-like ornament, on a stepped dais of black stone
+- prompt: an empty grand throne of polished gold, a tall pointed Gothic back of open tracery and branching vein-like ornament, broad arms, on a stepped dais of black stone, no crest and no emblem on it
+
+### mv-rubble-a
+- look: stone
+- what: a broken chunk of carved black stone, a fragment of moulding with a gold inlay line
+- prompt: a single broken chunk of carved stone, a fragment of moulding with a gold inlay line, sharp fresh fractures
+
+### mv-rubble-b
+- look: stone
+- what: a broken short drum of a faceted stone column
+- prompt: a single broken short drum of a faceted column, chipped at its edges, lying on its side
+
+## Batch 7: the last of the rubble
+
+### mv-rubble-c
+- look: stone
+- what: a flat broken slab of black stone with a cracked corner
+- prompt: a single flat broken slab of stone, one corner cracked off, a gold line across its face
+
+### mv-rubble-d
+- look: stone
+- what: a large fallen block of black masonry carrying part of a pointed arch
+- prompt: a single large fallen block of masonry carrying part of a pointed arch, its broken faces rough
