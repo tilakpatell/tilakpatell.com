@@ -3,7 +3,7 @@
 // moon's workings struck, and the spot both the grades' and the map's steps start from. Out of the check
 // itself to keep it under the size a file may be; every helper they use is the check's own, handed in.
 //
-// createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) → { gradedSpot(page), navmap(), workings(page), loneRock() }
+// createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) → { gradedSpot(page), navmap(), workings(page), loneRock(), loneScan() }
 
 import { join } from 'node:path';
 
@@ -402,6 +402,137 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
     await ctx.close();
   };
 
+  // the scan finds the lone rocks (explore/scan.js's loneOre, cargo/richFields.js's createHeldOre): at Mk I by a rich
+  // lone rock, Z: the readout names it “· rich” with its course and never says “· lean”; the course parks it
+  // inside E's reach; its gold mark is on the nav map (by touch 44 px). And a pulse's own time in the page, at Mk
+  // I's reach and at the whole sector's (Mk III and up)
+  const loneScan = async () => {
+    numbers.loneScan = {};
+    for (const [w, h, touch] of [
+      [1280, 800, false],
+      [1024, 768, true],
+      [744, 1133, true],
+    ]) {
+      const tag = `${w}x${h}`;
+      const { ctx, page } = await open({ width: w, height: h }, touch, { mk: 1 });
+      // (a rich lone rock with no other rich one nearer it, the ship put 2,000 off it)
+      const pick = await debug(page, async () => {
+        const d = window.__universeDebug;
+        const { THING_KINDS, thingRow } = await import('/src/components/expanse/shared/gen.js');
+        const { gradeOf } = await import('/src/components/universe/market/yields.js');
+        const s0 = d.state.ship;
+        const rocks = [];
+        for (const s of d.expanse.sectors().values()) {
+          const th = s.things;
+          for (let i = 0; i < (th?.count ?? 0); i++) {
+            if (THING_KINDS[th.kind[i]].kind !== 'rock') continue;
+            const at = [s.origin[0] + th.at[i * 3], s.origin[1] + th.at[i * 3 + 1], s.origin[2] + th.at[i * 3 + 2]];
+            if (Math.hypot(at[0] - s0.x, at[2] - s0.z) > 40000) continue;
+            const row = thingRow(s, i);
+            rocks.push({ id: row.id, name: row.name, at, size: th.size[i], rich: gradeOf('field', row.id) === 'rich' });
+          }
+        }
+        const rich = rocks.filter((r) => r.rich).sort((a, b) => Math.hypot(a.at[0] - s0.x, a.at[2] - s0.z) - Math.hypot(b.at[0] - s0.x, b.at[2] - s0.z));
+        const r = rich[0];
+        if (!r) return null;
+        const at = [r.at[0] + 2000, r.at[1], r.at[2]];
+        d.teleport(at[0], at[1], at[2], Math.PI / 2, 0);
+        return { ...r, from: at };
+      });
+      if (!pick) {
+        fail(`${tag}: no rich lone rock loaded`);
+        await ctx.close();
+        continue;
+      }
+      await page.waitForTimeout(2500);
+      await page.keyboard.press('z');
+      const read = await until(page, () => document.querySelector('.survey-ore'), null, 30000);
+      const line = await page.locator('.survey-ore').innerText().catch(() => '');
+      const courses = await page.locator('.survey-ore-course').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      await page.screenshot({ path: join(OUT, `lone-scan-${tag}.png`) });
+      // (the nearest rich lone rock to the ship: named “· rich”, its course offered)
+      const named = `${pick.name} · rich`;
+      const course = page.locator(`[aria-label="Set course to ${pick.name}, rich ore"]`);
+      const offered = (await course.count()) === 1;
+      numbers.loneScan[tag] = { rock: pick.id, size: +pick.size.toFixed(1), line, courses };
+      if (read && line.includes(named) && !line.includes('· lean') && offered) pass(`${tag}: at Mk I the scan names the rich lone rock “${named}” with its course, no “· lean”: “${line}”`);
+      else fail(`${tag}: the scan's lone rock: ${JSON.stringify(numbers.loneScan[tag])}`);
+      if (!offered) {
+        await ctx.close();
+        continue;
+      }
+      // its mark on the nav map, after the scan and before its course (parked at it, its name gives way to the
+      // ship's own): named “· rich”, gold, a finger's 44 px by touch
+      await page.keyboard.press('m');
+      await until(page, () => document.querySelector('.navmap-chart li[data-id]'), null, 30000);
+      if ((await page.locator('.navmap').getAttribute('data-mode')) === 'list') await page.locator('.navmap-modes button', { hasText: 'Chart' }).tap({ force: true });
+      await page.waitForTimeout(2500);
+      const mark = await page.evaluate((id) => {
+        const li = document.querySelector(`li[data-id="${CSS.escape(id)}"]`);
+        const btn = li?.querySelector('.navmap-place');
+        const before = btn && getComputedStyle(btn, '::before');
+        return li ? { text: li.textContent.trim(), ore: li.dataset.ore === 'true', named: li.dataset.quiet !== 'true', finger: before && before.content !== 'none' ? [parseFloat(before.width), parseFloat(before.height)] : null } : null;
+      }, pick.id);
+      await page.screenshot({ path: join(OUT, `lone-map-${tag}.png`) });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(800);
+      numbers.loneScan[tag].mark = mark;
+      const fit = !touch || (mark?.finger && mark.finger[0] >= 44 && mark.finger[1] >= 44);
+      if (mark && mark.text.includes(named) && mark.ore && mark.named && fit) pass(`${tag}: its mark on the nav map “${mark.text}”, gold and named${touch ? `, ${mark.finger.join('×')} to a finger` : ''}`);
+      else fail(`${tag}: the lone rock's mark: ${JSON.stringify(mark)}`);
+      // the course, and where it parks: inside E's reach (its prompt up, the rock near)
+      if (touch) await course.tap();
+      else await course.click();
+      await until(page, () => { const st = window.__universeDebug.state; return Boolean(st.auto || st.jump); }, null, 15000);
+      const came = await until(page, (id) => { const d = window.__universeDebug; return !d.state.auto && !d.state.jump && d.thingPlay.near()?.id === id; }, pick.id, 240000);
+      // (the jump's overlay, .hyperspace-canvas, fades out a few seconds after the ship is out: the picture waits for it)
+      const clear = await until(page, () => ![...document.querySelectorAll('.hyperspace-canvas')].some((e) => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.01), null, 30000);
+      await page.waitForTimeout(1000);
+      // (the ship at rest, uncrashed, in reach; the hull's radius and the chase camera off the solid's skin)
+      const park = await debug(page, async (r) => {
+        const d = window.__universeDebug;
+        const { SHIP } = await import('/src/components/universe/ship.js');
+        const s = d.state.ship;
+        const cam = d.camera.getWorldPosition(new d.THREE.Vector3());
+        let group = d.state.model?.group ?? null;
+        while (group?.parent && group.parent !== d.scene) group = group.parent;
+        if (group) group.worldToLocal(cam);
+        const skin = r.size * 2;
+        return { off: +Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]).toFixed(1), reach: +(r.size * 2.3 + 22).toFixed(1), skin: +skin.toFixed(1), hull: SHIP.radius, camera: +(Math.hypot(cam.x - r.at[0], cam.y - r.at[1], cam.z - r.at[2]) - skin).toFixed(2), crash: Boolean(d.state.crash), speed: +Math.abs(s.speed).toFixed(2), near: d.thingPlay.near()?.id ?? null, prompt: (document.querySelector('.universe-prompt')?.textContent ?? '').replace(/\s+/g, ' ').trim() };
+      }, pick);
+      await page.screenshot({ path: join(OUT, `lone-arrived-${tag}.png`) });
+      numbers.loneScan[tag].park = { ...park, clear };
+      if (came && clear && !park.crash && park.speed === 0 && park.near === pick.id && park.off < park.reach && park.off - park.skin > park.hull && park.camera > 0 && park.prompt.includes(`Mine · ${pick.name}`)) pass(`${tag}: its course parked ${park.off} off its middle, inside E's reach (${park.reach}), ${(park.off - park.skin).toFixed(1)} off its skin (the hull's radius ${park.hull}), at rest and uncrashed, the camera ${park.camera} off the skin, the jump's veil gone: “${park.prompt}”`);
+      else fail(`${tag}: the lone rock's park: ${JSON.stringify(numbers.loneScan[tag].park)}`);
+      // a pulse's own time, in this page: at Mk I's reach and at the whole sector's
+      if (tag === '1280x800') {
+        const timing = await debug(page, async () => {
+          const d = window.__universeDebug;
+          const { sweep } = await import('/src/components/universe/explore/scan.js');
+          const { createRecord } = await import('/src/components/universe/explore/record.js');
+          const s = d.state.ship;
+          const at = [s.x, s.y, s.z];
+          const time = (reach) => {
+            const runs = [];
+            for (let k = 0; k < 12; k++) {
+              const record = createRecord();
+              const t0 = performance.now();
+              sweep({ sectors: [...d.expanse.sectors().values()], at, reach, t: d.state.spaceT, record });
+              runs.push(performance.now() - t0);
+            }
+            runs.sort((a, b) => a - b);
+            return { median: +runs[6].toFixed(2), worst: +runs[11].toFixed(2) };
+          };
+          return { mk1: time(10000), whole: time(Infinity) };
+        });
+        numbers.loneScan.pulseMs = timing;
+        if (timing.whole.median < 2) pass(`a pulse's own time in the page: ${timing.mk1.median} ms at Mk I's reach, ${timing.whole.median} ms at the whole sector's (worst ${timing.whole.worst})`);
+        else fail(`a pulse's time: ${JSON.stringify(timing)}`);
+      }
+      await ctx.close();
+    }
+  };
+
   // a spot whose nearest graded fields in the scan's reach take in a rich one and a lean one
   const gradedSpot = (page) =>
     debug(page, async () => {
@@ -433,5 +564,5 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       return { fields: fields.length, graded: graded.length };
     });
 
-  return { gradedSpot, navmap, workings, loneRock };
+  return { gradedSpot, navmap, workings, loneRock, loneScan };
 }
