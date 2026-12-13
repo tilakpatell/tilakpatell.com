@@ -33,7 +33,8 @@
 // (colours as '#rrggbb', the fog's and the dome's alike), stars (0…1), murk (0…1: dust or ash
 // in the air), clouds: { cover, lit, shade, drift, veil }, moons: [{ dir, size, colour }],
 // rings: { tilt, yaw, colour } | null, band: [x, y, z] (the pole of the galaxy's band across
-// the night), light: { dir, colour, strength, sky, ground, skyStrength }, reach (the share
+// the night), light: { dir, colour, strength, sky, ground, skyStrength, second: { dir, colour,
+// strength } | null (the brightest companion over the horizon's) }, reach (the share
 // of the day's fog distance the hour leaves), seed }
 
 import { seeded } from '../../../lib/seeded';
@@ -56,6 +57,7 @@ const WET = new Set(['rain', 'snow']);
 const DUSTY = new Set(['dust', 'ash']);
 
 const COMPANIONS = 2; // (a trinary's two: gen/companions.js)
+const COMPANION_LIGHT = 0.6; // (a companion's light, of the sun's, for one its own size: ./scene.js's second light)
 const COMPANION_LEAST = 0.0035; // (a companion's disc at the least, so a far small one is a point, not lost)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -213,6 +215,15 @@ export function skyLookOf(spec, { star = null } = {}) {
   // its system's other stars, each its own colour and size where it stands off the sun, and
   // behind the same air (the light on the ground stays the sun's)
   const companions = at ? (star.companions ?? []).slice(0, COMPANIONS).map((c) => ({ dir: offSun(at.dir, c.angle * c.side), size: Math.max(COMPANION_LEAST, size * c.k), colour: hexOf(rgbOf(c.color)), glow: through })) : [];
+  // and the brightest of them over the horizon lights the ground a little, from where it stands
+  // in its own colour: by its disc's size against the sun's (a companion is a smaller, nearer
+  // star, so its light goes with its size, not its area), through the same clouds and air
+  let second = null;
+  companions.forEach((c, i) => {
+    const strength = LIGHT.sun * COMPANION_LIGHT * Math.min(1, star.companions[i].k) * smooth(0.0, 0.16, c.dir[1]) * (1 - 0.55 * closed) * (1 - 0.3 * murk);
+    if (strength > 0 && (!second || strength > second.strength)) second = { dir: c.dir, colour: c.colour, strength };
+  });
+  light.second = second;
 
   return {
     sun: at ? { dir: at.dir, h: at.h, colour: hexOf(sunC), size, glow: through } : null,
