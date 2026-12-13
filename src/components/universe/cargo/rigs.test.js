@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { PRINTED } from '../../expanse/gen/fixtures/fingerprint';
+import { UNIVERSE } from '../../expanse/gen/seed';
+import { makeSector } from '../../expanse/gen/sector';
+import { addBodies } from '../../expanse/gen/systems';
+import { workingsOf } from '../../expanse/gen/workings';
+import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
+import { SPIN_UP, struckAt } from './rigs';
+
+const [sx, sz] = PRINTED[0];
+const moons = addBodies(makeSector(UNIVERSE, sx, sz)).systems.flatMap((s) => s.planets.flatMap((p) => p.moonList));
+const moon = moons.find((m) => m.mined && workingsOf(m).hulks.length > 0);
+const plain = moons.find((m) => !m.mined);
+const centre = [1000, -40, 2500];
+const t = 777.25;
+// (each part where the scene draws it: the workings' mesh, scaled by the radius, in the moon's group, turned by spinQuat)
+function drawn(m, local, at) {
+  const spin = spinOf(m.id, { kind: 'moon' });
+  const q = spinQuat(spin, spinAngle(spin, at), SPIN_UP);
+  const group = new THREE.Object3D();
+  group.position.set(...centre);
+  group.quaternion.set(q[0], q[1], q[2], q[3]);
+  const mesh = new THREE.Object3D();
+  mesh.scale.setScalar(m.radius);
+  group.add(mesh);
+  group.updateMatrixWorld(true);
+  return new THREE.Vector3(...local).applyMatrix4(mesh.matrixWorld).toArray();
+}
+const len = (v) => Math.hypot(v[0], v[1], v[2]);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
+describe('where a mined-out moon’s workings are struck', () => {
+  it('is nothing for a moon not mined, or with no ship', () => {
+    expect(struckAt(plain, centre, { x: 0, y: 0, z: 0 }, t)).toBeNull();
+    expect(struckAt(moon, centre, null, t)).toBeNull();
+  });
+
+  it('is the rig nearest the ship, where the drawn moon has it at that moment, on its face toward the ship', () => {
+    const w = workingsOf(moon);
+    const rig = w.rigs[0];
+    const mid = drawn(moon, rig.up.map((u) => u * (1 + rig.tall / 2)), t);
+    // (the ship parked out over the rig, in the band a press is made from)
+    const out = sub(mid, centre).map((u) => u / len(sub(mid, centre)));
+    const off = (rig.tall / 2) * moon.radius * 1.5; // (just off its face: the camp's other rigs stand further)
+    const ship = { x: mid[0] + out[0] * off, y: mid[1] + out[1] * off, z: mid[2] + out[2] * off };
+    const hit = struckAt(moon, centre, ship, t);
+    expect(hit.part).toBe('rig');
+    expect(len(sub(hit.at, mid))).toBeCloseTo(hit.r, 6);
+    expect(hit.r).toBeCloseTo((rig.tall / 2) * moon.radius, 6);
+    // (its face looks at the ship, and it is on the rig, not ten units off the ship)
+    const toShip = sub([ship.x, ship.y, ship.z], hit.at);
+    expect(hit.out[0] * toShip[0] + hit.out[1] * toShip[1] + hit.out[2] * toShip[2]).toBeCloseTo(len(toShip), 6);
+    expect(len(toShip)).toBeCloseTo(off - hit.r, 6);
+  });
+
+  it('is a hulk when the ship is out by one', () => {
+    const h = workingsOf(moon).hulks[0];
+    const at = drawn(moon, h.at, t);
+    const out = sub(at, centre).map((u) => u / len(sub(at, centre)));
+    const ship = { x: at[0] + out[0] * 30, y: at[1] + out[1] * 30, z: at[2] + out[2] * 30 };
+    const hit = struckAt(moon, centre, ship, t);
+    expect(hit.part).toBe('hulk');
+    expect(len(sub(hit.at, at))).toBeCloseTo(hit.r, 6);
+  });
+
+  it('carries the moon’s spin at the face: the speed the drawn rig goes round at', () => {
+    const rig = workingsOf(moon).rigs[0];
+    const local = rig.up.map((u) => u * (1 + rig.tall / 2));
+    const mid = drawn(moon, local, t);
+    const out = sub(mid, centre).map((u) => u / len(sub(mid, centre)));
+    const off = (rig.tall / 2) * moon.radius * 1.5; // (just off its face: the camp's other rigs stand further)
+    const ship = { x: mid[0] + out[0] * off, y: mid[1] + out[1] * off, z: mid[2] + out[2] * off };
+    const hit = struckAt(moon, centre, ship, t);
+    // (the rig's middle a hundredth of a second on, against the face's carry: the face is the middle less a rig's half-height in, so its speed is a little under)
+    const dt = 0.01;
+    const moved = sub(drawn(moon, local, t + dt), mid).map((u) => u / dt);
+    const scale = len(sub(hit.at, centre)) / len(sub(mid, centre));
+    expect(len(moved)).toBeGreaterThan(0.05);
+    for (let a = 0; a < 3; a++) expect(hit.carry[a]).toBeCloseTo(moved[a] * scale, 3);
+  });
+});

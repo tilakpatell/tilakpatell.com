@@ -5,7 +5,8 @@
 // system, the belt and the Curve, and the live marks from the scene's
 // where(): the other pilots, the far fights, the traffic, the events going
 // on and the way back, each at its own height; and with them the generated
-// planets round the ship (places/genMarks.js), which stay put. (The other generated places,
+// planets round the ship (places/genMarks.js) and the rich fields scanned round it
+// (cargo/richFields.js), which stay put. (The other generated places,
 // the scene's chart's, are generated.js's marks.)
 // And the chart's presets: the chips' views (CHART_VIEWS' names, middles and
 // ranges), which one a view is looking at, and the view the nav map opens on,
@@ -15,7 +16,8 @@
 // liveMarks(now) → marks from where()'s pilots[] and farFights[] ({ id, x,
 //   y, z }), traffic[] ({ id, kind, x, y, z }), events[] ({ id, kind, name,
 //   x, y, z, big }) and cameFrom ({ id, name, at, key }), in that order, then
-//   the planets of where()'s generated[]
+//   the planets of where()'s generated[], then its rich fields, ore[] ({ id, name, type, at }):
+//   each a pickable wonder, its name with “· rich” as the scene made it, an ore's gold
 // isLive(mark) → whether it's one of what moves or passes among liveMarks()'s
 //   (a pilot, a fight, the traffic, an event, the way back): no place of the
 //   core's and no generated place
@@ -114,7 +116,16 @@ export function liveMarks(now) {
     ...wayBack(now.cameFrom),
     // (the generated planets round the ship, in their own looks' colours, with their traits' tags: places/genMarks.js)
     ...generatedMarks(now.generated),
+    // (the rich fields scanned round the ship with ore left, named “· rich”: cargo/richFields.js; a lean one never)
+    ...oreMarks(now.ore, fresh),
   ];
+}
+
+// (over the plainest generated planet and under a hand-made name, as a planet with traits is: places/genMarks.js)
+const ORE = Object.freeze({ priority: 22, color: '#e8b04a', levels: Object.freeze(['system', 'neighbourhood']) });
+function oreMarks(list, fresh) {
+  const ok = (f) => canonicalPlace(f?.id) !== null && Array.isArray(f.at) && f.at.length >= 3 && f.at.slice(0, 3).every(Number.isFinite);
+  return (Array.isArray(list) ? list : []).filter((f) => ok(f) && fresh(canonicalPlace(f.id))).map((f) => ({ id: canonicalPlace(f.id), kind: 'wonder', name: f.name ?? '', type: f.type, at: [f.at[0], f.at[1], f.at[2]], priority: ORE.priority, color: ORE.color, levels: ORE.levels, shape: 'dot', pickable: true, generated: true }));
 }
 
 const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came']);

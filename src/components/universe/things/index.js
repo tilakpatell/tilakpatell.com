@@ -12,7 +12,8 @@
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
 //   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
 //   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
-//   a press gives breaks loose there (stow's `at` and `toward`: cargo/work.js). work() is the same
+//   a press gives breaks loose there (stow's `at` and `toward`: cargo/work.js; a mined-out moon's workings at the
+//   rig or hulk nearest the ship, with the moon's spin there, `carry`: cargo/rigs.js). work() is the same
 //   press for a target the guns broke a piece off ({ kind, id, row, sector, rock: { at, r } })
 //   store: a localStorage-like store for the surveys' log (lib/space/planetPlay.js), or none
 //   reap({ traits, id, sector }) → the line to say, a planet's harvest into the hold (the market's
@@ -39,6 +40,7 @@ import { planetTraits, traitFacts } from '../places/cards';
 import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
 import { HOLD, THINGS } from '../words';
 import { ROCKS, faceOf, fieldRocksAt, nearestRock } from '../cargo/rocks';
+import { struckAt } from '../cargo/rigs';
 import { WORK_AS } from '../cargo/work';
 import { gradeOf } from '../market/yields';
 import { beamDirs } from './layout';
@@ -109,7 +111,7 @@ export function createThingPlay({
             if (ledger.paid(`${mm.id}:workings`)) continue;
             if (dm - mm.radius * w < best) {
               best = dm - mm.radius * w;
-              near = { id: `${mm.id}:workings`, kind: 'workings', verb: 'salvage', row: { ...mm, name: THINGS.workings(mm.name ?? p.name) }, sector: s, rock: { at: mc, r: dm - 10 } };
+              near = { id: `${mm.id}:workings`, kind: 'workings', verb: 'salvage', row: { ...mm, name: THINGS.workings(mm.name ?? p.name) }, sector: s, moon: { at: mc, t } }; // (struck at the rig or hulk nearest the ship: work())
             }
           }
           const m = tr.secret && p.moonList?.[tr.secret.moon];
@@ -206,9 +208,11 @@ export function createThingPlay({
     const r = act(ledger, { kind: n.kind, id: n.id, traits });
     if (!r) return null;
     const id = n.id ?? `${n.sector?.id}:t${n.i}`;
-    const body = n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
-    const face = ship ? faceOf(body, ship) : { at: body.at, out: null };
-    const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out, size: body.r }) ?? null;
+    // (a mined-out moon's workings shed at the struck rig's face, carrying the moon's spin there: cargo/rigs.js)
+    const rig = n.moon && ship ? struckAt(n.row, n.moon.at, ship, n.moon.t) : null;
+    const body = rig ?? n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
+    const face = rig ? { at: rig.at, out: rig.out } : ship ? faceOf(body, ship) : { at: body.at, out: null };
+    const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out, size: body.r, carry: rig?.carry ?? null }) ?? null;
     if (stowed) {
       if (r.trap && stowed !== HOLD.stripped(n.row?.name ?? null)) trap?.(n.row);
       return stowed;

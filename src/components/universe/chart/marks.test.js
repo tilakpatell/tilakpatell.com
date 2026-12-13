@@ -157,6 +157,18 @@ describe('what moves, in 3D', () => {
     for (const m of marks.filter((x) => x.pickable)) expect(Boolean(destinationById(m.id)) || canonicalPlace(m.id) === m.id, m.id).toBe(true);
     expect(new Set(marks.map((m) => m.id)).size).toBe(marks.length);
   });
+  // (cargo/richFields.js's rows, the scene's: a rich field scanned, with ore left)
+  it('marks a rich field where() hands as a pickable wonder in an ore’s gold, its name as the scene made it', () => {
+    const ore = [{ id: 'E:2,0,1:w12', name: 'Ost Belt · rich', type: 'Asteroid field', at: [1, 2, 3] }];
+    const row = chartRow({ id: 'E:2,0,1:w12', place: 'thing', kind: 'wonder', name: 'Ost Belt', type: 'Asteroid field', at: [1, 2, 3], color: '#ffffff', reach: 40, cube: [2, 0, 1] });
+    const marks = mergeMarks(HAND_MARKS, liveMarks({ ship, ore }), generatedMarks([row]));
+    const ost = marks.filter((m) => m.id === 'E:2,0,1:w12');
+    expect(ost).toHaveLength(1);
+    expect(ost[0]).toMatchObject({ kind: 'wonder', name: 'Ost Belt · rich', type: 'Asteroid field', color: '#e8b04a', levels: ['system', 'neighbourhood'], pickable: true, generated: true });
+    expect(ost.filter(isLive)).toEqual([]);
+    for (const bad of [{ id: 'nowhere', at: [1, 2, 3] }, { id: 'E:2,0,1:w13', at: [1, NaN, 3] }, null]) expect(liveMarks({ ship, ore: [bad] })).toEqual([]);
+    expect(liveMarks({ ship, ore: 'x' })).toEqual([]);
+  });
   // (NavMap.jsx's order: where()'s planets before the scene's chart's, each in the generator's own spelling)
   it('makes a planet both where() and the scene’s chart have one mark, where()’s', () => {
     const id = 'E:2,0,1:0:0';

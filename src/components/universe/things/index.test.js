@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { THING_KINDS, UNIVERSE, fullSector, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
 import { HOLD, THINGS } from '../words';
 import { createThingPlay } from './index';
+import { moonAt, orbitAt } from '../../expanse/gen/orbits';
+import { struckAt } from '../cargo/rigs';
 
 const s = fullSector(UNIVERSE, 1, 0, 0, { lattice: false });
 const ship = (at) => ({ ship: { x: at[0], y: at[1], z: at[2], heading: 0, speed: 0 }, shield: 100, clock: 50, hitAt: 0, static: 0 });
@@ -183,6 +185,35 @@ describe('mining at a rock', () => {
     // (its face: on the near rock's skin, the way out toward the ship)
     expect(Math.hypot(o.at[0] - st.ship.x, o.at[1] - st.ship.y, o.at[2] - st.ship.z)).toBeLessThan(10);
     expect(o.toward[0]).toBeGreaterThan(0.5);
+  });
+  it('breaks a mined-out moon’s workings loose at the rig nearest the ship, carrying the moon’s spin', () => {
+    const t = 1234;
+    const stow = vi.fn(() => 'salvage');
+    const { p } = play({ stow });
+    // (the first mined moon whose band can be stood in clear of its planet's: out on its far side from the planet)
+    let found = null;
+    for (const sys of s.systems)
+      for (const pl of sys.planets ?? [])
+        for (const m of pl.moonList ?? []) {
+          if (found || !m.mined) continue;
+          const mc = moonAt(m, pl, t);
+          const pc = pl.centre ? orbitAt(pl, t) : pl.at;
+          const out = [mc[0] - pc[0], mc[1] - pc[1], mc[2] - pc[2]];
+          const l = Math.hypot(...out);
+          const st = ship(mc.map((v, k) => v + (out[k] / l) * m.radius * 1.7));
+          p.update(st, 0.1, t);
+          if (p.near()?.kind === 'workings') found = { m, mc, st };
+        }
+    expect(found).toBeTruthy();
+    const { m, mc, st } = found;
+    expect(p.near()).toMatchObject({ kind: 'workings', verb: 'salvage' });
+    expect(p.press(st)).toBe(true);
+    const o = stow.mock.calls[0][0];
+    const want = struckAt(m, mc, st.ship, t);
+    expect(o).toMatchObject({ kind: 'workings', at: want.at, toward: want.out, carry: want.carry, size: want.r });
+    // (on the moon's works, near its skin: not ten units off the ship)
+    expect(Math.hypot(o.at[0] - mc[0], o.at[1] - mc[1], o.at[2] - mc[2])).toBeLessThan(m.radius * 1.5);
+    expect(Math.hypot(...o.carry)).toBeGreaterThan(0);
   });
   it('works a target the guns broke a piece off as a press, under the same cap', () => {
     const f = field();
