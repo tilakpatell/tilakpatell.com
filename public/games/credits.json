@@ -6501,6 +6501,19 @@
     ],
     "license": "CC0 1.0"
   },
+  "quaternius/modular-scifi-megakit-terminal": {
+    "source": "https://opengameart.org/content/modular-sci-fi-megakit",
+    "id": "modular-scifi-megakit-terminal",
+    "files": [
+      "public/models/universe/home/terminal/kit.glb",
+      "public/models/universe/home/terminal/kitlo.glb"
+    ],
+    "name": "Modular Sci-Fi MegaKit (standard): a fan and its propeller, vents, pipe columns and runs, trusses, rails, cables, a drum, a standing console, a round platform and lamps, the Terminal station’s own pieces on the universe map, in the universe’s colours (scripts/home-terminal-kit.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
   "meshy/universe/inside/own-pad": {
     "source": "https://www.meshy.ai",
     "id": "01a25fc0-6ef6-72fb-b8d6-096ad5abf676",

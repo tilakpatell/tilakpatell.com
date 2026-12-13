@@ -29,6 +29,17 @@ The six home stations round the sun (Home, Experience, Projects, Résumé, Conta
 
 `home/contact.js`. Today a comms room 16 by 16 m, 7 m tall, its east and west walls windows to space: the console, the dish and a panel a channel (email, GitHub, LinkedIn, this site). To come: H5.
 
-## The Terminal: the server room
+## The Terminal: the core
 
-`home/terminal.js`. Today a server room 16 by 24 m, 6 m tall: two rows of four racks, their lights blinking, the old terminal typing a session, the shell’s `help` and `neofetch` on the walls. To come: H6.
+`home/terminal.js` (pure, tested by `home/terminal.test.js`), `home/terminalScene.js`, `scripts/home-terminal-kit.mjs` ([the decision](../decisions/2026-12-13-the-terminals-core-is-drawn-in-code-and-dressed-from-the-kit.md), [the numbers](../superpowers/evidence/home-terminal/README.md)). A mainframe, seven rooms:
+
+- **The server hall**, 36 by 24 m under an 8 m roof (the server room was 16 by 24): sixty racks in six rows (`AISLES`), face to face over three cold aisles and back to back over two hot ones. The middle aisle is cold and clear, so the screen is straight ahead and no further than it was. Each hot aisle is shut in under amber glass, a door at each end of each run, and is a solid to the walker. Cross aisles lead to the wings’ doors. Cable trays overhead carry dashes of light west to the core.
+- **The core chamber**, west, round (`round: true`, 28 m across, 14 m tall): a ring of deck round a square well 16 m a side (`CORE`), a bridge from the door’s side to the platform round the data core. The core is a column from the well’s foot, 26 m down, to the roof: its inner light scrolls, a sheath round it, five rings turning on their own tilts, a pulse falling down it into the well. It turns faster and beats quicker the nearer you stand (`update(dt, me)`). Consoles and pipe columns stand round the wall (`coreRing`); conduits cross the deck to the well.
+- **The operator’s den**, north-east, 12 by 12 m: the old terminal’s desks (the exhibit that says the shell), the big screen typing, `help` and `neofetch`, and a bank of twelve small scopes drawn as you watch (one canvas, repainted five times a second while the den is in sight).
+- **The cooling plant**, south-east, 14 by 12 m (`PLANT`): six chillers, a fan turning on each, four fans in the walls, pipe runs overhead, cold air rising.
+
+The words are `places/homeWords.js`’s, by slot: `rack`, `crt`, `help`, `fetch` as before, and `cold`, `hot`, `core`, `well` (counts read from `src/data/`) and `cooling`.
+
+What stands there: the racks and the old terminal are the landing’s Meshy pieces; the rest is twenty-two pieces cut from the station kit’s own pack (Quaternius’s MegaKit, CC0) by `scripts/home-terminal-kit.mjs` into `public/models/universe/home/terminal/kit.glb` (its sheets at 1,024; `kitlo.glb` at 512 for low), credited in `public/games/credits.json`. The scene merges every still piece into one mesh a room a material; only the fans’ blades, the core’s rings and the motes are stepped. It adds no light: what glows is unlit, and the core’s pulse is its glow’s, until the light’s lane gives the station lamps.
+
+Checked by `node scripts/home-inside-check.mjs --station terminal --quality mid --at "-21,-20,1.5708;-29.5,-20,1.5708;20,-26,-1.5708;20,-14,-1.5708"` (the chamber from its door, the platform, the den and the plant from theirs: a small room’s own shot stands the camera in its wall). To come: [the hand-off](../superpowers/HANDOFF-home-insides.md), H6’s second part.
