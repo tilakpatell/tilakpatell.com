@@ -470,3 +470,25 @@ describe('a target’s side', () => {
     expect(lock?.id).toBe('f');
   });
 });
+
+// (lane 2, slice 4: what's on you, picked by a hold of the target key, the pad's RB or the touch Target button)
+describe('what’s on you', () => {
+  const at = (id, x, z, more = {}) => ({ id, at: { x, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, size: 0.3, ...more });
+  const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0 };
+
+  it('picks the nearest one after you, wherever it is, behind too, locked as by hand', () => {
+    const cands = [at('ahead', 0, -10), at('far', 0, 40, { threat: 1 }), at('near', 5, 20, { threat: 1 })];
+    expect(track(ship, cands, { id: 'ahead', out: 0 }, 1 / 60, { cycle: 'threat' })).toEqual({ id: 'near', out: 0, manual: true });
+  });
+
+  it('never picks a friend or a neutral, whatever they’re doing', () => {
+    const cands = [at('f', 0, 10, { threat: 1, side: 'friend' }), at('n', 0, 12, { threat: 1, side: 'neutral' }), at('e', 0, 30, { threat: 1 })];
+    expect(track(ship, cands, null, 1 / 60, { cycle: 'threat' }).id).toBe('e');
+  });
+
+  it('keeps the lock as it was with nothing after you', () => {
+    const cands = [at('a', 0, -10)];
+    const lock = { id: 'a', out: 0 };
+    expect(track(ship, cands, lock, 1 / 60, { cycle: 'threat' })).toBe(lock);
+  });
+});
