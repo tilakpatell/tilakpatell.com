@@ -1,0 +1,189 @@
+{
+  "what": "scripts/dickansh-photos.mjs at 1280×800, software GL, this branch with ten made-up drawn photos; the runs with no photos and on main were stopped part way (the owner asked for the merge), the no-photos low rows as far as they went",
+  "branchPhotos": [
+    {
+      "tier": "low",
+      "id": "gate",
+      "what": "the gate, its trail pin over the portal",
+      "calls": 68,
+      "triangles": 273961,
+      "textures": 76,
+      "geometries": 81
+    },
+    {
+      "tier": "low",
+      "id": "island",
+      "what": "the island, its pins and the near ring of stills",
+      "calls": 97,
+      "triangles": 160290,
+      "textures": 101,
+      "geometries": 254
+    },
+    {
+      "tier": "low",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 105,
+      "triangles": 125236,
+      "textures": 181,
+      "geometries": 258
+    },
+    {
+      "tier": "low",
+      "id": "net",
+      "what": "the net centre, the sticker on the computer",
+      "calls": 147,
+      "triangles": 214546,
+      "textures": 181,
+      "geometries": 258
+    },
+    {
+      "tier": "low",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 83,
+      "triangles": 607067,
+      "textures": 260,
+      "geometries": 466
+    },
+    {
+      "tier": "low",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 105,
+      "triangles": 621535,
+      "textures": 260,
+      "geometries": 466
+    },
+    {
+      "tier": "low",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 86,
+      "triangles": 607058,
+      "textures": 260,
+      "geometries": 466
+    },
+    {
+      "tier": "low",
+      "id": "tiffin-hall",
+      "what": "the Tiffin House’s hall, his frame left of the pass",
+      "calls": 132,
+      "triangles": 320198,
+      "textures": 307,
+      "geometries": 643
+    },
+    {
+      "tier": "low",
+      "id": "tiffin-kitchen",
+      "what": "the kitchen, his frame over the pass",
+      "calls": 308,
+      "triangles": 1045288,
+      "textures": 363,
+      "geometries": 697
+    },
+    {
+      "tier": "mid",
+      "id": "gate",
+      "what": "the gate, its trail pin over the portal",
+      "calls": 80,
+      "triangles": 373789,
+      "textures": 96,
+      "geometries": 81
+    },
+    {
+      "tier": "mid",
+      "id": "island",
+      "what": "the island, its pins and the near ring of stills",
+      "calls": 128,
+      "triangles": 225502,
+      "textures": 119,
+      "geometries": 263
+    },
+    {
+      "tier": "mid",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 109,
+      "triangles": 183588,
+      "textures": 183,
+      "geometries": 267
+    },
+    {
+      "tier": "mid",
+      "id": "net",
+      "what": "the net centre, the sticker on the computer",
+      "calls": 188,
+      "triangles": 326560,
+      "textures": 232,
+      "geometries": 267
+    },
+    {
+      "tier": "mid",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 103,
+      "triangles": 768838,
+      "textures": 295,
+      "geometries": 547
+    },
+    {
+      "tier": "mid",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 169,
+      "triangles": 1508257,
+      "textures": 339,
+      "geometries": 549
+    },
+    {
+      "tier": "mid",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 137,
+      "triangles": 1440844,
+      "textures": 339,
+      "geometries": 549
+    },
+    {
+      "tier": "mid",
+      "id": "tiffin-hall",
+      "what": "the Tiffin House’s hall, his frame left of the pass",
+      "calls": 176,
+      "triangles": 702088,
+      "textures": 370,
+      "geometries": 757
+    },
+    {
+      "tier": "mid",
+      "id": "tiffin-kitchen",
+      "what": "the kitchen, his frame over the pass",
+      "calls": 366,
+      "triangles": 1912748,
+      "textures": 414,
+      "geometries": 824
+    }
+  ],
+  "branchNoneLowPartial": [
+    {
+      "id": "gate",
+      "calls": 68,
+      "triangles": 274000
+    },
+    {
+      "id": "island",
+      "calls": 93,
+      "triangles": 164000
+    },
+    {
+      "id": "friends",
+      "calls": 97,
+      "triangles": 125000
+    },
+    {
+      "id": "net",
+      "calls": 140,
+      "triangles": 215000
+    }
+  ]
+}

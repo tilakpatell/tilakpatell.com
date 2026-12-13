@@ -10,6 +10,8 @@
 //   world    the world page's own name, or null when it isn't a world page
 //   pages    more world pages of its own, inside it ({ to, world })
 //   crashTo  where flying into it too fast takes you, if not `to`
+//   lands    where coming down into it from the map takes you, if not `to`
+//            (Middle-earth’s is Hobbiton, the ship brought down there live)
 //   go       how going there reads with a ship ('Jump to'), if not landing
 //   place    what you land on or dock at, for the panel's button
 //   to       where it goes
@@ -152,6 +154,7 @@ const FANDOMS = [
     label: 'The Lord of the Rings',
     world: 'Middle-earth',
     to: '/middle-earth',
+    lands: '/middle-earth/shire',
     pages: [{ to: '/middle-earth/road', world: 'The Road through Middle-earth' }],
     swatch: '#d9b45a',
     accent: '#d9b45a',

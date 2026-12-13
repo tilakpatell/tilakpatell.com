@@ -218,3 +218,24 @@ So neither a one-second tick nor a re-quote at the press would make a figure on 
 | the last of a good sold: still said, in view | yes | yes | yes |
 
 The four seconds are timed by the page’s own clock: the check’s round trips on a software renderer took seven or more, which a first run took for the answer lingering (a plain 4 s timer beside it read 4.01 s).
+
+## Round ten: a fight’s aids, used in the fight
+
+2026-12-13, the same script (190 of 190 at a desktop, a 1024 × 768 laptop and the 744 × 1133 tablet). A shield cell and an ammo pack were used from the Cargo tab, which pauses the fight: a chore, not a tool. Now 4 and 5 use them in flight, and the stick clicks L3 and R3 on a controller. On touch, a chip for each aid aboard shows in a fight, on the powers row, the nearest 8 px left of the crew’s power. One aid a press; a refusal spends nothing; nothing on foot, in a gunner’s seat, frozen under a menu, wrecked, going down, in a jump or on the map. What happened is said on the HUD’s note line in the Cargo tab’s words.
+
+| picture | what it shows |
+| --- | --- |
+| `aids-tablet.jpg` | mid-fight on the tablet, a TIE locked: “Pack ×1” and “Cell ×2” on the powers row, under the Jump button, clear of the hold gauge and Scan |
+| `aids-tablet-landscape.jpg` | the same at 1024 × 768 on its side |
+| `aids-tablet-used.jpg` | the cell chip tapped: the shields 44 % to 84 %, “Cell ×1”, the fight going on |
+| `aids-desktop-used.jpg` | 4 held on the desktop: the same, said on the note line |
+
+| check | desktop | laptop | tablet |
+| --- | --- | --- | --- |
+| a shield cell mid-fight (4 held / the chip tapped) | 44 % → 84 %, one spent | 44 % → 84 %, one spent | 44 % → 84 %, one spent |
+| the fight carries on: the clock moves, the TIE still locked | yes | yes | yes |
+| a pack with the rack full: refused, kept, “Already full.” | yes | yes | yes |
+| no chip with the menu open | yes | yes | yes |
+| the chips’ place, clear of Jump, the gauge, Scan, the throttle’s bar and every HUD button | | | x 388–516, y 869–921; on its side x 652–780, y 544–596 |
+
+A controller’s L3 and R3 aren’t pressed here (an injected pad would put the whole run in pad mode); `market/aidUse.test.js` reads them, one aid a press.

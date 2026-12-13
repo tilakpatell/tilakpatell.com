@@ -141,23 +141,31 @@ describe('the dock’s states', () => {
     s = dockStep(s, { type: 'arrived', now: 2 });
     expect(s.phase).toBe('seal');
     expect(onMap(s)).toBe(true); // (filmed outside, in the map)
-    expect(bayAt(s, 2)).toEqual({ shut: 0, air: 0, stage: 'shutting', alarm: true });
+    expect(bayAt(s, 2)).toEqual({ shut: 0, air: 0, sink: 0, stage: 'shutting', alarm: true });
     s = dockStep(s, { type: 'ready', now: 3 });
     expect(s.ready).toBe(true);
     expect(dockStep(s, { type: 'tick', now: 2 + SEAL.time - 0.01 }).phase).toBe('seal');
     const mid = bayAt(s, 2 + (SEAL.shut[0] + SEAL.shut[1]) / 2);
     expect(mid.shut).toBeCloseTo(0.5, 6);
     expect(bayAt(s, 2 + SEAL.shut[1] + 0.01).stage).toBe('pressurising');
-    expect(bayAt(s, 2 + SEAL.time - 0.05)).toEqual({ shut: 1, air: 1, stage: 'pressurised', alarm: false });
+    // (its air in, and only then the deck under the ship goes down, all the way before the lift's shaft is cut to)
+    expect(bayAt(s, 2 + SEAL.air[1] + 0.01)).toEqual({ shut: 1, air: 1, sink: 0, stage: 'pressurised', alarm: false });
+    expect(SEAL.sink[0]).toBeGreaterThanOrEqual(SEAL.air[1]);
+    expect(SEAL.sink[1]).toBeLessThan(SEAL.time);
+    expect(bayAt(s, 2 + (SEAL.sink[0] + SEAL.sink[1]) / 2).sink).toBeCloseTo(0.5, 6);
+    expect(bayAt(s, 2 + SEAL.time - 0.05)).toEqual({ shut: 1, air: 1, sink: 1, stage: 'pressurised', alarm: false });
     s = dockStep(s, { type: 'tick', now: 2 + SEAL.time + 1e-3 });
     expect(s.phase).toBe('lift');
-    s = dockStep(dockStep(s, { type: 'tick', now: 9 }), { type: 'board', now: 20 });
+    s = dockStep(dockStep(s, { type: 'tick', now: 10 }), { type: 'board', now: 20 }); // (the lift's three seconds, from the seal's end)
     s = dockStep(s, { type: 'tick', now: 23 });
     expect(s.phase).toBe('vent');
     expect(onMap(s)).toBe(true);
-    expect(bayAt(s, 23)).toEqual({ shut: 1, air: 1, stage: 'venting', alarm: true });
+    // (back up out of the well first, the doors still shut; up before the boost could take it out between them)
+    expect(bayAt(s, 23)).toEqual({ shut: 1, air: 1, sink: 1, stage: 'venting', alarm: true });
+    expect(bayAt(s, 23 + VENT.rise[1])).toMatchObject({ shut: 1, sink: 0 });
+    expect(VENT.rise[1]).toBeLessThan(VENT.burst);
     expect(bayAt(s, 23 + VENT.air[1]).stage).toBe('opening');
-    expect(bayAt(s, 23 + VENT.time - 0.05)).toEqual({ shut: 0, air: 0, stage: 'open', alarm: false });
+    expect(bayAt(s, 23 + VENT.time - 0.05)).toEqual({ shut: 0, air: 0, sink: 0, stage: 'open', alarm: false });
     expect(dockStep(s, { type: 'tick', now: 23 + VENT.time - 0.01 }).phase).toBe('vent');
     s = dockStep(s, { type: 'tick', now: 23 + VENT.time + 1e-3 });
     expect(s.phase).toBe('launch');
@@ -165,6 +173,7 @@ describe('the dock’s states', () => {
     // (a build that fails while it's shut: the doors opened again, and out)
     const failed = run([['arrived', 1], ['fail', 2]], docking(home, 0));
     expect(failed).toMatchObject({ phase: 'vent', failed: true });
+    expect(bayAt(failed, 2).sink).toBe(0); // (it never went down: nothing to come up)
     // (back from its page: the air let out, then the launch)
     const back = venting(home, 4);
     expect(back).toEqual({ phase: 'vent', station: home, since: 4, field: true, ready: true, failed: false });

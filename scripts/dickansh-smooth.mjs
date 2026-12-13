@@ -50,7 +50,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { findChromium, launchArgs } from './lib/chromium.mjs';
-import { bursts, busiest, stray, summary, within, wobble } from './lib/smooth.mjs';
+import { bursts, busiest, stray, summary, under, within, wobble } from './lib/smooth.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -148,6 +148,7 @@ async function measureTier(browser, tier) {
   // the stall's row: the longest long task (the browser's own task boundaries) and what ran in it,
   // the profile's samples inside its window (the page's clock put on the profile's by when the
   // profile started: `at`, the page's ms then), and the longest frame
+  const WATCH = ['createTiffin', 'buildVenue', 'createGranbyWalk'];
   const stallRow = (id, what, profile, at, rec) => {
     const [start, ms] = rec.tasks.reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0]);
     const runs = bursts(profile, { gap: 4 });
@@ -160,10 +161,12 @@ async function measureTier(browser, tier) {
       longTasks: rec.tasks.length,
       longTaskMs: Math.round(rec.tasks.reduce((a, [, b]) => a + b, 0)),
       busyMs: Math.round(runs.reduce((a, r) => a + r.ms, 0)),
+      // (and the builds that are sliced, or should be: the longest task each ran in, and their time in all)
+      builds: Object.fromEntries(WATCH.map((name) => [name, under(profile, rec.tasks.map(([t0, len]) => [t0 - at, len]), name)]).filter(([, u]) => u.ms > 0).map(([name, u]) => [name, { longest: Math.round(u.longest), ms: Math.round(u.ms), run: Math.round(u.run) }])),
       ...(ms ? busiest(profile, within(profile, start - at, ms)) : { self: [], ours: [] }),
     };
   };
-  const say = (row) => console.log(`  ${tier} stall ${row.id.padEnd(16)} longest task ${String(row.longestTask).padStart(5)} ms, frame ${String(row.longestFrame).padStart(5)} ms, ${row.longTasks} long tasks; ${row.ours[0]?.[0] ?? row.self[0]?.[0] ?? ''}`);
+  const say = (row) => console.log(`  ${tier} stall ${row.id.padEnd(16)} longest task ${String(row.longestTask).padStart(5)} ms, frame ${String(row.longestFrame).padStart(5)} ms, ${row.longTasks} long tasks; ${row.ours[0]?.[0] ?? row.self[0]?.[0] ?? ''}${Object.entries(row.builds).map(([n, b]) => `; ${n} ${b.ms} ms, its longest run ${b.run} ms (in a task of ${b.longest})`).join('')}`);
   const profiled = async (id, what, act) => {
     const from = await d(() => performance.now());
     await cdp.send('Profiler.start');
@@ -368,7 +371,8 @@ async function measureTier(browser, tier) {
         head.set(w.x, (w.y ?? 0) + 1.6, w.z);
         const reach = head.distanceTo(v.camera.position);
         head.project(v.camera);
-        if (t > 0.8) out.push({ t, x: ((head.x + 1) / 2) * 1280, y: ((1 - head.y) / 2) * 800, reach });
+        const c = v.camera.position;
+        if (t > 0.8) out.push({ t, x: ((head.x + 1) / 2) * 1280, y: ((1 - head.y) / 2) * 800, reach, at: [w.x, w.z, c.x, c.y, c.z].map((n) => Math.round(n * 1000) / 1000) });
       }
       v.party.stick(0, 0);
       v.manual(false);
@@ -378,7 +382,7 @@ async function measureTier(browser, tier) {
     // (and how far the camera stood from the head: a camera pulled in front of something changes it
     // in a jump, a wobble of its own that no clock makes)
     const reaches = track.map((p) => p.reach);
-    const row = { id: 'party-walk', what: 'a walk and a turn on the lawn at 45 to 80 frames a second', maxPx: round(w.max, 100), rmsPx: round(w.rms, 100), reach: [round(Math.min(...reaches), 1000), round(Math.max(...reaches), 1000)], track: track.map((p) => [round(p.t, 1000), round(p.x, 100), round(p.y, 100), round(p.reach, 1000)]) };
+    const row = { id: 'party-walk', what: 'a walk and a turn on the lawn at 45 to 80 frames a second', maxPx: round(w.max, 100), rmsPx: round(w.rms, 100), reach: [round(Math.min(...reaches), 1000), round(Math.max(...reaches), 1000)], track: track.map((p) => [round(p.t, 1000), round(p.x, 100), round(p.y, 100), round(p.reach, 1000), ...p.at]) };
     result.jitter.push(row);
     console.log(`  ${tier} jitter ${row.id}: ${row.maxPx} px at most, ${row.rmsPx} px rms; the camera ${row.reach.join(' to ')} m from the head`);
     if (shots) {
