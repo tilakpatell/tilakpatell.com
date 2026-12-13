@@ -17,6 +17,8 @@ The second. In `universe/sun.js` and its twin `sunNodes.js` the surface goes hal
 
 The flare’s rule is in `lib/three/`, so every scene that draws that flare takes it: the universe map’s two stars and a landing’s sun.
 
+The same day, the owner: “now do the generated stars and cockpit suns too”. The other stars had the fault the research names, a halo seen while the disc is not clipped: each one’s rim was brighter than its face. So the one rule, the disc the brightest thing there. The hand-made deep-space stars (`universe/deepspaceShaders.js`): the face 1.6 of what it was (`STAR_HEAT`) with its lanes seven tenths of its granules (were a third), the rim tighter and 0.9 (was 1.15), the streamers under half, the wide glow a third close in and as it was from far off, where a star is a point. A generated system’s star (`lib/three/starSurface.js`): the face 0.8 (was 0.62), the skin 0.6 (was 0.9), `STAR_CORONA.glow` 0.28 (was 0.42). The cockpits (`cockpit/lens.js`): the streak a third as strong and half as long, the wide glow and the ghosts a third, the glass’s dirt lit 0.5 (was 0.9); the Falcon’s halo 520 across at 0.1 (was 900 at 0.22) and its suns a fifth smaller, the X-wing’s 440 at 0.08 (was 760 at 0.16). The RV’s sun is a sky’s, in air, and was left.
+
 ## Consequences
 
 From the overview the sun is a small golden disc with short spikes and no bar across the frame. Close in it is a bright gold face going orange at the limb, with a thin rim, nothing laid over it or the ship, and the sky seen beside it. The layout’s `CORONA.reach` is untouched, so the home stations’ ring (which is set by it) stands where it did. Everything else on the frame is three tenths darker at most while a sun fills it, and comes back at 0.6 a second as you turn away.
