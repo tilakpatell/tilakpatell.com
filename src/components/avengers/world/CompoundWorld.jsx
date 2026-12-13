@@ -1,4 +1,4 @@
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { audioContext } from '../../../lib/audio';
@@ -38,7 +38,7 @@ import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
 // shows as a hologram (as in the Middle-earth towns). The rules are in
 // ./rules.js, the drawing in ./scene.js; this is the walking, the HUD and the
 // doors. Each game opens over the page (./Place.jsx) at its own address
-// (./links.js: /avengers/gate and so on); Back, Esc or the button closes it,
+// (./links.js: /avengers/compound/gate and so on); Back, Esc or the button closes it,
 // and you're back outside its door. Without 3D, the compound is the drawing from the
 // air, and its pins find their buildings on the ops board (../board/OpsBoard.jsx),
 // which sits under the compound in both modes.
@@ -81,7 +81,7 @@ export default function CompoundWorld({ onPortal }) {
   const [heist, setHeist] = useState(readHeist);
   const { unlocked } = useAchievements();
   const prog = progress(heist, unlocked);
-  // the building open is the route's (/avengers/<slug>), so a link opens it and Back closes it
+  // the building open is the route's (/avengers/compound/<slug>), so a link opens it and Back closes it
   const { place: slug } = useParams();
   const inside = placeOf(slug);
   const navigate = useNavigate();

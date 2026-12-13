@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET, STEPS, universeBudget } from './budget';
+import { BUDGET, STEPS, nebulaAtStep, nebulaBudget, universeBudget } from './budget';
 
 const LEVELS = ['low', 'mid', 'high', 'ultra'];
 const numbers = (row) => Object.entries(row).filter(([, v]) => typeof v === 'number');
 
 describe('the budget table', () => {
   it('holds the numbers the lanes read', () => {
-    expect(BUDGET.low).toMatchObject({ systemsBuilt: 1, discs: 400, workers: 1, traffic: 2, events: 1, nebula: { res: 0.25, steps: 16 }, gargantuan: 'low', planetMap: [256, 128] });
-    expect(BUDGET.mid).toMatchObject({ systemsBuilt: 1, discs: 1200, thingsNear: 32, workers: 2, expanseMs: 1.5, nebula: { res: 0.5, steps: 32 } });
-    expect(BUDGET.high).toMatchObject({ systemsBuilt: 2, discs: 2500, beyondRings: 2, planetMap: [512, 256] });
-    expect(BUDGET.ultra).toMatchObject({ systemsBuilt: 3, discs: 4000, thingsNear: 96, traffic: 8, nebula: { res: 1, steps: 64 } });
+    expect(BUDGET.low).toMatchObject({ systemsBuilt: 1, discs: 400, workers: 1, traffic: 2, events: 1, nebula: { volume: 32, nearSteps: 12 }, gargantuan: 'low', planetMap: [256, 128] });
+    expect(BUDGET.mid).toMatchObject({ systemsBuilt: 1, discs: 1200, thingsNear: 32, workers: 2, expanseMs: 1.5, nebula: { volume: 48, nearSteps: 20 } });
+    expect(BUDGET.high).toMatchObject({ systemsBuilt: 2, discs: 2500, beyondRings: 2, planetMap: [1024, 512] });
+    expect(BUDGET.ultra.planetMap).toEqual([1024, 512]);
+    expect(BUDGET.mid.planetMap).toEqual([256, 128]);
+    expect(BUDGET.ultra).toMatchObject({ systemsBuilt: 3, discs: 4000, thingsNear: 96, traffic: 8, nebula: { volume: 64, nearSteps: 32 } });
   });
 
   it('never gives a weaker device more of anything', () => {
     for (let i = 1; i < LEVELS.length; i++) {
       const [lo, hi] = [BUDGET[LEVELS[i - 1]], BUDGET[LEVELS[i]]];
       for (const [k, v] of numbers(lo)) expect(hi[k], `${LEVELS[i]} ${k}`).toBeGreaterThanOrEqual(v);
-      expect(hi.nebula.steps).toBeGreaterThanOrEqual(lo.nebula.steps);
-      expect(hi.nebula.res).toBeGreaterThanOrEqual(lo.nebula.res);
+      for (const [k, v] of numbers(lo.nebula)) expect(hi.nebula[k], `${LEVELS[i]} nebula ${k}`).toBeGreaterThanOrEqual(v);
       expect(hi.planetMap[0]).toBeGreaterThanOrEqual(lo.planetMap[0]);
     }
   });
@@ -34,18 +35,18 @@ describe('universeBudget', () => {
 
   it('hands back a row of its own, so a lane can’t change the table', () => {
     const r = universeBudget({ detail: 'high' });
-    r.nebula.steps = 1;
+    expect(Object.isFrozen(r.nebula)).toBe(true); // (the nebula's row is the renderer's, frozen: read, never written)
     r.planetMap[0] = 1;
     r.thingKinds.rock = 9;
-    expect(BUDGET.high.nebula.steps).toBe(48);
-    expect(BUDGET.high.planetMap[0]).toBe(512);
+    expect(BUDGET.high.nebula.nearSteps).toBe(32);
+    expect(BUDGET.high.planetMap[0]).toBe(1024);
     // (replaces `toEqual({})`: lane 4a fills the row)
     expect(BUDGET.high.thingKinds).toEqual({ rocks: 160, pieces: 56, bodies: 12, panels: 1800 });
   });
 
   it('takes the counts down by the quality step, and a quarter at the floor', () => {
     expect(universeBudget({ detail: 'high' }, 1).discs).toBe(Math.round(2500 * STEPS[1]));
-    expect(universeBudget({ detail: 'high' }, 3)).toMatchObject({ discs: 875, thingsNear: 22, traffic: 2, beyondRings: 1, nebula: { steps: 24 } });
+    expect(universeBudget({ detail: 'high' }, 3)).toMatchObject({ discs: 875, thingsNear: 22, traffic: 2, beyondRings: 1, nebula: { nearSteps: 20, farSteps: 6 } });
     expect(universeBudget({ detail: 'high' }, 2, true)).toMatchObject({ discs: 313, thingsNear: 8, traffic: 1 });
     expect(universeBudget({ detail: 'low' }, 2).beyondRings).toBe(0);
   });
@@ -57,7 +58,7 @@ describe('universeBudget', () => {
         for (const floor of [false, true]) {
           const r = universeBudget({ detail: level }, step, floor);
           for (const [k, v] of numbers(r)) expect(v, `${level} ${step} ${floor} ${k}`).toBeLessThanOrEqual(base[k]);
-          expect(r.nebula.steps).toBeLessThanOrEqual(base.nebula.steps);
+          for (const [k, v] of numbers(r.nebula)) expect(v, `${level} ${step} nebula ${k}`).toBeLessThanOrEqual(base.nebula[k]);
           expect(r.systemsBuilt).toBeGreaterThanOrEqual(1);
           expect(r.discs).toBeGreaterThanOrEqual(1);
         }
@@ -113,5 +114,41 @@ describe('events at once, stepped', () => {
           expect(events, `${level} ${step} ${floor}`).toBeGreaterThanOrEqual(1);
           expect(events, `${level} ${step} ${floor}`).toBeLessThanOrEqual(BUDGET[level].events);
         }
+  });
+});
+
+// (the nebula renderer's rows, taken over from nebula/budget.js)
+
+describe('the nebula’s rows', () => {
+  const KEYS = ['volume', 'farSteps', 'nearSteps', 'nearMax', 'fog', 'stars', 'drawn'];
+  it('has every row whole', () => {
+    for (const t of ['low', 'mid', 'high']) for (const k of KEYS) expect(Number.isInteger(BUDGET[t].nebula[k]) && BUDGET[t].nebula[k] > 0).toBe(true);
+  });
+  it('never asks less of a stronger tier', () => {
+    for (const k of KEYS) {
+      expect(BUDGET.mid.nebula[k]).toBeGreaterThanOrEqual(BUDGET.low.nebula[k]);
+      expect(BUDGET.high.nebula[k]).toBeGreaterThanOrEqual(BUDGET.mid.nebula[k]);
+    }
+  });
+  it('marches more near than far', () => {
+    for (const t of ['low', 'mid', 'high']) expect(BUDGET[t].nebula.nearSteps).toBeGreaterThan(BUDGET[t].nebula.farSteps);
+  });
+  it('reads ultra as high, and what it doesn’t know as mid', () => {
+    expect(nebulaBudget('ultra')).toBe(BUDGET.high.nebula);
+    expect(nebulaBudget('?')).toBe(BUDGET.mid.nebula);
+    expect(nebulaBudget(undefined)).toBe(BUDGET.mid.nebula);
+    expect(nebulaBudget('low')).toBe(BUDGET.low.nebula);
+  });
+});
+
+describe('at the pace’s steps', () => {
+  it('marches an eighth fewer near a step down, half at the softest, never fewer than far', () => {
+    const r = BUDGET.high.nebula;
+    expect(nebulaAtStep(r, 0)).toBe(r);
+    expect(nebulaAtStep(r, NaN)).toBe(r);
+    expect(nebulaAtStep(r, 1).nearSteps).toBe(28);
+    expect(nebulaAtStep(r, 4).nearSteps).toBe(16);
+    expect(nebulaAtStep(BUDGET.low.nebula, 8).nearSteps).toBe(BUDGET.low.nebula.farSteps);
+    expect(nebulaAtStep(r, 2)).toMatchObject({ farSteps: r.farSteps, drawn: r.drawn, stars: r.stars });
   });
 });

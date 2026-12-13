@@ -1,3 +1,4 @@
+import { createDesktopSocial, desktopSocialHint } from '../../../lib/ai/desktopSocial';
 import { createSocialFocus } from '../../../lib/ai/socialFocus';
 import { reachable, conversationTarget } from './rules/play/act';
 // Aboard the Death Star as a world module on the runtime: both battle
@@ -117,6 +118,8 @@ export default {
     const latched = new Set();
     let choice = null;
     const focus = createSocialFocus();
+    const desktop = createDesktopSocial();
+    const detachSocial = typeof window !== 'undefined' ? desktop.attach(window) : null;
     let pendingSocial = null;
     let socialHint = '';
     let acc = 0;
@@ -500,15 +503,17 @@ export default {
         snap = gatePad(snap, mode !== 'play' || mapOpen || dialog || (typeof document !== 'undefined' && (document.hidden || !document.hasFocus())));
         const pad = snap?.pad;
         const available = mode === 'play' && !mapOpen && !dialog && !g.talk && !g.scene && !g.lift && g.you.hp > 0;
-        const id = pad && available ? conversationTarget(reachable(g)) : null;
-        const social = focus.step(pad, id, available);
+        const id = available ? conversationTarget(reachable(g)) : null;
+        const keyboard = desktop.step(id, available);
+        const controller = focus.step(pad, id, available && !keyboard.owns);
+        const social = keyboard.owns ? keyboard : controller;
         if (pendingSocial && (!available || id !== pendingSocial.target)) pendingSocial = null;
         if (social.action) pendingSocial = social;
         const ps = pad?.family === 'playstation';
-        socialHint = id == null ? '' : social.target != null
+        socialHint = id == null ? '' : !pad || keyboard.owns ? desktopSocialHint(keyboard.target != null) : social.target != null
           ? (ps ? 'Cross Talk / Square Greet / Triangle Challenge' : 'A Talk / X Greet / Y Challenge')
           : (ps ? 'Hold L2 to focus' : 'Hold LT to focus');
-        if (social.owns) {
+        if (social.owns && pad) {
           const mask = { a: false, x: false, y: false, rt: false, lt: false, rtv: 0, ltv: 0 };
           snap = { ...snap, pad: { ...pad, ...mask }, tapped: { ...snap.tapped, ...mask } };
         }
@@ -634,6 +639,7 @@ export default {
         } else touch.held.delete(name);
       },
       dispose() {
+        detachSocial?.();
         if (gone) return;
         gone = true;
         keep();

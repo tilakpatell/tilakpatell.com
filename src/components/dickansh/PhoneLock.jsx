@@ -4,8 +4,9 @@ import SEALED from './sealed.json';
 import { unseal } from './seal';
 import './phone.css';
 
-// The way in: a Google Pixel in a clear case gone yellow with age, which
-// says SAMSUNG gAlaxy on it all the same, its lock screen asking for the
+// The way in: a phone in a clear case gone yellow with age, with a maker’s
+// mark of the site’s own on it (GRANBY pArsec, no real maker’s name or
+// letters), its lock screen asking for the
 // password. The right one opens the sealed exhibits (./seal.js) and hands
 // them on: onOpen(museum, password). It's the overlay over the universe's
 // phone, and the page at /dickansh for anyone who comes straight there.
@@ -13,14 +14,16 @@ import './phone.css';
 
 const two = (n) => String(n).padStart(2, '0');
 
-export function Galaxy({ className = '' }) {
+// The phone’s mark, invented: the maker in small capitals, the model under
+// it with its capital A standing up on top of the rest.
+export function Mark({ className = '' }) {
   return (
-    <span className={`ph-brand ${className}`} aria-label="Samsung Galaxy">
-      <span className="ph-samsung" aria-hidden="true">
-        SAMSUNG
+    <span className={`ph-brand ${className}`} aria-label="Granby Parsec">
+      <span className="ph-maker" aria-hidden="true">
+        GRANBY
       </span>
-      <span className="ph-galaxy" aria-hidden="true">
-        g<span className="ph-a">A</span>laxy
+      <span className="ph-model" aria-hidden="true">
+        p<span className="ph-a">A</span>rsec
       </span>
     </span>
   );
@@ -99,7 +102,7 @@ export default function PhoneLock({ onOpen, onClose = null, autoFocus = true }) 
             <p className="ph-date" aria-hidden="true">
               {date}
             </p>
-            <Galaxy className="ph-brand-screen" />
+            <Mark className="ph-brand-screen" />
             <form className="ph-form" onSubmit={submit}>
               <RiLock2Fill className="ph-lock" aria-hidden="true" />
               <label className="ph-label" htmlFor="ph-pass">

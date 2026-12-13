@@ -34,7 +34,9 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // the main sector's places out past the home system: the fandoms' planets
 // (the Star Wars gate one of them) and the wonders (the portal and the Maw
 // among them); the Rick and Morty sector is through its portal
-const FAR = PLACES.filter((p) => p.kind !== 'station' && mapSectorOf(...p.at) === 'main');
+// (the Vault is left out: a sealed pocket is in no region and has no beacon, so the Core's two groups, their hubs
+// and the lanes laid from them are as they were before it was put there)
+const FAR = PLACES.filter((p) => p.kind !== 'station' && p.kind !== 'vault' && mapSectorOf(...p.at) === 'main');
 const STATIONS = ORDER.filter((id) => byId(id).kind === 'core');
 
 // what a hub must stay out of: every place by CLEAR of its reach, and

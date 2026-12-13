@@ -22,7 +22,7 @@ A generated sea had waves and whitecaps since round nine, but where it met the l
 - **The whitecaps, fewer and larger, and torn.** The second reading of the crests is now five tiles across (0.2 of the tile, from 0.37). It weighs 0.45 (from 0.3) against a higher base edge (1.2, from 1.05), with a softer edge (0.16, from 0.1). So the whitecaps gather in fewer, bigger clumps, with wide calm between. Seen low over the sea a solid white shape reads as paper, so where one breaks the crests are read a third time, finer and turned the other way, and tear it into foam (only there, at an explicit mip level, and only within about 700 m: further out a tear is finer than a pixel and would only fade it).
 - **What doesn’t change:**
   - **The rule the waves keep:** a generated sea or lake with a chop, never on the low tier or a touch screen, nor on the fifty’s or a site’s ground, nor lava or a swamp. There the ground’s material is exactly the look’s, the same text and key (tested).
-  - **Depth and shadows:** the flight draws no shadows (`module.js` turns the shadow map off), and the ground has no depth material of its own. Nothing there is touched.
+  - **Depth and shadows:** the ground casts no shadow and has no depth material of its own, so no depth program carries the band. On High and Ultra it receives the sun’s shadow map and draws its own baked shade (`flightShade.js`’s `teachShade`, landed the same day): that chain comes after the shore’s, on the same program, its key `<the look’s key>|shore|flightShade:horizon`. Neither touches the other’s lines (tested).
   - **Draws and textures:** no new draw, mesh, geometry or texture. The ground reads the wave texture the sea already holds.
   - **The ocean from space:** untouched.
 

@@ -86,6 +86,7 @@ export const ISLAND = {
     'scripts/health.mjs',
     'scripts/online-check.mjs',
     'scripts/phone-entry-check.mjs',
+    'scripts/flight-world-pad-check.mjs',
     'scripts/perf-probe.mjs',
     'scripts/lib/perf-routes.mjs',
     'scripts/lib/perf-routes.test.mjs',
@@ -109,6 +110,8 @@ export const ISLAND = {
     // its corners' look, and its sheets held to the roles
     'src/theme/themes.js',
     'src/styles/corners.test.js',
+    // the flight's light's proof, its row in the Lean page
+    'docs/stack/lean.md',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight

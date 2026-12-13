@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { WAY, WAY_COLOUR, crossing, endWay, glideFrom, hostWays, liftAt, onViewWay, setWayPhase, takeWay, viewWay } from '../lib/viewWay';
 import { prefersReducedMotion } from '../lib/hooks';
 import { handheld } from '../lib/handheld';
-import { setScreenCover } from '../lib/screenCover';
+import { setScreenCover, setScreenOpaque } from '../lib/screenCover';
 
 // Plays the way between the two views (lib/viewWay.js says what it is and
 // why). Mounted once by the shell, inside the router, outside the pages. A
@@ -19,6 +19,11 @@ import { setScreenCover } from '../lib/screenCover';
 // by the world runtime's pace (lib/screenCover), so a map made under it isn't
 // drawn softer for the work. Not on a phone (its universe is a card), and not
 // for less motion: there the page just changes.
+
+// Once whole (its fade in ended) it hides the page: a world under it draws at
+// a slower beat (lib/screenCover's opaque), till OPAQUE_LEAD before it lifts,
+// so the picture it lifts off is a fresh one.
+const OPAQUE_LEAD = 100; // ms
 
 // where each view's switch sits: the map's on the HUD's top row, the pages' in the nav
 const SWITCH = { universe: '.view-switch[data-size="hud"]', classic: '.site-nav .view-switch' };
@@ -47,10 +52,21 @@ const stopAll = () => {
 };
 let pressed = null; // { id, rect, focus }: the switch the way was taken from, as it was then
 
+// (the lift and, OPAQUE_LEAD before it, the page no longer hidden whole)
+let leading = null; // the way whose lift is under OPAQUE_LEAD away: not whole again
+function liftIn(id, ms) {
+  later(() => {
+    leading = id;
+    setScreenOpaque(ViewWay, false);
+  }, ms - OPAQUE_LEAD);
+  later(() => lift(id), ms);
+}
+
 function lift(id) {
   if (viewWay()?.id !== id || viewWay().phase === 'lift') return;
   setWayPhase('lift');
   setScreenCover(ViewWay, false);
+  setScreenOpaque(ViewWay, false);
   later(() => viewWay()?.id === id && endWay(), WAY.lift);
 }
 
@@ -141,7 +157,7 @@ export default function ViewWay({ warm }) {
       // (unless the page changed meanwhile: a nav link pressed over the veil is the newer word)
       if (here.current === w.from) go.current(w.to);
     }, WAY.cover);
-    later(() => lift(w.id), WAY.most);
+    liftIn(w.id, WAY.most);
     return stopAll;
   }, [id]);
 
@@ -150,6 +166,7 @@ export default function ViewWay({ warm }) {
     if (way) return;
     delete document.documentElement.dataset.way;
     setScreenCover(ViewWay, false);
+    setScreenOpaque(ViewWay, false);
   }, [way]);
 
   // the next page up (before it's painted): the switch sets off, and the veil
@@ -161,14 +178,17 @@ export default function ViewWay({ warm }) {
     arrived.current = w.id;
     glide(w);
     const now = performance.now();
-    later(() => lift(w.id), liftAt({ started: w.started, arrived: now }) - now);
+    liftIn(w.id, liftAt({ started: w.started, arrived: now }) - now);
   }, [pathname]);
 
   if (!way) return null;
   const lifting = way.phase === 'lift';
+  // (whole once its own fade in has ended, not the note's; unless it is lifting by then)
+  const whole = (e) => e.animationName === 'view-veil-in' && viewWay()?.id === way.id && viewWay().phase !== 'lift' && leading !== way.id && setScreenOpaque(ViewWay, true);
   return (
     <div
       className="view-veil"
+      onAnimationEnd={whole}
       aria-hidden="true"
       data-view={way.view}
       data-lift={lifting ? '' : undefined}

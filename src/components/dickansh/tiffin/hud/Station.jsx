@@ -1,4 +1,4 @@
-import { RiCloseLine, RiNotification3Line } from 'react-icons/ri';
+import { RiCloseLine, RiDeleteBin6Line, RiNotification3Line } from 'react-icons/ri';
 import { StationIcon } from './icons';
 
 // A station in the free kitchen (../job.js, ../stations/free.js): no step
@@ -17,6 +17,10 @@ import { StationIcon } from './icons';
 //
 // <Station j hover act /> — `j`: the job's peek; `hover`: the name under the
 // pointer, or null; `act(id, value)`: the kitchen's act.
+// Beside the way out, the bin: start the station again (what's on it thrown
+// away; at the plating table, the plates off and their food kept), shown
+// only when there's something to throw away (Backspace, or View/Share).
+
 
 export default function Station({ j, hover, act }) {
   const st = j.station;
@@ -40,9 +44,14 @@ export default function Station({ j, hover, act }) {
           </button>
         </div>
       ) : (
-        <p className="tf-carry" aria-label={`${j.hands.length} of 4 on your tray`}>
-          Tray {j.hands.length}/4
+        <p className="tf-carry" aria-label={`${j.hands.length} of ${j.tray ?? 4} on your tray`}>
+          Tray {j.hands.length}/{j.tray ?? 4}
         </p>
+      )}
+      {st.scrap && (
+        <button type="button" className="tf-icon tf-scrap" aria-label={pl ? 'Take the plates off (Backspace)' : 'Throw it away and start again (Backspace)'} title={pl ? 'Take the plates off' : 'Start again'} onClick={() => act('scrap')}>
+          <RiDeleteBin6Line aria-hidden="true" />
+        </button>
       )}
       <button type="button" className="tf-icon tf-close" aria-label="Step away (Esc)" onClick={() => act('leave')}>
         <RiCloseLine aria-hidden="true" />

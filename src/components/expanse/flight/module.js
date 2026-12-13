@@ -41,22 +41,24 @@ import { houseOn } from '../../../lib/three/house';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
-import { LEVELS } from '../../../lib/device';
+import { LEVELS, budget } from '../../../lib/device';
 import { SHIP, burning, crashed, hoverOf, settles, stepShip } from './flightRules';
 import { LEAVE } from '../../../lib/land/flight/touchdown';
 import { createFlightFx } from './flightFx';
 import { createWonders } from './wonderScene';
 import { createFlightScene } from './scene';
-import { createGround, heroOf } from './ground';
+import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
-import { createWater } from './water';
+import { createWater, touchScreen } from './water';
+import { createFlightLight, meterOf } from './flightLight';
+import { shadowPlan } from './lightRules';
 import { createPlanetWeather } from './weather';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
 import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
-import { createSocialFocus } from '../../../lib/ai/socialFocus';
+import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { createFlightPadGate } from './padGate';
 import { createFlightLanding } from './landing';
 import { createFooting } from './footing';
@@ -162,12 +164,15 @@ export default {
     const spec = props.spec;
     if (!spec) throw new Error('the flight needs a planet');
     let renderer = rt.gfx.renderer;
-    const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled };
+    const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate };
     renderer.shadowMap.enabled = false;
 
     const tier = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
     const view = createFlightScene({ spec, palette: STRIP, tier });
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP });
+    // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
+    // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
+    const plan = shadowPlan(budget(), { coarse: touchScreen() });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec, { tier });
@@ -227,6 +232,18 @@ export default {
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
+    // the meter: bright ground (snow, salt) held under the tone map's shoulder, every tier; then
+    // on High and Ultra the sun's shadows and the sky as the light (./flightLight.js)
+    meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
+    const light = createFlightLight({ renderer, view, plan, tier });
+    // (what stands casts: the ship, whatever it wears; the clutter, the wonders and the models on
+    // the ground; the POIs' buildings. Looked for again each second, as they stream in)
+    const casters = () => {
+      light.cast(view.ship);
+      light.cast(ground.root);
+      for (const o of view.scene.children) if (o.name.startsWith('landmark')) light.cast(o);
+    };
+    let castIn = 0;
     // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
     const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
     for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
@@ -306,7 +323,8 @@ export default {
 
     let padOverlay = false;
     const gatePad = createFlightPadGate();
-    const socialFocus = createSocialFocus();
+    const socialFocus = createFlightSocial();
+    const detachSocial = typeof window !== 'undefined' ? socialFocus.attach(window) : null;
     let contactHint = null;
     let contactId = null;
     let nearby = null;
@@ -359,10 +377,11 @@ export default {
         if (ui) tell(ui, {});
         const modal = typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
         snap = gatePad(snap, Boolean(ui || padOverlay || modal));
-        const walkerAt = landing.phase === 'walk' && snap?.pad ? landing.at() : null;
+        const available = !ui && !padOverlay && !modal && (typeof document === 'undefined' || (!document.hidden && document.hasFocus()));
+        const walkerAt = landing.phase === 'walk' && available ? landing.at() : null;
         checkIn -= dt;
         if (!walkerAt) nearby = null;
-        else if (checkIn <= 0 || snap.pad.lt || snap.pad.ltv >= 0.5) {
+        else if (checkIn <= 0 || contactId !== null || snap?.pad?.lt || snap?.pad?.ltv >= 0.5) {
           nearby = view.life?.contactAt?.(walkerAt, contactId);
           checkIn = 0.2;
         }
@@ -372,9 +391,7 @@ export default {
           const text = view.life.communicate(choice.target, choice.action, walkerAt);
           if (text) tell('contact-response', { text });
         }
-        const hint = !nearby ? null : choice.target !== null
-          ? `${nearby.row.name} | A / Cross Talk | X / Square Greet | Y / Triangle Challenge`
-          : `Hold LT / L2 to speak to ${nearby.row.name}`;
+        const hint = nearby ? contactPrompt(nearby.row.name, { pad: snap?.pad, focused: choice.target != null, desktop: choice.desktop }) : null;
         if (hint !== contactHint) {
           contactHint = hint;
           tell('contact-hint', { text: hint });
@@ -452,6 +469,12 @@ export default {
         flown.step(dt, ship, landing.phase);
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
         view.place(ship, at, dt, out ? foot : ship);
+        light.follow(ship, dt, g);
+        castIn -= dt;
+        if (light.on && castIn <= 0) {
+          castIn = 1;
+          casters();
+        }
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
         water?.place(ship, at, clock);
@@ -478,7 +501,12 @@ export default {
       wants: () => true,
       lowerQuality(level) {
         ground.setTier(tierAt(tier, level));
+        light.level(level);
       },
+      // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
+      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),
+      // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
+      pinLight: (on) => light.pin(on),
       // the scene, for the checks (scripts/.cache's flights wait on a landmark in it)
       scene: view.scene,
       stats: () => ground.stats(),
@@ -493,6 +521,7 @@ export default {
         },
       ],
       dispose() {
+        detachSocial?.();
         gone = true;
         if (typeof window !== 'undefined' && window.__FLIGHT__ === world) delete window.__FLIGHT__;
         unOrigin();
@@ -507,9 +536,11 @@ export default {
         ground.dispose();
         water?.dispose();
         weather?.dispose();
+        light.dispose();
         view.dispose();
         Object.assign(renderer, { toneMapping: was.toneMapping, toneMappingExposure: was.exposure });
         renderer.shadowMap.enabled = was.shadows;
+        renderer.shadowMap.autoUpdate = was.autoUpdate;
       },
     };
     view.place(ship, rt.origin?.at ?? [0, 0, 0]);

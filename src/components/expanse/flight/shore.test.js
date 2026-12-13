@@ -4,6 +4,7 @@ import { REACH, shoreBand } from './shore';
 import { TILE } from './water';
 import { waveMap } from './waveMap';
 import { createGround, siteOf } from './ground';
+import { teachShade } from './flightShade';
 import { fakeWorkers } from './fixtures/ground';
 import { STRIP } from './look';
 import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
@@ -55,6 +56,16 @@ describe('a generated sea’s shore', () => {
     expect(f).toContain('uniform vec4 uShore;');
     expect(f.indexOf('the shore: foam')).toBeGreaterThan(f.indexOf('#include <normal_fragment_maps>'));
     expect(uniforms.uShoreWaves.value).toBe(waveMap());
+  });
+
+  it('takes the sun’s own shade after it on the strong tiers, each chain’s lines whole', () => {
+    const m = looked(rough, 'high');
+    shoreBand(m, rough, { tier: 'high', touch: false });
+    expect(teachShade(m, { horizon: true })).toBe(true);
+    expect(m.customProgramCacheKey()).toBe(`${looked(rough, 'high').customProgramCacheKey()}|shore|flightShade:horizon`);
+    const { fragmentShader: f, vertexShader: v } = compiled(m);
+    for (const mark of ['uWet', 'the shore: foam', 'uShoreWaves', 'flightShadowIn', 'vFlightLight']) expect(f, mark).toContain(mark);
+    expect(v).toContain('attribute vec2 aLight;');
   });
 
   it('keys its program on the look’s own key: one for every chop, its own for every look', () => {

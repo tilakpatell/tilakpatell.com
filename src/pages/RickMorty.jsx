@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import ButterRobot from '../components/rickmorty/ButterRobot';
 import Cable from '../components/rickmorty/Cable';
 import CruiserFlight from '../components/rickmorty/CruiserFlight';
@@ -24,6 +24,7 @@ import { useAchievements } from '../components/Achievements';
 import { useFun } from '../fun/FunProvider';
 import { audioContext } from '../lib/audio';
 import { useDocumentTitle } from '../lib/hooks';
+import { wayOut } from '../components/worlds/worlds';
 
 const CRUISER = crewById('cruiser')?.ship ?? 'The space cruiser';
 
@@ -86,6 +87,7 @@ export function LookNote({ d }) {
 // Meeseeks box, flip through interdimensional cable, see how a plumbus is
 // made, give the butter robot its purpose.
 export default function RickMorty() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Dimension C-137');
   const { getSchwifty } = useFun();
   const { notify } = useAchievements();
@@ -154,8 +156,8 @@ export default function RickMorty() {
                 Play Portal panic
               </a>
               <Link to="/curve" className="btn btn-ghost">Fly the Central Finite Curve</Link>
-              <Link to="/" className="btn btn-ghost">
-                Back to the site
+              <Link to={way.to} className="btn btn-ghost">
+                {way.label}
               </Link>
             </div>
             {/* (this one only shows a dimension: how to get to it depends on where it is) */}

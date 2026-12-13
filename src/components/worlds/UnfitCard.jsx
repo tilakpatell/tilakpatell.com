@@ -11,12 +11,13 @@ import { GpuSteps } from './GpuHint';
 // (`steps`: the system and the browser, lib/gpuHint).
 export default function UnfitCard({ name, why, way, onTry, steps = null }) {
   return (
-    <section className="world-unfit">
+    <section className="world-unfit dark-scope">
+      <div className="world-unfit-sky ds-stars" aria-hidden="true" />
       <div className="notice world-unfit-card" role="alert">
         <p className="dialog-title world-unfit-title">
           <IconChip aria-hidden="true" /> {name} needs a graphics chip
         </p>
-        <p className="world-unfit-text">{UNFIT_WHY[why] ?? UNFIT_WHY.weak} Most laptops from the last few years can play it, at its lowest settings.</p>
+        <p className="world-unfit-text">{UNFIT_WHY[why] ?? UNFIT_WHY.weak} Most laptops from the last few years can play it at its lowest settings.</p>
         {steps && (
           <>
             <p className="world-unfit-text">If this computer also has an NVIDIA or AMD graphics card, the browser isn’t using it:</p>

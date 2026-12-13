@@ -1,28 +1,29 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { markPages } from './lib/pages';
 import { AchievementProvider, useAchievements } from './components/Achievements';
 import { FunProvider } from './fun/FunProvider';
 import OnlineProvider from './components/universe/online/OnlineProvider';
 import EconomyProvider from './components/universe/EconomyProvider';
-import { inHq } from './components/avengers/world/links';
+import { inHq, movedTo } from './components/avengers/world/links';
 import SkillsProvider from './components/hangar/skills/SkillsProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import Nav from './components/Nav';
-import PadNavigation from './components/games/PadNavigation.jsx';
+import PadNavigation from './components/games/PadHost.jsx'; // (the pad's navigation, fetched once a pad is)
 import Footer from './components/Footer';
 import ScrollSaber from './components/ScrollSaber';
 import Guide from './components/Guide';
 import TourHost from './components/tour/TourHost';
-// fetches the 3D jump ahead of time (the intro's, and three.js once a page has it)
-import './components/hyperspace3d/load';
+// (hyperspace3d/load.js fetches the 3D jump ahead of time, the intro's, and three.js's once a page has it:
+// itself fetched at idle on a bigger screen, below, so graphics tiering isn't in the shell)
 import { audioContext } from './lib/audio';
 import { local, prefersReducedMotion } from './lib/hooks';
 import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles';
+import { setJumpCover } from './components/hyperspace3d/timeline';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
@@ -61,6 +62,7 @@ const TheRoad = lazy(() => import('./pages/TheRoad'));
 const RedBook = lazy(() => import('./pages/RedBook'));
 const Scranton = lazy(() => import('./pages/Scranton'));
 const Avengers = lazy(() => import('./pages/Avengers'));
+const AvengersCompound = lazy(() => import('./pages/AvengersCompound'));
 const Cybertron = lazy(() => import('./pages/Cybertron'));
 const Albuquerque = lazy(() => import('./pages/Albuquerque'));
 const RickMorty = lazy(() => import('./pages/RickMorty'));
@@ -103,7 +105,7 @@ function ScrollToTop() {
   const { pathname, search } = location;
   // the feed (components/feed) moves the address as you scroll: not a new page
   const feed = isFeedMove(location, navType);
-  // a game opening or closing over Avengers HQ (/avengers to /avengers/gate and
+  // a game opening or closing over Avengers HQ (/avengers/compound to /avengers/compound/gate and
   // back) is the same page: no jump to the top, and the page's clips play on;
   // a load or a reload has was === pathname, so its scroll is as before
   const was = useRef(pathname);
@@ -151,7 +153,9 @@ function ScrollToTop() {
 // A page that changes under the jump says what to do once it's dark (the
 // event's onPeak): it's called at the jump's flash, or at its end, or when
 // another jump takes its place, whichever is first, and the event is marked
-// `taken` so the page knows it will be.
+// `taken` so the page knows it will be. It's coming from the moment it's
+// asked for, and hides the page from its flash till its way out
+// (timeline.js's setJumpCover: the universe HUD changes its skin under it).
 function Lightspeed() {
   const { unlock } = useAchievements();
   const [on, setOn] = useState(0);
@@ -163,6 +167,7 @@ function Lightspeed() {
   const waiting = useRef(null); // the page's onPeak, till it's called
   const leaving = useRef(null); // and its onExit (a crew's overlay's way out begun: jumps/styles.js)
   const exit = useCallback(() => {
+    setJumpCover('none');
     const fn = leaving.current;
     leaving.current = null;
     fn?.();
@@ -172,10 +177,16 @@ function Lightspeed() {
     waiting.current = null;
     fn?.();
   }, []);
+  // (its flash: dark over the whole page till its way out begins)
+  const flash = useCallback(() => {
+    setJumpCover('hides');
+    peak();
+  }, [peak]);
   useEffect(() => {
     const jump = (e) => {
       audioContext(); // inside the key press, so the sound may play
       peak(); // (one jump taking another's place: whoever waited on that one goes now)
+      setJumpCover('coming'); // (a new one starts from the page, not its dark)
       if (typeof e?.detail?.onPeak === 'function') {
         waiting.current = e.detail.onPeak;
         e.detail.taken = true;
@@ -203,9 +214,11 @@ function Lightspeed() {
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('tp:hyperspace', jump);
+      setJumpCover('none');
     };
   }, [unlock, peak]);
   const end = useCallback(() => {
+    setJumpCover('none');
     peak();
     setOn(0);
   }, [peak]);
@@ -216,7 +229,7 @@ function Lightspeed() {
   return (
     <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
       <Suspense fallback={null}>
-        <Jump sound={!quiet} from={from} ride={ride} onPeak={peak} onExit={exit} onDone={end} />
+        <Jump sound={!quiet} from={from} ride={ride} onPeak={flash} onExit={exit} onDone={end} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -266,7 +279,7 @@ function PaletteHost() {
 // (/middle-earth/moria) keep one page the same way, so its map stays up,
 // and so do the galaxy's systems (/galaxy/hoth), so a jump from one to the
 // next keeps the one scene (its missions' briefings are pages of their own).
-// Avengers HQ's buildings (/avengers/gate) keep one page the same way, so the
+// Avengers HQ's buildings (/avengers/compound/gate) keep one page the same way, so the
 // compound stays loaded while a game opens and closes over it.
 // The portfolio's six pages are one feed (components/feed): reach the end of
 // one and the next begins under it, with the address following the scroll, so
@@ -277,14 +290,15 @@ const pageKey = (pathname) =>
     : pathname.startsWith('/middle-earth')
       ? '/middle-earth'
       : inHq(pathname)
-        ? '/avengers'
+        ? '/avengers/compound'
         : /^\/galaxy(\/[a-z0-9-]+)?$/.test(pathname)
         ? '/galaxy'
         : categoryAt(pathname)
           ? '/feed'
           : pathname;
 
-// the core pages, fetched ahead so a click on one opens at once
+// the core pages, fetched ahead so a click on one opens at once (a bigger
+// screen's: a phone's feed fetches its next page as it's read, Feed.jsx)
 const fetchPages = () => {
   ahead(import('./components/feed/Feed.jsx'));
   ahead(import('./pages/Home'));
@@ -293,10 +307,18 @@ const fetchPages = () => {
   ahead(import('./pages/Resume'));
   ahead(import('./pages/Contact'));
   ahead(import('./pages/Travel'));
-  ahead(import('./pages/ProjectDetail')); // (a project's own page: a card's click opened onto a blank while it came)
   ahead(import('./components/Hyperspace'));
   // so the first ⌘K opens at once, instead of showing nothing while it loads
   ahead(import('./components/CommandPalette'));
+};
+// at the first reach for the nav, a link or ⌘K: a project's own page (a
+// card's click opened onto a blank while it came), and on a phone, which
+// fetches nothing at idle, the palette (the nav's search) and the jump too
+const fetchReached = (phone) => {
+  ahead(import('./pages/ProjectDetail'));
+  if (!phone) return;
+  ahead(import('./components/CommandPalette'));
+  ahead(import('./components/Hyperspace'));
 };
 // (at the front door, after this long if nothing's asked for them sooner)
 const PAGES_LATER_MS = 20000;
@@ -309,6 +331,14 @@ const warmView = (view) => ahead(view === 'universe' ? import('./pages/Front') :
 function watchScreen(changed) {
   window.addEventListener('resize', changed);
   return () => window.removeEventListener('resize', changed);
+}
+
+// An address the compound had before it moved under /avengers/compound (a
+// building's, /avengers/gate) goes on to its new one, and anything else under
+// the page to the page (avengers/world/links.js's movedTo), the old entry replaced.
+function AvengersMoved() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${movedTo(pathname) ?? '/avengers'}${search}`} replace />;
 }
 
 function Gate({ pathname, children }) {
@@ -341,23 +371,31 @@ function Shell() {
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
     const cancelIdle = window.cancelIdleCallback || clearTimeout;
-    // (a phone's front door is the home page: components/handheld)
-    if (firstPage.current !== '/universe' || handheld()) {
-      const id = idle(fetchPages);
-      return () => cancelIdle(id);
-    }
+    const phone = handheld();
+    // (the 3D jump's loader, hyperspace3d/load.js, at idle on a bigger screen; a phone takes it with a jump)
+    const warm = phone ? null : idle(() => ahead(import('./components/hyperspace3d/load')), { timeout: 4000 });
     // At the front door the universe map's own code, maps and models come
     // first (the page is idle in between, so the idle callback came while
     // they were still loading): the pages are fetched once you reach for
-    // the nav or ⌘K, or a while later
-    let id = null;
+    // the nav or ⌘K, or a while later. (A phone's front door is the home
+    // page: components/handheld.)
+    const door = firstPage.current === '/universe' && !phone;
+    let id = phone || door ? null : idle(fetchPages);
+    let reached = false;
     const go = () => {
+      if (reached) return;
+      reached = true;
       stop();
-      id = idle(fetchPages);
+      if (!door) return fetchReached(phone);
+      id = idle(() => {
+        fetchPages();
+        fetchReached(false);
+      });
     };
     const key = (e) => (e.metaKey || e.ctrlKey) && go();
-    const reach = (e) => e.target.closest?.('header, nav, a[href]') && go();
-    const timer = setTimeout(go, PAGES_LATER_MS);
+    // (on a phone the nav and a project's card alone: a touch that starts a scroll is over a link as often as not)
+    const reach = (e) => e.target.closest?.(phone ? 'header, nav, a[href*="/projects/"]' : 'header, nav, a[href]') && go();
+    const timer = door ? setTimeout(go, PAGES_LATER_MS) : null;
     const stop = () => {
       clearTimeout(timer);
       window.removeEventListener('keydown', key);
@@ -370,6 +408,7 @@ function Shell() {
     return () => {
       stop();
       if (id != null) cancelIdle(id);
+      if (warm != null) cancelIdle(warm);
     };
   }, []);
 
@@ -381,7 +420,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <PadNavigation scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/middle-earth', '/caribbean'].includes(controllerPath)} />
+      <PadNavigation mixedRoute={/^\/(avengers|scranton|cybertron|albuquerque|c-137|dot-matrix)(?:\/|$)/.test(controllerPath) && !controllerPath.startsWith('/dot-matrix/') ? controllerPath : ''} scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/avengers', '/middle-earth', '/caribbean'].includes(controllerPath)} />
       <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
@@ -417,7 +456,9 @@ function Shell() {
                 <Route path="/middle-earth/map" element={<MiddleEarth />} />
                 <Route path="/middle-earth/:place" element={<MiddleEarth />} />
                 <Route path="/scranton" element={<Scranton />} />
-                <Route path="/avengers/:place?" element={<Avengers />} />
+                <Route path="/avengers" element={<Avengers />} />
+                <Route path="/avengers/compound/:place?" element={<AvengersCompound />} />
+                <Route path="/avengers/*" element={<AvengersMoved />} />
                 <Route path="/cybertron" element={<Cybertron />} />
                 <Route path="/albuquerque" element={<Albuquerque />} />
                 <Route path="/c-137" element={<RickMorty />} />

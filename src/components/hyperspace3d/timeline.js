@@ -139,6 +139,16 @@ export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
 // the jump) holds its tunnel RIDE seconds past its join, on a hold of its
 // own (holdFor), so a galaxy already loaded still gives the ship its time in
 // hyperspace; held by a page too, it lasts the longer of the two.
+// The stars' streaks give way to the tunnel once the ship is in it: the films
+// stretch the stars only as the jump is made, and then it is the tunnel's
+// walls going by, not lines (the owner, 2026-12-13: “The hyperspace tunnel
+// doesn't look like the movies just a bunch of streaks”). streaksIn(s) → how
+// much of the streaks show, `s` seconds after the flash (the tunnel's own
+// clock: it runs on through a hold): whole till SETTLE.from, then easing down
+// to SETTLE.left by SETTLE.to.
+export const SETTLE = Object.freeze({ from: 0.35, to: 1.4, left: 0.22 });
+export const streaksIn = (s, settle = SETTLE) => (s > settle.from ? 1 - (1 - settle.left) * ease(clamp((s - settle.from) / (settle.to - settle.from))) : 1);
+
 export const RIDE = 2.2;
 
 // A jump's first frame, drawn: each version calls jumpStarted() as it
@@ -153,6 +163,29 @@ export function onJumpStart(fn) {
 }
 export function jumpStarted() {
   for (const fn of [...starts]) fn();
+}
+
+// Whether a jump hides the page: 'coming' from the moment one is asked for
+// (its overlay starting, the page not yet dark), 'hides' from its flash,
+// where a page changes under it (the event's onPeak), till its way out
+// begins (onExit), and 'none' otherwise, its end included. App's Lightspeed
+// says so, for every style (the jump to lightspeed, Rick's portal, the Blue
+// Sky), with setJumpCover; onJumpCover(fn) → undo hears each change. The
+// universe HUD puts a new skin on unseen under it (universe/HudShift.jsx):
+// one asked for while a jump is coming waits for its dark, so a ship that
+// jumps into a world's region comes out with its HUD already changed.
+let cover = 'none';
+const covers = new Set();
+export const jumpCover = () => cover;
+export const jumpHides = () => cover === 'hides';
+export function onJumpCover(fn) {
+  covers.add(fn);
+  return () => covers.delete(fn);
+}
+export function setJumpCover(next) {
+  const was = cover;
+  cover = next === 'coming' || next === 'hides' ? next : 'none';
+  if (cover !== was) for (const fn of [...covers]) fn(cover);
 }
 
 // A running jump's start, so a stall (a frame more than STALL ms after the

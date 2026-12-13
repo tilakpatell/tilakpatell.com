@@ -91,7 +91,7 @@ maps: one colour per name, `Brown`, `Brown_2` … by how many models wear it.
   1 / √(the share kept), at most ×1.25 (`thinCards`, seeded by the model's
   name): ×1.25 for every crown in these packs, and not at all for a crown
   of one card, which keeps it.
-- A rigged model (the space kit's astronauts, mechs and enemies, the farm
+- A rigged model (the space kit's astronauts and mechs, the farm
   animals) is a file of its own, `<model, lower-cased>.glb`, with its skin
   and clips and no LOD1.
 - The nature megakit paints a wind weight into `COLOR_0` (0.03 to 0.14 at a
@@ -211,9 +211,11 @@ bark is halved. `checkManifest` is clean on all three packs.
 | tallthick.glb | 5 | 37,587 | 11,038 | 1,194 |
 | twistedtree.glb | 5 | 48,491 | 14,082 | 1,500 |
 
-The space kit: 92 models in 31 files, **4.77 MiB** (the manifest 29 KiB). Each
+The space kit: 88 models in 27 files, **4.30 MiB** (the manifest 27 KiB). Each
 rigged model is its own file: the astronauts 420-428 KiB (18 clips each), the
-large enemy 337 KiB, the mechs 183-199 KiB, the small enemies 44-54 KiB.
+mechs 183-199 KiB. (Imported as 92 in 31, 4.77 MiB: the four enemy creatures,
+which nothing placed, were taken out on 2026-12-13; a whole-pack re-import
+brings them back, so a re-import names its families.)
 
 | File | Models | Triangles | LOD1 | KiB |
 | --- | ---: | ---: | ---: | ---: |

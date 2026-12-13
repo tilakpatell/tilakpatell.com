@@ -2,7 +2,7 @@
 // A browser check of the Avengers compound (components/avengers/world).
 // With the dev server up (npx vite --port 5173):
 //   OUT=/tmp/shots node scripts/hq-world-check.mjs [shot …]
-// It opens /avengers, waits for the compound, and frames it from the places
+// It opens /avengers/compound, waits for the compound, and frames it from the places
 // the QA cares about (dev hook window.__HQWORLD__: `sim.h` is where he is,
 // `sim.yaw`/`sim.pitch` the camera). Headless Chrome draws in software, slowly
 // (and with 32 texture units where a desktop GPU has 16: UNITS checks that).
@@ -20,7 +20,7 @@ const out = process.env.OUT ?? '.';
 const W = Number(process.env.W ?? 960);
 const H = Number(process.env.H ?? 540);
 const Q = process.env.Q ?? 'low';
-const URL = `http://localhost:5173/?quality=${Q}#/avengers`;
+const URL = `http://localhost:5173/?quality=${Q}#/avengers/compound`;
 const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];

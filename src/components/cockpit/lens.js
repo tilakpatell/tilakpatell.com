@@ -144,8 +144,9 @@ ${
     float k = uSun.z * seen * edge.x * edge.y;
     vec2 d = (uv - sp) * vec2(aspect, 1.0);
     float dist = length(d);
-    // the glow round it and the streak across it
-    vec3 flare = uSunColor * (0.07 / (1.0 + dist * dist * 900.0) + 0.015 / (1.0 + dist * 12.0) + 0.2 * exp(-abs(d.y) * 260.0) * exp(-abs(d.x) * 3.6));
+    // the glow round it and the streak across it: a trace, as a coated lens leaves (lib/three/flare.js's rule:
+    // the streak a short glint, not a bar across the glass; the wide glow a third of what it was)
+    vec3 flare = uSunColor * (0.07 / (1.0 + dist * dist * 900.0) + 0.005 / (1.0 + dist * 12.0) + 0.07 * exp(-abs(d.y) * 300.0) * exp(-abs(d.x) * 7.0));
     // the ghosts: back through the middle, each a soft disc, coloured by the coating
     vec2 axis = vec2(0.5) - sp;
     vec3 ghosts = vec3(0.0);
@@ -155,10 +156,10 @@ ${
       float rad = 0.02 + 0.035 * fract(f * 0.618 + 0.3);
       float gd = length((uv - g) * vec2(aspect, 1.0));
       vec3 tint = mix(vec3(0.35, 0.6, 1.0), vec3(1.0, 0.55, 0.3), fract(f * 0.37));
-      ghosts += tint * smoothstep(rad, rad * 0.55, gd) * (0.035 + 0.03 * fract(f * 0.71));
+      ghosts += tint * smoothstep(rad, rad * 0.55, gd) * (0.012 + 0.01 * fract(f * 0.71));
     }
     col += (flare + uSunColor * ghosts) * k * uFlare;
-    lit += uSunColor * k * 0.9 / (1.0 + dist * dist * 30.0);
+    lit += uSunColor * k * 0.5 / (1.0 + dist * dist * 30.0);
   }
   // the smudges on the glass, catching it (where anything lights them)
   if (uDirt > 0.0 && dot(lit, lit) > 1e-6) col += texture2D(tDirt, uv).r * lit * uDirt * outside(uv);

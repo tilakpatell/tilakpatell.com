@@ -109,6 +109,16 @@ describe('a figure made', () => {
     expect((await crew.make('artoo')).fig.built).toBe('artoo');
   });
 
+  it('is one of the site’s own people, in your look, where the model can’t be had and a person can', async () => {
+    const f = face({ loadCrewFigure: vi.fn(async () => null) });
+    const person = vi.fn(async (look) => ({ model: {}, own: look }));
+    const crew = createCrew({ load: async () => f, person });
+    const han = await crew.make('han', { body: 'woman', shirt: 'teal', legs: 'navy' });
+    expect(han.fig.own).toEqual({ body: 'woman', shirt: 'teal', legs: 'navy' });
+    expect(han.spec.id).toBe('han'); // (still who they chose, by name)
+    expect((await crew.make('artoo')).fig.built).toBe('artoo'); // (Artoo is built, by design)
+  });
+
   it('is Han for someone the universe doesn’t know', async () => {
     const f = face();
     expect((await createCrew({ load: async () => f }).make('nobody')).spec.id).toBe('han');
