@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createTuftField, TUFT_FAST, TUFT_FLYING, TUFT_PRIORITY } from './tuftField';
 import { WORKER } from './groundCore';
@@ -103,6 +103,27 @@ describe('the tuft field', () => {
     expect(workers.asked.length).toBe(asked);
     field.update({ x: 0, z: 5, y: 3 });
     expect(field.stats().drawn).toEqual([1, 0]);
+    // (and as flown, whatever the ship says: 20 m in a tenth of a second is 200 m/s; a jump of a kilometre isn't flight)
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    field.update({ x: 0, z: 5 });
+    now += 100;
+    field.update({ x: 0, z: 25 });
+    expect(field.stats().drawn).toEqual([0, 0]);
+    now += 100;
+    field.update({ x: 0, z: 26 });
+    now += 100;
+    field.update({ x: 0, z: 5 });
+    now += 100;
+    field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([1, 0]);
+    // (the jump isn't off: the field asks round where it landed)
+    const before = workers.asked.length;
+    now += 16;
+    field.update({ x: 1000, z: 5 });
+    expect(workers.asked.length).toBeGreaterThan(before);
+    expect(workers.asked.at(-1).msg.chunk.ix).toBe(Math.floor(1000 / TUFT.chunk));
+    clock.mockRestore();
     // (gone with its chunk the frame the eye leaves it a chunk behind)
     field.update({ x: 400, z: 5 });
     expect(field.stats().drawn).toEqual([0, 0]);

@@ -36,6 +36,7 @@ export const TUFT_PRIORITY = 30;
 export const TUFT_FLYING = 1;
 export const TUFT_FAST = 150; // m/s
 const MOVE = 0.5; // metres the eye moves before the tufts are written again
+const JUMP = 500; // metres in a frame that are a jump, not flight
 const CAP = 512; // a level's instances to start (it grows by half again)
 
 const keyOf = (ix, iz) => `tuft:${ix}:${iz}`;
@@ -49,6 +50,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
   const flying = new Set();
   const levels = [null, null]; // [{ parts, meshes, tris }], once the model is in
   const last = { x: Infinity, z: Infinity };
+  const moved = { x: NaN, z: NaN, t: 0 }; // where the eye was a frame ago, and when
   const drawn = [0, 0];
   let waiting = 0; // chunks within the radius not yet in
   let dirty = false;
@@ -216,8 +218,17 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
     update(ship) {
       if (gone || !kit || !ship) return;
       // (too high or too fast: none drawn, none asked, till the eye comes down or slows)
+      // (the speed as flown, frame to frame, or as the ship says, whichever is more)
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const dt = (now - moved.t) / 1000;
+      const step = Number.isFinite(moved.x) ? Math.hypot(ship.x - moved.x, ship.z - moved.z) : 0;
+      // (a jump, a respawn or a rebase is no flight: past JUMP in a frame, not counted)
+      const flown = dt > 0 && step < JUMP ? step / dt : 0;
+      moved.x = ship.x;
+      moved.z = ship.z;
+      moved.t = now;
       const h = heightUnder(ship.x, ship.z);
-      const off = (ship.speed ?? 0) > TUFT_FAST || (Number.isFinite(h) && Number.isFinite(ship.y) && ship.y - h > radius);
+      const off = Math.max(ship.speed ?? 0, flown) > TUFT_FAST || (Number.isFinite(h) && Number.isFinite(ship.y) && ship.y - h > radius);
       if (off) {
         if (drawn[0] || drawn[1]) hide();
         return;

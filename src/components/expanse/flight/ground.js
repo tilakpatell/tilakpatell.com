@@ -31,6 +31,7 @@ import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
 import { createTuftField } from './tuftField';
 import { shoreBand } from './shore';
+import { touchScreen } from './water';
 
 // slots a kind, at most (halved on low)
 export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 300, crystal: 800, block: 2000, tower: 6000, slab: 4000, needle: 4000, hero: 300 };
@@ -432,7 +433,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
-  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
+  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: touch === undefined ? touchScreen() : Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
   return {
     root: sink.root,
     materials: sink.materials,
