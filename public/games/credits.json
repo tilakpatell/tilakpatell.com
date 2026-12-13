@@ -6854,5 +6854,13 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-shelf": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a flat ledge of black rock, a rough oval platform whose worn top is nearly level and whose edges break away underneath in jagged cliffs, like the tip of a floating island, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
