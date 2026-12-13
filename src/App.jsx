@@ -401,7 +401,9 @@ const PAGES_LATER_MS = 20000;
 const warmView = (view) => {
   if (view !== 'universe') return void ahead(loadFeed());
   ahead(loadFront());
-  if (!handheld() && resolve3D(mode3D(), gpu())) ahead(import('./components/universe/scene'));
+  if (handheld() || !resolve3D(mode3D(), gpu())) return;
+  ahead(import('./components/universe/scene'));
+  ahead(import('./runtime'));
 };
 
 // A foldable can cross the phone threshold while the site is open.
