@@ -43,6 +43,8 @@ import { authoredPersona, personaOf } from '../../../lib/npc/persona';
 import { counterOf, epithetOf, mayReturn, salient } from '../../../lib/npc/story';
 import { createLines } from '../../../lib/npc/lines';
 import { PEOPLE_KITS } from '../../../lib/three/castKits';
+import { drawOf } from '../../../lib/three/castLook';
+import { marksFor } from '../../../lib/three/castMarks';
 
 // people: whose temper, weakness and words a kind borrows; tag: a designation's prefix
 const F = (people, role, tag = null) => Object.freeze({ people, role, tag });
@@ -184,18 +186,10 @@ export function counterPatch(record, persona, hostile) {
   return trait && GROUND_COUNTERS[trait] ? GROUND_COUNTERS[trait](hostile) : hostile;
 }
 
-// the ledger's marks (story.js's markOf) as the biped's scars
-const SCAR_OF = Object.freeze({ scar: 'scar.face', burn: 'burn.side', plate: 'scar.chest', patch: 'scar.arm', scorch: 'burn.side' });
+// the ledger's marks (story.js's markOf) as the biped's scars, through the
+// one adapter between the story's words and the model's (lib/three/castMarks.js)
 export function scarsOf(record) {
-  const table = PEOPLE_KITS.biped.marks;
-  const out = [];
-  for (const m of record?.marks ?? []) {
-    const name = SCAR_OF[m];
-    if (!name || out.length >= 4) continue;
-    const at = table[name];
-    out.push({ kind: name.split('.')[0], at: at.at, dir: at.dir, len: at.len, width: at.width });
-  }
-  return out;
+  return drawOf({ palette: 0, build: 'standard', marks: marksFor(record?.marks ?? [], PEOPLE_KITS.biped), kit: [] }, PEOPLE_KITS.biped).scars;
 }
 
 // The matcher's rules for the ground: `again` when someone you've met sees

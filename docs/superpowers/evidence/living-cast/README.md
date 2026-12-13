@@ -165,3 +165,10 @@ What the hit budget changed: under the scatter, jinking was worth nothing (it is
 
 The assist on foot keeps to the rule (it helps a hand that is aiming and does not aim for one that is not), so its cones were measured and left as they are. It bends only a shot you fire, never the crosshair: a mouse at most 0.57° and only within 2.86° (a body’s half-width at 10 m is 2.29°), a pad 1.72° out to 8°, touch 2.86° out to 12°, and a tap of touch’s fire button all the way within 12°. The one thing that aimed for an idle hand was the lock-on: on a touch screen it comes on by itself within 14 m of a hostile and turned the camera onto it each frame. Now one that came on by itself turns the camera only while you fire, aim down the sights or have just fired; one chosen by hand turns as asked. On the page, on a 744 × 1133 touch tablet (`node scripts/npc-living-check.mjs --foot`, Nevarro): with the camera turned 0.5 rad off a trooper 8 m away, the lock-on came on by itself and the camera turned 0 rad in two seconds with no hand on the screen, then the whole 0.5 rad back onto the trooper for a hand that kept firing.
 
+
+## Lane C: one that got away comes back
+
+`node scripts/universe-cast-check.mjs` (software WebGL, 1280 × 800, an X-wing): a TIE interceptor met, hit from behind and let fly home; a reload; the next Imperial pack. 21 checks of 21 on 2026-12-13, at home and in the pocket `bright sea`, each its own person in its own ledger.
+
+- `lane-c-back-home.jpg`: “Cinder 10 the Patched is back”, and its line, “You sat on my tail and cut me up. I keep my distance now.”
+- `lane-c-back-pocket.jpg`: the same steps in the pocket universe, someone else (“Cinder 6”).
