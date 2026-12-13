@@ -131,7 +131,9 @@
 .welcome-name { display: flex; align-items: center; gap: 0.65rem; color: var(--text-body); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.01em; }
 .welcome-name::before { content: ''; width: 22px; height: 2px; border-radius: 2px; background: var(--saber); }
 .welcome-title {
-  max-width: min(12ch, var(--clear));
+  /* (12 of Archivo's zeros at 125 %, written in em so its stand-in, whose
+     zero is narrower, breaks the lines where Archivo will) */
+  max-width: min(9.2em, var(--clear));
   margin-top: clamp(0.5rem, 2.2vh, 1.1rem);
   /* (two lines where the room allows: its longer line, “can fly through”, is about 8.3 of its size wide) */
   font-size: min(clamp(2.2rem, min(7vw, 10.5vh), max(5.2rem, 5.4 * var(--u))), calc(var(--room) / 8.5));
