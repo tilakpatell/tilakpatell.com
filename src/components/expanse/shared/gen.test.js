@@ -37,6 +37,7 @@ const GEN = [
   'CATALOGUE', 'solidOf', 'rowSolids', 'fleetLayout', 'discRadius', 'PLANET_SIZE', 'EXTRA_HIGH', 'EXTRA_LISTS', 'kindsIn', 'nearestOfKind',
   'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts',
   'ARRIVAL_GIANT', 'ARRIVAL_SIGHT', 'arrivalClearings', 'HOME_KEEP',
+  'KEEP_OUTS', 'keepGap',
   'MOON_PARK', 'moonParkOff', 'moonKeepOff',
 ];
 const LIGHT = ['orbitAt', 'moonAt', 'spaceTime', 'extentOf'];

@@ -12,6 +12,7 @@ const _n = new THREE.Vector3();
 const _u = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
+const _q3 = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 const _d = new THREE.Vector3(); // (a direction handed to aimBone, which has temporaries of its own)
 const _e = new THREE.Vector3();
@@ -77,7 +78,7 @@ export function rotateWorld(bone, axis, angle, w = 1) {
   bone.parent.updateWorldMatrix(true, false);
   bone.parent.getWorldQuaternion(_q2);
   _q.setFromAxisAngle(_u.copy(axis).normalize(), angle * Math.min(1, w));
-  _q.premultiply(_q2.clone().invert()).multiply(_q2);
+  _q.premultiply(_q3.copy(_q2).invert()).multiply(_q2); // (_q3 kept: a clone a call was garbage a frame)
   bone.quaternion.premultiply(_q);
   bone.updateWorldMatrix(false, true);
 }

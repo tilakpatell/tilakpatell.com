@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { markPages } from './lib/pages';
 import { AchievementProvider, useAchievements } from './components/Achievements';
 import { FunProvider } from './fun/FunProvider';
 import OnlineProvider from './components/universe/online/OnlineProvider';
 import EconomyProvider from './components/universe/EconomyProvider';
-import { inHq } from './components/avengers/world/links';
+import { inHq, movedTo } from './components/avengers/world/links';
 import SkillsProvider from './components/hangar/skills/SkillsProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import Nav from './components/Nav';
@@ -62,6 +62,7 @@ const TheRoad = lazy(() => import('./pages/TheRoad'));
 const RedBook = lazy(() => import('./pages/RedBook'));
 const Scranton = lazy(() => import('./pages/Scranton'));
 const Avengers = lazy(() => import('./pages/Avengers'));
+const AvengersCompound = lazy(() => import('./pages/AvengersCompound'));
 const Cybertron = lazy(() => import('./pages/Cybertron'));
 const Albuquerque = lazy(() => import('./pages/Albuquerque'));
 const RickMorty = lazy(() => import('./pages/RickMorty'));
@@ -104,7 +105,7 @@ function ScrollToTop() {
   const { pathname, search } = location;
   // the feed (components/feed) moves the address as you scroll: not a new page
   const feed = isFeedMove(location, navType);
-  // a game opening or closing over Avengers HQ (/avengers to /avengers/gate and
+  // a game opening or closing over Avengers HQ (/avengers/compound to /avengers/compound/gate and
   // back) is the same page: no jump to the top, and the page's clips play on;
   // a load or a reload has was === pathname, so its scroll is as before
   const was = useRef(pathname);
@@ -278,7 +279,7 @@ function PaletteHost() {
 // (/middle-earth/moria) keep one page the same way, so its map stays up,
 // and so do the galaxy's systems (/galaxy/hoth), so a jump from one to the
 // next keeps the one scene (its missions' briefings are pages of their own).
-// Avengers HQ's buildings (/avengers/gate) keep one page the same way, so the
+// Avengers HQ's buildings (/avengers/compound/gate) keep one page the same way, so the
 // compound stays loaded while a game opens and closes over it.
 // The portfolio's six pages are one feed (components/feed): reach the end of
 // one and the next begins under it, with the address following the scroll, so
@@ -289,7 +290,7 @@ const pageKey = (pathname) =>
     : pathname.startsWith('/middle-earth')
       ? '/middle-earth'
       : inHq(pathname)
-        ? '/avengers'
+        ? '/avengers/compound'
         : /^\/galaxy(\/[a-z0-9-]+)?$/.test(pathname)
         ? '/galaxy'
         : categoryAt(pathname)
@@ -330,6 +331,14 @@ const warmView = (view) => ahead(view === 'universe' ? import('./pages/Front') :
 function watchScreen(changed) {
   window.addEventListener('resize', changed);
   return () => window.removeEventListener('resize', changed);
+}
+
+// An address the compound had before it moved under /avengers/compound (a
+// building's, /avengers/gate) goes on to its new one, and anything else under
+// the page to the page (avengers/world/links.js's movedTo), the old entry replaced.
+function AvengersMoved() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${movedTo(pathname) ?? '/avengers'}${search}`} replace />;
 }
 
 function Gate({ pathname, children }) {
@@ -411,7 +420,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <PadNavigation scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/middle-earth', '/caribbean'].includes(controllerPath)} />
+      <PadNavigation scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/avengers', '/middle-earth', '/caribbean'].includes(controllerPath)} />
       <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
@@ -447,7 +456,9 @@ function Shell() {
                 <Route path="/middle-earth/map" element={<MiddleEarth />} />
                 <Route path="/middle-earth/:place" element={<MiddleEarth />} />
                 <Route path="/scranton" element={<Scranton />} />
-                <Route path="/avengers/:place?" element={<Avengers />} />
+                <Route path="/avengers" element={<Avengers />} />
+                <Route path="/avengers/compound/:place?" element={<AvengersCompound />} />
+                <Route path="/avengers/*" element={<AvengersMoved />} />
                 <Route path="/cybertron" element={<Cybertron />} />
                 <Route path="/albuquerque" element={<Albuquerque />} />
                 <Route path="/c-137" element={<RickMorty />} />

@@ -4,14 +4,18 @@ import ErrorBoundary from './ErrorBoundary';
 import { useReducedMotion } from '../lib/hooks';
 import { CloseButton } from './ui';
 import { dropLanded, landedOn, noteBack, takeHomeArrival } from '../lib/homeLanded';
+import { byId } from './universe/universes';
+import { worldAt } from './worlds/worlds';
 import './homeLanded.css';
 
 // Your crew, landed on a page from its home station on the universe map
-// (universe/places/homeBays.js; lib/homeLanded.js keeps who): a card in the
+// (universe/places/homeBays.js; lib/homeLanded.js keeps who), or crashed onto
+// a world's page (Invincible's, the Avengers'): a card in the
 // page's corner, your lead's picture standing on its top edge as they came
 // down onto it, who they are, and two ways back to the map, whichever way
 // you came in: to the ship, launching out of the bay it went in by, or to
-// walk the station, the ship running in again and you on foot inside. It
+// walk the station, the ship running in again and you on foot inside (a
+// station only: a planet has no decks to walk). It
 // comes up once the page has (after the cover's colour has gone), the
 // picture dropping onto it; closed, it's gone for the visit. Only on the
 // page landed on (and the pages under it).
@@ -30,7 +34,9 @@ export default function HomeLanded() {
   const [landed, setLanded] = useState(null);
 
   useEffect(() => {
-    const got = landedOn(pathname);
+    // (only in the place landed on: a crash onto the Avengers' page does not follow into the compound, a world of its own inside that address)
+    const on = landedOn(pathname);
+    const got = on && worldAt(pathname)?.to === worldAt(on.to)?.to ? on : null;
     if (consumed.current?.key !== key) {
       consumed.current = { key, flight: takeHomeArrival(pathname, state?.homeFlight) };
     }
@@ -60,6 +66,7 @@ export default function HomeLanded() {
     setLanded(null);
   };
   const who = landed.crew[0] ?? 'Your crew';
+  const station = byId(landed.id)?.kind === 'core';
   return (
     <>
       {landed.flight && !reduced && (
@@ -80,9 +87,11 @@ export default function HomeLanded() {
           <button type="button" className="btn btn-sm home-landed-back" onClick={() => back('launch')}>
             Back to the ship
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => back('walk')}>
-            Walk the station
-          </button>
+          {station && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => back('walk')}>
+              Walk the station
+            </button>
+          )}
         </div>
       </aside>
     </>
