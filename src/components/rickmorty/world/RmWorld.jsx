@@ -38,7 +38,7 @@ import { onTail, shipSays, stepFedShip } from './ship';
 import { DIAL, DUEL_PLACES, PICKS, destinationById, isWayHome, linkTarget, portalTarget, readDial, writeDial } from './dimensions/destinations';
 import { useAdventure } from '../adventure/useAdventure';
 import { usePurse } from '../adventure/purse';
-import { perksOf } from '../adventure/perks';
+import { PELLET_WORDS, perksOf } from '../adventure/perks';
 import { EPISODES } from '../adventure/episodes';
 import { dialItems, dialLead, leaveHold, markedTask, newsOf, objectiveLine, showNews } from '../adventure/hud';
 import { arriveAt } from '../adventure/ways';
@@ -880,9 +880,22 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
   // (the place says where), else along his facing; the arena's walls stop
-  // it, and landDuel hears what it did if it gets to him
+  // it, and landDuel hears what it did if it gets to him. Outside a duel, F
+  // flicks the Pause Pellet, if it's owned at Rick's bench and not yet used
+  // this visit: the nearest hunter after him holds still four seconds
+  // (../adventure/perks.js's stun; npc.js's pause). Nobody in reach, it's kept.
+  const pelletUsed = useRef(false);
   const fire = useCallback(() => {
     const s = sim.current;
+    if (s && !s.duel && !s.fading && !pelletUsed.current && perksOf(owns).stun > 0) {
+      const r = api.current?.act(s.area, 'pause', { x: s.m.x, z: s.m.z });
+      if (r) {
+        pelletUsed.current = true;
+        sound('zap');
+        say({ kind: 'note', text: PELLET_WORDS.hit(r.name, r.hold) });
+      }
+      return;
+    }
     if (!s?.duel || s.fading || !shots.current) return;
     // (too soon after the last: it fires as the gap ends, ./presses.js)
     if (!canFire(s)) {
@@ -896,7 +909,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
     sound('zap');
     const r = api.current?.act(s.area, 'fire', { x: s.m.x, z: s.m.z, face: s.m.face });
     shots.current.shots.duel({ m: s.m, at: r?.at ?? null });
-  }, [api, shots]);
+  }, [api, shots, owns, say]);
   const landDuel = useCallback(
     (r) => {
       const s = sim.current;
