@@ -151,6 +151,7 @@ import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's ar
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
+import { minutesLeft, shortNews, stationSystems } from './market/shortage';
 import { regenOf, wearAfter } from './ships/repairs';
 import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
@@ -780,6 +781,17 @@ export async function create(canvas, ctx) {
     props.market.changed();
     state.note = { text: SIGNS.lab(goodName(r.out, 1)), until: wall() + 2.5 };
   };
+  // a far fight's shortage at the nearest system's station, said once a fight on the note line (market/shortage.js)
+  let shortT = 0;
+  let shortSaid = null;
+  const shortTick = (dt) => {
+    if ((shortT += dt) < 2 || !props.market || !flying() || onFoot() || !state.ship) return;
+    shortT = 0;
+    const n = shortNews(expanse.nearestSystem([state.ship.x, state.ship.y, state.ship.z]), Date.now());
+    if (!n || n.key === shortSaid) return;
+    shortSaid = n.key;
+    state.note = { text: MARKET.shortNews(n.label, n.mul, minutesLeft(n.until, Date.now())), until: wall() + 4 };
+  };
   const tradeOf = (stationId) => {
     const cube = parseSpaceId(stationId);
     return placeMarket(stationId) ?? stationFor({ id: stationId, cube: cube ? [cube.sx, cube.sy, cube.sz] : [0, 0, 0] });
@@ -901,10 +913,12 @@ export async function create(canvas, ctx) {
   // the market's own listener, as the menus' is, EconomyProvider.jsx; taken again when the page's market changes)
   let holdMarket = null;
   let holdOff = null;
+  const stationSystemOf = stationSystems(expanse); // (a generated station's system, for its far fight's shortage: market/shortage.js)
   const followHold = () => {
     if ((props.market ?? null) === holdMarket) return;
     holdOff?.();
     holdMarket = props.market ?? null;
+    holdMarket?.setSystems?.(stationSystemOf);
     holdOff = holdMarket?.on?.(() => cargo.gauge(flying() && !onFoot() && !state.crash && !state.jump && Boolean(props.market && state.kind))) ?? null;
   };
   followHold();
@@ -4494,6 +4508,7 @@ export async function create(canvas, ctx) {
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
       labTick(dt);
+      shortTick(dt);
       patrolCheck();
       if (state.shield > 70) state.lowSaid = false;
       state.heat = Math.max(0, state.heat - dt / 45);
@@ -7919,6 +7934,7 @@ export async function create(canvas, ctx) {
       powers.dispose();
       planetPlay.dispose(); // (it saves the worlds first)
       holdOff?.();
+      holdMarket?.setSystems?.(null); // (no system known once the map's let go: no far fight's shortage off it)
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();
