@@ -50,3 +50,4 @@ public import Proofs.MipBias
 public import Proofs.Shadow
 public import Proofs.CrashSmoke
 public import Proofs.PlanetAir
+public import Proofs.Cruise
