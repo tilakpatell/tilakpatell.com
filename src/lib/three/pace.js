@@ -78,6 +78,16 @@ export const RUNTIME_STEPS = [1, 0.85, 0.78, 0.72, 0.67];
 // (a resize of the canvas each time: a few seconds' proof first)
 export const RUNTIME_WAIT = 8000;
 
+// The rule, pure, as proofs/Proofs/Pace.lean states it: a climb that the
+// late frames followed straight back makes the next wait twice as long, but
+// never past the longest; the pace climbs only where it may, once its wait
+// has passed, and never past its ceiling; and it steps one at a time,
+// between its ceiling and its last step.
+export const nextHold = (hold, longest) => Math.min(longest, hold * 2);
+export const climbs = ({ climb, level, ceiling, clean, hold }) => Boolean(climb) && level > ceiling && clean >= hold;
+export const softer = (level, last) => Math.min(level + 1, last);
+export const sharper = (level, ceiling) => Math.max(level - 1, ceiling);
+
 export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
   const made = { window, missed, climb, target, trim, strikes, over, room };
   let tuned = { ...made };
@@ -212,8 +222,8 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
         if (now - changedAt < settle) return null;
         strike = 0;
         // straight back down after going up: wait longer next time
-        if (now - upAt < 5000) hold = Math.min(longest, hold * 2);
-        level += 1;
+        if (now - upAt < 5000) hold = nextHold(hold, longest);
+        level = softer(level, steps.length - 1);
         changedAt = now;
         return steps[level];
       }
@@ -227,8 +237,8 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
         return null;
       }
       clean += took;
-      if (!tuned.climb || level <= ceiling || clean < hold) return null;
-      level -= 1;
+      if (!climbs({ climb: tuned.climb, level, ceiling, clean, hold })) return null;
+      level = sharper(level, ceiling);
       clean = 0;
       changedAt = upAt = now;
       return steps[level];
