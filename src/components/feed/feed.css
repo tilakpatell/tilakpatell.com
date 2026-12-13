@@ -5,6 +5,17 @@
 .feed-loading { min-height: 100svh; }
 .feed-sentinel { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none; }
 
+/* A page's sections after its first, once the page has been drawn whole
+   (Feed.jsx's data-skip), are skipped while far from the screen: the browser
+   neither styles nor lays them out, so a change of colour under a scroll
+   restyles what is on the screen and not the whole feed. `auto` keeps the
+   size each had when last drawn (all were drawn once before this), so
+   nothing moves; the length is only for a section added after. Not one that
+   holds a dialog drawn in place (Heritage's lightbox): containment would make
+   it the box a fixed layer is placed in. */
+.feed-page > * > section:not(:first-of-type) { contain-intrinsic-size: auto 900px; }
+.feed-page[data-skip] > * > section:not(:first-of-type):not(:has(.lightbox, [aria-modal='true'])) { content-visibility: auto; }
+
 /* a page mounted ahead keeps its hero still until it is in sight */
 .feed-page[data-wait] .hero-in,
 .feed-page[data-wait] .aws-logo .aws-letters { animation-play-state: paused; }
@@ -39,6 +50,7 @@
 /* the page on the address prints; the rest of the feed does not */
 @media print {
   .feed-page:not([data-active]) { display: none !important; }
+  .feed-page section { content-visibility: visible !important; }
   .feed-divider, .feed-end, .feed-sentinel { display: none !important; }
 }
 
