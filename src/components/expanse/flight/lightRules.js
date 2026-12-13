@@ -1,0 +1,107 @@
+// The flight's light, as numbers (no three.js; ./flightLight.js draws by
+// them, proofs/Proofs/FlightLight.lean proves the meter's sums).
+//
+// The meter: snow and salt flats clipped to a flat white under the house
+// exposure, every drift's sunward face and its shade alike past the tone
+// map's shoulder. A camera meters bright ground down; so does this. The
+// light on a face turned TILT toward the sun (most of what is seen of a
+// drift, a dune, a slope), times the ground's own albedo, times the
+// exposure, is held at or under `key`, where the Neutral tone map is still
+// a straight line, so the sunward faces brighter than it still have room
+// before white. The exposure is only ever lowered: a dark world (lava, a
+// rock plain) keeps the exposure it had, and stays dark.
+//
+//   METER: { key, tilt }
+//   linearOf('#rrggbb') → [r, g, b] in linear light; lumaOf([r, g, b]) → its luminance
+//   albedoOf(palette) → the ground's mean albedo (its low and high colours', linear luminance)
+//   faceLight({ sun, sunEl, sky }) → the light on a face turned `tilt` toward the sun,
+//     three's units (a light's luminance × its intensity, over π)
+//   exposureFor({ base, albedo, light, key }) → min(base, key / (albedo × light))
+//
+// The shadow map near the ship (High and Ultra, never by touch):
+//   SHADOW_SPAN: metres each way from its middle, by its size
+//   shadowPlan(row, { coarse }) → { size, span } | null
+//   texelOf(span, size), snapTo(v, texel)
+//   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
+//
+// The sky as a light (./flightLight.js's measure of the dome):
+//   zenithWeights(size, tanHalf) → each pixel's share of a face's light, looking straight up
+//   zenithMean(pixels, size, tanHalf) → the sky's light on a face turned up (RGBA bytes, linear)
+//   envGain({ hemiUp, skyUp }) → the environment's intensity that gives an up face the
+//     light the sky light gave it
+
+export const METER = { key: 0.62, tilt: 0.35 };
+
+export const linearOf = (hex) =>
+  [1, 3, 5].map((i) => {
+    const c = parseInt(String(hex).slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+export const lumaOf = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+export function albedoOf(palette = {}) {
+  const cs = [palette.low, palette.high ?? palette.low].filter((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c));
+  if (!cs.length) return 0.5;
+  return cs.reduce((s, c) => s + lumaOf(linearOf(c)), 0) / cs.length;
+}
+
+export function faceLight({ sun = 0, sunEl = 0, sky = 0, tilt = METER.tilt }) {
+  const toward = sunEl <= 0 ? 0 : Math.sin(Math.min(Math.PI / 2, sunEl + tilt));
+  return (sun * toward + sky) / Math.PI;
+}
+
+export function exposureFor({ base, albedo, light, key = METER.key }) {
+  const lit = albedo * light;
+  if (!(lit > 0) || !(key > 0)) return base;
+  return Math.min(base, key / lit);
+}
+
+// a 2,048 map's texel is 11.7 cm, a 4,096's 7.8: the ship's shadow keeps its wings
+export const SHADOW_SPAN = { 2048: 120, 4096: 160 };
+
+export function shadowPlan(row, { coarse = false } = {}) {
+  if (coarse || !row?.shadows || row.tier !== 'high' || !(row.shadowMap >= 2048)) return null;
+  const size = row.shadowMap >= 4096 ? 4096 : 2048;
+  return { size, span: SHADOW_SPAN[size] };
+}
+
+export const texelOf = (span, size) => (2 * span) / size;
+export const snapTo = (v, texel) => Math.round(v / texel) * texel;
+
+// (the ship's shadow lands up / sin(el) down the sun's ray; past a few kilometres it is too
+// small to see, and the depth is not spent on it)
+export const REACH_MAX = 3000;
+export const shadowReach = ({ up, sinEl }) => Math.min(REACH_MAX, Math.max(0, up) / Math.max(0.08, sinEl)) + 200;
+
+export function zenithWeights(size, tanHalf) {
+  const w = new Float32Array(size * size);
+  let sum = 0;
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const x = ((i + 0.5) / size) * 2 - 1, y = ((j + 0.5) / size) * 2 - 1;
+      const r2 = 1 + (x * x + y * y) * tanHalf * tanHalf;
+      // (a pixel's solid angle ∝ 1/r³, times the cosine to the zenith, 1/r)
+      const k = 1 / (r2 * r2);
+      w[j * size + i] = k;
+      sum += k;
+    }
+  for (let i = 0; i < w.length; i++) w[i] /= sum;
+  return w;
+}
+
+export function zenithMean(pixels, size, tanHalf) {
+  const w = zenithWeights(size, tanHalf);
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < size * size; i++) {
+    r += (pixels[i * 4] / 255) * w[i];
+    g += (pixels[i * 4 + 1] / 255) * w[i];
+    b += (pixels[i * 4 + 2] / 255) * w[i];
+  }
+  return [r, g, b];
+}
+
+export const GAIN = { min: 0.1, max: 8 };
+export function envGain({ hemiUp, skyUp }) {
+  if (!(skyUp > 1e-4) || !(hemiUp > 0)) return 1;
+  return Math.min(GAIN.max, Math.max(GAIN.min, hemiUp / Math.PI / skyUp));
+}
