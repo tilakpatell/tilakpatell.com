@@ -347,12 +347,12 @@ function capacity(ctx, a, g) {
   // the raised floor and the cold aisle’s line of light
   ctx.lit.add(box(2.9, 0.04, 2.9), INK, { at: [0, 0, -0.2] });
   ctx.glow.add(box(0.05, 0.012, 2.6), CYAN, { at: [0, 0.04, -0.2], k: 1.5 });
-  // their lights
+  // their lights, blinking on each one’s front (its open front 0.31 m out from its middle, in small)
   const PER = 10;
   const leds = many(ctx, g, new THREE.PlaneGeometry(0.03, 0.03), ctx.solid('#ffffff', 1), at.length * PER, 'exp-leds');
   at.forEach(([x, z, yaw], r) => {
     for (let i = 0; i < PER; i++) {
-      set(leds, r * PER + i, x + Math.sin(yaw) * 0.53, 0.3 + Math.floor(i / 2) * 0.2, z + ((i % 2) - 0.5) * 0.2, 1, 1, 1, yaw);
+      set(leds, r * PER + i, x + Math.sin(yaw) * 0.33, 0.3 + Math.floor(i / 2) * 0.2, z + ((i % 2) - 0.5) * 0.2, 1, 1, 1, yaw);
       leds.setColorAt(r * PER + i, c.set(GREEN).multiplyScalar(2));
     }
   });

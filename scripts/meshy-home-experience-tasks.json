@@ -19,10 +19,6 @@
     "image": "01a270f9-ec04-73af-8146-ec03cf83fe40",
     "model": "01a270fa-91aa-74dd-bb7b-68ae4b533a23"
   },
-  "home-experience-rack": {
-    "image": "01a270f9-ed4c-7705-b565-bd55610f5be2",
-    "model": "01a270fa-9977-74dd-a452-5b7346017293"
-  },
   "home-experience-radarlo": {
     "image": "01a270f9-e701-7151-8737-4d0916f7c1c9",
     "model": "01a270fa-7492-704c-87ab-0cf93ef15101"
@@ -63,12 +59,16 @@
     "image": "01a270f9-ec04-73af-8146-ec03cf83fe40",
     "model": "01a270fa-91aa-74dd-bb7b-68ae4b533a23"
   },
+  "home-experience-rack": {
+    "image": "01a27105-5916-76ad-9df6-ff058989665c",
+    "model": "01a27105-ecd1-73e1-a111-f06ebd106fcb"
+  },
   "home-experience-racklo": {
-    "image": "01a270f9-ed4c-7705-b565-bd55610f5be2",
-    "model": "01a270fa-9977-74dd-a452-5b7346017293"
+    "image": "01a27105-5916-76ad-9df6-ff058989665c",
+    "model": "01a27105-ecd1-73e1-a111-f06ebd106fcb"
   },
   "home-experience-rackhq": {
-    "image": "01a270f9-ed4c-7705-b565-bd55610f5be2",
-    "model": "01a270fa-9977-74dd-a452-5b7346017293"
+    "image": "01a27105-5916-76ad-9df6-ff058989665c",
+    "model": "01a27105-ecd1-73e1-a111-f06ebd106fcb"
   }
 }

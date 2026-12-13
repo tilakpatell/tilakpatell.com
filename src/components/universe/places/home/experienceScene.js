@@ -87,7 +87,11 @@ export function createScene({ tier, accent, plan, things, words, inRoom, keep, l
   study.done();
 
   // the passport’s stamps: a ring of light over each case (where its badge is), lit once its card has been read
+  // (in a group the room shows and hides: each stamp’s own visible is this scene’s)
   const ring = keep(hoop(0.24, 0.02, 40));
+  const stamped = new THREE.Group();
+  stamped.name = 'exp-stamps';
+  inRoom('hall', stamped);
   const stamps = (things?.panels ?? [])
     .filter((p) => p.style === 'badge' && p.room === 'hall' && p.slot)
     .map((c) => {
@@ -95,7 +99,7 @@ export function createScene({ tier, accent, plan, things, words, inRoom, keep, l
       m.position.set(c.x, 1.95, c.z);
       m.visible = false;
       m.name = `exp-stamp-${c.slot}`;
-      inRoom('hall', m);
+      stamped.add(m);
       return { slot: c.slot, m };
     });
   let looked = Infinity; // (the stamps are looked at again a few times a second, not every frame)

@@ -46,8 +46,9 @@ export const MUSEUM = Object.freeze({
   plinth: 1.5, // the rotunda’s middle, its radius
 });
 
-// where the three questions are asked: the crossing’s lectern, east of the way to the screen
-export const QUESTIONS = (H) => [8, H.z0 + 5.4];
+// where the three questions are asked: the crossing’s lectern, east of the way to the screen, clear of the
+// last partition (its north face 8.25 m from the hall’s north wall) and of the seat by the screen’s door
+export const QUESTIONS = (H) => [7.2, H.z0 + 5.6];
 
 export function museumOf({ hall, rotunda = null, instruments = null }) {
   const M = MUSEUM;
@@ -123,8 +124,8 @@ export default Object.freeze({
     panels.push({ id: 'hall-timeline', style: 'floor', room: 'hall', x: 0, y: 0.02, z: (H.z0 + H.z1) / 2, yaw: 0, w: 1.4, h: H.z1 - H.z0 - 3, slot: 'timeline' });
     // the crossing: a seat either side of the screen’s door
     for (const sx of [-1, 1]) prop('sofa', 'hall', [sx * 10.5, H.z0 + 2.1], 0, 3.2, [3.2, 1.6], { free: true, h: 1 });
-    // the questions’ lectern, east of the way, facing you as you come up the nave (a thing to do: `todo`)
-    prop('lectern', 'hall', QUESTIONS(H), 0, 1.3, [0.75, 0.65], { free: true, h: 1.3 });
+    // the questions’ lectern, in the crossing east of the way, turned to it (a thing to do: `todo`)
+    prop('lectern', 'hall', QUESTIONS(H), YAW.e, 1.3, [0.75, 0.65], { free: true, h: 1.3 });
 
     // ── the rotunda: the timeline wound up round its middle, each role’s mark on its walls ──
     const R = plan.rotunda;
@@ -169,7 +170,7 @@ export default Object.freeze({
     if (line) for (const side of [-1, 1]) rows.push({ kind: 'strip', room: 'hall', from: [line.x + side * (line.w / 2 + 0.14), line.z - line.h / 2], to: [line.x + side * (line.w / 2 + 0.14), line.z + line.h / 2], colour: glow, strength: 3.5, reach: 6, spill: 1.1 });
     // the questions’ lectern
     const [qx, qz] = QUESTIONS(H);
-    rows.push({ kind: 'spot', room: 'hall', at: [qx, H.h - 0.6, qz + 1.2], to: [qx, 1.1, qz], colour: '#ffd2a0', strength: 160, reach: 11, angle: 0.28, soft: 0.6, cone: 0.6 });
+    rows.push({ kind: 'spot', room: 'hall', at: [qx - 1, H.h - 0.6, qz], to: [qx, 1.1, qz], colour: '#ffd2a0', strength: 160, reach: 11, angle: 0.28, soft: 0.6, cone: 0.6 });
     const R = M.rotunda;
     if (R) {
       // the dome’s eye straight down on the timeline wound up, and the column of light in it lighting the ring
@@ -198,7 +199,7 @@ export default Object.freeze({
     const python = roles.filter((r) => r.stack.includes('Python')).length;
     const party = H.z1 - MUSEUM.bay * 1.5; // (before the third alcove, on the west side)
     return [
-      { who: 'mcgonagall', at: [-2.4, party - 0.4], yaw: -1.9, core: true, line: [`Stay together, please. ${roles.length} roles, the oldest by the lobby.`, 'Read each plaque before you move on. There are questions at the lectern by the rotunda’s door.'] },
+      { who: 'mcgonagall', at: [-2.4, party - 0.4], yaw: -1.9, core: true, line: [`Stay together, please. ${roles.length} roles, the oldest by the lobby.`, 'Read each plaque before you move on. There are questions at the lectern by the screen’s door.'] },
       { who: 'harry', at: [-3.6, party + 0.9], yaw: -Math.PI / 2, line: `The first one is ${old[0].company}’s. The radar on its dais goes round.` },
       { who: 'hermione', at: [-4.2, party - 0.9], yaw: -Math.PI / 2, core: true, line: ['Every plaque here says what the Experience page says. I checked.', 'Press E at the case by an alcove’s mouth: it stamps your passport.'] },
       { who: 'ackbar', line: `The newest role is nearest the screen: ${roles[0].company}.` },
@@ -218,11 +219,11 @@ export default Object.freeze({
   // ── what there is to do (places/homeDo.js) ──
   todo({ H, usable }) {
     const [qx, qz] = QUESTIONS(H);
-    usable('questions', 'hall', [qx, qz + 1.5], [qx, qz], { verb: 'Answer', sign: 'Three questions', sheet: 'questions' });
+    usable('questions', 'hall', [qx - 1.5, qz], [qx, qz], { verb: 'Answer', sign: 'Three questions', sheet: 'questions' });
     return [
       { id: 'passport', name: 'Stamp your passport', where: 'The nave', blurb: 'Press E at the case by each alcove’s mouth', by: 'read', of: Array.from({ length: ROLES }, (_, i) => `role${i}`), prize: 2 },
       { id: 'tour', name: 'Follow the docent', where: 'The nave', blurb: 'Keep a few steps behind the droid while it shows you three alcoves', by: 'find', of: Array.from({ length: ROLES }, (_, i) => `tour-${i}`), need: 3 },
-      { id: 'questions', name: 'Answer three questions', where: 'The lectern by the rotunda’s door', blurb: 'Each is on the hall’s walls', by: 'win', of: 'questions', via: 'questions' },
+      { id: 'questions', name: 'Answer three questions', where: 'The lectern in the crossing, by the screen’s door', blurb: 'Each is on the hall’s walls', by: 'win', of: 'questions', via: 'questions' },
     ];
   },
 });

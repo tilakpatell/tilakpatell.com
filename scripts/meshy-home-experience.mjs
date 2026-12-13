@@ -13,7 +13,8 @@
 //   spectrometer Pendar: a laser spectrometer on the optical bench
 //   headphones   Bose: a pair of headphones on a listening stand’s turntable
 //   engine       RTX: a turbine engine on its stand
-//   rack         AWS: a data-centre server rack, in small (the station’s rack’s place)
+//   rack         AWS: a data-centre server rack, in small, six in two rows (the station’s rack’s place; made
+//                again without the open door its first concept had, which stood into the aisle)
 //
 // Drawn from words first, a concept image, then a textured model from it, by
 // scripts/meshy-galaxy-buildings.mjs in its format (that script’s header has
@@ -43,7 +44,7 @@ const PIECES = {
   spectrometer: ['A laboratory laser spectrometer: a compact boxy instrument with a lens tube and an input slit at its front, a small dark screen and a few knobs on its side, on four small feet.', 0.8, 'h', 6000],
   headphones: ['A pair of premium over-ear headphones: a curved padded headband, two large round cushioned ear cups with a fine grille on each, slim metal sliders, a short coiled cable.', 0.9, 'w', 6000],
   engine: ['A turbine jet engine displayed on a low steel ground stand: the long cylindrical engine body with its front fan visible through the intake, pipes and fittings along its casing, the exhaust cone at its back, the cradle holding it at waist height.', 2.8, 'w', 9000],
-  rack: ['A data-centre server rack: a tall dark steel cabinet with a perforated front door open, a column of slim servers inside with rows of small green and amber status lights, neat bundles of cables at its side.', 2.2, 'h', 5000],
+  rack: ['A narrow data-centre server rack with no front door: a tall slim dark steel cabinet, deeper than it is wide, its open front a neat column of slim servers with rows of small green and amber status lights, perforated steel side panels, closed flat sides with nothing sticking out.', 2.2, 'h', 5000],
 };
 
 export const BUILDINGS = {};

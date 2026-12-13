@@ -24,7 +24,7 @@ The credits are in `public/games/credits.json` under `home-experience/<name>`. T
 
 ## The matched set, made on Meshy
 
-Part two (2026-12-13) made one set of six in one look for the daises, a piece a role, on the owner’s Meshy account by `scripts/meshy-home-experience.mjs` (a concept image from words, then a textured model; its task ids in `scripts/meshy-home-experience-tasks.json`), and each took the place of a found piece or a station piece: the radar (SRC, where the station’s dish stood), the desk (Empowerreg, where `desk` stood), the spectrometer (Pendar, where `spectrometer` stood), the headphones (Bose, where `headphones` stood), the engine (RTX, where `engine` stood) and the rack (AWS, where the station’s rack stood). They are saved beside the found ones as `m-<piece>hq.glb` (2,048 px maps), `m-<piece>.glb` (1,024) and `m-<piece>lo.glb` (512, three-fifths the triangles), credited in `public/games/credits.json` as `meshy/universe/home/experience/<piece>`: Meshy paid-plan output, owned by the site owner. 216 credits: 6 an image, 30 a model. The balance read 8,026 before and 7,768 after, other stations drawing on it at the same time.
+Part two (2026-12-13) made one set of six in one look for the daises, a piece a role, on the owner’s Meshy account by `scripts/meshy-home-experience.mjs` (a concept image from words, then a textured model; its task ids in `scripts/meshy-home-experience-tasks.json`), and each took the place of a found piece or a station piece: the radar (SRC, where the station’s dish stood), the desk (Empowerreg, where `desk` stood), the spectrometer (Pendar, where `spectrometer` stood), the headphones (Bose, where `headphones` stood), the engine (RTX, where `engine` stood) and the rack (AWS, where the station’s rack stood; made twice, since its first concept stood its door open into the aisle between the rows). They are saved beside the found ones as `m-<piece>hq.glb` (2,048 px maps), `m-<piece>.glb` (1,024) and `m-<piece>lo.glb` (512, three-fifths the triangles), credited in `public/games/credits.json` as `meshy/universe/home/experience/<piece>`: Meshy paid-plan output, owned by the site owner. 252 credits: 6 an image, 30 a model, the rack twice. The balance read 8,026 before and 7,408 after, other stations drawing on it at the same time.
 
 | piece | triangles (mid) | kB: high / mid / low |
 | --- | --- | --- |
@@ -33,6 +33,6 @@ Part two (2026-12-13) made one set of six in one look for the daises, a piece a 
 | `m-spectrometer` | 6,000 | 883 / 285 / 130 |
 | `m-headphones` | 6,000 | 696 / 265 / 123 |
 | `m-engine` | 9,000 | 1,010 / 425 / 202 |
-| `m-rack` | 4,918 | 787 / 267 / 125 |
+| `m-rack` | 4,996 | 717 / 247 / 120 |
 
 The found `desk`, `spectrometer`, `headphones` and `engine` are kept in the repository and in the credits, no longer drawn, so a cut can be put back by its name in `home/experience/dioramas.js`.
