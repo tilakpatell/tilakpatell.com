@@ -205,7 +205,7 @@ export const outAt = (ms) => clamp((ms - T.tunnel) / OUT);
 // The ride ship’s way on, where the page plays the end (lib/emerge.js): from
 // the hold’s end it shoots on ahead into the light and is gone just after the
 // way out opens, so it is never seen beside the page’s own ship coming out of
-// its portal (a ship held for the flyover stays: crossingFlyover.js). 0 … 1, ms along
+// its portal (a ship held through the gate’s drop out of hyperspace stays: reversion.js). 0 … 1, ms along
 export const LEAVE = Object.freeze({ from: HOLD_AT, gone: T.tunnel + 150 });
 export const leaveAt = (ms) => clamp((ms - LEAVE.from) / (LEAVE.gone - LEAVE.from));
 
