@@ -96,7 +96,12 @@ function plateSheet(seats, cols) {
 
 export function buildSeats({ seats, weave = null, keep }) {
   const group = new THREE.Group();
-  const mat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, normalMap: weave, normalScale: new THREE.Vector2(0.35, 0.35) }));
+  // (the weave's tile is eight threads, and a seat's UVs are metres: drawn
+  // once a metre, each thread was a hand wide; a seat's cloth is a mat of
+  // threads a millimetre or two across, so here it repeats eight times)
+  const cloth = weave ? keep(weave.clone()) : null;
+  cloth?.repeat.setScalar(8);
+  const mat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, normalMap: cloth, normalScale: new THREE.Vector2(0.35, 0.35) }));
   const m4 = new THREE.Matrix4();
   const row = (geo) => {
     const mesh = new THREE.InstancedMesh(keep(geo), mat, seats.length);
