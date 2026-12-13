@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAST, TURN, leaf, newBook, open as openOf, pageFromAddress, stepBook, turnTo } from './book';
+import { LAST, TURN, leaf, newBook, open as openOf, pageFromAddress, place, stepBook, turnTo } from './book';
 import { PAGES } from './pages';
 
 describe('the book', () => {
@@ -84,5 +84,17 @@ describe('the book', () => {
     expect(pageFromAddress('kept')).toBe(PAGES.length + 1);
     expect(pageFromAddress('mordor')).toBeNull();
     expect(pageFromAddress(null)).toBeNull();
+  });
+
+  it('says where in the book the reader is, a leaf over counted as it goes', () => {
+    const at = newBook({ reduced: false, page: 3, cover: 1 });
+    expect(place(at)).toBe(3);
+    let b = turnTo(at, 7);
+    expect(place(b)).toBe(3);
+    // (the leaf over half way: half way to the page asked, a riffle counted whole)
+    b = { ...b, turning: { ...b.turning, t: 0.575 } };
+    expect(place(b)).toBeCloseTo(5, 6);
+    b = stepBook(b, TURN);
+    expect(place(b)).toBe(7);
   });
 });

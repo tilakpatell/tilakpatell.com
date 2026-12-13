@@ -10,13 +10,16 @@
 //
 // WORK_AS: the yields' kind a thing works as (a lone rock as a field, a lone ice shard as an
 //   ice field, a mined-out moon's workings as a derelict)
-// createWork({ market, crew, room, areaOf, spill }) → {
+// createWork({ market, crew, room, areaOf, spill, mk }) → {
 //   stow({ kind, id, sector, worked, name, at, toward, size }) → the line to say, or null for a kind
 //     that gives no goods (or no market, no crew); `worked`: whether the visit's ledger paid
 //     this press (things/rules.js's act); `at` and `toward`: where it breaks loose, and which way;
 //     `size`: the rock's or the wreck's radius (spill's, with `rocky`: a rock's chip is drawn there)
 //   presses(id) → this visit's presses of a field so far }
 //   market(), crew(), room(): thunks (the scene's props.market, state.kind, state.core.hold);
+//   mk() → the ship's tier, 1…5 (mkOf its systems' tiers): a mining press's units by it (market/yields.js's
+//   yieldTier; at Mk I a press now and then breaks off nothing, CARGO.dust, the press still counted)
+// mkOf(tiers) → the ship's tier: the mean of its systems' tiers (state.tiers), 1 with none
 //   areaOf(cube) → the area (market/areas.js); spill({ at, goods, from, seed, toward }) → pieces
 // DROP: what a ship shot down sheds, now and then (a hunter's or a pirate's: their hold's
 //   scraps, never their bounty's worth); dropOf(key) → [{ good, n }] for that kill, the same for
@@ -26,6 +29,11 @@
 import { GOODS, goodName } from '../market/goods';
 import { MINED_OUT, WORKS, yieldOf } from '../market/yields';
 import { CARGO, HOLD } from '../words';
+
+export function mkOf(tiers) {
+  const ts = Object.values(tiers ?? {}).filter((t) => Number.isFinite(t) && t >= 1);
+  return ts.length ? ts.reduce((a, t) => a + t, 0) / ts.length : 1;
+}
 
 export const WORK_AS = Object.freeze({ rock: 'field', ice: 'icefield', workings: 'derelict' });
 const ROCKY = new Set(['field', 'icefield']);
@@ -49,7 +57,7 @@ export function dropOf(key) {
 // (each good named for its count: 1 component, 2 components; market/goods.js's goodName)
 const listOf = (got) => got.map((g) => `${g.n} ${goodName(g.good, g.n).toLowerCase()}`).join(', ');
 
-export function createWork({ market, crew, room, areaOf, spill }) {
+export function createWork({ market, crew, room, areaOf, spill, mk = () => 1 }) {
   const worked = new Map(); // (each field's presses, this visit)
   let told = false; // (the first spill says how to gather it; the rest, what broke loose)
 
@@ -69,9 +77,11 @@ export function createWork({ market, crew, room, areaOf, spill }) {
     const cube = [sector?.sx ?? 0, sector?.sy ?? 0, sector?.sz ?? 0];
     const area = areaOf(cube);
     const press = worked.get(id) ?? 0;
-    const got = yieldOf({ kind: as, id, press, area, d: area.d }).filter((g) => g.n > 0);
-    if (!got.length) return HOLD.full;
+    const got = yieldOf({ kind: as, id, press, area, d: area.d, tier: mk() }).filter((g) => g.n > 0);
+    if (!got.length && !field) return HOLD.full;
     worked.set(id, press + 1);
+    // (a rock's press that broke off nothing, at a low tier: counted all the same, the field one nearer mined out)
+    if (!got.length) return press + 1 >= MINED_OUT ? (m.empty(id), CARGO.dust) : CARGO.dust;
     if (!field) m.salvage(id);
     else if (press + 1 >= MINED_OUT) m.empty(id);
     spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward, size, rocky: field });

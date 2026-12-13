@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DANGER_PAY } from '../economy';
 import { areaOf } from '../market/areas';
-import { PLAY, combatWithAids, ordersGain, perMinute, targets, worksRun } from './pacing';
-import { SYSTEMS, coreStats } from './profiles';
+import { PLAY, combatWithAids, mining, ordersGain, perMinute, targets, worksRun } from './pacing';
+import { PROFILES, SYSTEMS, coreStats } from './profiles';
 
 // the spec's targets, and a fifth either way (a change that moves one more fails here)
 const NEAR = (got, want) => [got / want, 0.8, 1.2];
@@ -70,5 +70,26 @@ describe('the pace of the ships’ tiers', () => {
       expect(Math.max(...all) / Math.min(...all), `Mk ${t}`).toBeLessThanOrEqual(3);
     }
   });
-});
 
+  // mining by the ship's tier (market/yields.js's YIELD_TIER, the decision of 2026-12-13): with the scan's course
+  // to each field, mixed or every field a rich one, never past three times the least of the other kinds of play
+  it('keeps mining within three times the others at every tier, mixed and rich only, every ship', () => {
+    for (const ship of Object.keys(PROFILES))
+      for (const t of [1, 2, 3, 4, 5]) {
+        const p = perMinute(t, ship);
+        const least = Math.min(p.combat, p.explore, p.trade);
+        expect(p.mine, `${ship} Mk ${t}`).toBeLessThanOrEqual(3 * least);
+        expect(p.mineRich, `${ship} Mk ${t} rich`).toBeLessThanOrEqual(3 * least);
+      }
+  });
+
+  it('pays mining more the further a pilot gets, and keeps it out of the spec’s mean', () => {
+    for (const ship of ['neutral', 'rv']) {
+      const at = [1, 2, 3, 4, 5].map((t) => perMinute(t, ship));
+      for (let t = 1; t < 5; t++) expect(at[t].mine).toBeGreaterThan(at[t - 1].mine);
+      for (const p of at) expect(p.mean).toBeCloseTo((p.combat + p.explore + p.trade) / 3, 9);
+    }
+    // (the course's jump, as PLAY has it; J's, built and off, the shorter)
+    expect(mining(1, 'rv', { jump: PLAY.mining.jumpJ })).toBeGreaterThan(perMinute(1, 'rv').mine);
+  });
+});

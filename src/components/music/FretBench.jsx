@@ -8,7 +8,7 @@ import { SITAR_FRETS, SITAR_NECK, addFret, canLower, lowerFret, moveFret, parseF
 // `tied` is the frets from the nut up (tuning.js parseFrets), `sel` the one
 // chosen or -1, and `onChange(next, sel)` takes the new frets and which is
 // chosen after.
-export default function FretBench({ tied, sel, onChange, ragaId, ragaName }) {
+export default function FretBench({ tied, sel, onChoose, onChange, ragaId, ragaName }) {
   const f = tied[sel];
   const down = moveFret(tied, sel, -1);
   const up = moveFret(tied, sel, 1);
@@ -30,6 +30,12 @@ export default function FretBench({ tied, sel, onChange, ragaId, ragaName }) {
         )}
       </p>
       <div className="seg seg-wrap" role="group" aria-label="The chosen fret">
+        <button type="button" disabled={sel <= 0} onClick={() => onChoose(sel - 1)}>
+          Previous fret
+        </button>
+        <button type="button" disabled={sel >= tied.length - 1} onClick={() => onChoose(sel + 1)}>
+          Next fret
+        </button>
         <button type="button" disabled={down === tied} onClick={() => onChange(down, sel)}>
           Slide down a note
         </button>

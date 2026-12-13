@@ -14,6 +14,7 @@ import { useWalkOnline } from './useWalkOnline';
 import WalkAs from './WalkAs';
 import WorldMenu from './WorldMenu';
 import { EARNED, count, earn, newsOf } from './achievements';
+import { publishTrail } from './trailstore';
 import { MENU_TABS, actsFor, backOut, wayTo } from './ways';
 import { createWorldPad, padAction } from './pad';
 
@@ -87,6 +88,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
   // a video picked at the computer, for the hall's screen: put on once you're there
   const [queued, setQueued] = useState(null);
   const [earned, setEarned] = useState(() => local.get(EARNED, []) ?? []);
+  useEffect(() => publishTrail(earned), [earned]); // (his trail's pins in the scenes: ./trailstore.js)
   // the scene's word on how its load is going (./scene.js 'load'), for the front door
   // (./DickanshLoading.jsx); the party's and the Tiffin House's first builds apart
   const [boot, setBoot] = useState(null);
@@ -503,7 +505,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
             {outside && <WalkAs className="dk-walkas-top" get={whoNow} swap={() => view.current?.swap()} rewear={() => view.current?.rewear()} />}
           </header>
           <Toast toast={toast} />
-          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
+          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} museum={museum} photos={photos} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
           {sheet === 'pc' && <Computer onClose={() => setSheet(null)} onHall={toHall} onEarn={mark} />}
           {focus === 'friends' && museum.tribute && !sheet && (
             <aside ref={panel} className="dk-panel dk-panel-friends" aria-live="polite">

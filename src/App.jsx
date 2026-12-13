@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { markPages } from './lib/pages';
 import { AchievementProvider, useAchievements } from './components/Achievements';
 import { FunProvider } from './fun/FunProvider';
 import OnlineProvider from './components/universe/online/OnlineProvider';
 import EconomyProvider from './components/universe/EconomyProvider';
-import { inHq } from './components/avengers/world/links';
+import { inHq, movedTo } from './components/avengers/world/links';
 import SkillsProvider from './components/hangar/skills/SkillsProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import Nav from './components/Nav';
@@ -23,6 +23,7 @@ import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles';
+import { setJumpCover } from './components/hyperspace3d/timeline';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
@@ -56,11 +57,13 @@ const Curve = lazy(() => import('./pages/Curve'));
 const GalaxyMission = lazy(() => import('./pages/GalaxyMission'));
 const GalaxySurface = lazy(() => import('./pages/GalaxySurface'));
 const Music = lazy(() => import('./pages/Music'));
-const MiddleEarth = lazy(() => import('./pages/MiddleEarth'));
+const loadMiddleEarth = () => import('./pages/MiddleEarth');
+const MiddleEarth = lazy(loadMiddleEarth);
 const TheRoad = lazy(() => import('./pages/TheRoad'));
 const RedBook = lazy(() => import('./pages/RedBook'));
 const Scranton = lazy(() => import('./pages/Scranton'));
 const Avengers = lazy(() => import('./pages/Avengers'));
+const AvengersCompound = lazy(() => import('./pages/AvengersCompound'));
 const Cybertron = lazy(() => import('./pages/Cybertron'));
 const Albuquerque = lazy(() => import('./pages/Albuquerque'));
 const RickMorty = lazy(() => import('./pages/RickMorty'));
@@ -86,7 +89,7 @@ const BlueSkyJump = lazy(() => import('./components/jumps/BlueSkyJump'));
 const JUMPS = { hyper: Hyperspace, portal: PortalJump, bluesky: BlueSkyJump };
 // the pages a world with an entry cutscene opens on, fetched ahead at the press that goes in
 // (cutscene/ahead.js through lib/pageAhead.js: only this file imports a page), by the loader its route uses
-setPageLoaders({ '/hogwarts': loadHogwarts });
+setPageLoaders({ '/hogwarts': loadHogwarts, '/middle-earth/shire': loadMiddleEarth });
 
 // A chunk fetched ahead of need, whose failure is nobody's: a 503 from
 // Pages, or a file gone in a deploy, would otherwise show as an uncaught
@@ -103,7 +106,7 @@ function ScrollToTop() {
   const { pathname, search } = location;
   // the feed (components/feed) moves the address as you scroll: not a new page
   const feed = isFeedMove(location, navType);
-  // a game opening or closing over Avengers HQ (/avengers to /avengers/gate and
+  // a game opening or closing over Avengers HQ (/avengers/compound to /avengers/compound/gate and
   // back) is the same page: no jump to the top, and the page's clips play on;
   // a load or a reload has was === pathname, so its scroll is as before
   const was = useRef(pathname);
@@ -151,7 +154,9 @@ function ScrollToTop() {
 // A page that changes under the jump says what to do once it's dark (the
 // event's onPeak): it's called at the jump's flash, or at its end, or when
 // another jump takes its place, whichever is first, and the event is marked
-// `taken` so the page knows it will be.
+// `taken` so the page knows it will be. It's coming from the moment it's
+// asked for, and hides the page from its flash till its way out
+// (timeline.js's setJumpCover: the universe HUD changes its skin under it).
 function Lightspeed() {
   const { unlock } = useAchievements();
   const [on, setOn] = useState(0);
@@ -163,6 +168,7 @@ function Lightspeed() {
   const waiting = useRef(null); // the page's onPeak, till it's called
   const leaving = useRef(null); // and its onExit (a crew's overlay's way out begun: jumps/styles.js)
   const exit = useCallback(() => {
+    setJumpCover('none');
     const fn = leaving.current;
     leaving.current = null;
     fn?.();
@@ -172,10 +178,16 @@ function Lightspeed() {
     waiting.current = null;
     fn?.();
   }, []);
+  // (its flash: dark over the whole page till its way out begins)
+  const flash = useCallback(() => {
+    setJumpCover('hides');
+    peak();
+  }, [peak]);
   useEffect(() => {
     const jump = (e) => {
       audioContext(); // inside the key press, so the sound may play
       peak(); // (one jump taking another's place: whoever waited on that one goes now)
+      setJumpCover('coming'); // (a new one starts from the page, not its dark)
       if (typeof e?.detail?.onPeak === 'function') {
         waiting.current = e.detail.onPeak;
         e.detail.taken = true;
@@ -203,9 +215,11 @@ function Lightspeed() {
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('tp:hyperspace', jump);
+      setJumpCover('none');
     };
   }, [unlock, peak]);
   const end = useCallback(() => {
+    setJumpCover('none');
     peak();
     setOn(0);
   }, [peak]);
@@ -216,7 +230,7 @@ function Lightspeed() {
   return (
     <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
       <Suspense fallback={null}>
-        <Jump sound={!quiet} from={from} ride={ride} onPeak={peak} onExit={exit} onDone={end} />
+        <Jump sound={!quiet} from={from} ride={ride} onPeak={flash} onExit={exit} onDone={end} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -266,7 +280,7 @@ function PaletteHost() {
 // (/middle-earth/moria) keep one page the same way, so its map stays up,
 // and so do the galaxy's systems (/galaxy/hoth), so a jump from one to the
 // next keeps the one scene (its missions' briefings are pages of their own).
-// Avengers HQ's buildings (/avengers/gate) keep one page the same way, so the
+// Avengers HQ's buildings (/avengers/compound/gate) keep one page the same way, so the
 // compound stays loaded while a game opens and closes over it.
 // The portfolio's six pages are one feed (components/feed): reach the end of
 // one and the next begins under it, with the address following the scroll, so
@@ -277,7 +291,7 @@ const pageKey = (pathname) =>
     : pathname.startsWith('/middle-earth')
       ? '/middle-earth'
       : inHq(pathname)
-        ? '/avengers'
+        ? '/avengers/compound'
         : /^\/galaxy(\/[a-z0-9-]+)?$/.test(pathname)
         ? '/galaxy'
         : categoryAt(pathname)
@@ -318,6 +332,14 @@ const warmView = (view) => ahead(view === 'universe' ? import('./pages/Front') :
 function watchScreen(changed) {
   window.addEventListener('resize', changed);
   return () => window.removeEventListener('resize', changed);
+}
+
+// An address the compound had before it moved under /avengers/compound (a
+// building's, /avengers/gate) goes on to its new one, and anything else under
+// the page to the page (avengers/world/links.js's movedTo), the old entry replaced.
+function AvengersMoved() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${movedTo(pathname) ?? '/avengers'}${search}`} replace />;
 }
 
 function Gate({ pathname, children }) {
@@ -399,7 +421,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <PadNavigation scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/middle-earth', '/caribbean'].includes(controllerPath)} />
+      <PadNavigation mixedRoute={/^\/(avengers|scranton|cybertron|albuquerque|c-137|dot-matrix)(?:\/|$)/.test(controllerPath) && !controllerPath.startsWith('/dot-matrix/') ? controllerPath : ''} scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/avengers', '/middle-earth', '/caribbean'].includes(controllerPath)} />
       <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
@@ -435,7 +457,9 @@ function Shell() {
                 <Route path="/middle-earth/map" element={<MiddleEarth />} />
                 <Route path="/middle-earth/:place" element={<MiddleEarth />} />
                 <Route path="/scranton" element={<Scranton />} />
-                <Route path="/avengers/:place?" element={<Avengers />} />
+                <Route path="/avengers" element={<Avengers />} />
+                <Route path="/avengers/compound/:place?" element={<AvengersCompound />} />
+                <Route path="/avengers/*" element={<AvengersMoved />} />
                 <Route path="/cybertron" element={<Cybertron />} />
                 <Route path="/albuquerque" element={<Albuquerque />} />
                 <Route path="/c-137" element={<RickMorty />} />

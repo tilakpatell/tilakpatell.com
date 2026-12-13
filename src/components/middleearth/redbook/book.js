@@ -9,6 +9,8 @@
 //   turnTo(book, page) → the book with that turn begun (or queued)
 //   open(book, 'from' | 'to') → 0…1, how open the spread on show is, for its pop-up
 //   leaf(book) → 0…1 the leaf’s way over, or null
+//   place(book) → where in the book the reader is, a page and a part of one
+//     while a leaf is over (how the halves share the block: ./binding.js)
 //   pageFromAddress(id) → the place a ?page= names, or null
 
 import { BACK, PAGES, pageIndex } from './pages';
@@ -64,6 +66,12 @@ export function open(book, which = 'from') {
 export function leaf(book) {
   if (!book.turning) return null;
   return clamp((book.turning.t - LEAF[0]) / (LEAF[1] - LEAF[0]));
+}
+
+export function place(book) {
+  if (!book.turning) return book.page;
+  const { from, to } = book.turning;
+  return from + (to - from) * (leaf(book) ?? 0);
 }
 
 export function pageFromAddress(id) {
