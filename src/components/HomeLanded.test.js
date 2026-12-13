@@ -13,8 +13,10 @@ describe('the landed card', () => {
     expect(byId('marvel').kind).not.toBe('core');
     expect(byId('invincible').kind).not.toBe('core');
   });
-  it('stays in the place landed on: a crash onto the Avengers’ page does not follow into the compound', () => {
-    expect(src).toContain('const got = on && worldAt(pathname)?.to === worldAt(on.to)?.to ? on : null;');
+  it('stays in the place landed on, and leaves a crash onto the Avengers’ page to that page (which keeps its wreck)', () => {
+    expect(src).toContain('const got = on && !own && worldAt(pathname)?.to === worldAt(on.to)?.to ? on : null;');
+    expect(src).toContain('const ownCrash = (on) => CRASH_PAGES.includes(on.id) && byId(on.id)?.crashTo === on.to;');
+    expect(src).toContain('flight: own ? null : takeHomeArrival(pathname, state?.homeFlight)');
     const crashed = byId('marvel').crashTo;
     expect(worldAt(crashed)?.to).toBe('/avengers');
     expect(worldAt('/avengers/compound/gate')?.to).not.toBe(worldAt(crashed)?.to);

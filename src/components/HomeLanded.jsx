@@ -4,6 +4,7 @@ import ErrorBoundary from './ErrorBoundary';
 import { useReducedMotion } from '../lib/hooks';
 import { CloseButton } from './ui';
 import { dropLanded, landedOn, noteBack, takeHomeArrival } from '../lib/homeLanded';
+import { CRASH_PAGES } from './universe/playAs';
 import { byId } from './universe/universes';
 import { worldAt } from './worlds/worlds';
 import './homeLanded.css';
@@ -24,6 +25,10 @@ import './homeLanded.css';
 const loadArrival = () => import('./arrival/PageArrival');
 const PageArrival = lazy(loadArrival);
 
+// (a crash onto a world's own page that keeps its wreck, the Avengers' at /avengers, is that page's to
+// show, ship, card and all: avengers/page/Wreck.jsx)
+const ownCrash = (on) => CRASH_PAGES.includes(on.id) && byId(on.id)?.crashTo === on.to;
+
 const SHOW_AFTER = 650; // ms after the page is up: the cover's fade gone (WayCover.jsx's GONE_MS)
 
 export default function HomeLanded() {
@@ -36,9 +41,10 @@ export default function HomeLanded() {
   useEffect(() => {
     // (only in the place landed on: a crash onto the Avengers' page does not follow into the compound, a world of its own inside that address)
     const on = landedOn(pathname);
-    const got = on && worldAt(pathname)?.to === worldAt(on.to)?.to ? on : null;
+    const own = Boolean(on && ownCrash(on));
+    const got = on && !own && worldAt(pathname)?.to === worldAt(on.to)?.to ? on : null;
     if (consumed.current?.key !== key) {
-      consumed.current = { key, flight: takeHomeArrival(pathname, state?.homeFlight) };
+      consumed.current = { key, flight: own ? null : takeHomeArrival(pathname, state?.homeFlight) };
     }
     if (!got) {
       setLanded(null);

@@ -9,6 +9,8 @@ import { sayVoiced, stopVoiced } from '../../../lib/voiced';
 import { createCooldownPress, pressGroups } from '../../../lib/press';
 import { readPad, typing } from '../../games/pad';
 import { Stick } from '../towns/TownHud';
+import { style, text } from '../towns/gauges';
+import { useGauges } from '../towns/useGauges';
 import { keyDown, keyUp } from '../towns/keys';
 import { LEVELS, bestKey } from './levels';
 import { cleanCode, makeCode } from './protocol';
@@ -101,6 +103,20 @@ function Kitchen({ level, live, invite }) {
     if (live && gl === 'on') api.current?.tune?.(pressGroups(sim.current.press));
   }, [live, gl]);
   const hudKey = useRef('');
+  // the gauges, written to their elements (../towns/gauges.js): the clock, and each order's time running out
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current.s;
+      text(g.clock, clock(Math.ceil(s.left)));
+      for (const o of s.orders) {
+        const k = o.t / o.of;
+        const bar = g[`order${o.id}`];
+        style(bar, 'transform', `scaleX(${Math.max(0, k)})`);
+        style(bar, 'background', `hsl(${Math.round(k * 110)} 70% 48%)`);
+      }
+    },
+  );
   // the loop reads the phase from sim (set at once), the page from state
   const go = useCallback((p) => {
     sim.current.phase = p;
@@ -448,11 +464,13 @@ function Kitchen({ level, live, invite }) {
     }
 
     // the HUD, when what it shows changes
-    const key = [sm.phase, Math.ceil(s.left), s.coins, Math.ceil(sm.count), s.orders.map((o) => `${o.id}:${Math.round((o.t / o.of) * 40)}`).join(',')].join('|');
+    const key = [sm.phase, s.left < 30, s.coins, Math.ceil(sm.count), s.orders.map((o) => `${o.id}:${o.t / o.of < 0.3 ? 1 : 0}`).join(',')].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ left: s.left, coins: s.coins, count: Math.ceil(sm.count), orders: s.orders.map((o) => ({ ...o })), served: s.served, lapsed: s.lapsed, stars: starsOf(s), marks: starsFor(s) });
+      setHud({ low: s.left < 30, coins: s.coins, count: Math.ceil(sm.count), orders: s.orders.map((o) => ({ id: o.id, dish: o.dish, late: o.t / o.of < 0.3 })), served: s.served, lapsed: s.lapsed, stars: starsOf(s), marks: starsFor(s) });
     }
+    // (the gauges, when one moves a step: ../towns/gauges.js)
+    gauge(`${Math.ceil(s.left)}|${s.orders.map((o) => `${o.id}:${Math.round((o.t / o.of) * 40)}`).join(',')}`);
   }, live && gl === 'on', { canvas });
 
   // the touch controls
@@ -493,9 +511,8 @@ function Kitchen({ level, live, invite }) {
         <>
           <ol className="rush-orders" aria-label="Orders">
             {h.orders.map((o) => {
-              const k = o.t / o.of;
               return (
-                <li key={o.id} className="rush-ticket" data-late={k < 0.3 || undefined}>
+                <li key={o.id} className="rush-ticket" data-late={o.late || undefined}>
                   <span className="rush-ticket-icon" aria-hidden="true">
                     {level.dishes[o.dish].icon}
                   </span>
@@ -504,7 +521,7 @@ function Kitchen({ level, live, invite }) {
                     {level.dishes[o.dish].steps.join(' › ')}
                   </span>
                   <span className="rush-ticket-bar" aria-hidden="true">
-                    <span style={{ transform: `scaleX(${Math.max(0, k)})`, background: `hsl(${Math.round(k * 110)} 70% 48%)` }} />
+                    <span data-g={`order${o.id}`} />
                   </span>
                 </li>
               );
@@ -514,9 +531,7 @@ function Kitchen({ level, live, invite }) {
             <span className="rush-coins">
               <span aria-hidden="true">🪙</span> <b>{h.coins}</b>
             </span>
-            <span className="rush-clock" data-low={h.left < 30 || undefined}>
-              {clock(Math.ceil(h.left))}
-            </span>
+            <span className="rush-clock" data-g="clock" data-low={h.low || undefined} />
           </div>
         </>
       )}

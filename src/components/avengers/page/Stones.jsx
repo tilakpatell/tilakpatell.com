@@ -23,7 +23,7 @@ export default function Stones({ earned }) {
       <p className="mt-3 max-w-[60ch] text-sm text-muted">
         The compound keeps its own six, one behind each game. {earned.length === 0 ? 'You hold none yet.' : earned.length === STONE_FILES.length ? 'You hold them all.' : `You hold ${earned.length} of ${STONE_FILES.length}.`}
       </p>
-      <ul className="dd-stones dd-night">
+      <ul className="dd-stones">
         {STONE_FILES.map((file) => {
           const look = gem(file.id);
           const held = earned.includes(file.id);
@@ -33,28 +33,26 @@ export default function Stones({ earned }) {
           return (
             <li key={file.id} className="dd-stone" data-held={held ? '' : undefined} style={{ '--stone': look.color, '--stone-light': look.light, '--stone-dark': look.dark }}>
               <span className="dd-gem" aria-hidden="true" />
-              <div>
-                <h3 className="dd-stone-name">{look.name}</h3>
-                <p className="dd-stone-was">
-                  {file.was} {file.did}
-                </p>
-                <p className="dd-stone-state">
-                  {held ? (
-                    'Won back. A front held.'
-                  ) : (
-                    <>
-                      {half ? 'Half won. Behind ' : 'Not held. Behind '}
-                      {doors.map((slug, i) => (
-                        <span key={slug}>
-                          {i > 0 && ' and '}
-                          <Link to={`${HQ_HOME}/${slug}`}>{door(slug).game}</Link>
-                        </span>
-                      ))}
-                      .
-                    </>
-                  )}
-                </p>
-              </div>
+              <h3 className="dd-stone-name">{look.name}</h3>
+              <p className="dd-stone-was">
+                {file.was} {file.did}
+              </p>
+              <p className="dd-stone-state">
+                {held ? (
+                  'Won back. A front held.'
+                ) : (
+                  <>
+                    {half ? 'Half won. Behind ' : 'Not held. Behind '}
+                    {doors.map((slug, i) => (
+                      <span key={slug}>
+                        {i > 0 && ' and '}
+                        <Link to={`${HQ_HOME}/${slug}`}>{door(slug).game}</Link>
+                      </span>
+                    ))}
+                    .
+                  </>
+                )}
+              </p>
             </li>
           );
         })}

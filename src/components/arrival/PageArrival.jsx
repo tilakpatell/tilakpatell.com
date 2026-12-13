@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Only mounted for a fresh flight into the addressed page. Content can arrive
+// Only mounted for a fresh flight into the addressed page, or, `still`, for a
+// landing a page keeps (the Avengers' wreck), drawn as it ended. Content can arrive
 // asynchronously in the feed, so wait for its own heading before placing the hull.
-export default function PageArrival({ arrival, path, onBoard }) {
+// `onMark` hears where a crash struck and came to rest (arrival.js).
+export default function PageArrival({ arrival, path, onBoard, onMark = null, still = false }) {
   const host = useRef(null);
   const [line, setLine] = useState(null);
   useEffect(() => {
@@ -21,7 +23,7 @@ export default function PageArrival({ arrival, path, onBoard }) {
       observer?.disconnect();
       import('./arrival')
         .then(({ mountArrival }) => {
-          if (!signal.aborted) return mountArrival(host.current, { arrival, anchor, onBoard, onLine: setLine, signal });
+          if (!signal.aborted) return mountArrival(host.current, { arrival, anchor, onBoard, onLine: setLine, onMark, still, signal });
         })
         .catch(() => {}); // The existing landed card remains available on a lost context or missing asset.
     };
@@ -37,7 +39,7 @@ export default function PageArrival({ arrival, path, onBoard }) {
       controller.abort();
       observer.disconnect();
     };
-  }, [arrival, onBoard, path]);
+  }, [arrival, onBoard, onMark, path, still]);
   return (
     <>
       <div ref={host} aria-hidden="true" className="page-arrival" />
