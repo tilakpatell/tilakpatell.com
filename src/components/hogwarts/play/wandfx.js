@@ -15,7 +15,9 @@
 //   WAND_KEYS → the codes the wand binds, beside the walk’s
 //   createWand({ rt, scene, camera, house, houseName, learnt, floorAt, tell, feel, people })
 //     → { step(dt, input), cast(id, at), choose(id), place(things), add(thing),
-//         things, state(), body(), take(fn), flourish(id), tip(), dispose() }
+//         things, state(), body(), take(fn), flourish(id), tip(), carried(), dispose() }
+//   carried() → what sits on the wand, grip first (the wand, the Lumos orb, the tip’s light): moved
+//     with it to your figure’s hand for the picture from behind (play/hold.js)
 //   take(fn): a lesson that has the wand’s keys (the duel, the boggart): a
 //     cast key pressed asks fn(id) first, and if it says it has it the
 //     wand only flourishes (the move, the flash, the sound, Protego’s dome)
@@ -694,6 +696,7 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
     flourish,
     // where the tip is now, in the world
     tip: () => tip.clone(),
+    carried: () => [grip, orb.group, tipLight],
     visible(on) {
       grip.visible = on;
     },

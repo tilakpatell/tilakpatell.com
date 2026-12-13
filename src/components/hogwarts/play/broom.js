@@ -4,11 +4,16 @@
 // eyes: play/you.js, which sits your figure on `seat`), so the camera is the rider’s eye just
 // behind the handle: the shaft runs away ahead of you down the middle of the
 // view, the world banks with the broom and the field of view opens with the
-// speed. A hop as you get on (the eye rising to the seat), the wind in your
-// ears that rises with the pace, motes of the air streaming past, and down
-// again where you land: you step off and the broom lies at your feet for the
-// next time (E, or Accio from anywhere in 20 m). The view follows the broom
-// a moment behind (its turn and its bank), so a bank is felt, not snapped.
+// speed, its nose and the view lifting as you climb and dipping as you sink.
+// Getting on is a moment of its own (rules/ride.js): the broom comes up from
+// where it lay to your right hand, you bring it under you and sit astride,
+// crouch and push off, the eye rising with you, and the keys are yours once
+// you are up. Getting off is the same backwards where you come down: feet to
+// the floor, stand, the broom out from under you to your hand and laid at
+// your feet for the next time (layOf: E by it, or B once it is yours). The
+// wind in your ears rises with the pace, motes of the air stream past, and
+// the view follows the broom a moment behind (its turn and its bank), so a
+// bank is felt, not snapped.
 // Given the air (play/air.js’s airspaceOf), it flies the whole of it: the
 // castle and the landmarks to their heights, the crowns, the edge’s wind,
 // a dive that gathers speed.
@@ -19,26 +24,43 @@
 //   BROOM_KEYS → the codes the broom binds beside the walk’s (Space, C, B)
 //   inputOf(snapshot, touch) → rules/flight.js’s input (and `catch`, E)
 //   createBroom({ rt, scene, camera, house, floorAt, level, solids, bounds, space, feel, reduced })
-//     → { mount(at, walkYaw), show(rider, dt), step(dt, snapshot, touch),
-//         riding, rider, landedY (the height you last came down at), dispose() }
+//     → { mount(at, walkYaw, from), show(rider, dt), step(dt, snapshot, touch),
+//         riding, rider, landedY (the height you last came down at), seat, dispose() }
+//   mount: from where you stand; `from` the broom that lay there (an
+//   Object3D: it comes from where that is), else it flies in to your hand.
 //   step() flies the broom by the keys and says what happened: null, or
-//   { landed: [x, z], yaw } as you come down onto the floor (the walk takes
-//   over there); show() draws a rider something else flies (the match).
+//   { landed: [x, z], yaw } once you are down and off it, stood on the floor
+//   (the walk takes over there); show() draws a rider something else flies
+//   (the match). The seat is the broom's group: play/you.js sits you in it by
+//   its userData (ride: rules/ride.js's parts and the floor's depth under it;
+//   broom: the broom in it; hips: told back, how tall you stand).
+//   layOf([x, y, z], walkYaw) → { p, yaw }: where a broom you get off lies
 
 import * as THREE from 'three';
 import { BROOM, mount as mountRider, stepBroom } from '../rules/flight';
-import { makeProp } from './props';
+import { DISMOUNT_T, MOUNT_T, newRide, partsOf, stepRide } from '../rules/ride';
+import { WALK } from '../rules/walk';
+import { BROOM_FORM, makeProp } from './props';
+import { HELD } from './ride';
 
 export const BROOM_KEYS = { rise: ['Space'], sink: ['KeyC'], broom: ['KeyB'] }; // (B: your broom called, and down again: play/air.js)
 
 const EYE = 0.78; // m over the seat: a first-year sitting up
 const BACK = 0.12; // and this far behind it
-const HOP = 0.35; // s the eye takes from standing to sitting
+const PITCH = 0.16; // radians the broom’s nose lifts climbing flat out (and dips sinking)
+const LOOK_UP = 0.14; // and the view with it
+const CROUCH = 0.08; // m the seat dips as you crouch to push off
+const FAR = 8; // m: a broom further off than this comes from this far, the way it lay
 const FOV_GAIN = 14; // degrees the view opens flat out
 const LOOK = 0.0032; // radians a pixel of drag
 const LOOK_BACK = 1.6; // how quickly a free look comes home (1/s)
 const STICK_FAST = 0.92; // the stick pushed past this is flat out
 const LAG = 7; // how quickly the view comes round to the broom’s heading and bank (1/s)
+
+// at your right hand, its handle the way you face, lying on its brush (play/air.js lays the lawn's
+// broom there too, so the one you got off and the one that lies are in the one place)
+export const layOf = ([x, y, z], walkYaw) => ({ p: [x + Math.cos(walkYaw) * 0.6, y + 0.12, z - Math.sin(walkYaw) * 0.6], yaw: walkYaw + Math.PI });
+const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
 export function inputOf(snap, touch = { x: 0, y: 0 }) {
   const on = (name) => Boolean(snap?.action?.(name));
@@ -111,8 +133,12 @@ function createWind(rt) {
 export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level = -Infinity, solids = [], bounds = null, space = null, feel = null, reduced = false, cards = null } = {}) {
   let rider = null;
   let driven = null; // a bot’s input, in place of the keys’ (drive())
-  let hop = 0; // s into the hop up
-  let fromEye = null; // where the eye was as you got on
+  let ride = newRide('ride'); // getting on, riding, getting off (rules/ride.js)
+  // where you got on or came down, the way you face, how high the seat was as you touched down,
+  // and where the broom lay (or will lie)
+  const stage = { at: [0, 0, 0], yaw: 0, gap: BROOM.clear, lay: new THREE.Vector3(), layQ: new THREE.Quaternion() };
+  const fromEye = new THREE.Vector3(); // where the eye was as you got on, and which way it looked
+  const fromView = new THREE.Quaternion();
   let lookYaw = 0;
   let lookPitch = 0;
   let lookRest = 0;
@@ -123,10 +149,22 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
   // seat at the group’s origin, the handle forward
   const group = new THREE.Group();
   const broom = makeProp('broom', { house, rt });
-  broom.position.z = 0.3;
+  broom.position.z = -BROOM_FORM.seat;
   group.add(broom);
   group.visible = false;
+  group.userData.broom = broom;
   scene.add(group);
+  const stirrups = broom.userData.parts?.stirrups ?? [];
+  // the broom in the seat’s frame: under you, or held at your right side
+  const UNDER = new THREE.Vector3(0, 0, -BROOM_FORM.seat);
+  const HELD_AT = new THREE.Vector3(...HELD.at);
+  const HELD_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(HELD.tilt, 0, 0));
+  const NONE = new THREE.Quaternion();
+  const _p = new THREE.Vector3();
+  const _q = new THREE.Quaternion();
+  const _gq = new THREE.Quaternion();
+  // (how high the shaft comes under you stood astride: just under the hips, as tall as you stand)
+  const astrideAt = () => Math.max(0.3, (group.userData.hips ?? 0.66) * 0.86);
   const solidsOf = space ? space.solids : solids.map((s) => (s.at ? { x: s.at[0], z: s.at[1], r: s.r } : s));
   // the floor to the broom: the ground, or the water’s top (you skim a lake, you don’t land in it); the air’s, given one
   const floor = space ? space.floor : (x, z) => Math.max(floorAt(x, z), level + 0.2);
@@ -139,20 +177,57 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
 
   const e = new THREE.Euler(0, 0, 0, 'YXZ');
   const eye = new THREE.Vector3();
+  // the broom where getting on or off has it: from where it lay up to your hand, from your hand
+  // under you, and back (the lying place is the world’s, the hand’s and the seat’s the seat’s own)
+  function place(w) {
+    if (w.held >= 1 || w.under > 0) {
+      broom.position.lerpVectors(HELD_AT, UNDER, w.under);
+      // (a little arc as it comes under you, so the shaft clears your leg)
+      broom.position.y += Math.sin(Math.PI * w.under) * 0.1;
+      broom.quaternion.slerpQuaternions(HELD_Q, NONE, w.under);
+    } else {
+      _p.copy(HELD_AT).applyMatrix4(group.matrixWorld);
+      group.getWorldQuaternion(_gq);
+      _q.copy(_gq).multiply(HELD_Q);
+      _p.lerpVectors(stage.lay, _p, w.held);
+      _p.y += Math.sin(Math.PI * w.held) * 0.35;
+      broom.position.copy(group.worldToLocal(_p));
+      broom.quaternion.slerpQuaternions(stage.layQ, _q, w.held).premultiply(_gq.invert());
+    }
+    // the stirrups folded along the shaft till you ride (play/ride.js puts them under your feet)
+    for (const pivot of stirrups) {
+      pivot.position.z = BROOM_FORM.bound + 0.1;
+      pivot.rotation.x = BROOM_FORM.folded + (0.5 - BROOM_FORM.folded) * w.lift;
+    }
+  }
+
   function show(r, dt) {
     group.visible = true;
-    // the broom: its yaw, the nose down as you lean, rolled into the bank
-    // (the broom’s right is −x as it faces +z: a bank right is a roll up of +x)
-    e.set(r.lean * 0.6, r.yaw, r.bank * 0.7 + (r.roll ?? 0), 'YXZ');
-    group.quaternion.setFromEuler(e);
-    group.position.set(r.p[0], r.p[1], r.p[2]);
+    ride = stepRide(ride, dt);
+    const staged = ride.phase === 'mount' || ride.phase === 'dismount';
+    const w = partsOf(ride);
+    let ground = r.gap ?? Infinity;
+    // (climbing, the nose up and the view with it; sinking, both down: where you’re going)
+    const rise = reduced ? 0 : Math.max(-1, Math.min(1, (r.vy ?? 0) / 8));
+    if (staged) {
+      // stood where you got on or came down, level, the seat as high as getting on or off has it
+      const a = astrideAt();
+      ground = ride.phase === 'mount' ? a + (BROOM.hop - a) * w.lift - CROUCH * w.crouch : a + (stage.gap - a) * w.lift;
+      e.set(0, stage.yaw, 0, 'YXZ');
+      group.quaternion.setFromEuler(e);
+      group.position.set(stage.at[0], stage.at[1] + ground, stage.at[2]);
+    } else {
+      // the broom: its yaw, the nose down as you lean, rolled into the bank
+      // (the broom’s right is −x as it faces +z: a bank right is a roll up of +x)
+      e.set(r.lean * 0.6 - rise * PITCH, r.yaw, r.bank * 0.7 + (r.roll ?? 0), 'YXZ');
+      group.quaternion.setFromEuler(e);
+      group.position.set(r.p[0], r.p[1], r.p[2]);
+    }
+    group.updateMatrixWorld(true);
+    place(w);
+    group.userData.ride = { phase: ride.phase, parts: w, ground };
     // the eye, over the seat and a little behind, rolled with the broom
     eye.set(0, EYE, -BACK).applyQuaternion(group.quaternion).add(group.position);
-    hop = Math.min(HOP, hop + dt);
-    if (fromEye && hop < HOP) {
-      const k = hop / HOP;
-      eye.lerpVectors(fromEye, eye, k * k * (3 - 2 * k));
-    }
     // a free look, easing home once let go
     lookRest += dt;
     if (lookRest > 0.4) {
@@ -160,13 +235,24 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
       lookYaw *= k;
       lookPitch *= k;
     }
-    camera.position.copy(eye);
-    e.set(-0.1 - r.lean * 0.35 + lookPitch, r.yaw + Math.PI + lookYaw, reduced ? 0 : -r.bank * 0.45 + (r.roll ?? 0), 'YXZ');
+    e.set(-0.1 - r.lean * 0.35 + rise * LOOK_UP + lookPitch, (staged ? stage.yaw : r.yaw) + Math.PI + lookYaw, reduced || staged ? 0 : -r.bank * 0.45 + (r.roll ?? 0), 'YXZ');
     want.setFromEuler(e);
+    if (ride.phase === 'mount') {
+      // up from where you stood to the seat, the look coming round to the broom’s
+      const k = ease(ride.t / MOUNT_T);
+      eye.lerpVectors(fromEye, eye, k);
+      view.slerpQuaternions(fromView, want, k);
+    } else if (ride.phase === 'dismount') {
+      // and down to where you’ll stand, looking the walk’s way, level
+      const k = ease(ride.t / DISMOUNT_T);
+      eye.lerp(_p.set(stage.at[0], stage.at[1] + WALK.eye, stage.at[2]), k);
+      e.set(0, stage.yaw - Math.PI, 0, 'YXZ');
+      view.slerpQuaternions(want, _q.setFromEuler(e), k);
+    } else if (!viewSet || reduced || r.roll) view.copy(want);
     // (a moment behind: none under reduced motion, nor in a tumble, which is the tumble’s own)
-    if (!viewSet || reduced || r.roll) view.copy(want);
     else view.slerp(want, 1 - Math.exp(-LAG * dt));
     viewSet = true;
+    camera.position.copy(eye);
     camera.quaternion.copy(view);
     // the view opens with the pace, the wind rises with it
     const k = Math.min(1, r.spd / BROOM.top);
@@ -212,12 +298,26 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
     get landedY() {
       return landedY;
     },
-    // up you get: from where you stand, facing the walk’s way
-    mount([x, z], walkYaw) {
-      rider = mountRider({ x, y: floor(x, z), z, yaw: walkYaw + Math.PI });
-      rider = { ...rider, ev: [] };
-      fromEye = camera.position.clone();
-      hop = 0;
+    // up you get: from where you stand, facing the walk’s way, the broom coming to your hand from
+    // where it lay (from FAR off at most, the way it lay), or flying in from your right
+    mount([x, z], walkYaw, from = null) {
+      const y = floor(x, z);
+      rider = { ...mountRider({ x, y, z, yaw: walkYaw + Math.PI }), ev: [] };
+      ride = newRide('mount');
+      stage.at = [x, y, z];
+      stage.yaw = walkYaw + Math.PI;
+      if (from?.isObject3D) {
+        from.updateMatrixWorld(true);
+        from.matrixWorld.decompose(stage.lay, stage.layQ, _p);
+        _p.set(x, y, z);
+        const far = stage.lay.distanceTo(_p);
+        if (far > FAR) stage.lay.sub(_p).multiplyScalar(FAR / far).add(_p);
+      } else {
+        stage.lay.set(x + Math.cos(walkYaw) * 4, y + 2.5, z - Math.sin(walkYaw) * 4);
+        stage.layQ.setFromEuler(e.set(0, stage.yaw, 0, 'YXZ'));
+      }
+      fromEye.copy(camera.position);
+      fromView.copy(camera.quaternion);
       lookYaw = lookPitch = 0;
       viewSet = false;
       wind.start();
@@ -235,6 +335,19 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
       if (!rider) return null;
       const drag = snap?.pointer?.drag;
       if (drag && (drag.dx || drag.dy)) this.look(drag.dx, drag.dy);
+      // (getting on, the keys wait till you are up; getting off, till you stand)
+      if (ride.phase === 'mount') {
+        show(rider, dt);
+        return { ev: [] };
+      }
+      if (ride.phase === 'dismount') {
+        show(rider, dt);
+        if (ride.phase !== 'off') return { ev: [] };
+        const out = { landed: [stage.at[0], stage.at[2]], yaw: stage.yaw - Math.PI, ev: [] };
+        this.off();
+        return out;
+      }
+      const gap = rider.gap ?? BROOM.clear;
       rider = stepBroom(rider, driven ?? inputOf(snap, touch), dt, flying);
       // inside the world’s edge (the air’s is its wind, in the rules)
       if (bounds && !space) {
@@ -252,14 +365,17 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
             p: [rider.p[0], floor(rider.p[0], rider.p[2]) + BROOM.clear, rider.p[2]],
           };
         else {
+          // down: off you get, here, and the broom laid at your feet (step() says so once you stand)
           landedY = rider.p[1];
-          const out = {
-            landed: [rider.p[0], rider.p[2]],
-            yaw: rider.yaw - Math.PI,
-            ev: rider.ev,
-          };
-          this.off();
-          return out;
+          ride = newRide('dismount');
+          stage.at = [...rider.p];
+          stage.yaw = rider.yaw;
+          stage.gap = Math.max(0.2, Math.min(BROOM.hop, gap));
+          const lay = layOf(stage.at, rider.yaw - Math.PI);
+          stage.lay.fromArray(lay.p);
+          stage.layQ.setFromEuler(e.set(0, lay.yaw, 0, 'YXZ'));
+          show(rider, 0);
+          return { ev: rider.ev };
         }
       }
       show(rider, dt);
@@ -273,6 +389,7 @@ export function createBroom({ rt, scene, camera, house, floorAt = () => 0, level
     off() {
       rider = null;
       driven = null;
+      ride = newRide('ride');
       group.visible = false;
       wind.stop();
       if (feel?.setBaseFov) feel.setBaseFov(baseFov);
