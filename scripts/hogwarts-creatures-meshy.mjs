@@ -3,24 +3,24 @@
 // design’s §4.10). Neither is on the cast’s skeleton: a dementor drifts
 // and its rags stir (world/grounds/dementorFigure.js moves the mesh on the
 // node renderer), the cat sits and stares. So each is one static model:
-// text-to-3D’s preview (the shape), its refine (the texture), then the web
+// text-to-3D (the shape and its texture, in one call), then the web
 // cut every model on the site gets (scripts/gen3d/web.mjs’s webReady:
 // simplified to a budget, WebP textures, meshopt), stood on its base at
 // y 0, centred, at its height in metres, into public/models/hogwarts/creatures/,
 // and credited in public/games/credits.json.
 //
 //   node --env-file=.env.local scripts/hogwarts-creatures-meshy.mjs <step> NAME…
-//   steps: preview, refine, fetch, all, balance
+//   steps: model, fetch, all, balance
 //
 // The three accounts’ keys (Lane B’s, scripts/hogwarts-cast-meshy.mjs’s
-// ACCOUNTS; never printed): a creature’s first task goes on the first
-// account that can pay for both its tasks, and its refine on that one too
-// (a task is only read by the account that made it). Task ids are kept in
+// ACCOUNTS; never printed): a creature’s task goes on the first account
+// that can pay for it, and is read back on that one (a task is only read
+// by the account that made it). Task ids are kept in
 // scripts/hogwarts-creatures-meshy-tasks.json, so a step run again never
 // pays twice; delete a name’s entry to make it again.
 //
 //   CREATURES: { name: { height, prompt, texture, tris, tex } }
-//   COST: { preview, refine } credits; accountFor(entry, balances) → the account, or null
+//   COST: { model } credits; modelBody(name) → what text-to-3D is asked; accountFor(entry, balances) → the account, or null
 //   fit(box, height) → { scale, offset: [x, y, z] }: the transform that stands a model on its base at y 0, centred, `height` tall
 //   creditFor(name) → its row in credits.json
 //   marks({ positions, uvs, indices, lumAt, hollow }) → { black, dim }: the triangles whose
@@ -63,12 +63,26 @@ export const CREATURES = {
   },
 };
 
-// (text-to-3D’s preview and refine, as Meshy charges them)
-export const COST = { preview: 20, refine: 10 };
+// (text-to-3D, shape and texture in one call, as Meshy charges it: what its
+// preview and refine cost together. Meshy's `mode`, which asked for those
+// two apart, stops working on 15 March 2027.)
+export const COST = { model: 30 };
+export const modelBody = (name) => ({
+  prompt: CREATURES[name].prompt,
+  ai_model: 'latest',
+  topology: 'triangle',
+  target_polycount: 30000,
+  should_remesh: true,
+  should_texture: true,
+  texture_model: 'meshy-7',
+  texture_prompt: CREATURES[name].texture,
+  enable_pbr: false,
+  target_formats: ['glb'],
+});
 
 export function accountFor(entry, balances) {
   if (entry?.acc) return entry.acc;
-  const need = COST.preview + COST.refine;
+  const need = COST.model;
   return ACCOUNTS.find((a) => (balances[a] ?? 0) >= need) ?? null;
 }
 
@@ -212,33 +226,21 @@ async function boundsOf(doc) {
 }
 
 const steps = {
-  async preview(name, s) {
-    const c = CREATURES[name];
+  async model(name, s) {
     s[name] ??= {};
-    if (!s[name].preview) {
-      const acc = accountFor(s[name], await balances());
-      if (!acc) throw new Error(`${name}: no account has ${COST.preview + COST.refine} credits`);
-      s[name].acc = acc;
-      s[name].preview = (await api(acc, 'POST', '/v2/text-to-3d', { mode: 'preview', prompt: c.prompt, art_style: 'realistic', ai_model: 'latest', topology: 'triangle', target_polycount: 30000, should_remesh: true, symmetry_mode: 'auto' })).result;
-      save(s);
-    }
-    const t = await wait(s[name].acc, s[name].preview, `${name} preview`);
-    const file = join(CACHE, name, 'preview.glb');
-    if (!existsSync(file)) await download(t.model_urls.glb, file);
-    if (t.thumbnail_url && !existsSync(join(CACHE, name, 'preview.png'))) await download(t.thumbnail_url, join(CACHE, name, 'preview.png'));
-    console.log(`preview  ${name}: ${file}`);
-  },
-  async refine(name, s) {
-    if (!s[name]?.preview) throw new Error(`${name}: no preview yet`);
     if (!s[name].refine) {
-      s[name].refine = (await api(s[name].acc, 'POST', '/v2/text-to-3d', { mode: 'refine', preview_task_id: s[name].preview, enable_pbr: false, texture_prompt: CREATURES[name].texture, ai_model: 'latest' })).result;
+      const acc = accountFor(s[name], await balances());
+      if (!acc) throw new Error(`${name}: no account has ${COST.model} credits`);
+      s[name].acc = acc;
+      // (kept as `refine`, the name the textured model has always had in the task list)
+      s[name].refine = (await api(acc, 'POST', '/v2/text-to-3d', modelBody(name))).result;
       save(s);
     }
-    const t = await wait(s[name].acc, s[name].refine, `${name} refine`);
+    const t = await wait(s[name].acc, s[name].refine, `${name} model`);
     const file = join(CACHE, name, 'refined.glb');
     if (!existsSync(file)) await download(t.model_urls.glb, file);
     if (t.thumbnail_url && !existsSync(join(CACHE, name, 'refined.png'))) await download(t.thumbnail_url, join(CACHE, name, 'refined.png'));
-    console.log(`refine   ${name}: ${file}`);
+    console.log(`model    ${name}: ${file}`);
   },
   // the web cut: stood up, centred, to its height, simplified, WebP, meshopt; and its credit
   async fetch(name) {
@@ -274,7 +276,7 @@ const steps = {
   },
 };
 steps.all = async (name, s) => {
-  for (const st of ['preview', 'refine', 'fetch']) await steps[st](name, s);
+  for (const st of ['model', 'fetch']) await steps[st](name, s);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

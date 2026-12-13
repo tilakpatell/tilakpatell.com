@@ -1013,8 +1013,9 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
     if (!a || a.lost) return;
     const s = sim.current;
     // the world waits while the list of things to do, the wardrobe, the dial
-    // or an episode's card is open over it: it's drawn, but no clock runs
-    // (an escape's, a game's, the chase's), no hunter moves and nor does he
+    // or an episode's card is open over it: no clock runs (an escape's, a
+    // game's, the chase's), no hunter moves and nor does he, and the scene
+    // draws it once and then not again till it differs (./rest.js)
     const held = Boolean(listRef.current || wardrobeRef.current || overRef.current || dialPadRef.current || townMap || cardRef.current != null);
     const dt0 = held ? 0 : Math.min(DT_CAP, ms / 1000);
     const dt = dt0 * (api.current?.timeScale ? api.current.timeScale(dt0) : 1); // (a hitstop slows the sim: lib/three/feel.js)
