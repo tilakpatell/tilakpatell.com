@@ -11,9 +11,11 @@ import { engine } from '../module';
 import { sayVoiced, stopVoiced } from '../../../lib/voiced';
 import { useVoiced } from '../../../lib/useVoiced';
 import { readPad, typing } from '../../games/pad';
+import { meter, text } from '../towns/gauges';
 import { keyDown, keyUp, moveOf, ownButton } from '../towns/keys';
 import { Bubble, QuestList, Stick, TownMenu, Travellers } from '../towns/TownHud';
 import { useTownEscape, useTownMenu } from '../towns/townMenu';
+import { useGauges } from '../towns/useGauges';
 import { useTravellers } from '../towns/useTravellers';
 import {
   CAST,
@@ -207,6 +209,19 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
   sideRef.current = side;
   const [hud, setHud] = useState({ mode: 'walk', near: null, picked: 0, chased: false, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../towns/gauges.js): the Eye, the Ring's pull, the party's cheer and its clock
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      meter(g.eye, Math.round(s.gaze * 100) / 100, s.gaze);
+      if (s.rider) meter(g.tempt, Math.round((s.rider.pull ?? 0) * 100) / 100, s.rider.pull);
+      if (s.show) {
+        meter(g.cheer, Math.round(s.show.cheer * 100) / 100, s.show.cheer);
+        text(g.showTime, s.show.state === 'on' ? `${Math.max(0, Math.ceil(SHOW.time - s.show.t))}s` : s.show.state === 'dragon' ? 'Dragon!' : '');
+      }
+    },
+  );
   const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
@@ -860,7 +875,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
 
     // the HUD, when what it shows changes
     const chased = s.hunt.dogs.some((d) => d.mode === 'chase' || d.mode === 'alert');
-    const key = [s.mode, s.near, s.hunt.picked.length, chased, s.moved, s.rings?.hits, s.rings?.puffs, s.rings?.state, s.show && Math.round(s.show.cheer * 40), s.show && Math.ceil(SHOW.time - s.show.t), s.show?.state, s.ringStep, s.ringStep === 'letters' && s.stepT > 2.6, s.rider?.phase, s.rider && Math.round(s.rider.pull * 20), s.wearing, Math.round(s.gaze * 20), s.colour, inField(s.h.x, s.h.z, 3), s.spoons && `${s.spoons.carried.length}.${s.spoons.home.length}.${s.spoons.hers.length}`].join('|');
+    const key = [s.mode, s.near, s.hunt.picked.length, chased, s.moved, s.rings?.hits, s.rings?.puffs, s.rings?.state, Boolean(s.show), s.show?.state, s.ringStep, s.ringStep === 'letters' && s.stepT > 2.6, s.rider?.phase, s.rider && s.rider.pull > 0.3, s.wearing, s.colour, inField(s.h.x, s.h.z, 3), s.spoons && `${s.spoons.carried.length}.${s.spoons.home.length}.${s.spoons.hers.length}`].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
       setHud({
@@ -871,16 +886,17 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
         moved: s.moved,
         inField: inField(s.h.x, s.h.z, 3),
         rings: s.rings && { hits: s.rings.hits, puffs: s.rings.puffs, state: s.rings.state },
-        show: s.show && { cheer: s.show.cheer, left: Math.max(0, Math.ceil(SHOW.time - s.show.t)), state: s.show.state },
+        show: s.show && { state: s.show.state },
         step: s.ringStep,
         ready: s.ringStep !== 'letters' || s.stepT > 2.6,
-        rider: s.rider && { phase: s.rider.phase, pull: s.rider.pull },
+        rider: s.rider && { phase: s.rider.phase, tempted: s.rider.pull > 0.3 },
         wearing: s.wearing,
-        gaze: s.gaze,
         colour: s.colour,
         spoons: s.spoons && { carried: s.spoons.carried.length, home: s.spoons.home.length, hers: s.spoons.hers.length },
       });
     }
+    // (the gauges, when one moves a step: ../towns/gauges.js)
+    gauge(`${Math.round(s.gaze * 20)}|${s.rider ? Math.round(s.rider.pull * 20) : ''}|${s.show ? `${Math.round(s.show.cheer * 40)}.${Math.ceil(SHOW.time - s.show.t)}.${s.show.state}` : ''}`);
     // the speech bubble follows whoever's talking
     if (s.talk && bubbleRef.current) {
       const at = a.screenOf('cast', s.talk);
@@ -1004,15 +1020,15 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
             </button>
             <Travellers trav={trav} />
             {prog.hasRing && (
-              <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} data-tempt={(hud.rider?.phase === 'sniff' && hud.rider.pull > 0.3) || undefined} onClick={() => putRing(!sim.current.wearing)}>
+              <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} data-tempt={(hud.rider?.phase === 'sniff' && hud.rider.tempted) || undefined} onClick={() => putRing(!sim.current.wearing)}>
                 {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd>R</kbd>}
               </button>
             )}
             {hud.wearing && (
-              <div className="shire-meter" role="meter" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.gaze * 100) / 100}>
+              <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">The Eye</span>
                 <span className="shire-meter-bar shire-meter-eye">
-                  <span style={{ transform: `scaleX(${hud.gaze})` }} />
+                  <span />
                 </span>
               </div>
             )}
@@ -1045,10 +1061,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
       )}
 
       {mode === 'rider' && hud.rider?.phase === 'sniff' && (
-        <div className="shire-meter shire-tempt" role="meter" aria-label="The Ring wants to be worn" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round((hud.rider.pull ?? 0) * 100) / 100}>
+        <div className="shire-meter shire-tempt" role="meter" data-g="tempt" aria-label="The Ring wants to be worn" aria-valuemin={0} aria-valuemax={1}>
           <span className="shire-meter-label">It wants to be worn</span>
           <span className="shire-meter-bar">
-            <span style={{ transform: `scaleX(${hud.rider.pull})` }} />
+            <span />
           </span>
         </div>
       )}
@@ -1081,12 +1097,12 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
       {mode === 'show' && hud.show && (
         <div className="shire-panel shire-panel-show">
           <p className="shire-panel-title">Gandalf’s fireworks</p>
-          <div className="shire-meter shire-cheer" role="meter" aria-label="The party’s cheer" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.show.cheer * 100) / 100}>
+          <div className="shire-meter shire-cheer" role="meter" data-g="cheer" aria-label="The party’s cheer" aria-valuemin={0} aria-valuemax={1}>
             <span className="shire-meter-label">Cheer</span>
             <span className="shire-meter-bar">
-              <span style={{ transform: `scaleX(${hud.show.cheer})` }} />
+              <span />
             </span>
-            <span className="shire-meter-time">{hud.show.state === 'on' ? `${hud.show.left}s` : hud.show.state === 'dragon' ? 'Dragon!' : ''}</span>
+            <span className="shire-meter-time" data-g="showTime" />
           </div>
           <div className="shire-colours" role="radiogroup" aria-label="Rocket colour">
             {COLOURS.map((c, i) => (
