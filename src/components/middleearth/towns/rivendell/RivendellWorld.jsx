@@ -11,8 +11,10 @@ import { readPad, typing } from '../../../games/pad';
 import { stepGaze } from '../../shire/rules';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
+import { useGauges } from '../useGauges';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { meter } from '../gauges';
 import { drawMap } from '../map';
 import { nearest } from '../story';
 import { newTalk, talkNode, talkOn } from '../talk';
@@ -141,6 +143,18 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: sim.current.mode, near: null, moved: false, talking: sim.current.talking });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the Eye, the argument, Bilbo's hand, his candle
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      meter(g.eye, Math.round(s.gaze * 100) / 100, s.gaze);
+      if (s.council) meter(g.heat, Math.round(s.council.heat * 100) / 100, s.council.heat);
+      if (s.reach) meter(g.hand, Math.round(s.reach.hand * 100) / 100, s.reach.hand);
+      const rd = s.riddles;
+      if (rd) meter(g.candle, Math.round(rd.candle * 100) / 100, rd.state !== 'ask' ? 0 : rd.candle);
+    },
+  );
   const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
@@ -201,7 +215,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createRivendellWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -210,6 +224,9 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__RIVENDELL__ = { api: a, sim: sim.current, complete }; // for the QA scripts
         fit();
+        // everything on the graphics chip before Rivendell is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: () => !dead });
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -477,7 +494,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         bilboSays(`“No, no! ${q.a[0]}.”`, true);
       }
       riddleOver(g);
-      setHud((h) => ({ ...h, riddles: { at: g.at, right: g.right, wrong: g.wrong, state: g.state, candle: g.candle } }));
+      setHud((h) => ({ ...h, riddles: { at: g.at, right: g.right, wrong: g.wrong, state: g.state } }));
     },
     [bilboSays, riddleOver],
   );
@@ -767,7 +784,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     const c = s.council;
     const r = s.reach;
     const sh = s.shards;
-    const key = [s.mode, s.near, s.moved, s.talking, s.talk?.at, s.wearing, Math.round(s.gaze * 20), c ? Math.round(c.heat * 30) : '', c?.spoken, s.stood, r ? Math.round(r.hand * 20) : '', r?.state, sh ? sh.order.join() + sh.held : '', s.party.joined.length, s.riddles ? `${s.riddles.at}.${s.riddles.state}.${Math.ceil(s.riddles.candle * 32)}` : ''].join('|');
+    const key = [s.mode, s.near, s.moved, s.talking, s.talk?.at, s.wearing, Boolean(c), c?.spoken, s.stood, r?.state, sh ? sh.order.join() + sh.held : '', s.party.joined.length, s.riddles ? `${s.riddles.at}.${s.riddles.state}` : ''].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
       setHud({
@@ -777,15 +794,16 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         talking: s.talking,
         line: s.talk?.at ?? null,
         wearing: s.wearing,
-        gaze: s.gaze,
-        council: c ? { heat: c.heat, spoken: c.spoken, axed: c.axed } : null,
+        council: c ? { spoken: c.spoken, axed: c.axed } : null,
         stood: s.stood,
-        reach: r ? { hand: r.hand, state: r.state } : null,
+        reach: r ? { state: r.state } : null,
         shards: sh ? { order: [...sh.order], held: sh.held, solved: sh.solved } : null,
         joined: s.party.joined.length,
-        riddles: s.riddles ? { at: s.riddles.at, right: s.riddles.right, wrong: s.riddles.wrong, state: s.riddles.state, candle: s.riddles.candle } : null,
+        riddles: s.riddles ? { at: s.riddles.at, right: s.riddles.right, wrong: s.riddles.wrong, state: s.riddles.state } : null,
       });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${Math.round(s.gaze * 20)}|${c ? Math.round(c.heat * 30) : ''}|${r ? Math.round(r.hand * 20) : ''}|${s.riddles ? Math.ceil(s.riddles.candle * 32) : ''}`);
     if (s.person && bubbleRef.current) {
       const at = a.screenOf('cast', s.person);
       if (at) {
@@ -865,10 +883,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
               {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd>R</kbd>}
             </button>
             {hud.wearing && (
-              <div className="shire-meter" role="meter" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.gaze * 100) / 100}>
+              <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">The Eye</span>
                 <span className="shire-meter-bar shire-meter-eye">
-                  <span style={{ transform: `scaleX(${hud.gaze})` }} />
+                  <span />
                 </span>
               </div>
             )}
@@ -924,10 +942,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'council' && hud.council && !node && (
         <div className="shire-panel riv-game" role="group" aria-label="The Council of Elrond">
           <p className="shire-panel-title">{hud.stood ? 'I will take it' : 'The Council of Elrond'}</p>
-          <div className="shire-meter riv-meter-heat" role="meter" aria-label="The argument" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.council.heat * 100) / 100}>
+          <div className="shire-meter riv-meter-heat" role="meter" data-g="heat" aria-label="The argument" aria-valuemin={0} aria-valuemax={1}>
             <span className="shire-meter-label">The argument</span>
             <span className="shire-meter-bar">
-              <span style={{ transform: `scaleX(${hud.council.heat})` }} />
+              <span />
             </span>
           </div>
           {!hud.stood && (
@@ -944,10 +962,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'bilbo' && hud.reach && !node && (
         <div className="shire-panel riv-game" role="group" aria-label="My old ring" data-lunge={hud.reach.state === 'lunge' || undefined}>
           <p className="shire-panel-title">{hud.reach.state === 'lunge' ? 'His face changes!' : 'My old ring'}</p>
-          <div className="shire-meter riv-meter-hand" role="meter" aria-label="His hand" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.reach.hand * 100) / 100}>
+          <div className="shire-meter riv-meter-hand" role="meter" data-g="hand" aria-label="His hand" aria-valuemin={0} aria-valuemax={1}>
             <span className="shire-meter-label">His hand</span>
             <span className="shire-meter-bar">
-              <span style={{ transform: `scaleX(${hud.reach.hand})` }} />
+              <span />
             </span>
           </div>
           <div className="shire-panel-row">
@@ -1007,10 +1025,10 @@ function RiddlePanel({ game, hud, touch, onAnswer, onLeave }) {
       <p className="shire-panel-say riv-riddle" aria-live="polite">
         {over ? (hud.state === 'won' ? '“Well played, my lad. Well played.”' : '“The game’s mine, I think!”') : q?.q}
       </p>
-      <div className="shire-meter riv-meter-candle" role="meter" aria-label="Bilbo’s candle" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.candle * 100) / 100}>
+      <div className="shire-meter riv-meter-candle" role="meter" data-g="candle" aria-label="Bilbo’s candle" aria-valuemin={0} aria-valuemax={1}>
         <span className="shire-meter-label">The candle</span>
         <span className="shire-meter-bar">
-          <span style={{ transform: `scaleX(${over ? 0 : hud.candle})` }} />
+          <span />
         </span>
         <span className="shire-meter-time">
           {hud.right} right · {hud.wrong} of {RIDDLE.lose} against

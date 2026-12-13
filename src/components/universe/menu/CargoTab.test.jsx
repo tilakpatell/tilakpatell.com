@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import CargoTab, { WayThere } from './CargoTab';
+import CargoBody from './CargoBody';
+import { placeMarket } from '../market/trade';
 import { wantedOf } from '../market/wanted';
 
 const NOW = 1_800_000_000_000;
@@ -61,6 +63,22 @@ describe('the Cargo tab’s hold', () => {
   it('says the hold is empty, with a word on the works', () => {
     expect(renderToStaticMarkup(<CargoTab now={NOW} />)).toContain('a station’s works make it into more');
   });
+});
+
+describe('the Cargo tab parked at a station’s market (Trade here)', () => {
+  const home = placeMarket('home');
+  it('puts the station’s Market first, named, when the ship’s parked at one', () => {
+    const html = renderToStaticMarkup(<CargoTab trade={{ station: home, name: home.label }} crew="rv" now={NOW} />);
+    expect(html).toContain(`Trade here · ${home.label}`);
+    expect(html.indexOf('Trade here')).toBeLessThan(html.indexOf('Credits'));
+  });
+  it('has no Trade here when the ship isn’t parked at a market, or there’s no ship', () => {
+    expect(renderToStaticMarkup(<CargoTab crew="rv" now={NOW} />)).not.toContain('Trade here');
+    expect(renderToStaticMarkup(<CargoTab trade={{ station: home, name: home.label }} now={NOW} />)).not.toContain('Trade here');
+  });
+  it('has none on foot: the ground menu’s Cargo is the purse and the hold alone', () => {
+    expect(renderToStaticMarkup(<CargoBody ship="rv" />)).not.toContain('Trade here');
+    });
 });
 
 describe('the Cargo tab’s way to where a good is paid more', () => {

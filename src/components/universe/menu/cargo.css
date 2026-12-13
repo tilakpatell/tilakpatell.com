@@ -44,6 +44,12 @@
 /* (one column, as the menu stacks it: the hold first, what's aboard before the money's record) */
 @media (max-width: 980px) {
   .fm-cargo .fm-hold { order: -1; }
+  .fm-cargo .fm-trade { order: -2; }
+}
+/* Trade here (parked at a station with a market): its Market across the tab, first; its presses a finger's on touch */
+.fm-trade { grid-column: 1 / -1; display: grid; gap: 0.5rem; }
+@media (pointer: coarse) {
+  .fm-trade button { min-height: 44px; }
 }
 /* the orders at the stations you know (OrdersPanel.jsx): under the hold, as the deliveries are, before them */
 .fm-orders { grid-column: -2; margin-top: -1rem; }
