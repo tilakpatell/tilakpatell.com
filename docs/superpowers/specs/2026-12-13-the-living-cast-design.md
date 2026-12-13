@@ -53,6 +53,18 @@ Each is described below with its contract. A lane may split a module (a file sta
 
 `peoples.js` holds the generated universe’s own peoples (five to begin with, original, named by the site): for each its sounds, its body plan and ship family, where it lives (the Expanse’s region kinds), its roles’ mix, and a relation to every other people (`ignores`, `hunts`, `fears`, `trades`, each with a strength), as Rain World’s creatures have. Two peoples that hunt each other fight when they meet, with or without you. A fandom’s factions (`sides.js`) are peoples to the cast through one adapter, unchanged.
 
+The five, as lane A wrote them (`src/lib/npc/peoples.js` is the record; this table is its summary, a relation read along the row, “how the row’s people takes the column’s”):
+
+| people | sounds like | body, ship | lives in | mostly | Wardens | Rime raiders | Lumen | Ashkin | Chorus |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **the Wardens** (a Warden) | hard and short: Haskooth, Tavric, Brunaald | biped (the heavy on the same rig); blunt plated cutters | forge, cradle | heavy, fodder, caller | kin | hunts 0.9 | trades 0.7 | ignores 0.3 | hunts 0.6 |
+| **the Rime raiders** (a Rimer) | breathy and cold: Vaeliren, Fraeveth, Iskiyrr | quadruped hunter; long-legged iced hulls | ice, the Quiet | harasser, ace | fears 0.6 | kin | hunts 0.8 | trades 0.4 | hunts 0.5 |
+| **the Lumen** (a Lumen) | soft and open: Weylaue, Aeriil, Milaou | floater; lit glass bladders | reef, cradle, the Quiet | trader, watcher, drifter | trades 0.8 | fears 0.9 | kin | trades 0.5 | fears 0.7 |
+| **the Ashkin** (an Ashkin) | clipped and gritty: Ruskiket, Zat-az, Tebiit | biped; patchwork salvage | graveyard, haven | sniper, fodder | ignores 0.4 | trades 0.5 | trades 0.6 | kin | fears 0.8 |
+| **the Chorus** (a Voice of the Chorus) | clicks and buzz: Zzhkka, Chkxeek, Trrkzze | swarm; a cloud of small hulls | haven, the Quiet, graveyard | fodder, caller | fears 0.5 | ignores 0.5 | hunts 0.7 | hunts 0.8 | kin |
+
+So the Wardens and the Rime raiders, the Rime raiders and the Lumen, and the Chorus and the Ashkin fight on sight; the Lumen trade with everyone who does not eat them. Each people’s epithets (“the Riveted”, “Long-Tooth”, “the Dimmed”, “One-Lamp”, “the Off-Key”) are its own word lists in the same table.
+
 ## What happened: `ledger.js`
 
 `createLedger({ storage, universe, now })` is the record of one universe: the home one, or a pocket’s word.
