@@ -27,12 +27,17 @@
 //     baked, ./horizon.js, from the tier it starts at, kept when the tier is lowered)
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
 //     origin(at), setTier(tier), stats() →
-//     { leaves, flying, pending, clutter, failed }, dispose() }
+//     { leaves, flying, pending, clutter, failed, holes, under }, dispose() }
+//   (the ship's own ground, its cell's leaf and the whole squares a depth up round it, is asked ahead of
+//   everything; then
+//   ground nothing has covered yet is covered coarse first: COVER's leaves, lib/land/flight/stream.js's
+//   covers, drawn until the wanted leaves under them are in; a cover is never stood on, so the height
+//   under the ship is the real ground's or none)
 //   wholeAnswer(answer, n) → whether a worker's answer can become a mesh
 //   sink: { add(leaf, answer) → mesh, show(mesh, on), remove(mesh),
 //     clutterAdd(rows, leaf) → slots, clutterFree(slots), moveTo(at) }
 
-import { MAX_DEPTH, keyOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree.js';
+import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree.js';
 import { createLeafStream } from '../../../lib/land/flight/stream.js';
 import { heightOn } from '../../../lib/land/flight/sample.js';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh.js';
@@ -42,6 +47,8 @@ const SOLID_AT = CLUTTER_KINDS.map((k) => SOLID[k] ?? null);
 
 export const WORKER = 'flight-terrain';
 export const IN_FLIGHT = 6;
+// the depth a cover is made at: 2 km squares, eight or so over a view (lib/land/flight/stream.js)
+export const COVER = 3;
 export const UPLOADS_PER_FRAME = { low: 1, mid: 2, high: 3, ultra: 3 };
 // vertices a leaf's side: finer ground on the strong tiers
 export const gridFor = (tier) => (tier === 'high' || tier === 'ultra' ? 65 : 33);
@@ -72,12 +79,26 @@ export function wholeAnswer(a, n) {
 }
 
 export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null, warn = (...a) => console.warn(...a) }) {
-  const stream = createLeafStream({ inFlight: IN_FLIGHT, keep: 2 });
+  // (ground nothing has covered yet, on arrival or after a jump, covered coarse first: COVER's leaves,
+  // stream.js's covers, drawn a moment and never stood on)
+  const stream = createLeafStream({ inFlight: IN_FLIGHT, keep: 2, cover: COVER });
   const n = gridFor(tier);
   let uploads = UPLOADS_PER_FRAME[tier] ?? 2;
   let leafTier = tier;
   let cellKey = null;
   let leaves = new Map();
+  let here = null; // the ship's x, z at the last update
+  let near = []; // the ship's own leaves, asked first
+  // whether the finest wanted leaf under the ship is drawn
+  const underShown = () => {
+    if (!here) return false;
+    for (let d = MAX_DEPTH; d >= 0; d--) {
+      const s = sizeAt(d);
+      const key = keyOf(d, Math.floor(here[0] / s), Math.floor(here[1] / s));
+      if (leaves.has(key)) return Boolean(meshes.get(key)?.shown);
+    }
+    return false;
+  };
   const pending = []; // answers in, not yet meshes: { gen, leaf, answer }
   const meshes = new Map(); // key → { leaf, mesh, answer, shown, slots }
   const tickets = new Map(); // key → the ask its answer must match
@@ -118,14 +139,15 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
   };
 
   const ask = (key) => {
-    const leaf = leaves.get(key);
+    // (a cover isn't one of the wanted leaves: made from its key, as leavesFor makes them)
+    const leaf = leaves.get(key) ?? leafOf(...key.split(':').map(Number));
     const gen = stream.gen;
     const mine = ++ticket;
     tickets.set(key, mine);
     stream.began(key, gen);
     // (priority is the depth: the pool takes the lowest first, so coarse
     // ground, which covers the most, comes first, as the streamer asks)
-    workers.request(WORKER, { key, priority: leaf.d, spec, leaf, n, tier: leafTier, sun }).then(
+    workers.request(WORKER, { key, priority: near.includes(key) ? -2 : stream.ahead.has(key) ? -1 : leaf.d, spec, leaf, n, tier: leafTier, sun }).then(
       (answer) => {
         // (not ours any more: cancelled, or asked again since)
         if (disposed || tickets.get(key) !== mine) return;
@@ -154,16 +176,31 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
       while (room > 0 && pending.length) {
         const { gen, leaf, answer } = pending.shift();
         if (!stream.done(leaf.key, gen)) continue;
-        meshes.set(leaf.key, { leaf, mesh: sink.add(leaf, answer), answer, shown: false, slots: null });
+        meshes.set(leaf.key, { leaf, mesh: sink.add(leaf, answer), answer, shown: false, slots: null, cover: !leaves.has(leaf.key) });
         room--;
       }
+      here = [ship.x, ship.z];
       const cx = Math.floor(ship.x / CELL), cz = Math.floor(ship.z / CELL);
       const k = `${cx},${cz}`;
       if (k !== cellKey) {
         cellKey = k;
         leaves = leavesFor((cx + 0.5) * CELL, (cz + 0.5) * CELL);
+        // the ship's own ground, asked ahead of everything: its cell's leaf first, then the rest of the
+        // squares a depth up that it and the eight round it lie in (whole squares, so the covers round
+        // them fit), nearest first; only those the ground wants at that depth
+        const own = new Set();
+        for (let dz = -1; dz <= 1; dz++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const px = Math.floor((cx + dx) / 2), pz = Math.floor((cz + dz) / 2);
+            for (let qz = 0; qz < 2; qz++) for (let qx = 0; qx < 2; qx++) own.add(`${px * 2 + qx},${pz * 2 + qz}`);
+          }
+        near = [...own]
+          .map((c) => c.split(',').map(Number))
+          .sort((a, b) => Math.hypot(a[0] - cx, a[1] - cz) - Math.hypot(b[0] - cx, b[1] - cz))
+          .map(([x, z]) => keyOf(MAX_DEPTH, x, z))
+          .filter((k) => leaves.has(k));
       }
-      const { ask: asks, drop, cancel } = stream.update(leaves);
+      const { ask: asks, drop, cancel } = stream.update(leaves, { first: near });
       for (const key of cancel) {
         tickets.delete(key);
         workers.cancel(WORKER, key);
@@ -178,7 +215,8 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
     depthUnder(x, z) {
       for (let d = MAX_DEPTH; d >= 0; d--) {
         const s = sizeAt(d);
-        if (meshes.get(keyOf(d, Math.floor(x / s), Math.floor(z / s)))?.shown) return d;
+        const m = meshes.get(keyOf(d, Math.floor(x / s), Math.floor(z / s)));
+        if (m?.shown && !m.cover) return d;
       }
       return -1;
     },
@@ -191,7 +229,8 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
         const s = sizeAt(d);
         const ix = Math.floor(x / s), iz = Math.floor(z / s);
         const m = meshes.get(keyOf(d, ix, iz));
-        if (!m?.shown) continue;
+        // (a cover is drawn, not stood on: until the ground under it comes, there is none to hit)
+        if (!m?.shown || m.cover) continue;
         let h = heightOn(m.leaf, m.answer.heights, m.answer.n, x, z);
         for (let dz = -1; dz <= 1; dz++)
           for (let dx = -1; dx <= 1; dx++) {
@@ -222,7 +261,9 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
       uploads = UPLOADS_PER_FRAME[t] ?? uploads;
     },
 
-    stats: () => ({ leaves: meshes.size, flying: stream.flying.size, pending: pending.length, clutter, failed: stream.blocked.size }),
+    // (`holes`: the wanted leaves with nothing drawn over their ground; `under`: whether the finest
+    // wanted leaf under the ship is drawn. For the checks: worked out only when asked)
+    stats: () => ({ leaves: meshes.size, flying: stream.flying.size, pending: pending.length, clutter, failed: stream.blocked.size, holes: stream.holes().length, under: underShown() }),
 
     dispose() {
       disposed = true;

@@ -97,7 +97,7 @@ describe('the target card', () => {
     const tie = { lock: { id: 't', at: P(720, 450, 14.2), size: 1, hp: 1, hpMax: 2 }, lockName: 'TIE Interceptor' };
     fillFlight(f, view(tie), project);
     const card = f.target;
-    expect(card).toEqual({ name: 'TIE Interceptor', dist: 14.2, tough: true, hp: 0.5 });
+    expect(card).toEqual({ name: 'TIE Interceptor', dist: 14.2, tough: true, hp: 0.5, side: 'foe', law: false, onYou: false });
     fillFlight(f, view(tie), project);
     expect(f.target).toBe(card);
     fillFlight(f, view({ ...tie, lock: { ...tie.lock, hpMax: 1 } }), project);
@@ -107,3 +107,37 @@ describe('the target card', () => {
     expect(f.target).toBe(null);
   });
 });
+
+// (lane 2, slice 3: the target's side on its bracket and its card, so friend and foe read apart)
+describe('a target’s side', () => {
+  const withCard = (lock, more = {}) => {
+    const f = createFrame();
+    f.cluster = { on: true };
+    fillFlight(f, view({ lock, lockName: 'X', lead: LEAD, ...more }), project);
+    return f;
+  };
+
+  it('is on the bracket and the card: foe as it comes, friend and neutral as marked', () => {
+    for (const [side, want] of [[undefined, 'foe'], ['friend', 'friend'], ['neutral', 'neutral']]) {
+      const f = withCard({ ...LOCK, side });
+      expect([f.lock.side, f.target.side]).toEqual([want, want]);
+    }
+  });
+
+  it('says on the card when it is after you, and never of a friend', () => {
+    expect(withCard({ ...LOCK, threat: 1 }).target.onYou).toBe(true);
+    expect(withCard({ ...LOCK, threat: 0 }).target.onYou).toBe(false);
+    expect(withCard({ ...LOCK, threat: 1, side: 'friend' }).target.onYou).toBe(false);
+  });
+
+  it('says on the card when it is the law’s own', () => {
+    expect(withCard({ ...LOCK, law: true }).target.law).toBe(true);
+    expect(withCard(LOCK).target.law).toBe(false);
+  });
+
+  it('draws no lead pip for a friend: nowhere to aim', () => {
+    expect(withCard(LOCK).lead.on).toBe(true);
+    expect(withCard({ ...LOCK, side: 'friend' }).lead.on).toBe(false);
+  });
+});
+

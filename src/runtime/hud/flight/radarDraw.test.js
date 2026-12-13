@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RADAR_FACES, drawRadar } from './radarDraw';
+import { RADAR_FACES, drawRadar, glyphOf } from './radarDraw';
 
 // (Node has no canvas: a stand-in context that counts the dots drawn, each an arc of 2.6 or 3.6 round)
 // (and the squares a grid's contacts are, and every colour it was given)
@@ -58,5 +58,16 @@ describe('drawRadar', () => {
       drawRadar(cv, [point(0.1, 0.1)], { range: 40, dpr: 1 });
       expect(cv.colours.has('#ff5a4a')).toBe(true);
     }
+  });
+});
+
+// (lane 2, slice 3: a contact's side by its shape as well as its colour, so it reads without colour)
+describe('a contact’s glyph', () => {
+  it('is a dot for a foe, a diamond for an ally and a ring for a neutral, each its own', () => {
+    expect(['hostile', 'threat', 'ally', 'neutral'].map(glyphOf)).toEqual(['dot', 'dot', 'diamond', 'ring']);
+    expect(new Set(['hostile', 'ally', 'neutral'].map(glyphOf)).size).toBe(3);
+  });
+  it('keeps the way to go and a pickup as they were', () => {
+    expect([glyphOf('goal'), glyphOf('pickup'), glyphOf('anything')]).toEqual(['dot', 'dot', 'dot']);
   });
 });
