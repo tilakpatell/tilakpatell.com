@@ -21,13 +21,13 @@ Lane FL2 for `/deathstar` (`docs/superpowers/plans/2026-10-15-engine-floor-laneF
 | `DeathStar3D.js` and `Trench3D.js`: a `WebGLRenderer` each (no alpha, multisampled, sRGB), an `EffectComposer` each, a watchdog each (fewer pixels, then no bloom), a lost-context listener each | one `'glsl'` world module, `module.js` (`sharpness: 'own'`, `calibrate: false`, ratio 1.75: the trench’s, the sharper of the two), mounted by `pages/DeathStar.jsx` with `useWorld`; each picture adds a view of the runtime’s canvas (`runtime/views.js`) with its own state (the house tone map at 1.05, the hero’s shadow map) and draws through `view.draw` on a tick of the world’s loop (`world.tick`, started and stopped as it comes on and off screen); the world’s level is the watchdogs’ steps, from the runtime’s governor or, where every frame is too slow for it to judge, the watchdogs’ own rule (below); a loss reaches each picture through `world.stage` |
 | `Hero3D.jsx`: `useFrameLoop`; `TrenchRun.jsx`: one `requestAnimationFrame` loop for the 2D trench and the 3D one | the hero’s frame on its tick; the trench’s frame on its tick while the 3D one is on, the 2D trench on its own loop otherwise |
 
-`health` (`renderers`): 11 → 9.
+`health` (`renderers`): 11 → 9, its budget lowered to 9 with it (`docs/health/budgets.json`).
 
 ## The pictures: 0 pixels off
 
 `tools/ds-shots.mjs` is Cybertron’s shooter (`../FL2-cybertron/tools/cy-shots.mjs`) on `/deathstar`: the page’s clock installed at 2026-12-06T12:00:00Z and paused, stepped 16 ms a frame; `Math.random` seeded, started again before each shot’s frames, the page’s time put at one moment there; the GPU timer hidden; `tp-worlds`, `tp-3d` and the tier set; 1280 × 800, software WebGL. Each tier: the hero (`.ds-hero`, 40 frames) and the trench at its start card, scrolled to (`.trench-screen`, 40 frames). `--ref` shoots a worktree of a ref, `--root` a checkout as it stands (an experiment’s), `--compare` counts every pixel that differs at all.
 
-`main` at `45dfd3c6` against the branch at `e4a0138c` (main merged in at `5dd86c91`):
+`main` at `77dae26e` against the branch with it merged in (`482760be`; the same four were 0 off `main` at `45dfd3c6` against the branch at `e45c9a62` before it):
 
 | shot | pixels | differing |
 | --- | --- | --- |
