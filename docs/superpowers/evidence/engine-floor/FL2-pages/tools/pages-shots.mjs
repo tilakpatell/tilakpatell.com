@@ -186,14 +186,25 @@ try {
       const scene = SCENES[name];
       await page.goto(`${server.base}/${run.tier ? `?quality=${run.tier}&calibrate=off` : ''}#${scene.route}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       // (Auto on a phone has no 3D: the box as the page leaves it)
-      const drawn = run.three ? await until(name, (box) => document.querySelector(box)?.dataset.gl === 'on', scene.box) : (await page.waitForSelector(scene.box, { timeout: 120000 }), true);
+      // (without 3D the page may leave the box out: ten seconds of the page's
+      // time stepped, and the window shot, where the box would have been if it's there)
+      let drawn = false;
+      if (run.three) drawn = await until(name, (box) => document.querySelector(box)?.dataset.gl === 'on', scene.box);
+      else {
+        for (let i = 0; i < 400; i++) {
+          await page.clock.runFor(25);
+          if (i % 20 === 0) await page.waitForTimeout(50);
+        }
+        await page.evaluate((box) => document.querySelector(box)?.scrollIntoView({ block: 'center' }), scene.box);
+      }
       const tookMs = Date.now() - t0;
       await page.waitForTimeout(3000);
       await sync();
       await frames(FRAMES);
       await page.waitForTimeout(300);
       const file = join(out, `${run.name}-${name}.png`);
-      await page.locator(scene.box).first().screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
+      if (run.three) await page.locator(scene.box).first().screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
+      else await page.screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
       const canvases = await page.evaluate((box) => [...document.querySelectorAll(`${box} canvas`)].length, scene.box);
       (report.runs[run.name] ??= { shots: {} }).shots[name] = { box: scene.box, drawn, tookMs, canvases };
       console.log(run.name, name, drawn ? 'drawn' : 'not drawn', `${canvases} canvas(es)`);
