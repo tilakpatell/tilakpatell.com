@@ -214,7 +214,6 @@ import { createArrivalHold } from './arrivalHold';
 import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
-import { createCurve } from './curve';
 import { createSectorFleet } from './sectorFleetView';
 import { PORTALS, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
@@ -629,8 +628,6 @@ export async function create(canvas, ctx) {
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
   let approach = null; // E at a planet, flown in under the ship's own physics (landing/approach.js): its run
-  // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
-  const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
   // and the Vault a short flight out of the home system, under its beacon, a phone hung inside it as its lock (phone.js)
@@ -6651,7 +6648,6 @@ export async function create(canvas, ctx) {
     first.update(dt, state);
     sectorPortals.update(portalTime, eye);
     oddities.update(portalTime, eye, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
-    curve.update(t, sectorOf(camLocal.x, camLocal.y, camLocal.z) === 'rickmorty');
     sectorFleet.update(t, Boolean(state.ship) && sectorOf(state.ship.x, state.ship.y, state.ship.z) === 'rickmorty');
     // the Citadel's siege: rebuilt or patched up when it's time, what's left
     // of it drawn, and your word on it out to everyone (soon after a hit of
@@ -7973,7 +7969,6 @@ export async function create(canvas, ctx) {
       oddities.dispose();
       gunPortal.dispose();
       jumpDoor.dispose();
-      curve.dispose();
       sectorFleet.dispose();
       for (const tr of trenches) tr.dispose();
       phone.dispose();
