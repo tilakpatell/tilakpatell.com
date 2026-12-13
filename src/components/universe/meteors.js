@@ -156,7 +156,7 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
         if (held >= room) break;
         held += 1;
         made += 1;
-        live.push({ id: `meteor-${made}`, at: new THREE.Vector3(...r.at), vel: new THREE.Vector3(...r.vel), size: r.size, spin: [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1], age: 0, hp: 1, hpMax: 1, kind: 'meteor', faction: 'rocks', threat: 0, ice: isIce, damage });
+        live.push({ id: `meteor-${made}`, side: 'neutral', at: new THREE.Vector3(...r.at), vel: new THREE.Vector3(...r.vel), size: r.size, spin: [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1], age: 0, hp: 1, hpMax: 1, kind: 'meteor', faction: 'rocks', threat: 0, ice: isIce, damage });
       }
       draw();
       return live.length > 0;

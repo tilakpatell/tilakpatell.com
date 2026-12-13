@@ -34,8 +34,8 @@ const row = (name, what, faces, { hero = false, group, batch, ask = null }) => O
 export const MODELS = Object.freeze([
   // batch 1: the boot stretch, the first eight
   row('mv-shelf', 'the landing ledge', 30000, { group: 'boot', batch: 1, ask: { issue: 2210, try: 2, earlier: [2137], pr: 2168 } }),
-  row('mv-stair-run', 'one flight of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2211, try: 2, earlier: [2138], pr: 2165 } }),
-  row('mv-stair-landing', 'a landing of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2212, try: 2, earlier: [2139], pr: 2181 } }),
+  row('mv-stair-run', 'one flight of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2280, try: 3, earlier: [2138, 2211], pr: 2165 } }),
+  row('mv-stair-landing', 'a landing of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2281, try: 3, earlier: [2139, 2212], pr: 2181 } }),
   row('mv-crown-centre', 'the carved front’s middle, the rock becoming wall', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2248, try: 3, earlier: [2140, 2213], pr: 2198 } }),
   row('mv-crown-west', 'the carved front’s west part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2251, try: 3, earlier: [2141, 2214], pr: 2205 } }),
   row('mv-crown-east', 'the carved front’s east part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2258, try: 3, earlier: [2142, 2215], pr: 2209 } }),

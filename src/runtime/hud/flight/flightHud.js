@@ -39,6 +39,9 @@ export const pokeHud = (root, now = clockNow()) => {
   if (root) poked.set(root, now);
 };
 
+// a target's side, said on its card
+const SIDE_WORD = { foe: 'Foe', friend: 'Friend', neutral: 'Neutral' };
+
 export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }) {
   let els = null;
   const kit = createFlightCluster();
@@ -82,6 +85,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       tName: p('.fc-target-name'),
       tDist: p('.fc-target-dist'),
       tHp: p('.fc-target-hp'),
+      tSide: p('.fc-target-side'),
       // (the altitude's gauge: not called `alt`, the record's number, which is
       // read beside it in one call's arguments: under one name the engine read
       // the two through one load and made an object of the number each frame)
@@ -203,6 +207,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       if (lock.on) {
         mark(e.lock, lock, f.rect, true);
         flag(e.lock, 'data-hot', lock.hot);
+        // (its side by the bracket's shape as well as its colour: flight.css)
+        flag(e.lock, 'data-friend', lock.side === 'friend');
+        flag(e.lock, 'data-neutral', lock.side === 'neutral');
         text(e.lockName, lock.name);
         dist(e.lockDist, lock);
         if (lock.tough !== null) {
@@ -296,6 +303,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         dist(e.tDist, t);
         flag(e.tHp, 'data-on', t.tough);
         if (t.tough) put(e.tHp, 'thp', Math.round(t.hp * 50), fiftieths);
+        // (its side, the law's own as Law, and after you or not: lane 2, slice 3)
+        text(e.tSide, t.law ? 'Law' : (SIDE_WORD[t.side] ?? SIDE_WORD.foe));
+        flag(e.target, 'data-friend', t.side === 'friend');
+        flag(e.target, 'data-neutral', t.side === 'neutral');
+        flag(e.target, 'data-on-you', Boolean(t.onYou));
       }
     }
     const a = f.alt;

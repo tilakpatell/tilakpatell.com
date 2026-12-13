@@ -158,3 +158,53 @@ A tablet’s thumbs fly level with the keys ([the decision](../../../decisions/2
 On the way, the pictures showed SET overflowing the shields’ block upright (a fixed 44 px) and, where the block grew upward at 1024, running into the hold’s card; the block now grows down at Set it upright (`thumbs.css`), and SET takes the shields’ number’s line, so the check holds the readout and the bar inside the box and the box clear of the card. One galaxy run missed its first drag; the thumb had landed on a system’s label, so the check now starts each drag where the map’s own canvas is under the thumb, and every run since passed. Felt in software GL on an emulated tablet only.
 
 The pictures: Set it with SET showing at [1024](touch-flight-1024-set.jpg), [744 upright](touch-flight-744-set.jpg) and [in the galaxy](touch-flight-galaxy-1024-set.jpg); Roll, the grid as it was, at [1024](touch-flight-1024-roll.jpg) and [744 upright](touch-flight-744-roll.jpg). The two mock-ups above are the design’s, drawn before the build.
+
+## The lead on the frame it is drawn (2026-12-13)
+
+Lane 2’s slice 2 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). Both scenes run the sight inside `fly()` before `adventure()` steps the targets, so the lead pip led where a hunter was, and the next frame’s shot and the nose’s nudge two steps behind the bracket. `sight.js` now leads the lock from where this frame’s fight will carry it (`ahead`), the frame’s fight steps worked out before `fly()` from the loop’s own dt; the loop’s order is unchanged.
+
+**In Node, against a real pack** (`components/universe/sight.lead.test.js`: four TIEs from `hunterRules`’ own step, seeded, the pip against the lead from the hunter’s real post-step place and way):
+
+| | mean miss | worst miss |
+| --- | --- | --- |
+| 60 fps, before | 0.092 | 0.133 |
+| 60 fps, now | 0.014 | 0.059 |
+| 15 fps catch-up, before | 0.367 | 0.471 |
+| 15 fps catch-up, now | 0.061 | 0.261 |
+
+In the map’s units (a TIE is about 0.6 across); the worst is a hunter turning inside the frame, which a straight line ahead can’t know. The test holds the mean under 0.025 and 0.1, the worst under 0.1 and 0.35, and the old lead at least four times further off.
+
+**In the browser** (`node scripts/flight-probe.mjs lead` and `galaxy-lead`, software GL, frames of about half a second): the pip measured against the locked TIE’s way from where the bracket draws it, frame after frame.
+
+| | `main` at `b2e3108f` | this branch |
+| --- | --- | --- |
+| universe map, mean miss a frame | 0.765 (its move 0.755: the whole of it) | 0.177, 0.193, 0.195 (moves 0.76 to 0.78) |
+| galaxy, mean miss a frame | 0.852 (its move 0.849: the whole of it) | 0.196 (move 0.712) |
+
+The probe passes under half the move (`main` was run with this branch’s probe, which opens the galaxy). The galaxy’s scenarios had all timed out since the galaxy’s page stopped showing the ship button their opener waited for; the probe now opens the galaxy straight into a system, as `galaxy-pad-check.mjs` does, and `galaxy-bolt` and `unique-pilots` pass again. `galaxy-capital` now runs to its first line and fails there (no destroyer at Tatooine): left as it is, it isn’t this slice’s.
+
+**Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, each pair on the same machine, the main thread’s ms a frame (the part this changes): universe 33.6 and 28.3 here against 30.6 and 32.5 on `main`; galaxy 3.5 against 3.4. Within the runs’ noise: the change is a multiply-add a frame.
+
+## A side on every target (2026-12-13)
+
+Lane 2’s slice 3 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). Every target has a side to you, and the guns, the help and the HUD follow it:
+
+- **Foe**, as every target was: picked up and cycled to as before, all the help, the four corners.
+- **Neutral**: a pack after someone else (a skirmish’s, a distress call’s), another pilot’s hunters, a rock, a mine. Picked up only when no foe is as near the nose (`AIM.neutral`, 0.6 of the pick-up score). A grey dashed square on the screen and a grey ring on the radar.
+- **Friend**: an ally pilot, your wing, and in the galaxy your side of the battle (`friends.js`). Never picked up nor cycled to; locked only by a tap, to read its card. Its bracket is round and green, there is no lead pip, no help bends a shot or the nose onto it, and no torpedo homes on it. A green diamond on the radar.
+- **On the card**: the side (Law for a police unit, the law’s own: no target carries a bounty or a wanted mark today, so “Wanted” waits for lane 4), and On you while it is after you, never for a friend. An arrow at the screen’s edge keeps the side’s shape (a ring or a dashed square at its base).
+
+In the quiet HUD the card is the lock’s own labels, so the side there is the bracket’s shape and colour; the card’s words show where the cluster does.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs sides` and `galaxy-sides`, software GL), all four lines on both maps:
+
+- a wing called up, one of it squarely ahead, and a TIE wider of the nose: the guns pick the TIE, never the wingman (six frames);
+- the TIE’s card says Foe and On you, its bracket the four corners;
+- the wingman locked by hand: round, Friend, no lead pip;
+- a TIE after something else, locked: a dashed square, Neutral.
+
+In Node: `targeting.test.js` (the side read, never a friend picked, a foe before a nearer neutral, the cycle never to a friend, a friend kept by hand), `sight.fixes.test.js` (no help onto a friend), `friends.test.js`, `K/frame.test.js` (the side on the bracket and the card, On you never of a friend, Law, no lead for a friend), `K/flightHud.test.js` (the card’s words and marks), `K/radarDraw.test.js` (a glyph a side).
+
+The pictures: the foe, the friend and the neutral on the universe map ([foe](sides-foe.jpg), [friend](sides-friend.jpg), [neutral](sides-neutral.jpg)) and in the galaxy ([foe](galaxy-sides-foe.jpg), [friend](galaxy-sides-friend.jpg), [neutral](galaxy-sides-neutral.jpg)).
+
+**Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, alternating with `main` at `67ccd0dc` on the same machine, the main thread’s ms a frame: universe 32.2 and 34.1 here against 32.4 and 30.5 on `main`; galaxy 3.3 and 3.6 against 2.8 and 3.3. Within the runs’ spread (`main`’s own galaxy runs differ by 0.5): a field a target, a loop over the friends there are, and a shape a radar contact.

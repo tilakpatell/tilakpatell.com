@@ -169,16 +169,19 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
     const y = F + 1.62;
     const [s0, s1] = [TIFFIN.pass[1] + 0.6, TIFFIN.swing[0] - 0.5];
     box(steel, [x, x + 0.34, s0, s1], y - 0.025, y);
-    for (const [z, r, h] of [
-      [s0 + 0.35, 0.3, 0.26],
-      [s0 + 0.95, 0.36, 0.3],
-      [s0 + 1.6, 0.26, 0.2],
-    ]) {
-      k.add('cyl', steel, { p: [x + 0.18, y + h / 2, z], s: [r, h, r] });
-      k.add('cyl', steel, { p: [x + 0.18, y + h + 0.01, z], s: [r * 1.06, 0.02, r * 1.06] });
+    // (its pots made here on `low` only: above it they're Poly Haven's scanned pots, ./props.js)
+    if (low) {
+      for (const [z, r, h] of [
+        [s0 + 0.35, 0.3, 0.26],
+        [s0 + 0.95, 0.36, 0.3],
+        [s0 + 1.6, 0.26, 0.2],
+      ]) {
+        k.add('cyl', steel, { p: [x + 0.18, y + h / 2, z], s: [r, h, r] });
+        k.add('cyl', steel, { p: [x + 0.18, y + h + 0.01, z], s: [r * 1.06, 0.02, r * 1.06] });
+      }
+      k.add('sphere', brass, { p: [x + 0.18, y + 0.09, s1 - 0.4], s: [0.18, 0.17, 0.18] });
+      k.add('cyl', brass, { p: [x + 0.18, y + 0.2, s1 - 0.4], s: [0.09, 0.07, 0.09] });
     }
-    k.add('sphere', brass, { p: [x + 0.18, y + 0.09, s1 - 0.4], s: [0.18, 0.17, 0.18] });
-    k.add('cyl', brass, { p: [x + 0.18, y + 0.2, s1 - 0.4], s: [0.09, 0.07, 0.09] });
     for (const z of [s0 + 0.15, s1 - 0.15]) box(steel, [x, x + 0.3, z - 0.015, z + 0.015], y - 0.2, y - 0.025);
   }
 

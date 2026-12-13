@@ -208,3 +208,8 @@ export const local = {
     }
   },
 };
+
+// One frame from now, once: a wait for the page's next paint, not a loop (the
+// way between the two views waits on a drawn frame so: components/ViewWay.jsx,
+// lib/viewScroll.js). → the id, for cancelAnimationFrame
+export const nextFrame = (fn) => requestAnimationFrame(fn);

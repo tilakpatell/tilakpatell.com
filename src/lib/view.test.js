@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classicPathFor, frontOf, homeView, isMapPath, switchFaces, universePathFor, viewOf } from './view';
+import { classicPathFor, frontOf, homeView, isMapPath, switchFaces, universePathFor, viewOf, switchSays, SWITCH_KEY, isSwitchKey, otherView } from './view';
 
 describe('which view a page is in', () => {
   it('knows the universe map, at the front door and at every place on it', () => {
@@ -162,5 +162,60 @@ describe('switching to the classic site', () => {
   it('stays on a classic page already', () => {
     expect(classicPathFor('/experience/aws')).toBe('/experience/aws');
     expect(classicPathFor('/projects')).toBe('/projects');
+  });
+});
+
+describe('where the switch says it will put you', () => {
+  it('from a page, its station on the map', () => {
+    expect(switchSays('universe', '/experience')).toBe('Universe · the Experience station');
+    expect(switchSays('universe', '/resume')).toBe('Universe · the Résumé station');
+    expect(switchSays('universe', '/projects/atlas')).toBe('Universe · the Projects station');
+  });
+  it('from a page with no station, its planet, or the map', () => {
+    expect(switchSays('universe', '/travel')).toBe('Universe · Travel');
+    expect(switchSays('universe', '/changes')).toBe('Universe · the map');
+  });
+  it('from a station on the map, its page', () => {
+    expect(switchSays('classic', '/universe/experience')).toBe('Classic · the Experience page');
+    expect(switchSays('classic', '/universe/resume')).toBe('Classic · the Résumé page');
+    expect(switchSays('classic', '/universe/travel')).toBe('Classic · the Travel page');
+  });
+  it('from anywhere else on the map, the home page', () => {
+    expect(switchSays('classic', '/universe')).toBe('Classic · the Home page');
+    expect(switchSays('classic', '/universe/marvel')).toBe('Classic · the Home page');
+  });
+  it('from a world, the same two ways back', () => {
+    expect(switchSays('universe', '/avengers')).toBe('Universe · Marvel');
+    expect(switchSays('classic', '/avengers')).toBe('Classic · the Home page');
+  });
+  it('where you are already: the place you are in', () => {
+    expect(switchSays('classic', '/experience')).toBe('Classic · the Experience page');
+    expect(switchSays('universe', '/universe/experience')).toBe('Universe · the Experience station');
+    expect(switchSays('universe', '/universe')).toBe('Universe · the map');
+  });
+});
+
+describe('the switch’s own key', () => {
+  const key = (over = {}) => ({ key: SWITCH_KEY, metaKey: false, ctrlKey: false, altKey: false, repeat: false, target: null, ...over });
+  it('the backslash, alone', () => {
+    expect(SWITCH_KEY).toBe('\\');
+    expect(isSwitchKey(key())).toBe(true);
+    expect(isSwitchKey(key({ key: 'v' }))).toBe(false);
+    expect(isSwitchKey(key({ ctrlKey: true }))).toBe(false);
+    expect(isSwitchKey(key({ metaKey: true }))).toBe(false);
+    expect(isSwitchKey(key({ altKey: true }))).toBe(false);
+    expect(isSwitchKey(key({ repeat: true }))).toBe(false);
+  });
+  it('never while typing', () => {
+    expect(isSwitchKey(key({ target: { tagName: 'INPUT' } }))).toBe(false);
+    expect(isSwitchKey(key({ target: { tagName: 'TEXTAREA' } }))).toBe(false);
+    expect(isSwitchKey(key({ target: { tagName: 'SELECT' } }))).toBe(false);
+    expect(isSwitchKey(key({ target: { tagName: 'DIV', isContentEditable: true } }))).toBe(false);
+    expect(isSwitchKey(key({ target: { tagName: 'BUTTON' } }))).toBe(true);
+  });
+  it('the view it goes to: the other one, and none from a world', () => {
+    expect(otherView('classic')).toBe('universe');
+    expect(otherView('universe')).toBe('classic');
+    expect(otherView('world')).toBe(null);
   });
 });

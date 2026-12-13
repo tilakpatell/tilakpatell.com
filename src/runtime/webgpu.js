@@ -31,6 +31,8 @@ import { NODE_PASSES, temporal } from '../lib/three/light/post';
 import { watchTextures } from './textureWatch';
 import { setMipState } from '../lib/three/mipBias';
 import { guardPipelines } from '../lib/three/pipelineGuard';
+import { warmUntilQuiet } from '../lib/three/warmNodes';
+import { fence } from '../lib/three/gpuWork';
 import { flipDepthBias } from '../lib/three/depthBias';
 import { guardShadowNodes } from '../lib/three/shadowGuard';
 import { makeGfx } from './gfx';
@@ -100,6 +102,29 @@ export function composerSizes(glow) {
   return glow;
 }
 
+// A chain's compile: its own passes made as well as loaded. A chain's
+// passes (the bloom's eight, the output's quad, the lit chain's) are drawn
+// by the chain itself, so compiling the scene links none of them, and
+// waiting for the chain to load linked none either: the world's first frame
+// made them all, 12 links and a second's stall in the Death Star trench's
+// in software. Here the chain is drawn as a frame draws it, into one pixel
+// and through the pipeline guard (lib/three/warmNodes), until a draw holds
+// nothing back or CHAIN_WARM is up, so its passes are made a few at a time
+// off the frame, for the state the world has set (a world enters its view
+// before it compiles). With no guard (none on this renderer) it is drawn
+// once. A chain let go before it was built, or as it warms, draws nothing.
+// Then it waits for the graphics chip to have done what the warm draws gave
+// it (lib/three/gpuWork's fence, asked without blocking): a driver finishes
+// a pipeline at its first draw, SwiftShader compiles it there, and a first
+// frame drawn behind that work waited for it all (the trench's copy, 0.9 s
+// becoming 1.3 with the warm and no fence).
+export const CHAIN_WARM = 4000; // ms at most, the warm and then the fence
+export async function warmChain(renderer, render, { wait = CHAIN_WARM, warm = warmUntilQuiet, done = fence } = {}) {
+  const warmed = await warm({ renderer, draw: render, reveal: false, wait });
+  await done(renderer, { cap: wait });
+  return warmed;
+}
+
 // the chain as data → a PostProcessing graph; `ready` resolves once the
 // nodes are loaded, and render() draws nothing until then. A chain with any
 // of the game light's passes goes to buildLitPost.
@@ -154,7 +179,7 @@ export function buildPostProcessing(renderer, passes) {
     },
     render: () => post?.render(),
     setSize: () => {},
-    compile: () => settle(ready, 4000),
+    compile: () => settle(ready.then((built) => (built && !disposed ? warmChain(renderer, () => !disposed && post?.render()) : null)), 2 * CHAIN_WARM + 1000),
     dispose: () => {
       disposed = true;
       free();
@@ -191,7 +216,7 @@ export function buildLitPost(renderer, passes) {
     },
     render: () => chain?.pipeline.render(),
     setSize: () => {},
-    compile: () => settle(ready, 4000),
+    compile: () => settle(ready.then(() => (chain && !disposed ? warmChain(renderer, () => !disposed && chain?.pipeline.render()) : null)), 2 * CHAIN_WARM + 1000),
     dispose: () => {
       disposed = true;
       chain?.dispose();

@@ -69,6 +69,8 @@ The worst 1 % was the trench’s first frame: one task of 1.4–1.5 s against 0.
 
 The fix (`TrenchRun.jsx`): the first 3D frame is left to the world’s own frame (`resize(false)`), where the guard links what is left a few at a time, and the 2D canvas is not resized when its size has not changed, so the dark of space stays up until that frame draws over it. The first frame now links 3 programs (10 ms); the copy’s wait for the GPU’s first use (about 1 s) is left, a software cost: a real chip compiles at the link.
 
+Then #2294 (merged): a chain’s `compile()` (`runtime/webgpu.js`) now warms the chain’s own passes through the guard and waits for the chip, so the trench’s `ready` waits for them. Measured with it: the trench’s first frame 968 ms with 7 links → 552 ms with none, its worst task the trench’s code import (570 ms, as on main).
+
 ### Second round: with the fix, twice
 
 | side | quality | p50 ms | worst 1 % ms | main ms (probe) | main ms, the trench’s drawn frames |
@@ -89,4 +91,3 @@ The fix (`TrenchRun.jsx`): the first 3D frame is left to the world’s own frame
 
 - The main thread’s median in software (above): the owner’s ruling.
 - The WebGPU leg is the owner’s: the shots and the probe on a real WebGPU device (`ds-parity.mjs --gpu webgpu`, `GPU=webgpu node scripts/perf-probe.mjs deathstar`), and the probe on a real chip over WebGL 2 (`GPU=webgl`).
-- A chain’s `compile()` (`runtime/webgpu.js`) waits for the chain to load and links none of its own passes. Every world through a bloom chain links those inside its first frame, which the guard paces only when that frame is the runtime’s.

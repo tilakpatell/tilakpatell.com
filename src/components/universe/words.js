@@ -164,6 +164,13 @@ export const HOME_WORDS = {
   page: 'Straight to the page',
   switch: 'switch',
   read: (title) => `Read · ${title}`,
+  // things to do inside (places/homeDo.js): E at a thing to use, the HUD’s chip and list, a toast as one is done
+  usable: (verb, sign) => `${verb} · ${sign}`,
+  todo: 'Things to do',
+  todoAt: (station) => `Things to do · ${station}`,
+  todoCount: (done, all) => `${done}/${all}`,
+  done: (name) => `Done · ${name}`,
+  doneAll: (station) => `Everything done · ${station}`,
   talk: (name) => `Talk · ${name}`,
   open: (page) => `Open the ${page} page`,
   going: (page) => `To the ${page} screen`,
@@ -450,6 +457,9 @@ export const MARKET = {
   // what a station needs (market/stations.js), paid for at PRICE.need; and now and then an order for one (contracts.js's orderAt)
   wants: (k) => `Pays ${k}× for`,
   wanted: 'Wanted here',
+  // (a far fight's shortage on a war good here, market/shortage.js: by how much and how long it has left)
+  shortHere: (mul, min) => `Short here · ×${mul} · ${min} min`,
+  shortNews: (label, mul, min) => `${label ?? 'A station near'} is short of war goods while its fight burns: paid ×${mul} for ${min} min`,
   order: (o, name) => `Wanted here: ${o.n} ${name.toLowerCase()}, brought in ${o.minutes} min`,
   orderTerms: (o) => `Pays ${credits(o.pay)} on delivery · no deposit, nothing loaded: make or buy them`,
   // the orders at the stations you know, seen from afar (contracts.js's ordersKnown): the Cargo tab's panel
@@ -553,7 +563,7 @@ export const CARGO_TAB = {
   // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
   // else the areas by name; and the kinds of station that need it), or null where nowhere does
   // (and the nearest station you know that pays more for it, wanted.js's bestKnown: its way there; with none, not charted yet)
-  wantedAt: (label, d) => `Nearest you know: ${label ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  wantedAt: (label, d, short = null) => `Nearest you know: ${label ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}${short ? ` · short, ×${short.mul} for ${short.min} min` : ''}`,
   wantedNone: 'Nearest you know: not charted yet',
   wantedGo: 'Fly there',
   wanted: ({ areas = [], types = [] } = {}, near = null) => {
