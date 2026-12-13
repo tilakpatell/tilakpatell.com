@@ -112,7 +112,6 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
   const lawn = kit.mat('lawn', { color: 0x1e3a1c, roughness: 1 });
   const stone = kit.mat('stone', { color: 0xc9bca4, roughness: 0.85 });
   const frame = kit.mat('frame', { color: 0x1d1714, roughness: 0.5 });
-  const teak = kit.mat('teak', { color: 0x5a3216, roughness: 0.55 });
   const steel = kit.mat('steel', { color: 0xd4d8dc, metalness: 1, roughness: 0.28 });
   const night = kit.mat('nightGlass', { color: 0x0b1424, roughness: 0.08, metalness: 0.6, emissive: 0x060a18 });
   const windowLit = kit.glow('windowLit', 0xffc27a, 1.6);
@@ -128,8 +127,6 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
   const pole = kit.mat('lampPole', { color: 0x5a5f66, metalness: 0.6, roughness: 0.5 });
   const streetGlow = kit.glow('streetGlow', 0xffd49a, 2.6);
   const globe = kit.glow('gateGlobe', 0xfff0d8, 2);
-  const bark = kit.mat('treeBark', { color: 0x4a3a2a, roughness: 0.95 });
-  const neem = kit.mat('neem', { color: 0x2c5a26, roughness: 0.85, emissive: 0x050c04 });
   const soil = kit.mat('soil', { color: 0x2a1c12, roughness: 1 });
   const kolam = kolamMaterial(kit);
   const tiles = kit.mat('roofTile', { map: kit.keep(tileTexture()), color: 0xffffff, roughness: 0.8 });
@@ -200,7 +197,7 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
   // a dashed line up the middle of the street
   for (let z = COURT.road[2] + 4; z < FAR; z += 6) box(linePaint, [-0.07, 0.07, z, z + 3], 0.02, 0.026);
 
-  // the island: a kerb in black and yellow, earth, marigolds, a neem tree, little lights round it
+  // the island: a kerb in black and yellow, earth, marigolds, little lights round it
   const c = COURT.circle;
   for (let i = 0; i < 28; i++) {
     const a = (i / 28) * Math.PI * 2;
@@ -211,16 +208,7 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
     });
   }
   kit.add('cyl', soil, { p: [c.x, 0.2, c.z], s: [(c.island - 0.25) * 2, 0.4, (c.island - 0.25) * 2] });
-  const tree = (x, z, s = 1, k = 1) => {
-    kit.add('cyl', bark, { p: [x, 1.6 * s, z], s: [0.5 * s, 3.2 * s, 0.5 * s] });
-    const r = rng(k);
-    for (let i = 0; i < (low ? 3 : 6); i++) {
-      const a = r() * Math.PI * 2;
-      const d = (0.6 + r() * 1.2) * s;
-      kit.add('sphere', neem, { p: [x + Math.cos(a) * d, (3.6 + r() * 1.4) * s, z + Math.sin(a) * d], s: (2.2 + r() * 1.2) * s });
-    }
-  };
-  tree(c.x, c.z, 1.25, 3);
+  // (its neem: ./herogrounds.js's, the nature kit's)
   for (let i = 0; i < 46; i++) {
     const a = i * 2.399;
     const d = 1.2 + (i % 4) * 0.5;
@@ -336,13 +324,11 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
       for (const dx of [-2.5, 2.5]) for (const zz of [hz0, hz1]) win(lot.house[0] + 5 + dx, zz, y, true, zz === hz0 ? -1 : 1);
       if (!low) for (const dz of [-4, 0, 4]) win(back, h.z + dz, y, false, -s);
     }
-    // the front door, its steps and a lamp by it; a balcony over it
+    // the front door (the city kit’s, in its frame: ./granbydress.js), its steps and a lamp by it; a balcony over it
     const [dx, dz] = lot.door;
-    box(teak, [dx + s * 0.02 - 0.04, dx + s * 0.02 + 0.04, dz - 0.6, dz + 0.6], SILL, SILL + 2.3);
-    box(frame, [dx + s * 0.02 - 0.05, dx + s * 0.02 + 0.05, dz - 0.72, dz + 0.72], SILL + 2.3, SILL + 2.42);
     for (let k = 0; k < 2; k++) box(stone, s > 0 ? [dx, dx + 0.9 - k * 0.45, dz - 1, dz + 1] : [dx - 0.9 + k * 0.45, dx, dz - 1, dz + 1], 0, (k + 1) * 0.3);
-    kit.add('box', globe, { p: [dx + s * 0.12, SILL + 2.0, dz + 0.95], s: [0.16, 0.24, 0.16] });
-    toran(kit, dz - 0.7, dz + 0.7, SILL + 2.55, dx + s * 0.1, true);
+    kit.add('box', globe, { p: [dx + s * 0.12, SILL + 2.0, dz + 1.45], s: [0.16, 0.24, 0.16] });
+    toran(kit, dz - 0.9, dz + 0.9, SILL + 2.55, dx + s * 0.32, true);
     box(stone, s > 0 ? [dx, dx + 1.3, dz - 1.4, dz + 1.4] : [dx - 1.3, dx, dz - 1.4, dz + 1.4], SILL + STOREY - 0.1, SILL + STOREY + 0.06);
     for (const y of [0.35, 0.7, 1.0]) box(iron, s > 0 ? [dx + 1.24, dx + 1.3, dz - 1.4, dz + 1.4] : [dx - 1.3, dx - 1.24, dz - 1.4, dz + 1.4], SILL + STOREY + y, SILL + STOREY + y + 0.04);
     box(night, [dx + s * 0.02 - 0.03, dx + s * 0.02 + 0.03, dz - 0.55, dz + 0.55], SILL + STOREY + 0.1, SILL + STOREY + 2.2);
@@ -388,15 +374,14 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
     const edge = Math.abs(gz - c.z) < rim ? Math.sqrt(rim * rim - (gz - c.z) ** 2) : COURT.road[1] + c.pave;
     box(kit.mat('yard', { color: 0x8f8a80, roughness: 0.9 }), s > 0 ? [lot.front, -edge, lot.gate[0], lot.gate[1]] : [edge, lot.front, lot.gate[0], lot.gate[1]], 0, 0.04);
     kit.addGeo(new THREE.PlaneGeometry(1.8, 1.8).rotateX(-Math.PI / 2), kolam, { p: [lot.front + s * 1.6, 0.05, gz] });
-    // the yard: paved from the gate to the door, the car, the tulsi, a tree at the back
+    // the yard: paved from the gate to the door, the car, the tulsi's stand
     box(kit.mat('yard', { color: 0x8f8a80, roughness: 0.9 }), s > 0 ? [face + 0.9, lot.front, hz0 + 1, hz1 - 1] : [lot.front, face - 0.9, hz0 + 1, hz1 - 1], 0, 0.03);
     const [cx, cz] = lot.car;
     car(cx, cz, (s * Math.PI) / 2, COURT.cars[(i * 2 + 1) % COURT.cars.length][3]);
     const [tx, tz] = lot.tulsi;
     box(wall, [tx - 0.35, tx + 0.35, tz - 0.35, tz + 0.35], 0, 0.9);
     box(kit.mat('kumkum', { color: 0xb3122e, roughness: 0.7 }), [tx - 0.36, tx + 0.36, tz - 0.36, tz + 0.36], 0.4, 0.55);
-    kit.add('sphere', neem, { p: [tx, 1.15, tz], s: [0.6, 0.6, 0.6] });
-    tree(...lot.tree, 1, i + 11);
+    // (the tulsi on it and the tree at the back: ./herogrounds.js's, the nature kit's)
     // fairy lights hung down its front, and along its wall, for the two that are joining in
     if (h.lights && !low) for (let k = 0, z = hz0 + 0.3; z < hz1 - 0.2; z += tier > 1 ? 0.45 : 0.9, k++) for (let y = top - 0.15; y > SILL + 0.3; y -= 0.24) fairy.push([V(face + s * 0.12, y, z), k]);
     if (h.lights && !low) for (let z = wz0; z < wz1; z += 0.3) fairy.push([V(lot.front + s * 0.18, cw + 0.12, z), 1]);
