@@ -14,6 +14,7 @@ import { paintGiant, paintPlanet } from './planetPaint';
 import { pixelRatio } from '../../lib/device';
 import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { sharpen } from '../../lib/three/textures';
+import { guardOf } from '../../lib/three/pipelineGuard';
 import { glowMap } from '../../lib/three/glowMaps';
 import { BLOOMS } from './look';
 import { atmosphere, chain, roomLight, starField } from './nodes';
@@ -77,6 +78,14 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 300, far: 1100 });
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.6;
+  // (drawn again only when what casts it moves: the hull and the dish's lip
+  // move with the station, which moves only as it arrives, and the sun is
+  // still; and while the runtime's pipeline guard still holds back a draw
+  // whose shader isn't built, which a map drawn then would lack. On the node
+  // renderer a 2048 map drawn every frame was half the hero's frame in
+  // software)
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
   scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0x9cc4ff, 0.7);
   rim.position.set(900, -200, -900);
@@ -527,6 +536,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   const post = chain(gfx, scene, camera, BLOOMS.station);
 
   const emitterWorld = new THREE.Vector3();
+  const cast = { x: NaN, s: NaN, on: null, settle: 2 }; // (where the station was when its shadow was last drawn)
   function render(ms = 16) {
     if (lost) return;
     const dt = Math.min(0.05, ms / 1000);
@@ -540,6 +550,12 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     station.scale.setScalar(0.6 + 0.4 * a);
     const gone = destroyedAt >= 0 ? Math.min(1, (clock - destroyedAt) / 0.5) : 0;
     station.visible = gone < 1;
+    const guard = guardOf(renderer);
+    if (guard && (guard.pending() > 0 || guard.held() > 0)) cast.settle = 2;
+    if (station.position.x !== cast.x || station.scale.x !== cast.s || station.visible !== cast.on || cast.settle > 0) {
+      Object.assign(cast, { x: station.position.x, s: station.scale.x, on: station.visible, settle: cast.settle - 1 });
+      sun.shadow.needsUpdate = true;
+    }
     for (const m of [hullMat, trenchMat]) m.opacity = 1 - gone;
     hullMat.emissiveIntensity = 1 + gone * 3;
 
