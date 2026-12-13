@@ -263,3 +263,27 @@ A controller’s L3 and R3 aren’t pressed here (an injected pad would put the 
 | the chips’ place at the port, clear of Jump, Home, the powers, the throttle’s bar, the panel and every touch button | | | x 388–516, y 404–456; on its side x 252–380, y 544–596 |
 
 Flying free of a port (a probe at the same sizes, not kept), the chips sit where the universe map’s do: x 388–516, y 869–921 portrait and x 652–780, y 544–596 on its side, clear of every button. Seen in software GL only.
+
+## Round twelve: ways there, and a sale at the press’s price
+
+2026-12-13, the same script, 224 checks: the laptop (1024 × 768), the tablet (744 × 1133) and the controller’s own context in one run, then the desktop again once its Fly there was raised to 44 px (it ran at 36 first, the menu’s `.fm-chip` rule winning; 70 of 70 after). Where a good is paid more said an area and kinds of station, and no way there. Now it ends in the nearest station you know that pays it, with Fly there from the Cargo tab’s card, or “not charted yet”.
+
+| picture | what it shows |
+| --- | --- |
+| `ways-laptop.jpg`, `ways-tablet.jpg` | the Cargo tab: the iron’s card, “Nearest you know: The Core’s exchange, this sector”, Fly there under it; the components and the alloys, “not charted yet” (no station you know in a reef or Hero Reach); the hull patches, the Smugglers’ post, 3 sectors off |
+| `ways-market-laptop.jpg`, `ways-market-tablet.jpg` | docked at the Core’s exchange: the components’ row, “Paid 1.4× in Nebula reef, 1 sector off · Nearest you know: not charted yet”, no button from a dock |
+| `aids-pad-desktop.jpg` | a standard pad stood in for in its own context: L3 held 0.6 s, one cell spent, the shields 57 % to 97 % |
+
+| check | desktop | laptop | tablet |
+| --- | --- | --- | --- |
+| the iron card’s way there | the Core’s exchange, Fly there 44 px | the same | the same |
+| every Fly there on a card at least 44 px | yes | yes | yes |
+| a dock’s row: the nearest you know, no Fly there | yes | yes | yes |
+
+| the controller’s context | |
+| --- | --- |
+| L3 held 0.6 s | one cell, 57 % → 97 %, “Shield cell spent” |
+| R3 with the rack full | refused, kept, “Already full.” |
+| page errors | none |
+
+A press selling at its own moment is pinned by `market/trade.test.js` (the press 90 minutes after its quote at a drifting station: “; the price moved.”, and nothing said pressed at the quote’s moment). At the Core’s exchange, where prices don’t drift, every check’s sale still comes to the chip’s figure.
