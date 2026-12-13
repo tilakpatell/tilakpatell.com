@@ -1,0 +1,247 @@
+// The flight's light (the high-definition audit's lane,
+// docs/research/2026-12-13-high-definition-audit.md): the meter that keeps
+// snow from clipping, the sun's shadows round the ship, and the sky as the
+// light. The numbers are ./lightRules.js's; the ground's own shade from the
+// sun is baked in the terrain worker (./horizon.js) and drawn by
+// ./flightShade.js.
+//
+// The meter, on every tier (it costs nothing): the exposure the house look
+// set, lowered where the ground is bright enough to clip (lightRules.js's
+// exposureFor). Dark ground keeps the exposure it had.
+//
+// The rest on High and Ultra only, never by touch (the device's row:
+// lightRules.js's shadowPlan); Mid and Low are drawn as they were.
+//
+// The sun's shadows: one map, a square `span` metres each way in the sun's
+// own frame, centred a little ahead of the ship (the ship's shadow lands
+// where the ship is in that frame, however high it flies), snapped to a
+// whole texel so the shadows' edges stand still as it moves, and reaching
+// down the sun's ray as far as the ground under the ship (shadowReach). The
+// ship, the planet's landmarks, its wonders and the ground's clutter cast;
+// the ground takes it, fading out over the square's last 8%. The ground does
+// not cast: its shade from the sun is the worker's bake, over kilometres.
+//
+// The sky: the planet's own dome (a generated planet's sky without its
+// sun's disc, ./sky.js's envMaterial; the fifty's gradient, ./dome.js)
+// baked into the environment every lit material reflects and takes its
+// ambient from (lib/three/skyEnv), in place of the sky light: its strength
+// is measured off the dome (16 × 16 pixels looking straight up, read back
+// once a bake) so a face turned up takes what the sky light gave it, up to
+// a gain of 2; past that (a near-black dome, Mustafar's) the sky light
+// keeps the rest (lightRules.js's envShare), and under the horizon the bake's ground is the sky
+// light's ground colour. The sun never moves over a flight, so the sky is
+// baked once, and again only when an occurrence tints it (checked once a
+// second, at most once every three).
+//
+// Shed before sharpness: a ladder (lib/three/stageLadder's watchdog, two
+// rungs) stops the shadow map being drawn and clears it when the frames
+// run long, before the runtime's pace (which takes sharpness) would, and
+// draws it again after clean windows; the pace's own first step holds it
+// off as well. No material re-links either way.
+//
+//   createFlightLight({ renderer, view, plan, tier }) → {
+//     on (whether High's light is here), cast(root), receive(root), teach(material),
+//     follow(ship, dt, ground) (`ground`: the height under the ship), level(n), info(),
+//     pin(on) (the checks: the shadows drawn whatever the frames, software GL being slow), dispose() }
+//   meterOf({ renderer, view, palette }) → the exposure it set
+
+import * as THREE from 'three';
+import { createSkyEnv } from '../../../lib/three/skyEnv';
+import { createLadder } from '../../../lib/three/stageLadder';
+import { albedoOf, envShare, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, zenithMean } from './lightRules';
+import { teachShade } from './flightShade';
+
+const lum = (c) => lumaOf([c.r, c.g, c.b]);
+// the measure of the dome: pixels a side, and the lens's half-width (75° from the zenith)
+const MEASURE = { size: 16, fov: 150 };
+// metres the light stands back from the ship along its ray: over the tallest thing near it
+const BACK = 600;
+
+export function meterOf({ renderer, view, palette }) {
+  const sunEl = Math.asin(Math.max(-1, Math.min(1, view.sunDir.y)));
+  const light = faceLight({ sun: lum(view.sun.color) * view.sun.intensity, sunEl, sky: lum(view.hemi.color) * view.hemi.intensity });
+  renderer.toneMappingExposure = exposureFor({ base: renderer.toneMappingExposure, albedo: albedoOf(palette), light });
+  return renderer.toneMappingExposure;
+}
+
+// the dome's light on a face turned up: its material drawn round a lens looking straight up
+function measureSky(renderer, material) {
+  const target = new THREE.WebGLRenderTarget(MEASURE.size, MEASURE.size, { type: THREE.UnsignedByteType, depthBuffer: false });
+  const scene = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(10, 32, 16);
+  const dome = new THREE.Mesh(geo, material);
+  dome.frustumCulled = false;
+  scene.add(dome);
+  const camera = new THREE.PerspectiveCamera(MEASURE.fov, 1, 0.1, 100);
+  camera.up.set(0, 0, 1);
+  camera.lookAt(0, 1, 0);
+  const px = new Uint8Array(MEASURE.size * MEASURE.size * 4);
+  const was = renderer.getRenderTarget();
+  try {
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, MEASURE.size, MEASURE.size, px);
+  } finally {
+    renderer.setRenderTarget(was);
+    target.dispose();
+    geo.dispose();
+  }
+  return zenithMean(px, MEASURE.size, Math.tan(((MEASURE.fov / 2) * Math.PI) / 180));
+}
+
+export function createFlightLight({ renderer, view, plan, tier }) {
+  const on = Boolean(plan);
+  const nothing = () => {};
+  if (!on) return { on, cast: nothing, receive: nothing, teach: nothing, follow: nothing, level: nothing, pin: nothing, info: () => ({ shadows: false, env: false }), dispose: nothing };
+  const { scene, sun, hemi } = view;
+
+  // ── the sun's shadows ──
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = true;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(plan.size, plan.size);
+  const cam = sun.shadow.camera;
+  cam.left = cam.bottom = -plan.span;
+  cam.right = cam.top = plan.span;
+  cam.near = 1;
+  cam.far = BACK + shadowReach({ up: 0, sinEl: 1 });
+  cam.updateProjectionMatrix();
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.05;
+  sun.shadow.radius = plan.size >= 4096 ? 4 : 3;
+  const key = view.sunDir.clone().normalize();
+  const frame = new THREE.Matrix4().lookAt(key, new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
+  const right = new THREE.Vector3().setFromMatrixColumn(frame, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(frame, 1);
+  const centre = new THREE.Vector3();
+  const texel = texelOf(plan.span, plan.size);
+  let drawn = true;
+  const ladder = createLadder({ rungs: [{ name: 'full', shadows: true }, { name: 'shadows', shadows: false }], slow: 20, room: 15 });
+  const draw = (yes) => {
+    if (yes === drawn) return;
+    drawn = yes;
+    renderer.shadowMap.autoUpdate = yes;
+    // (shed: the map cleared to far, so everything reads as lit; no material re-links)
+    const map = sun.shadow.map;
+    if (!yes && map) {
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(map);
+      renderer.clear();
+      renderer.setRenderTarget(was);
+    }
+  };
+
+  const taught = new WeakSet();
+  const teach = (m, opts) => {
+    if (!m || taught.has(m)) return;
+    taught.add(m);
+    teachShade(m, opts);
+  };
+  const lit = (m) => m && !m.isShaderMaterial && !m.isMeshBasicMaterial && !m.isPointsMaterial && !m.isSpriteMaterial && !m.isLineBasicMaterial && !(m.transparent && !m.alphaTest);
+  const each = (root, fn) => root?.traverse((o) => (o.isMesh || o.isInstancedMesh) && [].concat(o.material).every(lit) && fn(o));
+
+  // ── the sky ──
+  const env = createSkyEnv(renderer, { size: tier === 'ultra' ? 256 : 128, near: 1, far: 4000, step: 0.01, minMs: 3000 });
+  const hemiI = hemi.intensity;
+  const hemiUp = lum(hemi.color) * hemiI;
+  const under = new THREE.Color();
+  const tintOf = () => {
+    const u = view.envSky?.uniforms;
+    return u?.uLow && u?.uHigh ? lum(u.uLow.value) + 2 * lum(u.uHigh.value) : 0;
+  };
+  let envOn = false;
+  const bake = (force = false) => {
+    const now = performance.now();
+    const value = tintOf();
+    if (!view.envSky || !env.due(value, now, { force })) return;
+    try {
+      const skyUp = lumaOf(measureSky(renderer, view.envSky));
+      const { gain, rest } = envShare({ hemiUp, skyUp });
+      if (!(gain > 0)) return;
+      under.copy(hemi.groundColor).multiplyScalar(((1 - rest) * hemiI) / Math.PI / gain);
+      scene.environment = env.bake(view.envSky, { ground: under, value, now });
+      scene.environmentIntensity = gain;
+      hemi.intensity = hemiI * rest;
+      envOn = true;
+    } catch {
+      // (a chip that can't read the measure back: the sky light stays as it was)
+      envOn = false;
+    }
+  };
+  bake(true);
+  let since = 0;
+
+  let level = 0;
+  let pinned = false;
+  const casting = new WeakSet();
+  let casters = 0;
+  return {
+    on,
+    // what stands casts the sun's shadow, and takes it, faded at the square's edge
+    cast(root) {
+      each(root, (o) => {
+        if (casting.has(o)) return;
+        casting.add(o);
+        o.castShadow = true;
+        o.receiveShadow = true;
+        [].concat(o.material).forEach((m) => teach(m));
+        casters++;
+      });
+    },
+    // the ground takes it and casts none
+    receive(root) {
+      each(root, (o) => {
+        o.receiveShadow = true;
+        o.castShadow = false;
+      });
+    },
+    // a material taught before its first draw (the ground's, with its own shade: `horizon`)
+    teach,
+    // each frame, after the scene is placed: the square round the ship, the ladder, the sky
+    follow(ship, dt, ground) {
+      const ms = dt * 1000;
+      const step = ladder.frame(ms);
+      if (step && !pinned) draw(level === 0 && ladder.rung.shadows);
+      if (drawn) {
+        const p = view.ship.position;
+        // (a little ahead of the ship, along its heading on the ground)
+        const yaw = ship.yaw ?? 0;
+        centre.set(p.x - Math.sin(yaw) * plan.span * 0.35, p.y, p.z - Math.cos(yaw) * plan.span * 0.35);
+        const u = snapTo(centre.dot(right), texel);
+        const v = snapTo(centre.dot(up), texel);
+        const w = centre.dot(key);
+        centre.copy(right).multiplyScalar(u).addScaledVector(up, v).addScaledVector(key, w);
+        sun.target.position.copy(centre);
+        sun.position.copy(centre).addScaledVector(key, BACK);
+        const far = BACK + shadowReach({ up: Number.isFinite(ground) ? ship.y - ground : 300, sinEl: key.y });
+        if (Math.abs(cam.far - far) > 50) {
+          cam.far = far;
+          cam.updateProjectionMatrix();
+        }
+      }
+      since += dt;
+      if (since >= 1) {
+        since = 0;
+        bake();
+      }
+    },
+    // the runtime's pace: from its first step on, no shadows; back at 0, the ladder's say
+    level(n) {
+      level = n;
+      if (!pinned) draw(level === 0 && ladder.rung.shadows);
+    },
+    pin(yes) {
+      pinned = Boolean(yes);
+      draw(pinned || (level === 0 && ladder.rung.shadows));
+    },
+    info: () => ({ shadows: drawn, map: plan.size, span: plan.span, env: envOn, gain: scene.environmentIntensity, casters, rung: ladder.rung.name }),
+    dispose() {
+      scene.environment = null;
+      env.dispose();
+      hemi.intensity = hemiI;
+      sun.castShadow = false;
+      sun.shadow.map?.dispose();
+    },
+  };
+}
