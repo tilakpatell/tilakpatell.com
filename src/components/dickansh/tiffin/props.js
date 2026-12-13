@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { loadGltf } from '../../../lib/three/gltf';
 import { shadeMesh } from '../herokit';
-import { FLOOR, STATIONS, TIFFIN, WALL } from './plan';
+import { FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
 
 const DIR = '/models/dickansh/tiffin';
 const C = FLOOR + 3.7;
@@ -69,19 +69,23 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
       const m = o.material;
       plastic = new THREE.MeshPhysicalMaterial({ color: 0xb8222c, map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, roughness: 0.85, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff8a8a) });
     });
-    // (all of them one instanced draw a mesh of the chair's: as a mesh each, they were 32 draws, a
-    // tenth of the house's from the court; nothing moves a chair, so their places are set once)
+    // (a table's four chairs one instanced draw a mesh of the chair's, each table's culled on its own: as
+    // a mesh each they were 32 draws, a tenth of the house's from the court; as one draw for the hall
+    // it was drawn whole from the kitchen. Nothing moves a chair, so their places are set once)
     const one = fitted(chair, 0.82, 'y');
     one.updateMatrixWorld(true);
     const places = house.anchors.chairs.children;
     house.anchors.chairs.updateMatrixWorld(true);
-    one.traverse((o) => {
-      if (!o.isMesh) return;
-      const im = new THREE.InstancedMesh(o.geometry, plastic ?? o.material, places.length);
-      places.forEach((g, i) => im.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(g.matrixWorld, o.matrixWorld)));
-      im.computeBoundingSphere();
-      im.name = 'tiffin-chairs';
-      group.add(im);
+    TIFFIN.tables.forEach((_, table) => {
+      const mine = places.filter((g, i) => SEATS[i]?.table === table);
+      one.traverse((o) => {
+        if (!o.isMesh || !mine.length) return;
+        const im = new THREE.InstancedMesh(o.geometry, plastic ?? o.material, mine.length);
+        mine.forEach((g, i) => im.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(g.matrixWorld, o.matrixWorld)));
+        im.computeBoundingSphere();
+        im.name = 'tiffin-chairs';
+        group.add(im);
+      });
     });
   }
   // the soft dark under each thing stood on the floor (one instanced draw; the chairs' are the house's)
