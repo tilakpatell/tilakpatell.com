@@ -114,6 +114,7 @@ import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, pa
 import { readPad } from '../games/pad';
 import { setPadInUse } from '../../lib/padInUse';
 import { GALAXY_PRESSES } from './pad';
+import { createGalaxyAids } from './aids';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
 import { GUARD } from '../universe/online/protocol';
 import { paintById } from '../universe/paint';
@@ -520,6 +521,7 @@ export async function create(canvas, ctx) {
   // the crew's ship powers (powers.js), played out with the scene's own pieces
   // (made before the first frame's shaders are, so its look is made with them)
   const powers = createGalaxyPowers({ parent: scene, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, controls, strike: (...a) => strike(...a), scored: (...a) => scored(...a), teleport: (pose) => teleport(pose), laser: LASER.rebel });
+  const aids = createGalaxyAids({ state, props: () => props, arms: () => arms(), flying, hunters, war, emit, invalidate: () => ctx.invalidate() }); // (a fight's aids from the crew's hold: aids.js)
   // the skill tree's four ship weapons (the universe's uniqueArms.js): fired as the guns are, played out beside the powers
   const unique = createUniqueArms({ parent: scene, reduced, foes: () => sight.foes, bolts, flashes, state, emit, strike: (from, to, shot) => guns.strike(from, to, shot, UNIQUE_HITS) });
   const cluster = createCluster(); // (the pickups' chips over the flight cluster: fillShield)
@@ -1075,6 +1077,7 @@ export async function create(canvas, ctx) {
       state.cycle = does === 'prevTarget' ? -1 : 1;
       ctx.invalidate();
     } else if (does === 'weapon') pickWeapon('next');
+    else if (does === 'cell' || does === 'pack') aids.press(does === 'cell' ? 'cells' : 'ammo');
     else if (does === 'power') power('primary');
     else if (does === 'jump') jumpKey();
     else if (does === 'map') emit({ type: 'map' });
@@ -2298,6 +2301,7 @@ export async function create(canvas, ctx) {
     fillShield();
     fillRadar();
     powers.place(props.powers?.current ?? null, flying() && !state.crash && !state.dive && !props.frozen && !state.jump);
+    aids.place(props.aids?.current ?? null);
     return busy || Boolean(hunters?.count);
   };
 
@@ -2831,6 +2835,7 @@ export async function create(canvas, ctx) {
       if (!e.repeat) power(key === 'g' ? 'primary' : 'ultimate');
       return;
     }
+    if (aids.key(key, e.repeat)) return e.preventDefault(), heard(); // (4 and 5: a fight's aids, aids.js)
     if (key === 'r' || key === '1' || key === '2' || key === '3') {
       e.preventDefault();
       if (e.repeat) return;
@@ -2882,7 +2887,7 @@ export async function create(canvas, ctx) {
     state.fireBtn = false;
   };
   // While a controller's plugged in, a timer looks at it (PAD_POLL ms, drawing nothing): it hears Start, the
-  // flight menu's, opened and shut, and B shutting it, since the menu holds the scene and no frame reads it then
+  // flight menu's, opened and shut, since the menu holds the scene and no frame reads it then
   const PAD_POLL = 100;
   let padPoll = null;
   let pollBefore = null;
@@ -2897,9 +2902,12 @@ export async function create(canvas, ctx) {
       const r = readPad();
       for (const does of padPresses(r, pollBefore, pollOut, GALAXY_PRESSES)) {
         if (does === 'menu') emit({ type: 'menu' });
-        else if (does === 'power' && props.frozen) emit({ type: 'menu', what: 'close' });
       }
       pollBefore = r;
+      // (while the menu holds the map, the flight's last reading kept up: what's still down as it shuts, the B or
+      // the A that shut it, isn't a press to the flight; B backing out of the menu is the page's controller focus's,
+      // games/PadNavigation.jsx: its Escape to the menu, a sub-page first)
+      if (props.frozen) padBefore = r;
       if (padActive(r) && !props.frozen) ctx.invalidate();
     }, PAD_POLL);
   };
@@ -3210,6 +3218,7 @@ export async function create(canvas, ctx) {
     update(next) {
       props = next;
       syncJumpPause();
+      aids.place(next.aids?.current ?? null); // (hidden at once under a menu)
       if ((next.ship ?? null) !== state.kind) {
         state.loadout = readLoadout(next.loadout ?? STOCK_LOADOUT); // (a new ship comes fitted as it was left)
         state.build = sameBuild(next.build) ? state.build : readBuildWire(next.build ? writeBuild(next.build) : null); // (and on the hull it was left on)
@@ -3262,6 +3271,10 @@ export async function create(canvas, ctx) {
       post.lite();
       capDetail = true;
       ctx.invalidate();
+    },
+    // a fight's aid from the crew's hold, the Cargo tab's (aids.js): aids.js's { ok, why, … }
+    useAid(good) {
+      return aids.spend(good);
     },
     // down on the planet you're over: true if the dive's begun (it ends with a 'dove' event)
     dive() {

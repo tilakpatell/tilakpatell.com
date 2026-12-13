@@ -630,7 +630,7 @@ export async function create(canvas, ctx) {
   const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
-  // and the Vault far out in the Core, a phone hung inside it as its lock (phone.js)
+  // and the Vault a short flight out of the home system, under its beacon, a phone hung inside it as its lock (phone.js)
   const phone = createPhone({ small, reduced });
   map.add(phone.group);
   // the supernovas, when the director sets one off
@@ -6985,7 +6985,7 @@ export async function create(canvas, ctx) {
     if (padPoll) clearInterval(padPoll);
     padPoll = null;
   };
-  // (and it hears Start, the flight menu's, opened and shut, and B shutting it: the menu holds the map, so no
+  // (and it hears Start, the flight menu's, opened and shut: the menu holds the map, so no
   // frame would; on the press, as the keys are)
   let pollBefore = null;
   const pollOut = [];
@@ -6995,9 +6995,12 @@ export async function create(canvas, ctx) {
       const r = readPad();
       for (const does of padPresses(r, pollBefore, pollOut)) {
         if (does === 'menu') emit({ type: 'menu' });
-        else if (does === 'power' && props.frozen) emit({ type: 'menu', what: 'close' });
       }
       pollBefore = r;
+      // (while the menu holds the map, the flight's last reading kept up: what's still down as it shuts, the B or
+      // the A that shut it, isn't a press to the flight; B backing out of the menu is the page's controller focus's,
+      // games/PadNavigation.jsx: its Escape to the menu, a sub-page first)
+      if (props.frozen) padBefore = r;
       if (padActive(r)) ctx.invalidate();
     }, PAD_POLL);
   };

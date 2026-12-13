@@ -531,7 +531,7 @@ export const AIDS = {
     docked: 'Docked, the shields come back by themselves: keep the cell for a fight.',
     full: 'Already full.',
     noheavy: 'No heavy weapon fitted to load.',
-    map: 'Only out in space on the universe map.',
+    map: 'Only flying, out in space.',
     none: 'None aboard.',
   },
 };
