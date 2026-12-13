@@ -2,7 +2,8 @@
 // The materials in a browser: the Cargo tab's hold, a hull patch used from
 // it, a fight's shield cell and ammo pack used from it (the HUD mid-fight
 // before and after), the Hangar's Systems tab asking for a tier's parts, a dock's Market tab
-// with its works (a count to make, what's missing), and a galaxy port's works
+// with its works (a count to make, what's missing), a galaxy port's works and a
+// fight's aids in the galaxy's flight (materials-galaxy-aids.mjs)
 // (src/components/universe/market/looks.js, manifest.js and works.js;
 // ships/tiers.js's parts), and the exchange's wants and order (stations.js's
 // needs, contracts.js's orderAt: the page's clock started in an hour it posts
@@ -27,6 +28,7 @@ import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { checkGalaxyAids } from './materials-galaxy-aids.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -697,8 +699,15 @@ try {
     // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map
     if (!BEFORE) {
       await page.keyboard.press('Escape');
-      // (the hold saved, then the galaxy loaded afresh: the map's scene let go of, as a visitor's jump there does)
-      await page.evaluate(() => window.__universeDebug.market().flush());
+      // (the hold saved, then the galaxy loaded afresh: the map's scene let go of, as a visitor's jump there does;
+      // two shield cells and an ammo pack aboard, for the galaxy's fight: materials-galaxy-aids.mjs)
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        h.add('cells', 2, { sector: [0, 0, 0], pocket: null });
+        h.add('ammo', 1, { sector: [0, 0, 0], pocket: null });
+        d.market().flush();
+      });
       await page.waitForTimeout(1500);
       await page.goto(`${base}/?quality=low#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       const ready = await until(page, () => window.__galaxyDebug?.state?.ship && window.__galaxyDebug.state.space?.goals, null, 600000);
@@ -738,6 +747,7 @@ try {
           await page.waitForTimeout(800);
           await page.screenshot({ path: join(OUT, `port-${size.name}.png`) });
         }
+        await checkGalaxyAids({ page, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
       }
     }
     check(!errors.length, `${size.name}: no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);

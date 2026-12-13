@@ -74,7 +74,6 @@
 .cw-stones[data-pulse] { animation: cw-pulse 0.7s ease-in-out 3; }
 @keyframes cw-pulse { 50% { transform: scale(1.06); border-color: var(--cw-cyan); box-shadow: 0 0 18px color-mix(in srgb, var(--cw-cyan) 55%, transparent); } }
 /* (a key cap in the HUD is the kit's; the game's page, over the site, keeps its own) */
-.cw-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 var(--hud-min)/1.4 var(--font-mono); opacity: 0.75; }
 
 /* who's talking: a bubble over their head */
 .cw-bubble { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }

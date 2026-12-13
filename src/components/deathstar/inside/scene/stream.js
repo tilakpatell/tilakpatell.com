@@ -31,7 +31,8 @@
 //       arch, one room on from that; and from a control room, the bay its windows look onto
 //     free: those of `built` (an iterable of room ids; every room when absent) more than 4
 //       doors away, or reached only by lift
-//   createStream(kit, layout, scene, { renderer, tier, small, builders }) → stream
+//   createStream(kit, layout, scene, { renderer, tier, small, builders, track }) → stream
+//     (`track`: handed to each builder, for a model it fetches: ./loads.js)
 //     stream.update(here, open, t, dt, ctx)   once a frame: frees the far rooms, builds at most
 //       one (here first, then what can be seen, then the nearest), hides what can’t be seen, runs
 //       each shown room’s update(t, dt, ctx) and lights the lamps nearest ctx.eye ({ x, y, z };
@@ -39,7 +40,7 @@
 //     stream.built: Map<roomId, { group, lamps, update?, dispose }>   what each builder made
 //     stream.ready: Promise   settles once the builders are in hand; nothing is built before
 //     stream.dispose()
-//   builders: ROOM_BUILDERS[kind](kit, room, layout, { renderer, tier, small }) → { group, lamps:
+//   builders: ROOM_BUILDERS[kind](kit, room, layout, { renderer, tier, small, track }) → { group, lamps:
 //     [{ x, y, z, color, intensity, distance }], update?, dispose }, or a promise of them; loaded
 //     from scene/rooms when absent. Lamps are in station coordinates, as the layout is, and are
 //     read every frame, so a room may move or dim its own. A kind with no builder yet (or whose
@@ -56,7 +57,7 @@ const KEEP = 1; // metres nearer than a lit lamp another must be to take its lig
 const KEEP_SHARE = 0.1; // …or this share of the lit lamp’s distance, if more: a far pair is told apart less finely
 const EYE = 1.6; // how high the eye is taken to be when the caller doesn’t say
 
-export function createStream(kit, layout, scene, { renderer = null, tier = kit?.tier ?? 'high', small = kit?.small ?? false, builders } = {}) {
+export function createStream(kit, layout, scene, { renderer = null, tier = kit?.tier ?? 'high', small = kit?.small ?? false, builders, track = null } = {}) {
   const built = new Map();
   const coming = typeof builders?.then === 'function';
   let made = builders && !coming ? builders : null;
@@ -106,7 +107,7 @@ export function createStream(kit, layout, scene, { renderer = null, tier = kit?.
     const build = made[room.kind];
     let r;
     try {
-      r = build ? build(kit, room, layout, { renderer, tier, small }) : standIn(room);
+      r = build ? build(kit, room, layout, { renderer, tier, small, track }) : standIn(room);
     } catch (err) {
       console.error(`The Death Star’s ${room.kind} builder failed on ${id}; a plain box stands in`, err);
       r = standIn(room);
