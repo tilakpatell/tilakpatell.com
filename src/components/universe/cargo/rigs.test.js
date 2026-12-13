@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { UNIVERSE, fullSector, workingsOf } from '../../expanse/shared/gen';
 import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
-import { SPIN_UP, struckAt } from './rigs';
+import { SHED_MOST, SPIN_UP, struckAt } from './rigs';
 
 const moons = fullSector(UNIVERSE, 1, 0, 0, { lattice: false }).systems.flatMap((s) => (s.planets ?? []).flatMap((p) => p.moonList ?? []));
 const moon = moons.find((m) => m.mined && workingsOf(m).hulks.length > 0);
@@ -53,10 +53,36 @@ describe('where a mined-out moon’s workings are struck', () => {
     const h = workingsOf(moon).hulks[0];
     const at = drawn(moon, h.at, t);
     const out = sub(at, centre).map((u) => u / len(sub(at, centre)));
-    const ship = { x: at[0] + out[0] * 30, y: at[1] + out[1] * 30, z: at[2] + out[2] * 30 };
+    const off = 0.75 * h.size * moon.radius + 3;
+    const ship = { x: at[0] + out[0] * off, y: at[1] + out[1] * off, z: at[2] + out[2] * off };
     const hit = struckAt(moon, centre, ship, t);
     expect(hit.part).toBe('hulk');
-    expect(len(sub(hit.at, at))).toBeCloseTo(hit.r, 6);
+    expect(len(sub(hit.face, at))).toBeCloseTo(hit.r, 6);
+    expect(hit.at).toEqual(hit.face);
+  });
+
+  it('starts a spill within the tractor’s reach when the face is further, on the line toward it', () => {
+    // (the sector's largest mined moon, the ship out at the band's edge, 2.2 radii, on the side whose nearest part is furthest)
+    const big = moons.filter((m) => m.mined).sort((a, b) => b.radius - a.radius)[0];
+    let pick = null;
+    for (let i = 0; i < 64; i++) {
+      const y = 1 - (2 * (i + 0.5)) / 64;
+      const a = i * 2.39996;
+      const r = Math.sqrt(1 - y * y);
+      const s = [0, 1, 2].map((k) => centre[k] + [Math.cos(a) * r, y, Math.sin(a) * r][k] * big.radius * 2.2);
+      const hit = struckAt(big, centre, { x: s[0], y: s[1], z: s[2] }, t);
+      const far = len(sub(hit.face, s));
+      if (!pick || far > pick.far) pick = { s, hit, far };
+    }
+    const { s, hit, far } = pick;
+    expect(far).toBeGreaterThan(SHED_MOST);
+    expect(len(sub(hit.at, s))).toBeCloseTo(SHED_MOST, 6);
+    // (on the line from the ship to the face)
+    const a = sub(hit.at, s).map((v) => v / SHED_MOST);
+    const b = sub(hit.face, s).map((v) => v / far);
+    for (let k = 0; k < 3; k++) expect(a[k]).toBeCloseTo(b[k], 6);
+    expect(SHED_MOST).toBeLessThan(12);
+    expect(len(hit.carry)).toBeGreaterThan(0);
   });
 
   it('carries the moon’s spin at the face: the speed the drawn rig goes round at', () => {

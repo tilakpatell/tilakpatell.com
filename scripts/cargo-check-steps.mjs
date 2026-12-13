@@ -100,6 +100,86 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       else fail(`the workings' pieces against the struck rig: ${JSON.stringify(shed.rig)}`);
     }
     pass(`at the workings: ${still.calls} draws and ${still.triangles} triangles before the press, ${loose.calls} and ${loose.triangles} with its pieces loose (cargo's own draws ${cargoDraws})`);
+    await farEdge(page, moon.id);
+  };
+
+  // the band's outer edge of the largest mined moon in the first one's sector (2.1 radii, of 2.2), on the side whose struck face is
+  // furthest: a face past the tractor's reach, the spill started within it (cargo/rigs.js's SHED_MOST), and the
+  // pieces drawn in and taken aboard
+  const farEdge = async (page, done) => {
+    const big = await debug(
+      page,
+      async (done) => {
+        const d = window.__universeDebug;
+        const { moonAt } = await import('/src/components/expanse/shared/gen.js');
+        let struckAt = null;
+        try {
+          ({ struckAt } = await import('/src/components/universe/cargo/rigs.js'));
+        } catch {
+          return null; // (a checkout without it: main's)
+        }
+        const h = d.market().hold('rv', d.state.core.hold);
+        for (const g of h.goods()) h.remove(g.id, g.n);
+        let best = null;
+        for (const sec of d.expanse.sectors().values())
+          for (const sys of sec.systems ?? [])
+            for (const p of sys.planets ?? [])
+              for (const m of p.moonList ?? []) if (m.mined && m.id !== done && m.id.startsWith(done.split(':').slice(0, 2).join(':') + ':') && (!best || m.radius > best.m.radius)) best = { m, p };
+        if (!best) return null;
+        const { m, p } = best;
+        const t = d.state.spaceT;
+        const mc = moonAt(m, p, t);
+        let pick = null;
+        for (let i = 0; i < 48; i++) {
+          const y = 1 - (2 * (i + 0.5)) / 48;
+          const a = i * 2.39996;
+          const r = Math.sqrt(1 - y * y);
+          const s = [0, 1, 2].map((k) => mc[k] + [Math.cos(a) * r, y, Math.sin(a) * r][k] * m.radius * 2.1);
+          const hit = struckAt(m, mc, s, t);
+          const far = Math.hypot(hit.face[0] - s[0], hit.face[1] - s[1], hit.face[2] - s[2]);
+          if (!pick || far > pick.far) pick = { dir: [Math.cos(a) * r, y, Math.sin(a) * r], far };
+        }
+        return { id: m.id, planet: p.id, r: m.radius, dir: pick.dir, far: +pick.far.toFixed(1) };
+      },
+      done,
+    );
+    if (!big) {
+      console.log('skip the far edge: no second mined-out moon loaded, or no cargo/rigs.js');
+      return;
+    }
+    // (put there, by the moon where it is now, and kept there while the press is made: the moon goes on round)
+    await debug(
+      page,
+      async (big) => {
+        const d = window.__universeDebug;
+        const { moonAt } = await import('/src/components/expanse/shared/gen.js');
+        const p = [...d.expanse.sectors().values()].flatMap((sec) => sec.systems ?? []).flatMap((x) => x.planets ?? []).find((x) => x.id === big.planet);
+        const m = p.moonList.find((x) => x.id === big.id);
+        const mc = moonAt(m, p, d.state.spaceT);
+        const s = [0, 1, 2].map((k) => mc[k] + big.dir[k] * m.radius * 2.1);
+        d.teleport(s[0], s[1], s[2], Math.atan2(big.dir[0], big.dir[2]), 0);
+        const was = d.cargo.debug.drift.spill;
+        window.__farSpill = null;
+        d.cargo.debug.drift.spill = (o) => {
+          const sh = d.state.ship;
+          window.__farSpill = { ship: +Math.hypot(o.at[0] - sh.x, o.at[1] - sh.y, o.at[2] - sh.z).toFixed(2), n: o.goods.reduce((a, g) => a + g.n, 0) };
+          d.cargo.debug.drift.spill = was;
+          return was(o);
+        };
+      },
+      big,
+    );
+    const got = await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === `${id}:workings`, big.id, 60000);
+    const nearNow = await debug(page, () => window.__universeDebug.thingPlay.near());
+    await page.keyboard.press('e');
+    await until(page, () => window.__farSpill, null, 15000);
+    const spill = await debug(page, () => window.__farSpill);
+    const aboard = spill && (await until(page, (n) => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used >= n, spill.n, 60000));
+    const used = await debug(page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used);
+    await page.screenshot({ path: join(OUT, 'workings-far.png') });
+    numbers.workings.far = { ...big, got, near: nearNow, spill, used };
+    if (got && spill && spill.ship <= 9.61 && aboard) pass(`from the band's outer edge of ${big.id} (radius ${Math.round(big.r)}, 2.1 radii out), the struck face ${big.far} off the ship: the spill started ${spill.ship} off it, in the tractor's reach, and all ${spill.n} came aboard (hold ${used})`);
+    else fail(`the far edge of ${big.id}: ${JSON.stringify(numbers.workings.far)}`);
   };
 
   // the nav map's rich fields (cargo/richFields.js, chart/marks.js): before a scan, no mark for the rich field
