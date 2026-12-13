@@ -117,8 +117,9 @@ vec3 starSurfaceAt(vec3 P, float foot, float mu) {
   col *= 0.38 + 0.62 * pow(mu, 0.5);
   col *= mix(vec3(1.0, 0.68, 0.5), vec3(1.0), smoothstep(0.0, 0.6, mu));
   // from far off it burns as one light, in its own colour; close in it is
-  // held under that, so the tone map leaves its colour and only its tops bloom
-  return mix(col * (0.62 + 0.4 * uCalm), uColor, vFar * 0.85);
+  // held under that, so the tone map leaves its colour and only its tops bloom; but over the light round it
+  // (0.8, was 0.62: the disc is the brightest thing there, universe/sun.js's rule)
+  return mix(col * (0.8 + 0.22 * uCalm), uColor, vFar * 0.85);
 }`;
 export const STAR_FRAG = /* glsl */ `${STAR_HEAD}
 void main() {
@@ -136,7 +137,7 @@ void main() {
 // where it is passed, so a planet in front covers star and corona alike and
 // one behind is covered by the star and only lit over by the corona.
 export const STAR_CALM = Object.freeze({ 'white dwarf': 0.75, neutron: 1 });
-export const STAR_CORONA = Object.freeze({ reach: 2.125, shell: 2.25, fade: 0.25, skin: 0.045, glow: 0.42, rays: 7 });
+export const STAR_CORONA = Object.freeze({ reach: 2.125, shell: 2.25, fade: 0.25, skin: 0.045, glow: 0.28, rays: 7 });
 export const STAR_CORONA_VERT = /* glsl */ `
 varying vec3 vW;
 varying vec3 vMid;
@@ -200,7 +201,8 @@ void main() {
   vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.92), 0.35);
   // (far off the star is one flat light and its corona only a faint halo, so the far disc it takes over from is matched)
   // (and its light is fierce for its size: a brighter, harder halo)
-  vec3 corona = (hot * skin * 0.9 + uColor * glow) * (1.0 + 1.2 * uCalm) * edge * (1.0 - on) * mix(1.0, 0.5, vFar);
+  // (the skin six tenths and the glow two thirds of what they were: a rim under the disc, not a ring brighter than it)
+  vec3 corona = (hot * skin * 0.6 + uColor * glow) * (1.0 + 1.2 * uCalm) * edge * (1.0 - on) * mix(1.0, 0.5, vFar);
   gl_FragColor = vec4((col + corona) * uGlow, on);
   gl_FragDepth = depthAt(at);
   #include <colorspace_fragment>

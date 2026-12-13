@@ -397,7 +397,8 @@ export default function TrickShot({ fallback }) {
     if (KEYS[k]) aim.current.keys.delete(KEYS[k]);
     if (k === ' ' && aim.current.keyDraw) {
       aim.current.keyDraw = false;
-      draw(game.current, false);
+      if (e.nativeEvent.padCancelled) letDown(game.current);
+      else draw(game.current, false);
     }
   };
   const press = (fn) => ({

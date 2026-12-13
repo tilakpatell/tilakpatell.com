@@ -15,6 +15,7 @@ import App from './App.jsx';
 import { cleanHref } from './lib/stale';
 import { registerWorker } from './lib/sw';
 import { categoryAt } from './components/feed/feed';
+import { holdThemes } from './theme/themeSheets';
 
 // (back from a reload for the new build: the address as it was)
 const clean = cleanHref(window.location.href);
@@ -37,6 +38,9 @@ if (first) {
   import('./components/feed/Feed.jsx').catch(() => {});
   FIRST[first.id]?.().catch(() => {});
 }
+
+// (a fan theme waits on its sheet before it's worn: theme/themeSheets.js)
+holdThemes();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

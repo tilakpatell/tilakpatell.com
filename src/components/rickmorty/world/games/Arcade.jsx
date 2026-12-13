@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import '../../../../lib/faces/luckiest-guy.css';
 import { local, useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
-import { readPad } from '../../../games/pad';
+import { useEpisodeControls } from '../useEpisodeControls';
 import { SAY } from '../say';
 import { CABINETS } from './cabinet';
 import { keptSaid } from '../arcadeBests';
@@ -82,6 +82,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
   const [settled, setSettled] = useState(true);
   const settledRef = useRef(settled);
   settledRef.current = settled;
+  const episode = useEpisodeControls();
   const canvas = useRef(null);
   const size = useRef({ w: 0, h: 0, dpr: 1 });
   const acc = useRef(0);
@@ -183,6 +184,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
   // the keys: Esc and P pause, Esc leaves from a card; the game’s own keys
   useEffect(() => {
     const down = (e) => {
+      if (episode.covered()) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       held.current.add(e.key);
       const act = keyFor(game, phaseRef.current, e.key, !settledRef.current, e.repeat);
@@ -207,7 +209,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
     };
-  }, [game, leave]);
+  }, [game, leave, episode]);
   useEffect(() => {
     const hide = () => document.hidden && phaseRef.current === 'play' && setPhase('paused');
     document.addEventListener('visibilitychange', hide);
@@ -244,7 +246,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
   const tick = useCallback(
     (ms) => {
       clock.current += Math.min(0.1, ms / 1000);
-      const pad = readPad();
+      const pad = episode.read(phaseRef.current === 'play');
       const pressed = padEdges(pad, padWas.current);
       padWas.current = pad ?? {};
       const p = phaseRef.current;
@@ -270,7 +272,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
       }
       paint();
     },
-    [advance, again, game, leave, paint, start],
+    [advance, again, game, leave, paint, start, episode],
   );
   useFrameLoop(tick, true);
 
@@ -300,7 +302,7 @@ export default function Arcade({ game = 'cabinet1', onWin, onLeave }) {
   const lives = Array.from({ length: def.lives }, (_, i) => i < view.lives);
   const mult = game === 'cabinet3' ? multOf(view.streak) : 1;
   return (
-    <div className="cabinet arcade" role="group" aria-label={cab.name} data-owns-escape="" data-phase={phase} data-game={game}>
+    <div ref={episode.root} className="cabinet arcade" data-pad-game-owner={phase === 'play' || undefined} role="group" aria-label={cab.name} data-owns-escape="" data-phase={phase} data-game={game}>
       <button type="button" className="btn btn-ghost btn-sm cabinet-leave" onClick={leave}>
         <RiCloseLine aria-hidden="true" /> Leave
       </button>

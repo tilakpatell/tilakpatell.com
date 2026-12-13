@@ -55,8 +55,8 @@ export const WORLD_SCALE = 4.5;
 export const SPREAD = 6;
 // SUN_SCALE: the home system grown about its sun, all of it alike: the sun
 // (75 to 110), the stations' ring and the stations on it, the belt, the
-// system's edge, its ceiling and the big ships' lanes over it, and the phone
-// out past the belt. The worlds grew half again (WORLD_SCALE, 2026-12-08)
+// system's edge, its ceiling and the big ships' lanes over it (and the phone
+// out past the belt, till it went to the Vault, 2026-12-13: phone.js). The worlds grew half again (WORLD_SCALE, 2026-12-08)
 // and the home sun, held by its ring and the ceiling, stayed smaller than
 // them; the owner, 2026-12-09: “if the home sun needs to be bigger then make
 // it bigger and spread out the other worlds”. At 110 it is a fifth past the

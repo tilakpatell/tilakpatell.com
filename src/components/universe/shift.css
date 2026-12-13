@@ -1,0 +1,47 @@
+/* The cruiser's shift (HudShift.jsx plays it; shiftMotion.js says each
+   ship's): Rick's portal, the shared face, the transparent bake the site's
+   CSS portals use (lib/three/rick-portal.webp, docs/architecture/shared.md's
+   “Drawing a Rick portal”), squashed to every Rick portal's 0.82 and turning
+   at the site's loading swirl's pace (rickmorty/world/world.css's rm-spin).
+   It swirls open as the HUD goes down into its light (data-hud-glitch='out',
+   the site's CSS portal opening: rickmorty.css's rm-open), and closes to a
+   point as the HUD comes back up in the new skin ('in', as a page's portal
+   jump closes over the new page: jumps/timing.js's portalAt). The other
+   ships play their dresses' own openings on the HUD's parts and draw
+   nothing here.
+
+   One picture, drawn once at its largest and only moved and faded (transform,
+   opacity), which the compositor does without the page: it never scales past
+   1, since a layer is drawn at the largest scale it will be shown at. Over the
+   3D and the HUD, never in the way of a click; with reduced motion there's no
+   shift, and no portal. decisions/2026-12-13-the-shift-is-the-ships.md */
+
+.hud-portal {
+  --across: min(72vmin, 680px);
+  position: fixed;
+  z-index: calc(var(--z-float) + 1);
+  top: 50%;
+  left: 50%;
+  width: var(--across);
+  height: var(--across);
+  margin: calc(var(--across) / -2) 0 0 calc(var(--across) / -2);
+  scale: 0.82 1;
+  opacity: 0;
+  pointer-events: none;
+  contain: strict;
+}
+.hud-portal > i {
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+  animation: hud-portal-turn 1.6s linear infinite;
+}
+:root[data-hud-glitch='out'] .hud-portal { animation: hud-portal-open var(--hud-out-ms, 560ms) cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+:root[data-hud-glitch='in'] .hud-portal { animation: hud-portal-close var(--hud-in-ms, 760ms) cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes hud-portal-open { from { transform: scale(0.05); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes hud-portal-close { 0%, 18% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.02); opacity: 0.4; } }
+@keyframes hud-portal-turn { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-portal { display: none; }
+}

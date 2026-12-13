@@ -7,7 +7,7 @@
 //
 //   npm run build
 //   node scripts/world-census.mjs [--view desktop|tablet] [--quality low|mid|high|ultra]
-//     [--settle 10] [--leave /home] [--out lab/census/<name>.json] [--url http://127.0.0.1:4173] /hogwarts /scranton …
+//     [--settle 10] [--visits 2] [--leave /home] [--out lab/census/<name>.json] [--url http://127.0.0.1:4173] /hogwarts /scranton …
 //
 // It serves dist/ with `vite preview` unless --url names a server. For each
 // route, as a returning visitor: the Classic page (the floor everything is
@@ -43,6 +43,7 @@ const opt = {
   leave: "/home",
   quality: null,
   url: null,
+  visits: 2,
 };
 const routes = [];
 for (let i = 0; i < argv.length; i++) {
@@ -333,7 +334,8 @@ for (const route of routes) {
     await page.goto(`${base}/#${opt.leave}`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(6000);
     rows.push(await snap("classic"));
-    for (const n of [1, 2]) {
+    // (--visits: in and out that many times; a heap that climbs past the second is a leak)
+    for (let n = 1; n <= Number(opt.visits); n++) {
       await go(route);
       const t = Date.now();
       await page

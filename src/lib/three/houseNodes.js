@@ -65,6 +65,15 @@ function sheened(opts, { specular = 0x111111, shininess = 30 } = {}) {
 
 // the standard variant's finish, where it says none (house.js's)
 const STANDARD = { roughness: 0.6, metalness: 0 };
+// the standard variant: its roughness and its metalness are numbers, or
+// nodes that vary them over the surface (a scan's packed map, a wet stone)
+function finished(opts, standard) {
+  const { roughness, metalness, ...rest } = { ...STANDARD, ...(standard === true ? {} : standard) };
+  const m = new MeshStandardNodeMaterial({ ...rest, ...(roughness?.isNode ? {} : { roughness }), ...(metalness?.isNode ? {} : { metalness }), ...opts });
+  if (roughness?.isNode) m.roughnessNode = roughness;
+  if (metalness?.isNode) m.metalnessNode = metalness;
+  return m;
+}
 // a material whose shade has its form another way keeps the flat shade
 // (house.js's): a floor on baked floor light (lib/three/groundingNodes), or
 // one the space light's finish taught
@@ -203,8 +212,9 @@ export function createHouse(look = {}) {
     // Without it nothing changes: the same Lambert, the same program.
     // `standard` (house.js's): a MeshStandardNodeMaterial for a surface that
     // should take a highlight, rough 0.6 and not metal unless it says.
+    // Its roughness and metalness may be nodes.
     material({ sheen = null, standard = null, ...opts } = {}) {
-      const m = standard ? new MeshStandardNodeMaterial({ ...STANDARD, ...(standard === true ? {} : standard), ...opts }) : sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
+      const m = standard ? finished(opts, standard) : sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
       patch(m);
       return m;
     },

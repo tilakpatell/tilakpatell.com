@@ -180,7 +180,7 @@ export default function GameHud({ hud, socialHint, sim, playing, touch, first, t
           }
         }
       />
-      {list && <QuestList className="cyw-list" title="Missions" sub={`${hud.done} of ${hud.total} done · ${hud.energon} energon`} quests={sim.list()} next={sim.missions.active} onClose={() => onList(false)} />}
+      {list && <QuestList padMenu className="cyw-list" title="Missions" sub={`${hud.done} of ${hud.total} done · ${hud.energon} energon`} quests={sim.list()} next={sim.missions.active} onClose={() => onList(false)} />}
       {hud.down && <div className="cyw-down">Down</div>}
     </Hud>
   );

@@ -567,6 +567,26 @@ export const PAGES = {
   '/avengers': {
     about: ABOUT['/avengers'],
     keys: [
+      {
+        label: 'The page',
+        rows: [
+          ['Tab', 'From one button or link to the next'],
+          ['Enter', 'Open it: the compound, a stone’s game, the archive'],
+          ['H / ?', 'The guide'],
+        ],
+      },
+    ],
+    touch: [{ rows: [['Tap', 'A button, a link, or the archive to open it']] }],
+    tips: [
+      ['The clock', 'It never reads the time. It stands one minute from midnight with nothing held and twelve with everything: win a stone back in the compound and the hand moves, and the two Earths part.'],
+      ['Two ways down', 'Fly into the planet gently and you land at the compound. Come in too fast and the ship comes down here, on the page.'],
+      ['Old addresses', 'A building’s old address, #/avengers/gate and the like, goes on to its new one under #/avengers/compound.'],
+      ['A controller', 'Works too: it moves from one button or link to the next, and opens it.'],
+    ],
+  },
+  '/avengers/compound': {
+    about: ABOUT['/avengers/compound'],
+    keys: [
       { label: 'On the ground', rows: [['W A S D / ← ↑ ↓ →', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump (at a wall: run up it)'], ['Drag', 'Look round'], ['E / Enter', 'Go in at a door'], ['M', 'Things to do: the buildings, with Go there'], ['Esc', 'Out of a game']] },
       { label: 'Swinging', rows: [['hold Space', 'In the air: web a roof edge, tree or mast and swing'], ['Right-click', 'Hold to swing, too'], ['Shift', 'In the air: zip'], ['Q', 'Launch to a perch'], ['T', 'A flip (or a twist, with a direction held)']] },
       { label: 'In the armour', rows: [['W A S D', 'Fly (it leans into its speed)'], ['Space', 'Climb'], ['Shift', 'Come down'], ['E', 'Step out, wherever you are']] },
@@ -579,7 +599,7 @@ export const PAGES = {
     tips: [
       ['Swinging', 'Let go on the upswing for a perfect release. Hold on with nothing to catch for web wings. Race the swing tour’s rings round the compound.'],
       ['The stones', 'Win a building’s game and its stone hangs over the door. The Space Stone opens a portal over the helipad: walk under it to Titan.'],
-      ['A link to each game', 'Each game has an address of its own, #/avengers/ and its building: workshop, lawn, training, range, operations, lab, gate or hangar. It opens at once over the compound; Esc or Back closes it.'],
+      ['A link to each game', 'Each game has an address of its own, #/avengers/compound/ and its building: workshop, lawn, training, range, operations, lab, gate or hangar. It opens at once over the compound; Esc or Back closes it.'],
       ['Other players', 'See other players goes online: everyone else on the compound shows as a hologram with their name over them.'],
       ['The gate: Thwip!', 'Spider-Man, late for school. Hold to web the wall ahead and swing, let go to fly; let go on the upswing for a perfect. Grab Peter’s backpacks, beat the bell, keep off the street.'],
       ['Without 3D', 'The compound is drawn from the air. Pick a pin to find its building on the ops board below, where Play opens its game.'],
@@ -849,7 +869,7 @@ export const SHORTCUTS = [
 
 export const SITE = [
   ['Two ways round', 'The switch at the top, Universe or Classic site: fly through the universe, or read the classic site. Either takes you to the same place in the other, and the site remembers which you picked.'],
-  ['Controller', 'On the classic site and in menus, use the D-pad or left stick to move focus, Cross (PlayStation) or A (Xbox) to select, and Circle or B to close a dialog. The right stick scrolls; left and right adjust a focused slider or list. Select a text field to open the controller keyboard. Games have their own controls, shown in their guide.'],
+  ['Controller', 'On the classic site and in menus, use the D-pad or left stick to move focus, Cross (PlayStation) or A (Xbox) to select, and Circle or B to close a dialog. The right stick scrolls; left and right adjust a focused slider or list. Select a text field to open the controller keyboard. On pages with a Browse page prompt, press View (Xbox) or Create (PlayStation) to switch between the world and its surrounding page. For a nearby speaker, hold LT/L2 and choose Talk, Greet or Challenge. With a keyboard or mouse, hold left Alt or the right mouse button and use 1/2/3, or left click, wheel up and wheel down. Games have their own controls, shown in their guide.'],
   ['Getting around', 'The menu at the top, or the command palette, which goes anywhere and does most things. The Terminal page takes commands too.'],
   ['Colours', 'The dot in the menu picks the site’s colours: each company I’ve worked at, any fan world’s you’ve unlocked, or your own. Each brings a background: quiet for the companies, lively for the fan worlds (click an empty part of the page). Switch them off at the bottom of the same menu.'],
   ['Settings', 'The gear beside the colours (or ⌘K, Settings) sets the quality: Auto picks what this machine can draw, or choose Low, Medium, High or Ultra yourself. Sound, motion, sharpness and what your device is doing are there too.'],
