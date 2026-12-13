@@ -66,6 +66,7 @@ export const WORLDS = Object.freeze({
   office: 'The Office',
   albuquerque: 'Albuquerque',
   invincible: 'Invincible',
+  cybertron: 'Cybertron',
   space: 'The outposts',
   own: 'The universe’s own',
 });
@@ -140,6 +141,10 @@ export const FOLK = Object.freeze({
   allen: row('invincible', 'Allen the Alien', '/models/invincible/allen.glb', 2.05, { lo: '/models/invincible/allen.lo.glb' }),
   eve: row('invincible', 'Atom Eve', '/models/invincible/eve.glb', 1.7, { lo: '/models/invincible/eve.lo.glb' }),
   cecil: row('invincible', 'Cecil', '/models/invincible/cecil.glb', 1.8, { lo: '/models/invincible/cecil.lo.glb' }),
+  // ── Cybertron: its bots as they stand in their files (no skeleton that plays here: still copies), at a
+  // visitor’s height, as everyone here is (under 3 m: the doors) ──
+  ratchet: row('cybertron', 'Ratchet', '/models/cybertron/ratchet.glb', 2.9, { rig: 'still', lo: '/models/cybertron/ratchet.lo.glb' }),
+  bumblebee: row('cybertron', 'Bumblebee', '/models/cybertron/bumblebee-tfp.glb', 2.75, { rig: 'still', lo: '/models/cybertron/bumblebee-tfp.lo.glb' }),
   // ── the CC0 astronauts (Quaternius: public/kit/space/), on skeletons and clips of their own ──
   finn: astronaut('finnthefrog', 'Finn, an outpost hand'),
   rae: astronaut('raetheredpanda', 'Rae, an outpost hand'),

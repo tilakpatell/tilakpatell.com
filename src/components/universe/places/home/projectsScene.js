@@ -25,6 +25,7 @@ import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
 import { SET } from './projects';
 import { ARM, BELT, armAt, beltAt, craneAt, pressAt, printAt, targetAt } from './projectsMoves';
+import { createUse, dressUse } from './projectsUse';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 const hex = (h) => new THREE.Color(h);
@@ -46,6 +47,7 @@ const LIT = Object.freeze({
   amber: new THREE.Color(2.1, 1.15, 0.2),
   magenta: new THREE.Color(1.9, 0.3, 1.5),
   green: new THREE.Color(0.45, 1.8, 0.55),
+  red: new THREE.Color(2.2, 0.25, 0.2),
 });
 const dim = (c, k) => c.clone().multiplyScalar(k);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -125,7 +127,7 @@ function beltTexture() {
   return t;
 }
 
-export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
+export function createScene({ tier = 'high', plan, things, inRoom, keep, load, doing }) {
   const low = tier === 'low';
   // (less motion asked for: the welders’ arcs burn steady, no flicker and no sparks)
   const calm = prefersReducedMotion();
@@ -314,10 +316,15 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     [COL.red, COL.light, COL.yellow].forEach((colour, i) => P.add(cyl(0.09, H.x1 - H.x0 - 2, 12), colour, [0, cw.y + 2.2 + i * 0.3, H.z0 + 1.05], [0, 0, HALF]));
     for (let x = H.x0 + 3; x < H.x1 - 2; x += 6) P.add(box(0.08, 1.0, 0.3), COL.dark, [x, cw.y + 2.5, H.z0 + 1.0]);
   }
+  // the things to do’s consoles and the belt’s panel (projectsUse.js), in the floor’s own meshes
+  dressUse(P, G, things?.spots ?? [], { COL, LIT });
   mesh('hall', P, paint, 'floor');
   mesh('hall', G, glow, 'floor-glow');
 
-  // the belt, running
+  // what E does here, and the beacon on the chute while the belt is jammed
+  const using = createUse({ doing, inRoom, keep, at: [c.x1 + 0.6, TOP + 0.2, c.z] });
+  // the belt, running once it is mended (its own clock, held while it is jammed)
+  let tb = 0;
   const rubber = keep(beltTexture());
   rubber.repeat.set(len / 1.3, 1);
   const beltMesh = new THREE.Mesh(keep(new THREE.PlaneGeometry(len, c.w).rotateX(-HALF)), keep(new THREE.MeshStandardMaterial({ map: rubber, roughness: 0.9, metalness: 0 })));
@@ -702,11 +709,12 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
   function stepHall(dt) {
     stepCrane();
     stepArms();
-    rubber.offset.x = -((t * BELT.speed) / 1.3) % 1;
+    if (!using.jammed()) tb += dt;
+    rubber.offset.x = -((tb * BELT.speed) / 1.3) % 1;
     if (protos) {
       const k = 0.5 / protos.size[1];
       for (let i = 0; i < BELT.count; i++) {
-        const x = beltAt(t, i);
+        const x = beltAt(tb, i);
         // (out of the hood and into the chute: it grows from nothing at one end and goes to nothing at the other)
         const edge = Math.min(1, (x - c.x0) / 0.5, (c.x1 - x) / 0.5);
         setAll(protos, i, put(x, c.y + 0.01, c.z, HALF + i * 0.4, k * Math.max(0, edge)));
@@ -728,7 +736,7 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     for (const m of [hangers, flashes, bolts]) m.instanceMatrix.needsUpdate = true;
   }
   function stepFab() {
-    const p = printAt(t);
+    const p = printAt(t - using.printFrom());
     const top = BED + PRINT_H * p.done;
     gantry.position.z = f.z + p.z;
     head.position.x = p.x;
@@ -744,6 +752,7 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
   }
   // (drawn once before anything is shown, so the first frame has everything where it is)
   stepHall(0);
+  using.step(0);
   stepRange();
   stepFab();
 
@@ -751,11 +760,14 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load }) {
     ready: Promise.all(loads).then(() => undefined),
     update(dt) {
       t += dt;
+      using.step(t);
       // (each room’s own, only while it is drawn)
       if (bridge.visible) stepHall(dt);
       if (hangers.visible) stepRange();
       if (gantry.visible) stepFab();
     },
+    use: (spot) => using.use(spot),
+    offers: (spot) => using.offers(spot),
     dispose() {
       gone = true;
     },
