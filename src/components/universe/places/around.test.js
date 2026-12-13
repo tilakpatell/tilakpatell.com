@@ -20,7 +20,8 @@ describe('what’s round the ship', () => {
   it('lists every star within the far plane, nearest first, and stops at its cap', () => {
     const cam = [s.systems[5].at[0] + s.systems[5].reach + 500, s.systems[5].at[1], s.systems[5].at[2]]; // (in system 5's span + inside)
     const rows = placesAround(sectors, cam, 0, all);
-    const want = [...sectors.values()].flatMap((x) => x.systems).filter((x) => len(x.at, cam) - x.star.size * 2 <= AROUND.far).map((x) => x.id);
+    // (a star is listed by its card's reach, which its companions' heat can widen past twice its size)
+    const want = [...sectors.values()].flatMap((x) => x.systems).filter((x) => len(x.at, cam) - placeReach('system', x) <= AROUND.far).map((x) => x.id);
     expect(rows.filter((r) => r.place === 'system').map((r) => r.id).sort()).toEqual(want.sort());
     for (let i = 1; i < rows.length; i++) expect(rows[i].dist).toBeGreaterThanOrEqual(rows[i - 1].dist);
     // (the cap keeps the nearest by distance from the middle, as the disc layer does; every body of a

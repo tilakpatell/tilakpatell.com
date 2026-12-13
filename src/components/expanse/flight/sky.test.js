@@ -8,9 +8,10 @@ import { planetsOf } from '../../../lib/land/flight/planetSpec';
 import { SEEDED_EXPANSE } from '../../../lib/space/worldTables.js';
 import { STRIP } from './look';
 
-const XIEEQUU = 'e:-13,-19:0:1';
+// (a forest under spores: Xieequu, e:-13,-19:0:1, until it formed as a gas giant on 2026-12-08)
+const VIANAEMVIAX = 'e:2,1:10:1';
 const STAR = { color: '#fff4ea', size: 160 };
-const spec = planetSpecOf(XIEEQUU);
+const spec = planetSpecOf(VIANAEMVIAX);
 const lookOf = (sky = {}) => skyLookOf({ ...spec, sky: { ...spec.sky, ...sky } }, { star: STAR });
 // a '#rrggbb' as the screen's numbers
 const shown = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

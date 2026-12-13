@@ -1,9 +1,9 @@
 // Binary and trinary systems: a star's companions, from its own seed, so its
 // planets are the same whether it has one or not. They go round inside the
-// first planet's way: planetsOf puts the first planet at exactly three star
-// sizes, so the room between the star and its first planet's whole extent is
-// at most two star sizes, and a companion is small (0.12 to 0.3 of the star).
-// Pure (no three.js).
+// first planet's way: planetsOf puts the first planet three and a half to six
+// star sizes out (three, in the roster's systems and the Core's), so the room
+// between the star and its first planet's whole extent is a few star sizes,
+// and a companion is small (0.12 to 0.3 of the star). Pure (no three.js).
 //
 // COMPANIONS = { one, two, size: [least, most] of the primary, gap }
 // companionsOf(system) → [{ k, class, color, size, orbit, phase, revs, tilt }], each

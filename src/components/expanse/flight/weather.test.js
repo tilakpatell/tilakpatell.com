@@ -9,10 +9,11 @@ import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 import DOME from './fixtures/skyDome.json';
 
-// Xieequu, a forest under spores and broken cloud (lane 5a's contact sheet, its third)
-const XIEEQUU = 'e:-13,-19:0:1';
+// Vianaemviax, a forest under spores and broken cloud (lane 5a's contact sheet's third was Xieequu, e:-13,-19:0:1,
+// until 2026-12-08, when planets formed by their star's light and it went round as a gas giant)
+const VIANAEMVIAX = 'e:2,1:10:1';
 const generated = (over = {}) => {
-  const spec = planetSpecOf(XIEEQUU);
+  const spec = planetSpecOf(VIANAEMVIAX);
   return { ...spec, ...over, sky: { ...spec.sky, ...over.sky }, weather: over.weather ?? spec.weather };
 };
 

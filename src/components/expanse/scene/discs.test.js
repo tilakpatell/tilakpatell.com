@@ -95,7 +95,7 @@ describe('the discs fed', () => {
     const sector = addBodies({
       id: 'E:5,0',
       origin: [400000, 0, 0],
-      systems: [{ id: 'E:5,0:0', at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [500, 1650, 9000].map((out, i) => planet(`E:5,0:0:${i}`, 'rock', at(out))) }],
+      systems: [{ id: 'E:5,0:0', at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [500, 2600, 9000].map((out, i) => planet(`E:5,0:0:${i}`, 'rock', at(out))) }],
       wonders: [],
     });
     const w = writer();
@@ -112,7 +112,7 @@ describe('the discs fed', () => {
       return d.c[best] / ch[best];
     };
     expect(liftOf(0)).toBeCloseTo(STARLIGHT.most, 6);
-    expect(liftOf(1)).toBeCloseTo(lightShare(1650, full), 6);
+    expect(liftOf(1)).toBeCloseTo(lightShare(2600, full), 6);
     expect(liftOf(1)).toBeLessThan(liftOf(0) / 4);
     expect(liftOf(2)).toBeCloseTo(0.08, 6);
   });

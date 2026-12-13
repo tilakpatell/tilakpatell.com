@@ -141,8 +141,9 @@ describe('the ground in three.js', () => {
 });
 
 describe('a generated planet’s ground', () => {
-  // a round forest of the Expanse, and its leaves' answers with a tint a vertex (bytes by vertex)
-  const forest = planetSpecOf('e:1,0:3:2');
+  // a round forest of the Expanse, an archipelago (Raelnox; Siapho, e:1,0:3:2, until it formed as a ringed giant on
+  // 2026-12-08), and its leaves' answers with a tint a vertex (bytes by vertex)
+  const forest = planetSpecOf('e:1,0:8:1');
   const tinted = (m) => {
     const a = answerFor(m);
     const tints = new Uint8Array((a.positions.length / 3) * 4);

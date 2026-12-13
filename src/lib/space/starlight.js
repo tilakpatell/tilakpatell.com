@@ -27,10 +27,13 @@ export function lightShare(dist, full, { most = STARLIGHT.most, least = STARLIGH
   return Math.min(most, Math.max(least, k * k));
 }
 
-// (a generated system's first planet is three of its star's radii out and its
-// last a dozen or two: at these only the innermost is at the most, the next
-// near full, and each one out is plainly dimmer, down to the least)
-export const FULL_RADII = Object.freeze({ O: 7.5, B: 7, A: 6.5, F: 6, G: 5.5, K: 5, M: 4.5, 'white dwarf': 4, neutron: 3.5 });
+// (a generated system's full is where it lights a world as the Sun lights the Earth: its habitable belt, which
+// the generator forms its worlds round, systems.js's planetsOf and tables.js's ZONES. Counted in its own radii it is
+// further out round a hotter star, as the true one is (with the square of the star's heat), pressed far harder, as
+// the generator presses every distance: a sun's is eight radii out, a red dwarf's under six, a blue giant's
+// fourteen, a white dwarf's and a pulsar's dim for their size. Its scorched worlds are at the most, the belt's near
+// full, and each one past the frost line plainly dimmer, down to the least)
+export const FULL_RADII = Object.freeze({ O: 14, B: 11.5, A: 9.5, F: 8.4, G: 7.8, K: 6.6, M: 5.6, 'white dwarf': 4.6, neutron: 3.5 });
 export const fullOf = (star) => star.full ?? star.size * (FULL_RADII[star.class] ?? 5);
 
 // (the night sky's own blue-white, a ninth of a sun at its brightest side

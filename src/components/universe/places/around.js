@@ -218,12 +218,23 @@ function rowOf(b, cam, t, parked, at = null, d = -1) {
 }
 
 function nearRows(out, sector, sys, cam, t) {
-  out.push(rowOf(baseOf(sector, 'system', sys, sys), cam, t, true));
+  const home = rowOf(baseOf(sector, 'system', sys, sys), cam, t, true);
+  out.push(home);
   for (const p of sys.planets) {
     out.push(rowOf(baseOf(sector, 'planet', p, sys), cam, t, true));
     for (const m of p.moonList ?? []) out.push(rowOf(baseOf(sector, 'moon', m, sys, p), cam, t, true));
   }
-  for (const st of sector.stations ?? []) if (st.i === sys.i) out.push(rowOf(baseOf(sector, 'station', st, sys), cam, t, true));
+  for (const st of sector.stations ?? []) {
+    if (st.i !== sys.i) continue;
+    const row = rowOf(baseOf(sector, 'station', st, sys), cam, t, true);
+    out.push(row);
+    // (a system's here-zone holds its station's, over its star's pole, so a ship leaving the station is still at
+    // the system: the first planet's moons pushed a system's park past it once, and since its planets stand
+    // further out (2026-12-08) nothing does)
+    const c = row.zoneAt ?? row.at;
+    const h = home.zoneAt ?? home.at;
+    if (row.park != null && home.park != null) home.park = Math.max(home.park, Math.hypot(c[0] - h[0], c[1] - h[1], c[2] - h[2]) + row.park + PARK_GAP.out - PARK_GAP.in + 1);
+  }
 }
 
 // a wonder or an extra: one that moves is where its card's mover has it

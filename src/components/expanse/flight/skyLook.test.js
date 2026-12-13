@@ -3,9 +3,10 @@ import { LIGHT, hourOf, noonOf, skyLookOf, skyOf, sunOver } from './skyLook';
 import { PLANETS, planetSpecOf } from './planets';
 import { chartedAt } from '../../../lib/land/flight/generated';
 
-const XIEEQUU = 'e:-13,-19:0:1';
+// (a forest under spores: Xieequu, e:-13,-19:0:1, until it formed as a gas giant on 2026-12-08)
+const VIANAEMVIAX = 'e:2,1:10:1';
 const STAR = { color: '#fff4ea', size: 160, class: 'G' };
-const spec = planetSpecOf(XIEEQUU);
+const spec = planetSpecOf(VIANAEMVIAX);
 const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const len = (v) => Math.hypot(...v);
 // the planet charted where its sun is `h` high (the sine): noon turned toward the far side

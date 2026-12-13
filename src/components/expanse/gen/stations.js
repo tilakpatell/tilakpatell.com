@@ -32,9 +32,12 @@ const PLANE = 40; // planetsOf keeps every planet within this of its star's heig
 export function poleHeight(system, size) {
   let h = system.star.size + 4 * size;
   for (const p of system.planets) {
-    const clear = extentOf(p) + 3 * size;
-    // (by the planet's slot, the orbit the old, closer law gave it: where it goes round now is further
-    // out, so further from the pole, and the station stays where it was)
+    // (by the planet's slot, the orbit the old, closer law gave it, and the extent of the body that law drew
+    // there, which a planet keeps where it could meet the pole (systems.js's claimOf): where it goes round now
+    // is further out, so the station stays where it was)
+    const out = p.slot === undefined ? extentOf(p) : p.slotOut;
+    if (out === undefined) continue;
+    const clear = out + 3 * size;
     const orbit = p.slot ?? p.orbit;
     if (clear > orbit) h = Math.max(h, PLANE + Math.sqrt(clear * clear - orbit * orbit));
   }

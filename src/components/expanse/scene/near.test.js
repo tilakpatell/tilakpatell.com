@@ -15,7 +15,7 @@ const planet = (id, type, at, extra = {}) => ({ id, name: id, type, radius: 30, 
 const SECTOR = addBodies({
   id: 'E:5,0',
   systems: [
-    { id: 'A', at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [planet('A:0', 'ringed', [390450, 0, 0], { radius: 60, moons: 2, rings: true }), planet('A:1', 'rock', [390000, 0, 900])] },
+    { id: 'A', at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [planet('A:0', 'ringed', [390450, 0, 0], { radius: 60, moons: 2, rings: true }), planet('A:1', 'rock', [390000, 0, 2400])] },
     { id: 'B', at: [390800, 0, 0], star: { class: 'M', color: '#ffb56c', size: 90 }, planets: [planet('B:0', 'ocean', [391200, 0, 0])] },
   ],
 });
@@ -184,9 +184,10 @@ describe('the nearest systems, built whole', () => {
     const by = (id) => made.find((b) => b.opts.of.id === id).suns[0].color;
     const full = fullOf(A.star);
     const star = new THREE.Color(A.star.color);
-    // (A:0 goes round 450 out, inside the star's full distance: the most; A:1 900 out)
+    // (A:0 goes round 450 out, inside the star's full distance: the most; A:1 2,400 out, past it: a sun's full light
+    // goes 7.8 of its sizes out, 1,170 here)
     expect(by('A:0').r).toBeCloseTo(star.r * STARLIGHT.most, 6);
-    expect(by('A:1').r).toBeCloseTo(star.r * lightShare(900, full), 6);
+    expect(by('A:1').r).toBeCloseTo(star.r * lightShare(2400, full), 6);
     expect(by('A:1').r).toBeLessThan(by('A:0').r);
     // (its colour stays the star's: only how much of it)
     expect(by('A:1').g / by('A:1').r).toBeCloseTo(star.g / star.r, 6);
