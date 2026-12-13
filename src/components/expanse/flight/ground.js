@@ -27,8 +27,9 @@ import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { teachShade } from './flightShade';
 import { SKIRT, CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
-import { WORKER, createGroundCore } from './groundCore';
+import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
+import { createTuftField } from './tuftField';
 import { shoreBand } from './shore';
 
 // slots a kind, at most (halved on low)
@@ -409,6 +410,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
       root.position.set(-at[0], -at[1], -at[2]);
     },
     tick: (ship) => kits?.update(ship),
+    kitOf: (pack) => kits?.kit?.(pack) ?? null,
     kitStats: () => kits?.stats() ?? null,
     dispose() {
       scene.remove(root);
@@ -429,12 +431,15 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   const sink = three(scene, spec, tier, palette, kits, sun, touch);
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
   core.origin(rt.origin?.at ?? [0, 0, 0]);
+  // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
+  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf });
   return {
     root: sink.root,
     materials: sink.materials,
     update: (ship) => {
       core.update(ship);
       sink.tick(ship);
+      tufts.update(ship);
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
     depthUnder: (x, z) => core.depthUnder(x, z),
@@ -443,8 +448,9 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     setTime: (t, at) => sink.shore?.set(t, at),
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),
-    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats() }),
+    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats(), tufts: tufts.stats() }),
     dispose() {
+      tufts.dispose();
       core.dispose();
       sink.dispose();
     },

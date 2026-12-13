@@ -6,10 +6,11 @@
 // __FLIGHT__), and hovers there. Through the dev server (npx vite --port 5188).
 //
 //   OUT=lab/shore node scripts/flight-shore-shot.mjs <planet>@lat,lon[@name] …
-//   VIEWS=out,along,in,far,here,low,plant … (from the land looking out; low over the water along the shore; from the
+//   VIEWS=out,along,in,far,here,low,plant,eye … (from the land looking out; low over the water along the shore; from the
 //                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought;
 //                             low over the spot, looking ahead along the ground: what grows on it; the nearest
-//                             plant of the ground cover, close by the ship's side)
+//                             plant of the ground cover, close by the ship's side; eye: there, out of the cockpit at a walker's 1.7 m)
+//   POSE=x,z,ground …         (the plant and eye views' place, fixed: the same before and after)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
 //   LABEL=<word> …            (in the file's name: before, after)
@@ -73,7 +74,7 @@ for (const arg of process.argv.slice(2)) {
         const level = f.scene.getObjectByName('flight-water')?.position.y ?? 0;
         // (plant: the nearest of the ground cover's plants, the kits' pools of Plant_, Fern_, Grass_ and
         // Clover_ over the sea's level, the ship hovering 3 m up 12 m to its side and 8 m short of it, so it stands by the ship)
-        if (v === 'plant') {
+        if (v === 'plant' || v === 'eye') {
           const root = f.scene.getObjectByName('flight-ground');
           let near = null;
           let wet = 0;
@@ -94,6 +95,8 @@ for (const arg of process.argv.slice(2)) {
             });
           });
           if (!near) return null;
+          // (eye: the same place, out of the cockpit 1.7 m over the ground, a walker's eye)
+          if (v === 'eye') return { plant: near.name, wet, level, x: near.px + 12, z: near.pz + 8, y: near.py + 1.7, yaw: 0, pitch: -0.03, cockpit: true };
           return { plant: near.name, wet, level, x: near.px + 12, z: near.pz + 8, y: near.py + 3, yaw: 0, pitch: -0.05 };
         }
         // (low: 6 m over the ground under the spot, looking ahead along it: what grows on it)
@@ -144,6 +147,12 @@ for (const arg of process.argv.slice(2)) {
         console.log(`FAIL ${arg}: no shore within 2.5 km`);
         continue;
       }
+      // (POSE=x,z,ground: the plant and eye views from one place, the same before and after)
+      if (process.env.POSE && (v === 'plant' || v === 'eye')) {
+        const [px, pz, pg] = process.env.POSE.split(',').map(Number);
+        Object.assign(plan, { x: px, z: pz, y: pg + (v === 'eye' ? 1.7 : 3) });
+      }
+      if (plan.cockpit) await page.keyboard.press('v');
       // (held there while the chase camera catches up)
       for (let i = 0; i < 12; i++) {
         await page.evaluate((p) => (window.__FLIGHT__.ship = { x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch, roll: 0, speed: 0 }), plan);
@@ -151,7 +160,7 @@ for (const arg of process.argv.slice(2)) {
       }
       // (the ground settled first: none flying or waiting to be made, so no square is shot before its leaf is in;
       // a leaf given up on never holds a shot past the time-out, which says so)
-      const settled = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
+      const settled = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0 && (s.tufts?.waiting ?? 0) === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
       if (!settled) console.log(`note ${arg} ${v}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
       const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
@@ -165,10 +174,11 @@ for (const arg of process.argv.slice(2)) {
           const i = window.__RUNTIME__?.gfx?.renderer?.info?.render;
           const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
           gaps.sort((a, b) => a - b);
-          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[Math.floor(n / 2)]), worst: Math.round(gaps[n - 1]) });
+          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[Math.floor(n / 2)]), p95: Math.round(gaps[Math.min(n - 1, Math.floor(n * 0.95))]), worst: Math.round(gaps[n - 1]), tufts: window.__FLIGHT__.stats().tufts ?? null });
         };
         requestAnimationFrame(tick);
       }), frames);
+      if (plan.cockpit) await page.keyboard.press('v');
       console.log(file, JSON.stringify(plan), JSON.stringify(frame));
     }
   } catch (e) {

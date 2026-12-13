@@ -59,3 +59,19 @@ describe('the terrain worker on a round planet', () => {
     expect([...second]).not.toEqual([...first]);
   });
 });
+
+describe('the terrain worker’s tuft job', () => {
+  it('answers a tuft job with its chunk’s rows, handed over, and nothing of a leaf', () => {
+    // (Noufou, a forest with ferns for cover)
+    const spec = planetSpecOf('e:-12,0:2:0');
+    let out = null;
+    for (let i = 0; i < 40 && !(out?.data.tufts.length > 0); i++) out = ask({ type: 'tufts', key: `tuft:${i}:0`, spec, chunk: { ix: i * 7, iz: -i * 5 }, tier: 'high', n: 65 });
+    expect(out.data.tufts).toBeInstanceOf(Float32Array);
+    expect(out.data.tufts.length).toBeGreaterThan(0);
+    expect(out.data.tufts.length % 6).toBe(0);
+    expect(out.transfer).toEqual([out.data.tufts.buffer]);
+    expect(out.data.positions).toBeUndefined();
+    // (on low, none)
+    expect(ask({ type: 'tufts', key: 'tuft:low', spec, chunk: { ix: 0, iz: 0 }, tier: 'low', n: 33 }).data.tufts.length).toBe(0);
+  });
+});

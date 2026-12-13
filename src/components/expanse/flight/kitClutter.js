@@ -19,7 +19,8 @@
 //   createKitClutter(root, { spec, tier, load, makePool, makePuff }) → {
 //     add(rows) → { key (null: none taken), rest (the rows it left), kitted },
 //     free(key), update(ship), stats() → { ready (kinds in), items, drawn
-//     ([full, LOD1, puff]) }, dispose() }
+//     ([full, LOD1, puff]) }, kit(pack) → the kit it loaded for a pack (null:
+//     none; ./tuftField.js draws the cover's tufts from it), dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
 
 import { createPool, loadKit } from '../../../lib/three/kit';
@@ -74,6 +75,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   }
 
   return {
+    kit: (pack) => (gone ? null : (kits.get(pack) ?? null)),
     add(rows) {
       let kitted = 0;
       const by = new Map(); // kind index → items
