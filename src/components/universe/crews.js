@@ -2123,7 +2123,7 @@ export const CREWS = [
         ['han', 'Yeah. I see them. Ships don’t end up like that by accident, Chewie.'],
       ],
       vault: [
-        ['han', 'A vault, way out here. Bound up tight, and the lock’s a comm unit. Chewie, don’t even think about it.'],
+        ['han', 'A vault, with a light on it you could see from home. Bound up tight, and the lock’s a comm unit. Chewie, don’t even think about it.'],
         ['chewie', '[A curious, hopeful growl.]'],
       ],
       citadel: [['han', 'A station full of the same crazy old guy. I’ve seen worse cantinas.']],

@@ -6,7 +6,7 @@
 //   untouched, the pad is nothing to the ship (no input, no press)
 //   the left stick up gets it going; Y the next weapon; RB names its buttons
 //     on the HUD; Start opens the menu (its Help tab the controller's) and
-//     shuts it; → the galaxy map; ↓ the gate home on the autopilot, and the
+//     shuts it; inside it RB the next tab and B shuts it; → the galaxy map; ↓ the gate home on the autopilot, and the
 //     right stick takes that trip off it; with A and D on Strafe, the left
 //     stick side to side slides it, its nose held; with the Throttle at Set
 //     it, the left stick up nudges a speed set that its centre holds, and
@@ -90,6 +90,16 @@ try {
   }
   await press(9);
   ok(await page.waitForSelector(dialog, { state: 'detached', timeout: 15000 }).then(() => true, () => false), 'and Start again shuts it');
+  // inside the menu, the page's controller focus (games/PadNavigation.jsx): RB the next tab, B shuts it
+  await press(9);
+  await page.waitForSelector(dialog, { timeout: 15000 }).catch(() => {});
+  const tabNow = () => page.evaluate(() => document.querySelector('.hud-pause.fm [role="tab"][aria-selected="true"]')?.textContent ?? null);
+  const tab0 = await tabNow();
+  await press(5);
+  const tab1 = await tabNow();
+  ok(tab0 && tab1 && tab0 !== tab1, `inside the menu, RB goes to the next tab (${tab0} → ${tab1})`);
+  await press(1);
+  ok(await page.waitForSelector(dialog, { state: 'detached', timeout: 15000 }).then(() => true, () => false), 'and B shuts it');
   await press(15);
   const map = await page.waitForSelector('.holomap[role="dialog"]', { timeout: 20000 }).then(() => true, () => false);
   ok(map, '→ opens the galaxy map');

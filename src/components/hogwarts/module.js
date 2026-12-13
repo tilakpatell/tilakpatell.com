@@ -97,7 +97,7 @@ import { createSchoolSocial, consumeSocialPad } from './play/social';
 import { WAND_KEYS, createWand } from './play/wandfx';
 import { BROOM_KEYS, createBroom } from './play/broom';
 import { airspaceOf, createFlight } from './play/air';
-import { near, solidsOf } from './play/solids';
+import { keptNear, solidsOf } from './play/solids';
 import { createYou } from './play/you';
 import { VIEW_CODE } from '../../lib/viewMode';
 import { createQuidditch } from './play/snitch';
@@ -203,8 +203,10 @@ export default {
     // what the walk stands on and goes round: the grounds (a bridge’s deck or
     // a stair’s step near the height you were at); a room has its own (rooms/host.js)
     let lastY = null;
-    // (the castle’s standing parts once; the gates, which open and shut, each frame)
+    // (the castle’s standing parts once; the gates, which open and shut, as they stand; and of them all the
+    // ones near you, looked at again once you have gone a few metres or a gate has moved: play/solids.js)
     const castleWalls = solidsOf([...(grounds.castle?.colliders ?? []), ...(grounds.landmarks?.colliders ?? [])]);
+    const wallsNear = keptNear();
     // (the air a broom flies, play/air.js; a flat top you came down on is stood on after)
     const space = airspaceOf(grounds, { level: 0 });
     // (what the camera behind a rider is kept out of: the air's towers, not the walk's walls where you took off)
@@ -314,6 +316,9 @@ export default {
     let unfilm = () => {}; // (the film’s face taken away: devFilm.js, in development)
     let act = false;
     let busy = false; // (a room loading: the doors wait)
+    // (the page's menu up with nobody else here, still(): the frame that is on screen stands, and no more are
+    // asked for until it closes; the arrival's ride waits under it too, the boats where they were)
+    let stilled = false;
     // (the prompt's own button: the broom at your feet before the grounds' doors)
     const nearBoard = () => !broom.riding && !rooms.room && board.near(walker.state.x, walker.state.z);
     // (the road to Hogsmeade, world/hogsmeade/road.js: a fingerpost where it leaves the grounds, the village’s door)
@@ -343,7 +348,20 @@ export default {
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
     const social = createSchoolSocial({ rt, camera, scene, tell, objective: () => school.view().objective });
     const detachSocial = typeof window !== 'undefined' ? social.attach(window) : null;
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ attitude: social.attitude, house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
+    // (a room’s code: the registry’s loader or the host’s own. Asked for as its door’s prompt shows, once a
+    // room, so it is in hand at the key press; a fetch that fails is quiet, the door says “Locked” when tried)
+    const loadRoom = (id) => (ROOMS[id] ?? LOCAL[id])?.load?.();
+    const fetched = new Set();
+    const fetchAhead = (id) => {
+      if (!id || fetched.has(id)) return;
+      fetched.add(id);
+      try {
+        Promise.resolve(loadRoom(id)).catch(() => {});
+      } catch {
+        // (a loader that throws as it is asked: the same, quiet)
+      }
+    };
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: loadRoom, context: () => ({ attitude: social.attitude, house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
@@ -601,7 +619,7 @@ export default {
         if (arrival.active) {
           riding = true;
           eyeNow = false;
-          // (Esc on the ride is the page's menu too: the boats go on under it)
+          // (Esc on the ride is the page's menu too: the boats wait under it, still(), unless you are online)
           if (pressed('menu')) tell('menu');
           arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') || (!blocked && input?.tapped?.a) : pressed(name)));
           if (!rooms.room) grounds.step(wall, { at: null, act: false, awake });
@@ -635,9 +653,14 @@ export default {
         }
         if (pressed('cloak')) wear(!cloaked);
         if (pressed('menu')) tell('menu');
-        // (the walls near you, and the gates as they stand this frame)
+        // (the walls near you, and the gates as they stand: kept until you are 4 m on, a gate has opened or
+        // shut, or a ship has come to rest; the 3,000 circles are gone through then, not every frame)
         const s0 = walker.state;
-        ground.solids = near([...castleWalls, ...boardWalls, ...solidsOf(grounds.doors?.colliders() ?? []), ...(landing?.solids() ?? [])], s0.x, s0.z);
+        const gates = grounds.doors?.colliders() ?? [];
+        const wreck = landing?.solids() ?? [];
+        let stands = `${wreck.length}`;
+        for (const g of gates) stands += `|${g.id}`;
+        ground.solids = wallsNear(s0.x, s0.z, stands, () => [...castleWalls, ...boardWalls, ...solidsOf(gates), ...wreck]);
         const stick = input?.stick ?? touch;
         const pad = { x: controller.stick?.x || (blocked ? 0 : stick.x || touch.x), y: controller.stick?.y || (blocked ? 0 : stick.y || touch.y), rise: padTouch.rise, sink: padTouch.sink, catch: padTouch.catch };
         // (a lesson has E while it runs; let go of it is its too)
@@ -681,10 +704,13 @@ export default {
         act = false;
         flight.step(dt, input, { busy: Boolean(fixed) || lessons.holds || quidditch.playing });
         // (the one prompt: the broom at your feet before the grounds' doors, none while you fly)
-        const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : nearRoad() ? road.door : out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
+        const atDoor = out.prompt ? { label: out.prompt.name, verb: out.prompt.verb, key: out.prompt.key } : null;
+        const prompt = broom.riding ? null : nearBroom() ? { label: 'The broom', verb: 'Fly', key: 'E' } : nearBoard() ? { label: 'The notice board', verb: 'Read', key: 'E' } : nearRoad() ? road.door : atDoor;
         if ((prompt?.label ?? null) !== (shown?.label ?? null) || (prompt?.verb ?? null) !== (shown?.verb ?? null)) {
           shown = prompt;
           tell('near', { door: prompt });
+          // (a door to a room: its code fetched now, ahead of the key)
+          if (prompt) fetchAhead(prompt === road.door ? road.door.room : prompt === atDoor ? out.to : null);
         }
         if (out.toast) tell('toast', { text: out.toast });
         if (out.enter) enter(out.enter.room, { from: out.enter.from });
@@ -708,7 +734,16 @@ export default {
         else r?.render(scene, camera);
         back();
       },
-      wants: () => true,
+      // (every frame, but under the page's menu when it has said to hold still: the frame just drawn is the
+      // last until the menu closes, a resize or the runtime's own kick aside)
+      wants: () => !stilled,
+      // the page's menu up with nobody else in the world (HogwartsWorld.jsx): hold the picture; let go, and
+      // the page asks the runtime for a frame (rt.invalidate), which steps on from here with no time lost
+      still(on) {
+        stilled = Boolean(on);
+        // (the ride's wall time starts again from the next frame: the wait under the menu is not a stall to make up)
+        if (!stilled) lastNow = null;
+      },
       scene,
       walker,
       grounds,
@@ -823,11 +858,12 @@ export default {
     };
 
     if (import.meta.env?.DEV && typeof window !== 'undefined') {
-      // the checks' view of it: where you are, what's in reach, the hour, and the last frame's draws and triangles
+      // the checks' view of it: where you are, what's in reach, how many times the walls near you have been
+      // looked at (play/solids.js's keptNear), the hour, and the last frame's draws and triangles
       const state = () => {
         const r = renderer?.info?.render ?? {};
         const s = walker.state;
-        return { at: [s.x, lastY ?? 0, s.z].map((v) => Math.round(v * 100) / 100), yaw: s.yaw, pitch: s.pitch, speed: s.speed, near: shown?.label ?? null, room: rooms.id ?? null, hour: grounds.hour, week: grounds.stats().week, tier, calls: r.drawCalls ?? r.calls ?? 0, triangles: r.triangles ?? 0, memory: renderer?.info?.memory ?? null };
+        return { at: [s.x, lastY ?? 0, s.z].map((v) => Math.round(v * 100) / 100), yaw: s.yaw, pitch: s.pitch, speed: s.speed, near: shown?.label ?? null, walls: wallsNear.runs, room: rooms.id ?? null, hour: grounds.hour, week: grounds.stats().week, tier, calls: r.drawCalls ?? r.calls ?? 0, triangles: r.triangles ?? 0, memory: renderer?.info?.memory ?? null };
       };
       const roomView = (name) => {
         const p = rooms.room?.poses?.[name];

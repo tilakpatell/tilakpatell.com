@@ -1,19 +1,23 @@
 // A phone, hung at the middle of the Vault: a yellowed Pixel that says
 // GRANBY pArsec, a mark of the site’s own (dickansh/galaxyPhone.js), its lock screen a portal. The
-// Vault is a pocket of space sealed shut, far out in the Core (deep.js's
-// wonder of that kind; vault.js draws its skin and its hoops), and the
+// Vault is a pocket of space sealed shut, a short flight out of the home
+// system under a beacon of its own light (deep.js's wonder of that kind;
+// vault.js draws its skin, its hoops and the beacon), and the
 // phone is its lock: come up to the skin, or press its key beside it, or
 // click it from there, and the page asks for its password
 // (dickansh/PhoneOverlay.jsx). Till 2026-12-13 it floated loose just past
 // the home belt, on no list; the owner asked for a proper place for it, far
 // from home and locked (docs/superpowers/specs/2026-12-13-the-phones-vault-design.md).
+// Laid 34,500 out, nobody found it; the same day it came in to 3,600, with
+// the beacon (docs/decisions/2026-12-13-the-vault-comes-in-under-a-beacon.md).
 // The Vault is on the map as any wonder is; where its lock leads is told in
 // no file but this one's few.
 //
 // PHONE: the Vault's id and where it is (map units), how big the handset
 // is, the skin's radius, how near counts as at it (`reach`: the prompt, and
-// its key), how near asks by itself (`touch`), and how near it is drawn at
-// all (`show`). createPhone({ small, reduced }) → { group, update, pick, dispose }.
+// its key), how near asks by itself (`touch`), how near its hoops and the
+// handset are drawn (`show`), and how near its skin and its beacon are
+// (`far`: from anywhere in the home system, and well past). createPhone({ small, reduced }) → { group, update, pick, dispose }.
 
 import * as THREE from 'three';
 import { build } from '../dickansh/galaxyPhone';
@@ -26,11 +30,13 @@ import { createVault } from './vault';
 // the Vault (ship.js's parkAt, at deep.js's VAULT_PARK: six skins out, 720,
 // where it fills the view) is inside it, so arriving is enough
 // to be asked for the key. `touch`, a quarter of the skin past it: a ship
-// flown at the Vault is asked before it meets it. And the scene un-asks at 0.6 of `reach`, which is past `touch`,
-// so backing off to the park and coming in again asks again.
-// (phone.test.js holds each.)
+// flown at the Vault is asked before it meets it. And the scene un-asks at
+// 0.6 of `reach`, which is past `touch`, so backing off to the park and
+// coming in again asks again. `show`: past it the hoops are under a pixel
+// thick and the handset a few pixels tall, and only the skin and the beacon
+// are drawn, two draws, out to `far`. (phone.test.js holds each.)
 const VAULT = wonderById('vault');
-export const PHONE = { id: VAULT.id, at: VAULT.at, scale: 45, skin: VAULT.r, reach: VAULT.r * 7, touch: VAULT.r * 1.25, show: 7000 };
+export const PHONE = { id: VAULT.id, at: VAULT.at, scale: 45, skin: VAULT.r, reach: VAULT.r * 7, touch: VAULT.r * 1.25, show: 2600, far: 16000 };
 
 export function createPhonePicker(group, hit) {
   const ray = new THREE.Raycaster();
@@ -74,16 +80,20 @@ export function createPhone({ small = false, reduced = false } = {}) {
   return {
     group,
     update(t, camera) {
-      // drawn only from near enough to be more than a point: from further off it is the map's far star
-      group.visible = !camera || group.getWorldPosition(eye).distanceTo(camera.position) < PHONE.show;
+      // from the home system and well past, its skin and its beacon; from near enough to make them out, its hoops and the handset
+      const off = camera ? group.getWorldPosition(eye).distanceTo(camera.position) : 0;
+      group.visible = off < PHONE.far;
       if (!group.visible) return;
+      const near = off < PHONE.show;
+      set.visible = near;
+      vault.update(reduced ? 0 : t, near, off);
+      if (!near) return;
       // turning slowly, and bobbing, as if hung there a while ago; with motion
       // reduced the handset and the hoops hold still, and only the screen is lit
       const turn = reduced ? 0 : t;
       set.rotation.set(base.x + Math.sin(turn * 0.21) * 0.08, base.y + turn * 0.09, base.z + Math.sin(turn * 0.17) * 0.06);
       set.position.y = Math.sin(turn * 0.33) * 1.6;
       phone.update(t, camera);
-      vault.update(turn);
     },
     pick: createPhonePicker(set, [...phone.hit, ...vault.hit]),
     dispose() {
