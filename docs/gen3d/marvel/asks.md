@@ -43,6 +43,8 @@ Which try each model is on is its row’s `ask` in the manifest (`try`, the issu
 
 **The tower, try 2, and the east part, try 2** (#2219, #2215; 4/10 each). The tower is the nearest yet: near-black, a Gothic tower and spire rising out of rock, its light cut keeping its detail. Not yet at the bar: four windows glow where one should, and the base is a lump of boulders under a built tower. Two tries have lit many windows, so the picture model will not light one: the light is a volume of its own (the design, §4.6, rule 2), so the tower now asks for every window dark and the scene lights the one. The east part came back a jagged ridge of black rock, the outline right at last, but its carving one window and no buttresses: its try 3, and the west part’s queued try 3 (#2251, rewritten), ask for a row of five lancets with a buttress between each pair.
 
+**The rock, try 2, and the shelf’s cut** (#2235, #2210). The rock came back pale and squat, its columns stacked like brickwork. Its colour matters less than its shape: the house’s rock is one scanned set laid over everything by the scene (the design, §4.4), as Hogwarts’ `bare` models are painted by position (`src/components/hogwarts/world/heroes.js`), so a rock is judged by its outline. Its try 3 asks for a sea stack, much taller than wide, with long unbroken faces. The shelf failed its cut again: at 28,000 faces its light cut came to 5,446 triangles against 4,667, and at 30,000 to 5,328 against 5,000. Fewer faces did not bring it down, so the floor is its texture seams, not the ask; it is left failed for the owner, whose call it is whether the shelf’s light cut may go over its budget or the shelf is asked in a plainer shape.
+
 Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
 ## Batch 1: the boot stretch
@@ -85,8 +87,8 @@ Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot st
 
 ### mv-rock-a
 - look: rock
-- what: a tall cliff of black basalt three times taller than it is wide, built of tall hexagonal columns with sharp broken tops
-- prompt: a tall cliff outcrop three times taller than it is wide, built of tall hexagonal basalt columns pressed together, their tops broken off at different heights, sharp fractured faces
+- what: a tall narrow pinnacle of black rock like a sea stack, much taller than it is wide, its sides long unbroken vertical faces and its top jagged and broken
+- prompt: a tall narrow pinnacle of rock like a sea stack, much taller than it is wide, its sides long unbroken vertical fractured faces running from foot to top, its top jagged and broken into sharp points
 
 ## Batch 2: the doors and the hall
 
