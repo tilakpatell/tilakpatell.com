@@ -55,9 +55,9 @@ export default function TodoList({ pathname, onGo }) {
 
   return (
     <>
-      <h2 className="guide-title">The checklist</h2>
+      <h2 className="dialog-title">The checklist</h2>
       <div className="todo-head">
-        <div className="seg" role="group" aria-label="The checklist for">
+        <div className="switch" data-size="md" role="group" aria-label="The checklist for">
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
               {label}
