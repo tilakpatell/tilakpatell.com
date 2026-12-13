@@ -92,7 +92,7 @@ describe('the nav map’s chart', () => {
     expect(core).toMatch(/Home system<small class="navmap-sub">6 stations<\/small>/);
     expect(li(core, 'chart:core')).toBe(''); // (open, the Core has no caption: the bar says the chart is in it)
     // (close in on the Home system it's a caption over its six stations, each named)
-    const home = draw({ view: stageView({ range: 900 }) });
+    const home = draw({ view: stageView({ range: 1250 }) }); // (900 till the home system's edge moved out with its ring, 2026-12-12)
     expect(li(home, 'chart:home')).toContain('data-caption');
     for (const id of ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']) expect(li(home, id), id).not.toContain('data-quiet');
     // (and close in somewhere else, it's the way home at the edge again)
