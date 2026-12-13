@@ -1,0 +1,223 @@
+/* The mela's games over the party (./MelaGames.jsx and a file a game): a
+   card centred in the room under the nav, in the party's own glass and
+   gold (party.css's --px-*), never blurred (the canvas under it is drawn
+   afresh every frame). Every corner is a role (--r-card for the card,
+   --r-row for a row in it, --r-btn for a control); the round things are
+   round by nature (a pit, a seed, a pot, a pip). Sizes that aren't tokens
+   are the drawings' own (a tumbler, a board), in px. */
+
+.mg {
+  position: absolute;
+  inset: var(--nav-h, 68px) 0 0 0;
+  z-index: 7; /* (with the party's other dialogs, in .dk-world's own stack: hero.css) */
+  display: grid;
+  place-items: center;
+  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgb(6 2 4 / 0.82);
+  pointer-events: auto;
+}
+.mg-sheet {
+  display: grid;
+  gap: 0.9rem;
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--px-line);
+  border-radius: var(--r-card, 16px);
+  background: var(--px-glass-solid);
+  box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.75);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 217 138 / 0.3) transparent;
+}
+.mg-sheet:focus { outline: none; }
+.mg :focus-visible { outline: 2px solid var(--px-gold); outline-offset: 2px; }
+.mg-top { display: flex; align-items: center; gap: 0.6rem; }
+.mg-titles { flex: 1; min-width: 0; }
+.mg-title {
+  margin: 0.2rem 0 0;
+  color: var(--px-ink);
+  font: 700 clamp(1.1rem, 2.6vw, 1.5rem) / 1.2 Cinzel, 'Noto Sans Telugu', Georgia, serif;
+}
+.mg .px-kicker[lang='te'] { font-family: 'Noto Sans Telugu', var(--font-sans, system-ui, sans-serif); letter-spacing: 0.04em; text-transform: none; font-size: 0.85rem; }
+.mg .px-icon { width: 44px; height: 44px; }
+.mg-say { margin: 0; color: var(--px-body); font: 500 0.95rem / 1.45 var(--font-sans, system-ui, sans-serif); min-height: 2.9em; }
+.mg-note { margin: 0; color: var(--px-muted); font: 400 0.8rem / 1.5 var(--font-sans, system-ui, sans-serif); max-width: 62ch; }
+
+/* the prompt at a stand: over the walking keys' line */
+.mg-offer {
+  position: absolute;
+  left: 50%;
+  bottom: calc(70px + env(safe-area-inset-bottom));
+  z-index: 3; /* (over the party's plate and rail, under its dialogs) */
+  translate: -50% 0;
+  pointer-events: auto;
+}
+.mg-offer .hud-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--px-line-hi);
+  border-radius: var(--hud-pill, var(--r-btn, 10px));
+  background: var(--px-glass);
+  color: var(--px-ink);
+  font: 600 var(--hud-fs-prompt, 1rem) / 1.1 var(--font-sans, system-ui, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mg-offer .hud-prompt-thing { color: var(--px-gold); }
+
+/* the list */
+.mg-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.mg-entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.8rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--px-line);
+  border-radius: var(--r-row, 10px);
+  background: var(--px-wash);
+  color: var(--px-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-fast, 150ms), border-color var(--t-fast, 150ms);
+}
+.mg-entry:hover { border-color: var(--px-line-hi); background: rgb(255 240 220 / 0.1); }
+.mg-entry-te { grid-column: 1 / -1; color: var(--px-gold); font: 600 0.9rem / 1.3 'Noto Sans Telugu', var(--font-sans, system-ui, sans-serif); }
+.mg-entry strong { color: var(--px-ink); font: 700 1rem / 1.25 Cinzel, Georgia, serif; }
+.mg-entry small { grid-column: 1; color: var(--px-muted); font-size: 0.8rem; line-height: 1.4; }
+.mg-entry-best { grid-row: 2; grid-column: 2; align-self: center; color: var(--px-gold); font: 500 0.75rem / 1 var(--font-mono, monospace); white-space: nowrap; }
+
+/* a game: its drawing beside what it says */
+.mg-game { display: grid; gap: 0.9rem; }
+.mg-coffee, .mg-utti { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+.mg-side { display: grid; gap: 0.7rem; align-content: center; justify-items: start; }
+.mg-total { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; color: var(--px-muted); font: 600 0.72rem / 1 var(--font-mono, monospace); letter-spacing: 0.12em; text-transform: uppercase; }
+.mg-total strong { color: var(--px-ink); font: 700 1.5rem / 1 var(--font-mono, monospace); letter-spacing: 0; text-transform: none; }
+.mg-hold { min-width: 11rem; min-height: 56px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mg-hold:active { filter: brightness(1.2); }
+
+/* metre coffee */
+.mg-coffee-stage {
+  --gap: 0px;
+  --tremble: 0;
+  --shake: 0px;
+  position: relative;
+  height: 300px; /* (the longest pour, 220, the tumbler over it and the davara under) */
+  border: 1px solid var(--px-line);
+  border-radius: var(--r-row, 10px);
+  background: linear-gradient(180deg, #2a1410, #170a08);
+  overflow: hidden;
+}
+.mg-davara { position: absolute; left: 50%; bottom: 22px; width: 84px; height: 26px; translate: -50% 0; border-radius: 4px 4px 14px 14px; background: linear-gradient(90deg, #8d949c, #f1f4f7 45%, #9aa1a9); box-shadow: inset 0 5px 0 #5a341c; }
+.mg-tumbler { position: absolute; left: 50%; bottom: calc(48px + var(--gap)); width: 44px; height: 40px; translate: calc(-50% + 22px) 0; rotate: -38deg; transform-origin: 0 100%; border-radius: 3px 3px 6px 6px; background: linear-gradient(90deg, #8d949c, #f1f4f7 45%, #9aa1a9); }
+.mg-stream { position: absolute; left: 50%; bottom: 44px; width: 7px; height: calc(var(--gap) + 8px); translate: calc(-50% + var(--shake)) 0; border-radius: 4px; background: color-mix(in srgb, #ff5a3a calc(var(--tremble) * 100%), #7a4a26); opacity: 0; }
+.mg-coffee-stage[data-holding] .mg-stream { opacity: 1; }
+.mg-coffee-stage[data-spilt]::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 150px; height: 14px; translate: -50% 0; border-radius: 50%; background: #5a341c; }
+.mg-rule { position: absolute; left: 14px; bottom: 48px; height: 147px; /* (a metre of the 220 px that are 1.5 m) */ border-left: 1px dashed var(--px-line-hi); }
+.mg-rule i { position: absolute; top: -0.5rem; left: 6px; color: var(--px-muted); font: 500 0.72rem / 1 var(--font-mono, monospace); font-style: normal; white-space: nowrap; }
+.mg-pours { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.mg-pours li { min-width: 3.6rem; padding: 0.3rem 0.45rem; border: 1px solid var(--px-line); border-radius: var(--r-chip, 6px); color: var(--px-muted); font: 500 0.75rem / 1 var(--font-mono, monospace); text-align: center; }
+.mg-pours li[data-state='kept'] { color: var(--px-gold); border-color: var(--px-line-hi); }
+.mg-pours li[data-state='spilt'] { color: #ff9a8a; }
+
+/* utti */
+.mg-utti-stage {
+  position: relative;
+  height: 300px;
+  container-type: size;
+  border: 1px solid var(--px-line);
+  border-radius: var(--r-row, 10px);
+  background: linear-gradient(180deg, #101a33, #1d1024 70%, #2a1410);
+  overflow: hidden;
+}
+.mg-utti-rope { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mg-utti-rope line { stroke: #d8c8a0; stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.mg-utti-band { position: absolute; left: 50%; top: var(--low); width: var(--reach); height: 46cqh; translate: -50% 0; border-inline: 1px dashed rgb(255 217 138 / 0.4); border-top: 1px dashed rgb(255 217 138 / 0.4); background: rgb(255 217 138 / 0.06); }
+.mg-pot { position: absolute; left: 50%; top: 8cqh; width: 46px; height: 42px; border-radius: 46% 46% 50% 50%; background: radial-gradient(circle at 35% 30%, #e07a4a, #b5542d 55%, #7a3218); box-shadow: inset 0 -9px 0 -5px #f2efe6, inset 0 9px 0 -5px #ff9a1a; }
+.mg-you { position: absolute; left: 50%; bottom: 0; width: 30px; height: 26cqh; translate: -50% 0; border-radius: 15px 15px 0 0; background: linear-gradient(180deg, #f4e7cf 0 26%, #f2b705 26%); }
+.mg-stick { position: absolute; left: 50%; bottom: 22cqh; width: 5px; height: 30cqh; border-radius: 3px; background: #b99a4e; transform-origin: 50% 100%; rotate: 55deg; }
+.mg-stick[data-last] { animation: mg-swing 320ms ease-out; }
+.mg-stick[data-last='hit'] { background: #ffd98a; }
+@keyframes mg-swing {
+  0% { rotate: 55deg; }
+  45% { rotate: -8deg; }
+  100% { rotate: 55deg; }
+}
+
+/* vamana guntalu */
+.mg-board { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.8rem; border-radius: var(--r-row, 10px); background: linear-gradient(180deg, #7a4a26, #57321a); box-shadow: inset 0 0 0 2px #3a2010; }
+.mg-rows { display: grid; gap: 0.5rem; }
+.mg-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }
+.mg-pit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #2c1a0d, #1a0e06);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6);
+  color: #fff4dc;
+  cursor: pointer;
+}
+.mg-pit:disabled { cursor: default; }
+.mg-pit[data-yours]:not(:disabled) { box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6), 0 0 0 2px var(--px-gold); }
+.mg-pit[data-at] { box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6), 0 0 0 2px var(--px-pink); }
+.mg-pit b { position: relative; font: 700 0.95rem / 1 var(--font-mono, monospace); text-shadow: 0 1px 2px #000; }
+.mg-seeds { position: absolute; inset: 14%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1px; }
+.mg-seeds i { width: 22%; aspect-ratio: 1; border-radius: 50%; background: #8a5a2c; box-shadow: inset 0 -1px 0 #4a2c12; }
+.mg-store { display: grid; justify-items: center; gap: 0.3rem; margin: 0; min-width: 3.4rem; color: #f3ead8; font: 600 0.72rem / 1.2 var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+.mg-store strong { font: 700 1.5rem / 1 var(--font-mono, monospace); color: #ffd98a; }
+.mg-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
+
+/* auto bargaining */
+.mg-auto-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
+.mg-meter { display: grid; gap: 0.35rem; margin: 0; padding: 0.55rem 0.7rem; border: 1px solid var(--px-line); border-radius: var(--r-row, 10px); color: var(--px-muted); font: 600 0.72rem / 1 var(--font-mono, monospace); letter-spacing: 0.1em; text-transform: uppercase; }
+.mg-meter strong { color: var(--px-ink); font: 700 1.05rem / 1.2 var(--font-sans, system-ui, sans-serif); letter-spacing: 0; text-transform: none; }
+.mg-pips { display: flex; gap: 0.3rem; }
+.mg-pips i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--px-line-hi); }
+.mg-pips i[data-on] { background: var(--px-gold); }
+.mg-line { margin: 0; padding: 0.9rem 1rem; border-left: 4px solid #f2b705; border-radius: var(--r-row, 10px); background: var(--px-wash); }
+.mg-line p { margin: 0; color: var(--px-ink); font: 600 1.15rem / 1.4 var(--font-sans, system-ui, sans-serif); }
+.mg-line cite { display: block; margin-top: 0.35rem; color: var(--px-muted); font: 500 0.75rem / 1 var(--font-mono, monospace); font-style: normal; }
+.mg-says { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.45rem; }
+.mg-pick { min-height: 48px; padding: 0.55rem 0.8rem; border: 1px solid var(--px-line-hi); border-radius: var(--r-btn, 10px); background: var(--px-wash); color: var(--px-ink); font: 600 0.9rem / 1.25 var(--font-sans, system-ui, sans-serif); cursor: pointer; transition: background-color var(--t-fast, 150ms); }
+.mg-pick:hover { background: rgb(255 240 220 / 0.14); }
+.mg-verdict { display: grid; justify-items: start; gap: 0.6rem; }
+.mg-stars { margin: 0; color: var(--px-gold); font-size: 1.8rem; line-height: 1; letter-spacing: 0.1em; }
+.mg-stars span { color: rgb(255 255 255 / 0.18); }
+
+/* the parrot astrologer */
+.mg-mat { position: relative; display: flex; justify-content: center; gap: 0.9rem; padding: 3.2rem 1rem 1.2rem; border-radius: var(--r-row, 10px); background: repeating-linear-gradient(90deg, #8a1a2c 0 14px, #a8322a 14px 28px); box-shadow: inset 0 0 0 4px #c9a85a; }
+.mg-card-back { display: grid; place-items: center; width: min(26%, 110px); aspect-ratio: 5 / 7; min-height: 44px; border: 2px solid #c9a85a; border-radius: var(--r-chip, 6px); background: #f3ead8; color: #8a1a2c; font-size: 1.6rem; cursor: pointer; transition: translate var(--t-base, 250ms), background-color var(--t-base, 250ms); }
+.mg-card-back[data-seen] { background: #e2d3b0; }
+.mg-card-back[data-turned] { translate: 0 -10px; background: #ffd98a; }
+.mg-parrot { position: absolute; top: 0.8rem; left: 50%; width: 30px; height: 36px; translate: -50% 0; border-radius: 50% 50% 46% 46%; background: radial-gradient(circle at 60% 30%, #6fd45a, #3fae3a 60%, #24781f); transition: left var(--t-slow, 400ms) var(--ease-smooth, ease); }
+.mg-parrot::after { content: ''; position: absolute; top: 9px; right: -7px; border: 5px solid transparent; border-left: 9px solid #d8262a; }
+.mg-mat[data-slot='0'] .mg-parrot { left: calc(50% - min(26%, 110px) - 0.9rem); }
+.mg-mat[data-slot='2'] .mg-parrot { left: calc(50% + min(26%, 110px) + 0.9rem); }
+.mg-reading { min-height: 7.5rem; }
+.mg-fortune { margin: 0.4rem 0 0.7rem; color: var(--px-ink); font: 600 1.2rem / 1.4 Cinzel, Georgia, serif; }
+.mg-lucky { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0; color: var(--px-muted); font: 500 0.8rem / 1.3 var(--font-sans, system-ui, sans-serif); }
+.mg-lucky strong { color: var(--px-gold); }
+
+@media (max-width: 620px) {
+  .mg-coffee, .mg-utti { grid-template-columns: 1fr; }
+  .mg-coffee-stage, .mg-utti-stage { height: 240px; }
+  .mg-board { grid-template-columns: 1fr; }
+  .mg-store { grid-auto-flow: column; justify-content: center; align-items: baseline; }
+}
+@media (max-height: 560px) {
+  .mg-coffee-stage, .mg-utti-stage { height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-stick[data-last] { animation: none; }
+  .mg-parrot, .mg-card-back { transition: none; }
+}
