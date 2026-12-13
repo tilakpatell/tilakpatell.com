@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { DEEP_SOLIDS, MAW_LAID, MAW_ROAM, PLACES, WONDERS, mawAt, mawSpeed, reachOf } from './deep';
 import { MAW, captured, pullAt } from './maw';
 import { setWorldsTime, worldNow, worldsLaid } from './worldsNow';
-import { KEEP_OUTS } from '../expanse/gen/keepOuts';
+import { KEEP_OUTS, keepGap } from '../expanse/gen/keepOuts';
 import { rampOf } from './waypoints';
 import { HOLES } from './lighting';
 import { HANDMADE } from './events/zones';
@@ -20,25 +20,42 @@ describe('the Maw roams (deep.js’s mawAt)', () => {
     expect(MAW.at).toEqual([...MAW_LAID]);
   });
 
-  it('wanders, and never further than MAW_ROAM.r and its rise from where it was laid', () => {
+  it('drifts round the home sun, a long way either side of where it was laid, in and out by little', () => {
+    const laidOut = Math.hypot(MAW_LAID[0], MAW_LAID[2]);
     let most = 0;
-    for (let t = 0; t < 4 * MAW_ROAM.period; t += 3001) most = Math.max(most, far(mawAt(T + t), MAW_LAID));
-    expect(most).toBeGreaterThan(MAW_ROAM.r * 0.8);
-    expect(most).toBeLessThanOrEqual(Math.hypot(MAW_ROAM.r, MAW_ROAM.rise) + 1e-6);
+    for (let t = 0; t < 4 * MAW_ROAM.period; t += 3001) {
+      const at = mawAt(T + t);
+      most = Math.max(most, far(at, MAW_LAID));
+      expect(Math.abs(Math.hypot(at[0], at[2]) - laidOut)).toBeLessThanOrEqual(MAW_ROAM.out + 1e-6);
+      expect(Math.abs(at[1] - MAW_LAID[1])).toBeLessThanOrEqual(MAW_ROAM.rise + 1e-6);
+    }
+    expect(most).toBeGreaterThan(15000);
+    expect(most).toBeLessThan(2 * laidOut * Math.sin(MAW_ROAM.arc / 2) + MAW_ROAM.out + MAW_ROAM.rise);
   });
 
-  it('with its disk, stays inside the room the generated universe keeps clear round it', () => {
+  it('goes out past the room the generated universe keeps clear round where it was laid, over generated space', () => {
     const keep = KEEP_OUTS.find((k) => k.id === MAW_ROAM.id);
     expect(keep.at).toEqual([...MAW_LAID]);
-    for (let t = 0; t < 2 * MAW_ROAM.period; t += 1999) expect(far(mawAt(T + t), keep.at) + reachOf(hole)).toBeLessThan(keep.r);
+    let out = 0;
+    for (let t = 0; t < 2 * MAW_ROAM.period; t += 1999) out = Math.max(out, keepGap(keep, mawAt(T + t)));
+    expect(out).toBeGreaterThan(reachOf(hole) * 4);
   });
 
-  it('goes very slowly: never as much as a fifth of a unit a second, far under its pull', () => {
+  it('with its disk, never comes over a hand-made place or the home sphere: each keeps its own room', () => {
+    const others = KEEP_OUTS.filter((k) => k.id !== MAW_ROAM.id);
+    expect(others.some((k) => k.id === 'home')).toBe(true);
+    for (let t = 0; t < 2 * MAW_ROAM.period; t += 1999) {
+      const at = mawAt(T + t);
+      for (const k of others) expect(keepGap(k, at), k.id).toBeGreaterThan(reachOf(hole));
+    }
+  });
+
+  it('goes very slowly: never as much as half a unit a second, far under its pull', () => {
     let most = 0;
     for (let t = 0; t < MAW_ROAM.period; t += 997) most = Math.max(most, mawSpeed(T + t));
-    expect(most).toBeGreaterThan(0.01);
-    expect(most).toBeLessThan(0.2);
-    expect(most).toBeLessThan(MAW.pull / 20);
+    expect(most).toBeGreaterThan(0.1);
+    expect(most).toBeLessThan(0.5);
+    expect(most).toBeLessThan(MAW.pull / 8);
   });
 
   it('is somewhere else a day on, and back where it was a whole number of its turns later only by chance', () => {

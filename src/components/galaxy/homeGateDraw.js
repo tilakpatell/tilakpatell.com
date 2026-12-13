@@ -1,13 +1,13 @@
 // The gate home (homeGate.js), drawn: the hyperspace gate you came in by,
-// seen from inside the galaxy. It is the universe map's own mouth (gateway.js's
-// buildMouth: a round window on hyperspace turned to whoever's looking, a
-// tunnel behind it running away to a light at its far end, its edge on fire,
-// arcs crawling round it, a corona torn into rays and starlight falling in),
+// seen from inside the galaxy. It is the universe map's own gate (gateway.js's
+// buildMouth: the Imperial ring, gateRing.js, its grey hull, pylons, emitters
+// and running lights, turned to whoever's looking, and the field in it, a
+// window on hyperspace's tunnel of streaking light running away to a light
+// at its far end, crackling between the emitters round its edge), its field
 // in Home's gold where the way in is blue: the colour of the way back on the
-// universe map (HOME_GATE.accent). Nothing round it, as there's nothing round
-// that one. Its tunnel opens toward where you came out (`place`'s `face`), so
-// seen from off to one side its far end stands off the middle and the mouth
-// has depth.
+// universe map (HOME_GATE.accent), so the two read as a pair. Its tunnel
+// opens toward where you came out (`place`'s `face`), so seen from off to one
+// side its far end stands off the middle and the mouth has depth.
 //
 // Over it a glint, a small star that keeps its size on the screen, so it's
 // found from across the system; it fades as you come up to the gate. And a
@@ -17,8 +17,8 @@
 //
 // Its gold is set against the galaxy's lens (look.js): the tunnel's body is
 // kept under the lens's shoulder (it rounds anything over 0.8 off toward
-// white, and the first gate went cream there), and only its burning edge, the
-// light at the far end and the falling starlight are over the bloom's 1.4.
+// white, and the first gate went cream there), and only its emitters, the
+// crackle between them and the light at the far end are over the bloom's 1.4.
 //
 // As you come out by it (arrive()), it opens from small and flares, the way
 // you came in burst open behind you; its clock runs only while you can see
@@ -39,7 +39,8 @@ import { buildMouth } from './gateway';
 // Hyperspace in Home's gold, in linear light (gatewayGlsl.js's HYPERSPACE
 // names each): amber cloud and pale gold light over a plum dark, violet in
 // the cloud's hollows (gold on brown was mud: the dark is what gives the
-// blue its depth), and a warm white at the far end
+// blue its depth), a warm white at the far end, and the emitters and the
+// crackle between them pale gold over the bloom
 export const GOLD_HYPERSPACE = Object.freeze({
   DEEP: [0.035, 0.006, 0.03],
   MID: [0.74, 0.33, 0.045],
@@ -48,11 +49,10 @@ export const GOLD_HYPERSPACE = Object.freeze({
   HOLLOW: [0.45, 0.08, 0.62],
   END: [1.0, 0.92, 0.76],
   END_GLOW: [1.0, 0.5, 0.12],
-  FIRE: [1.6, 0.92, 0.3],
-  RIM: [1.6, 1.12, 0.55],
-  CORONA: [0.9, 0.42, 0.08],
-  FALL: [1.3, 0.98, 0.6],
   STREAK: [1.0, 0.66, 0.28],
+  EDGE_GLOW: [1.2, 0.66, 0.2],
+  ARC: [1.6, 1.15, 0.6],
+  NODE: [2.8, 2.0, 1.0],
 });
 
 const GOLD = new THREE.Color(HOME_GATE.accent);
@@ -110,7 +110,7 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
   group.name = HOME_GATE.id;
   group.visible = false; // (till it's placed)
 
-  // the mouth and its light round it, the size the rules fly through
+  // the gate, its field the size the rules fly through
   const mouth = buildMouth(HOME_GATE.r, { small, colours: GOLD_HYPERSPACE });
   group.add(mouth.face);
   const { uT, uPulse } = mouth.uniforms;
@@ -122,7 +122,7 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
   const glintMat = new THREE.SpriteMaterial({ map: glintTex, toneMapped: false, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   const glint = new THREE.Sprite(glintMat);
   glint.name = 'glint';
-  glint.renderOrder = 3; // (over the mouth's corona)
+  glint.renderOrder = 3; // (over the gate's crackle)
   glint.scale.setScalar(0.08);
   group.add(glint);
 
