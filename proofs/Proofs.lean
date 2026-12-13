@@ -25,6 +25,7 @@ public import Proofs.Load
 public import Proofs.MortyDoors
 public import Proofs.Crew
 public import Proofs.Curve
+public import Proofs.CurveChart
 public import Proofs.CurveTraffic
 public import Proofs.DayEvents
 public import Proofs.Doors
