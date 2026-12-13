@@ -35,14 +35,18 @@ describe('mending the conveyor', () => {
     expect(mendNext(seenOf(['mend-reset']))).toBe(0);
     expect(mendNext(seenOf(['mend-clear', 'mend-start']))).toBe(1);
   });
-  it('offers the next step at the belt’s panel, and nothing once it runs', () => {
-    expect(mendOffer(seenOf([]))).toEqual({ verb: MEND[0].verb, sign: MEND[0].sign });
-    expect(mendOffer(seenOf(['mend-clear']))).toEqual({ verb: MEND[1].verb, sign: MEND[1].sign });
-    expect(mendOffer(seenOf(MEND.map((s) => s.id)))).toBe(false);
+  it('offers each step where it is done, and nothing once it is', () => {
+    expect(mendOffer(seenOf([]), 'mend-clear')).toEqual({ verb: MEND[0].verb, sign: MEND[0].sign });
+    expect(mendOffer(seenOf([]), 'mend-start')).toEqual({ verb: MEND[2].verb, sign: MEND[2].sign });
+    expect(mendOffer(seenOf(['mend-clear']), 'mend-clear')).toBe(false);
+    expect(mendOffer(seenOf([]), 'board')).toBe(true);
   });
-  it('counts the step pressed and says what it did; a press when it runs does nothing', () => {
-    expect(mendUse(seenOf([]))).toEqual({ did: 'mend-clear', say: MEND[0].say });
-    expect(mendUse(seenOf(['mend-clear', 'mend-reset']))).toEqual({ did: 'mend-start', say: MEND[2].say });
-    expect(mendUse(seenOf(MEND.map((s) => s.id)))).toBe(false);
+  it('counts a step pressed in its turn, says which comes first out of it, and nothing once done', () => {
+    expect(mendUse(seenOf([]), 'mend-clear')).toEqual({ say: MEND[0].say });
+    expect(mendUse(seenOf([]), 'mend-start')).toEqual({ did: false, say: `${MEND[0].verb} ${MEND[0].sign.toLowerCase()} first.` });
+    expect(mendUse(seenOf(['mend-clear']), 'mend-start')).toEqual({ did: false, say: `${MEND[1].verb} ${MEND[1].sign.toLowerCase()} first.` });
+    expect(mendUse(seenOf(['mend-clear', 'mend-reset']), 'mend-start')).toEqual({ say: MEND[2].say });
+    expect(mendUse(seenOf(['mend-clear']), 'mend-clear')).toBe(false);
+    expect(mendUse(seenOf([]), 'print')).toBeUndefined();
   });
 });

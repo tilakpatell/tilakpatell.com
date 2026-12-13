@@ -2,9 +2,10 @@
 // stands their use spots, home/projectsDo.js says their rules, the store is
 // homeDo’s `doing`; projectsScene.js composes this). A console beside each
 // featured project’s bench, its screen lit, where E opens the demo’s sheet
-// (projectsSheets.jsx); the belt’s panel by the chute, where E takes the
-// mend’s next step, and the amber beacon on the chute that turns while the
-// belt is jammed; the printer, where E starts a keepsake’s print from its
+// (projectsSheets.jsx); the mend’s three steps along the belt (the jam at
+// the chute, the drive at the hood, the start at the belt’s panel, drawn
+// here), each in its turn, and the amber beacon on the chute that turns
+// while the belt is jammed; the printer, where E starts a keepsake’s print from its
 // first layer. The belt stands still until it is mended, and stays mended.
 //
 //   dressUse(bag, glow, spots, kit)   the consoles and the panel, added to the hall’s merged meshes (no
@@ -31,7 +32,7 @@ export function dressUse(bag, glow, spots, { COL, LIT }) {
       bag.add(placed(new THREE.BoxGeometry(0.7, 0.48, 0.06), yaw, s.px, 1.2, s.pz, -0.55), COL.steel);
       glow.add(placed(new THREE.BoxGeometry(0.6, 0.38, 0.02), yaw, s.px, 1.2, s.pz, -0.55).translate(Math.sin(yaw) * 0.04, 0.025, Math.cos(yaw) * 0.04), LIT.green);
       glow.add(placed(new THREE.BoxGeometry(0.5, 0.03, 0.03), yaw, s.px, 0.12, s.pz).translate(Math.sin(yaw) * 0.22, 0, Math.cos(yaw) * 0.22), LIT.cyan);
-    } else if (s.use === 'mend') {
+    } else if (s.use === 'mend-start') {
       // the belt’s panel on its post: a box of switches, a green go and a red stop on its face
       const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
       bag.add(placed(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 12), yaw, s.px, 0.45, s.pz), COL.steel);
@@ -64,16 +65,14 @@ export function createUse({ doing, inRoom, keep, at }) {
       }
     },
     offers(spot) {
-      if (spot.use === 'mend') return mendOffer(seen);
-      return true;
+      return mendOffer(seen, spot.use);
     },
     use(spot) {
-      if (spot.use === 'mend') return mendUse(seen);
       if (spot.use === 'print') {
         from = now;
         return { say: 'Printing a keepsake, a layer at a time.' };
       }
-      return undefined;
+      return mendUse(seen, spot.use);
     },
   };
 }

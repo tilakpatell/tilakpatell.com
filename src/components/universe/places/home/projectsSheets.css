@@ -1,7 +1,7 @@
 /* The Projects station's sheets (projectsSheets.jsx): a project's stage is the width its page gives it, so the sheet is wider than a card */
 .stall-dialog[data-look='home'][data-sheet^='demo'],
 .stall-dialog[data-look='home'][data-sheet='cabinet'] { width: min(46rem, 100%); max-height: calc(100dvh - 32px); }
-.projects-sheet { display: grid; gap: 12px; min-height: 0; overflow: auto; }
+.projects-sheet { display: grid; gap: 12px; min-height: 0; max-height: calc(100dvh - 190px); overflow: auto; overscroll-behavior: contain; }
 .projects-sheet-lead { margin: 0; font-size: var(--hud-fs-value); line-height: 1.5; color: rgb(255 255 255 / 0.78); }
 .projects-sheet-lead strong { color: #fff; font-weight: 600; }
 .projects-sheet-stage { min-width: 0; }

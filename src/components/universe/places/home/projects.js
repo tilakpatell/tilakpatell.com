@@ -48,7 +48,12 @@ export const SET = Object.freeze({
   // the things to do (projectsDo.js): a demo console beside each featured project’s bench (its x on the south
   // wall), the belt’s panel by the chute, the printer’s front and the cabinet that plays (the arcade’s first)
   demos: Object.freeze([-6.1, 6.1, -12.1]),
-  mend: Object.freeze({ x: -2.9, z: Z0 + 6.1, px: -2.75, pz: Z0 + 4.6 }),
+  // the mend’s three steps along the belt (projectsDo.js’s MEND): where you stand, and what you face
+  mend: Object.freeze({
+    'mend-clear': Object.freeze({ x: -4.9, z: Z0 + 5.8, px: -3.9, pz: Z0 + 3.9 }),
+    'mend-reset': Object.freeze({ x: -20.65, z: Z0 + 5.8, px: -20.65, pz: Z0 + 3.6 }),
+    'mend-start': Object.freeze({ x: -2.9, z: Z0 + 6.1, px: -2.75, pz: Z0 + 4.6 }),
+  }),
   arcade: Object.freeze({
     cabinets: [
       [27, Z0 + 1.4, 0],
@@ -125,7 +130,7 @@ export default Object.freeze({
     box('hall', s.x - s.w / 2, s.x + s.w / 2, s.z - s.d / 2, s.z + s.d / 2, 2);
     for (const m of [SET.mill, SET.press, SET.pallet]) box('hall', m.x - m.w / 2, m.x + m.w / 2, m.z - m.d / 2, m.z + m.d / 2, m.h ?? 1.5);
     post('hall', SET.catwalk.ladder, SET.catwalk.z1 + 0.45, 0.5, 6); // the caged ladder
-    post('hall', SET.mend.px, SET.mend.pz, 0.4, 1.45); // the belt’s panel on its post (projectsUse.js draws it)
+    post('hall', SET.mend['mend-start'].px, SET.mend['mend-start'].pz, 0.4, 1.45); // the belt’s panel on its post (projectsUse.js draws it)
 
     // ── the test range: the firing line, the lanes, the targets’ rail (the Game Boy’s test suite) ──
     const R = B.range;
@@ -231,15 +236,17 @@ export default Object.freeze({
       const t = SET.demos[i];
       usable(d.spot, 'hall', onWall(H, 's', t, wallOut(H) + 1.7), onWall(H, 's', t, wallOut(H) + 0.35), { verb: 'Run', sign: `${d.title}’s demo`, sheet: d.sheet });
     });
-    const m = SET.mend;
-    usable('mend', 'hall', [m.x, m.z], [m.px, m.pz], { verb: MEND[0].verb, sign: MEND[0].sign });
+    for (const step of MEND) {
+      const m = SET.mend[step.id];
+      usable(step.id, 'hall', [m.x, m.z], [m.px, m.pz], { verb: step.verb, sign: step.sign });
+    }
     const f = SET.fab;
     usable('print', 'fab', [f.x, f.z + f.d / 2 + 1.2], [f.x, f.z], { verb: 'Print', sign: 'A keepsake', reach: 2.2 });
     const [cx, cz] = SET.arcade.cabinets[0];
     usable('cabinet', 'arcade', [cx, cz + 1.6], [cx, cz], { verb: 'Play', sign: 'The cabinet', sheet: 'cabinet' });
     return [
       { id: 'demos', name: 'Run the projects’ demos', where: 'The foundry floor’s benches', blurb: 'The console beside each featured project', by: 'use', of: DEMOS.map((d) => d.spot), prize: 2 },
-      { id: 'mend', name: 'Mend the conveyor', where: 'The belt’s panel, by the chute', blurb: 'Clear the jam, reset the drive, start it', by: 'use', of: MEND.map((s) => s.id), via: 'mend' },
+      { id: 'mend', name: 'Mend the conveyor', where: 'Along the belt, the chute to the hood', blurb: 'Clear the jam, reset the drive, start it', by: 'use', of: MEND.map((s) => s.id) },
       { id: 'keepsake', name: 'Print a keepsake', where: 'The fabricator', blurb: 'At the printer’s front', by: 'use', of: ['print'] },
       { id: 'cabinet', name: 'Play the cabinet', where: 'The arcade', blurb: 'The Game Boy emulator’s game', by: 'use', of: ['cabinet'] },
     ];
