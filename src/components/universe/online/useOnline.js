@@ -1,12 +1,19 @@
-import { HULL_KEY, readHulls } from '../shipyard/build';
-import { LOOK_KEY, readLooks } from '../../rickmorty/wardrobe/looks';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { local } from '../../../lib/hooks';
 import { cleanName, randomCallsign } from './names';
-import { isFlight } from './where';
-import { LOADOUT_KEY, STOCK_LOADOUT, readLoadouts } from '../outfit';
+import { isFlight } from './whereKey';
 import { useWallet, useWalletValue } from '../useWallet';
-import { tiersOf } from '../ships/tiers';
+
+// What your ship is fitted with, its hull and your crew's clothes are read
+// from the Universe's tables (the outfits, the shipyard, the wardrobe, the
+// hull's tiers), which only the link sends: they're fetched once you're
+// online, not with the shell every page sits in.
+let shipTables = null;
+const loadShipTables = () =>
+  Promise.all([import('../outfit'), import('../shipyard/build'), import('../../rickmorty/wardrobe/looks'), import('../ships/tiers')]).then(([outfit, hulls, wardrobe, ships]) => {
+    shipTables = { ...outfit, ...hulls, ...wardrobe, ...ships };
+    return shipTables;
+  });
 
 // Going online, for the whole site (OnlineProvider.jsx holds it, so the
 // link stays up from page to page): whether you are (asked once on the
@@ -119,14 +126,36 @@ export function useOnlineState(where) {
   const [name, setName] = useState(() => cleanName(local.get(NAME_KEY)));
   const [on, setOn] = useState(() => local.get(ONLINE_KEY) === 'on' && Boolean(name));
   const [kind, setKind] = useState(() => (typeof local.get(SHIP_KEY) === 'string' ? local.get(SHIP_KEY) : null));
-  // (as it was last fitted; the universe page says what it flies with now)
-  const [loadout, setLoadout] = useState(() => (kind && readLoadouts(local.get(LOADOUT_KEY), [kind])[kind]) || STOCK_LOADOUT);
+  // (as it was last fitted; the universe page says what it flies with now: undefined till the
+  // tables come, read from storage then unless the page has said already)
+  const [loadout, setLoadout] = useState(undefined);
   // and the hull it flies: its garage build (shipyard/), or null for its stock ship
-  const [build, setBuild] = useState(() => (kind && readHulls(local.get(HULL_KEY), [kind])[kind]) || null);
+  const [build, setBuild] = useState(undefined);
   // and how its Rick and Morty, or its Walt and Jesse, are dressed (the wardrobe’s, wherever it’s changed)
-  const [looks, setLooks] = useState(() => readLooks(local.get(LOOK_KEY)));
+  const [looks, setLooks] = useState(undefined);
+  const [tables, setTables] = useState(shipTables);
   useEffect(() => {
-    const on = (e) => setLooks(readLooks(e.detail));
+    if (!on || tables) return undefined;
+    let gone = false;
+    loadShipTables()
+      .then((t) => !gone && setTables(t))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [on, tables]);
+  // (once they're here, what wasn't said yet is read as it's kept; the
+  // first kind is the one read, as it was when this read at mount)
+  const firstKind = useRef(kind);
+  useEffect(() => {
+    if (!tables) return;
+    const k = firstKind.current;
+    setLoadout((l) => (l !== undefined ? l : (k && tables.readLoadouts(local.get(tables.LOADOUT_KEY), [k])[k]) || tables.STOCK_LOADOUT));
+    setBuild((b) => (b !== undefined ? b : (k && tables.readHulls(local.get(tables.HULL_KEY), [k])[k]) || null));
+    setLooks((l) => (l !== undefined ? l : tables.readLooks(local.get(tables.LOOK_KEY))));
+  }, [tables]);
+  useEffect(() => {
+    const on = (e) => (shipTables ? Promise.resolve(shipTables) : loadShipTables()).then((t) => setLooks(t.readLooks(e.detail)), () => {});
     window.addEventListener('tp:looks', on);
     return () => window.removeEventListener('tp:looks', on);
   }, []);
@@ -136,7 +165,7 @@ export function useOnlineState(where) {
   const level = useWalletValue((w) => w.economy?.level ?? 1, { ask: false });
   // (the tiers the crew's hull wears, its pods and dish, for the others to see: ships/looks.js's
   // SHOWS_FROM; said as 'hold:scanner', the same string while they're the same)
-  const worn = useWalletValue((w) => (w.economy && kind ? (({ hold, scanner }) => `${hold}:${scanner}`)(tiersOf((key) => w.economy.owns(key), kind)) : ''), { ask: false });
+  const worn = useWalletValue((w) => (w.economy && kind && tables ? (({ hold, scanner }) => `${hold}:${scanner}`)(tables.tiersOf((key) => w.economy.owns(key), kind)) : ''), { ask: false });
   const tiers = wornTiers(worn);
   const [marked, setMarked] = useState(0); // bumps when a standing or an oath changes
   useEffect(() => {
@@ -181,6 +210,8 @@ export function useOnlineState(where) {
   useEffect(() => {
     if (!on) setFollowing(null);
   }, [on]);
+  // (the link waits on the ship's tables, so its hello says what you fly)
+  const ready = Boolean(tables) && loadout !== undefined && build !== undefined && looks !== undefined;
   const latest = useRef({ name, kind, loadout, build, looks, where, tiers });
   latest.current = { name, kind, loadout, build, looks, where, tiers };
   // who you are, once you've gone online (the module that has it comes with the link)
@@ -216,7 +247,7 @@ export function useOnlineState(where) {
   }, [on]);
 
   useEffect(() => {
-    if (!on || away) return undefined;
+    if (!on || away || !ready) return undefined;
     let c = null;
     let off = null;
     let gone = false;
@@ -268,7 +299,7 @@ export function useOnlineState(where) {
       setFeed([]);
       setSummon(null); // (a call heard on a link that's gone is gone with it)
     };
-  }, [on, attempt, away]);
+  }, [on, attempt, away, ready]);
 
   // a summons left alone is let go
   useEffect(() => {

@@ -15,7 +15,8 @@
 //
 //   makeStudent({ rt, house, look, id }) → { group, top, fig, broom, house, dispose() }
 //     house: their house's id (the trim); look: the world's art (the broom's paint)
-//   sway(student, p, dt): the figure told how they move: on foot at their pace, sat on the broom (its hips on the shaft)
+//   sway(student, p): the figure told how they move: on foot at their pace, astride the broom
+//   seated(student, p): after the figure's clip, one flying sat on the broom (play/ride.js)
 //   createOthers({ rt, scene, floorAt, rooms, origin, walker, rider, away, keep, house, look })
 //     → { group, online(get), step(dt), where(id), dispose() }
 //     walker(), rider(), away(): the grounds' walker's state, the broom's
@@ -33,7 +34,7 @@ import { createQuipSprite } from '../../../lib/three/quipSprite';
 import { figure, studentFor } from '../cast/figures';
 import { houseOf } from '../cast/house';
 import { makeProp } from './props';
-import { seatDrop } from './you';
+import { baseFor, seatOn } from './ride';
 import { stepOf, studentsOf } from '../rules/online';
 
 const TALL = 1.5; // (a student: cast/figures.js's heightOf)
@@ -76,15 +77,18 @@ export function makeStudent({ rt = null, house = null, look = null, id = '' } = 
 }
 
 // how they move, told to the figure: the walk at the pace they said, sat on the broom in the air
-export function sway(f, p, dt = 1 / 60) {
+const SEAT_DROP = 0.5;
+export function sway(f, p) {
   const ride = Boolean(p.ride);
   f.broom.visible = ride;
-  // (sat on it as you are: play/you.js's seatDrop, the hips on the shaft)
-  f.drop = ride ? seatDrop(f.drop ?? null, f.fig.hipsHeight?.() ?? null, dt) : null;
-  f.fig.group.position.y = ride ? -f.drop : 0;
+  // (astride it as you are: play/ride.js sits them after their clip, seated(); until the figure has
+  // loaded and can be measured, a seat's depth under the shaft)
+  f.fig.group.position.set(0, ride ? -SEAT_DROP : 0, 0);
   const speed = p.moving ? Math.max(p.speed ?? 0, ride ? 0 : 1.2) : 0;
-  f.fig.set(ride ? { base: 'sit.idle', speed: 0, side: 0 } : { base: null, speed, side: 0 });
+  f.fig.set(ride ? { base: baseFor(null), speed: 0, side: 0 } : { base: null, speed, side: 0 });
 }
+// after the clip: on the broom, the hips on its seat, the hands on its handle, the feet on its stirrups
+export const seated = (f, p) => (p.ride ? seatOn(f.fig, { broom: f.broom }) : null);
 
 // a name, on a little card that faces the camera (an ally's in the ally green)
 function nameTag(name, ally = false) {
@@ -173,8 +177,9 @@ function createStudents({ rt, look, height }) {
         d.f.group.position.y = d.y;
         d.f.group.rotation.y = d.face;
         d.tag.position.y = d.y + d.f.top + TAG * 0.85 + (p.ride ? 0.3 : 0);
-        sway(d.f, p, dt);
+        sway(d.f, p);
         d.f.fig.tick(dt);
+        seated(d.f, p);
         if (p.quip && !d.quip) {
           d.quip = createQuipSprite({ height: TAG });
           d.root.add(d.quip.sprite);

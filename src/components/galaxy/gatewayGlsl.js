@@ -1,10 +1,11 @@
 // The hyperspace gate's shaders (gateway.js draws with them): the little
-// galaxy's stars and the gas between them, and the gate's mouth, a sheet of
-// hyperspace you look down into its tunnel through, with the glare it throws.
-// Each that reads noise wants an OCTAVES define (how many layers of it: the
-// material's `defines`, fewer on a small device), and the mouth's and its
-// light's want their colours as defines too (hues(): HYPERSPACE's blue on the
-// universe map, Home's gold on the gate home, homeGateDraw.js).
+// galaxy's stars and the gas between them, and the field the gate's ring
+// holds, a sheet of hyperspace you look down into its tunnel through, with
+// the crackle between the ring's emitters. Each that reads noise wants an
+// OCTAVES define (how many layers of it: the material's `defines`, fewer on a
+// small device), and the field's and the crackle's want their colours as
+// defines too (hues(): HYPERSPACE's blue on the universe map, Home's gold on
+// the gate home, homeGateDraw.js).
 
 const NOISE = /* glsl */ `
 float gw_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -132,9 +133,10 @@ void main() {
 
 // Hyperspace's colours, in linear light: the tunnel's dark, its cloud and
 // its pale light; the crests of the cloud and what's in its hollows; the
-// light at the far end and the glow round it; the fire on the mouth's edge;
-// and round it the rim and arcs, the corona, the starlight falling in and
-// the lens's streak. Blue is the way in (the universe map's gate).
+// light at the far end and the glow round it; the starlight streaking down
+// it; the field's edge where the ring's emitters hold it; the crackle run
+// between them; and the emitters themselves (gateRing.js's nodes and the
+// pylons' heads, over the bloom). Blue is the way in (the universe map's gate).
 export const HYPERSPACE = Object.freeze({
   DEEP: [0.003, 0.01, 0.06],
   MID: [0.05, 0.25, 0.95],
@@ -143,62 +145,66 @@ export const HYPERSPACE = Object.freeze({
   HOLLOW: [0.1, 0.04, 0.3],
   END: [0.95, 0.98, 1.0],
   END_GLOW: [0.22, 0.5, 1.0],
-  FIRE: [0.3, 0.62, 1.5],
-  RIM: [0.7, 0.9, 1.5],
-  CORONA: [0.2, 0.46, 1.0],
-  FALL: [0.7, 0.86, 1.3],
-  STREAK: [0.42, 0.66, 1.0],
+  STREAK: [0.62, 0.8, 1.15],
+  EDGE_GLOW: [0.3, 0.55, 1.2],
+  ARC: [0.8, 0.92, 1.6],
+  NODE: [1.6, 2.1, 2.8],
 });
 // a set of them as a material's defines (HUE_DEEP …), any left out as hyperspace's own
 export const hues = (set = HYPERSPACE) => Object.fromEntries(Object.keys(HYPERSPACE).map((k) => [`HUE_${k}`, `vec3(${(set[k] ?? HYPERSPACE[k]).map((v) => v.toFixed(4)).join(', ')})`]));
 
-// Hyperspace, down its tunnel. `r` runs 0 at the far end to 1 at the mouth's
+// Hyperspace, down its tunnel, as the films have it: starlight drawn out
+// into streaks of blue and white, running away down a soft blue cloud to a
+// bright light at the end. `r` runs 0 at the far end to 1 at the mouth's
 // edge; depth runs away to nothing at the middle, so a streak crossing the
 // wall at an even pace crowds in on it.
 const TUNNEL = /* glsl */ `
+float gw_streaks(float a, float z, float t, float lanes, float share, float seed) {
+  float u = (a / 6.2831853 + 0.5) * lanes;
+  float lane = floor(u);
+  float h = gw_hash1(lane + seed);
+  float s = fract(z * (0.3 + h * 0.5) - t * (0.55 + h * 0.9) + h * 9.0);
+  float thin = smoothstep(0.5, 0.08, abs(fract(u) - 0.5));
+  // (a bright head running in, its tail drawn out behind it toward the mouth)
+  return smoothstep(0.0, 0.02, s) * smoothstep(0.3 + h * 0.45, 0.02, s) * step(1.0 - share, gw_hash1(lane + seed + 7.3)) * thin * (0.4 + gw_hash1(lane + seed + 2.1));
+}
 vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
   float a = atan(p.y, p.x);
   float z = 0.5 / (r + 0.08);
-  // the wall, wound as it goes: big mottled cloud, and thin wisps drawn out down it
-  float az = a + z * 0.42 + t * 0.04;
+  // the wall, wound a little as it goes: a soft mottled cloud of blue, thin wisps drawn out down it
+  float az = a + z * 0.3 + t * 0.03;
   vec2 ring = vec2(cos(az), sin(az));
-  float n = gw_fbm3(vec3(ring * 2.3, z * 1.5 - t * 0.5));
-  float n2 = gw_fbm3(vec3(ring * 9.0, z * 1.1 - t * 0.85) + 3.7);
-  float cloud = smoothstep(0.3, 0.68, n);
-  float wisp = smoothstep(0.5, 0.78, n2);
-  // starlight running away down it: thin lanes of streaks, each at its own pace and its own brightness
-  float u = (a / 6.2831853 + 0.5) * 220.0;
-  float lane = floor(u);
-  float h = gw_hash1(lane);
-  float s = fract(z * (0.5 + h * 0.9) - t * (0.3 + h * 0.55) + h * 9.0);
-  float thin = smoothstep(0.42, 0.05, abs(fract(u) - 0.5));
-  float streak = smoothstep(0.0, 0.03, s) * smoothstep(0.22 + h * 0.4, 0.03, s) * step(0.66, gw_hash1(lane + 7.3)) * thin * (0.35 + gw_hash1(lane + 2.1));
-  vec3 deep = HUE_DEEP;
-  vec3 mid = HUE_MID;
-  vec3 hot = HUE_HOT;
-  vec3 col = mix(deep, mid, cloud * cloud) + hot * wisp * (0.06 + 0.6 * cloud);
-  // the cloud's crests lit pale, another colour in its hollows, and rings of light running out along it
-  col += HUE_CREST * smoothstep(0.58, 0.82, n) * 0.55;
-  col += HUE_HOLLOW * (1.0 - cloud) * smoothstep(0.25, 0.9, r) * 0.2;
-  col += mid * pow(0.5 + 0.5 * sin(z * 7.0 + t * 2.6 + n * 5.0), 14.0) * 0.35;
+  float n = gw_fbm3(vec3(ring * 2.0, z * 1.3 - t * 0.55));
+  float n2 = gw_fbm3(vec3(ring * 8.0, z * 1.1 - t * 0.9) + 3.7);
+  float cloud = smoothstep(0.3, 0.72, n);
+  float wisp = smoothstep(0.55, 0.8, n2);
+  vec3 col = mix(HUE_DEEP, HUE_MID, cloud * cloud * 0.85) + HUE_HOT * wisp * (0.04 + 0.3 * cloud);
+  col += HUE_CREST * smoothstep(0.62, 0.85, n) * 0.3;
+  col += HUE_HOLLOW * (1.0 - cloud) * smoothstep(0.25, 0.9, r) * 0.15;
   // down the tunnel the wall is further off and dimmer, till the light at the end
-  col *= 0.3 + 0.7 * smoothstep(0.08, 1.0, r);
-  col += hot * streak * (0.45 + 1.5 * r);
-  col += HUE_END * exp(-r * r * 150.0) * (1.25 + pulse * 0.6);
-  col += HUE_END_GLOW * exp(-r * r * 12.0) * (0.3 + pulse * 0.1);
+  col *= 0.3 + 0.7 * smoothstep(0.06, 1.0, r);
+  // the streaks: a fine many, and fewer bolder, brightest near the mouth, where they are nearest
+  float st = gw_streaks(a, z, t, 300.0, 0.38, 0.0) + 1.4 * gw_streaks(a + 0.01, z * 0.8, t * 1.15, 110.0, 0.3, 41.0);
+  col += HUE_STREAK * st * (0.35 + 1.5 * r);
+  col += HUE_END * st * st * 0.3 * r;
+  col += HUE_END * exp(-r * r * 70.0) * (1.25 + pulse * 0.5);
+  col += HUE_END_GLOW * exp(-r * r * 9.0) * (0.35 + pulse * 0.12);
   return col;
 }`;
 
-// The mouth itself: a round sheet, solid, so what is behind it is behind it.
-// It is a window on a tunnel: each point of it is drawn by where a line of
-// sight through it meets the tunnel's wall, so the far end stands behind the
-// sheet, off its middle, and the near wall slides across the far one as it
-// moves. uEye: where the tunnel is seen from, in the sheet's own space (its
-// plane is y = 0, its radius 1): how far off, and how far to one side
-// (gateway.js sets that by where the camera stands round the gate). The
-// sheet is cut a little wider than its radius (EDGE) and its edge flickers,
-// where the field gives out. uSpin: how far the whole tunnel has turned on
-// its own line (the gate to the galaxy spins; the gate home, at 0, does not).
+// The mouth itself, the field the ring holds: a round sheet, solid, so what
+// is behind it is behind it. It is a window on a tunnel: each point of it is
+// drawn by where a line of sight through it meets the tunnel's wall, so the
+// far end stands behind the sheet, off its middle, and the near wall slides
+// across the far one as it moves. uEye: where the tunnel is seen from, in
+// the sheet's own space (its plane is y = 0, its radius 1): how far off, and
+// how far to one side (gateway.js sets that by where the camera stands round
+// the gate). The sheet is cut a little wider than the ring's inner rim
+// (EDGE), so its edge is behind the hull, and is lit there, where the
+// emitters hold it. uSpin: how far the whole tunnel has turned on its own
+// line (the gate to the galaxy spins; the gate home, at 0, does not).
+// uSurge: 0 … 1, the gate surging, its edge charged. A pulse over the
+// breath's (a surge, its end, a ship dropping out) flashes it white.
 export const MOUTH_EDGE = 1.07;
 export const MOUTH_VERT = /* glsl */ `
 uniform vec3 uEye;
@@ -213,6 +219,7 @@ export const MOUTH_FRAG = /* glsl */ `
 uniform float uT;
 uniform float uPulse;
 uniform float uSpin;
+uniform float uSurge;
 uniform vec3 uEye;
 varying vec3 vP;
 varying vec3 vD;
@@ -221,9 +228,7 @@ ${TUNNEL}
 void main() {
   vec2 p = vP.xz;
   float rr = length(p);
-  float a0 = atan(p.y, p.x);
-  float torn = EDGE - (EDGE - 1.0) * 0.3 * gw_fbm(vec2(cos(a0), sin(a0)) * 9.0 + vec2(uT * 0.6, -uT * 0.4));
-  if (rr > torn) discard;
+  if (rr > EDGE) discard;
   // along the line of sight, into the tunnel (whichever side it is seen from): where it meets the wall
   vec3 d = normalize(vD);
   vec2 q = d.xz;
@@ -238,52 +243,66 @@ void main() {
   vec2 at = hit / max(length(hit), 1e-5) * r;
   float cs = cos(uSpin), sn = sin(uSpin);
   vec3 col = gw_tunnel(vec2(cs * at.x - sn * at.y, sn * at.x + cs * at.y), r, uT, uPulse);
-  // its edge on fire
-  col += HUE_FIRE * pow(smoothstep(torn - 0.11, torn, rr), 2.5) * (1.0 + uPulse * 0.4);
+  // its edge lit where the emitters hold it (blue-white, no fire), the more as it surges
+  col += HUE_EDGE_GLOW * pow(smoothstep(0.78, 1.0, rr), 3.0) * (0.45 + 0.2 * uPulse + 1.2 * uSurge);
+  // and white for a moment as it surges, or a ship drops out of it
+  float white = smoothstep(1.15, 2.6, uPulse);
+  col = mix(col, HUE_END * 1.4, white * 0.45);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
 
-// And the light round it, on a sheet that faces the camera with it: a hot
-// rim where the mouth's edge burns, arcs crawling round it, a corona torn
-// into rays, the stars near it drawn out into lines toward it, and a long
-// thin streak across it as a lens draws one. uReach: this quad's half-width
-// in mouth radii. uSurge: 0 … 1, the gate surging (its arcs come thick and
-// bright; the gate home never surges).
-export const CORONA_FRAG = /* glsl */ `
+// And the crackle, on a sheet that faces the camera with it, a hair nearer:
+// blue-white energy run between the ring's emitter nodes (NODES of them, the
+// first at angle 0, on NODE_AT of the rim: gateRing.js's), a thin jagged arc
+// bowed in over the field from each node to the next, there and gone, a new
+// one each strike; the nodes' own glare; and a thin line of light round the
+// inner rim. uReach: this quad's half-width in mouth radii. uSurge: 0 … 1,
+// the gate surging (its arcs come thick and bright and nearly all at once;
+// the gate home never surges).
+export const CRACKLE_FRAG = /* glsl */ `
 uniform float uT;
 uniform float uPulse;
 uniform float uReach;
 uniform float uSurge;
 varying vec2 vUv;
 ${NOISE}
+const float TAU = 6.2831853;
+float gw_arc(float r, float u, float seg, float slot, float w) {
+  float seed = seg * 13.17 + slot * 7.31;
+  float bow = sin(3.14159265 * u);
+  float jag = (gw_noise(vec2(u * 7.0, seed)) - 0.5) * 0.07 + (gw_noise(vec2(u * 23.0, seed + 3.3)) - 0.5) * 0.025;
+  float at = NODE_AT - bow * (0.035 + 0.05 * gw_hash(vec2(seed, 1.7))) + jag * bow;
+  float x = (r - at) / w;
+  return exp(-x * x) + 0.22 * exp(-abs(r - at) * 40.0);
+}
 void main() {
-  vec2 p = (vUv * 2.0 - 1.0) * uReach / EDGE;
+  vec2 p = (vUv * 2.0 - 1.0) * uReach;
   float r = length(p);
+  if (r > 1.02 || r < 0.7) discard;
   float a = atan(p.y, p.x);
-  float out_ = max(r - 1.0, 0.0);
-  vec2 ring = vec2(cos(a), sin(a));
-  float tear = gw_fbm(ring * 3.0 + vec2(uT * 0.12, -uT * 0.07));
-  float rays = gw_fbm(ring * 9.0 + vec2(-uT * 0.05, uT * 0.09));
-  // the rim: a thin line of fire on the edge, flickering round it
-  float rim = exp(-pow((r - 1.0) * 60.0, 2.0)) * (0.8 + 0.9 * tear);
-  // arcs: thin bright threads that wander just off the edge, there and gone
-  float wander = gw_fbm(ring * 11.0 + vec2(uT * 0.9, uT * 0.4)) - 0.5;
-  float arc = exp(-pow((r - 1.04 - wander * 0.13 * (1.0 + uSurge)) * 120.0, 2.0)) * smoothstep(0.44 - uSurge * 0.2, 0.6 - uSurge * 0.2, gw_fbm(ring * 2.2 + vec2(-uT * 0.5, uT * 0.33))) * (1.0 + uSurge * 1.5);
-  float corona = exp(-out_ * (6.5 - 3.0 * tear - uSurge * 1.5)) * (0.16 + 0.42 * rays) * step(1.0, r);
-  float veil = exp(-out_ * 1.7) * 0.05;
-  // starlight falling in: thin lines running toward the mouth, longer and quicker the nearer
-  float u = (a / 6.2831853 + 0.5) * 300.0;
-  float lane = floor(u);
-  float h = gw_hash1(lane);
-  float fall = fract(0.9 / (out_ + 0.3) * (0.4 + h * 0.5) + uT * (0.1 + h * 0.16) + h * 7.0);
-  float line = smoothstep(0.5, 0.0, abs(fract(u) - 0.5)) * smoothstep(0.0, 0.04, fall) * smoothstep(0.55, 0.04, fall) * step(0.8, gw_hash1(lane + 3.3)) * (0.4 + h);
-  line *= smoothstep(0.03, 0.25, out_) * exp(-out_ * 1.2);
-  float streak = exp(-abs(p.y) * 30.0) * exp(-abs(p.x) * 0.95) * 0.3 + exp(-abs(p.x) * 40.0) * exp(-abs(p.y) * 2.4) * 0.07;
-  vec3 col = HUE_RIM * (rim + arc * 1.4) * (1.1 + uPulse * 0.5)
-    + HUE_CORONA * (corona + veil) * (0.85 + uPulse * 0.3)
-    + HUE_FALL * line * 0.9
-    + HUE_STREAK * streak * (0.8 + uPulse * 0.3);
-  gl_FragColor = vec4(col * smoothstep(uReach / EDGE, uReach / EDGE * 0.72, r), 1.0);
+  float f = fract(a / TAU) * NODES;
+  float seg = floor(f);
+  float u = f - seg;
+  // each segment between two nodes: lit for a strike or not, a new arc each strike (two layers, out of step)
+  float chance = 0.32 + 0.6 * uSurge;
+  float w = 0.0045 + 0.004 * uSurge;
+  float arcs = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i);
+    float slot = floor(uT / (0.09 + 0.05 * fi) + fi * 0.5);
+    float on = step(1.0 - chance, gw_hash(vec2(seg + fi * 31.0, slot)));
+    arcs += on * (0.55 + 0.45 * gw_hash(vec2(slot, seg + 5.0))) * gw_arc(r, u, seg + fi * 17.0, slot, w);
+  }
+  // the nodes' glare
+  float k = floor(f + 0.5);
+  float na = k / NODES * TAU;
+  float nd = length(p - vec2(cos(na), sin(na)) * NODE_AT);
+  float nodes = exp(-nd * nd * 900.0) * 1.2 + exp(-nd * 30.0) * 0.25;
+  // the inner rim's line of light
+  float rim = exp(-pow((r - 0.995) * 70.0, 2.0)) * 0.35;
+  float charge = 1.0 + 0.25 * max(uPulse - 0.5, 0.0) + 1.6 * uSurge;
+  vec3 col = HUE_ARC * (arcs * 1.6 + rim) * charge + HUE_ARC * nodes * charge;
+  gl_FragColor = vec4(col * smoothstep(0.7, 0.8, r), 1.0);
   #include <colorspace_fragment>
 }`;
