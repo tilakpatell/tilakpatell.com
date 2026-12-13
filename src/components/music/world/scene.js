@@ -61,7 +61,8 @@ export async function createMusicWorld(el, { onLost, time = 'sunset' } = {}) {
   const tier = device().tier;
   const fit = budget(tier);
   const small = tier !== 'high';
-  const stage = createStage(el, { shadows: true, fov: 64, near: 0.05, far: 9000, onLost, exposure: 1.08, bloom: LOOK.bloom });
+  // (occlusion, on High and Ultra: the shade where the instruments, the gaddi and the chhatri's pillars meet the stone)
+  const stage = createStage(el, { shadows: true, occlusion: true, fov: 64, near: 0.05, far: 9000, onLost, exposure: 1.08, bloom: LOOK.bloom });
   const { scene, camera, renderer } = stage;
   stage.grade({ contrast: 0.1, saturation: 1.08, vignette: 0.24, grain: 0.018, shadow: [0.0, 0.006, 0.03], high: [0.035, 0.014, 0] });
   const aniso = Math.min(fit.aniso, renderer.capabilities.getMaxAnisotropy());
