@@ -93,6 +93,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 - **The boost’s look, what’s left** (2026-12-09, decisions on [the look](../decisions/2026-12-09-the-boost-look.md) and [its easing](../decisions/2026-12-09-the-boost-comes-and-goes-smoothly.md)). Seen in software GL only: feel it, and see the exhaust’s flare and swirls, on a real chip and a tablet. Super speed keeps its lines. A boost still darkens the sides a little (`RUSH.vignette` 0.15).
 - **The shell’s dialogs** (lane B, [the audit](specs/2026-12-13-ux-ui-audit.md)): its half after #2013, #1962 and the Classic performance lanes is left.
 - **The UX audit’s lane C, left** (2026-12-13): what waits on the owner and other lanes is [the record](landed/universe.md)’s last entry.
+- **The Classic site’s download, lane B, left** (2026-12-13): what waits on the owner and other lanes is [the record](landed/universe.md)’s last entry.
 - **The great portals** (the Star Wars gate, the Curve Rift, their crossings): their own lane’s [hand-off](HANDOFF-great-portals.md).
 - **The entry cutscenes** (a world come into on film with your own ship, Hogwarts’ dive the first; the crash and every other world left): their own lane’s [hand-off](HANDOFF-entry-cutscenes.md).
 - **The HUD’s shift** (2026-12-13): its five motions seen in software GL only; look on a tablet.
