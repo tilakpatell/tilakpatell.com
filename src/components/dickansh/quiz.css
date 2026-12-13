@@ -204,3 +204,7 @@
     transition: none;
   }
 }
+/* (the hall's own panel folds away while the card is open: ./HallHud.jsx sets `hidden`, which its flex would beat) */
+.dk-hud > .dk-hall[hidden] {
+  display: none;
+}

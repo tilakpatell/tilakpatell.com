@@ -418,7 +418,8 @@ export default function HallHud({ view, exhibits, museum = null, photos = [], wa
   return (
     <>
       {under ? createPortal(screen, under) : screen}
-      <aside className="dk-hall hud" aria-label="The picture hall">
+      {/* (folded away while the quiz is open: its card has the room, and its own way out) */}
+      <aside className="dk-hall hud" aria-label="The picture hall" hidden={quiz}>
         <div className="dk-hall-row">
           <PlayersChip count={others} allies={trav.allies} on={trav.on} onJoin={trav.join} onOpen={null} available={trav.available} noun="friends" note={null} lore={{ off: 'Go online, and see who else is in the hall, hear them and watch with them', on: 'Everyone else in the hall' }} />
           <button type="button" className="dk-chip dk-hall-fold" aria-expanded={open} onClick={() => setOpen(!open)}>

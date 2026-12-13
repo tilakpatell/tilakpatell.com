@@ -317,7 +317,7 @@ export default function QuizCard({ museum, photos = [], room = null, online = nu
   }
 
   return (
-    <div ref={card} className="dk-quiz hud" role="dialog" aria-modal="true" aria-labelledby="dk-quiz-title" onKeyDown={onKey} onKeyUp={(e) => e.stopPropagation()}>
+    <div ref={card} className="dk-quiz" role="dialog" aria-modal="true" aria-labelledby="dk-quiz-title" onKeyDown={onKey} onKeyUp={(e) => e.stopPropagation()}>
       <div className="dk-quiz-head">
         <h2 id="dk-quiz-title">Who knows him best?</h2>
         <button type="button" className="dk-chip" onClick={leave}>
