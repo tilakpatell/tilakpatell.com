@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { far, fitCanvas } from '../../../runtime/hud';
-import { FULL_SCALES, FULL_START, bearingOf, cellAddress, compassPoint, isTap, panBy, pinchStep, poiRows, unproject, zoomStep } from './mapRules';
+import { FULL_SCALES, FULL_START, bearingOf, compassPoint, isTap, panBy, pinchStep, poiRows, unproject, zoomStep } from './mapRules';
 
 const REDRAW_MS = 250; // the ship, the pilots and the squares coming in; a pan draws at once
 
@@ -15,7 +15,6 @@ const REDRAW_MS = 250; // the ship, the pilots and the squares coming in; a pan 
 export default function PlanetMap({ spec, source, markers, waypoint, onWaypoint, onClose }) {
   const canvas = useRef(null);
   const close = useRef(null);
-  const cell = useRef(null);
   const rows = useRef({});
   const view = useRef({ follow: true, centre: null, zoom: FULL_START, dirty: true });
   const hands = useRef({ down: new Map(), start: null, pinch: 0 });
@@ -41,8 +40,6 @@ export default function PlanetMap({ spec, source, markers, waypoint, onWaypoint,
       if (v.follow || !v.centre) v.centre = [ship.x, ship.z];
       ctx.setTransform(box.s, 0, 0, box.s, 0, 0);
       w.map.drawFull(ctx, { ship, markers: markers(w) }, { w: box.w, h: box.h, centre: v.centre, scale: FULL_SCALES[v.zoom] });
-      const text = `Cell ${cellAddress(ship.x, ship.z)}`;
-      if (cell.current && cell.current.textContent !== text) cell.current.textContent = text;
       for (const p of spec.pois ?? []) {
         const el = rows.current[p.id];
         if (!el) continue;
@@ -148,7 +145,6 @@ export default function PlanetMap({ spec, source, markers, waypoint, onWaypoint,
             <p className="fly-map-eyebrow">Planet map</p>
             <h2 className="fly-map-title">{spec.name}</h2>
           </div>
-          <p className="fly-map-cell" ref={cell} />
           <div className="fly-map-tools">
             <button type="button" className="fly-map-btn" onClick={() => ((view.current.follow = true), redraw())}>
               Centre on the ship

@@ -428,14 +428,14 @@ export default function SmashRun({ fallback }) {
                 <StartNote />
                 <ul className="hq-keys">
                   <li>
-                    <kbd>←</kbd>
-                    <kbd>→</kbd> lanes
+                    <kbd className="hud-cap">←</kbd>
+                    <kbd className="hud-cap">→</kbd> lanes
                   </li>
                   <li>
-                    <kbd>↑</kbd> leap
+                    <kbd className="hud-cap">↑</kbd> leap
                   </li>
                   <li>
-                    <kbd>Space</kbd> or click: smash
+                    <kbd className="hud-cap">Space</kbd> or click: smash
                   </li>
                 </ul>
                 <TouchHelp game="smash" />

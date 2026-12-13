@@ -249,3 +249,68 @@ A whole sector’s sweep takes 0.39 ms, ore included, at the widest of 49 sector
 Taken by `scripts/cargo-check.mjs` at the low tier, all ok: `round-5/check.txt`, `round-5/numbers.json`.
 
 That run’s jettison dumped 1 iron ore where round four’s dumped 15 scrap. The cheapest lot no contract wants is now the one iron, since lane C2’s family sale priced scrap above it, and the check’s rule (out, not taken straight back, gathered again) holds the same.
+
+## Mining by the ship’s tier (plan A, the owner’s)
+
+A field’s or an ice field’s press now breaks off `YIELD_TIER` × the 1–2 units it gave before tiers: 0.55, 0.95, 1.15, 1.35 and 1.55 at Mk I to Mk V (`market/yields.js`; [the decision](../../../decisions/2026-12-13-mining-paced-by-the-ships-tier.md)). The ship’s tier is the mean of its systems’ tiers (`cargo/work.js`’s `mkOf`), and the result is rounded by the press’s own roll, so the mean is exact. On the mean that is 0.825, 1.425, 1.725, 2.025 and 2.325 units a press, each pinned in `yields.test.js`. That test’s old rule, 1.5 units a press, is restated by tier, not loosened. At Mk I a press now and then breaks off nothing: the game says “Only dust broke off that time”, and the press still counts toward the field’s rest. Salvage, the rare finds, the grades and the caps are unchanged.
+
+Mining is now in the pacing model: `ships/pacing.js`’s `mining`, `perMinute`’s `mine` and `mineRich`, kept out of `mean`, so the spec’s targets don’t move. The model is round five’s: a field’s ore at the goods’ base over the seconds a field takes (11 to a rock, 16 pressing and gathering, 7 for the course’s jump, a hold’s share of a 24 s sale). `pacing.test.js` holds `mine` and `mineRich` within 3× the least of combat, exploring and trade at every tier, for every ship, and checks that mining grows tier on tier. Nothing in E’s prompt or the scan’s readout quotes a yield or a rate; the hold’s lines name the units that actually broke loose, so they follow the tier.
+
+**Before and after, a minute at the goods’ base, with the scan’s course to each field** (`perMinute`; the neutral ship’s hold 10 at Mk I, the RV’s 16, growing with the hold system):
+
+| | Mk I | Mk II | Mk III | Mk IV | Mk V |
+| --- | --- | --- | --- | --- | --- |
+| combat | 41 | 69 | 85 | 122 | 175 |
+| explore | 67 | 158 | 240 | 312 | 426 |
+| trade (neutral / RV) | 64 / 93 | 125 / 172 | 192 / 242 | 227 / 231 | 201 / 205 |
+| 3× the least, the bound | 123 | 207 | 255 | 366 | 524 |
+| neutral, before, mixed / rich only | 135 / 166 | 155 / 191 | 169 / 208 | 180 / 222 | 187 / 230 |
+| neutral, after, mixed / rich only | 88 / 108 | 149 / 184 | 189 / 233 | 233 / 286 | 275 / 338 |
+| RV, before, mixed / rich only | 155 / 191 | 172 / 211 | 181 / 223 | 189 / 233 | 194 / 238 |
+| RV, after, mixed / rich only | 96 / 118 | 164 / 202 | 205 / 252 | 248 / 305 | 290 / 357 |
+
+Before, Mk I broke the bound on both ships. After, every tier is inside it, mixed and rich only, on every ship. The tightest is the RV’s rich-only line at Mk III, 252 against 255.
+
+**With J to fields on** (`state.jumpToFields`, 3.5 s for the jump instead of the course’s 7), still off:
+
+| | Mk I | Mk II | Mk III | Mk IV | Mk V |
+| --- | --- | --- | --- | --- | --- |
+| the bound | 123 | 207 | 255 | 366 | 524 |
+| neutral, mixed / rich only | 96 / 118 | 162 / 199 | 206 / 254 | 254 / 313 | 302 / 371 |
+| RV, mixed / rich only | 105 / 130 | 180 / 221 | 225 / 276 | 273 / 336 | 320 / 394 |
+
+With J, the RV mining only rich fields passes the bound at Mk I to Mk III (130, 221 and 276 against 123, 207 and 255). So J stays off: the owner decides.
+
+**In the browser** (`scripts/cargo-check.mjs`’s new `tiers` step, alone with `--only tiers`): the RV’s tier is granted in the wallet (`economy.grant`), fifteen presses on three fresh fields at each tier, and the units each broke loose counted.
+
+- `tiers/mk1.jpg`: Mk I, `[0,1,0,1,1,1,0,0,1,0,2,1,1,1,1]`: 0.73 a press against the mean’s 0.825. Five broke off only dust, and the game said so.
+- `tiers/mk3.jpg`: Mk III, `[3,2,2,2,3,1,1,1,1,1,2,2,2,2,2]`: 1.8 a press against the mean’s 1.725, never nothing.
+
+The check’s other steps now fly the RV at Mk III, where every press breaks off a unit or more. At Mk I the press the touch screen’s tap step used broke off only dust.
+
+The run’s log is `tiers/check.txt` and its numbers `tiers/numbers.json`. Two of its lines fail on `main` alone (reproduced on a clean worktree of 84db6ac9), not this change:
+
+- the lean field’s tag from 2,144 off;
+- J at a field with the switch on (the aim took a system).
+
+Both are in the grade step, after this week’s HUD change (“one name on the sky … a lighter aim”, 89c74777 and d7699ff5). The check’s tag and J lines predate it.
+
+## The check brought up to this week’s HUD, and the dust seen
+
+`#2066`’s run had two lines that failed on `main` alone: a lean field’s tag, and J at a field with the switch on. Both now follow from what the HUD shows since 89c74777 and d7699ff5.
+
+- **The lean field’s tag.** The HUD names one place at a time: while the aim is on a star, nothing else is named for being near the nose (`aim.js`’s `nameShows` takes `aimed`). The rich field, the trip’s goal, is still named “Cliphae Belt · rich”. The lean field may go unnamed, so the line no longer waits for its tag. It now holds what the HUD does show: where the lean field is named its tag is its name alone, and no tag says “· lean”. This run: “not named while the aim is on a star (the HUD names one place), and no tag says ‘· lean’”.
+- **J at a field.** The aim takes a field where the nose is truer on it than on any star in the cone, weighed as `aim.js` weighs a system as near. That rule is unchanged, and `aim.js`’s `generated()` hasn’t changed since round five. This week’s `main` lays its fields elsewhere, and from the old line’s one side a system stood nearly behind the field. So the line now flies round the field, 3,000 off, until a side has no star truer, and expects the aim there. This run: “the aim took Cliphae Belt from 3000 off (side 1 of 8), ‘Jump · Cliphae Belt · rich’, and the jump came out at its edge in 4.1 s”.
+
+Neither line was loosened. Each states what the HUD now shows, and the rich tag, the J line and the jump are held as before.
+
+The whole check at the low tier, all 37 lines ok, is in `tiers/check-hud.txt`.
+
+**The dust, seen.** The tiers step now takes the first Mk I press that breaks off nothing with its line on screen, on a desktop and on a 1024×768 tablet. The line stays up its 3.5 s in play, but a picture in software GL takes seconds, so the check holds the note up 10 s more for the picture alone.
+
+- `tiers/mk1-dust.jpg`: “Only dust broke off that time. Try again: a better ship breaks off more.”, in the prompt’s place over the RV.
+- `tiers/mk1-dust-tablet.jpg`: the same on a 1024×768 tablet, where the line stands over the Jump button and the thumbs.
+
+`yields.test.js`’s titanium test held only `units > 0`. It now pins the default tier’s mean, 0.825 a press (Mk I: 1.5 × 0.55), within 0.01.
+
+**A dust press, felt.** The line was a dust press’s only sign: nothing spilt, so no puff, no chip and no cue. On a touch screen, where the thumbs are over the screen, that left little to see. A dust press now puffs at the rock’s face, the same burst a press that breaks something loose gives (`cargo/work.js`’s new `puff`, the scene’s `burst`, held in `work.test.js`). It makes no sound, since none of the cargo cues is for nothing breaking loose. The hold’s gauge is unchanged by it: nothing came aboard, so its line says no “+0”, which the tablet step checks.

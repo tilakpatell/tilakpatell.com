@@ -15,3 +15,5 @@
   line-height: 1.5;
   pointer-events: none;
 }
+/* the way out, where a world's view switch sits (styles/extras.css's .world-switch) */
+.stream-out { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px); }

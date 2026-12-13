@@ -1,6 +1,6 @@
 // The stream spike’s receiver, at #/stream?id=<stream id>[&where=lan|internet]:
 // the owner’s desktop’s ultra picture as video, the input sent back, and the
-// numbers on glass. A dev route: nothing links it, and it does nothing without
+// numbers on glass, with the view switch as the way out. A dev route: nothing links it, and it does nothing without
 // an id and the Supabase environment the build reads (VITE_SUPABASE_URL and
 // VITE_SUPABASE_ANON_KEY). Its client holds no session and is not the
 // durable world’s: the stream signals and stores nothing. Decision: docs/decisions/2026-10-11-the-stream-from-the-desktop.md.
@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useDocumentTitle } from '../../lib/hooks';
+import ViewSwitch from '../ViewSwitch';
 import { verdict } from '../../lib/stream/stats';
 import './stream.css';
 
@@ -98,6 +99,10 @@ export default function StreamView() {
   // on the body, over the shell (the route's own layer sits under the footer)
   return createPortal(
     <div className="stream-view">
+      {/* (the way out: the view switch on the HUD's glass, as a world has it, Nav.jsx) */}
+      <div className="stream-out">
+        <ViewSwitch size="hud" />
+      </div>
       <video ref={video} muted playsInline autoPlay tabIndex={0} aria-label="The world streamed from the desktop" />
       <div className="stream-glass" role="status">
         <div>{status}</div>

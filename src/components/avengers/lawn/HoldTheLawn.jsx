@@ -606,17 +606,17 @@ export default function HoldTheLawn({ fallback }) {
                 <StartNote />
                 <ul className="hq-keys">
                   <li>
-                    <kbd>Mouse</kbd> aim, click to throw, click to recall
+                    <kbd className="hud-cap">Mouse</kbd> aim, click to throw, click to recall
                   </li>
                   <li>
-                    <kbd>A</kbd>
-                    <kbd>D</kbd> walk
+                    <kbd className="hud-cap">A</kbd>
+                    <kbd className="hud-cap">D</kbd> walk
                   </li>
                   <li>
-                    <kbd>E</kbd> or right-click: lightning
+                    <kbd className="hud-cap">E</kbd> or right-click: lightning
                   </li>
                   <li>
-                    <kbd>Space</kbd> throw at the nearest
+                    <kbd className="hud-cap">Space</kbd> throw at the nearest
                   </li>
                 </ul>
                 <TouchHelp game="lawn" />

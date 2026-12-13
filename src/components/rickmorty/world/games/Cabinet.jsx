@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import '../../../../lib/faces/luckiest-guy.css';
 import { local, useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
-import { readPad } from '../../../games/pad';
+import { useEpisodeControls } from '../useEpisodeControls';
 import { SAY } from '../say';
 import { CABINETS, TUNING, comboOf, endless, newCabinet, stepCabinet } from './cabinet';
 import { keptSaid } from '../arcadeBests';
@@ -48,6 +48,7 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
   const cab = CABINETS[game];
   const line = SAY[game]?.text;
   const touch = useMediaQuery('(pointer: coarse)');
+  const episode = useEpisodeControls();
   const run = useRef(null);
   run.current ??= newCabinet({ game, seed: seed() });
   const [view, setView] = useState(run.current);
@@ -140,6 +141,7 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
   // the keys: Esc and P pause, Esc leaves from a card, the chutes smash
   useEffect(() => {
     const down = (e) => {
+      if (episode.covered()) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const act = keyFor(phaseRef.current, e.key, !settledRef.current, e.repeat);
       if (act == null) return;
@@ -151,7 +153,7 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [leave]);
+  }, [leave, episode]);
   // hidden, it pauses
   useEffect(() => {
     const hide = () => document.hidden && phaseRef.current === 'play' && setPhase('paused');
@@ -162,7 +164,7 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
   // the frame: a controller's presses on their edges, then the fixed steps
   const tick = useCallback(
     (ms) => {
-      const pad = readPad();
+      const pad = episode.read(phaseRef.current === 'play');
       const pressed = padEdges(pad, padWas.current);
       padWas.current = pad ?? {};
       const p = phaseRef.current;
@@ -184,7 +186,7 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
       }
       if (steps.length) advance(steps);
     },
-    [advance, again, leave, start],
+    [advance, again, leave, start, episode],
   );
   useFrameLoop(tick, true);
 
@@ -213,7 +215,7 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
   const smash = (lane) => phaseRef.current === 'play' && presses.current.push(lane);
   const lives = Array.from({ length: TUNING.lives }, (_, i) => i < view.lives);
   return (
-    <div className="cabinet" role="group" aria-label={cab.name} data-owns-escape="" data-phase={phase}>
+    <div ref={episode.root} className="cabinet" data-pad-game-owner={phase === 'play' || undefined} role="group" aria-label={cab.name} data-owns-escape="" data-phase={phase}>
       <button type="button" className="btn btn-ghost btn-sm cabinet-leave" onClick={leave}>
         <RiCloseLine aria-hidden="true" /> Leave
       </button>

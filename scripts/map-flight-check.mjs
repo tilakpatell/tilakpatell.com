@@ -8,7 +8,7 @@
 //   the Flight assist turned off: a turn leaves it sliding across its nose
 //   the Flight assist as it comes: no slide
 //   its other buttons: Y the next weapon, the HUD naming LB and RB, Start
-//     the menu opened and shut, → the nav map on an autopilot trip, a stick
+//     the menu opened and shut, B shutting it, → the nav map on an autopilot trip, a stick
 //     taking a trip off the autopilot, the menu's chip saying Start
 //   A and D set to Strafe: the left stick slides it sideways, its nose held
 //   the Throttle at Set it: two taps of W set half the cruise (or a little
@@ -124,6 +124,12 @@ try {
   await press(page, 9);
   const shut = await page.waitForSelector('.hud-pause.fm[role="dialog"]', { state: 'detached', timeout: 15000 }).then(() => true, () => false);
   ok(shut, 'and Start again shuts it');
+  // B shuts it from its top level too: the page's controller focus's Escape to it (games/PadNavigation.jsx), the flight's
+  // own poll no longer shutting it on B
+  await press(page, 9);
+  await page.waitForSelector('.hud-pause.fm[role="dialog"]', { timeout: 15000 }).catch(() => {});
+  await press(page, 1);
+  ok(await page.waitForSelector('.hud-pause.fm[role="dialog"]', { state: 'detached', timeout: 15000 }).then(() => true, () => false), 'and B shuts it from its top level (Escape to the menu)');
   const trip = await page.evaluate(() => {
     const g = window.__universeDebug;
     g.travel('projects', 'cruise');

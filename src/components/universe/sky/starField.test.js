@@ -251,6 +251,47 @@ describe('the star field', () => {
     expect(f.tintOf(id)).toBe(null);
   });
 
+  // (scene.js hands the sky its hook before the Maw's eating it reads is made: it is read only on a step)
+  it('asks nothing of a gone star’s test when it is given, only once it steps', async () => {
+    const f = await fill(field(asker()));
+    const test = vi.fn(() => false);
+    f.setOut(test);
+    expect(test).not.toHaveBeenCalled();
+    f.stepOut(0.016);
+    expect(test).toHaveBeenCalled();
+    f.dispose();
+  });
+
+  it('puts out a gone star’s light (blown, or torn up by the Maw), asked where it is, and gives it back', async () => {
+    const f = await fill(field(asker()));
+    const [id] = f.targets(P, { least: 0.3 }).map((t) => t.id);
+    const v = f.book.vertexOf(id);
+    const light = f.book.look[v * 4 + 3];
+    expect(light).toBeGreaterThan(0);
+    const asked = [];
+    let out = new Set([id]);
+    f.setOut((sys) => (sys.id === id && asked.push([...sys.at]), out.has(sys.id)));
+    const was = f.version();
+    f.stepOut(0.016);
+    expect(f.book.look[v * 4 + 3]).toBe(0);
+    expect(f.targets(P, { least: 0.3 }).map((t) => t.id)).not.toContain(id);
+    expect(f.version()).not.toBe(was); // (the aim's list is made again)
+    // (asked with where the star is, in the map's units: the system's own place)
+    const want = leadSystem(UNIVERSE, id).at;
+    for (let j = 0; j < 3; j++) expect(asked[0][j]).toBeCloseTo(want[j], -1);
+    // (looked at again only a second on)
+    out = new Set();
+    f.stepOut(0.5);
+    expect(f.book.look[v * 4 + 3]).toBe(0);
+    f.stepOut(0.6);
+    expect(f.book.look[v * 4 + 3]).toBe(light);
+    // (none asked: every star as it is)
+    f.setOut(null);
+    f.stepOut(5);
+    expect(f.book.look[v * 4 + 3]).toBe(light);
+    f.dispose();
+  });
+
   it('does nothing once disposed, and can be disposed twice', async () => {
     const ask = asker(100);
     const f = field(ask);

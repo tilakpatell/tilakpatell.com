@@ -516,11 +516,11 @@ export default function TesseractRun({ fallback, onPortal }) {
           </p>
           <ul className="hq-keys">
             <li>
-              <kbd>↑</kbd> thrust
+              <kbd className="hud-cap">↑</kbd> thrust
             </li>
             <li>
-              <kbd>←</kbd>
-              <kbd>→</kbd> lean
+              <kbd className="hud-cap">←</kbd>
+              <kbd className="hud-cap">→</kbd> lean
             </li>
             <li>mouse: hold, lean toward it</li>
           </ul>

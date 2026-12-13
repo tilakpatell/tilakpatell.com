@@ -11,7 +11,7 @@
 .ts-clock[data-low] { color: #ff9a86; }
 .ts-score { position: absolute; top: 10px; right: 16px; display: grid; justify-items: end; gap: 0.15rem; }
 .ts-score-n { font-weight: 700; font-size: 1.6rem; line-height: 1; }
-.ts-score-total { font-size: 0.66rem; font-weight: 600; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.78; }
+.ts-score-total { font-size: var(--hud-min); font-weight: 600; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.78; }
 .ts-streak { padding: 0.08rem 0.45rem; border: 1px solid rgba(201, 162, 255, 0.75); border-radius: var(--r-chip); font-weight: 700; font-size: 0.7rem; color: #e3d2ff; }
 
 .ts-quiver { position: absolute; left: 16px; bottom: 14px; display: grid; gap: 6px; }
@@ -20,16 +20,15 @@
 .ts-arrows span { width: 5px; height: 24px; border-radius: 2px; background: rgba(255, 255, 255, 0.16); }
 .ts-arrows span[data-on] { background: linear-gradient(#f0eaff 0 18%, #6a35b0 18% 30%, #e9e6f0 30%); box-shadow: 0 0 6px rgba(0, 0, 0, 0.4); }
 .ts-tricks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 20px; }
-.ts-trick { padding: 0.12rem 0.45rem; border: 1px solid var(--c); border-radius: var(--r-chip); background: color-mix(in srgb, var(--c) 18%, rgba(0, 0, 0, 0.45)); font-size: 0.64rem; font-weight: 700; font-stretch: 112%; letter-spacing: 0.04em; text-transform: uppercase; }
+.ts-trick { padding: 0.12rem 0.45rem; border: 1px solid var(--c); border-radius: var(--r-chip); background: color-mix(in srgb, var(--c) 18%, rgba(0, 0, 0, 0.45)); font-size: var(--hud-min); font-weight: 700; font-stretch: 112%; letter-spacing: 0.04em; text-transform: uppercase; }
 .ts-trick[data-nocked] { background: var(--c); color: #120c18; text-shadow: none; box-shadow: 0 0 10px var(--c); }
-.ts-kbd { padding: 0 0.35rem; border: 1px solid rgba(255, 255, 255, 0.45); border-bottom-width: 2px; border-radius: min(4px, var(--r-chip)); font: 600 0.62rem/1.5 var(--font-sans); }
 
 .ts-wind { position: absolute; right: 16px; bottom: 14px; display: grid; grid-template-columns: auto auto auto; align-items: center; justify-items: end; gap: 4px 8px; }
-.ts-wind-label { font-size: 0.62rem; font-weight: 600; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
+.ts-wind-label { font-size: var(--hud-min); font-weight: 600; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
 .ts-wind-arrow { position: relative; width: calc(18px + 30px * var(--k)); height: 2px; background: #fff; }
 .ts-wind-arrow::after { content: ''; position: absolute; top: -4px; right: -1px; border: 5px solid transparent; border-left-color: #fff; border-right-width: 0; }
 .ts-wind-n { min-width: 2.2ch; font-weight: 700; font-size: 0.9rem; }
-.ts-draw-mode { grid-column: 1 / -1; font-size: 0.66rem; font-weight: 600; opacity: 0.8; }
+.ts-draw-mode { grid-column: 1 / -1; font-size: var(--hud-min); font-weight: 600; opacity: 0.8; }
 .ts-draw-mode[data-lob] { color: #dcc7ff; opacity: 1; }
 .ts-message { position: absolute; left: 50%; bottom: 52px; width: min(80%, 48ch); translate: -50% 0; font-size: 0.8rem; font-weight: 500; line-height: 1.35; text-align: center; color: #f3edff; }
 

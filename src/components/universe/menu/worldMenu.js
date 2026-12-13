@@ -14,7 +14,10 @@
 //   escOpens(e, { open, enabled, typing, otherDialog, locked, busy }) → boolean
 //   waysOut({ ways, universe }) → [{ id, label, note?, to?, run? }]
 //     ways: the world's own [{ label, note?, to? | run? }]; universe: the
-//     universe map's link for this world ('/universe/<id>'), or null
+//     universe map's link for this world ('/universe/<id>'), or null; it is
+//     named as every way out to the map is (lib/words: “Universe map”)
+
+import { WORDS } from '../../../lib/words';
 
 export function escOpens(e, { open = false, enabled = true, typing = false, otherDialog = false, locked = false, busy = false } = {}) {
   if (!e || e.key !== 'Escape') return false;
@@ -26,6 +29,6 @@ const isWay = (w) => w && typeof w.label === 'string' && w.label.length > 0 && (
 
 export function waysOut({ ways = [], universe = null } = {}) {
   const own = (Array.isArray(ways) ? ways : []).filter(isWay).map((w, i) => ({ id: `way-${i}`, ...w }));
-  if (typeof universe === 'string' && universe.startsWith('/universe')) own.push({ id: 'universe', label: 'Back to the universe', note: 'your ship, where you left it', to: universe });
+  if (typeof universe === 'string' && universe.startsWith('/universe')) own.push({ id: 'universe', label: WORDS.universeMap, note: 'your ship, where you left it', to: universe });
   return own;
 }

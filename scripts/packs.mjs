@@ -132,11 +132,15 @@ async function writePacks(root, dist = join(root, 'dist'), log = console.log, ba
   const bundled = join(dist, '.vite/manifest.json');
   if (!existsSync(bundled)) throw new Error('packs: no dist/.vite/manifest.json (vite.config.js build.manifest)');
   const manifest = JSON.parse(readFileSync(bundled, 'utf8'));
+  // (the fan themes' sheets, out of the entry's stylesheet: every pack takes them all, so an
+  // installed world wears any theme offline, its own or one pinned; scripts/theme-sheets.mjs)
+  const sheetsAt = join(dist, '.vite/theme-sheets.json');
+  const themeSheets = existsSync(sheetsAt) ? Object.values(JSON.parse(readFileSync(sheetsAt, 'utf8'))).map((f) => `/${f}`) : [];
   await mkdir(join(dist, 'packs'), { recursive: true });
   const index = {};
   const cache = runCache();
   for (const pack of Object.values(PACKS)) {
-    const m = await buildManifest(pack, { dist, publicDir, chunksOf: () => chunksFrom(manifest, pack.pages ?? []), remote, cache, simd: rapierBuilds(manifest) });
+    const m = await buildManifest(pack, { dist, publicDir, chunksOf: () => [...chunksFrom(manifest, pack.pages ?? []), ...themeSheets], remote, cache, simd: rapierBuilds(manifest) });
     const slug = slugOf(pack.id);
     await writeFile(join(dist, 'packs', `${slug}.json`), JSON.stringify(m));
     index[pack.id] = { slug, bytes: m.bytes, at: m.at, v: m.v };

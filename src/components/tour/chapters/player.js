@@ -14,7 +14,7 @@ import { ACHIEVEMENTS } from '../../Achievements';
 // like a game, and one drawn in code that opens at once on any device. A
 // phone's button says the download where it's more than a megabyte
 // (worlds.js's WORLD_MB, in the stop's ctx).
-export const FIRST_WORLDS = ['/galaxy', '/avengers', '/dot-matrix'];
+export const FIRST_WORLDS = ['/galaxy', '/avengers/compound', '/dot-matrix'];
 const go = (to) => {
   const { label } = WORLDS.find((w) => w.to === to);
   return { label: ({ touch, mb } = {}) => (touch && mb?.[to] > 1 ? `${label} · ${mb[to]} MB` : label), to };

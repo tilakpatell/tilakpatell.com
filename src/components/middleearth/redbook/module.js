@@ -4,7 +4,13 @@
 // pure files beside this one (book, popup, ring, stone, keep, routes, rig,
 // room, valar, score); this file draws them, plays them and hears the page.
 //
-// Props: { page: a page’s id (?page=), reduced, music (on, unless false) }.
+// Props: { page: a page’s id (?page=), reduced, music (on, unless false),
+// host }. With `host` ({ scene, camera, origin, shut }) the study is built
+// into a scene that is not its own (Bag End in Hobbiton: ../shire/bagend/),
+// its room at `origin`, and drives that scene's camera; the host draws, so
+// there is no post chain and no veil, and the events go out at once. `shut`
+// keeps the book shut on the desk till `sit(true)`; `sit(false)` stands the
+// reader up again, back in the chair.
 //
 // The views: over the book; back in the chair to look round the study
 // (‘look’); at the round window looking out (‘window’); in the Palantír
@@ -19,7 +25,7 @@
 // (a thing in the study touched); 'outside' { kind, id, name, title, say,
 // clip } (Gandalf, Eru or one of the Valar); 'view' { view }; 'go' { to };
 // 'sauron' { text, loud, n, last } (the Eye speaks, held too long);
-// 'speak' {}; 'opened' {}; 'menu' {}; 'cover' {}.
+// 'speak' {}; 'opened' {}; 'menu' {}; 'cover' {}; 'seated' { on } (a host's).
 // The world adds: turn(±1), goTo(id | index), tap(nx, ny), hover(nx, ny),
 // drag(dx, dy) (pixels), wearRing(on?), holdRing(on?), ringToFire(),
 // holdStone(on?), setView(view), say(word), setMusic(on), keep, and set
@@ -29,8 +35,8 @@ import * as THREE from 'three';
 import { createBookPointer } from './padPointer';
 import { budget } from '../../../lib/device';
 import { WORLD_MB } from '../../worlds/worlds';
-import { leaf as leafOf, newBook, open as openOf, pageFromAddress, stepBook, turnTo } from './book';
-import { KEEP, allFound, find as findIn, meet, readKeep, touch } from './keep';
+import { pageFromAddress } from './book';
+import { KEEP, readKeep } from './keep';
 import { PAGES } from './pages';
 import { canWear, newRing, stepRing, wear } from './ring';
 import { newStone, stepStone } from './stone';
@@ -38,15 +44,13 @@ import { LOOK_LIMITS, damp, poseFor } from './rig';
 import { nextLine, nextView, roomThing } from './room';
 import { createMats, canvasMap } from './mats';
 import { LOOK } from './look';
-import { buildSpread } from './spread';
-import { createBook } from './book3d';
+import { createReader } from './reader';
 import { createStudy } from './study';
 import { WINDOW } from './outside';
 import { createPalantir, createRing, envArt, RADIUS } from './palantir';
-import { createMusic } from './music';
+import { createMusic, guarded } from './music';
 import { LINES, lineFor } from './sauron';
 import { warmUntilQuiet } from '../../../lib/three/warmNodes';
-import { choose, createLightPool } from '../../../lib/three/light/lightPool';
 import { BOOT, shaderShare } from '../road/boot';
 
 export const KEYS = {
@@ -65,9 +69,7 @@ const STONE_AT = [0.44, 0, -0.06];
 const RING_AT = [-0.33, 0, 0.13];
 const SIZE = { low: 0.5, mid: 0.75, high: 1 };
 const FIRE_FOR = 7; // s the Ring lies in the fire before it is taken out
-const KEEP_SPREADS = 4; // spreads kept painted; the oldest go
 const HEARTH = new THREE.Vector3(-1.06, -0.6, -0.05); // in the flames
-const POP_LIGHTS = 3; // the pop-up's point lights, lit or not
 const BLOOM_WAIT = 4000; // ms the veil waits on the bloom chain's own shaders
 const inHand = new THREE.Vector3();
 
@@ -81,50 +83,39 @@ export default {
     const fit = budget();
     const tier = fit.tier ?? 'high';
     const size = SIZE[tier] ?? 1;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x07080c);
-    scene.fog = new THREE.Fog(0x0a0807, 2.6, 5.5);
+    const host = props.host ?? null;
+    const scene = host?.scene ?? new THREE.Scene();
+    if (!host) {
+      scene.background = new THREE.Color(0x07080c);
+      scene.fog = new THREE.Fog(0x0a0807, 2.6, 5.5);
+    }
     // (far enough for the land outside the window and the sky over it)
-    const camera = new THREE.PerspectiveCamera(38, 1.6, 0.02, 320);
+    const camera = host?.camera ?? new THREE.PerspectiveCamera(38, 1.6, 0.02, 320);
+    // everything of the room under one group, at its place in the scene (a host's `origin`)
+    const root = new THREE.Group();
+    if (host?.origin) root.position.copy(host.origin);
+    scene.add(root);
+    root.updateMatrixWorld(true);
+    const hearth = root.localToWorld(HEARTH.clone());
 
     const mats = createMats();
     const env = canvasMap(envArt(Math.round(512 * Math.max(0.5, size))));
     env.mapping = THREE.EquirectangularReflectionMapping;
     const study = createStudy({ mats, tier, size, rt });
-    const book = createBook({ mats, size });
     const stoneArt = createPalantir({ mats, env });
     stoneArt.group.position.set(...STONE_AT);
     const ringArt = createRing({ mats, env });
     ringArt.group.position.set(...RING_AT);
-    scene.add(study.group, book.group, stoneArt.group, ringArt.group);
-    // the pop-up's lights: a fixed few point lights (a change of count would
-    // make every lit material again), handed each frame to the lit lanterns,
-    // windows and fires on the open spread that shine most (./spread.js)
-    const pool = createLightPool(scene, POP_LIGHTS);
-    const popLit = [];
+    root.add(study.group, stoneArt.group, ringArt.group);
     let focal = 600;
     // the music, every call to it guarded: a sound that fails is let go, and
     // the picture goes on (a world whose step throws is taken down)
-    const score = createMusic(rt, { on: props.music !== false, reduced });
-    const music = new Proxy(score, {
-      get(target, k) {
-        const v = target[k];
-        if (typeof v !== 'function') return v;
-        return (...args) => {
-          try {
-            return v.apply(target, args);
-          } catch (e) {
-            if (import.meta.env?.DEV) console.warn('[redbook] music', k, e);
-            return undefined;
-          }
-        };
-      },
-    });
+    const music = guarded(createMusic(rt, { on: props.music !== false, reduced }));
 
     // the post chain on the tiers that bloom: the candles, the fire, the Eye
     let post = null;
     let postReady = false;
-    if (fit.bloom >= 1 && rt.gfx?.post) {
+    if (!host && fit.bloom >= 1 && rt.gfx?.post) {
       try {
         post = rt.gfx.post([{ kind: 'render', scene, camera }, { kind: 'bloom', strength: LOOK.bloom.strength, radius: LOOK.bloom.radius, threshold: LOOK.bloom.threshold }, { kind: 'output' }]);
         Promise.resolve(post.ready).then(
@@ -144,14 +135,33 @@ export default {
     let keep = readKeep(rt.saves?.get?.(KEEP.key, null) ?? null);
     const save = () => rt.saves?.set?.(KEEP.key, keep);
 
-    let held = [];
+    let held = host ? null : [];
     const tell = (type, data = {}) => {
       if (held) held.push([type, data]);
       else rt.events?.emit?.(type, data);
     };
 
-    const asked = pageFromAddress(props.page);
-    let bk = newBook({ reduced, page: asked ?? 0, cover: asked != null ? 1 : undefined });
+    // the book and its playing (./reader.js): its pop-up's lights, its toys, its keep
+    const reader = createReader({
+      scene,
+      mats,
+      size,
+      env,
+      music,
+      keep: {
+        get: () => keep,
+        set: (k) => {
+          keep = k;
+          save();
+        },
+      },
+      tell,
+      reduced,
+      page: props.page,
+    });
+    root.add(reader.group);
+    if (host?.shut) reader.hold(true);
+    let seated = !host?.shut; // (the reader at the book, or back in the chair: a host's)
     let ring = newRing();
     let stone = newStone();
     let wantStone = false;
@@ -161,14 +171,9 @@ export default {
     let goIn = 0;
     let goWhere = null;
     let dragging = 0; // s since the last drag
-    let landed = -1;
-    let coverTold = bk.cover >= 1;
-    let coverCued = bk.cover >= 1;
-    let rose = false; // (the spread coming has been heard to stand)
     let eyeCued = false;
     let spoken = 0; // (how many of the Eye’s lines it has said, this time the stone is held)
-    let arrivalBurst = asked == null && !reduced ? 0.9 : -1;
-    let frozen = false; // (the checks’: a turn held where set() put it)
+    let pinned = null; // (the checks’: the camera held where set({ eye }) put it)
     let hoverName = null;
     let ringHover = false;
     let lit = null; // the Vala lit by the mouse
@@ -179,62 +184,8 @@ export default {
     // camera goes, where it was cut there in a frame while the camera eased)
     let lookTo = null;
     let aspect = 1.6;
-    const start = poseFor(bk.cover < 1 ? 'room' : 'book', aspect);
+    const start = poseFor(reader.state.cover < 1 ? 'room' : 'book', aspect);
     const pose = { at: [...start.at], look: [...start.look], fov: start.fov };
-
-    // the spreads, built as they are wanted; the few last used are kept
-    const spreads = new Map();
-    const spreadAt = (i) => {
-      if (!spreads.has(i)) {
-        spreads.set(i, buildSpread(i, { mats, size }));
-        for (const [k, s] of spreads) {
-          if (spreads.size <= KEEP_SPREADS) break;
-          if (k === i || k === bk.page || k === bk.turning?.from || k === bk.turning?.to || s === book.shown.left || s === book.shown.right) continue;
-          s.dispose();
-          spreads.delete(k);
-        }
-      } else {
-        // (most recently used last)
-        const s = spreads.get(i);
-        spreads.delete(i);
-        spreads.set(i, s);
-      }
-      return spreads.get(i);
-    };
-
-    // which spreads show where, the cover, the leaf, how open each stands
-    const lay = () => {
-      book.setCover(bk.cover);
-      const tr = bk.turning;
-      if (!tr) {
-        const s = spreadAt(bk.page);
-        book.show('left', s);
-        book.show('right', s);
-        book.setLeaf(null);
-        s.set(openOf(bk));
-        return;
-      }
-      const from = spreadAt(tr.from);
-      const to = spreadAt(tr.to);
-      const forward = tr.to > tr.from;
-      const lt = leafOf(bk);
-      from.set(openOf(bk, 'from'));
-      to.set(openOf(bk, 'to'));
-      // (while the spread going folds, it is all there is; then the leaf
-      // lifts off it and the spread coming shows under the leaf, its own
-      // side first and the other side once the leaf is over)
-      if (lt <= 0) {
-        book.show('left', from);
-        book.show('right', from);
-        book.setLeaf(null);
-        return;
-      }
-      const over = lt > 0.5;
-      book.show(forward ? 'right' : 'left', to);
-      book.show(forward ? 'left' : 'right', over ? to : from);
-      if (forward) book.setLeaf(lt, from, to);
-      else book.setLeaf(1 - lt, to, from);
-    };
 
     // what a tap or a hover hits, in the view it is in
     const ray = new THREE.Raycaster();
@@ -248,13 +199,7 @@ export default {
       ray.setFromCamera(ndc, camera);
       if (wantStone) return ray.intersectObject(stoneArt.stone, false)[0] ?? null;
       if (view === 'window') return ray.intersectObjects([study.outside.gandalf, study.outside.eru, study.outside.sky], false)[0] ?? null;
-      const s = bk.turning ? null : spreadAt(bk.page);
-      const targets = [stoneArt.stone, ringArt.band, ...study.things];
-      if (bk.cover < 1) targets.push(book.halves.face);
-      if (s) {
-        if (view === 'book') targets.push(...s.pickable.filter(seen));
-        targets.push(...[...s.left.children, ...s.right.children].filter((o) => o.userData.ground));
-      }
+      const targets = [stoneArt.stone, ringArt.band, ...study.things, ...reader.targets(view === 'book')];
       return ray.intersectObjects(targets, false).filter((h) => seen(h.object))[0] ?? null;
     };
     const describe = (hit) => {
@@ -267,30 +212,8 @@ export default {
         return p ? { ...p, name: p.item.name, title: p.item.title } : null;
       }
       if (o.userData.ring) return { kind: 'ring', name: 'The One Ring' };
-      if (o.userData.cover) return { kind: 'cover', name: 'The Red Book' };
       if (o.userData.room) return { kind: 'room', id: o.userData.room, index: o.userData.index, name: roomThing(o.userData.room)?.name ?? null };
-      if (o.userData.ground) return view === 'book' ? { kind: 'ground', side: o.userData.ground, name: null } : { kind: 'book', name: 'The Red Book' };
-      const s = spreadAt(bk.page);
-      const st = s.pieceOf(o.userData.piece);
-      if (!st) return null;
-      const page = PAGES[bk.page];
-      if (st.spec.find) return { kind: 'find', st, name: page.find.name };
-      const toy = page.toys.find((t) => t.id === st.spec.toy);
-      return { kind: 'toy', st, toy, name: toy?.name ?? null };
-    };
-
-    const playToy = (st, toy) => {
-      const page = PAGES[bk.page];
-      const s = spreadAt(bk.page);
-      const acts = s.act(st.spec.id, st.spec.does ?? []);
-      keep = touch(keep, page.id, toy.id);
-      if (toy.who && !keep.met.includes(toy.who)) {
-        keep = meet(keep, toy.who);
-        tell('met', { who: toy.who, name: toy.name });
-        music.cue('met');
-      }
-      save();
-      tell('toy', { page: page.id, toy: toy.id, name: toy.name, say: toy.say, who: toy.who ?? null, clip: toy.clip ?? null, acts });
+      return reader.describe(o, view === 'book');
     };
 
     const ringState = () => tell('ring', { worn: ring.worn, cooling: ring.cooldown > 0, held: ringHeld, fire: ringFire > 0 });
@@ -299,7 +222,7 @@ export default {
       if (wantStone) holdStone(false);
       view = v;
       lookTo = [0, 0];
-      music.page(v === 'window' ? 'havens' : (PAGES[bk.page]?.id ?? 'met'));
+      music.page(v === 'window' ? 'havens' : (PAGES[reader.page]?.id ?? 'met'));
       lit = null;
       if (v !== 'window') study.outside.light(null, false);
       else study.outside.wake();
@@ -362,34 +285,6 @@ export default {
           else tell('menu');
         }
 
-        // the book
-        if (!frozen) bk = stepBook(bk, dt);
-        if (!coverCued && bk.cover > 0) {
-          coverCued = true;
-          music.cue('cover');
-        }
-        if (!coverTold && bk.cover >= 1) {
-          coverTold = true;
-          tell('cover');
-          music.page(PAGES[bk.page]?.id ?? null);
-        }
-        if (bk.turning && !rose && bk.turning.t > 0.7) {
-          rose = true;
-          music.cue('rise');
-        }
-        if (!bk.turning && bk.page !== landed) {
-          landed = bk.page;
-          const p = PAGES[bk.page];
-          const id = p?.id ?? (bk.page === PAGES.length ? 'met' : 'kept');
-          tell('page', { index: bk.page, id, title: p?.title ?? null });
-          if (bk.cover >= 1 && view !== 'window') music.page(id);
-        }
-        // the dragon goes up once the Shire has grown, the first time
-        if (arrivalBurst > 0 && bk.cover >= 1 && bk.page === 0 && !bk.turning) {
-          arrivalBurst -= dt;
-          if (arrivalBurst <= 0) spreadAt(0).act('dragon', [{ act: 'burst', colour: '#9cff7a' }, { act: 'fly' }]);
-        }
-
         // the Ring: worn, held, or in the fire
         const r = stepRing(ring, dt);
         if (r.torn) {
@@ -438,21 +333,16 @@ export default {
         }
 
         // the drawing
-        lay();
-        popLit.length = 0;
-        for (const sp of new Set([book.shown.left, book.shown.right])) {
-          sp?.tick(dt, ring.vision);
-          sp?.lights(popLit);
-        }
-        pool.set(choose(popLit, POP_LIGHTS, { eye: camera.position, focal }));
+        reader.step(dt, { vision: ring.vision, camera, focal, quiet: view === 'window' });
         study.tick(dt, { dread: ring.dread, vision: ring.vision, camera, view });
         stoneArt.tick(dt, { held: stone.held, eye: stone.eye, seen: stone.seen, look: eyeLook, camera, reduced });
-        const carry = ringHeld ? camera.localToWorld(inHand.set(0.06, 0.02, -0.17)) : ringFire > 0 ? HEARTH : null;
+        const carry = ringHeld ? camera.localToWorld(inHand.set(0.06, 0.02, -0.17)) : ringFire > 0 ? hearth : null;
         ringArt.tick(dt, { hover: ringHover, worn: ring.worn, held: ringHeld, heat: ringFire > 0 ? 1 : ringHeld ? 0.35 : ringHover ? 0.08 : 0, camera, at: carry });
         music.update(dt, { vision: ring.vision, dread: ring.dread, stone: stone.held ? 1 : 0, eye: stone.eye * (0.6 + 0.4 * stone.seen) });
 
         // the camera: the room, the book, round the room, the window, or the stone
-        const mode = stone.held || wantStone ? 'stone' : view !== 'book' ? view : bk.cover < 1 && bk.rest > 0 ? 'room' : 'book';
+        const bk = reader.state;
+        const mode = stone.held || wantStone ? 'stone' : view !== 'book' ? view : !seated || (bk.cover < 1 && bk.rest > 0) ? 'room' : 'book';
         const want = poseFor(mode, aspect, { stone: [STONE_AT[0], STONE_AT[1] + 0.075 + RADIUS, STONE_AT[2]], window: [WINDOW.x, WINDOW.y, WINDOW.z] });
         // (in the stone, the head goes nearer as the Eye fixes on it, toward the Eye up over the tower)
         if (mode === 'stone') {
@@ -479,14 +369,20 @@ export default {
         }
         camera.position.set(...pose.at);
         camera.position.x += look.pan;
+        camera.position.add(root.position);
         if (mode === 'stone' && stone.seen > 0 && !reduced) {
           const k = stone.seen * 0.0025;
           camera.position.x += Math.sin(performance.now() * 0.031) * k;
           camera.position.y += Math.sin(performance.now() * 0.027 + 1) * k;
         }
-        camera.lookAt(pose.look[0] + look.pan, pose.look[1], pose.look[2]);
+        camera.lookAt(pose.look[0] + look.pan + root.position.x, pose.look[1] + root.position.y, pose.look[2] + root.position.z);
         camera.rotateY(look.yaw);
         camera.rotateX(look.pitch);
+        if (pinned) {
+          camera.position.set(...pinned.at).add(root.position);
+          camera.lookAt(pinned.look[0] + root.position.x, pinned.look[1] + root.position.y, pinned.look[2] + root.position.z);
+          pose.fov = pinned.fov ?? pose.fov;
+        }
         if (Math.abs(camera.fov - pose.fov) > 0.01) {
           camera.fov = pose.fov;
           camera.updateProjectionMatrix();
@@ -513,7 +409,7 @@ export default {
           onProgress(BOOT.load[0], 'load');
           if (post) await Promise.race([Promise.resolve(post.ready).catch(() => {}), new Promise((r) => setTimeout(r, BLOOM_WAIT))]);
           if (!alive()) return;
-          lay();
+          reader.lay();
           onProgress(BOOT.load[1], 'shaders');
           await warmUntilQuiet({ renderer: rt.gfx?.renderer, draw: () => world.draw(), roots: [scene], alive, onLeft: (left, most) => onProgress(shaderShare(left, most), 'shaders') });
         } finally {
@@ -541,13 +437,7 @@ export default {
         music.wake();
         if (wantStone) return;
         if (view !== 'book') setView('book');
-        const at = bk.turning ? (bk.queued ?? bk.turning.to) : bk.page;
-        const before = bk.turning;
-        bk = turnTo(bk.cover < 1 ? { ...bk, cover: 1, rest: 0 } : bk, at + Math.sign(dir));
-        if (bk.turning && bk.turning !== before) {
-          rose = false;
-          music.cue('turn');
-        }
+        reader.turn(dir);
       },
       goTo(id) {
         const i = typeof id === 'number' ? id : pageFromAddress(id);
@@ -555,12 +445,7 @@ export default {
         music.wake();
         if (wantStone) holdStone(false);
         if (view !== 'book') setView('book');
-        const before = bk.turning;
-        bk = turnTo(bk.cover < 1 ? { ...bk, cover: 1, rest: 0 } : bk, i);
-        if (bk.turning && bk.turning !== before) {
-          rose = false;
-          music.cue('turn');
-        }
+        reader.goTo(i);
       },
       tap(nx, ny) {
         music.wake();
@@ -584,21 +469,11 @@ export default {
         }
         if (d.kind === 'stone') holdStone(true);
         else if (d.kind === 'ring') world.holdRing(!ringHeld);
-        else if (d.kind === 'cover') bk = { ...bk, rest: 0 };
+        else if (d.kind === 'cover') reader.open();
         else if (d.kind === 'book') setView('book');
         else if (d.kind === 'room') playRoom(d);
         else if (d.kind === 'ground') world.turn(d.side === 'left' ? -1 : 1);
-        else if (d.kind === 'find') {
-          if (ring.vision > 0.5) {
-            const page = PAGES[bk.page];
-            if (!keep.found.includes(page.id)) {
-              keep = findIn(keep, page.id);
-              save();
-              tell('found', { page: page.id, name: page.find.name, all: allFound(keep) });
-              music.cue('find');
-            }
-          }
-        } else if (d.kind === 'toy' && d.toy) playToy(d.st, d.toy);
+        else reader.play(d, { vision: ring.vision });
         return d;
       },
       hover(nx, ny) {
@@ -677,10 +552,28 @@ export default {
       // the word at the Doors of Durin
       say(word) {
         const w = String(word ?? '').toLowerCase().replace(/[^a-z]/g, '');
-        if (w !== 'mellon' || PAGES[bk.page]?.id !== 'moria') return false;
-        spreadAt(bk.page).act('moon', [{ act: 'show', target: ['cliff-lit'] }]);
+        if (w !== 'mellon' || PAGES[reader.page]?.id !== 'moria') return false;
+        reader.spread.act('moon', [{ act: 'show', target: ['cliff-lit'] }]);
         tell('opened');
         return true;
+      },
+      // a host's: sit at the book (it opens itself the first time), or stand back to the chair
+      sit(on = true) {
+        seated = Boolean(on);
+        if (seated) {
+          reader.hold(false);
+          music.setOn(props.music !== false);
+          music.wake();
+        } else {
+          if (wantStone) holdStone(false);
+          if (ringHeld) world.holdRing(false);
+          if (view !== 'book') setView('book');
+          music.setOn(false);
+        }
+        tell('seated', { on: seated });
+      },
+      get seated() {
+        return seated;
       },
       setMusic(on) {
         music.setOn(on);
@@ -689,7 +582,7 @@ export default {
         return keep;
       },
       get page() {
-        return bk.page;
+        return reader.page;
       },
       get ring() {
         return ring;
@@ -701,17 +594,9 @@ export default {
         return view;
       },
       // (the checks’: open the book at a page at once, the Ring on or off, the stone up, a view)
-      set({ page, worn, stone: up, turning, view: v, ringHeld: rh, ringFire: rf, gaze } = {}) {
-        frozen = false;
-        if (turning) {
-          const [from, to, t] = turning;
-          bk = { ...newBook({ reduced: true, page: from }), reduced, turning: { from, to, t } };
-          frozen = true;
-        }
-        if (page != null) {
-          const i = typeof page === 'number' ? page : pageFromAddress(page);
-          if (i != null) bk = { ...newBook({ reduced: true, page: i }), reduced };
-        }
+      set({ page, worn, stone: up, turning, view: v, ringHeld: rh, ringFire: rf, gaze, cover, eye } = {}) {
+        pinned = eye ?? null;
+        reader.set({ page, turning, cover });
         if (worn != null) {
           ring = { ...wear(ring, worn), vision: worn ? 1 : 0 };
           ringState();
@@ -724,30 +609,27 @@ export default {
         if (v) setView(v);
         if (rh != null) world.holdRing(rh);
         if (rf) world.ringToFire();
-        arrivalBurst = -1;
       },
       dispose() {
         rt.input?.unbind?.();
         save();
         music.dispose();
-        pool.dispose();
-        for (const s of spreads.values()) s.dispose();
-        spreads.clear();
         study.dispose();
-        book.dispose();
+        reader.dispose();
         stoneArt.dispose();
         ringArt.dispose();
         mats.dispose();
         env.dispose();
         post?.dispose?.();
+        scene.remove(root);
         if (typeof window !== 'undefined' && window.__REDBOOK__?.world === world) delete window.__REDBOOK__;
       },
     };
-    lay();
-    if (import.meta.env?.DEV && typeof window !== 'undefined') {
+    reader.lay();
+    if (!host && import.meta.env?.DEV && typeof window !== 'undefined') {
       const info = () => {
         const r = rt.gfx?.renderer?.info?.render ?? {};
-        return { calls: r.drawCalls ?? r.calls ?? 0, triangles: r.triangles ?? 0, page: bk.page, spreads: spreads.size, vision: ring.vision, dread: ring.dread, view, tier, music: music.stats() };
+        return { calls: r.drawCalls ?? r.calls ?? 0, triangles: r.triangles ?? 0, page: reader.page, spreads: reader.spreads.size, vision: ring.vision, dread: ring.dread, view, tier, music: music.stats() };
       };
       window.__REDBOOK__ = { world, info };
     }

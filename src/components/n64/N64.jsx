@@ -207,7 +207,7 @@ export default function N64({ mode = 'overlay', onExit = null, onTribute = null 
                 </div>
               ))}
             </dl>
-            <p className="n64-small">The emulator has its own controller controls and save states. Emulation by EmulatorJS (GPL-3.0).</p>
+            <p className="n64-small">Move the pointer over the game to show the emulator toolbar. Open Controls there to remap the controller. Emulation by EmulatorJS (GPL-3.0).</p>
             {onExit && <p className="n64-small">During a game, hold both controller stick buttons for 1 second to return to the island.</p>}
             <input ref={input} type="file" accept=".z64,.n64,.v64,.rom,.bin" hidden onChange={(e) => take(e.target.files?.[0])} />
           </div>

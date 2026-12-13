@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { COURSES } from './courses/index';
 import { drain, enterArea, enterCourse, exitCourse, newGame, stepGame, tick, deliverDialogs } from './rules/game';
+import { createDesktopSocial } from '../../lib/ai/desktopSocial';
 import { createToadFocus } from './rules/toadSocial';
 import { createPadRest } from '../../lib/padRest';
 import { SAVE, SAVE_VERSION, blank, clean, starTotal } from './rules/save';
@@ -27,6 +28,7 @@ import { ZOOMS } from './rules/camera';
 import { createScene } from './scene';
 import { stepOf } from './online';
 import { VIEW_CODE } from '../../lib/viewMode';
+import { warmFirst } from '../../lib/three/warmNodes';
 
 export const KEYS = {
   up: ['KeyW', 'ArrowUp'],
@@ -44,7 +46,14 @@ export const KEYS = {
   pause: ['Escape', 'KeyP'],
   enter: ['Enter', 'NumpadEnter'],
 };
+const MENU_KEYS = { pause: KEYS.pause };
 const ALL_STARS = COURSES.length * 3;
+// ms at most the first frame waits for its shaders (lib/three/warmNodes; a chip makes them in a few frames)
+export const WARM_WAIT = 8000;
+// what an event draws, one of each kind of puff, sparkle and blast (scene.js's fx), and where: far
+// under the castle, out of every view
+const WARM_FX = ['pound', 'coin', 'explode'];
+const WARM_AT = { x: 0, y: -1e7, z: 0 };
 
 // the sound for an event
 function soundOf(e) {
@@ -87,9 +96,11 @@ export default {
     const scene = createScene(renderer, { small, post: rt.gfx.post });
     scene.setLook(save.look);
     const g = newGame({ save });
-    const toadFocus = createToadFocus();
+    const desktop = createDesktopSocial();
+    const detachSocial = typeof window !== 'undefined' ? desktop.attach(window) : null;
+    const toadFocus = createToadFocus(desktop);
     const ownPad = createPadRest();
-    let wasMenu = false;
+    let wasMenu = true;
     let socialHint = '';
     await scene.setArea(g.areaId);
     let shown = g.areaId;
@@ -99,7 +110,7 @@ export default {
     let held = false; // (a parity view's: world.view, development's)
     let first = false; // out of his eyes (V): behind him at every start
 
-    rt.input.bind(KEYS);
+    rt.input.bind(MENU_KEYS);
     const touch = { x: 0, y: 0, held: new Set(), pressed: new Set() };
     const press = (name) => touch.pressed.add(name);
 
@@ -171,7 +182,7 @@ export default {
         bp: pressed('b') || Boolean(tapped.b || tapped.x) || t.has('b'),
         z: snap.action('z') || Boolean(pad?.lt || pad?.rt) || touch.held.has('z'),
         zp: pressed('z') || Boolean(tapped.lt || tapped.rt) || t.has('z'),
-        walk: snap.action('walk'),
+        walk: snap.action('walk') || Boolean(pad?.l3),
         start: Boolean(tapped.start) || t.has('start'),
         camL: pressed('camL') || Boolean(tapped.lb) || t.has('camL'),
         camR: pressed('camR') || Boolean(tapped.rb) || t.has('camR'),
@@ -181,7 +192,7 @@ export default {
         // (the look's tilt, and the view itself: his eyes', rules/camera.js's stepEyes)
         camStickY: pad?.ry ?? 0,
         camDragY: snap.pointer?.drag?.dy ?? 0,
-        viewp: pressed('view') || t.has('view'),
+        viewp: pressed('view') || Boolean(tapped.r3) || t.has('view'),
         pause: pressed('pause') || Boolean(tapped.start),
       };
       touch.pressed.clear();
@@ -223,6 +234,18 @@ export default {
       game: g,
       // (the look's chain built before the first frame: runtime.js waits for it)
       ready: scene.ready,
+      // then its shaders (the 3D side's design, lane E, 2026-12-13): the title's frame was shown with
+      // the game's still to make, and Start's first frame made them. Everything in the area, Mario and
+      // what is hidden behind the title too, is drawn out of sight until the pipeline guard holds
+      // nothing back (lib/three/warmNodes), WARM_WAIT at most; one of each effect is made for it,
+      // which fades out where nobody sees it
+      prepare(onProgress, opts) {
+        for (const type of WARM_FX) scene.fx(type, WARM_AT);
+        // (the cast is made by a frame's sync: one now, so it is there to warm. The warm draws
+        // themselves don't sync, which would hide again what the title hides: his shadow, Mario)
+        if (shown === g.areaId) scene.sync(g, g.alpha, []);
+        return warm(onProgress, opts);
+      },
       scene,
       tune: () => [
         { name: 'camera', items: [zoom(0, 'near'), zoom(1, 'middle'), zoom(2, 'far')] },
@@ -246,20 +269,22 @@ export default {
         // Start shortcut unless another dialog (including the guide) covers it.
         const menu = g.mode === 'title' || g.mode === 'pause';
         const leavingMenu = wasMenu && !menu;
+        if (menu !== wasMenu) rt.input.bind(menu ? MENU_KEYS : KEYS);
         wasMenu = menu;
-        const covered = snap.pad && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
+        const covered = typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
           || [...document.querySelectorAll('[aria-modal="true"]:not(.m64-pause), [data-pad-menu]:not(.m64-title), #guide-panel, .hud-menu-list')].some(el => el.getClientRects().length));
         if (!ownPad(snap.pad, covered || leavingMenu)) snap = { ...snap, pad: null, tapped: {} };
         else if (menu) snap = { ...snap, tapped: { start: snap.tapped?.start } };
-        const available = !loading && g.mode === 'play';
+        const available = !covered && !loading && g.mode === 'play';
         const social = toadFocus(g, snap, available);
         socialHint = social.hint;
         if (social.spoke) deliverDialogs(g);
-        if (social.owns) {
+        if (social.owns && snap.pad) {
           const quiet = { a: false, x: false, y: false, lt: false, rt: false, ltv: 0, rtv: 0 };
           snap = { ...snap, pad: { ...snap.pad, ...quiet }, tapped: { ...snap.tapped, ...quiet } };
         }
         const inp = inputOf(snap);
+        if (menu) inp.ap = false;
         if (inp.viewp && g.mode === 'play') first = !first;
         inp.first = first;
         if (inp.pause && (g.mode === 'play' || g.mode === 'pause')) {
@@ -371,6 +396,7 @@ export default {
         persist();
       },
       dispose() {
+        detachSocial?.();
         gone = true;
         rt.input.unbind();
         sounds?.dispose();
@@ -381,6 +407,7 @@ export default {
         renderer.shadowMap.type = was.type;
       },
     };
+    const warm = warmFirst({ renderer, draw: () => scene.render(), roots: [scene.scene], wait: WARM_WAIT });
     // (development: named views for scripts/gpu-parity.mjs, each an area as
     // the rules open it, Mario at one of its entries, then two seconds of
     // the rules from a clock put back to nothing, nothing pressed and every

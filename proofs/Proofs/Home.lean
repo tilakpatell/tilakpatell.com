@@ -7,8 +7,8 @@ public import Mathlib
 
 The home sun grew past the biggest world, and the whole home system with it by one factor,
 `k` (`src/components/universe/scale.js`'s `SUN_SCALE`): the stations' ring and the stations, the
-belt, the edge, the ceiling, the high lanes and the phone (`layout.js`, `universes.js`, `ship.js`,
-`lanes.js`, `phone.js`). The rules the sun was held by (`scale.test.js`), and what the growth
+belt, the edge, the ceiling and the high lanes (`layout.js`, `universes.js`, `ship.js`,
+`lanes.js`; the phone too, till it left the home system for the Vault on 2026-12-13). The rules the sun was held by (`scale.test.js`), and what the growth
 changes, stated over the reals and proved:
 
 * `ratio_kept`, `past_kept`: a share of one home length in another, and a rule that one is past

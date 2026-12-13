@@ -71,6 +71,8 @@
 
 /* the one Menu */
 :where(.hud-menu):not(hud-none):not(hud-nil) { position: relative; }
+/* (Menu is the last of a world's chips, whatever order the world lists them in) */
+:where(.hud-tools > .hud-menu):not(hud-none):not(hud-nil) { order: 1; }
 :where(.hud-menu-list):not(hud-none):not(hud-nil) { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 6; display: grid; min-width: 13rem; padding: 0.3rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
 :where(.hud-menu-list > *):not(hud-none):not(hud-nil) { display: block; padding: 0.55rem 0.7rem; border: 0; border-radius: calc(var(--hud-radius) * 2 / 3); background: none; color: var(--hud-ink); font: 500 var(--hud-fs-value)/1.2 var(--hud-face); text-align: left; text-decoration: none; cursor: pointer; }
 :where(.hud-menu-list > :is(button, a):hover, .hud-menu-list > :is(button, a):focus-visible):not(hud-none):not(hud-nil) { background: color-mix(in srgb, var(--hud-accent) 18%, transparent); outline: none; }
@@ -109,6 +111,9 @@
 :where(.hud-list):not(hud-none):not(hud-nil) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(25rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; pointer-events: auto; padding: 0.75rem; border: var(--hud-border); border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-glass-hi); color: var(--hud-ink); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
 :where(.hud-list-head):not(hud-none):not(hud-nil) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 var(--hud-title-face); }
 :where(.hud-list-head p):not(hud-none):not(hud-nil), :where(.hud-list-flavour):not(hud-none):not(hud-nil) { margin: 0; }
+/* its buttons (Close, Go there): the kit's button, drawn in the list's own ink where a world hangs the list outside the HUD's frame and the skin's variables are not set (the towns) */
+:where(.hud-list .hud-btn):not(hud-none):not(hud-nil) { flex: none; border: var(--hud-border, 1px solid color-mix(in srgb, currentColor 35%, transparent)); background: var(--hud-glass, color-mix(in srgb, currentColor 6%, transparent)); box-shadow: none; color: inherit; font: 600 var(--hud-fs-value, 0.8125rem)/1.2 var(--hud-face, var(--font-sans)); }
+:where(.hud-list .hud-btn:hover, .hud-list .hud-btn:focus-visible):not(hud-none):not(hud-nil) { border-color: var(--hud-accent, currentColor); }
 :where(.hud-list-flavour):not(hud-none):not(hud-nil) { margin: -0.2rem 0 0.6rem; color: var(--hud-muted); font-size: var(--hud-fs-value); }
 :where(.hud-list ul):not(hud-none):not(hud-nil) { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 /* (each row a wash of the world’s ink, so it shows on a light skin’s glass too; white where a list sits in no skin) */
@@ -226,3 +231,10 @@
 /* the reticle in a game's own crosshair shape (Reticle's `shape`): centred, the ink's colour, the hit's */
 :where(.hud-reticle-shape svg):not(hud-none):not(hud-nil) { position: absolute; left: calc(-1 * var(--reticle-size, 28px) / 2); top: calc(-1 * var(--reticle-size, 28px) / 2); width: var(--reticle-size, 28px); height: var(--reticle-size, 28px); color: var(--hud-ink, #f6f3ea); filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); transform: scale(calc(1 - 0.25 * var(--tight, 0))); transition: transform var(--t-fast, 120ms) ease; }
 :where(.hud-reticle-shape[data-hit] svg):not(hud-none):not(hud-nil) { color: var(--hud-bad, #ff7a5a); }
+
+/* by touch, a thumb's 44px on everything of the kit that is pressed: its
+   buttons and chips (31px as drawn) and the Menu's rows (26 to 33) */
+@media (pointer: coarse) {
+  :where(.hud-btn, .hud-chip, .hud-menu-list > :is(button, a, .hud-menu-item)):not(hud-none):not(hud-nil) { min-height: 44px; }
+  :where(.hud-menu-list > :is(button, a, .hud-menu-item)):not(hud-none):not(hud-nil) { display: flex; align-items: center; }
+}

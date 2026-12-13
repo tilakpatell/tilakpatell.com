@@ -4,6 +4,7 @@ import { RiArrowLeftLine, RiArrowRightLine, RiCheckLine } from 'react-icons/ri';
 import { textOf } from './steps';
 import { rowsFor } from './briefs';
 import { KeyTable } from '../guide/KeyTable';
+import { CloseButton } from '../ui';
 import { useAchievements } from '../Achievements';
 import { categoryAt } from '../feed/feed';
 import { THINGS_TO_DO, isDone } from '../../data/todo';
@@ -469,9 +470,14 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
               </span>
             )}
           </p>
-          <h2 id={`${ids}-title`} className="dialog-title tour-title">
-            {title}
-          </h2>
+          {/* (the house ×, beside the title: the same as Skip the tour, the
+              owner's yes to the UX audit's question 6) */}
+          <div className="tour-head">
+            <h2 id={`${ids}-title`} className="dialog-title tour-title">
+              {title}
+            </h2>
+            <CloseButton label="Close the tour" className="tour-x" onClick={() => finish('skipped')} />
+          </div>
           <p id={`${ids}-text`} className="tour-text">
             {text}
           </p>

@@ -1,5 +1,6 @@
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { nearbyResident, LOCO_NAMES, locoLine } from './residents';
+import { readWalkPad, walkPad } from './walkPad';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
@@ -9,6 +10,7 @@ import { keptOver } from '../../../lib/kept';
 import { WorldHost, useWorld } from '../../../runtime';
 import { Objective } from '../../../runtime/hud';
 import { readPad, stirs, typing } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
 import { Bubble, Convo, QuestList, Stick } from '../../middleearth/towns/TownHud';
 import { keyDown, keyUp, moveOf } from '../../middleearth/towns/keys';
 import { drawMap } from '../../middleearth/towns/map';
@@ -49,6 +51,7 @@ import { seedsOf } from '../earn';
 import GuideCue from '../../guide/GuideCue';
 import { useTravellers } from '../../middleearth/towns/useTravellers';
 import LoadingVeil from '../../worlds/LoadingVeil';
+import { useGroundArrival, useGroundFrame } from '../arrivalContext';
 import citadelModule from './module';
 
 // The Citadel of Ricks, the world: walk in through the portal as Rick
@@ -188,10 +191,11 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', fr
     [earn, shifts, pay],
   );
   const world = three.on && gl !== 'failed' && gl !== 'lost';
+  const arrival = useGroundArrival(world ? 'loading' : 'flat');
   return (
     <section className="shire-world citadel-world" aria-labelledby="citadel-title" data-mode={world ? '3d' : 'cards'}>
       <RmEarnNote note={earned} />
-      {world ? <World prog={prog} done={done} complete={complete} worked={worked} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} frozen={frozen} onHangar={onHangar} menu={menu} news={news} heardNews={heardNews} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World arrival={arrival?.showing} prog={prog} done={done} complete={complete} worked={worked} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} frozen={frozen || arrival?.showing} onHangar={onHangar} menu={menu} news={news} heardNews={heardNews} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
     </section>
   );
 }
@@ -199,7 +203,7 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', fr
 // others online on the concourse (middleearth/towns/useTravellers), as Ricks from other dimensions
 const ROOM = { bound: 160, motion: true };
 
-function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, frozen, onHangar, menu, news, heardNews }) {
+function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, frozen, onHangar, menu, news, heardNews }) {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const trav = useTravellers('citadel', gl === 'on', ROOM);
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.3 });
@@ -291,7 +295,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
   if (status === 'loading' || status === 'ready' || status === 'on') heard.current = true;
   useEffect(() => {
     if (!heard.current) return;
-    if (status === 'failed') setGl('failed');
+    if (status === 'failed' || status === 'slow') setGl('failed');
     else if (status === 'lost') setGl('lost');
   }, [status, setGl]);
   useEffect(() => {
@@ -697,7 +701,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
-    const down = (e) => !typing(e.target) && !wardrobeRef.current && keyDown(s.keys, e); // (not while the wardrobe's open over him)
+    const down = (e) => !typing(e.target) && s.mode === 'walk' && !activePadModal() && !wardrobeRef.current && keyDown(s.keys, e); // (not while the wardrobe's open over him)
     const up = (e) => keyUp(s.keys, e);
     const blur = () => s.keys.clear();
     window.addEventListener('keydown', down);
@@ -725,6 +729,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const s = sim.current;
     const down = (e) => {
       if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey || wardrobeRef.current) return;
+      if (activePadModal()) return;
       if (isEmoteKey(e)) {
         e.preventDefault();
         if (!e.repeat && s.mode === 'walk') s.wheel.down(s.t);
@@ -783,6 +788,11 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       const k = e.key;
       const onButton = e.target instanceof HTMLButtonElement;
       if (s.mode === 'walk') {
+        const modal = activePadModal();
+        if (modal) {
+          if (listNow.current && modal.matches('.shire-list') && k.toLowerCase() === 'm') setList(false);
+          return;
+        }
         if (moveOf(e)) {
           e.preventDefault();
           audioContext();
@@ -838,22 +848,22 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
     const s = sim.current;
     const p = progRef.current;
     const fast = import.meta.env.DEV ? (s.speedup ?? 1) : 1;
-    const still = cardRef.current != null; // (an episode's card is up: drawn, but no clock, herd, line, Cop Rick or Loco moves on, nor does he)
+    const still = cardRef.current != null || (s.mode === 'walk' && Boolean(activePadModal()));
+    if (still) s.keys.clear();
     const dt = still ? 0 : Math.min(0.05, ms / 1000) * fast;
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const raw = readPad();
+    const raw = arrival ? null : readWalkPad(s, readPad(), s.mode !== 'walk' || listNow.current || wardrobeRef.current || menu?.open);
     const before = s.padBefore ?? {};
     s.padBefore = raw ?? {};
-    if (still && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
+    if (cardRef.current != null && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
     const holding = Boolean(raw?.lt || raw?.ltv >= 0.5);
     const town = s.where === 'mortytown';
     const resident = s.mode === 'walk' ? nearbyResident(a.residents(s.where), s.h, s.where, { face: holding, lock: holding && before.lt ? s.resident?.id : null, red: p.mood === 'red' }) : null;
     const speaker = resident ? (town ? 'town:' : '') + resident.id : null;
     const social = conversation.sample(wardrobeRef.current ? null : raw, speaker, !still && !s.wheel.open && s.mode === 'walk', resident?.name);
-    const pad = social.pad; // (the wardrobe's open over him: the pad's for it)
-    const pressed = (b) => pad?.[b] && !before[b];
+    const pad = !still && s.mode === 'walk' ? walkPad(s, social.pad, before, dt, { enter, list: () => setList(true), view: turnView, wardrobe: () => !hasHangar && setWardrobe(true), emote: pickEmote }) : null;
     const red = p.mood === 'red';
 
     // out of his eyes (V) the tilt is his look, up as well as down; back
@@ -867,12 +877,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       if (pad) {
         fwd -= pad.ly;
         side += pad.lx;
-        if (Math.abs(pad.rx) > 0) {
-          s.yaw -= pad.rx * dt * 2.4;
-          s.dragAt = s.t;
-        }
-        if (pressed('a') && s.near) enter(s.near);
-        if (pressed('y')) setList((v) => !v);
+
       }
       const run = k.has('run') || Math.hypot(s.stick.x, s.stick.y) > 0.92 || Boolean(pad?.rb || pad?.lb);
       const mv = cameraMove(s.yaw, Math.max(-1, Math.min(1, fwd)), Math.max(-1, Math.min(1, side)));
@@ -1153,15 +1158,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
   };
   const tickRef = useRef(tick);
   tickRef.current = tick;
-  // (live: the frame handed to the world, and the runtime's loop woken for it)
-  useEffect(() => {
-    if (!live) return undefined;
-    frame.current = (ms, now) => tickRef.current(ms, now);
-    view.rt?.invalidate();
-    return () => {
-      frame.current = null;
-    };
-  }, [live, view.rt]);
+  useGroundFrame(frame, tickRef, view.rt, live, gl === 'on' && arrival);
 
   // the world's own pointer: drag to look round
   const drag = useRef(null);
@@ -1220,7 +1217,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
   return (
     <div ref={box} className="shire-stage citadel-stage" data-touch={touch || undefined} data-mode={mode} data-mood={prog.mood} data-room={inside ? hud.room : undefined}>
       <WorldHost world={view} className="shire-canvas citadel-canvas" data-on={gl === 'on' || undefined} onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
-      <LoadingVeil shown={gl === 'loading'} progress={view.progress.value} step={view.progress.step} title="Opening a portal to the Citadel" />
+      <LoadingVeil shown={gl === 'loading' && !arrival} progress={view.progress.value} step={view.progress.step} title="Opening a portal to the Citadel" />
       {townLoading && <p className="shire-loading">Taking the lift down to Mortytown…</p>}
 
       {walking && (
@@ -1327,7 +1324,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       {node && (mode === 'talk' || inside) && <Convo title={hud.talking === 'council' ? 'Before the Council of Ricks' : 'At Candidate Morty’s booth'} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} onLeave={hud.talking === 'council' && hud.beat === 'hearing' ? leaveHearing : null} />}
 
       {inside && hud.room === 'factory' && hud.beat === 'line' && (
-        <div className="shire-panel citadel-line">
+        <div className="shire-panel citadel-line" data-pad-menu role="dialog" aria-label="Simple Rick’s line">
           <p className="shire-panel-title">Simple Rick’s line</p>
           <p className="shire-panel-stats">
             <span>
@@ -1354,7 +1351,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
         </div>
       )}
       {inside && hud.room === 'factory' && hud.beat === 'floor' && (
-        <div className="shire-panel citadel-floor">
+        <div className="shire-panel citadel-floor" data-pad-menu role="dialog" aria-label="The wafer factory">
           <p className="shire-panel-title">Simple Rick’s</p>
           <p className="shire-panel-say">The line runs on without you. Somewhere under the floor, they say, Simple Rick is still dreaming of his daughter.</p>
           <p className="shire-panel-stats">
@@ -1377,7 +1374,7 @@ function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, f
       {walking && touch && <Stick onMove={onStick} />}
 
       <Wardrobe open={wardrobe} onClose={closeWardrobe} looks={looks} onLook={setLook} who="rick" />
-      {list && <QuestList title="Things to do in the Citadel" quests={prog.quests} next={prog.next} onClose={() => setList(false)} onGo={travel} canGo={(q) => q.open && !q.done && (q.id !== 'citadelout' || red) && (q.id !== 'locos' || !red)} />}
+      {list && <QuestList padMenu title="Things to do in the Citadel" quests={prog.quests} next={prog.next} onClose={() => setList(false)} onGo={travel} canGo={(q) => q.open && !q.done && (q.id !== 'citadelout' || red) && (q.id !== 'locos' || !red)} />}
     </div>
   );
 }

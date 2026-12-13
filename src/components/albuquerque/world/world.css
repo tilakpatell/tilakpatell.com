@@ -30,6 +30,8 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
   touch-action: none;
   user-select: none;
 }
+/* (by touch the stage is the screen under the bar, however tall: a tablet upright is taller than the 66rem cap, and a band of the page showed under the world) */
+@media (pointer: coarse) { .abq-world-stage { height: max(30rem, calc(100svh - var(--nav-h))); } }
 .abq-world-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
 .abq-world-canvas[data-on] { opacity: 1; }
 .abq-world-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #2a1d10; font: 700 1rem/1 var(--font-mono); }
@@ -53,7 +55,7 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 .abq-cards-wrap .abq-world-title { color: var(--text); text-shadow: none; }
 .abq-world-tile { position: relative; display: inline-grid; place-items: center; min-width: 1.25em; height: 1.2em; margin: 0 0.04em; padding: 0 0.08em; background: linear-gradient(160deg, #2f8a45, #1a5c2c); color: #fff; border: 2px solid #cfeccf; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); vertical-align: -0.08em; }
 .abq-world-tile small { position: absolute; top: 0.12em; left: 0.18em; font: 600 0.26em/1 var(--font-mono); }
-.abq-hud-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: 0; border-radius: var(--hud-radius); background: var(--abq-glass); color: var(--abq-ink); font: 600 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.35 var(--font-sans); } /* (no blur behind it: it re-blurred the moving town every frame) */
+.abq-hud-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; border: 0; background: var(--abq-glass); color: var(--abq-ink); font: 600 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.35 var(--font-sans); } /* (no blur behind it: it re-blurred the moving town every frame) */
 .abq-hud-objective .hud-objective-glyph { color: var(--abq-gold); }
 /* the time of day and the Menu: the town's glass buttons */
 .abq-menu .hud-btn { min-height: 44px; padding: 0 1.2rem; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--r-btn); background: var(--abq-glass); color: var(--abq-ink); font: 600 var(--fs-md)/1 var(--font-sans); }
@@ -92,7 +94,8 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 .abq-door .btn { margin-top: 0.4rem; }
 .abq-world .btn-primary { background: var(--abq-gold); color: #16130a; }
 /* (a key in the HUD is the kit's cap, runtime/hud/hud.css; the place's own way out keeps its look) */
-.abq-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
+/* (a key is the house cap, kbd.hud-cap in src/index.css, dimmed by colour) */
+.abq-key { margin-left: 0.4rem; color: color-mix(in srgb, currentColor 75%, transparent); }
 .abq-hint { position: absolute; left: 50%; bottom: clamp(5.5rem, 12%, 6.5rem); width: max-content; max-width: min(46rem, calc(100% - 1.5rem)); margin: 0; padding: 0.45rem 0.8rem; border-radius: var(--hud-radius); background: var(--abq-glass); color: var(--abq-ink); font: 600 0.82rem/1.45 var(--font-mono); text-align: center; transform: translateX(-50%); pointer-events: none; }
 .abq-places-btn:disabled { opacity: 0.7; }
 .abq-places-btn { background: var(--abq-glass) !important; color: var(--abq-ink) !important; border-color: rgba(255, 255, 255, 0.35) !important; }
@@ -172,7 +175,7 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 @media (max-width: 639px) {
   /* the buttons: smaller, without their keys */
   .abq-places-btn, .abq-menu .hud-btn { padding: 0.45rem 0.7rem; font-size: 0.8rem; }
-  .abq-places-btn kbd { display: none; }
+  .abq-key { display: none; }
   .abq-run { font-size: 0.74rem; max-width: calc(100% - 1.5rem); overflow: hidden; text-overflow: ellipsis; }
   .abq-world-stage { height: calc(100svh - var(--nav-h)); min-height: 30rem; }
   .abq-hud .hud-brand { max-width: min(64%, calc(100% - min(14rem, 44vw) - 0.5rem)); } /* (and clear of the chips' column, which hangs beside it under a time of day as short as "Night") */
@@ -182,8 +185,10 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
   .abq-hud-chip { max-width: min(14rem, 44vw); font-size: 0.72rem; }
   .abq-heat-bar { width: 4.5rem; }
   .abq-door { bottom: 9.5rem; } /* (a narrow window without touch: on touch it sits over the thumbs, above) */
-  .abq-place-head .btn kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .abq-heat, .abq-toast, .abq-place { animation: none; }
 }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

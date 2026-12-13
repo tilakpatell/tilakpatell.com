@@ -30,7 +30,7 @@
 
 import * as THREE from 'three';
 import { precompile } from '../../../lib/three/renderer';
-import { nebulaBudget } from '../nebula/budget';
+import { nebulaBudget } from '../budget';
 import { FORM_INDEX, seedOf } from '../nebula/rules';
 import { FIELD } from '../nebula/shaders';
 import { ABSORB, EMIT } from '../nebula/tone';

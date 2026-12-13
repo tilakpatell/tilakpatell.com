@@ -5,6 +5,8 @@ import { restartSite } from '../lib/restart';
 import Wordmark, { AurebeshLine } from './Wordmark';
 import { useOnceVisible } from './ui';
 import { byPath } from './universe/universes';
+import { worldAt } from './worlds/worlds';
+import { useTheme } from '../theme/ThemeProvider';
 
 // Marvel rules: there's always a scene after the credits.
 function PostCredits() {
@@ -22,9 +24,15 @@ function PostCredits() {
 
 export default function Footer() {
   // this page's place on the universe map (a station for the site's own pages, a planet for a world)
-  const here = byPath(useLocation().pathname);
+  const { pathname } = useLocation();
+  const here = byPath(pathname);
+  // (under a world's page in light mode, the dark, not a light band that read
+  // as another site: the owner's yes, the UX audit's question 17. In dark mode
+  // the world's own dark is kept, its tint and all)
+  const { mode } = useTheme();
+  const dark = worldAt(pathname) && mode !== 'dark';
   return (
-    <footer className="relative z-10 border-t border-line bg-deep">
+    <footer className={`relative z-10 border-t border-line bg-deep${dark ? ' dark-scope' : ''}`}>
       <div className="shell flex flex-col gap-10 py-12 md:flex-row md:items-end md:justify-between">
         <div className="max-w-sm">
           <Link to="/" className="wordmark hit-pad inline-block" aria-label="Tilak Patel, home">

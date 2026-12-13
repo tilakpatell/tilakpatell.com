@@ -32,6 +32,12 @@ describe('buildChain', () => {
       chain.dispose();
     });
   }
+  it('allows a software surface to request a single-sample scene pass', async () => {
+    const chain = await buildChain(renderer, [{ kind: 'render', scene, camera, antialias: false }, { kind: 'output' }]);
+    expect(chain.parts.scenePass.options.samples).toBe(0);
+    chain.dispose();
+  });
+
   it('builds the volumes into ultra’s chain', async () => {
     const volumetrics = await createVolumetrics(scene, renderer, { tier: 'ultra' });
     const passes = passesFor('ultra', hoth.sunny, 'webgpu', { scene, camera, light, lut, volumetrics });

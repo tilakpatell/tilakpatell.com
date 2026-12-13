@@ -22,6 +22,8 @@ import { ARCH_SWAG, PARTY_VIEW } from './hero';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
 import { buildTiffin } from './tiffin/house';
+import { markTrail } from './trailmarks';
+import { PARTY_STOPS } from './trailparty';
 import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
 import { DRUMMER, TROUPE, guestOf } from './herodress';
@@ -135,6 +137,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const lights = move(partyLights(scene, { detail })); // (the house's serial sets, the washes, the pools of light)
   await slice();
   const tiffin = buildTiffin(scene, { detail }); // (the Tiffin House across the court: ./tiffin/house.js; its life is ./tiffin/run.js's)
+  kit.keep(markTrail(scene, PARTY_STOPS, { size: 0.7 })); // (his trail's pins at the house and the Tiffin House: ./trailmarks.js)
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
   const red = kit.mat('carpet', { color: 0xa80c1c, roughness: 0.95 });
@@ -389,7 +392,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const handed = handOver(rows);
   const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);
-  const crowdOf = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 16 });
+  const crowdOf = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 10 }); // (past 10 m the far cut, 3,000 triangles, a body about 130 px tall on an 800 px view)
   scene.add(crowdOf.group);
   const meshyPeople = createPartyMeshy({ scene, spots: meshy.spots, ground: (x, z) => (onFloor(x, z) ? FLOOR_TOP : 0) });
   await slice();

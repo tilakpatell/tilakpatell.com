@@ -16,40 +16,12 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, attribute, cameraProjectionMatrix, float, fract, length, mix, modelViewMatrix, positionGeometry, smoothstep, texture, time, uv, vec2, vec3, vec4 } from 'three/tsl';
 
+import { noiseTile } from '../../../../lib/noise';
+
 const COUNT = { low: 30, mid: 80, high: 130, ultra: 170 };
 
-// The noise that eats a puff’s edge, made once here and read once a pixel: three octaves of a value noise
-// that tiles, 0…1 about its middle. (It was a fractal noise worked out at every pixel of every puff, three
-// octaves of it: the steam’s cards are large and many deep, and in a software renderer that alone was a
-// tenth of the station’s frame; read from a picture it is the same cloud, sliding instead of boiling.)
-export function noiseTile(size = 64, { octaves = 3, seed = 9 } = {}) {
-  const data = new Float32Array(size * size);
-  let s = seed;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  let amp = 1;
-  let sum = 0;
-  for (let o = 0, cells = 4; o < octaves; o++, cells *= 2, amp *= 0.5) {
-    const lattice = Array.from({ length: cells * cells }, rnd);
-    const at = (x, y) => lattice[(y % cells) * cells + (x % cells)];
-    for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) {
-        const fx = (x / size) * cells;
-        const fy = (y / size) * cells;
-        const x0 = Math.floor(fx);
-        const y0 = Math.floor(fy);
-        const u = (fx - x0) ** 2 * (3 - 2 * (fx - x0));
-        const v = (fy - y0) ** 2 * (3 - 2 * (fy - y0));
-        const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * u;
-        const b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * u;
-        data[y * size + x] += (a + (b - a) * v) * amp;
-      }
-    sum += amp;
-  }
-  // (a sum of octaves crowds toward 0.5 about as the fractal noise did: its spread is left as it comes)
-  const out = new Uint8Array(size * size);
-  for (let i = 0; i < data.length; i++) out[i] = Math.round(Math.min(1, Math.max(0, data[i] / sum)) * 255);
-  return out;
-}
+// (the noise that eats a puff’s edge is lib/noise.js’s tile, made once and read once a pixel)
+export { noiseTile } from '../../../../lib/noise';
 
 export function createSteam({ vents, lamps, tier = 'high', seed = 5 }) {
   const n = COUNT[tier] ?? 100;

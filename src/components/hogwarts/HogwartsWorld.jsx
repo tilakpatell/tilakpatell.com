@@ -300,6 +300,22 @@ export default function HogwartsWorld() {
   useEffect(() => {
     if (status === 'on') api()?.online?.(() => travRef.current);
   }, [status, api, travRef]);
+  // the menu every world has, up with nobody else here: the world holds still under it (the module’s still():
+  // the frame on screen stands and no more are drawn, on the arrival’s ride too; its wind and water sound on, and
+  // nothing new is played).
+  // Online it goes on, the other students with it. Let go, the runtime is asked for a frame and the world
+  // steps on from where it stood
+  const stilled = status === 'on' && worldMenu.open && !trav.on;
+  useEffect(() => {
+    if (status !== 'on') return undefined;
+    const world = api();
+    world?.still?.(stilled);
+    if (!stilled) return undefined;
+    return () => {
+      world?.still?.(false);
+      rt?.invalidate?.();
+    };
+  }, [status, api, rt, stilled]);
   // the spellbook as the save has it, and the wand dressed in what the achievements have opened
   useEffect(() => {
     if (status !== 'on') return;
@@ -428,7 +444,8 @@ export default function HogwartsWorld() {
           onRide ? null : (
             <>
               <p className="hogwarts-brand">
-                <span className="hogwarts-brand-eyebrow">{room ? 'Hogwarts' : 'The shore of the Black Lake'}</span>
+                {/* (out of doors the Map's caption says where you are: no fixed line here) */}
+                {room && <span className="hogwarts-brand-eyebrow">Hogwarts</span>}
                 <span className="hogwarts-brand-name">{room ? room.name : 'Hogwarts'}</span>
               </p>
               {playing || coursing ? <Objective ref={line} className="hogwarts-objective" /> : (objective ?? term?.objective?.text) && <Objective className="hogwarts-objective" text={objective ?? term.objective.text} />}
@@ -483,7 +500,7 @@ export default function HogwartsWorld() {
         }
         foot={
           focusName && !onRide ? (
-            <span className="hp-social-prompt" role="status">{focusName} · A / × Talk · X / □ Greet · Y / △ Challenge</span>
+            <span className="hp-social-prompt" role="status">{focusName} · A / × / 1 Talk · X / □ / 2 Greet · Y / △ / 3 Challenge</span>
           ) : onRide || room ? (
             foot
           ) : (
@@ -497,46 +514,53 @@ export default function HogwartsWorld() {
           onRide ? null : room ? (
             <>
               <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
-              {lessonButton}
-              {carriedButtons}
+              <div className="hud-buttons">
+                {lessonButton}
+                {carriedButtons}
+              </div>
             </>
           ) : riding ? (
             <>
               <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Fly" />
-              {playing && (
-                <TouchButton size={76} onPress={() => press('catch', true)} onRelease={() => press('catch', false)} aria-label="Catch the Snitch">
-                  Catch
+              {/* (the buttons one column on the right, the kit's: not a third child mid-screen) */}
+              <div className="hud-buttons">
+                {playing && (
+                  <TouchButton size={76} onPress={() => press('catch', true)} onRelease={() => press('catch', false)} aria-label="Catch the Snitch">
+                    Catch
+                  </TouchButton>
+                )}
+                <TouchButton size={64} onPress={() => press('rise', true)} onRelease={() => press('rise', false)} aria-label="Up">
+                  Up
                 </TouchButton>
-              )}
-              <TouchButton size={64} onPress={() => press('rise', true)} onRelease={() => press('rise', false)} aria-label="Up">
-                Up
-              </TouchButton>
-              <TouchButton size={52} onPress={() => press('sink', true)} onRelease={() => press('sink', false)} aria-label="Down">
-                Down
-              </TouchButton>
-              {!playing && (
-                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Come down and get off">
-                  Land
+                <TouchButton size={52} onPress={() => press('sink', true)} onRelease={() => press('sink', false)} aria-label="Down">
+                  Down
                 </TouchButton>
-              )}
+                {!playing && (
+                  <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Come down and get off">
+                    Land
+                  </TouchButton>
+                )}
+              </div>
             </>
           ) : (
             <>
               <Stick className="hogwarts-stick" onMove={(x, y) => api()?.stick(x, y)} label="Walk" />
-              {lessonButton || (
-                <TouchButton size={76} onPress={() => api()?.press('cast', true)} onRelease={() => api()?.press('cast', false)} aria-label="Cast the spell on the wand">
-                  Cast
+              <div className="hud-buttons">
+                {lessonButton || (
+                  <TouchButton size={76} onPress={() => api()?.press('cast', true)} onRelease={() => api()?.press('cast', false)} aria-label="Cast the spell on the wand">
+                    Cast
+                  </TouchButton>
+                )}
+                <TouchButton size={52} onPress={() => setWheel((w) => !w)} aria-label="Spells">
+                  Spells
                 </TouchButton>
-              )}
-              <TouchButton size={52} onPress={() => setWheel((w) => !w)} aria-label="Spells">
-                Spells
-              </TouchButton>
-              {wings && (
-                <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Call your broom and fly">
-                  Broom
-                </TouchButton>
-              )}
-              {carriedButtons}
+                {wings && (
+                  <TouchButton size={52} onPress={() => api()?.summon()} aria-label="Call your broom and fly">
+                    Broom
+                  </TouchButton>
+                )}
+                {carriedButtons}
+              </div>
             </>
           )
         }

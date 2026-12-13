@@ -21,9 +21,16 @@
 // `pastime`, something to do while it waits, over the title and read out
 // as the rest is (Middle-earth's smoke rings): a control, never hidden
 // from a screen reader)
+//
+// Over a world whose 3D is held until the visitor says (WorldGate.jsx), a
+// world with no light version to show meanwhile, nothing is being fetched:
+// the veil says "Waiting for you", with no figure, no held-step line and no
+// way in anyway, and carries the gate's ask in its own card (gateAsk.js),
+// so there is one card and it says one thing.
 
-import { useEffect, useState } from 'react';
-import { STEP_WORDS, stageAt, stageFills } from './loadingSteps';
+import { useContext, useEffect, useState } from 'react';
+import { HELD_WORDS, STEP_WORDS, stageAt, stageFills } from './loadingSteps';
+import { GateAsk } from './gateAsk';
 import './loadingVeil.css';
 
 
@@ -40,6 +47,14 @@ export default function LoadingVeil({ shown, progress = 0, step = 'load', title 
     const t = setTimeout(() => setUp(false), FADE);
     return () => clearTimeout(t);
   }, [shown]);
+  const gate = useContext(GateAsk);
+  const held = Boolean(shown && gate?.body);
+  const tell = gate?.up;
+  useEffect(() => {
+    if (!held || !tell) return undefined;
+    tell(true);
+    return () => tell(false);
+  }, [held, tell]);
   if (!up) return null;
   const k = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   const at = stageAt(stages, k);
@@ -51,10 +66,10 @@ export default function LoadingVeil({ shown, progress = 0, step = 'load', title 
         {pastime && <div className="loading-veil-pastime">{pastime}</div>}
         {kicker && <p className="loading-veil-kicker">{kicker}</p>}
         {title && <p className="loading-veil-title">{title}</p>}
-        <div className={`loading-veil-bar ${step === 'load' && k === 0 ? 'is-waiting' : ''}`.trim()} aria-hidden="true">
+        <div className={`loading-veil-bar ${!held && step === 'load' && k === 0 ? 'is-waiting' : ''}`.trim()} aria-hidden="true">
           <span style={{ transform: `scaleX(${k})` }} />
         </div>
-        {at >= 0 && (
+        {at >= 0 && !held && (
           // (the bar's own words say where it is: the row is for the eye. Each
           // stage carries its own segment of the bar, filled as far as the
           // wait is through it: hidden here, a world's sheet may draw the bar
@@ -70,16 +85,27 @@ export default function LoadingVeil({ shown, progress = 0, step = 'load', title 
             ))}
           </ol>
         )}
-        <p className="loading-veil-step">
-          <span className="loading-veil-words">{STEP_WORDS[step] ?? STEP_WORDS.load}</span>
-          <span className="loading-veil-pct"> {Math.round(k * 100)}%</span>
-        </p>
-        {line && <p className="loading-veil-line">{line}</p>}
-        {waiting && <p className="loading-veil-line loading-veil-wait">{waiting}</p>}
-        {onSkip && shown && (
-          <button type="button" className="btn loading-veil-skip" onClick={onSkip}>
-            Go in anyway
-          </button>
+        {held ? (
+          <>
+            <p className="loading-veil-step">
+              <span className="loading-veil-words">{HELD_WORDS}</span>
+            </p>
+            <div className="loading-veil-ask">{gate.body}</div>
+          </>
+        ) : (
+          <>
+            <p className="loading-veil-step">
+              <span className="loading-veil-words">{STEP_WORDS[step] ?? STEP_WORDS.load}</span>
+              <span className="loading-veil-pct"> {Math.round(k * 100)}%</span>
+            </p>
+            {line && <p className="loading-veil-line">{line}</p>}
+            {waiting && <p className="loading-veil-line loading-veil-wait">{waiting}</p>}
+            {onSkip && shown && (
+              <button type="button" className="btn btn-ghost loading-veil-skip" onClick={onSkip}>
+                Go in anyway
+              </button>
+            )}
+          </>
         )}
         {hint && <p className="loading-veil-hint">{hint}</p>}
       </div>

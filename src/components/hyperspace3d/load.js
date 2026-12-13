@@ -6,6 +6,8 @@
 import { gpu, mode3D, resolve3D } from '../../lib/gpu';
 import { prefersReducedMotion } from '../../lib/hooks';
 
+const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 0));
+
 let mod = null;
 let pending = null;
 let broken = false;
@@ -36,7 +38,12 @@ export function preloadJump() {
   if (mod || pending) return pending;
   if (typeof window === 'undefined' || prefersReducedMotion() || !resolve3D(mode3D(), gpu())) return null;
   pending = import('./scene')
-    .then((m) => (mod = m))
+    .then((m) => {
+      // its canvas, renderer and four programs made now, in a quiet moment,
+      // and kept (scene.js’s stage): the first jump links nothing as it starts
+      idle(() => m.keepStage?.());
+      return (mod = m);
+    })
     .catch(() => {
       pending = null; // a dropped connection: try again next time
       return null;
