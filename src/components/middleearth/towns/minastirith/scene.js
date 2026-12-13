@@ -26,7 +26,7 @@ import { sit } from '../../shire/people';
 import { lookFrom, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { makeTerrain } from '../../nodes/towns/ground';
-import { FIGURE, groundTown } from '../grounded';
+import { FIGURE, groundTown, townStage } from '../grounded';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { gallop } from '../weathertop/props';
 import { createMinasKit } from './props';
@@ -201,7 +201,7 @@ function makeLand(renderer, seg) {
 export function createMinasWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 50, near: 0.1, far: 6000, bloom: BLOOMS.minastirith, onLost });
+  const stage = createStage(canvas, { ...townStage(), fov: 50, near: 0.1, far: 6000, bloom: BLOOMS.minastirith, onLost });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
@@ -1116,7 +1116,7 @@ export function createMinasWorld(canvas, { onLost } = {}) {
       shadow: moodKey === 'walls' ? [0.05, 0.01, 0] : [0, 0, 0.01],
       high: moodKey === 'day' ? [0.02, 0.015, 0] : [0, 0, 0],
     });
-    ground.update();
+    ground.update(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -1147,7 +1147,7 @@ export function createMinasWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked when the town is first drawn ──
-  const ground = groundTown({ renderer, scene, terrain: [land, ...streets], outdoors: zones.city, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: WALL_R[0] + 25, shade: 0x34302a });
+  const ground = groundTown({ renderer, scene, terrain: [land, ...streets], outdoors: zones.city, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: WALL_R[0] + 25, shade: 0x34302a, stage, sky, hemi });
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 

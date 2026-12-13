@@ -1,6 +1,9 @@
 // The fleet that keeps the hyperspace gate, drawn (gateFleetPlan.js has its
 // numbers): Star Destroyers on station round the mouth, and ones dropping
-// out of hyperspace down their lanes and away again. Every ship is the one
+// out of hyperspace down their lanes and away again, and one more each time
+// the gate surges, spat out as the surge ends (gateFleetPlan.js's SPAT, by
+// the gate's show, portalShow.js's SHOWS.gate, on the clock it is given:
+// the same one the gate's draw plays its surges by, planets.js). Every ship is the one
 // model (the site owner's Star Destroyer, handed over by planets.js when it
 // has loaded; nothing shows till then), and the whole fleet is drawn as
 // instances of its parts: as many draws as the model has parts, however
@@ -16,16 +19,17 @@
 // frame the gate first came into view, three of them stopped it for 133 ms.
 
 import * as THREE from 'three';
-import { LANES, STATIONS, arrivalAt, headingOf } from './gateFleetPlan';
+import { LANES, SPAT, STATIONS, arrivalAt, headingOf, spatShipAt } from './gateFleetPlan';
+import { SHOWS } from './portalShow';
 
 const UP = new THREE.Vector3(0, 0, 1); // (the gate's frame: +z is up)
 
 export function buildGateFleet(r, { small = false } = {}) {
   const group = new THREE.Group();
   group.name = 'gate-fleet';
-  // (a small device keeps the flagship, its two flankers and one lane)
+  // (a small device keeps the flagship, its two flankers, one lane and the surge's ship)
   const stations = small ? STATIONS.slice(0, 3) : STATIONS;
-  const lanes = small ? LANES.slice(0, 1) : LANES;
+  const lanes = [...(small ? LANES.slice(0, 1) : LANES), SPAT];
   const count = stations.length + lanes.length;
   const parts = []; // each: { mesh, base }: an instanced part of the model, and where it sits in a ship one unit long
   let flare = 0;
@@ -103,7 +107,7 @@ export function buildGateFleet(r, { small = false } = {}) {
     },
     update(t) {
       flare = 0;
-      const arrivals = lanes.map((lane) => arrivalAt(lane, t));
+      const arrivals = lanes.map((lane) => (lane === SPAT ? spatShipAt(SHOWS.gate, t) : arrivalAt(lane, t)));
       for (const a of arrivals) flare = Math.max(flare, a?.flash ?? 0);
       if (!parts.length) return;
       stations.forEach((s, i) => {

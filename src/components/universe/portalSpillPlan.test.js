@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REACH, SHIPS, SPILL, THINGS, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
+import { ALL_SHIPS, ALL_THINGS, HOME_SHIPS, HOME_THINGS, REACH, SHIPS, SPILL, THINGS, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
+import { WONDERS, reachOf } from './deep';
 import { POSITIONS } from './layout';
 import { portalById } from './portals';
 import { byId } from './universes';
@@ -122,5 +123,35 @@ describe('what comes out of the Curve Rift’s portal', () => {
     const apart = Math.hypot(...portal.at.map((c, i) => c - planet[i]));
     expect(REACH * portal.show + SPILL.thing.size[1] * portal.show).toBeLessThan(apart - byId('rickmorty').size + 40);
     expect(REACH * portal.show).toBeLessThan(apart - byId('rickmorty').size);
+  });
+
+  it('leaks at the way home by the Citadel too: slower, the Citadel’s own things and traffic', () => {
+    for (const kind of HOME_SHIPS) expect(BUILT_KINDS, kind).toContain(kind);
+    expect(new Set(HOME_THINGS).size).toBe(HOME_THINGS.length);
+    for (const k of [...THINGS, ...HOME_THINGS]) expect(ALL_THINGS).toContain(k);
+    for (const k of [...SHIPS, ...HOME_SHIPS]) expect(ALL_SHIPS).toContain(k);
+    expect(TRICKLES.home.thing).toBeGreaterThan(TRICKLES.rift.thing);
+    expect(TRICKLES.home.ship).toBeGreaterThan(TRICKLES.rift.ship);
+    // (its ships come one at a time, with a gap: a turn is longer than a ship is out)
+    expect(TRICKLES.home.ship).toBeGreaterThan(SPILL.ship.life);
+    const things = new Set();
+    const ships = new Set();
+    let n = 0;
+    for (let t = 0; t < 900; t += 0.25) {
+      for (const x of thingsAt(t, SPILL.thing.most, TRICKLES.home)) if (x) things.add(x.kind);
+      const s = shipAt(t, TRICKLES.home);
+      if (s) ships.add(s.kind);
+      n += thingsAt(t, SPILL.thing.most, TRICKLES.home).filter(Boolean).length - thingsAt(t, SPILL.thing.most).filter(Boolean).length;
+    }
+    for (const k of things) expect(HOME_THINGS).toContain(k);
+    for (const k of ships) expect(HOME_SHIPS).toContain(k);
+    expect(things.size).toBeGreaterThan(3);
+    expect(ships.size).toBeGreaterThan(1);
+    expect(n).toBeLessThan(0); // (fewer out at once than the rift's)
+    // and nothing it flings comes near the Citadel
+    const back = portalById('rmportal-back');
+    const citadel = WONDERS.find((w) => w.id === 'citadel');
+    const r = back.show ?? back.r;
+    expect(REACH * r + SPILL.thing.size[1] * r).toBeLessThan(Math.hypot(...back.at.map((c, i) => c - citadel.at[i])) - reachOf(citadel));
   });
 });

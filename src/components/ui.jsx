@@ -148,13 +148,22 @@ export function useFitTitle() {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     let frame = 0;
+    let width = 0;
+    let force = true;
+    // every read first, then the one write: a write between two reads would
+    // lay the page out twice (and the column's height changing alone, as a
+    // page loads below it, changes nothing here)
     const fit = () => {
       frame = 0;
-      el.style.removeProperty('font-size');
+      const w = el.clientWidth;
+      if (!w || (w === width && !force)) return;
+      width = w;
+      force = false;
       const words = el.textContent.split(/[\s/\-–—]+/).filter(Boolean);
-      if (!words.length || !el.clientWidth) return;
+      if (!words.length) return;
       const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
-      // the word on one line, in the title's own styles (first-letter tiles and all)
+      // the word on one line, in the title's own styles (first-letter tiles
+      // and all) at its own size (the probe drops any size set here before)
       const probe = el.cloneNode(false);
       probe.removeAttribute('id');
       probe.setAttribute('aria-hidden', 'true');
@@ -162,15 +171,21 @@ export function useFitTitle() {
       probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;width:auto;max-width:none;left:0;top:0;margin:0';
       el.parentElement.appendChild(probe);
       const need = probe.getBoundingClientRect().width;
+      const size = parseFloat(getComputedStyle(probe).fontSize);
       probe.remove();
-      if (need > el.clientWidth) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * el.clientWidth * 0.98) / need}px`;
+      if (need > w) el.style.fontSize = `${(size * w * 0.98) / need}px`;
+      else el.style.removeProperty('font-size');
     };
     const later = () => {
       if (!frame) frame = requestAnimationFrame(fit);
     };
+    const again = () => {
+      force = true;
+      later();
+    };
     const ro = new ResizeObserver(later);
     ro.observe(el.parentElement);
-    document.fonts?.ready.then(later);
+    document.fonts?.ready.then(again);
     later();
     return () => {
       ro.disconnect();

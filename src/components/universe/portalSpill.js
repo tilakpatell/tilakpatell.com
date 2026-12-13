@@ -9,15 +9,16 @@
 // a small device, and up to three more that were asked for) and one ship at
 // a time, each the fleet's own model.
 //
-// createPortalSpill(parent, { small, at, r, make }) → { group, update(t, camera) → how many came out this frame, throwOut(kind), dispose() }
-// at, r: the portal's place in `parent`, and its radius as drawn. make(kind):
+// createPortalSpill(parent, { small, at, r, make, trickle }) → { group, update(t, camera) → how many came out this frame, throwOut(kind), dispose() }
+// at, r: the portal's place in `parent`, and its radius as drawn. trickle:
+// which portal's own (portalSpillPlan.js's TRICKLES; the rift's unless told). make(kind):
 // a ship of the fleet's (glbFleet.js: { group, fit, update(t), dispose() },
 // nose along +z). throwOut(kind): that thing or ship, now, whatever the
 // trickle was about to send (the map's oddities ask: oddityScene.js); true
-// if it is a kind there is.
+// if it is a kind there is (any portal's).
 
 import * as THREE from 'three';
-import { SHIPS, SPILL, THINGS, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
+import { ALL_SHIPS, ALL_THINGS, SPILL, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
 import { PROPS } from './portalSpillProps';
 
 const GOO = new THREE.Color(0.5, 1.9, 0.62); // a thing fresh out of the portal: its own colours under this
@@ -25,7 +26,7 @@ const CLEAN = new THREE.Color(1, 1, 1);
 const FRONT = new THREE.Vector3(0, 0, 1);
 const ASKED = 3; // how many asked-for things can be out at once (a rush of them)
 
-export function createPortalSpill(parent, { small = false, at, r, make }) {
+export function createPortalSpill(parent, { small = false, at, r, make, trickle = TRICKLES.rift }) {
   const group = new THREE.Group();
   group.name = 'portal-spill';
   group.position.set(...at);
@@ -113,7 +114,7 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
       // The mouth turns toward the pilot. Only a new arrival takes its aim.
       aim.setFromRotationMatrix(face.lookAt(eye, group.position, group.up));
 
-      thingsAt(t, most).forEach((x, j) => {
+      thingsAt(t, most, trickle).forEach((x, j) => {
         if (x) putThing(things[j], x.kind, x.slot, x.age);
         else things[j].visible = false;
         out += place(j, x ? x.slot : null, things[j]);
@@ -138,8 +139,8 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
       } else {
         asked.ship = null;
         // (the trickle's own: only one that set out after the last asked-for ship had gone)
-        const next = shipAt(t);
-        if (next && next.slot * SPILL.ship.every >= shipFree) {
+        const next = shipAt(t, trickle);
+        if (next && next.slot * trickle.ship >= shipFree) {
           putShip(next.kind, next.slot, next.age, t);
           ship = next.slot;
         } else berth.visible = false;
@@ -149,13 +150,13 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
     },
     throwOut(kind) {
       const seed = 1000 + Math.floor(seedOf(asks++, 31) * 9000);
-      if (THINGS.includes(kind)) {
+      if (ALL_THINGS.includes(kind)) {
         // (a free place, or the one that has been out longest)
         let i = asked.things.indexOf(null);
         if (i < 0) i = asked.things.reduce((oldest, a, j) => (a.from < asked.things[oldest].from ? j : oldest), 0);
         asked.things[i] = { kind, from: now, seed };
       }
-      else if (SHIPS.includes(kind)) {
+      else if (ALL_SHIPS.includes(kind)) {
         asked.ship = { kind, from: now, seed };
         shipFree = now + SPILL.ship.life;
       } else return false;
