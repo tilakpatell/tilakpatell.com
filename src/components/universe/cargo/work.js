@@ -10,7 +10,7 @@
 //
 // WORK_AS: the yields' kind a thing works as (a lone rock as a field, a lone ice shard as an
 //   ice field, a mined-out moon's workings as a derelict)
-// createWork({ market, crew, room, areaOf, spill, mk }) → {
+// createWork({ market, crew, room, areaOf, spill, mk, puff }) → {
 //   stow({ kind, id, sector, worked, name, at, toward, size }) → the line to say, or null for a kind
 //     that gives no goods (or no market, no crew); `worked`: whether the visit's ledger paid
 //     this press (things/rules.js's act); `at` and `toward`: where it breaks loose, and which way;
@@ -18,7 +18,8 @@
 //   presses(id) → this visit's presses of a field so far }
 //   market(), crew(), room(): thunks (the scene's props.market, state.kind, state.core.hold);
 //   mk() → the ship's tier, 1…5 (mkOf its systems' tiers): a mining press's units by it (market/yields.js's
-//   yieldTier; at Mk I a press now and then breaks off nothing, CARGO.dust, the press still counted)
+//   yieldTier; at Mk I a press now and then breaks off nothing, CARGO.dust, the press still counted);
+//   puff(at, toward) → the scene's burst at the rock's face for such a press (nothing spilt, so no chip and no sound)
 // mkOf(tiers) → the ship's tier: the mean of its systems' tiers (state.tiers), 1 with none
 //   areaOf(cube) → the area (market/areas.js); spill({ at, goods, from, seed, toward }) → pieces
 // DROP: what a ship shot down sheds, now and then (a hunter's or a pirate's: their hold's
@@ -57,7 +58,7 @@ export function dropOf(key) {
 // (each good named for its count: 1 component, 2 components; market/goods.js's goodName)
 const listOf = (got) => got.map((g) => `${g.n} ${goodName(g.good, g.n).toLowerCase()}`).join(', ');
 
-export function createWork({ market, crew, room, areaOf, spill, mk = () => 1 }) {
+export function createWork({ market, crew, room, areaOf, spill, mk = () => 1, puff = () => {} }) {
   const worked = new Map(); // (each field's presses, this visit)
   let told = false; // (the first spill says how to gather it; the rest, what broke loose)
 
@@ -81,7 +82,11 @@ export function createWork({ market, crew, room, areaOf, spill, mk = () => 1 }) 
     if (!got.length && !field) return HOLD.full;
     worked.set(id, press + 1);
     // (a rock's press that broke off nothing, at a low tier: counted all the same, the field one nearer mined out)
-    if (!got.length) return press + 1 >= MINED_OUT ? (m.empty(id), CARGO.dust) : CARGO.dust;
+    if (!got.length) {
+      puff(at, toward); // (a puff of dust at the rock's face: the press seen, on a touch screen too, with nothing broken loose)
+      if (press + 1 >= MINED_OUT) m.empty(id);
+      return CARGO.dust;
+    }
     if (!field) m.salvage(id);
     else if (press + 1 >= MINED_OUT) m.empty(id);
     spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward, size, rocky: field });

@@ -47,7 +47,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
   const drift = createDrift();
   const draw = createDriftDraw(group, { prepare, tier });
   const sound = createCargoSound({ on: soundOn });
-  const kit = createWork({ market, crew, room, areaOf, mk, spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), sound.play('loose', clock), drift.spill(o)) });
+  const kit = createWork({ market, crew, room, areaOf, mk, puff: (at, toward) => burst?.(at, toward), spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), sound.play('loose', clock), drift.spill(o)) });
   let drawn = false;
   let dusty = false; // (something drawn last frame: one more update hides it)
   let last = null;

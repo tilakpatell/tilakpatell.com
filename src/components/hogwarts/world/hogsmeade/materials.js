@@ -97,7 +97,9 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
     flags: make({ color: 0xffffff, map: rep(flags.map), normalMap: rep(flags.normal, false), roughness: 0.85 }, { snowOn: { lo: 0.6, hi: 0.9 } }),
     ground: make({ color: 0xffffff, vertexColors: true, roughness: 1 }, { scan: 'grass', metres: 2.5, strength: 0.6, snowOn: { lo: 0.2, hi: 0.6 } }),
     rock: make({ color: 0xffffff, vertexColors: true, roughness: 1 }, { scan: 'rock', metres: 9, strength: 0.6, snowOn: { lo: 0.45, hi: 0.75 } }),
-    iron: make({ color: 0x23211f, roughness: 0.45, metalness: 0.6 }, { scan: 'metal', metres: 0.8, strength: 0.4, snowOn: { lo: 0.75, hi: 0.95, strength: 0.8 } }),
+    // (a metal’s colour is what it reflects: at 0x23211f the iron gave back under 2 % of the street it
+    // wears, ./env.js, and read black; dark iron’s own grey, nearer the scan’s, gives back about 9 %)
+    iron: make({ color: 0x5c5853, roughness: 0.45, metalness: 0.8 }, { scan: 'metal', metres: 0.8, strength: 0.4, snowOn: { lo: 0.75, hi: 0.95, strength: 0.8 } }),
     pot: make({ color: 0x9a5236, roughness: 0.8 }),
     // the glass: dark by day, warm from inside at night (the bloom finds it), each quarry tipped in its lead
     glassLit: make({ color: 0x3a4048, map: leaded, emissiveMap: leaded, emissive: hot(0xffa850, 1.8), emissiveIntensity: 0, roughness: 0.22, metalness: 0.1, ...(leadedN && { normalMap: leadedN, normalScale: new THREE.Vector2(0.55, 0.55) }) }),

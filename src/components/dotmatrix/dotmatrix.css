@@ -56,6 +56,16 @@
   background-size: var(--dm-px) var(--dm-px);
   mix-blend-mode: multiply;
 }
+/* the wait (worlds/LoadingVeil) in the screen's four shades and its pixel
+   face, and no HUD reading zeros under it until the island has drawn */
+.dm-veil { background: var(--dm-3); color: var(--dm-0); }
+.dm-veil .loading-veil-title { font: 400 clamp(0.9rem, 0.7rem + 0.6vw, 1.2rem)/1.6 var(--dm-font); letter-spacing: 0; text-transform: uppercase; }
+.dm-veil :is(.loading-veil-step, .loading-veil-line, .loading-veil-pct) { color: var(--dm-0); font: 400 var(--dm-text)/1.6 var(--dm-font); text-transform: uppercase; }
+.dm-veil .loading-veil-bar, .dm-veil .loading-veil-bar.is-waiting { height: 6px; border-radius: 0; background: var(--dm-2); animation: none; }
+.dm-veil .loading-veil-bar span { border-radius: 0; background: var(--dm-0); }
+/* (the island tells no progress: no figure that would stand at 0 %) */
+.dm-veil .loading-veil-pct { display: none; }
+.dm-veil:not(.is-done) ~ .hud { visibility: hidden; }
 .dm-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--dm-0); font: 0.8rem/1.6 var(--dm-font); }
 
 /* the HUD: the kit's frame and parts (src/runtime/hud), skinned in the
@@ -84,6 +94,8 @@
 .dm-row { display: flex; align-items: center; gap: 0.35rem; margin: 0; font: 400 var(--dm-text)/1 var(--dm-font); }
 .dm-heart { width: 14px; height: 12px; fill: var(--dm-2); shape-rendering: crispEdges; }
 .dm-heart[data-full] { fill: var(--dm-0); }
+/* a camera chip's mark: eight pixels square at the chip's letter height */
+.dm-glyph { display: block; width: 1em; height: 1em; fill: currentColor; shape-rendering: crispEdges; }
 .dm-coin { display: inline-block; width: 8px; height: 12px; border: 2px solid var(--dm-0); border-radius: 4px; background: var(--dm-2); }
 .dm-cart { display: inline-block; width: 11px; height: 13px; background: linear-gradient(var(--dm-0) 0 0) 2px 3px / 7px 5px no-repeat, var(--dm-2); border: 2px solid var(--dm-0); }
 
