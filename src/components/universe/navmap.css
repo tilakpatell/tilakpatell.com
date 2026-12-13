@@ -124,7 +124,7 @@
 .navmap-views,
 .navmap-kinds,
 .navmap-modes { background: var(--nm-glass); }
-.navmap-kicker { margin: 0; color: var(--nm-accent); font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.navmap-kicker { margin: 0; color: var(--nm-accent); font-size: var(--hud-fs-label); font-weight: 600; letter-spacing: 0.01em; }
 .navmap-title { margin: 0.15rem 0 0; color: var(--nm-ink); font-size: 1.35rem; font-weight: 650; }
 .navmap-close {
   display: grid;
@@ -148,7 +148,7 @@
   border: 1px solid var(--nm-line);
   border-radius: var(--r-btn);
   color: var(--nm-ink);
-  font-size: 0.74rem;
+  font-size: var(--hud-fs-label);
   font-weight: 600;
 }
 .navmap-head-tools > .navmap-tool:hover { border-color: var(--nm-accent); background: var(--nm-lit); }
@@ -157,7 +157,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 10px;
-  font: 500 12px/1 var(--font-mono);
+  font: 500 var(--hud-fs-label)/1 var(--font-mono);
   color: var(--nm-muted);
   background: none;
   border: 0;
@@ -176,7 +176,7 @@
   border: 0;
   border-radius: min(var(--r-btn), 8px);
   color: var(--nm-muted);
-  font-size: 0.74rem;
+  font-size: var(--hud-fs-label);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -420,10 +420,8 @@
   padding: 0.1rem 0.45rem;
   border-radius: min(6px, var(--r-chip));
   color: #ffd9a0;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
   white-space: nowrap;
   text-shadow: 0 0 6px #000, 0 0 2px #000;
 }
@@ -485,7 +483,7 @@ span.navmap-area { pointer-events: none; }
   border-radius: var(--r-btn);
   background: var(--nm-glass);
   color: var(--nm-ink);
-  font-size: 0.72rem;
+  font-size: var(--hud-fs-label);
 }
 .navmap-out:hover { border-color: var(--nm-accent); }
 
@@ -523,14 +521,14 @@ span.navmap-area { pointer-events: none; }
   border-radius: min(var(--r-chip), 6px);
   color: var(--nm-ink);
   font-family: var(--nm-num);
-  font-size: 0.72rem;
+  font-size: var(--hud-fs-label);
   line-height: 1.4;
 }
 .navmap-status .navmap-state::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--nm-muted); }
-.navmap-status .navmap-state[data-moving]::before { background: var(--nm-accent); box-shadow: 0 0 6px var(--nm-accent); }
-.navmap-status .navmap-jump::before { background: #7dff9a; box-shadow: 0 0 6px #7dff9a; }
+.navmap-status .navmap-state[data-moving]::before { background: var(--nm-accent); }
+.navmap-status .navmap-jump::before { background: #7dff9a; }
 .navmap-status .navmap-jump[data-warn] { border-color: rgb(255 207 122 / 0.5); color: #ffcf7a; }
-.navmap-status .navmap-jump[data-warn]::before { background: #ffcf7a; box-shadow: 0 0 6px #ffcf7a; }
+.navmap-status .navmap-jump[data-warn]::before { background: #ffcf7a; }
 .navmap-drives { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
 .navmap-drive {
   display: grid;
@@ -549,20 +547,20 @@ span.navmap-area { pointer-events: none; }
 .navmap-drive[data-drive='hyper'] .navmap-drive-icon { color: #e9f6ff; }
 .navmap-drive[data-drive='super'] .navmap-drive-icon { color: #ffb35c; }
 .navmap-drive[data-drive='cruise'] .navmap-drive-icon { color: #7dd8a2; }
-.navmap-drive-name { font-size: 0.72rem; font-weight: 600; line-height: 1.1; }
-.navmap-drive-time { font-family: var(--font-mono); font-size: 0.68rem; opacity: 0.8; }
-.navmap-drive-about { margin: -0.2rem 0 0; color: var(--nm-muted); font-size: 0.74rem; line-height: 1.45; }
-.navmap-note { margin: 0; padding: 0.45rem 0.6rem; border-radius: min(var(--r-panel), 8px); background: rgb(255 207 122 / 0.1); color: #ffdca0; font-size: 0.74rem; line-height: 1.4; }
+.navmap-drive-name { font-size: var(--hud-fs-label); font-weight: 600; line-height: 1.1; }
+.navmap-drive-time { font-family: var(--font-mono); font-size: var(--hud-min); color: var(--nm-muted); }
+.navmap-drive-about { margin: -0.2rem 0 0; color: var(--nm-muted); font-size: var(--hud-fs-label); line-height: 1.45; }
+.navmap-note { margin: 0; padding: 0.45rem 0.6rem; border-radius: min(var(--r-panel), 8px); background: rgb(255 207 122 / 0.1); color: #ffdca0; font-size: var(--hud-fs-label); line-height: 1.4; }
 .navmap-pick { display: flex; flex-direction: column; gap: 0.35rem; }
-.navmap-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.3rem; color: var(--nm-accent); font-size: 0.74rem; }
+.navmap-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.3rem; color: var(--nm-accent); font-size: var(--hud-fs-label); }
 .navmap-back:hover { text-decoration: underline; text-underline-offset: 2px; }
 .navmap-place-name { margin: 0; font-size: 1.4rem; font-weight: 650; line-height: 1.15; }
 .navmap-about { margin: 0.1rem 0 0; color: color-mix(in srgb, var(--nm-ink) 84%, transparent); font-size: 0.82rem; line-height: 1.5; }
 /* (the place's own colour on its card: a light before what it is, and its name in it) */
 .navmap-pick > .navmap-kicker { display: inline-flex; align-items: center; gap: 0.45rem; }
-.navmap-pick > .navmap-kicker::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--nm-accent)); box-shadow: 0 0 8px var(--c, var(--nm-accent)); }
+.navmap-pick > .navmap-kicker::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--nm-accent)); }
 .navmap-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.5rem 0 0.4rem; padding: 0.55rem 0.7rem; border: 1px solid var(--nm-line); border-left: 2px solid var(--c, var(--nm-accent)); border-radius: min(var(--r-panel), 8px); }
-.navmap-stats dt { color: var(--nm-muted); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.navmap-stats dt { color: var(--nm-muted); font-size: var(--hud-fs-label); }
 .navmap-stats dd { margin: 0.15rem 0 0; color: var(--nm-ink); font-family: var(--nm-num); font-size: 0.92rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .navmap-go { width: 100%; justify-content: center; margin-top: 0.3rem; --btn-bg: var(--pick); --btn-ink: #03040a; white-space: normal; height: auto; min-height: 44px; text-align: center; }
 .navmap-go:disabled { opacity: 0.55; cursor: default; }
@@ -580,13 +578,11 @@ span.navmap-area { pointer-events: none; }
   border-bottom: 1px solid var(--nm-line);
   background: linear-gradient(var(--nm-plate) 0 0), #000; /* (the side panel's own glass, made whole: the rows scroll under it) */
   color: var(--nm-accent);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
-.navmap-group-name span { color: var(--nm-muted); letter-spacing: 0.05em; }
+.navmap-group-name span { color: var(--nm-muted); font-family: var(--nm-num); font-weight: 500; }
 .navmap-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .navmap-list button {
   display: flex;
@@ -603,7 +599,7 @@ span.navmap-area { pointer-events: none; }
 .navmap-list button:hover { background: color-mix(in srgb, var(--nm-accent) 9%, transparent); box-shadow: inset 2px 0 0 var(--c); }
 .navmap-list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* (flying, the meta is the distance: what the place is goes under its name) */
-.navmap-list-type { display: block; overflow: hidden; color: var(--nm-muted); font-family: var(--font-mono); font-size: 0.7rem; text-overflow: ellipsis; }
+.navmap-list-type { display: block; overflow: hidden; color: var(--nm-muted); font-size: var(--hud-fs-label); text-overflow: ellipsis; }
 .navmap-list-meta { flex: none; color: var(--nm-muted); font-family: var(--nm-num); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
 .navmap-list button[aria-current='location'] .navmap-list-meta { color: #7dff9a; }
 .navmap-keys { margin: auto 0 0; padding-top: 0.5rem; color: var(--nm-muted); font-size: 0.7rem; }
@@ -635,7 +631,7 @@ span.navmap-area { pointer-events: none; }
   .navmap[data-mode='list'] .navmap-filters > .navmap-views,
   .navmap[data-mode='chart'] :is(.navmap-kinds, .navmap-search) { display: none; }
   .navmap-views button,
-  .navmap-kinds button { flex: none; height: 34px; padding: 0 0.7rem; font-size: 0.74rem; }
+  .navmap-kinds button { flex: none; height: 34px; padding: 0 0.7rem; font-size: var(--hud-fs-label); }
   .navmap-search { width: 100%; height: 40px; }
   .navmap-search input { font-size: 16px; } /* (under 16px, iOS zooms the page in on focus) */
   /* the stage a box of its own over the panel, its bar under it */
@@ -803,7 +799,7 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] .navmap-where { margin-top: 0.35rem; color: var(--pause-ink); font: 700 1.1rem/1.2 var(--pause-display); }
 .fm .navmap[data-embedded] :is(.navmap-meta:not(.navmap-state), .navmap-tap) { color: var(--pause-muted); font-size: 0.82rem; }
 .fm .navmap[data-embedded] .navmap-meta[data-warn]:not(.navmap-state) { color: var(--pause-accent); }
-.fm .navmap[data-embedded] .navmap-status .navmap-state { border-color: var(--pause-line); border-radius: min(var(--pause-btn-radius), 6px); font-family: var(--pause-num); font-size: 0.74rem; }
+.fm .navmap[data-embedded] .navmap-status .navmap-state { border-color: var(--pause-line); border-radius: min(var(--pause-btn-radius), 6px); font-family: var(--pause-num); font-size: var(--hud-fs-label); }
 .fm .navmap[data-embedded] .navmap-home { border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: transparent; box-shadow: none; color: var(--pause-ink); font: 600 0.86rem/1.3 var(--pause-body); }
 .fm .navmap[data-embedded] .navmap-home:hover { border-color: var(--pause-accent); }
 /* the drives: one segmented row, the one in use lit and underlined, what it is in a line under them */

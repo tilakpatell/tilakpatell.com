@@ -94,10 +94,9 @@
   padding: 3px 7px;
   border-radius: 3px;
   background: rgb(13 10 7 / 0.85);
-  font-size: 0.75rem;
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 .universe-flight-path[data-danger] { color: #ffd287; }
 .universe-flight-path[data-danger] b { display: block; }
@@ -147,11 +146,10 @@
   position: absolute;
   left: 50%;
   translate: -50% 0;
-  font-weight: 400;
-  font-size: 0.7rem; /* (the HUD's floor: never smaller) */
-  letter-spacing: 0.12em;
+  font-weight: 500;
+  font-size: var(--hud-fs-label); /* (the HUD's label: never under its floor) */
+  letter-spacing: 0.01em;
   line-height: 1.2;
-  text-transform: uppercase;
   white-space: nowrap;
   text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
 }
@@ -234,7 +232,7 @@
 /* an ally off the screen: a green arrow at the edge, their callsign by it
    (as typed: no capitals forced on it) */
 :where(.universe-hud) .universe-mate { color: #8dffad; }
-:where(.universe-hud) .universe-mate-name { text-transform: none; letter-spacing: 0.04em; font-size: 0.75rem; }
+:where(.universe-hud) .universe-mate-name { font-size: var(--hud-fs-label); }
 
 @media (max-width: 767px) {
   :where(.universe-hud) .universe-lock-name,
@@ -266,9 +264,9 @@
    both maps fly with them now. A rule for the galaxy's page alone keeps its
    .galaxy-page. */
 .fc-speed > span { background: linear-gradient(90deg, #ffd36a, #fff2c4); }
-.fc-speed[data-boost] > span { background: linear-gradient(90deg, #ff9a3d, #ffe08a); box-shadow: 0 0 10px rgb(255 170 60 / 0.7); }
+.fc-speed[data-boost] > span { background: linear-gradient(90deg, #ff9a3d, #ffe08a); }
 /* the throttle set (the flight settings' Set it): a tick on the bar at the speed it holds */
-.fc-speed[data-set]::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--set, 0) * 100% - 1px); width: 2px; border-radius: 1px; background: #9ef3ff; box-shadow: 0 0 4px rgb(158 243 255 / 0.8); }
+.fc-speed[data-set]::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--set, 0) * 100% - 1px); width: 2px; border-radius: 1px; background: #9ef3ff; }
 .fc-target { min-width: 160px; } /* (mostly "No target · T": room for the arms block beside it) */
 .fc-target-name { overflow: hidden; max-width: 200px; text-overflow: ellipsis; white-space: nowrap; }
 .fc-target-hp > span { background: linear-gradient(90deg, #ff5a4a, #ffb08a); }
@@ -276,14 +274,14 @@
 /* (no target: the label, and the way to get one) */
 .fc-target:not([data-on]) > :not(.fc-none):not(.hud-label) { display: none; }
 .fc-target[data-on] .fc-none { display: none; }
-.fc-none { color: rgb(217 243 255 / 0.85); font-size: 0.74rem; }
+.fc-none { color: rgb(217 243 255 / 0.85); font-size: var(--hud-fs-label); }
 /* the speed line's mark: the game's own speed-bar icon (GameIcon), in the cluster's ink, the line's height, one item with the
    number so the line's space-between keeps the number at the start and the kills at the end */
 .fc-speed-lead { display: inline-flex; align-items: center; gap: 4px; }
 .fc-speed-icon { flex: none; width: 12px; height: 12px; fill: currentColor; color: #9ef3ff; }
 .fc-radar-place { position: relative; width: 132px; height: 132px; }
 .fc-radar-place > .fc-radar { display: block; width: 100%; height: 100%; }
-.fc-radar { border: 1px solid rgb(127 214 255 / 0.28); border-radius: 50%; background: radial-gradient(circle, rgb(10 30 50 / 0.82), rgb(3 6 14 / 0.86)); }
+.fc-radar { border: 1px solid var(--hud-hairline); border-radius: 50%; background: radial-gradient(circle, rgb(10 30 50 / 0.82), rgb(3 6 14 / 0.86)); }
 
 /* a laptop's width: the blocks a little narrower, to fit the space left of the panel (the kit narrows its glass) */
 @media (max-width: 1320px) {
