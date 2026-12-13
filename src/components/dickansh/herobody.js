@@ -258,10 +258,11 @@ export function createHeroBody() {
     return { out, fwd, elbow };
   });
 
+  const pose = {}; // (his pose, written in place each frame: ./hero.js poseOf)
   return {
     group,
     update(p, t) {
-      const o = poseOf(p.kind ?? 'disco', p.walkT ?? t, p.seed ?? 0.5);
+      const o = poseOf(p.kind ?? 'disco', p.walkT ?? t, p.seed ?? 0.5, pose);
       const scale = p.heroScale ?? 1.03;
       root.position.set(p.x, (p.y ?? 0) + o.bob * scale, p.z);
       root.rotation.set(0, p.face ?? 0, 0);

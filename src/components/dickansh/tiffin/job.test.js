@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { HANDS, createJob } from './job';
+import { HANDS, STREAK_GOAL, createJob } from './job';
 import { DISHES } from './menu';
-import { asOwner, load } from './day';
+import { REGULARS, asOwner, load } from './day';
+import { freshBook } from './regulars';
 import { LADLE } from './stations/plating';
 import { make } from './stations/fixtures/cook';
 
 // the house round the job, without the house: people who arrive at once,
 // a server whose plates land straight away, a save kept in a variable
-function house() {
+function house(bookAt = freshBook()) {
   let save = load(null);
+  let book = bookAt;
   const said = [];
   const earned = [];
   let opened = null;
@@ -17,6 +19,7 @@ function house() {
     staff: { go: () => Promise.resolve(true), place() {}, hide() {} },
     sfx: { play() {} },
     save: { get: () => save, set: (s) => (save = s) },
+    book: { get: () => book, set: (b) => (book = b) },
     slots: {
       take: (() => {
         let n = 0;
@@ -47,6 +50,9 @@ function house() {
     earned,
     get save() {
       return save;
+    },
+    get book() {
+      return book;
     },
     get opened() {
       return opened;
@@ -132,6 +138,75 @@ describe('a day in the Tiffin House’s free kitchen', () => {
     expect(h.save.points).toBeGreaterThan(0);
     expect(h.earned).toContain('cook');
     expect(h.earned).toContain('dosa');
+  });
+
+  it('counts a streak at the pass, keeps the book of who came, and pays the bonus into the day', async () => {
+    const h = house();
+    h.ctx.save.set({ ...load(null), day: 3 });
+    const job = createJob(h.ctx);
+    job.start();
+    let best = 0;
+    await playDay(job, () => {
+      kitchen(job)();
+      best = Math.max(best, job.peek()?.streak ?? 0);
+    });
+    const s = job.summary;
+    expect(s.walked).toBe(0);
+    // (the guests served well, one after another)
+    expect(s.best).toBeGreaterThanOrEqual(STREAK_GOAL);
+    // (the HUD sees it climb as each guest finishes; the last is in the summary)
+    expect(best).toBeGreaterThanOrEqual(STREAK_GOAL - 1);
+    expect(h.earned).toContain('streak');
+    expect(h.book.streak).toBe(s.best);
+    // (a regular comes in from the second day: the book has them now)
+    expect(Object.keys(h.book.regulars).length).toBeGreaterThanOrEqual(1);
+    for (const r of Object.values(h.book.regulars)) expect(r.visits).toBe(1);
+  });
+
+  it('remembers a regular’s usual, marks it on their ticket and pays for it got right', async () => {
+    const regulars = Object.fromEntries(REGULARS.map((r) => [r.id, { visits: 3, usual: 'idli', stars: 5 }]));
+    const h = house({ ...freshBook(), regulars });
+    h.ctx.save.set({ ...load(null), day: 4 });
+    const job = createJob(h.ctx);
+    job.start();
+    let marked = false;
+    await playDay(job, () => {
+      const p = job.peek();
+      if (p && !p.summary) marked ||= p.tickets.some((t) => t.regular && t.items[0].id === 'idli' && t.items[0].usual);
+      kitchen(job)();
+    });
+    expect(marked).toBe(true);
+    expect(job.summary.usuals).toBeGreaterThanOrEqual(1);
+    expect(h.earned).toContain('usual');
+    const visits = Object.values(h.book.regulars).map((r) => r.visits);
+    expect(Math.max(...visits)).toBe(4);
+  });
+
+  it('starts a station again after a mistake, and takes the plates off at the plating table with the food kept', () => {
+    const h = house();
+    const job = createJob(h.ctx);
+    job.start();
+    job.act('station:tawa');
+    expect(job.peek().station.scrap).toBe(false);
+    expect(job.act('scrap')).toBe(false);
+    expect(make(job.station.st, 'plain_dosa')).toBe(true);
+    const before = job.station.st;
+    expect(job.peek().station.scrap).toBe(true);
+    expect(job.act('scrap')).toBe(true);
+    expect(job.station.st).not.toBe(before);
+    expect(job.station.st.phase).toBe('empty');
+    // (made again, and taken over to the plating table: a plate laid wrong comes off, the dosa stays)
+    expect(make(job.station.st, 'plain_dosa')).toBe(true);
+    job.act('take');
+    job.act('station:plating');
+    job.act('base:leaf');
+    job.act('food:0', 0);
+    expect(job.station.st.plates).toHaveLength(1);
+    expect(job.act('scrap')).toBe(true);
+    expect(job.station.st.plates).toHaveLength(0);
+    expect(job.station.st.counter.map((f) => f.as)).toEqual(['plain_dosa']);
+    expect(job.peek().station.scrap).toBe(false);
+    job.quit();
   });
 
   it('runs a day with the whole menu open', async () => {

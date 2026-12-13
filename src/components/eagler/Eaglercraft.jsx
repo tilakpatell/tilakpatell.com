@@ -21,6 +21,9 @@ import { EAGLER, checkPassword, fetchManifest, fetchSealed, forget, playerUrl, r
 // <Eaglercraft mode="page" | "overlay" onExit onTribute />
 
 const MB = (n) => `${(n / 1e6).toFixed(0)} MB`;
+// the wall's foot: “Two versions: 1.12.2 (23 MB), 1.8.8 (14 MB)”
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four'];
+const versionsLine = (clients) => `${COUNT[clients.length] ?? clients.length} version${clients.length === 1 ? '' : 's'}: ${clients.map((c) => `${c.label.replace(/^Minecraft\s+/, '')} (${MB(c.bytes)})`).join(', ')}`;
 
 export default function Eaglercraft({ mode = 'page', onExit = null, onTribute = null }) {
   const [manifest, setManifest] = useState(null);
@@ -284,7 +287,7 @@ export default function Eaglercraft({ mode = 'page', onExit = null, onTribute = 
               )}
             </div>
           )}
-          {manifest && stage !== 'loading' && <p className="mc-disclaimer">{manifest.clients.map((c) => `${c.label} ${MB(c.bytes)}`).join(' · ')}</p>}
+          {manifest && stage !== 'loading' && <p className="mc-disclaimer">{versionsLine(manifest.clients)}</p>}
         </div>
       )}
     </div>
