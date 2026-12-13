@@ -23,3 +23,14 @@
   pointer-events: none;
   z-index: 1;
 }
+/* the pages' world's box (PageWorldMount.jsx): the window's, held to the screen
+   and hidden; its canvas is in a scene's box while one leads (views.js) */
+.page-world {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100svh;
+  pointer-events: none;
+  visibility: hidden;
+}
