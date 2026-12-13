@@ -84,7 +84,7 @@ describe('the board’s cards', () => {
     const cards = boardCards(progress([]), { get: from({}), can3D: true });
     expect(cards.map((c) => c.id)).toEqual(PLACES.map((p) => p.id));
     expect(cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(cards.map((c) => c.link)).toEqual(['/avengers/workshop', '/avengers/lawn', '/avengers/training', '/avengers/range', '/avengers/operations', '/avengers/lab', '/avengers/gate', '/avengers/hangar']);
+    expect(cards.map((c) => c.link)).toEqual(['/avengers/compound/workshop', '/avengers/compound/lawn', '/avengers/compound/training', '/avengers/compound/range', '/avengers/compound/operations', '/avengers/compound/lab', '/avengers/compound/gate', '/avengers/compound/hangar']);
     expect(cards.map((c) => c.game)).toEqual(['Repulsor Range', 'Hold the Lawn', 'Ricochet', 'Trick Shot', 'Infiltration', 'Smash Run', 'Thwip!', 'Tesseract Run']);
     expect(cards.filter((c) => c.next).map((c) => c.id)).toEqual(['stark']);
   });

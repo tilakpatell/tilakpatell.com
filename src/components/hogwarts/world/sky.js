@@ -14,7 +14,8 @@
 // without a recompile. The enchanted ceiling (Lane D’s Great Hall) can draw
 // the same function: `colourAt(dir)`.
 //
-//   createSky({ radius }) → { mesh, uniforms, colourAt(dirNode), set(light), holdMoon([x, y, z] | null), update(camera, dt), dispose }
+//   createSky({ radius }) → { mesh, uniforms, colourAt(dirNode), set(light), zenith ([r, g, b]: the sky overhead as last set,
+//     for what gives the sky back: the castle’s roofs), holdMoon([x, y, z] | null), update(camera, dt), dispose }
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
@@ -29,7 +30,7 @@ const DAY = new THREE.Color(0.15, 0.32, 0.72);
 // The stars: a grid of cells round the dome, a star a point somewhere inside a cell (not the cell), in a
 // share of them. The faint field in a fine grid; the bright stars in a coarse one, so each is a few pixels
 // with a glow, where one point a cell of the fine grid was under a pixel and the whole sky came to a dozen.
-const STARS = { grid: 520, rate: 0.0045, size: 0.3 };
+const STARS = { grid: 520, rate: 0.006, size: 0.3 };
 const BRIGHT = { grid: 150, rate: 0.0042, size: 0.11, glow: 0.42 };
 // The Milky Way: the plane it lies in (its normal), tipped so the band rises out of the north-east over
 // the moor and arcs high across the dome; how wide it is (the cosine off its plane where it has faded to
@@ -127,7 +128,7 @@ export function createSky({ radius = 2500 } = {}) {
     };
     // the faint field, crowded in the band
     const faint = starOf(STARS.grid, band.mul(GALAXY.crowd - 1).add(1).mul(STARS.rate), STARS.size);
-    sky.addAssign(vec3(faint.has.mul(faint.point).mul(faint.strength.mul(0.9).add(0.28)).mul(clear)));
+    sky.addAssign(vec3(faint.has.mul(faint.point).mul(faint.strength.mul(1.1).add(0.34)).mul(clear)));
     // the bright stars: their own colours, blue-white to a warm orange, a glow round each, and a twinkle
     const bright = starOf(BRIGHT.grid, float(BRIGHT.rate), BRIGHT.size);
     const tone = hash13(bright.cell.add(5.7), u.seed);
@@ -166,8 +167,10 @@ export function createSky({ radius = 2500 } = {}) {
 
   const dir = new THREE.Vector3();
   let held = null; // (the moon put somewhere by a scene that owns it for a while: the arrival’s, over the tower)
+  const zenith = [DAY.r, DAY.g, DAY.b];
   return {
     mesh,
+    zenith,
     uniforms: u,
     colourAt,
     plainAt,
@@ -182,6 +185,9 @@ export function createSky({ radius = 2500 } = {}) {
       u.moonPhase.value = mo.phase;
       u.horizon.value.setRGB(...light.fog.colour);
       u.day.value = Math.min(1, Math.max(0, (el + 0.15) / 0.45));
+      zenith[0] = NIGHT.r + (DAY.r - NIGHT.r) * u.day.value;
+      zenith[1] = NIGHT.g + (DAY.g - NIGHT.g) * u.day.value;
+      zenith[2] = NIGHT.b + (DAY.b - NIGHT.b) * u.day.value;
       u.stars.value = light.stars;
       u.cloud.value = light.cloud ?? 0.35;
       u.murk.value = light.murk ?? 0;

@@ -30,6 +30,8 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
   touch-action: none;
   user-select: none;
 }
+/* (by touch the stage is the screen under the bar, however tall: a tablet upright is taller than the 66rem cap, and a band of the page showed under the world) */
+@media (pointer: coarse) { .abq-world-stage { height: max(30rem, calc(100svh - var(--nav-h))); } }
 .abq-world-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
 .abq-world-canvas[data-on] { opacity: 1; }
 .abq-world-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #2a1d10; font: 700 1rem/1 var(--font-mono); }
@@ -187,3 +189,6 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 @media (prefers-reduced-motion: reduce) {
   .abq-heat, .abq-toast, .abq-place { animation: none; }
 }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { weatherAt } from './weather';
-import { ARRIVE, DAY, HOUR, dayOf, daylight, hourOf, keyLight, light, moonAt, newClock, parseAt, setHour, shadeOf, skyColour, step, strikes, sunAt, windowsAt } from './clock';
+import { LOOK } from '../look';
+
+// (the look’s two blooms)
+const GLOW = { day: LOOK.bloom, night: LOOK.nightBloom };
+import { ARRIVE, DAY, EDGE, HOUR, dayOf, edgeOf, glowAt, daylight, hourOf, keyLight, light, moonAt, newClock, parseAt, setHour, shadeOf, skyColour, step, strikes, sunAt, windowsAt } from './clock';
 
 // ride the clock a world day at a frame a second
 const ride = (c, seconds, dt = 1) => {
@@ -207,5 +211,48 @@ describe('the day without a jump', () => {
   });
   it('moves the lit colour, the shade, the sky, the haze, the stars, the eye and the windows by less than a hundredth a step', () => {
     for (const week of [1, 8]) expect(steps(week).d).toBeLessThan(0.01);
+  });
+});
+
+describe('the look’s edge and the glow by the hour', () => {
+  it('by day the house’s own edge and the house’s bloom, to the number', () => {
+    const noon = light(13);
+    expect(edgeOf(keyLight(noon))).toEqual(EDGE.day);
+    expect(glowAt(noon, GLOW)).toEqual({ threshold: LOOK.bloom.threshold, strength: LOOK.bloom.strength });
+  });
+
+  it('under a full moon the edge is the wide one, and the bloom’s line is down where a candle’s pane is over it', () => {
+    const night = light(0);
+    const key = keyLight(night);
+    expect(key.moon).toBe(true);
+    const [from, to] = edgeOf(key);
+    expect(from).toBeCloseTo(EDGE.moon[0], 6);
+    expect(to).toBeCloseTo(EDGE.moon[1], 6);
+    const g = glowAt(night, GLOW);
+    expect(g.threshold).toBeCloseTo(GLOW.night.threshold, 6);
+    expect(g.strength).toBeCloseTo(GLOW.night.strength, 6);
+  });
+
+  it('neither jumps through dusk: a second’s step moves the edge and the line by a hair', () => {
+    let was = null;
+    for (let h = 17; h <= 23; h += 1 / 60) {
+      const l = light(h);
+      const now = [...edgeOf(keyLight(l)), glowAt(l, GLOW).threshold, glowAt(l, GLOW).strength];
+      if (was) for (let i = 0; i < now.length; i++) expect(Math.abs(now[i] - was[i]), `${h} ${i}`).toBeLessThan(0.02);
+      was = now;
+    }
+  });
+
+  it('keeps the edge ordered and the glow between its ends at every hour', () => {
+    for (let h = 0; h < 24; h += 0.25) {
+      const l = light(h);
+      const [from, to] = edgeOf(keyLight(l));
+      expect(from).toBeLessThan(to);
+      const g = glowAt(l, GLOW);
+      expect(g.threshold).toBeGreaterThanOrEqual(GLOW.night.threshold - 1e-9);
+      expect(g.threshold).toBeLessThanOrEqual(1);
+      expect(g.strength).toBeGreaterThanOrEqual(0.25);
+      expect(g.strength).toBeLessThanOrEqual(GLOW.night.strength + 1e-9);
+    }
   });
 });

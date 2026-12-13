@@ -342,6 +342,7 @@ export default {
     // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
     const social = createSchoolSocial({ rt, camera, scene, tell, objective: () => school.view().objective });
+    const detachSocial = typeof window !== 'undefined' ? social.attach(window) : null;
     const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ attitude: social.attitude, house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
@@ -695,6 +696,14 @@ export default {
         const back = you.frame(drawDt, eyeNow);
         drawDt = 0;
         if (!rooms.room || Array.isArray(rooms.room.origin)) grounds.beforeDraw(r);
+        // (the bloom by the hour’s eye, rules/clock.js’s glowAt: at night its line comes down to where a candlelit pane is over it)
+        const bloom = post?.parts?.bloom;
+        if (bloom?.threshold) {
+          const g = grounds.glow;
+          bloom.threshold.value = g.threshold;
+          bloom.strength.value = g.strength;
+          if (bloom.knee) bloom.knee.value = g.threshold / 3;
+        }
         if (post) post.render();
         else r?.render(scene, camera);
         back();
@@ -786,6 +795,7 @@ export default {
       broom,
       quidditch,
       dispose() {
+        detachSocial?.();
         rt.input?.unbind?.();
         arrivalGrade.off();
         arrival.dispose();

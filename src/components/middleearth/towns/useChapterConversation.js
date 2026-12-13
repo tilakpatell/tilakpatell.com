@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { useTownMenu } from './townMenu';
 
 // During free walking, a resident may share the current chapter objective.
@@ -11,7 +11,7 @@ export function useChapterConversation(live, list, quests) {
   const [person, setPerson] = useState(null);
   function read(raw, scene, state, nextId, say) {
     const walking = enabled && !state.busy && !state.talk && state.mode === 'walk';
-    const id = walking && raw ? scene.nearSpeaker(state) : null;
+    const id = walking ? scene.nearSpeaker(state) : null;
     if (id !== person) setPerson(id);
     const result = cast.sample(raw, id, walking);
     if (result.action) {

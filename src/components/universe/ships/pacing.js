@@ -7,8 +7,8 @@
 // one of them by more than a fifth fails the test (pacing.test.js). Pure.
 //
 // PLAY: the assumed rates; perMinute(tier, ship) → { combat, explore, trade,
-//   mean } (trade the best of a specialty's haul, a made good along the chain
-//   and the works' parts); worksRun(hold, tier) → credits a minute the works'
+//   mean, mine, mineRich } (trade the best of a specialty's haul, a made good along the chain
+//   and the works' parts; mine and mineRich mining's, kept out of mean: mining(tier, ship, { rich, jump })); worksRun(hold, tier) → credits a minute the works'
 //   parts trade makes; combatWithAids(tier, ship) → combat a minute with a
 //   fight's aids spent (held under the best of trade and exploring); minutesTo(credits, fromTier, toTier, ship) → minutes;
 //   targets(ship) → { mk2, allMk3, firstMk5 } in minutes; ordersGain() → credits a minute a station's
@@ -23,6 +23,7 @@ import { coreStats, SYSTEMS } from './profiles';
 import { TIER_PRICE } from './tiers';
 import { GOODS } from '../market/goods';
 import { feeOf, makerOf } from '../market/works';
+import { yieldTier } from '../market/yields';
 import { ORDER, ORDERED } from '../market/contracts';
 import { STATION_TYPES } from '../market/stations';
 
@@ -54,6 +55,12 @@ export const PLAY = Object.freeze({
   aidsUsed: 0.15, // (a cell or a pack every six or seven fighting minutes)
   aidsGain: 0.2,
   ordersEvery: 10, // (a station's order, contracts.js's orderAt, taken and delivered every ten minutes: seen from afar)
+  // mining (cargo/, market/yields.js): a field's presses, each yieldTier(tier) × 1.5 units on the mean, and
+  // the seconds it takes: from the field's edge park to a rock at boost, the presses and the gathering, the
+  // jump to the next field (the scan's course; J's is jumpJ, built and off), and a sale's trip there and back
+  // a hold's worth (the sale at the goods' base, an upper bound); the ore iron and titanium, titanium three in
+  // ten on the mean of every field's grade (mine), six in ten on a rich field (mineRich)
+  mining: Object.freeze({ presses: 5, unitsAt1: 1.5, approach: 11, work: 16, jump: 7, jumpJ: 3.5, sale: 24, fine: 0.3, fineRich: 0.6 }),
 });
 
 // a tier's play, or between two (a pilot part way through buying the next)
@@ -81,7 +88,19 @@ export function perMinute(tier, ship = 'neutral') {
   // (or along the chain, a maker to its buyer close by, no haul: the playtest's find; the better of the two)
   const chain = PLAY.chain * (PRICE.need * sold - PRICE.make * PRICE.spread);
   const trade = Math.max(hold * margin / at(PLAY.runMinutes, tier), hold * chain / at(PLAY.chainMinutes, tier), worksRun(hold, tier));
-  return { combat, explore, trade, mean: (combat + explore + trade) / 3 };
+  // (mining kept out of the mean: the spec's targets are the three kinds of play's, as they were)
+  return { combat, explore, trade, mean: (combat + explore + trade) / 3, mine: mining(tier, ship), mineRich: mining(tier, ship, { rich: true }) };
+}
+
+// mining a minute at a tier: a field's ore at the goods' base over the seconds a field takes (PLAY.mining);
+// rich: every field a rich one; jump: the seconds the trip to the next field takes (the course's, unless said)
+export function mining(tier, ship = 'neutral', { rich = false, jump = PLAY.mining.jump } = {}) {
+  const m = PLAY.mining;
+  const units = m.presses * m.unitsAt1 * yieldTier(tier);
+  const fine = rich ? m.fineRich : m.fine;
+  const worth = units * (GOODS.iron.base * (1 - fine) + GOODS.titanium.base * fine);
+  const seconds = m.approach + m.work + jump + (m.sale * units) / coreAt(ship, tier).hold;
+  return (worth / seconds) * 60;
 }
 
 // combat a minute with a fight's aids: more kills for the aids spent, each at what goes into it and the works' fee

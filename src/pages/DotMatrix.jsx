@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import DotMatrixWorld from '../components/dotmatrix/DotMatrixWorld';
 import { cartInfo, useFound } from '../components/dotmatrix/found';
 import { CARTRIDGES, H, MAP, START, VILLAGERS, W, legend } from '../components/dotmatrix/rules';
@@ -7,6 +7,7 @@ import { PALETTES, PALETTE_ORDER } from '../components/dotmatrix/dither';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { projectById } from '../data/projects';
 import { useDocumentTitle } from '../lib/hooks';
+import { wayOut } from '../components/worlds/worlds';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -139,6 +140,7 @@ const KEYS = [
 ];
 
 export default function DotMatrix() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Dot Matrix');
   const found = useFound();
   const [palette, setPalette] = useState('dmg');
@@ -160,8 +162,8 @@ export default function DotMatrix() {
           <Link to="/projects/gameboy-emulator" className="btn btn-primary">
             The Game Boy emulator
           </Link>
-          <Link to="/" className="btn btn-ghost">
-            Back to the site
+          <Link to={way.to} className="btn btn-ghost">
+            {way.label}
           </Link>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import GroundBridge from '../components/cybertron/GroundBridge';
 import RollOut from '../components/cybertron/rollout/RollOut';
 import Iacon from '../components/cybertron/Iacon';
@@ -29,6 +29,7 @@ import { prefersReducedMotion, useDocumentTitle } from '../lib/hooks';
 import ScriptToggle from '../components/ScriptToggle';
 import ModelCredits from '../components/ModelCredits';
 import '../styles/lazy/cybertron.css';
+import { wayOut } from '../components/worlds/worlds';
 
 const SIDES = {
   autobot: { city: 'Iacon', motto: 'Till all are one.', leader: 'optimus', theme: 'optimus', call: 'Autobots, roll out' },
@@ -69,6 +70,7 @@ const SCENES = ['tfTransform', 'tfRollOut', 'tfBumblebee', 'tfBumblebeeWave', 't
 // was done in the world: the planet, the war so far, the roster and the vault
 // read it (components/cybertron/campaign.js), and change as a mission ends.
 export default function Cybertron() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Cybertron');
   const { rollOut } = useFun();
   const { setScrollTheme } = useTheme();
@@ -206,8 +208,8 @@ export default function Cybertron() {
               {s.call}
             </button>
             <ScriptToggle id="cybertronian" />
-            <Link to="/" className="btn btn-ghost">
-              Back to the site
+            <Link to={way.to} className="btn btn-ghost">
+              {way.label}
             </Link>
           </div>
           <WorldSwitcher className="mt-10" />
