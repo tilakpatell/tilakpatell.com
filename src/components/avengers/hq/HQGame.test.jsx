@@ -21,7 +21,7 @@ describe('the game screen', () => {
     expect(bar).toContain('The range');
     expect(bar).toMatch(/aria-pressed="true"[^>]*>3D game: on</);
     expect(bar).toMatch(/aria-pressed="false"[^>]*>Pause</);
-    expect(bar).toContain('<kbd>Esc</kbd>');
+    expect(bar).toContain('<kbd class="hud-cap">Esc</kbd>');
     expect(out).toContain('hq-game-full');
     expect(out).toContain('class="hq-screen"');
     expect(out).toContain('<i>hud</i>');

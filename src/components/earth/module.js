@@ -116,6 +116,9 @@ export default {
       boostTouch: false,
       rollNext: false,
       paused: false,
+      still: false, // under the menu with nobody else here (./still.js): no frame asked for
+      owed: false, // the one frame drawn as it goes still, so the picture under the sheet is the present one
+      woke: false, // the first step back: the pad is read as under a dialog, so what shut the menu isn't a press
       moved: 0,
       wasDown: false,
     };
@@ -241,11 +244,13 @@ export default {
 
     const step = (dt, input) => {
       if (disposed) return;
-      const paused = s.paused;
       const covered = typeof document !== 'undefined' && (document.hidden || !document.hasFocus() || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length));
-      input = padGate(input, paused || covered);
+      const paused = s.paused || covered || s.woke;
+      s.woke = false;
+      input = padGate(input, paused);
       const pad = paused ? null : keys(input);
       if (!paused) pointer(input);
+      else s.wasDown = false;
       // looking round: a pad's right stick holds the view; otherwise it settles
       if (pad && (Math.abs(pad.rx) > 0 || Math.abs(pad.ry) > 0) && !s.cockpit) turnLook(s.look, -pad.rx * dt * 2.5, pad.ry * dt * 1.5);
       else if (!(input.pointer.down && s.mode === 'fly')) s.look.held = false;
@@ -360,6 +365,7 @@ export default {
 
     const draw = ({ dt }) => {
       if (disposed) return;
+      s.owed = false;
       api.render({ flight: f, sun: s.sun, view: s.view, stamped: s.stamped, orbit: s.orbit, trail: s.trail, trailV: s.trailV, look: s.look, cockpit: s.cockpit, travellers: s.others, t: s.held }, dt * 1000);
       // the labels over the places on screen
       const close = flying();
@@ -400,7 +406,8 @@ export default {
       },
       step,
       draw,
-      wants: () => true,
+      // (every frame, but held still under the menu: then the one it owes, and no more)
+      wants: () => !s.still || s.owed,
       dive,
       rise,
       goTo,
@@ -417,6 +424,14 @@ export default {
       },
       setPaused: (on) => {
         s.paused = Boolean(on);
+      },
+      // the page's, while its menu is up and nobody else is here (./still.js)
+      setStill: (on) => {
+        if (Boolean(on) === s.still) return;
+        s.still = Boolean(on);
+        s.owed = s.still;
+        s.woke = !s.still;
+        rt.invalidate?.();
       },
       touched: () => {
         s.touched = true;

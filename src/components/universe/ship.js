@@ -309,7 +309,8 @@ export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
   const u = byId(id);
   const sun = !deep && u.kind !== 'core' && !u.portal ? sunFor(id) : null;
   const sl = sun ? Math.hypot(sun[0], sun[2]) || 1 : 1;
-  const d = out ?? p.reach + (deep ? PARK * 4 : PARK);
+  // (`park`: a place that says how far off it is parked at itself, the Vault: deep.js's VAULT_PARK)
+  const d = out ?? p.park ?? p.reach + (deep ? PARK * 4 : PARK);
   const al = Math.hypot(from[0] - p.at[0], from[1] - p.at[2]) || 1;
   const ax = (from[0] - p.at[0]) / al;
   const az = (from[1] - p.at[2]) / al;

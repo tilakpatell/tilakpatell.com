@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { InstallCard, InstallPill } from './InstallCard';
+import { GateBody, InstallCard, InstallPill } from './InstallCard';
 import { cardState, leftText, sizeText, SMALL, timeText } from './usePack';
 
 const MB = 1048576;
 const big = { slug: 'galaxy', bytes: 184 * MB, v: 'a' };
-const card = (state, extra = {}) => renderToStaticMarkup(<InstallCard name="The galaxy" why="It’s a big download." state={state} pack={big} onInstall={() => {}} onOpen={() => {}} onLight={() => {}} onAlways={() => {}} {...extra} />);
+const card = (state, extra = {}) => renderToStaticMarkup(<InstallCard name="The galaxy" why="It’s a big download." state={state} pack={big} onInstall={() => {}} onOpen={() => {}} onLight={() => {}} {...extra} />);
 
 describe('the install card', () => {
   it('says the pack’s true size and how long it takes', () => {
@@ -15,7 +15,9 @@ describe('the install card', () => {
     expect(timeText(184 * MB)).toBe('about 2 min');
     expect(timeText(20 * MB)).toBe('under a minute');
     expect(leftText(30)).toBe('under a minute left');
-    expect(card('install')).toContain('Install · 184 MB · about 2 min');
+    // (the size on the button, the time in the sentence: the button asks one thing)
+    expect(card('install')).toContain('>Install · 184 MB</button>');
+    expect(card('install')).toContain('about 2 min on a fair connection');
   });
 
   it('shows Open once the install is done, or the world is on this device', () => {
@@ -41,11 +43,41 @@ describe('the install card', () => {
     expect(html).not.toContain('Install ·');
   });
 
-  it('keeps the old gate’s reasons and ways out', () => {
+  it('asks one thing: a primary, “Open once”, a tick to always load, and the × alone to stay light', () => {
     const html = card('install');
     expect(html).toContain('It’s a big download.');
-    for (const b of ['Open without installing', 'Keep it light', 'Always load on this device']) expect(html).toContain(b);
+    expect(html.match(/<button/g)).toHaveLength(3); // (the ×, Install, Open once)
+    expect(html).toContain('>Open once</button>');
+    expect(html).toMatch(/class="close-btn world-gate-x" aria-label="Keep it light"/);
+    expect(html).toMatch(/<label class="world-gate-always"><input type="checkbox"\/> Always load on this device<\/label>/);
+    expect(html).not.toContain('Open without installing');
+    expect(html).not.toContain('>Keep it light<');
+    expect(html).toContain('You’re seeing the light version until it’s installed.');
+    expect(html).not.toContain('Until then');
     expect(card('failed', { error: 'couldn’t fetch /models/x.glb (404)' })).toContain('Try again');
+  });
+
+  it('offers the load alone where the build made no pack, by the world’s own weight', () => {
+    const html = renderToStaticMarkup(<InstallCard name="Hogwarts" why="It’s a big download." mb={48} onOpen={() => {}} onLight={() => {}} />);
+    expect(html).toContain('>Load the 3D · 48 MB</button>');
+    expect(html).toContain('About 48 MB of models and textures.');
+    expect(html).not.toContain('Open once');
+  });
+
+  it('says nothing of a light version inside a world’s loading veil, which has none, and has no × there', () => {
+    const html = renderToStaticMarkup(<GateBody name="Hogwarts" why="It’s a big download." state="install" pack={big} onInstall={() => {}} onOpen={() => {}} veil />);
+    expect(html).not.toContain('light version');
+    expect(html.match(/<button/g)).toHaveLength(2);
+  });
+
+  it('draws the card from the house’s tokens, opaque over a page, in the corner the kit measures', () => {
+    const css = readFileSync(new URL('./worldgate.css', import.meta.url), 'utf8');
+    const rule = css.match(/\.world-gate \{([^}]*)\}/)[1];
+    expect(rule).toMatch(/background: var\(--glass-solid\)/);
+    expect(rule).toMatch(/box-shadow: var\(--shadow-float\)/);
+    expect(rule).toMatch(/right: var\(--guide-reserve/);
+    expect(rule).toMatch(/bottom: var\(--guide-clear/);
+    expect(rule).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/);
   });
 
   it('offers a desktop the install in a pill', () => {

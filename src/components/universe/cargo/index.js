@@ -6,7 +6,7 @@
 // round the ship are looked at only while the guns are firing; the gauge is
 // read four times a second and written only when what it shows changes.
 //
-// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
+// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst, mk }) → {
 //   stow: work.js's stow (things/index.js's `stow`),
 //   step(dt, { ship, pull, show, t, band }): the pieces moved and drawn, what reaches the ship taken
 //     into the hold, the gauge written; pull: whether the tractor works (flying by hand or the
@@ -22,7 +22,8 @@
 //   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
 //   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
 //   shown() → how many of a field's rocks the tier draws (universe/budget.js's thingKinds.rocks), all hit-tested;
-//   burst(at, out): the scene's puff where a press breaks something loose
+//   burst(at, out): the scene's puff where a press breaks something loose; mk() → the ship's tier
+//   (work.js's mkOf of state.tiers: tier above is the drawing's, not the ship's)
 
 import { THING_KINDS, thingRow } from '../../expanse/shared/gen';
 import { soundOn } from '../../../lib/audio';
@@ -42,11 +43,11 @@ const GAUGE_EVERY = 0.25;
 const LONE = 2; // (a lone rock's sphere for a shot, in its sizes: nearThings.js draws it twice its size)
 const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
 
-export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
+export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null, mk = () => 1 }) {
   const drift = createDrift();
   const draw = createDriftDraw(group, { prepare, tier });
   const sound = createCargoSound({ on: soundOn });
-  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), sound.play('loose', clock), drift.spill(o)) });
+  const kit = createWork({ market, crew, room, areaOf, mk, puff: (at, toward) => burst?.(at, toward), spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), sound.play('loose', clock), drift.spill(o)) });
   let drawn = false;
   let dusty = false; // (something drawn last frame: one more update hides it)
   let last = null;

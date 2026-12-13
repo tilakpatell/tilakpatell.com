@@ -43,7 +43,8 @@
 .ds-buttons {
   position: absolute;
   right: var(--ds-right);
-  bottom: calc(var(--ds-bottom) + 66px);
+  /* (the kit's measure of the guide's corner, and a gap over it) */
+  bottom: max(calc(var(--ds-bottom) + 66px), calc(var(--guide-clear, 72px) + 16px));
   display: grid;
   grid-template-areas:
     'aim fire'
@@ -61,7 +62,7 @@
   background: rgba(5, 7, 9, 0.55);
   color: var(--ds-ink);
   font: inherit;
-  font-size: 0.6rem;
+  font-size: var(--hud-min, 0.7rem);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -93,6 +94,10 @@
 .ds-tbtn-fire:active {
   border-color: var(--ds-red);
   background: rgba(226, 56, 45, 0.4);
+}
+/* the first game's tips sit over the stick (136 tall, 8 up), not under it */
+.ds-hud[data-touch] .ds-tips {
+  bottom: calc(var(--ds-bottom) + 8px + 136px + 12px);
 }
 /* on a phone the words sit over the buttons; on its side, low between the stick and the buttons */
 .ds-hud[data-touch] .ds-lines {

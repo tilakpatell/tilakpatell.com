@@ -7,7 +7,7 @@ import { WORLD_SKIN, hudSkin, worldNear } from './hudSkin';
 // one), the world it's in the region of kept between looks so the way out
 // is a little past the way in. With no ship, the place the camera is at.
 //
-// useHudSkin({ ship, read }) → { skin, corners, world }
+// useHudSkin({ ship, read }) → { skin, corners, world, dress }
 //   read() → the scene's where() (whereNow.js), or null while there's none
 
 const EVERY = 500;
@@ -26,7 +26,7 @@ export function useHudSkin({ ship, read }) {
       const world = !w ? null : w.ship ? worldNear(w.ship, was.current) : WORLD_SKIN[w.at] ? w.at : null;
       was.current = world;
       const next = hudSkin({ ship, world });
-      setLook((prev) => (prev.skin === next.skin && prev.corners === next.corners && prev.world === next.world ? prev : next));
+      setLook((prev) => (prev.skin === next.skin && prev.corners === next.corners && prev.world === next.world && prev.dress === next.dress ? prev : next));
     };
     tick();
     const t = setInterval(tick, EVERY);

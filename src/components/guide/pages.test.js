@@ -11,7 +11,7 @@ import { EPISODES } from '../rickmorty/adventure/episodes';
 // the worlds' guides, and the guides of the places inside them that have
 // controls of their own (what once had basics on arrival; the planet
 // flight's is the flight's own, on its island)
-const WORLD_PAGES = ['/galaxy', '/galaxy/surface', '/deathstar', '/deathstar/inside', '/caribbean', '/invincible', '/hogwarts', '/middle-earth', '/middle-earth/place', '/middle-earth/road', '/avengers', '/scranton', '/cybertron', '/albuquerque', '/c-137', '/curve', '/c-137/citadel', '/dot-matrix', '/dot-matrix/64', '/dot-matrix/minecraft', '/earth', '/music'];
+const WORLD_PAGES = ['/galaxy', '/galaxy/surface', '/deathstar', '/deathstar/inside', '/caribbean', '/invincible', '/hogwarts', '/middle-earth', '/middle-earth/place', '/middle-earth/road', '/avengers', '/avengers/compound', '/scranton', '/cybertron', '/albuquerque', '/c-137', '/curve', '/c-137/citadel', '/dot-matrix', '/dot-matrix/64', '/dot-matrix/minecraft', '/earth', '/music'];
 
 describe('which guide a page gets', () => {
   it('finds a page by its own path', () => {
@@ -25,7 +25,8 @@ describe('which guide a page gets', () => {
   });
 
   it('gives a section’s deeper pages their own kind of guide', () => {
-    expect(guideFor('/avengers/gate').key).toBe('/avengers');
+    expect(guideFor('/avengers/compound/gate').key).toBe('/avengers/compound');
+    expect(guideFor('/avengers').title).toBe('Avengers: Doomsday');
     expect(guideFor('/experience/aws').key).toBe('/experience');
     expect(guideFor('/projects/gameboy').key).toBe('/project');
     expect(guideFor('/galaxy/hoth').key).toBe('/galaxy');
@@ -121,7 +122,7 @@ describe('which guide a page gets', () => {
   });
 
   it('has none for a page it doesn’t know', () => {
-    expect(guideFor('/avengers/gate/deeper')).toBe(null);
+    expect(guideFor('/avengers/compound/gate/deeper')).toBe(null);
     expect(guideFor('/nowhere')).toBe(null);
     expect(guideFor('/galaxy/hoth/surface/deeper')).toBe(null);
   });

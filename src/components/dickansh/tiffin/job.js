@@ -31,14 +31,28 @@
 //   (step away; its food stays), and at a station its tools' (id, with the
 //   value and how: 'pour-start', 'pour-end', 'drop', 'circle', 'click');
 //   'take' puts what's on it on your tray, 'bell' at the plating table
-//   sends the tray out.
-// ctx (./run.js's): { staff, sfx, save: { get, set }, slots: { take, free },
+//   sends the tray out, 'scrap' starts the station again (what's on it
+//   thrown away; at the plating table the plates come off, their food back
+//   on the counter), the way back from a mistake.
+// The pass adds on top of a guest's verdict (./pass.js): a streak of guests
+// served at four stars or better tips more; a regular served their usual
+// tips for being remembered; the day's special pays more points
+// (./regulars.js plans who comes in and keeps the book of them).
+//
+// ctx (./run.js's): { staff, sfx, save: { get, set }, book: { get, set }
+//   (the house's book, ./regulars.js), shop: { get } (what the tips bought,
+//   ./shop.js: a bigger tray, a bench, a better ladle, a brass bell),
+//   slots: { take, free },
 //   seats: { take, free }, bring(seat, order) → Promise<group>,
 //   clear(seat, group) → Promise, cooks(off), decor(rank), open(kind),
 //   close(), toast(text), earn(id) }
 
 import { DISHES, LAST_RANK, RANKS, SIDES, dishesFor, rankOf } from './menu';
 import { endDay, planDay, rate } from './day';
+import { bonus, streakAfter } from './pass';
+import { bookAfter, dressDay, freshBook } from './regulars';
+import { EVENTS, eventBonus, eventOf, withEvent } from './events';
+import { effectsOf, freshShop } from './shop';
 import { JUDGES, STATION_KINDS, createStation, judgeFood } from './stations';
 import { bestOf } from './stations/free';
 import { guideOf } from './stations/guide';
@@ -49,12 +63,15 @@ import { nameOf as sealedName } from '../names';
 
 const EAT = 9; // seconds a guest takes over what's brought
 const SLIP = 6; // seconds the slip of what went out stays up
-export const HANDS = 4; // what your tray holds
+export const HANDS = 4; // what your tray holds as it comes (a bigger one is bought: ./shop.js)
+export const STREAK_GOAL = 5; // a streak this long at the pass earns `streak`
 
 const nameOf = (id) => DISHES[id]?.name ?? id;
 
 export function createJob(ctx) {
   const { staff } = ctx;
+  const book = ctx.book ?? { get: freshBook, set() {} };
+  const shop = ctx.shop ?? { get: freshShop };
   let day = null;
   let stations = {}; // kind → the station (./stations), for the day
   let open = null; // the station you're at (its kind), or null
@@ -104,6 +121,8 @@ export function createJob(ctx) {
     const from = whereIs(g);
     g.walked = true;
     day.rated.push(rate({ order: g.g.order, walked: true }));
+    day.streak = 0;
+    day.seen.push({ who: g.g.who, dish: g.g.order.items[0]?.dish, stars: 0, walked: true });
     if (g.ticket) drop(g.ticket);
     ctx.toast(`${g.g.name} walked out`);
     ctx.sfx.play('door', { gain: 0.5 });
@@ -173,7 +192,7 @@ export function createJob(ctx) {
   const takeOff = () => {
     const st = stations[open];
     if (!st?.canTake) return false;
-    if (hands.length >= HANDS) {
+    if (hands.length >= day.fx.hands) {
       ctx.toast('Your tray’s full: take it to the plating table');
       return false;
     }
@@ -182,6 +201,22 @@ export function createJob(ctx) {
     hands.push(food);
     ctx.sfx.play('ladle', { gain: 0.5 });
     return true;
+  };
+
+  // a mistake undone: the station as it was at the day's start, or at the
+  // plating table the tray bare again, the food kept on the counter
+  const scrap = () => {
+    const st = stations[open];
+    if (!canScrap(open)) return false;
+    if (open === 'plating') st.put(st.clear().filter(Boolean));
+    else stations[open] = createStation(open, { open: day.open, seed: (day.seed + (seq + 1) * 7919 + STATION_KINDS.indexOf(open) * 977) >>> 0 });
+    ctx.sfx.play('clatter', { gain: 0.4 });
+    return true;
+  };
+  const canScrap = (kind) => {
+    const st = stations[kind];
+    if (!st) return false;
+    return kind === 'plating' ? st.plates.length > 0 : st.phase !== 'empty';
   };
 
   // the bell: the serving tray out for the slot's ticket, judged
@@ -196,7 +231,7 @@ export function createJob(ctx) {
       return false;
     }
     const plates = plating.takeAll();
-    const matched = matchOrder(slot.items, plates, judgeFood);
+    const matched = matchOrder(slot.items, plates, judgeFood, day.fx.ladle);
     for (const m of matched) {
       m.item.cook = m.cook;
       m.item.plate = m.item.drink ? null : m.plated;
@@ -242,12 +277,31 @@ export function createJob(ctx) {
   // a guest done eating: their verdict, and off they go
   const finishEating = (g) => {
     const results = g.ticket.items.flatMap((i) => (i.drink ? [i.cook] : [i.cook, i.plate]));
-    const r = rate({ order: g.g.order, results, waited: g.waited, patience: g.g.patience });
+    const r = { ...rate({ order: g.g.order, results, waited: g.waited, patience: g.g.patience }) };
+    // (what the pass adds: the streak, a regular's usual, the day's special, each made and served)
+    const went = (dish) => Boolean(dish) && g.ticket.items.some((i) => i.dish === dish && (i.cook?.total ?? 0) > 0);
+    day.streak = streakAfter(day.streak, r);
+    day.best = Math.max(day.best, day.streak);
+    const usual = went(g.g.order.usual);
+    const special = Boolean(g.g.order.special) && went(day.plan.special);
+    const b = bonus({ r, streak: day.streak, usual, visits: g.g.visits, special });
+    // (the day's event's guest, ./events.js, and the brass bell if it's bought, ./shop.js)
+    const e = eventBonus({ r, order: g.g.order });
+    const bell = r.stars >= 4 ? day.fx.bellTip : 0;
+    r.tip += b.tip + e.tip + bell;
+    r.points += b.points + e.points;
+    r.marks = [...b.marks, ...e.marks];
+    if (b.marks.includes('usual')) day.usuals += 1;
+    if (special) day.specials += 1;
     day.rated.push(r);
+    day.seen.push({ who: g.g.who, dish: g.g.order.items[0]?.dish, stars: r.stars, walked: false });
     day.points += r.points;
     day.tips += r.tip;
+    if (b.marks.includes('usual')) ctx.earn('usual');
+    if (day.streak >= STREAK_GOAL) ctx.earn('streak');
     const stars = '★'.repeat(Math.floor(r.stars)) + (r.stars % 1 ? '½' : '');
-    ctx.toast(`${g.g.name} ${stars}${r.tip ? ` · ₹${r.tip} tip` : ''}${r.notes[0] ? ` · ${r.notes[0]}` : ''}`);
+    const extra = e.marks.includes('inspector') ? 'The inspector’s pleased' : e.marks.includes('party') ? 'A big tip from the party' : b.marks.includes('usual') ? 'Just the usual' : day.streak >= 2 ? `${day.streak} in a row` : r.notes[0];
+    ctx.toast(`${g.g.name} ${stars}${r.tip ? ` · ₹${r.tip} tip` : ''}${extra ? ` · ${extra}` : ''}`);
     ctx.sfx.play(r.tip ? 'till' : 'clatter', { gain: 0.5 });
     day.tickets = day.tickets.filter((t) => t !== g.ticket);
     ctx.clear(g.seat, g.plate);
@@ -259,6 +313,7 @@ export function createJob(ctx) {
     const before = ctx.save.get();
     const end = endDay(before, day.rated);
     ctx.save.set(end.save);
+    book.set(bookAfter(book.get(), { seen: day.seen, streak: day.best, specials: day.specials }));
     ctx.decor(end.rank);
     ctx.earn('cook');
     if (end.grade === 'S' || end.grade === 'A') ctx.earn('dosa');
@@ -274,6 +329,11 @@ export function createJob(ctx) {
       unlocked: { dishes: end.unlocked.dishes.map(nameOf), ids: end.unlocked.dishes, decor: end.unlocked.decor },
       total: end.save.points,
       next: RANKS[end.rank + 1] ? RANKS[end.rank + 1].points : null,
+      best: day.best,
+      usuals: day.usuals,
+      specials: day.specials,
+      special: day.plan.special,
+      event: day.plan.event ?? null,
     };
     ctx.sfx.play('till', { gain: 0.7 });
     stopDay();
@@ -339,14 +399,17 @@ export function createJob(ctx) {
       summary = null;
       const save = ctx.save.get();
       const seed = (Date.now() & 0xffffff) ^ 0x9e37;
-      const plan = planDay(save, seed);
+      // (the shop's bench: everyone waits a little longer)
+      const fx = effectsOf(shop.get());
+      const dressed = withEvent(dressDay(planDay(save, seed), book.get(), seed), eventOf(save.day), seed);
+      const plan = { ...dressed, guests: dressed.guests.map((g) => ({ ...g, patience: Math.round(g.patience * fx.patience) })) };
       const openDishes = dishesFor(rankOf(save.points));
-      day = { plan, seed, open: openDishes, t: 0, points: 0, tips: 0, rated: [], tickets: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, at: null, queued: 0, ticket: null, plate: null })) };
+      day = { plan, seed, open: openDishes, t: 0, points: 0, tips: 0, rated: [], tickets: [], fx, streak: 0, best: 0, usuals: 0, specials: 0, seen: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, at: null, queued: 0, ticket: null, plate: null })) };
       stations = Object.fromEntries(STATION_KINDS.map((kind, i) => [kind, createStation(kind, { open: openDishes, seed: (seed + i * 977) >>> 0 })]));
       hands = [];
       seq = 0;
       ctx.cooks(true);
-      ctx.toast(`Day ${plan.day}: ${plan.guests.length} guests`);
+      ctx.toast(`Day ${plan.day}: ${plan.guests.length} guests${plan.event ? ` · ${EVENTS[plan.event].say}` : plan.special ? ` · Special: ${nameOf(plan.special)}` : ''}`);
     },
     quit() {
       if (!day) return;
@@ -400,6 +463,7 @@ export function createJob(ctx) {
       }
       if (!open) return false;
       if (id === 'take') return takeOff();
+      if (id === 'scrap') return scrap();
       if (id === 'bell') return open === 'plating' && ring();
       const ok = stations[open].act(id, how ?? 'drop', value);
       if (ok && how === 'drop') ctx.sfx.play('chop', { gain: 0.25 });
@@ -464,6 +528,12 @@ export function createJob(ctx) {
         // they want, for the bubble over them: dishes, then the drink)
         counter: atCounter()?.g.name ?? null,
         asks: asks(atCounter()),
+        // (a regular at the counter, and their usual once the house knows it)
+        usual: atCounter()?.g.order.usual ?? null,
+        streak: day.streak,
+        special: day.plan.special,
+        event: day.plan.event ?? null,
+        tray: day.fx.hands,
         left: day.guests.filter((g) => g.phase === 'due').length,
         // (each of the day's guests, in the order they come: due, queue, seated, eating, served or walked)
         guests: day.guests.map((g) => (g.phase === 'gone' ? (g.walked ? 'walked' : 'served') : g.phase)),
@@ -474,14 +544,17 @@ export function createJob(ctx) {
           n: t.n,
           name: t.guest.g.name,
           vip: t.guest.g.vip,
+          regular: Boolean(t.guest.g.who && !t.guest.g.vip),
+          big: Boolean(t.guest.g.order.big),
+          inspector: Boolean(t.guest.g.order.inspector),
           wait: Math.min(1, t.guest.waited / t.guest.g.patience),
           ready: t.ready,
           main: main === t,
-          items: t.items.map((i) => ({ id: i.dish, at: at(i), wants: DISHES[i.dish]?.extras ?? [], recipe: RECIPES[i.dish] ?? [], dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), sideIds: i.sides, drink: Boolean(i.drink) })),
+          items: t.items.map((i) => ({ id: i.dish, at: at(i), usual: i.dish === t.guest.g.order.usual && !i.drink, special: i.dish === day.plan.special && !i.drink, wants: DISHES[i.dish]?.extras ?? [], recipe: RECIPES[i.dish] ?? [], dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), sideIds: i.sides, drink: Boolean(i.drink) })),
         })),
         // (what went out last, for a few seconds)
         slip: slip && day.t - slip.at < SLIP ? slip : null,
-        station: open ? { kind: open, name: STATION_NAMES[open], guide: guideOf(open, stations[open].view(), guideDish(open), { slot: slot?.n ?? null }), plating: open === 'plating' ? { slot: slot?.n ?? null, plates: plating.plates.length, counter: plating.counter.length } : null } : null,
+        station: open ? { kind: open, name: STATION_NAMES[open], scrap: canScrap(open), guide: guideOf(open, stations[open].view(), guideDish(open), { slot: slot?.n ?? null }), plating: open === 'plating' ? { slot: slot?.n ?? null, plates: plating.plates.length, counter: plating.counter.length } : null } : null,
       };
     },
     dispose() {

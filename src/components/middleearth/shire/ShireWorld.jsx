@@ -1,5 +1,7 @@
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { cutscene, onCutscene } from '../../cutscene/store';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
 import { use3D } from '../../../lib/gpu';
@@ -79,6 +81,14 @@ import GuideCue from '../../guide/GuideCue';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import SmokeRings from '../SmokeRings';
 import { throttled } from '../../worlds/loadingSteps';
+import { LOOK } from './landing';
+import Reading from './Reading';
+import { deskKey } from './deskKeys';
+
+// this world's address: the universe map's way into Middle-earth, which brings the ship you came in on
+// down here (cutscene/wayIn.js's landsLive)
+const ROUTE = '/middle-earth/shire';
+const LANDINGS = ['crash', 'smooth'];
 
 // Hobbiton, the world: walk about the Shire as Frodo on the day of Bilbo's
 // party, and do what hobbits do there. The rules are in ./rules.js, the
@@ -96,12 +106,12 @@ const sfx = () => import('../../../lib/sfx');
 const PROMPT = {
   rings: { name: 'The bench at Bag End', act: 'Sit with Gandalf' },
   party: { name: 'Gandalf’s cart', act: 'Light the fireworks' },
-  ring: { name: 'Bag End', act: 'Go in' },
+  ring: { name: 'Bag End', act: 'Go in' }, // (the Ring the night after the party; any other time, Bilbo’s study and the Red Book)
   leave: { name: 'The East Road', act: 'On to Bree' },
   spoons: { name: 'Lobelia Sackville-Baggins', act: 'Race her for Bilbo’s spoons' },
 };
 
-export default function ShireWorld({ onLeave }) {
+export default function ShireWorld({ onLeave, onBook, read = null }) {
   const three = use3D();
   const [done, setDone] = useState(() => {
     const d = local.get(DONE, []);
@@ -135,13 +145,44 @@ export default function ShireWorld({ onLeave }) {
   const world = three.on && !failure;
   return (
     <section className="shire-world" aria-labelledby="shire-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setFailure} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} failure={failure} retry={() => setFailure(null)} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setFailure} onLeave={onLeave} onBook={onBook} read={read} /> : <Cards prog={prog} side={side} three={three} failure={failure} retry={() => setFailure(null)} />}
     </section>
   );
 }
 
-function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
+function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook, read }) {
   const [picture, setPicture] = useState('loading');
+  // come in by ship from the universe map: it comes down live first (./landing.js), held on its first
+  // frame while the map's cloud is over the page; or ?landing=crash|smooth (with motion turned down, none)
+  const [params] = useSearchParams();
+  const book = useRef(onBook); // (the Red Book's page, where the world can't read it in place)
+  book.current = onBook;
+  // the Red Book read at Bilbo's desk (./bagend/, ./Reading.jsx): the page open, the last line said
+  // (a toy, a thing in the room, the night outside, the Eye), the Ring, the stone and the view
+  const [reading, setReading] = useState(null);
+  const goOut = useRef(null); // (the study's green door: out into Hobbiton)
+  const heard = useCallback((type, d = {}) => {
+    const set = (f) => setReading((r) => r && { ...r, ...f(r) });
+    if (type === 'seated') setReading(d.on ? { page: { index: api.current?.read?.page ?? 0 }, say: null, ring: {}, stone: false, view: 'book' } : null);
+    else if (type === 'page') set(() => ({ page: d, say: null }));
+    else if ((type === 'toy' || type === 'room' || type === 'outside') && d.say) set(() => ({ say: d.say }));
+    else if (type === 'found') set(() => ({ say: `Found, under the Ring: ${d.name}.` }));
+    else if (type === 'sauron') set(() => ({ say: d.text }));
+    else if (type === 'torn') set(() => ({ say: 'The Ring will not stay: it slips off, and the room comes back.' }));
+    else if (type === 'dropped') set(() => ({ say: 'The stone falls from your hands. The Eye has seen you.' }));
+    else if (type === 'ring') set(() => ({ ring: d }));
+    else if (type === 'stone') set(() => ({ stone: d.held }));
+    else if (type === 'view') set(() => ({ view: d.view }));
+    else if (type === 'go' && d.to === '/middle-earth/road') goOut.current?.();
+  }, []);
+  const hear = useRef(heard);
+  hear.current = heard;
+  const readingRef = useRef(reading);
+  readingRef.current = reading;
+  const [landing] = useState(() => {
+    const way = (cutscene()?.to === ROUTE ? cutscene().landing : null) ?? params.get('landing');
+    return LANDINGS.includes(way) && !prefersReducedMotion() ? way : null;
+  });
   const shown = picture === 'on';
   // other travellers online in the Shire, as ghosts (../towns/useTravellers)
   const trav = useTravellers('shire', shown);
@@ -217,7 +258,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       .then(({ createShireWorld }) => {
         if (dead || !canvas.current) return null;
         // (with motion turned down, the leaves lie as they fell)
-        return createShireWorld(canvas.current, { onLost: () => !dead && onFailure('lost'), reduced: prefersReducedMotion() });
+        return createShireWorld(canvas.current, { onLost: () => !dead && onFailure('lost'), reduced: prefersReducedMotion(), landing, onRead: (t, d) => hear.current(t, d) });
       })
       .then(async (a) => {
         if (!a) return;
@@ -226,6 +267,17 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           return;
         }
         api.current = a;
+        // (the ship coming down: you are put where you will stand by it, and the camera hands over there)
+        if (a.landing) {
+          const s = sim.current;
+          const w = a.landing.walker;
+          s.h = newHobbit({ x: w.at[0], z: w.at[1], face: w.face });
+          s.yaw = behindYaw(w.face);
+          s.pitch = LOOK;
+          s.mode = 'landing';
+          s.landingT = 0;
+          s.held = cutscene()?.to === ROUTE;
+        }
         if (import.meta.env.DEV) window.__SHIRE__ = { api: a, sim: sim.current, complete }; // for the QA scripts
         fit();
         // everything on the graphics chip before Hobbiton's shown, behind the loading screen
@@ -255,9 +307,38 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       api.current?.dispose();
       api.current = null;
     };
-  }, [onFailure, complete]);
+  }, [onFailure, complete, landing]);
+
+  // the map's cloud dissolving off the page lets the held landing go (cutscene/Cutscene.jsx), and so does
+  // a way in that ends any other way; a world that comes on after it has gone isn't held
+  useEffect(() => {
+    const go = () => {
+      if (sim.current) sim.current.held = false;
+    };
+    const dissolve = (e) => e.detail?.to === ROUTE && go();
+    const ended = () => cutscene()?.to !== ROUTE && go();
+    window.addEventListener('cutscene:dissolve', dissolve);
+    const off = onCutscene(ended);
+    ended();
+    return () => {
+      window.removeEventListener('cutscene:dissolve', dissolve);
+      off();
+    };
+  }, []);
 
   const live = shown && inView;
+  // ?read= (Middle-earth's front door, /middle-earth): straight to Bilbo's desk in Bag End, the Red
+  // Book open at the page asked; not over the ship coming down, which hands over to the walk
+  useEffect(() => {
+    const s = sim.current;
+    const r = api.current?.read;
+    if (!shown || !read || !r || s.mode === 'landing') return;
+    s.mode = 'inside';
+    s.ringStep = 'book';
+    s.stepT = 0;
+    r.open(read);
+    r.start();
+  }, [shown, read]);
   const townMenu = useTownMenu();
   const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has)
@@ -301,10 +382,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
         s.show = newShow();
         say('Night falls on the Party Field. Click the sky to send a rocket up. New colours and new parts of the sky get the biggest cheers.');
       } else if (id === 'ring') {
-        if (!progRef.current.quests.find((q) => q.id === 'ring')?.open) return say('Bilbo’s busy getting ready for his party. Come back after.');
-        if (doneRef.current.includes('ring')) return say('Bag End. Home, and quiet now Bilbo’s gone.');
+        // the night after the party, what Bilbo left you; any other time, his study and his book
+        const ring = progRef.current.quests.find((q) => q.id === 'ring')?.open && !doneRef.current.includes('ring');
         s.mode = 'inside';
-        s.ringStep = 'envelope';
+        s.ringStep = ring ? 'envelope' : 'book';
         s.stepT = 0;
         sounds().then((x) => x.door());
       }
@@ -326,6 +407,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     s.rings = null;
     s.show = null;
   }, []);
+  goOut.current = leave;
 
   const putRing = useCallback(
     (on) => {
@@ -371,6 +453,14 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           sounds().then((x) => x.rocket());
         }
       } else if (s.mode === 'inside') {
+        if (s.ringStep === 'book') {
+          // sit at the desk and read; once reading, a touch is on the page
+          const r = api.current?.read;
+          if (!r) return book.current?.();
+          if (!r.on) return r.start();
+          if (nx != null) r.desk.tap(nx, ny);
+          return;
+        }
         if (s.ringStep === 'safe') return;
         if (s.ringStep === 'letters' && s.stepT < 2.6) return;
         s.ringStep = nextRingStep(s.ringStep);
@@ -424,7 +514,12 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
         else if (k === 'Escape') toMenu(e); // (nothing to back out of: the menu every world has, townMenu.js)
         return;
       }
-      if (k === 'Escape' && s.mode !== 'inside') {
+      const r = s.mode === 'inside' ? api.current?.read : null;
+      if (r?.on && deskKey(r.desk, k, readingRef.current, () => r.stop())) {
+        e.preventDefault();
+        return;
+      }
+      if (k === 'Escape' && (s.mode !== 'inside' || s.ringStep === 'book')) {
         e.preventDefault();
         leave();
         return;
@@ -461,7 +556,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = live ? readPad() : null;
     const social = conversation.sample(rawPad, s.talk, s.mode === 'walk');
-    const pad = social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
@@ -485,6 +580,13 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       }
     }
 
+    // the ship you came in on, coming down: nothing to do but watch, once Hobbiton is shown and the
+    // map's cloud has gone; then the walk, from beside it
+    if (s.mode === 'landing') {
+      if (!s.held && shown) s.landingT += dt;
+      if (!a.landing || s.landingT >= a.landing.T) s.mode = 'walk';
+    }
+
     if ((s.mode === 'walk' || s.mode === 'rider') && s.fade == null) {
       let fwd = (held('up') ? 1 : 0) - (held('down') ? 1 : 0) - s.stick.y;
       let side = (held('right') ? 1 : 0) - (held('left') ? 1 : 0) + s.stick.x;
@@ -501,7 +603,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       }
       const run = k.has('run') || Math.hypot(s.stick.x, s.stick.y) > 0.92 || Boolean(pad?.rb || pad?.lb);
       const mv = cameraMove(s.yaw, Math.max(-1, Math.min(1, fwd)), Math.max(-1, Math.min(1, side)));
-      s.h = stepHobbit(s.h, { x: mv.x, z: mv.z, run }, dt);
+      s.h = stepHobbit(s.h, { x: mv.x, z: mv.z, run }, dt, a.landing?.solids);
       // his footsteps, a stride of ground apart, on the grass or the road
       const [stride, foot] = stepStride(s.stride ?? STRIDE.first, s.h, dt);
       s.stride = stride;
@@ -665,6 +767,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     if (s.mode === 'inside') {
       s.stepT += dt;
       if (pressed('a')) act();
+      if (pressed('b') && s.ringStep === 'book') {
+        if (api.current?.read?.on) api.current.read.stop();
+        else leave();
+      }
       if (s.ringStep === 'safe' && s.stepT > 3.2) {
         complete('ring');
         leave();
@@ -738,6 +844,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           markers,
           debugCam: s.debugCam,
           cut: s.cut,
+          landingT: s.landingT,
         },
         ms * fast,
         fast,
@@ -797,16 +904,35 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     const s = sim.current;
     if (e.type === 'pointerdown') {
       audioContext();
+      // (a press on a panel's button is the button's, not a touch on the world behind it)
+      if (e.target?.closest?.('.shire-panel')) return;
       if (s.mode === 'walk' || s.mode === 'rider') {
         drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
         return;
       }
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      // (at Bilbo's desk a drag turns the head, and a press that did not move is a touch)
+      if (api.current?.read?.on) {
+        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, desk: true, moved: 0 };
+        return;
+      }
       const [nx, ny] = ndc(e);
       act(nx, ny);
       return;
     }
+    const desk = api.current?.read?.on ? api.current.read.desk : null;
     if (e.type === 'pointermove') {
+      const dd = drag.current;
+      if (desk && dd?.desk && dd.id === e.pointerId) {
+        const dx = e.clientX - dd.x;
+        const dy = e.clientY - dd.y;
+        dd.moved += Math.abs(dx) + Math.abs(dy);
+        if (dd.moved > 6) desk.drag(dx, dy);
+        dd.x = e.clientX;
+        dd.y = e.clientY;
+        return;
+      }
+      if (desk && e.pointerType === 'mouse') desk.hover(...ndc(e));
       if (s.mode === 'rings' && e.pointerType === 'mouse') {
         const [nx, ny] = ndc(e);
         const aim = api.current?.aim('rings', nx, ny);
@@ -821,7 +947,9 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       s.dragAt = s.t;
       return;
     }
+    const was = drag.current;
     drag.current = null;
+    if (e.type === 'pointerup' && was?.desk && was.moved <= 6 && desk) act(...ndc(e));
   };
 
   // the touch stick: drag from where you put your thumb
@@ -993,13 +1121,21 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
         </div>
       )}
 
-      {mode === 'inside' && (
+      {mode === 'inside' && reading && (
+        <Reading reading={reading} touch={touch} desk={api.current?.read?.desk} onStand={() => api.current?.read?.stop()} />
+      )}
+      {mode === 'inside' && !reading && (
         <div className="shire-panel shire-panel-inside">
           <p className="shire-panel-title">Bag End</p>
           <p className="shire-panel-say">{inside?.say}</p>
           {inside?.act && (
             <button type="button" className="btn btn-primary btn-sm" disabled={!hud.ready} onClick={() => act()}>
-              {inside.act}
+              {!touch && hud.step === 'book' && <kbd className="key-first">E</kbd>} {inside.act}
+            </button>
+          )}
+          {inside?.out && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={leave}>
+              {inside.out} {!touch && <kbd>Esc</kbd>}
             </button>
           )}
         </div>

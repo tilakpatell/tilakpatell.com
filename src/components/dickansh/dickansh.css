@@ -778,6 +778,79 @@
     min-height: 44px;
   }
 }
+/* his trail in the menu (./trail.js): a stop a row, each with a polaroid of
+   him once his photos have opened (a number on cream until then), the next
+   stop lit; a polaroid's paper is square-cornered, as the real ones are */
+.dk-trail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 8px 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-trail-stop {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid rgb(232 180 76 / 0.22);
+  border-radius: 6px;
+  background: var(--pause-slot);
+  color: var(--dk-cream);
+}
+.dk-trail-stop[data-got] {
+  border-color: rgb(232 180 76 / 0.7);
+  background: rgb(232 180 76 / 0.1);
+}
+.dk-trail-stop[data-next] {
+  border-color: var(--dk-gold-hi);
+  box-shadow: inset 3px 0 0 var(--dk-gold-hi);
+}
+.dk-trail-snap {
+  display: block;
+  box-sizing: border-box;
+  width: 3.4rem;
+  height: 4.6rem;
+  overflow: hidden;
+  padding: 3px 3px 9px;
+  background: #fbf8f0;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  transform: rotate(-3deg);
+}
+.dk-trail-stop:nth-child(even) .dk-trail-snap {
+  transform: rotate(2.5deg);
+}
+.dk-trail-snap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dk-trail-snap b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #7a1420, #2a0608);
+  color: #ffe2a8;
+  font: 700 1.1rem/1 Cinzel, Georgia, serif;
+}
+.dk-trail-stop[data-got] .dk-trail-snap b {
+  background: linear-gradient(180deg, #c48a2a, #7a4a10);
+}
+.dk-trail-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 1px 6px;
+  border: 1px solid rgb(232 180 76 / 0.6);
+  border-radius: 3px;
+  color: var(--dk-gold-hi);
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: 0.1em;
+}
 /* the party's places in the menu: each its colour's dot, as on the party's rail */
 .dk-menu-dot {
   display: inline-block;

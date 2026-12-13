@@ -28,9 +28,16 @@
 // tunnel ends as the films drop out of lightspeed instead of opening: the
 // streaks snapped back to points with a lurch and a quick blue-white flash,
 // onto the galaxy’s page (reversion.js).
+//
+// The canvas, its renderer and the four passes’ linked programs are one
+// stage, kept between jumps (keep.js; `keepStage` below makes it ahead): a
+// jump takes it, sets it back to its start and gives it back at its end,
+// off the page with a drawing buffer of 1 × 1. What a jump adds (the ship’s
+// copy, a crossing’s picture, its traffic and fire) is its own, made and
+// freed each time.
 
 import * as THREE from 'three';
-import { createRenderer, precompile } from '../../lib/three/renderer';
+import { createRenderer, maxRatio, precompile } from '../../lib/three/renderer';
 import { uploadSlices, warmDraw } from '../../lib/three/gpuWork';
 import { setScreenCover } from '../../lib/screenCover';
 import { jumpShip } from '../../lib/jumpShip';
@@ -40,6 +47,8 @@ import { crossingScene } from './crossingScene';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
 import { createPace, shows } from './pace';
+import { createKeep } from './keep';
+import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
 import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
@@ -197,7 +206,9 @@ const over = {
   blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
 };
 
-function streakGeometry(count) {
+const STARS = { most: 2600, few: 1500 }; // (a big screen’s field, and a smaller one’s)
+
+function streakGeometry() {
   const rows = SEG + 3;
   const row = new Float32Array(rows * 2 * 2);
   const index = [];
@@ -209,25 +220,33 @@ function streakGeometry(count) {
       index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
   }
-  // the stars: a place in the unit disc (kept off the very centre so none
-  // flies straight into the lens), a depth, a size, a tint and a brightness
-  const star = new Float32Array(count * 4);
-  const look = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(0.0025 + Math.random() * 0.9975);
-    star.set([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.6 + Math.random() * 0.7], i * 4);
-    look.set([Math.random(), 0.35 + Math.pow(Math.random(), 0.6) * 0.65], i * 2);
-  }
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('aRow', new THREE.Float32BufferAttribute(row, 2));
   // three needs a position attribute to draw; the shader builds its own
   geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(rows * 2 * 3), 3));
   geo.setIndex(index);
-  geo.setAttribute('aStar', new THREE.InstancedBufferAttribute(star, 4));
-  geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 2));
-  geo.instanceCount = count;
+  // (room for the most: a jump scatters its own and draws as many as its screen takes)
+  geo.setAttribute('aStar', new THREE.InstancedBufferAttribute(new Float32Array(STARS.most * 4), 4));
+  geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Float32Array(STARS.most * 2), 2));
+  geo.instanceCount = 0;
   return geo;
+}
+
+// A jump’s own stars, `count` of them, scattered afresh: a place in the unit
+// disc (kept off the very centre so none flies straight into the lens), a
+// depth, a size, a tint and a brightness
+function scatter(geo, count) {
+  const star = geo.attributes.aStar;
+  const look = geo.attributes.aLook;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(0.0025 + Math.random() * 0.9975);
+    star.array.set([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.6 + Math.random() * 0.7], i * 4);
+    look.array.set([Math.random(), 0.35 + Math.pow(Math.random(), 0.6) * 0.65], i * 2);
+  }
+  star.needsUpdate = true;
+  look.needsUpdate = true;
+  geo.instanceCount = count;
 }
 
 function screenPass(frag, uniforms, blend, order) {
@@ -291,36 +310,18 @@ function progressLine(look) {
   };
 }
 
-// Runs the jump on `canvas` (a full-screen fixed canvas), from `from` ms
-// along its timeline (Hyperspace.jsx), calling onExit as its tunnel opens
-// (after any hold); `ride` ({ look }) takes the ship through with it, a
-// crossing’s look through its great portal. Returns { stop }.
-// Throws if WebGL can't start; calls onFail if the context is lost mid-jump.
-export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onExit, onDone, onFail, uncover }) {
-  const riding = !entry && Boolean(ride);
-  const crossing = riding && isCrossing(ride.look) ? ride.look : null;
-  const lookName = crossing ?? 'hyper';
+// The stage: the full-screen canvas over everything, its renderer, and the
+// scene of the four passes (the tunnel, the glow, the streaks, the flash)
+// with their uniforms. Throws if WebGL can’t start.
+function makeStage() {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'hyperspace-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
   const look = LOOKS.hyper;
-  let failed = false;
-  const fail = () => {
-    if (failed) return;
-    failed = true;
-    stop();
-    onFail?.();
-  };
-  // the intro runs while the page is still loading, so it draws at 1x
-  const gl = createRenderer(canvas, { antialias: false, ratio: entry ? 1 : 1.5, onLost: fail });
-  const { renderer } = gl;
-  // (a crossing, long, steps its sharpness down while its frames run slow: pace.js)
-  const pace = createPace(gl.ratio, { on: Boolean(crossing) });
+  const stage = { canvas, onLost: null }; // (onLost: the jump that has it, while one has)
+  const gl = createRenderer(canvas, { antialias: false, ratio: 1.5, onLost: () => stage.onLost?.() });
   const scene = new THREE.Scene();
-  // (a crossing’s traffic comes from further off: crossing.js’s FAR)
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, crossing ? 700 : 400);
   const view = new THREE.Vector2(1, 1);
-
-  const W0 = window.innerWidth;
-  const H0 = window.innerHeight;
-  const count = W0 * H0 > 900000 ? 2600 : 1500;
   const starU = {
     uTravel: { value: 0 },
     uLen: { value: 0 },
@@ -333,7 +334,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     uTint: { value: new THREE.Vector4(...look.streak) },
   };
   const stars = new THREE.Mesh(
-    streakGeometry(count),
+    streakGeometry(),
     // double-sided: a streak's winding flips with the way it points
     new THREE.ShaderMaterial({ vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, uniforms: starU, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, ...additive }),
   );
@@ -345,7 +346,118 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   const tunnel = screenPass(TUNNEL_FRAG, tunnelU, over, -1);
   const glow = screenPass(GLOW_FRAG, glowU, over, 0);
   const flash = screenPass(FLASH_FRAG, flashU, over, 2);
-  scene.add(tunnel, glow, stars, flash);
+  const passes = [tunnel, glow, stars, flash];
+  scene.add(...passes);
+  return Object.assign(stage, { gl, scene, view, look, starU, glowU, flashU, tunnelU, stars, tunnel, glow, flash, passes });
+}
+
+// As a jump finds it: every pass there to be linked and drawn, nothing
+// showing, the sharpness its own (the intro runs while the page is still
+// loading, so it draws at 1x)
+function resetStage(stage, entry) {
+  const { gl, starU, glowU, flashU, tunnelU } = stage;
+  for (const o of stage.passes) o.visible = true;
+  for (const u of [starU.uTravel, starU.uLen, starU.uSwirl, starU.uTunnel, glowU.uGlow, flashU.uFlash, tunnelU.uTime, tunnelU.uAmount, tunnelU.uHole]) u.value = 0;
+  starU.uFade.value = 1;
+  gl.renderer.autoClear = true;
+  gl.renderer.debug.onShaderError = null;
+  gl.setRatio(maxRatio(entry ? 1 : 1.5));
+}
+
+// What a jump added to the scene (the passes stay), and that freed and taken out
+const ownOf = (stage) => stage.scene.children.filter((c) => !stage.passes.includes(c));
+const freeUnder = (root) =>
+  root.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.dispose();
+  });
+function clearStage(stage) {
+  for (const o of ownOf(stage)) {
+    freeUnder(o);
+    stage.scene.remove(o);
+  }
+}
+
+const keep = createKeep({
+  lost: (stage) => stage.gl.lost,
+  // off the page, its picture let go; the context and its programs stay
+  park(stage) {
+    stage.onLost = null;
+    stage.gl.renderer.debug.onShaderError = null; // (the jump’s own: let go with it)
+    stage.canvas.remove();
+    stage.gl.setSize(1, 1);
+  },
+  drop(stage) {
+    stage.onLost = null;
+    stage.canvas.remove();
+    stage.scene.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
+    stage.gl.dispose();
+  },
+});
+
+// The stage made ahead and its four programs linked in the background
+// (load.js, once the scene is here and the page has a quiet moment), so the
+// first jump links nothing as it starts. Never throws: where WebGL won’t
+// start, the jump finds that out itself.
+export function keepStage() {
+  if (keep.has() || typeof document === 'undefined') return;
+  let stage = null;
+  try {
+    stage = makeStage();
+  } catch {
+    return;
+  }
+  resetStage(stage, false);
+  keep.give(stage);
+  // (a jump that takes it meanwhile waits on the same links, as it would on its own)
+  if (keep.has()) precompile(stage.gl.renderer, stage.scene, new THREE.PerspectiveCamera(FOV, 1, 0.1, 400));
+}
+
+// Runs the jump on the stage’s canvas (full-screen, fixed, put on the page
+// here and taken off at its end), from `from` ms along its timeline
+// (Hyperspace.jsx), calling onExit as its tunnel opens (after any hold);
+// `ride` ({ look }) takes the ship through with it, a crossing’s look
+// through its great portal. Returns { stop }.
+// Throws if WebGL can't start; calls onFail if the context is lost mid-jump.
+export function run(options) {
+  // the kept stage if it’s free and has its context still, or one made now
+  // (the first jump’s where none was made ahead, kept from its end on)
+  const stage = keep.take() ?? makeStage();
+  try {
+    return play(stage, options);
+  } catch (err) {
+    // (it never started: nothing of it left on the page, and the stage not trusted again)
+    clearStage(stage);
+    keep.give(stage, false);
+    throw err;
+  }
+}
+
+function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onDone, onFail, uncover }) {
+  const riding = !entry && Boolean(ride);
+  const crossing = riding && isCrossing(ride.look) ? ride.look : null;
+  const lookName = crossing ?? 'hyper';
+  let failed = false;
+  const fail = () => {
+    if (failed) return;
+    failed = true;
+    stop(false);
+    onFail?.();
+  };
+  const { canvas, gl, scene, view, look, starU, glowU, flashU, tunnelU, stars, tunnel, glow, flash } = stage;
+  const { renderer } = gl;
+  stage.onLost = fail;
+  resetStage(stage, entry);
+  document.body.appendChild(canvas);
+  // (a crossing, long, steps its sharpness down while its frames run slow: pace.js)
+  const pace = createPace(gl.ratio, { on: Boolean(crossing) });
+  // (a crossing’s traffic comes from further off: crossing.js’s FAR)
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, crossing ? 700 : 400);
+
+  scatter(stars.geometry, window.innerWidth * window.innerHeight > 900000 ? STARS.most : STARS.few);
   // through a great portal: its own picture, traffic and lights in their
   // place (hidden, they’re neither linked nor drawn), or, through the Star
   // Wars gates, hyperspace’s own tunnel once the gate has swallowed the view
@@ -410,12 +522,9 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     unexpect(); // (the 2D jump plays instead: the page waits on nothing)
     ship?.dispose(); // (its geometries and pictures wrap the map’s: not freed with the rest)
     cross?.dispose();
-    scene.traverse((o) => {
-      o.geometry?.dispose();
-      o.material?.dispose();
-    });
+    clearStage(stage);
     window.removeEventListener('resize', fit);
-    gl.dispose();
+    keep.give(stage, false); // (for good: its shaders won’t build)
     throw new Error('hyperspace shaders failed');
   }
 
@@ -567,7 +676,8 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // pictures to be sent to this renderer’s chip a slice at a time
   const pictures = [...(ship?.pictures() ?? []), ...(cross?.pictures() ?? [])];
   const sent = pictures.length ? uploadSlices(renderer, pictures, { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
-  const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => precompile(renderer, ship.scene, ship.camera)) : null;
+  // (not once the jump has stopped: its materials are freed, and a program linked for one now would stay on the kept renderer)
+  const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => (failed ? null : precompile(renderer, ship.scene, ship.camera))) : null;
   // and then everything drawn once, out of sight, a picture a frame (lib/three/gpuWork’s warmDraw):
   // a shader linked is not yet one the chip has drawn with, and the first draw of each (its state
   // made, its geometry sent) stopped the crossing a fifth of a second in software GL as the gate’s
@@ -580,14 +690,17 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
       await warmDraw(renderer, () => renderer.render(s, c), [s]);
     }
   };
-  Promise.all([precompile(renderer, scene, camera), shipReady, sent])
+  // (`linking` while any of that is in flight: a jump stopped meanwhile frees its own things after it)
+  let linking = Promise.all([precompile(renderer, scene, camera), shipReady, sent])
     .then(() => (crossing ? warmed() : null))
     .catch(() => {})
     .then(() => {
+      linking = null;
       if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
     });
 
-  function stop() {
+  // `ok` false (its context lost mid-jump): the stage goes for good
+  function stop(ok = true) {
     cancelAnimationFrame(raf);
     raf = 0;
     setScreenCover(cover, false);
@@ -596,13 +709,21 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     letRideGo?.();
     unexpect();
     line.dispose();
-    ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
-    cross?.dispose(); // (and its traffic’s, the models’)
-    scene.traverse((o) => {
-      o.geometry?.dispose();
-      o.material?.dispose();
-    });
-    gl.dispose();
+    // what this jump added: out of the kept scene now, and freed once none
+    // of it is still linking (freed under a link in flight, the programs
+    // that link went on to make would stay on the kept renderer)
+    const own = ownOf(stage);
+    for (const o of own) scene.remove(o);
+    // (and the stages of programs freed undrawn with them: stages.js)
+    const free = () =>
+      freeWith(renderer, () => {
+        ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
+        cross?.dispose(); // (and its traffic’s, the models’)
+        for (const o of own) freeUnder(o);
+      });
+    if (linking) linking.then(free, free);
+    else free();
+    keep.give(stage, ok); // (kept for the next jump: no context given back, no program linked again)
   }
 
   return {

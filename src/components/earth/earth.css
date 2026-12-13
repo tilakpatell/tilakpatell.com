@@ -36,6 +36,8 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* (by touch the stage is the whole screen, however tall: a tablet upright is taller than the 60rem cap, and a band of the page showed under the globe) */
+@media (pointer: coarse) { .earth-stage { height: max(30rem, 100svh); } }
 .earth-stage .world-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; touch-action: pan-y; }
 .earth-stage[data-gl='on'] .world-canvas { opacity: 1; }
 .earth-stage[data-mode='orbit'] .world-canvas, .earth-stage[data-mode='fly'] .world-canvas { cursor: grab; }
@@ -70,7 +72,11 @@ html[data-world] .earth-brand { margin-top: max(0px, calc(var(--world-row) - var
 .earth-chip-online { border-style: dashed; }
 .earth-chip-online b { color: #c9dcff; }
 .earth-chip[aria-pressed='true'] { border-color: var(--earth-gold); }
-.earth-chip kbd, .earth-hint kbd { padding: 0 0.3rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.7rem/1.4 var(--font-mono); opacity: 0.6; }
+/* (a chip's key is the house cap, kbd.hud-cap in src/index.css, dimmed by colour; the hint's is the guide's own cue) */
+.earth-key { color: var(--hud-muted); }
+.earth-hint kbd { padding: 0 0.3rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.7rem/1.4 var(--font-mono); }
+/* (by touch a chip, the Menu among them, is 44 px tall) */
+@media (pointer: coarse) { .earth-chip, .earth-menu .hud-btn { min-height: 44px; } }
 .earth-chip-sm { padding: 0.3rem 0.6rem; font-size: 0.74rem; }
 
 .earth-orbit-card { position: absolute; left: 50%; bottom: clamp(1.4rem, 7%, 3rem); display: grid; justify-items: center; gap: 0.75rem; width: min(26rem, calc(100% - 2rem)); padding: 1rem 1.2rem 1.1rem; border: 1px solid var(--earth-line); border-radius: var(--r-card); background: var(--earth-glass); color: var(--earth-ink); text-align: center; transform: translateX(-50%); }
@@ -148,7 +154,7 @@ html[data-world] .earth-brand { margin-top: max(0px, calc(var(--world-row) - var
 @media (max-width: 640px) {
   .earth-chips { max-width: 55%; }
   .earth-chip, .earth-menu .hud-btn { font-size: 0.72rem; padding: 0.38rem 0.6rem; }
-  .earth-chip kbd { display: none; }
+  .earth-key { display: none; }
   .earth-postcard { grid-template-columns: 1fr; max-height: calc(100% - 2rem); overflow: auto; }
   .earth-postcard-photo { min-height: 11rem; border-right: 0; border-bottom: 1px dashed rgba(42, 36, 24, 0.25); }
   .earth-instruments { bottom: calc(0.6rem + env(safe-area-inset-bottom)); font-size: 0.8rem; }
@@ -170,5 +176,6 @@ html[data-world] .earth-brand { margin-top: max(0px, calc(var(--world-row) - var
 .earth-facts li { padding-left: 1rem; border-left: 2px solid color-mix(in srgb, var(--accent) 60%, var(--border)); color: var(--text-body); line-height: 1.6; }
 .earth-facts b { color: var(--text); }
 
-/* the controls, on the page */
-.earth-keys kbd { display: inline-block; padding: 0.1rem 0.4rem; border: 1px solid var(--border); border-radius: min(4px, var(--r-chip)); background: var(--surface-2); font: 500 0.78rem/1.4 var(--font-mono); color: var(--text); }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

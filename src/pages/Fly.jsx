@@ -10,6 +10,7 @@ import { useGroundHarvest } from '../components/universe/places/useGroundHarvest
 import { isMate } from '../components/universe/online/mates';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import { wayOut } from '../components/worlds/worlds';
+import LoadingVeil from '../components/worlds/LoadingVeil';
 import FlightHud from '../components/expanse/flight/FlightHud';
 import { paintHud } from '../components/expanse/flight/hudNumbers';
 import flightModule from '../components/expanse/flight/module';
@@ -110,7 +111,7 @@ function Flight({ spec, landing, from, cover, row = null }) {
     else if (e.type === 'landing') setOffer((was) => (was && JSON.stringify(was) === JSON.stringify(e) ? was : e));
     else if (e.type === 'leave') setLeaving(true);
   }, []);
-  const { host, status, meant, rt } = useWorld(flightModule, { props, onEvent });
+  const { host, status, meant, rt, progress } = useWorld(flightModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === flightModule ? rt.current.world : null), [rt]);
   const [shared, setShared] = useState(null);
   // the other pilots, while you're online (the site's switch and callsign, as the towns'); the roster's blocks aren't shown
@@ -167,7 +168,9 @@ function Flight({ spec, landing, from, cover, row = null }) {
             coming: one that failed, was lost or can't be drawn here leaves the page under it seen; up
             again as you leave) */}
         <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && meant && status !== 'on') || leaving ? '' : undefined} />
-        {status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
+        {/* (the veil every world waits under, while this one is on its way; the line alone where it is not coming) */}
+        <LoadingVeil className="fly-veil" shown={meant && status !== 'on'} progress={progress?.value} step={progress?.step} title={`Coming down over ${spec.name}`} />
+        {!meant && status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}
           way={wayOut(pathname)}

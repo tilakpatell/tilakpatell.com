@@ -57,7 +57,7 @@ import { useMoney } from '../../../lib/useMoney';
 //   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null;
 //   here() → the ship's { x, y, z } or null: where the Cargo tab's cards say the nearest area wanting a good is
 //     from (market/wanted.js; the universe page's; none elsewhere, so the cards name the areas without a distance)
-//   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid taken from the hold and applied by the map's scene (the universe page's; none elsewhere)
+//   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid taken from the hold and applied by the flight's scene (the universe page's and the galaxy's)
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
 //   leave: { label, back, run } | null: a way out of where you are on foot, in the foot beside the Classic site (the universe's Leave the station),
@@ -67,6 +67,12 @@ import { useMoney } from '../../../lib/useMoney';
 
 const SettingsTab = lazy(() => import('./SettingsTab'));
 const OnlineTab = lazy(() => import('./OnlineTab'));
+// (a tab whose code is still on its way: a line where its body will be, not a blank panel)
+const WAIT = (
+  <p className="fm-wait" role="status">
+    One moment…
+  </p>
+);
 const TABS = withIcons(MENU_TABS); // (a phone's tab bar draws each tab's picture)
 const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
@@ -91,7 +97,7 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
   // (the Cargo tab's cards: each good's look, story, worth and uses, market/manifest.js; a hull patch used from there, market/works.js)
   const manifest = open && crew && market && economy && version >= 0 ? manifestOf({ market, crew: ship, room }) : null;
   // (a patch mends the hull from the hold; a shield cell or an ammo pack goes to the scene, market/aids.js's rules, and is spent
-  // from the hold only once it's worked; off the universe map, nothing takes one: AIDS.why.map)
+  // from the hold only once it's worked; with no flight's scene up to take one, AIDS.why.map)
   const onUse = (id) => {
     if (id === 'patches') return applyPatch({ market, crew: ship, room });
     if (!aidOf(id)) return null;
@@ -142,7 +148,8 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
     <div className="fm-shiptab">
       <div className="fm-pages-strip" role="tablist" aria-label="The ship and the Hangar">
         {PAGES.map((p) => (
-          <button key={p} type="button" role="tab" className="fm-chip fm-page-tab" aria-selected={p === page} onClick={() => toPage(p)}>
+          // (on a Hangar page, the Overview's is a controller's B: back to it, before B shuts the menu, games/PadNavigation.jsx)
+          <button key={p} type="button" role="tab" className="fm-chip fm-page-tab" aria-selected={p === page} onClick={() => toPage(p)} data-pad-back={p === 'overview' && page !== 'overview' ? '' : undefined}>
             {PAGE_LABEL[p]}
           </button>
         ))}
@@ -169,13 +176,13 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
     cargo: <CargoTab crew={crew ? ship : null} room={room} from={from} hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
     map,
     online: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <OnlineTab online={online} ship={crew ? ship : null} onLeave={away} />
       </Suspense>
     ),
     // (the flight settings and what the thumbs gave up are a ship's: with none, the tab says so)
     settings: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <SettingsTab {...settings} longJumps={where === 'universe'} controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />
       </Suspense>
     ),

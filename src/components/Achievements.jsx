@@ -7,6 +7,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import { useCovered, useTouring } from './tour/useTouring';
 import { flownAt } from './worlds/worlds';
+import { fetchUnlocked } from '../theme/themeSheets';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ACHIEVEMENTS = {
@@ -386,8 +387,11 @@ export function AchievementProvider({ children }) {
     [hold],
   );
 
+  // `quiet`: kept, and its checklist row ticked, with no toast (one won by
+  // opening a page: the owner's yes to the UX audit's question 4, toasts are
+  // for things found, not for reading)
   const unlock = useCallback(
-    (id) => {
+    (id, { quiet = false } = {}) => {
       if (!ACHIEVEMENTS[id] || unlockedRef.current.includes(id)) return;
       // (kept over what another tab's kept since, not over this page's copy)
       const next = keptOver(local.get(KEY, []), unlockedRef.current, [id], (k) => Boolean(ACHIEVEMENTS[k]));
@@ -395,6 +399,7 @@ export function AchievementProvider({ children }) {
       setUnlocked(next);
       local.set(KEY, next);
       const theme = FAN_THEMES.find((t) => t.achievement === id);
+      if (quiet && !theme) return;
       // (queued now, so it keeps its place; shown once its shipyard line is known)
       const key = notify(ACHIEVEMENTS[id].name, ACHIEVEMENTS[id].desc, theme ? `theme:${theme.id}` : 'achievement', null, null, { holds: 1 });
       hold(key, newInHangar(id), (hangar) => ({ hangar }));
@@ -408,17 +413,22 @@ export function AchievementProvider({ children }) {
     if (!visited.includes(top)) {
       const next = [...visited, top];
       storage.set('tp-visited', next);
-      if (PAGES.every((p) => next.includes(p))) unlock('explorer');
+      if (PAGES.every((p) => next.includes(p))) unlock('explorer', { quiet: true });
     }
-    if (pathname === '/terminal') unlock('hacker');
+    // (opening a page is reading, not finding: these three tick quietly; the
+    // Death Star's two are found, and say so)
+    if (pathname === '/terminal') unlock('hacker', { quiet: true });
     if (pathname === '/deathstar') unlock('deathstar');
     if (pathname === '/deathstar/inside') unlock('ds-aboard');
-    if (pathname === '/resume') unlock('resume');
+    if (pathname === '/resume') unlock('resume', { quiet: true });
   }, [pathname, unlock]);
 
   useEffect(() => {
     if (THEME_ORDER.every((t) => seen.has(t))) unlock('cartographer');
   }, [seen, unlock]);
+
+  // (the sheets of the fan themes unlocked, this one as it's won, fetched at idle: picked, one is worn at once)
+  useEffect(() => fetchUnlocked(FAN_THEMES.filter((f) => unlocked.includes(f.achievement)).map((f) => f.id)), [unlocked]);
 
   // (a toast waits while a tour runs: it'd sit over the tour's card; while
   // the launch covers the page: it'd come and go under it;

@@ -119,4 +119,19 @@ describe('houseNodes, the twin of house', () => {
     expect(varied.specularNode).toBe(k);
     expect(varied.shininessNode).toBe(e);
   });
+  it('a roughness and a metalness only on asking: a standard material in the look, numbers or nodes', () => {
+    const n = nodes.createHouse();
+    const m = n.material({ color: 0x336699, standard: { roughness: 0.3, metalness: 0.2 } });
+    expect(m.isMeshStandardNodeMaterial).toBe(true);
+    expect(m.userData.house).toBe(n.uniforms);
+    expect(m.roughness).toBe(0.3);
+    expect(m.metalness).toBe(0.2);
+    expect(m.color.getHex()).toBe(0x336699);
+    expect(m.customProgramCacheKey()).toContain('house');
+    const r = uniform(0.4);
+    const k = uniform(1);
+    const varied = n.material({ standard: { roughness: r, metalness: k } });
+    expect(varied.roughnessNode).toBe(r);
+    expect(varied.metalnessNode).toBe(k);
+  });
 });

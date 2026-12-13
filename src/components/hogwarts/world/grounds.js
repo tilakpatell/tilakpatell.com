@@ -13,7 +13,7 @@
 // the browser back its turn, so the page never freezes.
 //
 //   createGrounds(rt, { scene, camera, tier, house, hour, week, day, rate, onBuild, skip, after }) → Promise<{
-//     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, events, throw, turn }   (a door’s or a
+//     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, to, events, throw, turn }   (a door’s or a
 //       landmark’s prompt, a room to go into, a line to show; what the term counts, a Willow’s throw, the forest’s turn about)
 //     beforeDraw(renderer)   called by the module’s draw before its chain renders (the lake’s mirror)
 //     settle({ alive, wait, frame, onShare }) → once what stands round where you start is in: the near cells
@@ -38,7 +38,7 @@ import { createWind } from '../../../lib/three/windNodes';
 import { createGrass } from '../../../lib/three/grassNodes';
 import { onColor } from '../../../lib/three/hookNodes';
 import { dot, mix, positionWorld, smoothstep, vec2, vec3 } from 'three/tsl';
-import { ARRIVE, hourOf, light as lightAt, newClock, setHour, step as stepClock, strikes } from '../rules/clock';
+import { ARRIVE, glowAt, hourOf, light as lightAt, newClock, setHour, step as stepClock, strikes } from '../rules/clock';
 import { weatherAt } from '../rules/weather';
 import { PLACES, placeById } from '../rules/places';
 import { heightAt } from './terrain';
@@ -50,6 +50,7 @@ import { createCanopy } from './canopy';
 import { REFLECTED, createLake } from './lake';
 import { createSky } from './sky';
 import { createDaylight } from './daylight';
+import { LOOK } from '../look';
 import { createFarShadow } from './farShadow';
 import { createSkyLight } from './skyLight';
 import { createWeather } from './weather';
@@ -63,7 +64,8 @@ import { createLandmarks } from './landmarks';
 import { createGroundBirds } from './grounds/birds';
 import { PITCH_AT, TURF } from './grounds/pitch';
 
-const LIGHT_EVERY = 0.1; // s between the light’s updates (a world minute is a real second: no one sees a tenth of it)
+const GLOW = { day: LOOK.bloom, night: LOOK.nightBloom }; // (the chain’s bloom by day and with the eye open: rules/clock.js’s glowAt)
+const LIGHT_EVERY = 0.1; // s between the weather’s updates, and the water’s and the sound’s share of the light (the light itself is every frame’s: shine())
 const SETTLE_WAIT = 12000; // ms the veil waits at most on what stands round where you start
 // (the grass close round you: blades each a tapering three triangles bent over at the tip and standing in tufts,
 // where it was a quarter as many flat triangles nine centimetres wide, which read as a field of spikes. They were
@@ -310,17 +312,27 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   let sinceLight = Infinity;
   let forestFog = 0; // (the forest’s fog closing round you, 0…1: landmarks.js’s)
   let cold = 0; // (the dementors’ cold, 0…1: the module’s, from Lane F’s rules/dementors.js)
-  const relight = () => {
+  // The hour’s light on the scene, every frame: the sun, the moon, the sky and the look. Stepped with the
+  // weather, ten times a second, the sun turned in jumps, and every shadow on the grounds, its dithered edge
+  // and the far cascade’s coarse stair, was drawn again somewhere new at each: a flicker along every shadow.
+  // Turned a hair a frame it slides. (The weather is the last relight()’s.)
+  const shine = () => {
     const h = hourOf(clock);
-    const d = Math.floor(clock.t / 24);
-    w = weatherAt({ week: termWeek, day: d, hour: h });
-    l = lightAt(h, { week: termWeek, day: d, weather: w });
+    l = lightAt(h, { week: termWeek, day: Math.floor(clock.t / 24), weather: w });
     // (in the forest the haze thickens and darkens toward the pines’ green-black as it closes)
     if (forestFog > 0.01) {
       const k = forestFog;
       const dim = 0.35 + 0.65 * (1 - k);
       daylight.set({ ...l, fog: { colour: l.fog.colour.map((v, i) => v * dim + [0.02, 0.03, 0.025][i] * (1 - dim)), density: l.fog.density * (1 + 14 * k * k) } }, { cold });
     } else daylight.set(l, { cold });
+    // (the castle’s windows against the eye, its stone’s relief eased under the moon, its roofs the sky’s own blue)
+    castle.materials.set({ eye: daylight.eye, moon: daylight.key?.moon ? (daylight.key.share ?? 1) : 0, zenith: sky.zenith });
+  };
+  const relight = () => {
+    const h = hourOf(clock);
+    const d = Math.floor(clock.t / 24);
+    w = weatherAt({ week: termWeek, day: d, hour: h });
+    shine();
     skyLight?.bake(l, { day: (hourOf(clock) % 24) / 24, ground: [hemi.groundColor.r * hemi.intensity, hemi.groundColor.g * hemi.intensity, hemi.groundColor.b * hemi.intensity], now: performance.now() });
     lake.set(l, { wind: w.wind, rain: w.rain });
     weather.set(w, l);
@@ -346,6 +358,10 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     },
     get light() {
       return l;
+    },
+    // (the chain’s bloom by the hour’s eye, rules/clock.js’s glowAt; a room is lit by its own lamps, at the house’s)
+    get glow() {
+      return glowAt(inside ? null : { exposure: daylight.eye }, GLOW);
     },
     get weather() {
       return w;
@@ -460,7 +476,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       if ((sinceLight += dt) >= LIGHT_EVERY) {
         sinceLight = 0;
         relight();
-      }
+      } else shine();
       // the bell on the hour, louder the nearer the clock tower
       const n = strikes(was, clock.t);
       if (n) {
@@ -506,7 +522,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       if (marks.whoosh) ambience.whoosh?.(marks.whoosh);
       if (marks.creak) ambience.creak?.(marks.creak);
       const door = doors.step(dt, { at, act: act && !marks.prompt });
-      return { prompt: door.prompt ?? marks.prompt, enter: door.enter ?? marks.enter, toast: door.toast ?? marks.toast, events: marks.events, throw: marks.throw, turn: marks.turn };
+      return { prompt: door.prompt ?? marks.prompt, enter: door.enter ?? marks.enter, toast: door.toast ?? marks.toast, to: door.to ?? null, events: marks.events, throw: marks.throw, turn: marks.turn };
     },
     stats() {
       return { timings, cells: cells.built, wanted: cells.wanted, scatter: scatter.stats, castle: { ...castle.stats, near: castle.near }, canopy: canopy.triangles, weather: weather.stats(), ambience: ambience.stats(), far: far?.info() ?? null, sky: skyLight?.info() ?? null, hour: hourOf(clock), week: termWeek };

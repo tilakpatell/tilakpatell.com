@@ -8,10 +8,16 @@
 // It draws what the component hands it every frame (the hobbit, the
 // activity in hand, the camera) and decides nothing; ./rules.js has the rules.
 //
-// createShireWorld(canvas, { onLost, reduced }) returns { render(state, ms),
+// createShireWorld(canvas, { onLost, reduced, landing, onRead }) returns { render(state, ms),
 // fx(type, data), aim(kind, ndcX, ndcY), screenOf(kind, id), resize,
-// dispose, lost, info }. With `reduced` (motion turned down) the leaves on
-// the ground lie as they fell.
+// dispose, lost, info, landing, read }. `read` is the Red Book at Bilbo's
+// desk (./bagend/index.js), and `onRead(type, data)` hears it. With `reduced` (motion turned down) the
+// leaves on the ground lie as they fell. With `landing` ('crash' or
+// 'smooth'), the ship you came in on from the universe map comes down into
+// the meadow live (./landing.js, lib/three/landing.js): drawn at the state's
+// `landingT` seconds in while its `mode` is 'landing', and the wreck or the
+// ship on its gear stays; `landing` is then { T, glide, walker, solids }
+// (its length, when you are shown, where you stand, the walk's circles).
 
 import * as THREE from 'three';
 import { createStage, disposeTree } from '../nodes/stage';
@@ -19,6 +25,7 @@ import { bake, dotTexture, farTree } from '../towns/bake';
 import { createGhosts } from '../nodes/towns/ghosts';
 import { budget, device } from '../../../lib/device';
 import { createHouse } from '../../../lib/three/houseNodes';
+import { drawLanding } from '../../../lib/three/landing';
 import { dress } from '../../../lib/three/coreNodes';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
 import { pose } from '../mapFigures';
@@ -36,7 +43,8 @@ import { SHIRE_CORE } from './dress';
 import { shireTuning } from './tune';
 import { createFx } from '../nodes/shire/fx';
 import { calm, dance, makePerson, sit } from './people';
-import { INSIDE, buildInside } from './inside';
+import { INSIDE, buildBagEnd } from './bagend/index';
+import { landing as LANDING } from './landing';
 import {
   BAG_END,
   BARN,
@@ -65,6 +73,7 @@ import {
   SPOON_SPOTS,
   SPOTS,
   TREES,
+  WALK_CAM,
   WORLD,
   bridgeY,
   groundY,
@@ -89,7 +98,7 @@ const faceTo = (obj, face) => {
   obj.rotation.y = face;
 };
 
-export async function createShireWorld(canvas, { onLost, reduced = false } = {}) {
+export async function createShireWorld(canvas, { onLost, reduced = false, landing = null, onRead = () => {} } = {}) {
   const dev = device();
   const tier = dev.tier;
   const fit = budget();
@@ -480,8 +489,8 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
   const fx = createFx(scene, { scale: many });
   fx.placeFlies([...HOLES.map((h) => ({ x: h.x, y: height(h.x, h.z + h.r), z: h.z + h.r + 1.5, r: 4 })), { x: POND.x, y: 0, z: POND.z - POND.rz - 1, r: 8 }, { x: PARTY_TREE.x, y: 0.6, z: PARTY_TREE.z + 4, r: 7 }]);
   fx.placeButterflies([...HOLES.slice(0, 3).map((h) => ({ x: h.x, y: height(h.x, h.z + h.r + 1), z: h.z + h.r + 1.5 })), { x: BAG_END.x, y: height(BAG_END.x, BAG_END.z + 8), z: BAG_END.z + 8 }, { x: -2, y: 0.5, z: 4 }]);
-  const inside = buildInside(renderer, { fx });
-  scene.add(inside.group, inside.lights);
+  // Bag End, inside: a scene of its own, drawn in place of this one while you are in (./bagend/)
+  const inside = buildBagEnd({ camera, size: tier === 'high' ? 1 : tier === 'mid' ? 0.75 : 0.5, reduced, onRead });
 
   // the sky the fireworks burst in, seen from the Party Field
   // the camera low on the field looking up, the great tree to one side and
@@ -507,8 +516,8 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
   // the lens: narrower while walking (a diorama to frame, not a horizon to
   // fill), the camera further back so Frodo keeps his size; the set pieces
   // (the smoke rings, the fireworks, the hollow, Bag End) keep their 50°
-  const lens = { walk: 38, wide: 50 };
-  const lensBack = () => Math.tan((lens.wide * Math.PI) / 360) / Math.tan((lens.walk * Math.PI) / 360);
+  const lens = WALK_CAM.lens;
+  const lensBack = () => WALK_CAM.back;
 
   await breathe();
   // ── state ──
@@ -564,7 +573,9 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
     const hy = groundY(h.x, h.z);
     frodo.group.position.set(h.x, hy, h.z);
     faceTo(frodo.group, h.face);
-    frodo.group.visible = A.wraith < 0.5 && s.mode !== 'inside';
+    // (and not till you are shown stood by the ship, as the landing comes round onto you)
+    const coming = s.mode === 'landing' && landed && (s.landingT ?? 0) < landed.plan.T - LANDING.GLIDE;
+    frodo.group.visible = A.wraith < 0.5 && s.mode !== 'inside' && !coming;
     if (frodo.ringMesh) frodo.ringMesh.visible = Boolean(s.hasRing);
     if (s.mode === 'rings') {
       // on the bench beside Gandalf, looking out
@@ -789,17 +800,17 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
     let camLook;
     let follow = false;
     outdoors.visible = s.mode !== 'inside';
-    inside.group.visible = s.mode === 'inside';
-    if (s.mode !== 'inside') inside.dark();
+    stage.show(s.mode === 'inside' ? inside.scene : null);
+    let roomFov = null;
+    let roomCut = false;
+    if (s.mode !== 'inside') inside.leave();
     if (s.mode === 'inside') {
-      lampA.intensity = lampB.intensity = innLamp.intensity = doorLamp.intensity = 0;
+      inside.watch(camera);
       const c = inside.update(s.ringStep ?? 'envelope', t, dt);
       camAt = c.at;
       camLook = c.look;
-      sun.intensity *= 0.1;
-      hemi.intensity *= 0.25;
-      // (full light in Bag End is the fire's, a couple of metres off)
-      house.uniforms.uLookRef.value.setRGB(1.0, 0.72, 0.45);
+      roomFov = c.fov;
+      roomCut = c.cut;
     } else if (s.mode === 'rings') {
       // out in front of the bench, looking back at the two of them, with the
       // rings coming towards you
@@ -812,17 +823,24 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
       // hiding under the roots: from the side, the hollow and the road above it
       camAt = tmp.set(HOLLOW.x + 5.5, groundY(HOLLOW.x + 5.5, HOLLOW.z - 9) + 3.4, HOLLOW.z - 9);
       camLook = look.set(HOLLOW.x + 0.2, groundY(HOLLOW.x, HOLLOW.z) + 1.1, (HOLLOW.z + RIDER.stopAt[1]) / 2 + 0.5);
+    } else if (s.mode === 'landing' && landed) {
+      // the ship coming down, at the state's seconds into it (lib/three/landing.js)
+      landed.seek(s.landingT ?? 0);
+      const v = landed.step(0);
+      camAt = tmp.set(...v.at);
+      camLook = look.set(...v.look);
+      A.landFov = v.fov;
     } else if (s.mode === 'show') {
       // (and further back for the sky on a narrow screen)
       camAt = tmp.copy(SHOW_CAM.at).addScaledVector(SHOW_BACK, Math.max(0, 1.2 - camera.aspect) * 7);
       camLook = SHOW_CAM.look;
     } else {
       const yaw = s.camYaw ?? 0;
-      const pitch = s.camPitch ?? 0.36;
-      const dist = (s.camDist ?? 6.4) * lensBack();
+      const pitch = s.camPitch ?? WALK_CAM.pitch;
+      const dist = (s.camDist ?? WALK_CAM.dist) * lensBack();
       follow = true;
-      look.set(h.x, hy + 1.15, h.z);
-      camAt = tmp.set(h.x + Math.sin(yaw) * Math.cos(pitch) * dist, hy + 1.15 + Math.sin(pitch) * dist, h.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+      look.set(h.x, hy + WALK_CAM.eye, h.z);
+      camAt = tmp.set(h.x + Math.sin(yaw) * Math.cos(pitch) * dist, hy + WALK_CAM.eye + Math.sin(pitch) * dist, h.z + Math.cos(yaw) * Math.cos(pitch) * dist);
       // in front of anything it would be inside (a mound, a wall, a hedge),
       // and never under the ground
       const k = clearance(look, camAt);
@@ -835,13 +853,14 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
       camAt = tmp.set(...s.debugCam.at);
       camLook = look.set(...s.debugCam.look);
     }
-    const jump = A.mode !== s.mode || Boolean(s.cut);
+    // (the landing ends on the walk's own frame: no cut into it; and it is its own camera, unsmoothed)
+    const jump = (A.mode !== s.mode && A.mode !== 'landing') || Boolean(s.cut) || roomCut;
     A.mode = s.mode;
-    const ease = jump ? 1 : byFrame(s.mode === 'walk' ? 8 : 2.5, dt);
+    const ease = jump || s.mode === 'landing' ? 1 : byFrame(s.mode === 'walk' ? 8 : 2.5, dt);
     A.cam.at.lerp(camAt, ease);
     A.cam.look.lerp(camLook, ease);
     camera.position.copy(A.cam.at);
-    const fov = camera.fov + ((follow ? lens.walk : lens.wide) - camera.fov) * ease;
+    const fov = camera.fov + ((roomFov ?? (s.mode === 'landing' ? A.landFov : follow ? lens.walk : lens.wide)) - camera.fov) * ease;
     if (Math.abs(fov - camera.fov) > 1e-3) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -855,12 +874,20 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
     if (tmp2.lengthSq() < 1e-6) tmp2.set(0, 0, -1);
     grass.update(tmp.copy(camera.position).addScaledVector(tmp2.normalize(), 13));
     // the sun's shadows follow where you are
-    const focus = s.mode === 'inside' ? INSIDE : s.mode === 'show' ? tmp2.set(20, 0, -14) : frodo.group.position;
+    const focus = s.mode === 'inside' ? INSIDE : s.mode === 'show' ? tmp2.set(20, 0, -14) : coming && landed.ship ? tmp2.copy(landed.ship.position).setY(0) : frodo.group.position;
+    // (once it is over, the ship at rest, its smoke on)
+    if (landed && s.mode !== 'landing') {
+      if (!landed.done) {
+        landed.seek(landed.plan.T);
+        landed.step(0);
+      }
+      landed.after(dt);
+    }
     sun.target.position.copy(focus);
     sun.position.copy(focus).addScaledVector(sunDir, 70);
     ground.update();
     // the people on the cast (../cast3d.js), drawn for this frame
-    tickCast(scene, camera, dt);
+    tickCast(s.mode === 'inside' ? inside.scene : scene, camera, dt);
     renderer.info.reset();
     stage.render(ms);
   };
@@ -942,6 +969,10 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
   const ground = groundTown({ renderer, scene, terrain, outdoors, sun, height: groundY, people: movers, skip: [sky.dome, ghosts.group, water.group, grass.mesh, leaves.mesh], tier, radius: WORLD.radius + 10, shade: 0x2c3018, matcap: [rimTrees], bounce: false });
   floorShadow(grass.material, ground.mask);
   floorShadow(leaves.material, ground.mask);
+  // the ship you came in on, in with the rest (its model loaded) before it is shown
+  const landed = landing ? drawLanding({ scene: outdoors, renderer, landing: LANDING, outcome: landing, ground: groundY, tier }) : null;
+  await landed?.ready;
+  const wreck = landed ? LANDING.solidsOf(landed.plan) : [];
   // (last, over the floor light's own tints: one shadow colour everywhere)
   house.adopt(scene);
 
@@ -963,6 +994,9 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
     pipe,
     resize: stage.resize,
     whenPresented: stage.whenPresented,
+    // the Red Book at Bilbo's desk (./bagend/): sit and read, turn, touch, stand
+    read: inside.read,
+    landing: landed ? { T: landed.plan.T, glide: LANDING.GLIDE, walker: landed.plan.walker, solids: wreck } : null,
     get info() {
       const i = renderer.info;
       return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, tier };
@@ -980,6 +1014,8 @@ export async function createShireWorld(canvas, { onLost, reduced = false } = {})
       wind.dispose();
       groundMap.dispose();
       ghosts.dispose();
+      landed?.dispose();
+      inside.dispose();
       stage.dispose();
     },
   };

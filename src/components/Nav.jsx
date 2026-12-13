@@ -9,7 +9,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useFun } from '../fun/FunProvider';
 import Wordmark from './Wordmark';
 import { ThemeOptions, ThemePicker } from './theme';
-import { DROPS, dropped, nextFit } from './navFit';
+import { DROPS, dropped, nextFit, refitFrom } from './navFit';
 import { isFeedMove } from './feed/feed';
 import ViewSwitch, { useView } from './ViewSwitch';
 import { BIG_SCREEN_EVENT, handheld } from '../lib/handheld';
@@ -49,11 +49,23 @@ export default function Nav({ world = false }) {
   // The bar never lets its contents spill past its ends (the Résumé button
   // used to stick out of the right end): while they're wider than the bar it
   // lets go of one more thing (navFit.js) and measures again, before the
-  // browser paints. Whatever changes the room (the window, the fonts
-  // arriving, the colour's name, a script mode) starts it over from all.
+  // browser paints. Whatever changes the room (the window's width, the fonts
+  // arriving, a script mode, the view) starts it over from all. A new colour
+  // changes little but its name's width, and a scroll passes through many: it
+  // goes straight to the fit that held for that colour at this width, or else
+  // measures again only if the bar's contents are a new width (refitFrom), so
+  // a colour costs the bar one render, not one for each thing it lets go of.
   const [fit, setFit] = useState(0);
   const [round, setRound] = useState(0); // a new round measures again even when fit is already 0
+  const fitNow = useRef(0);
+  fitNow.current = fit;
+  const held = useRef(new Map()); // `${bar width}:${colour}` → the fit that held
+  const content = useRef(0); // the width of what is in the bar, as last measured
+  const colour = useRef(active);
+  colour.current = active;
+  const contentWidth = () => [...(bar.current?.children ?? [])].reduce((w, c) => w + c.offsetWidth, 0);
   const refit = useCallback(() => {
+    held.current.clear();
     setFit(0);
     setRound((r) => r + 1);
   }, []);
@@ -72,21 +84,41 @@ export default function Nav({ world = false }) {
       setFit(next);
       return;
     }
-    // settled: a menu left open with its button gone (the links came back) closes
+    // settled: kept for this width and this name, and a menu left open with
+    // its button gone (the links came back) closes
+    content.current = contentWidth();
+    held.current.set(`${el.clientWidth}:${colour.current}`, fit);
     if (open && menuButton.current && getComputedStyle(menuButton.current).display === 'none') setOpen(false);
   }, [fit, round, open]);
-  useLayoutEffect(refit, [active, pinned, script, view, start, refit]);
+  useLayoutEffect(refit, [pinned, script, view, start, refit]);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const now = contentWidth();
+    const from = refitFrom(fitNow.current, { before: content.current, now, held: held.current.get(`${el.clientWidth}:${active}`) });
+    content.current = now;
+    if (from === null) return;
+    setFit(from);
+    setRound((r) => r + 1);
+  }, [active]);
   useEffect(() => {
     let frame = 0;
+    // (a phone's bar sliding in and out changes the window's height only)
+    let width = window.innerWidth;
     const later = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(refit);
     };
-    window.addEventListener('resize', later);
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      later();
+    };
+    window.addEventListener('resize', onResize);
     document.fonts?.addEventListener?.('loadingdone', later);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('resize', later);
+      window.removeEventListener('resize', onResize);
       document.fonts?.removeEventListener?.('loadingdone', later);
     };
   }, [refit]);
@@ -221,9 +253,10 @@ export default function Nav({ world = false }) {
         Skip to content
       </a>
       <div className="nav-shell">
+      {/* rounded as the colour is: a pill where its buttons are, square where they square (the UX audit, question 3) */}
       <nav
         ref={bar}
-        className="nav-bar flex h-[var(--bar-h)] items-center justify-between gap-2 rounded-full pl-5 pr-2 md:pl-6 lg:gap-3"
+        className="nav-bar flex h-[var(--bar-h)] items-center justify-between gap-2 rounded-[max(var(--r-card),var(--r-btn))] pl-5 pr-2 md:pl-6 lg:gap-3"
         aria-label="Main"
         data-fit={fit ? DROPS.slice(0, fit).join(' ') : undefined}
       >

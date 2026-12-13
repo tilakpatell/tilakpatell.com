@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { readPad } from './pad';
-import { createPadNavigationState, nextFocus } from './padFocusNavigation';
+import { readNavigationPad, setPagePadOwner } from './pad';
+import { createStagePad } from '../../lib/stagePad';
+import { backOf, createPadNavigationState, nextFocus, restartAt, tabStep } from './padFocusNavigation';
 import PadKeyboard from './PadKeyboard.jsx';
 import { isTextField } from './padText';
 import { activePadModal } from './padModal';
@@ -53,7 +54,8 @@ function adjust(el, by) {
 
 // A page's gameplay owns the pad unless a modal is up. The station's counter
 // already has its own pad navigation and is deliberately left to that dialog.
-export default function PadNavigation({ pageControls, scenePointer = false }) {
+export default function PadNavigation({ pageControls, scenePointer = false, mixedRoute = '' }) {
+  const modeLabel = useRef(null);
   const [keyboardField, setKeyboardField] = useState(null);
   const keyboardOpen = useRef(false);
   keyboardOpen.current = Boolean(keyboardField);
@@ -65,6 +67,22 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
     const aiming = createPadNavigationState();
     const social = createControlConversation();
     let hold = null;
+    let pageMode = false;
+    let previousFocus = null;
+    let previousScroll = 0;
+    let modeButton = null;
+    let stageConfig = '';
+    let bindings = null;
+    const stagePad = createStagePad((el, type, key, repeat, cancelled, shiftKey) => {
+      if (key === 'Pause' && el.closest('.hq-full')?.querySelector('[data-pad-pause]')) {
+        if (type === 'keydown' && !repeat) el.closest('.hq-full').querySelector('[data-pad-pause]').click();
+        return;
+      }
+      const code = key === ' ' ? 'Space' : key.length === 1 ? 'Key' + key.toUpperCase() : key;
+      const ev = new KeyboardEvent(type, { key, code, repeat, shiftKey, bubbles: true, cancelable: true });
+      ev.padCancelled = cancelled;
+      el.dispatchEvent(ev);
+    });
     const space = (el, type) => el.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
     const release = () => {
       if (!hold) return;
@@ -72,15 +90,57 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
       hold = null;
       space(el, 'keyup');
     };
-    const reset = () => { release(); navigation(null, null, 0); aiming(null, null, 0); social.reset(); };
+    const clearNavigation = () => { release(); navigation(null, null, 0); aiming(null, null, 0); social.reset(); };
+    const reset = () => {
+      clearNavigation();
+      modeButton = null;
+      stagePad(null, null, null, 0);
+    };
     const tick = () => {
       if (document.hidden || (document.hasFocus && !document.hasFocus())) { reset(); return; }
-      const pad = readPad();
-      if (!pad) { reset(); return; }
+      const pad = readNavigationPad();
+      if (!pad) {
+        reset();
+        if (modeLabel.current) modeLabel.current.hidden = true;
+        return;
+      }
       const modal = activePadModal();
-      const activeElement = document.activeElement;
-      const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen, .dt-screen[data-phase="running"]') ? activeElement : null);
-      if (modal?.matches('.stall-dialog') || (gameOwner && (!modal || modal.contains(gameOwner))) || (!modal && !allowed.current)) { reset(); return; }
+      let activeElement = document.activeElement;
+      const emulator = activeElement?.matches('iframe.n64-frame');
+      const field = activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+      if (mixedRoute && !modal && !emulator && (!field || pageMode) && modeButton?.index === pad.index && !modeButton.back && pad.back) {
+        pageMode = !pageMode;
+        clearNavigation();
+        if (pageMode) {
+          previousFocus = activeElement;
+          previousScroll = window.scrollY;
+          if (document.pointerLockElement) document.exitPointerLock?.();
+          controls(document).find(el => {
+            const box = el.getBoundingClientRect();
+            return box.bottom > 0 && box.top < window.innerHeight && el !== previousFocus && !el.matches('[data-pad-game-owner], [data-pad-keys]');
+          })?.focus({ preventScroll: true });
+        } else {
+          if (previousFocus?.isConnected && previousFocus !== document.body) previousFocus.focus({ preventScroll: true });
+          else document.activeElement?.blur?.();
+          window.scrollTo(0, previousScroll);
+        }
+      }
+      activeElement = document.activeElement;
+      modeButton = pad;
+      if (modeLabel.current) {
+        modeLabel.current.hidden = Boolean(modal || emulator);
+        const name = pad.family === 'playstation' ? 'Create' : 'View';
+        const label = name + (pageMode ? ' · Return to world' : ' · Browse page');
+        if (modeLabel.current.textContent !== label) modeLabel.current.textContent = label;
+      }
+      const gameOwner = activeElement?.closest('.mw-stage, .gb[role="application"]') || (activeElement?.matches('.trench-screen, .dt-screen[data-phase="running"], [data-pad-game-owner]') ? activeElement : null);
+      const ownsGame = Boolean((emulator && (!modal || modal.contains(activeElement))) || modal?.matches('.stall-dialog') || modal?.querySelector('[data-pad-game-owner]') || (gameOwner && (!modal || modal.contains(gameOwner))));
+      const surface = activeElement?.matches('.hq-screen, [data-pad-keys]') && (!modal || modal.contains(activeElement)) ? activeElement.closest('[data-pad-keys]') : null;
+      const config = surface?.dataset.padKeys ?? '';
+      if (config !== stageConfig) { stageConfig = config; bindings = config ? JSON.parse(config) : null; }
+      setPagePadOwner(Boolean(surface || (pageMode && !ownsGame)));
+      stagePad(pad, surface ? activeElement : null, bindings, performance.now());
+      if (surface || ownsGame || (!modal && !allowed.current && !pageMode)) { clearNavigation(); return; }
       const root = modal ?? document;
       const list = controls(root);
       const active = document.activeElement;
@@ -92,9 +152,24 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
         document.documentElement.dataset.padNavigation = '';
         return;
       }
+      // (a bumper on a tabbed dialog, the flight menu's: the next tab or the one before, as its arrows from the tabs)
+      if (modal && (pressed.lb || pressed.rb)) {
+        const strip = modal.querySelector('[role="tablist"]'); // (its own tabs, the first row: not a tab's own pages)
+        const tabs = list.filter((el) => el.getAttribute('role') === 'tab' && el.closest('[role="tablist"]') === strip);
+        const to = tabStep(tabs.length, tabs.findIndex((el) => el.getAttribute('aria-selected') === 'true'), pressed.rb ? 1 : -1);
+        if (to >= 0) {
+          tabs[to].click();
+          tabs[to].focus();
+        }
+      }
       if (move) {
         if ((next === 'left' || next === 'right') && (active?.matches('input[type="range"], select'))) adjust(active, next === 'right' ? 1 : -1);
-        else {
+        else if (modal && !list.includes(active)) {
+          // (focus fallen out of the dialog, a control it pressed taken away as it drew again: back in, where its tab's content starts)
+          const panel = modal.querySelector('[role="tabpanel"]');
+          const at = restartAt({ panelFirst: panel ? list.findIndex((el) => panel.contains(el)) : -1, selectedTab: list.findIndex((el) => el.getAttribute('role') === 'tab' && el.getAttribute('aria-selected') === 'true'), count: list.length });
+          if (at >= 0) list[at].focus();
+        } else {
           const index = nextFocus(list.map((el) => el.getBoundingClientRect()), list.indexOf(active), next);
           if (index >= 0) list[index].focus();
         }
@@ -113,9 +188,12 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
       else if (pressed.a && list.includes(active) && !active.matches('[data-keys]') && !active.matches('input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]')) active.click?.();
       if (pressed.b && keyboardOpen.current) setKeyboardField(null);
       else if (pressed.b && modal) {
-        modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+        // (a way back marked inside it, the last drawn: a record's Back over a page, a page's way to its overview; else Escape to the dialog)
+        const back = backOf(list.filter((el) => el.hasAttribute('data-pad-back')));
+        if (back) back.click();
+        else modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
       }
-      if (move || pressed.a || pressed.b) document.documentElement.dataset.padNavigation = '';
+      if (move || pressed.a || pressed.b || pressed.lb || pressed.rb) document.documentElement.dataset.padNavigation = '';
     };
     const start = () => {
       if (timer !== null) return;
@@ -123,13 +201,20 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
       timer = setInterval(tick, INTERVAL);
     };
     const disconnect = () => {
-      if (readPad()) return;
+      if (readNavigationPad()) return;
+      pageMode = false;
+      setPagePadOwner(false);
+      if (modeLabel.current) modeLabel.current.hidden = true;
       clearInterval(timer);
       timer = null;
       reset();
       delete document.documentElement.dataset.padNavigation;
     };
-    const otherInput = () => { delete document.documentElement.dataset.padNavigation; };
+    const otherInput = e => {
+      if (!e.isTrusted) return;
+      stagePad.interrupt();
+      delete document.documentElement.dataset.padNavigation;
+    };
     const closeKeyboard = (e) => {
       if (!keyboardOpen.current || e.key !== 'Escape') return;
       e.preventDefault();
@@ -141,23 +226,24 @@ export default function PadNavigation({ pageControls, scenePointer = false }) {
     document.addEventListener('visibilitychange', reset);
     document.addEventListener('focusout', release);
     window.addEventListener('gamepaddisconnected', disconnect);
-    window.addEventListener('keydown', otherInput);
+    window.addEventListener('keydown', otherInput, true);
     window.addEventListener('keydown', closeKeyboard, true);
-    window.addEventListener('pointerdown', otherInput);
-    if (readPad()) start();
+    window.addEventListener('pointerdown', otherInput, true);
+    if (readNavigationPad()) start();
     return () => {
       clearInterval(timer);
-      release();
+      reset();
+      setPagePadOwner(false);
       window.removeEventListener('blur', reset);
       document.removeEventListener('visibilitychange', reset);
       document.removeEventListener('focusout', release);
       window.removeEventListener('gamepadconnected', start);
       window.removeEventListener('gamepaddisconnected', disconnect);
-      window.removeEventListener('keydown', otherInput);
+      window.removeEventListener('keydown', otherInput, true);
       window.removeEventListener('keydown', closeKeyboard, true);
-      window.removeEventListener('pointerdown', otherInput);
+      window.removeEventListener('pointerdown', otherInput, true);
       delete document.documentElement.dataset.padNavigation;
     };
-  }, [scenePointer]);
-  return keyboardField ? <PadKeyboard field={keyboardField} onClose={() => setKeyboardField(null)} /> : null;
+  }, [scenePointer, mixedRoute]);
+  return <>{mixedRoute && <output ref={modeLabel} className="pad-page-mode" hidden />}{keyboardField && <PadKeyboard field={keyboardField} onClose={() => setKeyboardField(null)} />}</>;
 }

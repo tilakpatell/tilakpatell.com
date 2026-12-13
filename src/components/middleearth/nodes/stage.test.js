@@ -3,6 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // the world a stage is made on: its renderer, its views and its chain, recorded
 const world = { current: null };
 vi.mock('../module', async (original) => ({ ...(await original()), engineNow: () => world.current }));
+// (a device row for a test, or the real one)
+const fitNow = { current: null };
+vi.mock('../../../lib/device', async (original) => {
+  const m = await original();
+  return { ...m, budget: () => fitNow.current ?? m.budget() };
+});
+const HIGH = { tier: 'high', ratio: 2, minRatio: 1.25, antialias: true, samples: 4, shadows: true, shadowMap: 2048, bloom: 1, aniso: 16, stars: 1 };
 const { createStage } = await import('./stage');
 
 const fakeWorld = () => {
@@ -47,6 +54,7 @@ const fakeWorld = () => {
 
 afterEach(() => {
   world.current = null;
+  fitNow.current = null;
   vi.restoreAllMocks();
 });
 
@@ -60,6 +68,32 @@ describe('a Middle-earth stage on the node renderer', () => {
     s.render(16);
     expect(w.built[0].render).toHaveBeenCalledOnce();
     expect(w.drawn).toEqual(['draw']);
+  });
+
+  it('draws a room in place of its own scene, through a chain of the room’s own, kept for the next time', () => {
+    const w = (world.current = fakeWorld());
+    const s = createStage({}, { soft: false });
+    const room = { isScene: true, name: 'room' };
+    s.show(room);
+    expect(w.built[1].passes[0].scene).toBe(room);
+    s.render(16);
+    expect(w.built[1].render).toHaveBeenCalledOnce();
+    expect(w.built[0].render).not.toHaveBeenCalled();
+    expect(s.shown).toBe(room);
+    s.show(null);
+    s.render(16);
+    expect(w.built[0].render).toHaveBeenCalledOnce();
+    s.show(room);
+    expect(w.built).toHaveLength(2);
+    // (the bloom's rung builds both again; letting the stage go lets both go)
+    s.setLevel('bloom');
+    expect(w.built).toHaveLength(4);
+    expect(w.built[1].dispose).toHaveBeenCalledOnce();
+    s.render(16);
+    expect(w.built[3].render).toHaveBeenCalledOnce();
+    s.dispose();
+    expect(w.built[2].dispose).toHaveBeenCalledOnce();
+    expect(w.built[3].dispose).toHaveBeenCalledOnce();
   });
 
   it('glows as UnrealBloomPass did: its strength three times over, the panel’s writes reaching the chain', () => {
@@ -123,6 +157,49 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(first.dispose).toHaveBeenCalled();
     expect(w.built.at(-1).passes.find((p) => p.kind === 'bloom').enabled).toBe(false);
     expect(s.quality).toBe('bloom');
+  });
+
+  it('draws occlusion after the scene and before bloom where a stage asks on High and Ultra, and nowhere else', () => {
+    const w = (world.current = fakeWorld());
+    fitNow.current = { ...HIGH, tier: 'mid', samples: 2, shadowMap: 1024, bloom: 0.5 };
+    createStage({}, { occlusion: true });
+    expect(w.built.at(-1).passes.map((p) => p.kind)).not.toContain('ao');
+    fitNow.current = HIGH;
+    createStage({}, {});
+    expect(w.built.at(-1).passes.map((p) => p.kind)).not.toContain('ao');
+    const s = createStage({}, { occlusion: { radius: 2 } });
+    const passes = w.built.at(-1).passes;
+    expect(passes.map((p) => p.kind)).toEqual(['render', 'ao', 'bloom', 'grade', 'output']);
+    expect(passes[1].radius).toBe(2);
+    expect(s.occlusion).toBe(true);
+  });
+
+  it('sheds the occlusion first, then the shadows through the town’s own shed, before any sharpness', () => {
+    fitNow.current = HIGH;
+    const w = (world.current = fakeWorld());
+    w.renderer.shadowMap.enabled = true;
+    const s = createStage({}, { occlusion: true, shadows: true });
+    const shed = vi.fn();
+    // (a lit stage with no occlusion climbs the same ladder: its shadows before its sharpness)
+    expect(createStage({}, { lit: true }).quality).toBe('full');
+    s.onShadows = shed;
+    s.setLevel(1);
+    expect(s.quality).toBe('ao');
+    expect(s.occlusion).toBe(false);
+    expect(w.built.at(-1).passes.map((p) => p.kind)).toEqual(['render', 'bloom', 'grade', 'output']);
+    expect(shed).not.toHaveBeenCalled();
+    expect(s.shadows).toBe(true);
+    s.setLevel(2);
+    expect(s.quality).toBe('shadows');
+    expect(shed).toHaveBeenCalledOnce();
+    // (no material made again: the renderer's maps stay as they were)
+    expect(w.renderer.shadowMap.enabled).toBe(true);
+    expect(s.shadows).toBe(false);
+    s.setLevel(2);
+    expect(shed).toHaveBeenCalledOnce();
+    const lit = createStage({}, { lit: true });
+    lit.setLevel(2);
+    expect(lit.quality).toBe('shadows');
   });
 
   it('compiles and uploads through the runtime’s own, then draws its first frame onto its canvas', async () => {

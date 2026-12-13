@@ -25,7 +25,7 @@ import { createFx } from '../../nodes/shire/fx';
 import { bake, farTree } from '../bake';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { makePuddles, makeTerrain, makeTufts } from '../../nodes/towns/ground';
-import { FIGURE, groundTown } from '../grounded';
+import { FIGURE, groundTown, townStage } from '../grounded';
 import { makeRain } from '../../nodes/towns/rain';
 import { createWraithKit } from '../wraiths';
 import { createBreeKit, makeFolk } from './props';
@@ -125,7 +125,7 @@ const growable = (x, z) => {
 export function createBreeWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 50, near: 0.1, far: 420, bloom: BLOOMS.bree, onLost });
+  const stage = createStage(canvas, { ...townStage({ sun: false }), fov: 50, near: 0.1, far: 420, bloom: BLOOMS.bree, onLost });
   stage.grade({ contrast: 0.12, saturation: 0.86, vignette: 0.3, grain: 0.016, shadow: [0.0, 0.012, 0.035], high: [0.03, 0.018, 0.0] });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
@@ -725,7 +725,7 @@ export function createBreeWorld(canvas, { onLost } = {}) {
     rain.update(camera, t, inside ? 0 : wet, frodo.group.position);
     sun.position.copy(frodo.group.position).addScaledVector(sunDir, 70);
     sun.target.position.copy(frodo.group.position);
-    ground.update();
+    ground.update(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -759,7 +759,7 @@ export function createBreeWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked when the town is first drawn ──
-  const ground = groundTown({ renderer, scene, terrain, outdoors, sun, height, people: movers, skip: [sky.dome, ghosts.group, puddles.mesh], tier, radius: WORLD.radius + 10, shade: 0x262a30, matcap: [rimTrees] });
+  const ground = groundTown({ renderer, scene, terrain, outdoors, sun, height, people: movers, skip: [sky.dome, ghosts.group, puddles.mesh], tier, radius: WORLD.radius + 10, shade: 0x262a30, matcap: [rimTrees], stage, sky, hemi });
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FPS, HALF_MAX, bonesTexture, crowdShader, frameAt, packRows, recolourWeight } from './crowd';
+import { FADE, FPS, HALF_MAX, RATE, bonesTexture, crowdShader, fadeAt, layerSpan, frameAt, packRows, recolourWeight, strideRate } from './crowd';
 import { FOLK } from './folk';
 
 describe('crowd', () => {
@@ -30,6 +30,52 @@ describe('crowd', () => {
     expect(frameAt(1, 30)[0]).toBe(0); // (a second of a second-long clip: its start again)
     expect(frameAt(0, 30, FPS, 1, -0.5 / FPS)[0]).toBe(29); // (a phase before the start)
     expect(frameAt(1 / FPS, 30, FPS, 2)[0]).toBe(2); // (twice as fast)
+  });
+
+  it('eases a copy into a new clip, from nothing to all of it, never back', () => {
+    expect(fadeAt(10, 10)).toBe(0);
+    expect(fadeAt(10 + FADE, 10)).toBe(1);
+    expect(fadeAt(10 + FADE / 2, 10)).toBeCloseTo(0.5);
+    expect(fadeAt(99, 10)).toBe(1); // (long done)
+    expect(fadeAt(5, 10)).toBe(1); // (the clock gone back past the switch: no fade, not a stuck one)
+    expect(fadeAt(10, 10, 0)).toBe(1); // (no fade asked)
+    let was = -1;
+    for (let i = 0; i <= 100; i++) {
+      const w = fadeAt(10 + (i / 100) * FADE, 10);
+      expect(w).toBeGreaterThanOrEqual(was);
+      expect(w).toBeGreaterThanOrEqual(0);
+      expect(w).toBeLessThanOrEqual(1);
+      was = w;
+    }
+    // (eased at both ends: it leaves and arrives slowly)
+    expect(fadeAt(10 + FADE * 0.05, 10)).toBeLessThan(0.05);
+    expect(fadeAt(10 + FADE * 0.95, 10)).toBeGreaterThan(0.95);
+  });
+
+  it('plays a walk at the rate its stride keeps to the ground', () => {
+    expect(strideRate(1.25, 1.25)).toBe(1);
+    expect(strideRate(0.9, 1.2)).toBeCloseTo(0.75);
+    expect(strideRate(1.25, 0)).toBe(1); // (a clip that goes nowhere: as made)
+    expect(strideRate(undefined, 1.2)).toBe(1);
+    expect(strideRate(0, 1.2)).toBe(RATE[0]); // (stood still in a walk: the slowest amble, not a frozen one)
+    expect(strideRate(20, 1.2)).toBe(RATE[1]);
+  });
+
+  it('loops both parts of a layered clip whole in one length', () => {
+    expect(layerSpan(1.2, 1.2)).toEqual({ total: 1.2, lowerLoops: 1, upperLoops: 1 });
+    const a = layerSpan(1.1, 3.3); // (a walk under a longer hold: the walk three times)
+    expect(a.lowerLoops).toBe(3);
+    expect(a.total).toBeCloseTo(3.3);
+    expect(a.upperLoops).toBe(1);
+    const b = layerSpan(1.1, 0.5); // (a quick strike: twice in a stride, a little slower)
+    expect(b.lowerLoops).toBe(1);
+    expect(b.upperLoops).toBe(2);
+    for (const [l, u] of [[1, 7.3], [0.9, 0.31], [2.2, 1.7]]) {
+      const s = layerSpan(l, u);
+      expect(s.total / l).toBeCloseTo(Math.round(s.total / l));
+      // (the arms played within a third of their own speed)
+      expect(Math.abs((s.upperLoops * u) / s.total - 1)).toBeLessThan(0.34);
+    }
   });
 
   it('packs a matrix’s top three rows, translation last', () => {

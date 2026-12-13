@@ -165,9 +165,24 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
   dress.visible = false;
   group.add(dress);
   const fieldMat = glow(new THREE.Color(u.accent).lerp(new THREE.Color('#a8d8ff'), 0.7), 0.5, { map: bands, transparent: true, opacity: FIELD, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const poolMat = glow(WHITE, 0.26, { map: spot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  // (the strips' light on the floor: even across it and soft at its edges. Laid with the lamps' spot it had that
+  // spot's hot middle, and a camera low on the deck beside a ship saw it edge on, a white glare over the floor)
+  const wash = (() => {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,0.5)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.36)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return keep(new THREE.CanvasTexture(c));
+  })();
+  const poolMat = glow(WHITE, 0.22, { map: wash, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const pool0 = poolMat.color.clone();
-  const poolAlarm = new THREE.Color(AMBER).multiplyScalar(0.34);
+  const poolAlarm = new THREE.Color(AMBER).multiplyScalar(0.26);
   let tunnel = null; // { x, y0, y1, z0, z1 } in the bay's frame, once the model's come
   const fit = (k, oy) => {
     const T = { x: TUNNEL.half * k, y0: TUNNEL.floor * k + oy, y1: TUNNEL.roof * k + oy, z0: TUNNEL.back * k, z1: TUNNEL.front * k };
@@ -303,7 +318,9 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
       if (b.mat) b.mat.emissiveIntensity = film?.alarm ? 0.35 + 1.6 * f : 0;
       flash = Math.max(flash, f);
     }
-    poolMat.color.copy(pool0).lerp(poolAlarm, film?.alarm ? 0.35 + 0.5 * flash : 0);
+    // (the floor takes the lamps' flash as they come round, and is white between: held part amber it was an orange
+    // haze over the whole bay for as long as the alarm went)
+    poolMat.color.copy(pool0).lerp(poolAlarm, film?.alarm ? 0.45 * flash : 0);
   };
 
   // the sign over the mouth
@@ -313,7 +330,8 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
 
   // guide lights either side of the mouth, chasing in
   const n = 5;
-  const dots = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(s * 0.012, 8, 6)), glow(u.accent, 2.2), n * 2);
+  // (lamps, not globes: at twice this they were each as big as the ship that flies in between them)
+  const dots = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(s * 0.006, 8, 6)), glow(u.accent, 2.2), n * 2);
   const m4 = new THREE.Matrix4();
   group.add(dots);
   // where the bay’s front face is, out from its middle: the plain hull’s, then the model’s once it has come

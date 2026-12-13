@@ -304,7 +304,7 @@ function Marvel() {
         <button type="button" className="btn btn-primary btn-sm" disabled={!all} onClick={snap}>
           Snap
         </button>
-        <Link to="/avengers" className="btn btn-ghost btn-sm">
+        <Link to="/avengers/compound" className="btn btn-ghost btn-sm">
           Avengers HQ
         </Link>
       </div>
