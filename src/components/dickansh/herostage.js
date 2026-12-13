@@ -179,11 +179,14 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     const loading = (step, value = 0) => tell({ type: 'load', of: 'tiffin', step, value });
     loading('fetch');
     tiffinLoading = import('./tiffin/run')
-      .then((m) => {
+      .then(async (m) => {
         if (gone || venue !== v) return;
         loading('build');
         const had = new Set(v.scene.children);
-        tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, target, earn: (id) => tell({ type: 'earn', id }) });
+        // (built a slice a frame, as the party's venue is: it was one task of about 430 ms in software GL)
+        const made = await m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, target, earn: (id) => tell({ type: 'earn', id }), pause: () => nextFrame().then(() => new Promise((done) => setTimeout(done, 0))) });
+        if (gone || venue !== v) return void made.dispose();
+        tiffin = made;
         // what it brought in (its people, their plates) compiled in the background against the
         // party's buffer while you're still outside: walking in compiled them on first sight, a
         // stall of 2.4 s at the door in software GL (docs/superpowers/evidence/dickansh/smooth-2026-12-13.md)

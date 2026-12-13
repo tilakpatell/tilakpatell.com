@@ -4,11 +4,11 @@
 // reads on every tier with no pass of its own). A ghost is a card that
 // shows only as the vision rises; the moon-letters likewise, unlit.
 //
-//   createMats() → { uVision, card(map, opts), lit(opts), ghost(map), moon(map), glow(colour), dispose() }
+//   createMats() → { uVision, card(map, opts), lit(opts), tooled(opts), ghost(map), moon(map), glow(colour), dispose() }
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
-import { dot, mix, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { dot, float, mix, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { glowMap } from '../../../lib/three/glowMaps';
 
 const COLD = vec3(0.55, 0.6, 0.7);
@@ -73,6 +73,28 @@ export function createMats() {
       const c = vec3(...new THREE.Color(color).toArray());
       m.colorNode = vec4(drain(map ? texture(map).rgb.mul(c) : c), 1);
       if (emissive) m.emissiveNode = vec3(...new THREE.Color(emissive).toArray());
+      return keep(m);
+    },
+    // leather tooled in gold, as a binder does it: the leather's colour
+    // (`map`), the tooling pressed into it (`normal`), and the gold leaf laid
+    // in the tooling (`gilt`, white where it lies), which is metal, smooth
+    // and mirrors the room (`env`): candle and fire light catch it as gilt,
+    // where gold paint on leather would only be yellow. A little of the
+    // gold's own colour is kept as light, so it never reads black with
+    // nothing bright behind the eye.
+    tooled({ map, normal = null, gilt = null, env = null, roughness = 0.62, normalScale = 1 } = {}) {
+      const m = new MeshStandardNodeMaterial({ metalness: 0, roughness });
+      const t = texture(map);
+      const g = gilt ? texture(gilt).r : float(0);
+      m.colorNode = vec4(drain(t.rgb), 1);
+      m.metalnessNode = g.mul(0.92);
+      m.roughnessNode = mix(float(roughness), float(0.26), g);
+      m.emissiveNode = drain(t.rgb).mul(g).mul(0.06);
+      if (normal) {
+        m.normalMap = normal;
+        m.normalScale = new THREE.Vector2(normalScale, normalScale);
+      }
+      if (env) m.envMap = env;
       return keep(m);
     },
     // the soft shadow a standing card lays on its page (its opacity set as it stands)

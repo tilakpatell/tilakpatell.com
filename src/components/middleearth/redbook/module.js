@@ -29,7 +29,8 @@ import * as THREE from 'three';
 import { createBookPointer } from './padPointer';
 import { budget } from '../../../lib/device';
 import { WORLD_MB } from '../../worlds/worlds';
-import { leaf as leafOf, newBook, open as openOf, pageFromAddress, stepBook, turnTo } from './book';
+import { LAST, leaf as leafOf, newBook, open as openOf, pageFromAddress, place, stepBook, turnTo } from './book';
+import { through } from './binding';
 import { KEEP, allFound, find as findIn, meet, readKeep, touch } from './keep';
 import { PAGES } from './pages';
 import { canWear, newRing, stepRing, wear } from './ring';
@@ -91,7 +92,7 @@ export default {
     const env = canvasMap(envArt(Math.round(512 * Math.max(0.5, size))));
     env.mapping = THREE.EquirectangularReflectionMapping;
     const study = createStudy({ mats, tier, size, rt });
-    const book = createBook({ mats, size });
+    const book = createBook({ mats, size, env });
     const stoneArt = createPalantir({ mats, env });
     stoneArt.group.position.set(...STONE_AT);
     const ringArt = createRing({ mats, env });
@@ -169,6 +170,7 @@ export default {
     let spoken = 0; // (how many of the Eye’s lines it has said, this time the stone is held)
     let arrivalBurst = asked == null && !reduced ? 0.9 : -1;
     let frozen = false; // (the checks’: a turn held where set() put it)
+    let pinned = null; // (the checks’: the camera held where set({ eye }) put it)
     let hoverName = null;
     let ringHover = false;
     let lit = null; // the Vala lit by the mouse
@@ -204,6 +206,7 @@ export default {
 
     // which spreads show where, the cover, the leaf, how open each stands
     const lay = () => {
+      book.setThrough(through(place(bk), LAST));
       book.setCover(bk.cover);
       const tr = bk.turning;
       if (!tr) {
@@ -487,6 +490,11 @@ export default {
         camera.lookAt(pose.look[0] + look.pan, pose.look[1], pose.look[2]);
         camera.rotateY(look.yaw);
         camera.rotateX(look.pitch);
+        if (pinned) {
+          camera.position.set(...pinned.at);
+          camera.lookAt(...pinned.look);
+          pose.fov = pinned.fov ?? pose.fov;
+        }
         if (Math.abs(camera.fov - pose.fov) > 0.01) {
           camera.fov = pose.fov;
           camera.updateProjectionMatrix();
@@ -701,8 +709,9 @@ export default {
         return view;
       },
       // (the checks’: open the book at a page at once, the Ring on or off, the stone up, a view)
-      set({ page, worn, stone: up, turning, view: v, ringHeld: rh, ringFire: rf, gaze } = {}) {
+      set({ page, worn, stone: up, turning, view: v, ringHeld: rh, ringFire: rf, gaze, cover, eye } = {}) {
         frozen = false;
+        pinned = eye ?? null;
         if (turning) {
           const [from, to, t] = turning;
           bk = { ...newBook({ reduced: true, page: from }), reduced, turning: { from, to, t } };
@@ -720,6 +729,10 @@ export default {
         if (gaze != null && wantStone) {
           stone = { ...stone, held: true, gaze, eye: 1, seen: Math.max(0, (gaze - 8) / 6) };
           tell('stone', { held: true, eye: stone.eye, seen: stone.seen });
+        }
+        if (cover != null) {
+          bk = { ...bk, turning: null, cover, rest: 0 };
+          frozen = true;
         }
         if (v) setView(v);
         if (rh != null) world.holdRing(rh);

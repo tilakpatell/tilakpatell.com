@@ -89,6 +89,33 @@ export const PEOPLE = {
     height: 1.64,
     prompt: `A woman of about thirty with light-brown skin and shoulder-length black hair, an average build. She wears a plain long-sleeved round-neck top, straight-leg trousers and simple flat shoes. ${PLAIN}`,
   },
+  // the Tiffin House's regulars (src/components/dickansh/tiffin/day.js REGULARS),
+  // each a face of their own where today they're the plain man or woman: not
+  // made yet (2026-12-13, the account had no credits). Run when there are:
+  //   node scripts/meshy-people.mjs images regularUncle regularDj regularPhoto regularAunty
+  // and on through models, rig, fetch and lo; then give folk.js's FOLK a row
+  // each and ./tiffin's guests their body by `who`. The youngest regular, a
+  // boy of nine, waits on the owner: everyone this file makes is an adult.
+  regularUncle: {
+    height: 1.7,
+    prompt:
+      'A retired South Indian man of about sixty-five with warm brown skin, a round friendly face, short grey hair thinning at the top, a thick grey moustache and thin gold-rimmed spectacles, a slight paunch. He wears a short-sleeved checked cotton shirt in pale blue tucked into a white cotton veshti (dhoti) with a thin gold border, worn to the ankles, and brown leather sandals. A wristwatch on a brown strap.',
+  },
+  regularDj: {
+    height: 1.77,
+    prompt:
+      'A lean South Indian man of about twenty-six with medium-brown skin, a short faded haircut with a sharp side part and a neat short beard. He wears a black oversized T-shirt, a black zip-up bomber jacket left open, slim dark-grey cargo trousers, white high-top trainers, a silver chain, and over-ear headphones resting round his neck. Nothing in his hands.',
+  },
+  regularPhoto: {
+    height: 1.74,
+    prompt:
+      'A South Indian man of about forty with medium-brown skin, short wavy black hair greying at the temples and a short salt-and-pepper beard. He wears a khaki multi-pocket photographer’s vest over a plain olive-green short-sleeved shirt, beige chinos and brown walking shoes, a wide camera strap over one shoulder with no camera on it. Nothing in his hands.',
+  },
+  regularAunty: {
+    height: 1.58,
+    prompt:
+      'A South Indian woman of about fifty-five with medium-brown skin, a kind round face, black hair streaked with grey in a low bun with a few white jasmine flowers, a small red bindi and reading glasses on a thin gold chain round her neck. She wears an everyday cotton saree in mustard yellow with a narrow maroon border, the pallu over her left shoulder, a maroon cotton blouse with elbow-length sleeves, thin gold bangles and flat brown sandals.',
+  },
 };
 
 const key = process.env.MESHY_API_KEY;

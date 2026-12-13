@@ -1310,6 +1310,69 @@ describe('the picture’s source and cadence (lane N2)', () => {
     expect(q.hold).not.toHaveBeenCalled();
   });
 
+  it('draws a world under a cover that hides the page whole at every fourth beat, its step at every one (coverBeat)', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const step = vi.fn();
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    await rt.mount({ id: 'u', create: () => fakeWorld({ step, draw, wants: () => true }) }, {}, fakeHost());
+    loop.tick(100); // (its first frame)
+    step.mockClear();
+    draw.mockClear();
+    const film = {};
+    setScreenOpaque(film, true);
+    try {
+      for (let i = 1; i <= 8; i++) loop.tick(100 + 16 * i);
+      expect(step).toHaveBeenCalledTimes(8);
+      expect(draw).toHaveBeenCalledTimes(2);
+      // (a draw is given the time since the last one drawn: four beats)
+      expect(draw.mock.calls[1][0].dt).toBeCloseTo(0.064);
+    } finally {
+      setScreenOpaque(film, false);
+    }
+    draw.mockClear();
+    // (the cover lifting: drawn at once, and at every beat after)
+    loop.tick(100 + 16 * 9);
+    loop.tick(100 + 16 * 10);
+    expect(draw).toHaveBeenCalledTimes(2);
+  });
+
+  it('draws a world with no step of its own at every beat under a whole cover: its draw is its simulation', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    await rt.mount({ id: 'u', create: () => fakeWorld({ draw, wants: () => true }) }, {}, fakeHost());
+    loop.tick(100);
+    draw.mockClear();
+    const veil = {};
+    setScreenOpaque(veil, true);
+    try {
+      for (let i = 1; i <= 8; i++) loop.tick(100 + 16 * i);
+      expect(draw).toHaveBeenCalledTimes(8);
+    } finally {
+      setScreenOpaque(veil, false);
+    }
+  });
+
+  it('draws a world’s first frame under a whole cover all the same', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    const jump = {};
+    setScreenOpaque(jump, true);
+    try {
+      const shown = rt.mount({ id: 'u', create: () => fakeWorld({ step: vi.fn(), draw, wants: () => true }) }, {}, fakeHost());
+      await flush();
+      loop.tick(16);
+      loop.tick(32); // (counted from here: the first beat under the cover is drawn too)
+      await shown;
+      expect(draw).toHaveBeenCalledTimes(2);
+      expect(rt.status).toBe('on');
+    } finally {
+      setScreenOpaque(jump, false);
+    }
+  });
+
   it('never tunes the pace to a frame time for a visitor who pins 30', async () => {
     const q = { ...fakeQuality(), tune: vi.fn() };
     const { rt } = make({ quality: q, fps: 30 });
