@@ -1,0 +1,12 @@
+device  inner°  outer°  cap°   bend at 2° off  at 5°  at 10°   a body’s half-width at 10 m: 2.29°
+mouse   1.15    2.86    0.57   0.57            0      0
+pad     2.86    8.02    1.72   1.72            1.72   0
+touch   5.16    12.03   2.86   2               2.86   2.86   (a tap: all the way within its outer cone)
+touch, no hand   lock on   turned 0° of 40°
+touch, firing    lock on   turned 40° of 40°
+mouse, no hand   lock off  turned 0° of 40°
+move    hits a minute   down within 120 s   median s to down   (hit budget, normal, the ground’s base 5.28 s)
+still   42.1 ± 4.7      40 of 40            18.8
+walk    28.2 ± 4.0      40 of 40            30.4
+jink    26.3 ± 4.1      40 of 40            42.9
+sprint  15.1 ± 2.5      4 of 40             62.7

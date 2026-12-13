@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVAL, EVENTS, INTENSITY, PACE, RETRY, ZONES, canHave, createDirector, tiltOf, withWhere, zoneOf } from './director';
+import { ARRIVAL, EVENTS, INTENSITY, PACE, RETRY, SLIVER, ZONES, canHave, createDirector, createSliver, tiltOf, withWhere, zoneOf } from './director';
 import { SIDES } from './sides';
 import { regionAt, REGIONS } from './regions';
 import { PLACES } from './deep';
@@ -107,20 +107,22 @@ describe('the director', () => {
     expect(d.update(1, { side })).toBe('convoy');
   });
 
-  it('sends nobody after you while your shields are low', () => {
-    const got = run(createDirector({ rand: seeded(7) }), 6000, { side: SIDES.starwars, heat: 6, travelling: true, calm: true });
-    expect(got.length).toBeGreaterThan(10);
-    expect(got.some((g) => g.e === 'hunt' || g.e === 'destroyer' || g.e === 'council' || g.e === 'roadblock')).toBe(false);
+  it('no longer holds off who comes after you while your shields are low: the mercy is a sliver a fight now', () => {
+    // (the living cast's lane B: `calm` is gone; createSliver is the scene's mercy)
+    const low = run(createDirector({ rand: seeded(7) }), 6000, { side: SIDES.starwars, heat: 6, travelling: true, calm: true });
+    const full = run(createDirector({ rand: seeded(7) }), 6000, { side: SIDES.starwars, heat: 6, travelling: true });
+    expect(low).toEqual(full);
+    expect(low.some((g) => g.e === 'hunt' || g.e === 'destroyer' || g.e === 'council' || g.e === 'roadblock')).toBe(true);
   });
 
-  it('knows the meteors and the bounty hunter, and sends no bounty hunter while your shields are low', () => {
+  it('knows the meteors and the bounty hunter, and sends the bounty hunter whatever your shields', () => {
     expect(EVENTS.meteors.heat).toBe(0);
     expect(EVENTS.bounty.heat).toBeGreaterThan(0);
     expect(EVENTS.meteors.needs).toBeNull();
     for (const side of Object.values(SIDES)) expect(canHave(side, EVENTS.bounty), side.id).toBe(true);
     const got = run(createDirector({ rand: seeded(9) }), 6000, { side: SIDES.rickmorty, heat: 4, calm: true });
     expect(got.length).toBeGreaterThan(10);
-    expect(got.some((g) => g.e === 'bounty')).toBe(false);
+    expect(got.some((g) => g.e === 'bounty')).toBe(true);
     const hot = run(createDirector({ rand: seeded(9) }), 6000, { side: SIDES.rickmorty, heat: 4 });
     expect(hot.some((g) => g.e === 'bounty')).toBe(true);
     expect(hot.some((g) => g.e === 'meteors')).toBe(true);
@@ -179,9 +181,9 @@ describe('the law on your back', () => {
     const wanted = run(createDirector({ rand: seeded(21) }), 6000, { side: SIDES.starwars, wanted: true });
     const share = (got) => got.filter((g) => g.e === 'hunt' || g.e === 'destroyer' || g.e === 'bounty').length / got.length;
     expect(share(wanted)).toBeGreaterThan(share(quiet) * 1.3);
-    // (and not while your shields are low)
+    // (and low shields don't hold them off: the sliver is the mercy now)
     const calm = run(createDirector({ rand: seeded(21) }), 3000, { side: SIDES.starwars, wanted: true, calm: true });
-    expect(calm.some((g) => g.e === 'hunt')).toBe(false);
+    expect(calm.some((g) => g.e === 'hunt')).toBe(true);
   });
 });
 
@@ -191,12 +193,13 @@ describe('the drama’s pace', () => {
     const hurt = (t) => (t > 100 && t < 112 ? 40 : 0);
     const d = createDirector({ rand: seeded(2) });
     const got = run(d, 400, (t) => ({ side: SIDES.starwars, hurt: hurt(t) }));
-    const d2 = createDirector({ rand: seeded(2) });
-    const quiet = run(d2, 400, { side: SIDES.starwars });
+    // (fewer things over the same 400 s than with no hammering, summed over a few seeds)
+    const count = (hammer) => [2, 3, 4, 5].reduce((n, k) => n + run(createDirector({ rand: seeded(k) }), 400, (t) => ({ side: SIDES.starwars, hurt: hammer ? hurt(t) : 0 })).length, 0);
+    const quiet = { length: count(false) };
     // nothing comes while it's hot, nor in the breather after
-    expect(got.some((g) => g.t > 100 && g.t < 112 + INTENSITY.relax)).toBe(false);
+    expect(got.some((g) => g.t > 100 && g.t < 112 + INTENSITY.relax[0])).toBe(false);
     expect(got.filter((g) => g.t > 140).length).toBeGreaterThan(0);
-    expect(quiet.length).toBeGreaterThan(got.length);
+    expect(quiet.length).toBeGreaterThan(count(true));
     expect(d.intensity).toBeLessThan(INTENSITY.low);
     // kills count too: heat going up
     const d3 = createDirector({ rand: seeded(2) });
@@ -204,6 +207,79 @@ describe('the drama’s pace', () => {
     for (let i = 0; i < 6; i++) d3.update(0.5, { side: SIDES.starwars, heat: i, hurt: 0 });
     before = d3.intensity;
     expect(before).toBeGreaterThan(INTENSITY.kill * 3);
+  });
+});
+
+describe('a fight peaks, and then the director lets you breathe (the living cast’s lane B)', () => {
+  // a fight as the evidence measures one: shield lost evenly over its length, kills evenly spaced
+  const peakOf = (len, kills, lost) => {
+    const d = createDirector({ rand: seeded(3) });
+    const dt = 1 / 60;
+    const hits = Math.max(1, Math.round(lost / 13));
+    let heat = 0;
+    let peak = 0;
+    let k = 0;
+    let h = 0;
+    for (let t = 0; t < len + 1; t += dt) {
+      let hurt = 0;
+      while (h < hits && ((h + 0.5) * len) / hits <= t) (h += 1), (hurt += lost / hits);
+      while (k < kills && ((k + 1) * len) / kills <= t) (k += 1), (heat += 1);
+      d.update(dt, { side: SIDES.starwars, heat, busy: true, hurt, zone: 'place' });
+      peak = Math.max(peak, d.intensity);
+    }
+    return peak;
+  };
+
+  it('peaks in a real fight, as it never did before lane B, and not in a gentle one', () => {
+    expect(peakOf(9, 3, 50)).toBeGreaterThan(INTENSITY.peak); // (Normal's pursuit pilot: about 9 s, 3 kills, half its shields)
+    expect(peakOf(17, 0, 100)).toBeGreaterThan(INTENSITY.peak); // (shot down)
+    expect(peakOf(8, 2, 12)).toBeLessThan(INTENSITY.peak); // (Story's)
+  });
+
+  it('gives a breather of 30 to 45 s once a fight has peaked and fallen, and one asked for with a cause comes through it', () => {
+    expect(INTENSITY.relax).toEqual([30, 45]);
+    const quietFor = (seed) => {
+      const d = createDirector({ rand: seeded(seed) });
+      const got = run(d, 400, (t) => ({ side: SIDES.starwars, hurt: t > 100 && t < 105 ? 30 : 0 }));
+      const after = got.find((g) => g.t > 105);
+      return after.t - 105;
+    };
+    for (const seed of [2, 5, 9]) expect(quietFor(seed)).toBeGreaterThan(INTENSITY.relax[0]);
+    // a cause: through the breather at once
+    const d = createDirector({ rand: seeded(4) });
+    run(d, 105, (t) => ({ side: SIDES.starwars, hurt: t > 100 ? 30 : 0 }));
+    d.soon('bounty');
+    expect(d.update(0.1, { side: SIDES.starwars, zone: 'void' })).toBeNull();
+    d.soon('bounty', { cause: true });
+    expect(d.update(0.1, { side: SIDES.starwars, zone: 'void' })).toBe('bounty');
+  });
+});
+
+describe('one saved sliver a fight (createSliver)', () => {
+  it('leaves a sliver from the first hit in a fight that would down you, once', () => {
+    const s = createSliver();
+    expect(s.take(50, 20)).toBe(30);
+    expect(s.take(30, 40)).toBe(SLIVER.at);
+    expect(s.used).toBe(true);
+    expect(s.take(SLIVER.at, 40)).toBe(0); // (the next one downs you)
+  });
+
+  it('has it back once a fight has been over a while, and not before', () => {
+    const s = createSliver();
+    s.take(10, 99);
+    for (let t = 0; t < 5; t += 0.1) s.update(0.1, true);
+    for (let t = 0; t < SLIVER.quiet - 1; t += 0.1) s.update(0.1, false);
+    expect(s.used).toBe(true);
+    for (let t = 0; t < 2; t += 0.1) s.update(0.1, false);
+    expect(s.used).toBe(false);
+    expect(s.take(10, 99)).toBe(SLIVER.at);
+  });
+
+  it('never raises your shields: under the sliver already, a lethal hit is lethal', () => {
+    const s = createSliver();
+    expect(s.take(SLIVER.at - 1, 50)).toBe(0);
+    expect(s.used).toBe(false);
+    expect(s.take(0, 5)).toBe(0);
   });
 });
 
@@ -364,7 +440,7 @@ describe('every event, everywhere', () => {
     const d = createDirector({ rand: seeded(3) });
     const side = withWhere(SIDES.starwars, everywhere);
     expect(d.allows('hunt', { side, zone: 'place' })).toBe(true);
-    expect(d.allows('hunt', { side, zone: 'place', calm: true })).toBe(false);
+    expect(d.allows('hunt', { side, zone: 'place', calm: true })).toBe(true); // (low shields hold nothing off now)
     expect(d.allows('hunt', { side, zone: 'place', big: true })).toBe(false);
     expect(d.allows('wormhole', { side, zone: 'place' })).toBe(false);
     d.noted('waylay');

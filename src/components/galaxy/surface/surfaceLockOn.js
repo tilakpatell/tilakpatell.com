@@ -4,10 +4,13 @@
 // the nearest in front: strokes home on it), so the reticle stays on them
 // as you walk round. The Lock button and L toggle it (Tab is the crewmate
 // swap here); on a coarse pointer it's on by itself while a hostile lock
-// is within 14 m. The page hears { type: 'lockOn', on } when it changes,
-// for the button.
+// is within 14 m, and then turns the camera only while you aim (firing,
+// down the sights, or just fired: `aiming`), so it helps a hand that's
+// aiming and never aims for one that isn't (lane E's check, the living
+// cast's: docs/superpowers/evidence/living-cast/bench/foot.mjs). The page
+// hears { type: 'lockOn', on } when it changes, for the button.
 //
-//   createSurfaceLockOn({ coarse, emit }) → { on, toggle(), step(state, at, dt) }
+//   createSurfaceLockOn({ coarse, emit }) → { on, toggle(), step(state, at, dt, { aiming }) }
 //     `state` the scene's (its lock, its camera's yaw, its phase), `at`
 //     where you are ({ x, z }).
 
@@ -32,12 +35,14 @@ export function createSurfaceLockOn({ coarse = false, emit = () => {} } = {}) {
       l.toggle();
       tell();
     },
-    step(state, at, dt) {
+    step(state, at, dt, { aiming = true } = {}) {
       const t = state.phase === 'walk' && state.lock && !state.lock.down ? state.lock : null;
       const q = t?.holder.position;
       l.step({ near: q && t.hostile ? Math.hypot(q.x - at.x, q.z - at.z) : Infinity });
       tell();
-      if (l.on && q) state.cam.yaw = turnTo(state.cam.yaw, yawToward(at, q, forward), dt);
+      // (one chosen by hand turns the camera as asked; one that came on by itself helps
+      // only a hand that's aiming, never aims for one that isn't: the living cast's rule)
+      if (l.on && q && (l.byHand || aiming)) state.cam.yaw = turnTo(state.cam.yaw, yawToward(at, q, forward), dt);
     },
   };
 }

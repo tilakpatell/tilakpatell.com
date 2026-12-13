@@ -25,6 +25,8 @@ public import Proofs.Load
 public import Proofs.MortyDoors
 public import Proofs.Crew
 public import Proofs.Curve
+public import Proofs.CurveChart
+public import Proofs.CurveTraffic
 public import Proofs.DayEvents
 public import Proofs.Doors
 public import Proofs.Errands
@@ -76,6 +78,7 @@ public import Proofs.TiffinFrame
 public import Proofs.TiffinShop
 public import Proofs.PhotoFit
 public import Proofs.HomeCast
+public import Proofs.Incursion
 public import Proofs.HomeLights
 public import Proofs.WallsNear
 public import Proofs.Cast

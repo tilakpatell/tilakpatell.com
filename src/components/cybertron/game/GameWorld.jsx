@@ -17,6 +17,8 @@ import { holdsStill } from './still';
 import { stepOf } from './ghosts';
 import { useTravellers } from '../../middleearth/shared/travellers';
 import { useVoiced } from '../../../lib/useVoiced';
+import { createWorldCast } from '../../../lib/npc/world';
+import { WORLD as CAST_WORLD, newVisit, notesOf } from './remember';
 import { VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { wayOut } from '../../worlds/worlds';
 import { Keys } from '../../guide/KeyTable';
@@ -109,13 +111,20 @@ function World({ gl, setGl, side, menuFrame }) {
   const { unlock } = useAchievements();
   const sounds = useRef(null);
   const sim = useRef(null);
+  // the living cast: its bots and bosses remember earlier visits (./remember.js), written with the rest of the visit
+  const cast = useRef(null);
+  const visit = useRef(null);
+  if (!cast.current) {
+    cast.current = createWorldCast({ world: CAST_WORLD });
+    visit.current = newVisit();
+  }
   if (!sim.current) {
     // (where your side was, its capital the first time, with the energon you
     // carried; and the mission that was on, at the step it had reached:
     // sim.js checks them)
     const kept = record.get();
     const on = local.get(STEP, null) ?? {};
-    sim.current = createSim({ area: kept.area, done: kept.done, active: on.active, step: on.step, energon: kept.energon });
+    sim.current = createSim({ area: kept.area, done: kept.done, active: on.active, step: on.step, energon: kept.energon, cast: cast.current });
   }
   const ctl = useRef({ held: new Set(), edges: new Set(), view: { yaw: 0, pitch: -0.12, zoom: 1, firing: false, throttle: 0, hud: { target: null, drive: null }, travellers: NOBODY }, lastLook: -1e9, mouseFire: false, stick: { x: 0, y: 0 }, look: null, pad: null, aimAt: [0, 0, 0], drive: { gates: null, next: 0 } });
   // (in development, #…?autoplay starts it playing, for screenshots)
@@ -231,6 +240,7 @@ function World({ gl, setGl, side, menuFrame }) {
     record.world({ done: k.done, area: k.area, met: [...Object.keys(s.lines), s.talk?.id], energon: k.energon });
     // (the mission under way is the world's own to keep: the record holds what is done)
     local.set(STEP, { active: k.active, step: k.step });
+    cast.current?.flush();
   }, []);
   // (and as the page goes, so a cube picked up since the last mission isn't lost)
   useEffect(() => {
@@ -505,7 +515,9 @@ function World({ gl, setGl, side, menuFrame }) {
       else if (wantUse && !held2) events.push(...s.use());
       // what it sounds like
       const snd = sounds.current;
+      const kindOf = (id) => s.enemies.find((x) => x.id === id)?.kind ?? null;
       for (const e of events) {
+        for (const [id, note] of notesOf(visit.current, e, kindOf)) cast.current?.note(id, { authored: true }, note);
         if (e.type === 'fire') snd?.blaster(true);
         else if (e.type === 'enemyFire') e.heavy ? snd?.boom(false) : snd?.blaster(false);
         else if (e.type === 'enemyShift') snd?.transform();

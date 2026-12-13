@@ -338,6 +338,25 @@ describe('the near things, lent', () => {
     ex.dispose();
     expect(ex.things()).toEqual([]);
   });
+
+  it('lends and draws none something has eaten, and the same again once it is back', async () => {
+    // (universe/mawEats.js's eaten: whether a thing at a point is torn up now)
+    let eaten = false;
+    const disturb = { place: () => 0, star: () => null, eaten: vi.fn((at) => eaten && at[0] === -2000 && at[2] === -2000) };
+    createNearThings.mockClear();
+    const { ex, settle, camera } = setup(undefined, { things: oneRogue }, disturb);
+    const update = vi.spyOn(createNearThings.mock.results[0].value, 'update');
+    await settle(0, 0, 0);
+    expect(ex.things().some((r) => r.kind === 'rogue')).toBe(true);
+    eaten = true;
+    ex.update({ camera, now: 0 });
+    expect(ex.things().some((r) => r.kind === 'rogue')).toBe(false);
+    expect(update.mock.calls.at(-1)[0].some((r) => r.kind === 'rogue')).toBe(false);
+    eaten = false;
+    ex.update({ camera, now: 0 });
+    expect(ex.things().some((r) => r.kind === 'rogue')).toBe(true);
+    ex.dispose();
+  });
 });
 
 describe('a nebula of a sector, drawn and given back', () => {

@@ -13,6 +13,7 @@ import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { style } from '../gauges';
 import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { ATHELAS, BELL, DRESS_COLLIDERS, LAMP_POSTS } from './courtLayout';
@@ -235,7 +236,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         for (const id of errRef.current.athelas) a.court?.pick(id);
         fit();
         // everything on the graphics chip before Minas Tirith is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: () => !dead });
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
         if (dead) return;
         setGl('on');
       })

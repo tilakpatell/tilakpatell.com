@@ -28,7 +28,8 @@
 //     space (the galaxy's gate, the Curve's portal): a mark beside the jump's, U its key; a button on a touch screen.
 //     The world listens for U itself; the mark only says it. name: a word or two; label: the whole of it, for a reader;
 //     wide: the touch button's words while it's new, saying where it goes
-//   controls: { fire | null, boost, climb, view, viewName?, weapon | null } | null: the touch buttons, in one grid
+//   controls: { fire | null, boost, climb, strafe?, view, viewName?, weapon | null } | null: the touch buttons, in one grid
+//     (strafe: the slide rocker's, −1 / 1 held, 0 let go, given while the flight settings' A and D is Strafe: none, no rocker)
 //     (a null fire or weapon draws no button for it; viewName the view button's word, else Switch on foot and View flying)
 //     (.universe-thumbs, after the world's own `thumbs`): each the scene's, a held one called with
 //     its value pressed and let go (HeldButton); null draws none
@@ -145,6 +146,11 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
   );
 }
 
+const slideIcon = (way) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    <path d={way < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 const climbIcon = (way) => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
     <path d={way > 0 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -350,6 +356,17 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   </HeldButton>
                 )}
               </div>
+              {/* (the slide rocker, beside the nose's: while A and D is Strafe, thumbs.css giving the grid its row) */}
+              {!foot && controls.strafe && (
+                <div className="universe-strafes">
+                  <HeldButton size={52} className="universe-strafe" aria-label="Slide left" on={-1} off={0} onHold={controls.strafe}>
+                    {slideIcon(-1)}
+                  </HeldButton>
+                  <HeldButton size={52} className="universe-strafe" aria-label="Slide right" on={1} off={0} onHold={controls.strafe}>
+                    {slideIcon(1)}
+                  </HeldButton>
+                </div>
+              )}
               {(foot || !quiet) && (
                 <button type="button" className="universe-view" onPointerDown={pressed(controls.view)} onContextMenu={noMenu}>
                   {controls.viewName ?? (foot ? 'Switch' : 'View')}

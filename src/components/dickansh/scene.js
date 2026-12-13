@@ -29,7 +29,7 @@
 // starts the entry (or, skipped, goes straight to the party), and the scene
 // then tells the page 'mode' 'hero' and 'party' too, and 'cue' { phase, n,
 // title } as the entry goes. party.go(spot), party.fire(what),
-// party.skip(), party.through()
+// party.skip(), party.hold(on) (the entry waits at its start), party.through()
 // (to the island by the gazebo), party.walk(on, at) (on foot round it, the
 // scene telling the page 'partywalk' { on }), party.stick(x, y),
 // party.jump(down), party.first() and party.where() while walking,
@@ -678,6 +678,7 @@ export async function create(canvas, ctx) {
       go: (spot) => stage.go(spot),
       fire: (what) => stage.fire(what),
       skip: () => stage.skip(),
+      hold: (on) => stage.hold(on),
       through: () => stage.through(),
       walk: (go, at) => stage.walk(go !== false, at),
       stick: (x, y) => stage.walker?.stick(x, y),

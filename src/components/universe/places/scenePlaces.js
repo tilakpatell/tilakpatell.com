@@ -15,8 +15,11 @@
 //   prepare, emit, note, device, clock, tags, onPick, frame, makeTags,
 //   (aimTargets(sector, at) also holds the fields round the ship, fieldTargets, where fieldAim() says;
 //   off by default: mining's pace with a jump to a field is the owner's call)
-//   named, label }) → {   (label(row) → the name a tag shows: its own, unless the
-//   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame)
+//   named, label, isGone }) → {   (label(row) → the name a tag shows: its own, unless the
+//   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame; isGone(row) →
+//   a place gone for this visitor, ../charted/gone.js's: a star blown, a world broken, a place
+//   the Maw has torn up, left out of what's round the ship, its names and the aim's stars, as
+//   each is listed again)
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
 //   arrived, held, quiet, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
@@ -99,7 +102,8 @@ const len = (a, b) => {
 // near it takes the aim only where the nose is truer on it (a jump to one comes out at park.js's field edge)
 export const fieldTargets = (rows) => rows.filter((r) => FIELD_KINDS.has(r.src?.row?.kind) && r.at).map((r) => ({ id: r.id, at: r.at, reach: r.reach ?? null, gen: true }));
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false }) {
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false, isGone = null }) {
+  const still = (list) => (typeof isGone === 'function' ? list.filter((r) => !isGone(r)) : list);
   // (the list's cap is the far layer's own room, made at step 0, so it holds
   // whatever the disc layer draws at any step; the names come down with it)
   const room = universeBudget(device, 0).discs;
@@ -310,7 +314,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       const wall = clock();
       const orbit = arrived?.orbit ? arrived : null;
       if (orbit !== listedOrbit || wall - listedWhen >= REFRESH || !(len(cam, listedAt) <= MOVED)) {
-        rows = placesAround(sectors(), cam, t, { ...AROUND, max: room });
+        rows = still(placesAround(sectors(), cam, t, { ...AROUND, max: room }));
         // A jump to a planet still counts as being there, with the ship
         // carried by its orbit until the pilot leaves the wider stop.
         if (orbit) {
@@ -327,7 +331,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         aimList = null;
       }
       if (wall - starsWhen >= STARS_EVERY) {
-        starList = aimStars(sectors(), cam, { max: 2000 });
+        starList = still(aimStars(sectors(), cam, { max: 2000 }));
         starsWhen = wall;
         aimList = null;
       }

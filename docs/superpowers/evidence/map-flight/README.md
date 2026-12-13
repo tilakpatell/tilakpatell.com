@@ -141,3 +141,20 @@ The walks to a control are steered each press (`walkTo`: down while above it, up
 - Trade here is first when docked;
 - there is none when not docked, or with no ship;
 - the ground menu’s CargoBody has none.
+
+## Flying by touch, the design’s mock-ups (2026-12-13)
+
+Drawn into the real HUD in the browser, on the touch screen’s quiet grid, with the Throttle at Set it and A and D at Strafe (`tp-universe-controls`), before any code: [1024 × 768](touch-flight-mock-1024.jpg), [744 × 1133 upright](touch-flight-mock-744.jpg). The new part is the slide rocker (◀ ▶, each held, 56 × 52 px, at the dashed line), in a row of its own beside the nose’s rocker and over Fire; the yellow tags are the mock-up’s, not the HUD’s. The throttle set by the stick has nothing new to draw: its mark is the speed bar’s, under the shields (34 × 4 px at 1024).
+
+## Flying by touch, built (2026-12-13)
+
+A tablet’s thumbs fly level with the keys ([the decision](../../../decisions/2026-12-13-flying-by-touch-is-level-with-the-keys.md)): a slide rocker beside the nose’s while A and D is Strafe, and at the Throttle’s Set it the stick’s up nudging the speed set, held once the thumb lifts. `scripts/touch-flight-check.mjs`, with real touch events at 1024 × 768 and 744 × 1133 upright and in the galaxy at 1024, passed 57 of 57 (and 42 of 42 at the two sizes again after the rocker took the corner role, `--r-btn`). It checks that:
+- at Roll there is no rocker, and the quiet grid keeps its three rows and its `--thumbs-h` (196 px at both sizes, the same as on `main` at `3a33a5eb`);
+- at Strafe the rocker’s halves are 56 × 52 px, in a row of its own the grid grows by (256 px), over nothing, with the jump button and the prompt line clear of the grid;
+- at Set it the readout says the speed set while the thumb moves it (SET and the figure, 12 px, in the shields’ number’s place, so the box keeps its height and runs into nothing), the bar and its mark 8 px, all inside the box; once the thumb lifts the readout goes and the speed holds (2.49 → 2.49 over three seconds at 1024);
+- ▶ and ◀ held slide the ship right and left (its side 1.20 and −1.20), its nose held (0.000 rad);
+- at Hold W the stick is the throttle while held (up to 3.63) and the ship coasts down once let go, the readout never SET.
+
+On the way, the pictures showed SET overflowing the shields’ block upright (a fixed 44 px) and, where the block grew upward at 1024, running into the hold’s card; the block now grows down at Set it upright (`thumbs.css`), and SET takes the shields’ number’s line, so the check holds the readout and the bar inside the box and the box clear of the card. One galaxy run missed its first drag; the thumb had landed on a system’s label, so the check now starts each drag where the map’s own canvas is under the thumb, and every run since passed. Felt in software GL on an emulated tablet only.
+
+The pictures: Set it with SET showing at [1024](touch-flight-1024-set.jpg), [744 upright](touch-flight-744-set.jpg) and [in the galaxy](touch-flight-galaxy-1024-set.jpg); Roll, the grid as it was, at [1024](touch-flight-1024-roll.jpg) and [744 upright](touch-flight-744-roll.jpg). The two mock-ups above are the design’s, drawn before the build.

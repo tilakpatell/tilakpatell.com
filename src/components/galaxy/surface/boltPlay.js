@@ -13,24 +13,27 @@
 // blaster.js's capsuleOf gives it. A hit's `e.body.region` and `reaction`
 // name the bone and the game's hit reaction then.
 //
-// createBoltPlay({ blaster, ground, rng, boneSets }) → { enemy(s, you) →
-// bolt | null, step(dt, ctx, on) } (boneSets: bones.json's contents, else
-// fetched when first wanted)
+// createBoltPlay({ blaster, ground, rng, boneSets, pressure }) → { enemy(s, you) →
+// bolt | null, fresh(now), step(dt, ctx, on) } (boneSets: bones.json's contents, else
+// fetched when first wanted; pressure: ./footPressure.js's, the living
+// cast's hit budget: with it, whether a shot from someone is true is the
+// budget's, read off how you move, and one that isn't goes by you)
 //   s: a shot at you, { from, to: [x, z] | null, spread, damage, color, who,
 //     side }; you: your walker state
-//   ctx: { you (your walker state, or null while nothing can hit you), mate
+//   ctx: { you (your walker state, or null while nothing can hit you), boosting (you sprint or dodge), mate
 //     (its, or null), allies (sides whose bolts pass you by), targets (the
 //     quests' or the battle's figures), guard (your block's shield, the game's
 //     deflect: saber.js's guard(), which tests a bolt by its own shape) }
 //   capsules(t) → where a target is hit, as the bolts see it: the game's
 //     capsules on a figure on the game's skeleton (with each's region and hit
 //     reaction), else its one capsule (saber.js lands a strike on them)
-//   on: { yours(e), hurt(damage, from), mate(damage, from), other(e),
+//   on: { yours(e), hurt(damage, from, who: the shooter, for the living cast), mate(damage, from), other(e),
 //     deflect(e), home(e) (a bolt your blade turned, into someone: e.damage
 //     is what it was fired with, so a trooper's own bolt fells him),
 //     landed(e) } (e: the step's event)
 
 import { FIRST, freshAim, missBy, shotStep } from '../../../lib/combat/accuracy';
+import { createTrack, shotFor } from './footPressure';
 import { capsulesOf, isGameSkeleton } from '../../../lib/physics/boneCapsules';
 import { capsuleOf } from './blaster';
 
@@ -41,8 +44,11 @@ const CLEAR = 0.9; // of the way to you a line must be clear for a shot
 // you (or your mate) as the bolts see you
 const personAt = (id, st, allies) => ({ id, a: [st.x, st.y + 0.4, st.z], b: [st.x, st.y + 1.45, st.z], r: 0.4, side: 'you', allies });
 
-export function createBoltPlay({ blaster, ground = null, rng = Math.random, boneSets = null }) {
+export function createBoltPlay({ blaster, ground = null, rng = Math.random, boneSets = null, pressure = null }) {
   const aims = new WeakMap(); // who → { streak, fresh, wide, at }
+  const track = pressure ? createTrack() : null;
+  let clock = 0;
+  let reading = { straightFor: 0, jinking: false, boosting: false }; // (what you're doing, as the budget reads it)
   const bodies = [];
   const blades = [];
   const kept = new Map();
@@ -98,14 +104,28 @@ export function createBoltPlay({ blaster, ground = null, rng = Math.random, bone
       a.at = now;
       if (who) aims.set(who, a);
       const range = Math.hypot(to[0] - s.from[0], to[2] - s.from[2]);
-      const spread = (s.spread ?? 0.06) * (a.fresh ? FIRST : 1);
-      const min = a.wide ? missBy(range) : 0;
+      let spread = (s.spread ?? 0.06) * (a.fresh ? FIRST : 1);
+      let min = a.wide ? missBy(range) : 0;
+      // the hit budget: true where it says (no scatter), else past you
+      if (pressure && who) {
+        const shot = shotFor(pressure, who, now, { ...reading, distance: range });
+        spread = shot === 'hit' ? 0 : spread;
+        min = shot === 'hit' ? 0 : missBy(range);
+      }
       a.fresh = false;
       a.wide = false;
       return blaster.enemy(s.from, to, Math.max(spread, min * 1.5), s.color ?? '#ff4a3d', s.damage ?? 8, { side: s.side ?? 'them', owner: who?.ground ? who.id : who, rng, min, tag: { atYou: true, who } });
     },
 
+    // you're back on your feet: the next shots at you start over, the first going wide
+    fresh(now = 0) {
+      pressure?.fresh(now);
+    },
     step(dt, ctx, on) {
+      clock += dt;
+      if (track && ctx.you) reading = track.step({ vx: ctx.you.vx ?? 0, vz: ctx.you.vz ?? 0, sprinting: Boolean(ctx.boosting) }, clock);
+      // (a shooter down lets its token go to the next)
+      if (pressure) for (const h of pressure.holders()) if (h?.down || h?.soldier?.alive === false) pressure.drop(h);
       bodies.length = 0;
       blades.length = 0;
       const allies = ctx.allies ?? [];
@@ -127,7 +147,7 @@ export function createBoltPlay({ blaster, ground = null, rng = Math.random, bone
         if (e.type === 'deflect') on.deflect?.(e);
         else if (e.type === 'hit') {
           const from = { x: b.from[0], z: b.from[2] };
-          if (e.body.id === 'you') on.hurt?.(b.damage, from);
+          if (e.body.id === 'you') on.hurt?.(b.damage, from, tag?.who ?? null);
           else if (e.body.id === 'mate') on.mate?.(b.damage, from);
           else if (b.side === 'you' && b.deflected && on.home) on.home({ ...e, damage: b.damage });
           else if (b.side === 'you') on.yours?.(e);

@@ -26,6 +26,8 @@ import { FIGURES, GALAXY_KINDS, buildFigure, buildGalaxyShip } from '../../galax
 import { BUILT_KINDS } from '../../universe/shared/flying';
 import { createLife } from './life';
 import { say } from './lifeNews';
+import { createLifeCast } from './lifeCast';
+import { universeOfHash } from './flightCast';
 
 const SHIPS = new Set([...GALAXY_KINDS, ...BUILT_KINDS]);
 const FIG = new Set(FIGURES);
@@ -280,12 +282,16 @@ function createBolts(root) {
   };
 }
 
-export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField(spec), onHit = null } = {}) {
+// (universe: the word it was flown from, the home one's or a pocket's: lifeCast.js's ledger and people)
+export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField(spec), onHit = null, universe = universeOfHash(globalThis.location?.hash) } = {}) {
   const life = lifeOf(spec);
   // a dead world: no pool, no brain, nothing to step
   if (isDead(life)) return { step() {}, stats: () => ({ dead: true, draws: 0 }), dispose() {} };
-  const streamer = createLife({ spec, life, tier, field, onHit });
   const draws = createDraws(scene);
+  // who its predators, patrols and hostiles are, and what they remember of you (the living cast)
+  // (its line holds the HUD's one line the ten seconds any news does)
+  const cast = createLifeCast({ spec, universe, parent: scene, say: (text) => ((lastNews = t), say(text)) });
+  const streamer = createLife({ spec, life, tier, field, onHit: (damage, id) => (cast.hit(id), onHit?.(damage, id)) });
   const bolts = createBolts(draws.root);
   const bands = new Map(); // id → its LOD band last frame
   const makers = new Map();
@@ -302,8 +308,17 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
       const t0 = performance.now();
       t += dt;
       const out = streamer.update(ship, dt, observer);
-      for (const id of out.drop) bands.delete(id);
-      for (const s of out.shots) bolts.fire(s);
+      for (const a of out.make) cast.join(a);
+      for (const id of out.drop) {
+        bands.delete(id);
+        cast.left(id); // (let go of: what came of a fight is written)
+      }
+      for (const s of out.shots) {
+        bolts.fire(s);
+        cast.fired(s.by);
+      }
+      cast.near(streamer.actors.values(), observer, ship, ship.y - field.heightAt(ship.x, ship.z));
+      cast.plates(streamer.actors.values(), at, observer);
       // (one line, and not again within ten seconds)
       if (out.news.length && t - lastNews > 10) {
         lastNews = t;
@@ -327,9 +342,17 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
     // (the checks look at who's about: scripts' screenshots and the perf probe)
     actors: streamer.actors,
     contactAt: streamer.contactAt,
-    communicate: streamer.communicate,
+    // (one that remembers you answers with its own line: lifeCast.js)
+    communicate(id, action, at) {
+      const text = streamer.communicate(id, action, at);
+      const said = text ? cast.contact(streamer.actors.get(id), action) : null;
+      return said ?? text;
+    },
     stats: () => ({ ...streamer.stats(), draws: draws.count(), frameMs: ms }),
+    // (the living cast's: who is out and what they remember, for the checks)
+    cast,
     dispose() {
+      cast.dispose();
       bolts.dispose();
       draws.dispose();
     },
