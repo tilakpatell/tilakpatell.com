@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ROCK_RELIEF, rock, rockHook, rockMaterial } from './rock';
+import { ROCK_FILL, ROCK_RELIEF, rock, rockHook, rockMaterial } from './rock';
 
 describe('rock', () => {
   it('the rock material has relief on high and none on low', () => {
@@ -74,6 +74,18 @@ describe('rock', () => {
     expect(shader.vertexShader).toContain('vRockObj = position');
     expect(mat.customProgramCacheKey()).toBe('rock-deep-debris');
     expect(mat.flatShading).toBe(false);
+  });
+
+  it('is stone on every tier: no metal in it, and lit in its shade by what is round it', () => {
+    for (const tier of ['low', 'mid', 'high']) {
+      const m = rockMaterial({ tier });
+      expect(m.metalness).toBe(0);
+      expect(m.userData.fill).toBe(ROCK_FILL);
+    }
+    const own = rockHook(new THREE.MeshStandardMaterial({ metalness: 0.04 }), { tier: 'low' });
+    expect(own.metalness).toBe(0);
+    expect(own.userData.fill).toBe(ROCK_FILL);
+    expect(ROCK_FILL).toBeGreaterThan(0);
   });
 
   it('a boulder is finer, shared and cratered; a rock is as it was', () => {
