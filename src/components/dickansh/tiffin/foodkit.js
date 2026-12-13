@@ -240,12 +240,13 @@ function ironDraw(g, w, rough) {
     const d = Math.sqrt(r()) * c * 0.95;
     const rad = (0.04 + r() * 0.12) * w;
     const warm = r() < 0.55;
-    const k = g.createRadialGradient(c + Math.cos(a) * d, c + Math.sin(a) * d, 0, c + Math.cos(a) * d, c + Math.sin(a) * d, rad);
+    const [x, y] = [c + Math.cos(a) * d, c + Math.sin(a) * d];
+    const k = g.createRadialGradient(x, y, 0, x, y, rad);
     const col = rough ? (warm ? 'rgba(110,110,110,0.18)' : 'rgba(40,40,40,0.2)') : warm ? 'rgba(92,58,34,0.13)' : 'rgba(6,5,4,0.22)';
     k.addColorStop(0, col);
     k.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = k;
-    g.fillRect(0, 0, w, w);
+    g.fillRect(x - rad, y - rad, rad * 2, rad * 2); // (its own square only: the whole canvas each time cost the house's build)
   }
   // the turner's scrapes, short arcs about the middle where the batter's spread: smoother and a shade lighter
   g.lineCap = 'round';

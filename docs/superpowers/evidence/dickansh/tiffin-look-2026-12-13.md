@@ -43,6 +43,17 @@ On a tablet (744 × 1133, touch, 3D on, `low`), after: the hall 203 draws and 41
 
 What a visitor downloads: the four scans are 438 kB at full size (`mid` and up) and 90 kB in their `-sm` copies (`low`); they come with the party’s venue, as the house’s other scans do. Dickansh’s world is behind its password and not in `WORLD_MB`’s list (`src/components/worlds/worlds.js`), so there is no entry to raise.
 
+## The fryer’s oil, and the build
+
+Found by the smooth lane (`scripts/dickansh-smooth.mjs --tiers low --parts steady`, on its branch, pull request #2008, with this one merged in for the measure): the fryer’s oil ripples every frame, and it did so through an array of arrays, a destructuring a vertex for each piece, and three’s `computeVertexNormals`, which reads each corner into new vectors. The pieces’ places now go into one array made with the kadai, the heights are written straight into the positions, and the normals are made again on the arrays as they are (`tiffin/normals.js`, tested against three’s). The tawa’s iron canvases paint each seasoning cloud in its own square, not the whole 1024 canvas seventy times.
+
+| place, low | JS a step, ms | garbage a step | the most of it |
+| --- | --- | --- | --- |
+| hall | 1.6 → 1.3 | 999 → 564 KB | `computeVertexNormals` 273 KB → the party’s `multiplyMatrices` 107 KB |
+| tawa | 1.5 → 1.2 | 883 → 452 KB | `computeVertexNormals` 274 KB → the party’s `multiplyMatrices` 100 KB |
+
+`createTiffin` builds in one task (about 430 ms in software GL, the smooth lane’s measure). It is synchronous and made by `herostage.js` (the smooth lane’s file), so slicing it would change that file’s hand-over; it is left.
+
 ## Left
 
 Read only in software GL. See the room on a real chip and a supported tablet, above all the brushed worktops and the granite under the tube lights and the room’s reflections (`run.js` `ROOM_LIGHT`, 0.75), and whether the party seen through the open front is too bright while you’re inside (the environment’s strength is the scene’s, so the court through the doors takes it too). `scripts/dickansh-frames.mjs` has no Tiffin House places, so how sharp the scans draw is not measured. The station’s meter (`stationmeter.js`) is unlit and untoned and still blooms into a bright bar beside the bins; it is the game’s, left as it was. The cooks, the guests and the props loaded by `props.js` have no contact shade of their own. The `paint` scan’s normal map is almost flat for its 118 kB; a 512 copy would do. The kitchen’s hood, its spice shelf and its rail are still the kit’s plain steel and colours.

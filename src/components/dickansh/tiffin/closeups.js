@@ -26,6 +26,7 @@ import { piece } from './pieces';
 import { BURNER, boardAt } from './spots';
 import { createServingTray } from './servingtray';
 import { drinkGeo, sideTex } from './sides';
+import { normalsInPlace } from './normals';
 
 export { BURNER };
 
@@ -388,6 +389,7 @@ export function createCloseups(food) {
         // ripples round each piece, and a slow shimmer everywhere
         const pos = oilGeo.attributes.position;
         const frying = v.inOil && ne > 0;
+        const xyz = pos.array;
         for (let i = 0; i < pos.count; i++) {
           const x = flat[i * 3] * rOil;
           const z = flat[i * 3 + 2] * rOil;
@@ -398,10 +400,10 @@ export function createCloseups(food) {
               if (d > 0 && d < 0.06) y += Math.sin(d * 260 - t * 14) * 0.0007 * (1 - d / 0.06);
             }
           }
-          pos.setY(i, y);
+          xyz[i * 3 + 1] = y;
         }
         pos.needsUpdate = true;
-        oilGeo.computeVertexNormals();
+        normalsInPlace(oilGeo);
         bub.update(dt, frying ? ne * 40 : 0, () => {
           const k = Math.floor(Math.random() * ne);
           const a = Math.random() * TAU;
