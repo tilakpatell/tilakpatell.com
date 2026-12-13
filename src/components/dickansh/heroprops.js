@@ -309,7 +309,7 @@ export function heartArch(kit, scene, [x, z], ry = 0) {
   }
   const curve = new THREE.CatmullRomCurve3(pts, true);
   g.add(new THREE.Mesh(kit.keep(new THREE.TubeGeometry(curve, 160, 0.16, 8, true)), red));
-  g.add(kit.beads(curve.getSpacedPoints(60).map((p) => p.add(new THREE.Vector3(0, 0, 0.18))), [0xfff1c4, 0xffd0dc], 0.09, 3));
+  g.add(kit.beads(curve.getSpacedPoints(60).map((p) => p.add(new THREE.Vector3(0, 0, 0.18))), [0xffcf86, 0xffa6c4], 0.07, 1.4)); // (warm bulbs that bloom, not white discs)
   put(g, scene, [x, 0, z], ry);
   const stage = kit.mat('stageWhite', { color: 0xf6f0ea, roughness: 0.5 });
   kit.add('cyl', stage, { p: [x, 0.3, z + 1.5], s: [7, 0.6, 7] });

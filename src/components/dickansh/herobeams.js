@@ -20,6 +20,10 @@
 import * as THREE from 'three';
 import { createKit } from './herokit';
 
+// how thick the night's air is to a beam: the share of its light lost a metre between it and the
+// eye (from the lawn's overview, 60 m off, a beam keeps about three fifths)
+export const HAZE = 0.009;
+
 // (a rig's beams are one instanced mesh: each its own place and colour)
 const BEAM_VS = /* glsl */ `
 varying float vAlong;
@@ -46,6 +50,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`;
 const BEAM_FS = /* glsl */ `
+#define HAZE ${HAZE.toFixed(4)}
 uniform vec3 color;
 uniform float strength;
 uniform float len;
@@ -57,11 +62,16 @@ varying vec3 vView;
 varying vec3 vTint;
 void main() {
   float edge = pow(abs(dot(vN, vView)), 2.2);
+  // (light in air: it spreads and the haze takes it, so it's gone well before the cone's end,
+  // hottest by the lamp but not burnt white there, and the further the eye is from it the
+  // more night lies between: a beam across the lawn is a glow, not a line drawn over it)
   float fall = 1.0 - smoothstep(0.0, len, vAlong);
-  float lamp = 1.0 + 1.5 * exp(-vAlong * 0.35);
+  fall *= fall;
+  float lamp = 1.0 + 0.8 * exp(-vAlong * 0.35);
+  float haze = exp(-vDepth * HAZE);
   float motes = 0.82 + 0.18 * sin(vAlong * 1.7 - time * 1.3 + vN.x * 4.0) * sin(vAlong * 0.6 + time * 0.7);
   float near = smoothstep(3.0, 16.0, vDepth);
-  gl_FragColor = vec4(color * vTint * strength * edge * fall * lamp * motes * near, 1.0);
+  gl_FragColor = vec4(color * vTint * strength * edge * fall * lamp * motes * near * haze, 1.0);
 }`;
 
 export function beamMaterial(kit, hex, strength, len, time) {
