@@ -135,8 +135,8 @@ export const BOMB = { speed: 14, life: 2.4, damage: 30, burst: 1.2, slow: 0.6 };
 export const TRAITS = ['bomber', 'holdoff', 'quietUntilFired', 'flicker', 'spotlight', 'missile', 'ion', 'rammer', 'medic', 'sniper'];
 export const traitsOf = (type) => (type.traits ? (type.trait && !type.traits.includes(type.trait) ? [...type.traits, type.trait] : type.traits) : type.trait ? [type.trait] : []);
 export const hasTrait = (type, t) => type.trait === t || Boolean(type.traits?.includes(t));
-export const HOLDOFF = { near: 8.75, reach: 1.4 }; // map units it keeps off; of FIGHT.range it fires from
-export const SNIPER = { near: 15, reach: 2.2, sights: 0.97, lead: 1, spread: 0.25, damage: 20 };
+export const HOLDOFF = { near: 8.75, reach: 1.2 }; // map units it keeps off; of FIGHT.range it fires from
+export const SNIPER = { near: 15, reach: 1.6, life: 1.5, sights: 0.97, lead: 1, spread: 0.25, damage: 20 };
 // (a missile's speed at the ship's pace: a little over your boost, so it closes, slowly)
 export const MISSILE = { speed: 22 * PACE, life: 4.5 / PACE, seek: 3, sees: 0.26, damage: 24, burst: 0.5, range: 26, sights: 0.75, every: [4.5, 7.5] }; // sees: the cosine it still sees you inside (about 75°)
 export const ION = { damage: 5, slow: 2.5 };
@@ -146,7 +146,7 @@ export const FLICKER = 2;
 export const LOSE = { far: 48, after: 5 }; // they give up once you're this far away for this long
 export const SHIP_R = 0.2; // how close a laser must pass you to hit
 export const FIGHT = {
-  range: 16, // map units: they fire inside this
+  range: 30, // map units: they fire inside this (as far as a bolt's flight stays dodgeable: under a second)
   near: 3.5, // and not from closer than this (HOLDOFF.near is 2.5 of it)
   sights: 0.93, // how near its nose must be to you to fire (the cosine: about 21°)
   station: 3.5, // how near its station before it turns in
@@ -318,6 +318,10 @@ export function clearOf(p, solids, gap = 2) {
 // or where you've stopped: never in the lane itself). Never inside anything
 // solid. Behind, ahead and the portals are along the nose of a ship that's
 // climbing or diving: a level ship's places, laid along it (lanes.js).
+// How far out each way in starts (lane B of the living cast): past their
+// guns' reach (FIGHT.range) and inside yours, so the first shot is a choice
+// on both sides and the jump's flash comes before it, not with it
+export const ENTRY = { behind: 36, ahead: 46, portal: 22 };
 export function entryPoint(ship, i, n, { portal = false, from = null, ahead = false, lead = 0, at = null, rand = Math.random, solids = [] } = {}) {
   if (ship.pitch && !at && !from) {
     const [p] = alongNose(ship, [], (level) => {
@@ -336,15 +340,15 @@ export function entryPoint(ship, i, n, { portal = false, from = null, ahead = fa
     p = { x: at.x + Math.cos(a) * d, y: at.y + (rand() - 0.5) * 6, z: at.z + Math.sin(a) * d };
   } else if (from) p = { x: from.x + (rand() - 0.5) * 3, y: from.y - i * 0.6, z: from.z + (rand() - 0.5) * 3 };
   else if (ahead) {
-    const d = 38 + i * 4 + lead;
+    const d = ENTRY.ahead + i * 4 + lead;
     const side = (i - (n - 1) / 2) * 5;
     p = { x: ship.x + fx * d - fz * side, y: ship.y + (rand() - 0.5) * 6, z: ship.z + fz * d + fx * side };
   } else if (portal) {
     const a = ship.heading + (i - (n - 1) / 2) * 0.32;
-    const d = 9 + i * 1.5;
+    const d = ENTRY.portal + i * 1.5;
     p = { x: ship.x - Math.sin(a) * d, y: ship.y + 0.6 + (i % 2 ? 1 : -0.4), z: ship.z - Math.cos(a) * d };
   } else {
-    const back = 26 + i * 2.5;
+    const back = ENTRY.behind + i * 2.5;
     const side = (i - (n - 1) / 2) * 2.2;
     p = { x: ship.x - fx * back - fz * side, y: ship.y + (rand() - 0.5) * 3, z: ship.z - fz * back + fx * side };
   }
@@ -483,7 +487,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     h.role = role;
     // (one that holds off takes its station further out: its run is all
     // range; a flanker's is behind you, to the side; a blocker's well ahead)
-    const out = role === 'flank' ? -(8 + rand() * 6) : role === 'block' ? FIGHT.closeFrom : (10 + rand() * 6) * (hasTrait(h.type, 'sniper') ? 2.4 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
+    const out = role === 'flank' ? -(8 + rand() * 6) : role === 'block' ? FIGHT.closeFrom : (10 + rand() * 6) * (hasTrait(h.type, 'sniper') ? 2.8 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
     const wide = (role === 'flank' ? 6 + rand() * 4 : role === 'block' ? 1 + rand() * 2 : 3 + rand() * 5) * h.side;
     const high = (rand() - 0.5) * 3;
     // level, across the way it's pointing (anything pointing straight up has no across: x will do)
@@ -716,7 +720,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     m.vx = ax * speed;
     m.vy = ay * speed;
     m.vz = az * speed;
-    m.life = missile ? MISSILE.life : bomb ? BOMB.life : LASER.life;
+    m.life = missile ? MISSILE.life : bomb ? BOMB.life : LASER.life * (sniper ? SNIPER.life : 1); // (a sniper's carries to its reach)
     m.at = toPrey ? 'prey' : 'you';
     m.faction = h.pack.faction;
     m.bomb = bomb;
@@ -1214,7 +1218,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             }
           }
         }
-        if (c && !ram && h.cool <= 0 && !quiet && (onPrey || h.mode !== 'set' || sniper)) {
+        // (swinging out too: one that comes round with you in its sights opens fire as it comes; a bomber keeps its bomb for its run)
+        if (c && !ram && h.cool <= 0 && !quiet && (h.mode !== 'set' || !has('bomber'))) {
           // (from where it is now, having moved: the same at any frame rate)
           const ax = c.x - pos.x;
           const ay = c.y - pos.y;
