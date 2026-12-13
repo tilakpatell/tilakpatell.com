@@ -351,6 +351,21 @@ for (const route of routes) {
       await page
         .waitForLoadState("networkidle", { timeout: 60000 })
         .catch(() => {});
+      // (and the world up: until then the runtime is still making it and
+      // walking its quality levels behind the loading veil, a dozen draws a
+      // level timed one by one, whatever is open over it. In software that
+      // outlasts --settle, and the draws read under Esc were the walk's, not
+      // the world's: what a world on its way shows is jumps/wayCover.js's)
+      await page
+        .waitForFunction(
+          () =>
+            !document.querySelector(
+              'main [data-gl="loading"], main [data-fresh], main .loading-veil:not(.is-done)',
+            ),
+          null,
+          { timeout: 120000 },
+        )
+        .catch(() => {});
       await page.waitForTimeout(settle);
       const s = await snap(`in ${n}`);
       s.upS = Math.round((Date.now() - t) / 100) / 10;

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Peoples check</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #141a22;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- One of the living cast's peoples, a row of its individuals drawn on its one model by
+         lib/three/castLookNodes.js (each look castLook.js's, from the seed `<plan>-<i>`), its
+         ship's row behind them; the body playing a clip, each at a phase of its own. Opened by
+         scripts/peoples-check.mjs through the dev server:
+           ?plan=biped&body=/models/universe/peoples/biped.glb&n=12&clip=/models/universe/peoples/biped-walk.glb
+           (clip: a GLB, own:<name> for a clip in the body's own file, or a library clip's name)
+           [&ship=/models/universe/peoples/biped-ship.glb][&role=heavy][&plain=1: no looks, the model as it is]
+         window.__peoples: { figures, ships, clip, bones, errors } once drawn. -->
+    <script type="module">
+      import * as THREE from 'three/webgpu';
+      import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { drawOf, lookOf, shipDrawOf } from '/src/lib/three/castLook.js';
+      import { peopleKit, shipKit } from '/src/lib/three/castKits.js';
+      import { dressFigure, paintShip } from '/src/lib/three/castLookNodes.js';
+      import { forFigure } from '/src/lib/three/clipLibrary.js';
+
+      const q = new URLSearchParams(location.search);
+      const plan = q.get('plan') ?? 'biped';
+      const n = Number(q.get('n') ?? 12);
+      const plain = q.get('plain') === '1';
+      const out = { figures: 0, ships: 0, clip: null, bones: 0, looks: [], errors: [] };
+      const loader = gltfLoader();
+      const load = (url) => new Promise((ok, fail) => loader.load(url, ok, undefined, fail));
+
+      try {
+        const renderer = new THREE.WebGPURenderer({ antialias: true });
+        await renderer.init();
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        document.body.appendChild(renderer.domElement);
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#1a2029');
+        const sun = new THREE.DirectionalLight('#fff4e6', 2.4);
+        sun.position.set(2, 4, 5);
+        scene.add(sun, new THREE.HemisphereLight('#c8d8ea', '#3a2a1a', 1.1));
+
+        const gltf = await load(q.get('body'));
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+        // (precise: a skinned body measured by its vertices as posed, not its bind-space box)
+        const box = new THREE.Box3().setFromObject(model, true);
+        const h = box.max.y - box.min.y;
+        out.box = [box.min.toArray(), box.max.toArray()].map((v) => v.map((x) => +x.toFixed(3)));
+        const w = Math.max(box.max.x - box.min.x, box.max.z - box.min.z, h * 0.45);
+        const gap = w * 1.25;
+        const kit = peopleKit(plan);
+
+        // the clip: the body's own (its walk, its idle) or the library's by name, on every copy
+        let clip = null;
+        const clipUrl = q.get('clip');
+        if (clipUrl?.startsWith('own:')) clip = gltf.animations.find((a) => a.name === clipUrl.slice(4)) ?? null;
+        else if (clipUrl?.endsWith('.glb')) clip = (await load(clipUrl)).animations[0] ?? null;
+        else if (clipUrl) {
+          const hips = model.getObjectByName('Hips');
+          // (the hips' height in their own bone's units, as lib/three/folk.js hands it)
+          clip = hips ? await forFigure(clipUrl, { hipsY: hips.position.y, key: q.get('body') }) : null;
+        }
+        // (a build is bones scaled: a clip's scale tracks would undo it, frame by frame)
+        if (clip) clip = new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter((t) => !t.name.endsWith('.scale')));
+        out.clip = clip ? `${clip.name} ${clip.duration.toFixed(2)} s` : null;
+
+        const mixers = [];
+        for (let i = 0; i < n; i++) {
+          const one = clone(model);
+          const look = lookOf(`${plan}-${i}`, kit, { role: q.get('role') ?? undefined });
+          out.looks.push(look);
+          if (!plain) dressFigure(one, drawOf(look, kit));
+          one.position.x = (i - (n - 1) / 2) * gap;
+          scene.add(one);
+          one.traverse((o) => o.isBone && out.bones++);
+          if (clip) {
+            const mixer = new THREE.AnimationMixer(one);
+            mixer.clipAction(clip).play();
+            mixer.setTime((clip.duration * i) / n);
+            mixers.push(mixer);
+          }
+          out.figures++;
+        }
+
+        const shipUrl = q.get('ship');
+        if (shipUrl) {
+          const ship = (await load(shipUrl)).scene;
+          const sb = new THREE.Box3().setFromObject(ship);
+          const sl = Math.max(...sb.getSize(new THREE.Vector3()).toArray());
+          const per = Math.min(4, n);
+          for (let i = 0; i < per; i++) {
+            const one = ship.clone(true);
+            one.traverse((o) => o.isMesh && (o.material = o.material.clone()));
+            const look = out.looks[i * Math.floor(n / per)];
+            if (!plain) paintShip(one, shipDrawOf(look, shipKit(plan)));
+            one.scale.setScalar((gap * n * 0.8) / per / sl / 1.3);
+            one.position.set((i - (per - 1) / 2) * ((gap * n) / per), box.min.y + h * 1.55, -w * 3);
+            one.rotation.y = 0.6;
+            scene.add(one);
+            out.ships++;
+          }
+        }
+
+        const row = gap * n;
+        const cam = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.01, 500);
+        const dist = (row * 0.56) / Math.tan(THREE.MathUtils.degToRad(11)) / (innerWidth / innerHeight);
+        // (framed on the body's own box: a floater's or a swarm's hangs above the floor)
+        const base = box.min.y;
+        cam.position.set(0, base + h * (shipUrl ? 1.1 : 0.62), dist);
+        cam.lookAt(0, base + h * (shipUrl ? 0.75 : 0.5), 0);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(row * 1.4, w * 8), new THREE.MeshStandardMaterial({ color: '#28323e', roughness: 1 }));
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = box.min.y;
+        scene.add(floor);
+        for (const m of mixers) m.update(0);
+        await renderer.renderAsync(scene, cam);
+        await renderer.renderAsync(scene, cam);
+      } catch (e) {
+        out.errors.push(String(e?.stack ?? e));
+      }
+      window.__peoples = out;
+    </script>
+  </body>
+</html>
