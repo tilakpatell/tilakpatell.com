@@ -24,6 +24,10 @@ import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
 import { noteLanded } from '../lib/homeLanded';
+import { mayFetchAhead, pageAhead } from '../lib/pageAhead';
+import { worldCheck } from '../lib/device';
+import { handheld } from '../lib/handheld';
+import { WORLD_MB, worldAt } from '../components/worlds/worlds';
 import { cutsceneWay, nearWorld, pressWorld, readyWays } from '../components/cutscene/wayIn';
 import { intoCurve, wayIn } from '../components/curve/wayIn';
 import { onCurveReady } from '../components/curve/ready';
@@ -96,6 +100,16 @@ const prefetchGalaxy = () => (galaxyFetched ??= Promise.all([import('./Galaxy'),
 // and the Curve's, as a crossing into it begins
 let curveFetched = null;
 const prefetchCurve = () => (curveFetched ??= Promise.all([import('./Curve'), import('../components/curve/scene')]).catch(() => (curveFetched = null)));
+// A page's code, its world's and its scene's, asked for at the press that goes into it (lib/pageAhead.js, by the
+// loaders App.jsx hands over), so the way out of the map covers the download and the page finds them there. Not
+// where the world gate would ask first (worlds/WorldGate.jsx: the visitor has not said yes yet), not on a phone,
+// not with no scene drawn (`three`: the map flat, and the page changes at once)
+const fetchAhead = (to, three) => {
+  if (!to) return;
+  const path = to.split(/[?#]/)[0];
+  const mb = WORLD_MB[worldAt(path)?.to ?? path] ?? 0; // (a page inside a world is that world's download: a C-137 planet, a star system)
+  if (mayFetchAhead({ ask: worldCheck(mb).ask, phone: handheld(), three })) pageAhead(to);
+};
 
 // The universe map: every fandom on the site is a planet, and you travel
 // between them, flying a ship of your choice (remembered between visits,
@@ -428,6 +442,7 @@ export default function Universe({ ask = false }) {
       navigate(to, groundEntry(to, ship));
       return;
     }
+    fetchAhead(to, map.current.live); // (the page's code asked for first thing, under the jump or the dive)
     audioContext(); // inside the press, so the way out can sound
     const leave = { id: u.id, mode: plan.mode, ...(colour && plan.mode === 'dive' ? { colour } : {}) };
     setLeaving(leave);
@@ -482,6 +497,7 @@ export default function Universe({ ask = false }) {
     const colour = e.colour ?? u.accent;
     const dress = map.current.shipDress?.();
     const landed = { dress, place: e.place, picture: e.picture, colour };
+    if (e.from !== 'inside' && !reduced) fetchAhead(to, map.current.live); // (through its screen the page changes now)
     audioContext();
     if (e.from === 'inside') {
       asked.current = true;
@@ -876,6 +892,14 @@ export default function Universe({ ask = false }) {
       </Suspense>
     );
   };
+  // the station's market the ship's parked at, for the menu's Cargo tab as the side panel has it (a hand-made
+  // place's, market/trade.js's placeMarket; a generated station's card, docked at): a controller trades there
+  const dockMarketOf = () => {
+    const made = at && placeMarket(at);
+    if (made) return { station: made, name: made.label };
+    const card = docked ? (wonderDest ?? cardRow(place, found, mapState)) : null;
+    return card && card.id === docked && card.kind === 'station' ? { dest: card, name: card.name } : null;
+  };
   // the side panel (UniversePanel.jsx), beside the map: with no ship, or docked
   const panelOf = () => {
     return (
@@ -1021,6 +1045,7 @@ export default function Universe({ ask = false }) {
           onSell={sellPart}
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
+          dockMarket={dockMarketOf()}
           onAid={(good) => map.current.useAid?.(good) ?? null}
           leave={inStation ? { label: 'Leave the station', back: 'Back to the station', run: () => map.current?.leave?.() } : null}
           here={() => map.current.where?.()?.ship ?? null}

@@ -4,7 +4,9 @@ import Archive from '../components/avengers/page/Archive';
 import Ledger from '../components/avengers/page/Ledger';
 import Masthead from '../components/avengers/page/Masthead';
 import Premise from '../components/avengers/page/Premise';
+import Saga from '../components/avengers/page/Saga.jsx';
 import Stones from '../components/avengers/page/Stones';
+import Wreck from '../components/avengers/page/Wreck.jsx';
 import { reading, stoneDeeds } from '../components/avengers/clock/rules';
 import { useStones } from '../components/avengers/hq/stones';
 import { HQ_HOME, LINKS } from '../components/avengers/world/links';
@@ -22,6 +24,8 @@ import '../styles/lazy/doomsday.css';
 // the page is HTML and SVG, in the site's own words
 // (docs/superpowers/specs/2026-12-13-marvel-citadel-design.md, §4.3; the
 // masthead in 3D: docs/decisions/2026-12-13-the-doomsday-masthead-in-3d.md).
+const COMPOUND_STILL = '/avengers/compound.webp';
+
 export default function Avengers() {
   useDocumentTitle('Avengers: Doomsday');
   const reduced = useReducedMotion();
@@ -37,6 +41,7 @@ export default function Avengers() {
   return (
     <div className="dd-page">
       <Masthead state={state} reduced={reduced} />
+      <Wreck reduced={reduced} />
 
       <section id="dd-ways" className="shell scroll-mt-24 py-14 md:py-20" aria-labelledby="dd-ways-title">
         <p className="eyebrow">Ways in</p>
@@ -45,21 +50,16 @@ export default function Avengers() {
         </h2>
         <div className="dd-ways">
           <article className="dd-way">
-            <div className="dd-way-plan" aria-hidden="true">
-              {LINKS.map((l, i) => (
-                <span key={l.slug} style={{ '--i': i }}>
-                  {l.slug}
-                </span>
-              ))}
-            </div>
+            <figure className="dd-way-still">
+              {/* a frame of the compound as the site draws it (scripts/hq-world-check.mjs's high shot with EMPTY=1, no figure in it), never a film's */}
+              <img src={COMPOUND_STILL} alt="The compound from the air, as the site draws it in 3D: the gatehouse in red, white and blue, two jets on the landing pad, flags by the path and the hangar beyond, woods all round." width="1080" height="608" loading="lazy" decoding="async" />
+            </figure>
             <div className="dd-way-text">
-              <p className="dd-way-kind">In 3D · on foot</p>
+              <p className="dd-way-kind">In 3D · on foot · {LINKS.length} doors</p>
               <h3 className="dd-way-name">The compound</h3>
-              <p className="dd-way-what">
-                Avengers HQ, upstate: {LINKS.length} doors and a game behind each. Six stones are in there to be won back, and each one held is a front.
-              </p>
+              <p className="dd-way-what">Avengers HQ, upstate. Swing it as Spider-Man; behind each door is a game, and the six stones are won back among them. Each stone held is a front held, and the clock above moves for it.</p>
               <p className="dd-way-held">
-                {earned.length} of {state.total} held
+                <span>{earned.length}</span> of {state.total} held
               </p>
               <Link to={HQ_HOME} className="btn btn-primary">
                 Open the compound
@@ -70,6 +70,7 @@ export default function Avengers() {
       </section>
 
       <Premise />
+      <Saga />
       <Ledger />
       <Stones earned={earned} />
       <Archive />
@@ -78,7 +79,7 @@ export default function Avengers() {
         <p className="eyebrow">Elsewhere</p>
         <WorldSwitcher className="mt-6" />
         <p className="dd-credits mt-10">
-          The two Earths are NASA’s Blue Marble and Black Marble; the rock between them is the universe map’s asteroid, the site’s own, made with Meshy; the clock and the strands are drawn in code, and the words are the site’s own. The Avengers and everything of theirs are Marvel’s, and on screen Marvel Studios’; this is a fan’s tribute, not affiliated with either.
+          The two Earths are NASA’s Blue Marble and Black Marble; the rock between them is the universe map’s asteroid, the site’s own, made with Meshy; the clock, the strands and the saga’s line are drawn in code, and the words are the site’s own. The compound’s picture is a frame of the site’s own 3D compound, with no one in it; the makers of its models are credited on the compound’s page. The release dates are the first in the United States. The Avengers and everything of theirs are Marvel’s, and on screen Marvel Studios’; this is a fan’s tribute, not affiliated with either.
         </p>
       </section>
     </div>

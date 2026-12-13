@@ -227,6 +227,18 @@ describe('the flight’s face for the universe', () => {
     expect(link.route(m, { dir, track: east }).to).toMatch(/^\/fly\/e:1,0:\d+:\d+:\d+\?at=/);
   });
 
+  it('writes where its star stood, the noon, when it is given the way to it', () => {
+    const link = createFlightLink({});
+    const of = PLANETS[9];
+    const dir = dirOfLatLon(12.5, -40);
+    const { east } = frameAt(dir);
+    // (any length: the way to it is all that's read)
+    const sun = dirOfLatLon(-23.4, 100).map((v) => v * 5e4);
+    expect(link.route(of, { dir, track: east, sun }).to).toMatch(/\?at=12\.5000,-40\.0000,90\.0000,-23\.4000,100\.0000$/);
+    // (none, or one that's no way at all, writes none: the planet's own noon)
+    for (const s of [null, [0, 0, 0], [NaN, 1, 0], 'up']) expect(link.route(of, { dir, track: east, sun: s }).to).toMatch(/\?at=12\.5000,-40\.0000,90\.0000$/);
+  });
+
   it('never makes a spec on the calling thread', async () => {
     const link = createFlightLink({ workers: pool });
     const ten = PLANETS.slice(SEEDED, SEEDED + 10);

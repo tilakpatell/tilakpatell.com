@@ -22,6 +22,7 @@ import deathStar, { askAgain, refuse } from '../components/deathstar/module';
 import { audioContext, onSoundChange, setSound, soundOn } from '../lib/audio';
 import ScriptToggle from '../components/ScriptToggle';
 import '../styles/lazy/deathstar.css';
+import { wayOut } from '../components/worlds/worlds';
 
 const sfx = () => import('../lib/sfx');
 
@@ -97,6 +98,7 @@ const BOARD = [
 ];
 
 export default function DeathStar() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps)
   useDocumentTitle('DS-1');
   const reduced = useReducedMotion();
   const phone = useMediaQuery('(max-width: 639px)');
@@ -522,8 +524,8 @@ export default function DeathStar() {
             <Link to="/galaxy/yavin" className="btn btn-ghost">
               Out into the galaxy
             </Link>
-            <Link to="/" className="btn btn-ghost">
-              Back to the site
+            <Link to={way.to} className="btn btn-ghost">
+              {way.label}
             </Link>
             <button
               type="button"

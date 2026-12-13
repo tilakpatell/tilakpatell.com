@@ -9,9 +9,9 @@ export const FILM = Object.freeze({
   title: 'Avengers: Doomsday',
   opens: '18 December 2026',
   // the studio's whole premise, in the site's words
-  premise: 'Heroes from three universes are set on a collision course, against one threat to all of them.',
+  premise: 'Heroes from three distinct universes are set on a deadly collision course.',
   // what the studio has not said, and who has
-  caveat: 'The studio has not said which three. The encyclopaedias name these.',
+  caveat: 'The studio names no numbers. These are the universes the three teams come from, as the encyclopaedias give them; which worlds collide, it has not said.',
 });
 
 // The three strands, top to bottom as they are drawn. `colour` is the
@@ -22,7 +22,7 @@ export const STRANDS = Object.freeze([
     colour: '#ff6f61',
     whose: 'The Avengers’',
     what: 'The world the films have followed since 2008: the armour, the shield, the snap and the five years after it.',
-    shown: 'Every film from Iron Man on. Named on screen in Doctor Strange in the Multiverse of Madness.',
+    shown: 'Every film from Iron Man on. First called 616 by Mysterio in Spider-Man: Far From Home, who lied about the rest; the number stood in Doctor Strange in the Multiverse of Madness.',
   },
   {
     id: '828',
@@ -36,15 +36,15 @@ export const STRANDS = Object.freeze([
     colour: '#ffd35c',
     whose: 'The X-Men’s',
     what: 'The world of the earlier X-Men films, where mutants are known, and feared.',
-    shown: 'X-Men and the films after it. Visited in Deadpool & Wolverine.',
+    shown: 'X-Men (2000) and the films after it. Named on screen in Deadpool & Wolverine, where Deadpool calls it home.',
   },
 ]);
 
 // The designations said on screen, and what each is.
 export const LEDGER = Object.freeze([
   { id: '616', name: 'The main one', what: 'Where the Avengers assembled. Every other number is counted from here.', note: 'Some lists give 199999. That number is a handbook’s, printed in 2008; no film says it.' },
-  { id: '838', name: 'The Illuminati’s', what: 'A council sat in judgement there, and a visitor from 616 undid it in an afternoon.', note: 'Doctor Strange in the Multiverse of Madness.' },
-  { id: '828', name: 'The Fantastic Four’s', what: 'One team, one tower, one planet behind them.', note: 'The Fantastic Four: First Steps.' },
+  { id: '838', name: 'The Illuminati’s', what: 'Its Illuminati sat in judgement on a Strange from 616, and a Wanda from 616 ended them in an afternoon.', note: 'Doctor Strange in the Multiverse of Madness.' },
+  { id: '828', name: 'The Fantastic Four’s', what: 'A retro-futurist Earth with one team of heroes, the Four, in their tower in New York.', note: 'The Fantastic Four: First Steps.' },
   { id: '10005', name: 'The X-Men’s', what: 'The films that ran from 2000, kept as a world of its own.', note: 'Deadpool & Wolverine.' },
 ]);
 
@@ -107,7 +107,7 @@ export const BOARD = [
 ];
 
 export const ON_DISPLAY = [
-  { id: 'marvel-ironman', title: 'Iron Man armor', note: 'From the cave-built Mark I to the suits that followed, under glass.' },
+  { id: 'marvel-ironman', title: 'Iron Man armour', note: 'From the cave-built Mark I to the suits that followed, under glass.' },
   { id: 'marvel-shield', title: 'Captain America’s shield', note: 'Vibranium, and it shows every dent.' },
   { id: 'marvel-campus', title: 'Avengers Campus', note: 'A Quinjet parked on the roof of the Avengers’ headquarters, at Disney California Adventure.' },
   { id: 'marvel-gauntlet', title: 'The Infinity Gauntlet', note: 'A replica, all six stones set. Snap responsibly.' },

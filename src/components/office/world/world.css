@@ -10,6 +10,7 @@
   --shire-green: #1f4e8c;
   --shire-line: rgba(143, 182, 255, 0.36);
   /* the kit's parts (the stick's knob, a list's marks) in the office's blue, not the kit's gold */
+  --shire-head-face: 'Courier Prime', ui-monospace, monospace;
   --hud-accent: var(--shire-gold);
   --hud-accent-ink: #14243f;
 }
