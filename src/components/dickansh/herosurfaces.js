@@ -144,7 +144,7 @@ export const PROPS = {
   plinthWhite: ['concrete', 0.35, 0.5],
   deck: ['stone', 0.45, 0.6],
   copper: ['metal', 0.3, 0.4],
-  stageWhite: ['tiles', 0.5, 0.7],
+  stageWhite: ['concrete', 0.5, 0.7], // (the plinths' scan, already loaded: the floor tiles' were 350 KB for this alone)
   counter: ['wood', 0.35, 0.6],
 };
 
