@@ -12,7 +12,8 @@ import { chapterCast } from '../chapterCast';
 // the component hands it and decides nothing.
 //
 // createMinasWorld(canvas) returns { render(state, ms, fast), fx(type),
-// resize, dispose, lost, info }.
+// resize, dispose, lost, info, court }. `court` lights the Citadel's lamps
+// and picks its kingsfoil (./citadel.js, ./errands.js).
 
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
@@ -31,6 +32,8 @@ import { createGhosts } from '../../nodes/towns/ghosts';
 import { gallop } from '../weathertop/props';
 import { createMinasKit } from './props';
 import { createMinasFolk } from './folk';
+import { createCitadel } from './citadel';
+import { createCourtFolk } from './court';
 import { RIDE, SIEGE, rangeOf } from './rules';
 import {
   ARAGORN,
@@ -250,6 +253,10 @@ export function createMinasWorld(canvas, { onLost } = {}) {
   const tree = kit.tree();
   tree.group.position.set(TREE.x, COURT_Y, TREE.z);
   zones.city.add(tree.group);
+  // the court dressed, its lamps for the lamplighter, its kingsfoil (./citadel.js)
+  const citadel = createCitadel(kit, { tier });
+  zones.city.add(citadel.group);
+  const courtLit = new Set();
   const cityLamps = city.lamps.map((p) => p.clone().add(AT.city));
   const hallKit = kit.hall();
   zones.hall.add(hallKit.group);
@@ -486,6 +493,8 @@ export function createMinasWorld(canvas, { onLost } = {}) {
     // (on the cast: what each does here is set after, frame by frame)
     castDo(f, { base: null, upper: null, look: null, crouch: false, seat: null });
   };
+  // the townsfolk of the court (./court.js)
+  const courtFolk = createCourtFolk({ folk, blob, stand, pose, sit, faceTo }, { tier });
   // a figure kneeling (the crowning), on the cast: held low in a kneel, till it's let up
   const kneel = (f, on) => {
     if (!f.cast?.ready || Boolean(f.kneeling) === on) return;
@@ -516,7 +525,9 @@ export function createMinasWorld(canvas, { onLost } = {}) {
     const h = s.pippin;
 
     // ── the light ──
-    const moodKey = shown === 'hall' ? 'hall' : s.mode === 'chain' || s.talking === 'lit' ? 'chain' : zone === 'beacon' ? 'beacon' : zone === 'walls' ? (s.talking === 'held' && s.line && s.line !== 'falls' ? 'dawn' : 'walls') : zone === 'ride' ? 'ride' : s.day ? 'day' : 'court';
+    // (once the tale is told the court keeps the hour rung for it: ./errands.js)
+    const hour = zone === 'court' && s.hour && s.hour !== 'day' ? (s.hour === 'dusk' ? 'beacon' : 'chain') : null;
+    const moodKey = hour ?? (shown === 'hall' ? 'hall' : s.mode === 'chain' || s.talking === 'lit' ? 'chain' : zone === 'beacon' ? 'beacon' : zone === 'walls' ? (s.talking === 'held' && s.line && s.line !== 'falls' ? 'dawn' : 'walls') : zone === 'ride' ? 'ride' : s.day ? 'day' : 'court');
     const mood = MOODS[moodKey];
     const cut = A.first || (A.mood !== moodKey && (A.mood === 'hall' || moodKey === 'hall'));
     const ease = cut ? 1 : Math.min(1, dt * 0.8);
@@ -626,7 +637,10 @@ export function createMinasWorld(canvas, { onLost } = {}) {
         thingsOf = null;
       }
 
-      // the court: Pippin walking, Beregond and the Guards by the tree
+      // the court: Pippin walking, Beregond and the Guards by the tree, the townsfolk about
+      citadel.tick(t, dt, { night });
+      if (zone === 'court') courtFolk.update(t, { night });
+      else courtFolk.hide();
       if (zone === 'court') {
         const crowning = s.day;
         for (const g of guards) {
@@ -907,7 +921,10 @@ export function createMinasWorld(canvas, { onLost } = {}) {
       // the city's lamps, lit after dusk (the court and the beacon)
       if (night > 0 && zone !== 'walls') {
         const cam = camera.position;
-        cityLamps
+        // (the court's lamps the lamplighter has lit first, then the city's)
+        const lamps = [...courtLit].map((i) => citadel.lamps[i]);
+        lamps
+          .concat(cityLamps)
           .map((p) => [p, p.distanceToSquared(cam)])
           .sort((a, b) => a[1] - b[1])
           .slice(0, POOL - 2)
@@ -1167,6 +1184,16 @@ export function createMinasWorld(canvas, { onLost } = {}) {
     timeScale: shake.feel.timeScale, // how much of a frame the game runs: less for a moment in a hitstop
     resize: stage.resize,
     prepare: stage.prepare, // (its shaders made before it is seen, its inner sets too: ../../nodes/stage.js)
+    // the court's errands (./errands.js): a lamp lit or put out, a clump of kingsfoil picked
+    court: {
+      light(i, on) {
+        citadel.setLit(i, on);
+        if (on) courtLit.add(i);
+        else courtLit.delete(i);
+      },
+      pick: (id) => citadel.hide(id),
+      ring: () => citadel.ring(),
+    },
     get info() {
       const i = renderer.info;
       return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, tier };
@@ -1175,6 +1202,7 @@ export function createMinasWorld(canvas, { onLost } = {}) {
       return stage.lost;
     },
     dispose() {
+      citadel.dispose();
       shake.dispose();
       ground.dispose();
       clearThings();

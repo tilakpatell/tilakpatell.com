@@ -27,6 +27,8 @@
 //   sunThrough(s, mu) → [r, g, b]: the sun at the ground, `mu` its height’s sine
 //   scatterAlong(air, { ro, rd, tMax, suns, steps }) → { light, trans }
 
+import { linearOf } from '../colour.js';
+
 // Rayleigh’s scattering per unit of density, per radius, at full colour
 export const SCATTER_K = 5;
 // how far the air’s colour is deepened (its normalised colour to this power)
@@ -54,11 +56,6 @@ export const grazingOf = (top, falloff) => Math.sqrt((2 * ((top - 1) / falloff))
 export const rayleighPhase = (mu) => 0.75 * (1 + mu * mu);
 export const miePhase = (mu, g) => (1.5 * (1 - g * g) * (1 + mu * mu)) / ((2 + g * g) * (1 + g * g - 2 * g * mu) ** 1.5);
 
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const linearOf = (hex) => {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => toLinear(v / 255));
-};
 const normed = (c) => {
   const m = Math.max(c[0], c[1], c[2], 1e-4);
   return c.map((v) => v / m);
