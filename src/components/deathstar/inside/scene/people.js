@@ -484,7 +484,7 @@ function buildProp(kind, tall, gltf) {
 
 // ── the people ──
 
-export function createPeople(scene, kit, { tier = 'high', renderer = null, adopt = null, layout = null } = {}) {
+export function createPeople(scene, kit, { tier = 'high', renderer = null, adopt = null, layout = null, track = null } = {}) {
   const count = liveCount(tier);
   const mats = {
     skin: new THREE.MeshStandardMaterial({ name: 'ds-dianoga', vertexColors: true, roughness: 0.6, metalness: 0 }),
@@ -542,7 +542,11 @@ export function createPeople(scene, kit, { tier = 'high', renderer = null, adopt
     staging.delete(p.id);
     const c = CAST[p.kind];
     if (c?.built) place(r, BUILT[c.built](c.tall, mats, kit));
-    else figureFor(p.kind).then((fig) => place(r, fig), (err) => console.error(`Aboard the Death Star: ${p.kind} didn’t load`, err));
+    else {
+      // (its load told to the scene, for the first frame to wait on: ./loads.js)
+      const landed = figureFor(p.kind).then((fig) => place(r, fig), (err) => console.error(`Aboard the Death Star: ${p.kind} didn’t load`, err));
+      track?.(landed);
+    }
     return r;
   }
 
