@@ -38,7 +38,7 @@ Over the real universe’s first worlds scanned: Clover_1 2, Fern_1 1, Fern_2 2,
 | Skokytust `e:-12,-10:0:1@-15.8383,27.3937` | ocean | 0.28 | Grass_Wide_Tall |
 | Uluafu `e:-12,-10:8:1@38.0570,133.2769` | ocean | 0.287 | Grass_Wide_Tall |
 
-[cover-mid.jpg](cover-mid.jpg): each world’s nearest cover by the ship, main’s plant (left) and this branch’s (right), at mid.
+[cover-mid.jpg](cover-mid.jpg): each world’s nearest cover by the ship, main’s plant (left) and this branch’s cover (right), at mid, the plant just by the ship’s left. Ouzhio’s left is main’s nearest plant, 49 m under the sea (the ship sent back up); its right is the nearest fern over it.
 
 ## The frame, on the heaviest pick of each file
 
