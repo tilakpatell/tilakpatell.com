@@ -454,6 +454,7 @@ span.navmap-area { pointer-events: none; }
 }
 /* a generated place: small and plain on the sky, the Expanse's texture under the portfolio's names */
 .navmap-places > li[data-class='gen'] .navmap-name { padding: 0 4px; background: none; color: var(--nm-muted); font-size: 0.7rem; letter-spacing: 0.01em; text-shadow: var(--name-halo); }
+.navmap-places > li[data-class='gen'][data-ore] .navmap-name { color: var(--c); } /* (a scanned rich field: its name in its gold, as its ring is: chart/marks.js's ore marks) */
 /* a part of space (the Core, the Home system, a neighbourhood, the Curve): spaced capitals, what's in it beside it */
 .navmap-places > li[data-class='group'] .navmap-name { padding: 0 6px; background: none; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-shadow: var(--name-halo); }
 /* (held at the stage's edge, far off: an arrow that says which way it lies; names.js's TOWARD is its room) */
