@@ -62,7 +62,8 @@
    screen's own shades: square, a 3 px line, a hard shadow, pixel letters */
 .dm-hud {
   --hud-ink: var(--dm-0);
-  --hud-muted: var(--dm-1);
+  /* (anything read is shade 0: shade 1 on shade 3 is 3.3:1) */
+  --hud-muted: var(--dm-0);
   --hud-glass: var(--dm-3);
   --hud-glass-hi: var(--dm-3);
   --hud-line: var(--dm-0);
@@ -103,7 +104,7 @@
 }
 .dm-chip:hover, .dm-chip:focus-visible, .dm-menu .hud-btn:hover, .dm-menu .hud-btn:focus-visible { background: var(--dm-2); border-color: var(--dm-0); outline: none; }
 .dm-chip:active, .dm-menu .hud-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--dm-1); }
-.dm-chip kbd { font: inherit; opacity: 0.65; }
+.dm-chip kbd { font: inherit; }
 /* by touch a chip takes a whole finger */
 @media (pointer: coarse) { .dm-chip, .dm-menu .hud-btn { min-height: 44px; } }
 .dm-turn { display: inline-flex; gap: 0.4rem; }
@@ -114,7 +115,7 @@
 .dm-menu .hud-menu-list > * { padding: 0.6rem 0.6rem; font: 400 var(--dm-text)/1.5 var(--dm-font); text-transform: uppercase; }
 .dm-menu .hud-menu-list > :is(button, a):hover, .dm-menu .hud-menu-list > :is(button, a):focus-visible { background: var(--dm-2); }
 .dm-menu .hud-menu-list b { font-weight: 400; }
-.dm-menu .hud-menu-list [aria-pressed='false'] { color: var(--dm-1); }
+.dm-menu .hud-menu-list [aria-pressed='false'] { color: var(--dm-0); }
 
 .dm-banner { position: absolute; left: 50%; top: 42%; margin: 0; padding: 0.9rem 1.2rem; transform: translate(-50%, -50%); background: var(--dm-0); color: var(--dm-3); font: 400 clamp(0.9rem, 0.7rem + 0.8vw, 1.4rem)/1 var(--dm-font); text-transform: uppercase; box-shadow: 4px 4px 0 var(--dm-1); }
 
@@ -134,7 +135,7 @@
 .dm-list li[data-got]::before { background: var(--dm-0); }
 .dm-list a { color: var(--dm-0); text-decoration: underline; text-underline-offset: 3px; }
 .dm-list b { font-weight: 400; color: var(--dm-0); }
-.dm-list span { color: var(--dm-1); }
+.dm-list span { color: var(--dm-0); }
 
 /* the foot: the hint or the prompt, centred on the screen (the kit's foot
    keeps the "?" corner on the right, so the left keeps as much); on a phone
@@ -152,7 +153,7 @@
 .dm-hud[data-touch] .dm-prompt { pointer-events: none; }
 .dm-prompt .hud-prompt-key { display: inline-grid; place-items: center; flex: none; width: 1.5rem; min-width: 0; height: 1.5rem; padding: 0; border: 0; border-radius: 50%; background: var(--dm-0); color: var(--dm-3); font: 400 var(--dm-text)/1 var(--dm-font); }
 .dm-dialog { position: absolute; left: 50%; bottom: clamp(0.8rem, 3%, 1.4rem); z-index: 4; width: min(40rem, calc(100% - 1.6rem)); padding: 0.9rem 1.1rem 0.7rem; transform: translateX(-50%); background: var(--dm-3); color: var(--dm-0); border: 4px double var(--dm-0); outline: 3px solid var(--dm-3); box-shadow: 0 0 0 6px var(--dm-0); }
-.dm-dialog-kicker { margin: 0 0 0.45rem; color: var(--dm-1); font: 400 var(--dm-text)/1.2 var(--dm-font); text-transform: uppercase; }
+.dm-dialog-kicker { margin: 0 0 0.45rem; color: var(--dm-0); font: 400 var(--dm-text)/1.2 var(--dm-font); text-transform: uppercase; }
 .dm-dialog-title { margin: 0 0 0.6rem; font: 400 clamp(var(--dm-text), 0.6rem + 0.25vw, 0.82rem)/1.35 var(--dm-font); text-transform: uppercase; }
 .dm-dialog-text { margin: 0; font: 400 var(--dm-text)/1.9 var(--dm-font); }
 .dm-ghost { visibility: hidden; }
