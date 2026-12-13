@@ -29,7 +29,7 @@ import { worldCheck } from '../lib/device';
 import { handheld } from '../lib/handheld';
 import { WORLD_MB, worldAt } from '../components/worlds/worlds';
 import { cutsceneWay, nearWorld, pressWorld, readyWays } from '../components/cutscene/wayIn';
-import { fromPick, fromSave, intoCurve, wayIn } from '../components/curve/wayIn';
+import { fromPick, fromSave, wayIn } from '../components/curve/wayIn';
 import { forgetSaved, readSaved, shipOfWhere } from '../components/universe/arrival/where';
 import { onCurveReady } from '../components/curve/ready';
 import UniverseMap from '../components/universe/UniverseMap';
@@ -91,6 +91,8 @@ const GATE_HOLD = 20000;
 // and the Curve's portal ride, held in its vortex for the Curve to draw
 // (curve/ready.js): the ride is its loading
 const CURVE_HOLD = 20000;
+// and the menu's still, as it goes, for the map's next frame under it (its 'uncovered' event): at most
+const STILL_LIFT = 300;
 
 // The galaxy's page and its scene, fetched once its gate is picked or
 // flown into, so the jump into it isn't waiting on them (App.jsx loads the
@@ -282,6 +284,18 @@ export default function Universe({ ask = false }) {
     else openMenu('map');
   };
   const toMapNow = useRef(toMap); // (for the scene's events, which keep their first render's closure)
+  // The menu's still (FlightBackdrop, an opaque picture of the map as it opened) while the menu or the nav map is
+  // up: the map steps under it but isn't drawn (`covered`, the scene's underStill.js). As it goes, the still waits
+  // for the map's next frame (its 'uncovered' event), so what it lifts off is the map now, not the frame it was
+  // copied from; or STILL_LIFT ms at most, should no frame come (a menu opened and shut inside one of them).
+  const stillWanted = (menu.open || charting) && !leaving && mapState === 'live';
+  const [stillHeld, setStillHeld] = useState(false);
+  useEffect(() => {
+    if (stillWanted) return void setStillHeld(true);
+    const id = setTimeout(() => setStillHeld(false), STILL_LIFT);
+    return () => clearTimeout(id);
+  }, [stillWanted]);
+  const stillUp = stillWanted || (stillHeld && !leaving && mapState === 'live');
   // a controller's Start (and B while it's up): the menu opened and shut, as Esc's is (universe/controls.js's PAD_PRESSES)
   const padMenu = (what) => {
     if (what === 'close' || menu.open) closeMenu();
@@ -542,9 +556,9 @@ export default function Universe({ ask = false }) {
     }, reduced ? 0 : DIVE_MS);
   };
   // Into the Curve, its own universe now (pages/Curve.jsx): a Rick portal
-  // whose ship would come out in the map's old pocket (the Curve Rift, or
-  // the gun fired at home) takes the page to /curve instead, at the
-  // crossing's peak, where the scene says so ('sector'). The crossing's
+  // onto it (the Curve Rift, or the gun fired at home) takes the page to
+  // /curve, at the crossing's peak, where the scene says so ('curve'; the
+  // ship held at the way in, never put in the map's old pocket). The crossing's
   // portal ride holds in its vortex till the Curve has drawn (curve/ready.js),
   // CURVE_HOLD at most, so the ride is the Curve's loading. It opens where a
   // trip through it was going, the gun's world, or the Citadel (curve/wayIn.js)
@@ -557,7 +571,7 @@ export default function Universe({ ask = false }) {
     setCharting(false);
     prefetchCurve();
     handJumpTill(onCurveReady, CURVE_HOLD);
-    navigate(wayIn({ ship: map.current.where?.()?.ship, then: e.then }), FROM_MAP);
+    navigate(wayIn({ then: e.then }), FROM_MAP);
   };
   // the phone unlocked: the Dickansh and Deekbeggers Universe (its page keeps
   // the password the lock screen kept for it)
@@ -664,6 +678,7 @@ export default function Universe({ ask = false }) {
   // portal or the RV's Blue Sky: the scene has the ship out at the place
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
+    if (e.type === 'uncovered') return setStillHeld(false); // (the map drawn under the still as it is now: the still may go)
     if (e.type === 'land') return landed(e);
     if (e.type === 'homePage') return homePage(e);
     if (e.type === 'foot' && ['out', 'off', 'in'].includes(e.id)) setInStation(e.id === 'out' && e.where === 'station');
@@ -754,7 +769,7 @@ export default function Universe({ ask = false }) {
       // joined as the mouth begins to swell where the Rift's shot has it
       // framed (where it can't play, no 3D or less motion, its 2D portal as before)
       const ride = e.ride && canRide() ? { look: e.ride } : null;
-      prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'sector')
+      prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'curve')
       const ev = ride ? jumpEvent('hyper', { from: CROSS_JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() });
       window.dispatchEvent(ev);
       // (App.jsx has it and will call the flash, however the overlay ends: the map waits on that, not its own
@@ -791,7 +806,7 @@ export default function Universe({ ask = false }) {
       unlock('citadelfall'); // (you helped bring it down)
       comms.current?.handle(e);
     } else if (e.type === 'rifted') unlock('rifted'); // (the crew's line comes as an event of its own)
-    else if (e.type === 'sector' && intoCurve(e.id)) toCurve(e);
+    else if (e.type === 'curve') toCurve(e);
     else if (e.type === 'sector') {
       // through a portal into the other sector of the map: a place picked on
       // this side is let go (a trip on through it picked where it's going)
@@ -973,6 +988,7 @@ export default function Universe({ ask = false }) {
         onOpen={(id, o) => go(byId(id), undefined, o)}
         handle={map}
         frozen={(Boolean(leaving) && leaving.mode !== 'home') || (menu.open && !online.on)}
+        covered={stillWanted}
         quiet={quiet}
         controls={controls}
         onControls={setControls}
@@ -1032,7 +1048,7 @@ export default function Universe({ ask = false }) {
         </Suspense>
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
-      {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
+      {stillUp && <FlightBackdrop />}
       {!leaving && <HudShift skin={look.skin} corners={look.corners} dress={look.dress} />}
       {quiet && !leaving && (
         <FlightMenu

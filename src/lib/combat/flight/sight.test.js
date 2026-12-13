@@ -105,6 +105,23 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
     expect(bent(undefined, 7)).toEqual([true, true]); // (no hand named: AIM’s own cones, as they were)
   });
 
+  it('bends a shot onto the lead from where it leaves, so one fired from a muzzle off the middle meets it', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    sight.update(ship, [near(0.5, 20)], DT, feed());
+    const lead = st.lead;
+    // (how far the line from `from` along `d` passes from the lead)
+    const miss = (from, d) => {
+      const v = [lead.x - from.x, lead.y - from.y, lead.z - from.z];
+      const k = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+      return Math.hypot(v[0] - d[0] * k, v[1] - d[1] * k, v[2] - d[2] * k);
+    };
+    const muzzle = { x: ship.x + 0.4, y: ship.y - 0.2, z: ship.z - 0.3 };
+    const fromMiddle = sight.aim(nose(ship), ship, 1);
+    const fromMuzzle = sight.aim(nose(ship), muzzle, 1);
+    expect(miss(muzzle, fromMuzzle)).toBeLessThan(miss(muzzle, fromMiddle) * 0.5);
+  });
+
   it('gives no help on a slipping lock, and fades past the guns’ effective reach', () => {
     const st = fresh();
     const sight = createSight(st);
