@@ -392,6 +392,136 @@
           0.055
         ]
       ]
+    },
+    "PalmTree_1": {
+      "family": "palmtree",
+      "file": "palmtree.glb",
+      "parts": [
+        "bark",
+        "leaves"
+      ],
+      "tris": 472,
+      "tris1": 166,
+      "radius": 3.55,
+      "height": 5.114,
+      "trunk": 0.183,
+      "kind": "tree",
+      "tones": [
+        [
+          0.2005,
+          0.3443,
+          0.031
+        ],
+        [
+          0.2552,
+          0.4382,
+          0.0395
+        ]
+      ]
+    },
+    "PalmTree_2": {
+      "family": "palmtree",
+      "file": "palmtree.glb",
+      "parts": [
+        "bark",
+        "leaves"
+      ],
+      "tris": 368,
+      "tris1": 134,
+      "radius": 3.672,
+      "height": 5.24,
+      "trunk": 0.239,
+      "kind": "tree",
+      "tones": [
+        [
+          0.2005,
+          0.3443,
+          0.031
+        ],
+        [
+          0.2552,
+          0.4382,
+          0.0395
+        ]
+      ]
+    },
+    "PalmTree_3": {
+      "family": "palmtree",
+      "file": "palmtree.glb",
+      "parts": [
+        "bark",
+        "leaves"
+      ],
+      "tris": 344,
+      "tris1": 110,
+      "radius": 3.075,
+      "height": 4.628,
+      "trunk": 0.21,
+      "kind": "tree",
+      "tones": [
+        [
+          0.2005,
+          0.3443,
+          0.031
+        ],
+        [
+          0.2552,
+          0.4382,
+          0.0395
+        ]
+      ]
+    },
+    "PalmTree_4": {
+      "family": "palmtree",
+      "file": "palmtree.glb",
+      "parts": [
+        "bark",
+        "leaves"
+      ],
+      "tris": 472,
+      "tris1": 166,
+      "radius": 3.43,
+      "height": 3.66,
+      "trunk": 0.197,
+      "kind": "tree",
+      "tones": [
+        [
+          0.2005,
+          0.3443,
+          0.031
+        ],
+        [
+          0.2552,
+          0.4382,
+          0.0395
+        ]
+      ]
+    },
+    "PalmTree_5": {
+      "family": "palmtree",
+      "file": "palmtree.glb",
+      "parts": [
+        "bark",
+        "leaves"
+      ],
+      "tris": 264,
+      "tris1": 90,
+      "radius": 2.516,
+      "height": 1.789,
+      "trunk": 0.188,
+      "kind": "tree",
+      "tones": [
+        [
+          0.2005,
+          0.3443,
+          0.031
+        ],
+        [
+          0.2552,
+          0.4382,
+          0.0395
+        ]
+      ]
     }
   },
   "materials": {
@@ -430,6 +560,23 @@
       }
     },
     "NormalTree_Bark": {
+      "alpha": "opaque",
+      "leaf": false,
+      "wind": "tree",
+      "maps": {
+        "colour": "1024x1024",
+        "normal": "1024x1024"
+      }
+    },
+    "PalmTree_Leaves": {
+      "alpha": "mask",
+      "leaf": true,
+      "wind": "tree",
+      "maps": {
+        "colour": "512x512"
+      }
+    },
+    "PalmTree_Trunk": {
       "alpha": "opaque",
       "leaf": false,
       "wind": "tree",
