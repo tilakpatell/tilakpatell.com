@@ -4,11 +4,11 @@
 // and the traffic (each at its height), the far fights, the events going
 // on, whose space it is, where you came in from far away,
 // the generated place it's at, docked or not, with the shared clock, and the
-// generated planets round it.
+// generated planets round it, and the rich fields scanned near it.
 // Out of scene.js, and pure: it reads what the scene hands it.
 //
 // createWhere({ state, wall, onFoot, pilots, traffic, places, events,
-//   holder, label, generated, law }) → () → Where
+//   holder, label, generated, ore, law }) → () → Where
 //   state: the scene's own (ship, at, jump, auto, then, crash, interdicted,
 //     hyperAt, stats, fights, spaceT), read at each ask
 //   wall() → seconds, the hyperdrive's clock; onFoot() → boolean
@@ -23,6 +23,8 @@
 //   generated() → the planets round the ship for the nav map's marks, or
 //     none (the scene passes places/planetsAround.js's, which reaches the
 //     generator: places/genMarks.js makes them marks)
+//   ore() → the rich fields scanned round the ship with ore left (the scene
+//     passes cargo/richFields.js's: chart/marks.js makes them marks), or none
 //   law() → what the law has on you where the ship is (the scene's, from
 //     wanted.js: { stars, bounty, lawless, elsewhere: [{ key, name, bounty }] }),
 //     or null
@@ -32,11 +34,11 @@
 //   events: [{ id, kind, name, x, y, z, big }], holder: { id, name, side } |
 //   null, cameFrom: { id, name, at, key } | null, place: id | null,
 //   docked, t, traffic: [{ id, kind, x, y, z }], generated: [{ id, name, at,
-//   color, tags }], law }, every point in the map's frame.
+//   color, tags }], ore: [{ id, name, type, at }], law }, every point in the map's frame.
 
 import { HYPER, hyperState } from './nav';
 
-export function createWhere({ state, wall, onFoot, pilots, traffic = null, places = null, events = null, holder = () => null, label = () => '', generated = () => [], law = () => null }) {
+export function createWhere({ state, wall, onFoot, pilots, traffic = null, places = null, events = null, holder = () => null, label = () => '', generated = () => [], ore = () => [], law = () => null }) {
   return function where() {
     const s = state.ship;
     const leg = state.jump ? { id: state.jump.id, drive: 'hyper' } : state.auto ? { id: state.auto.id, drive: (state.auto.od ?? 1) > 1 ? 'super' : 'cruise' } : null;
@@ -63,6 +65,7 @@ export function createWhere({ state, wall, onFoot, pilots, traffic = null, place
       t: state.spaceT,
       traffic: traffic?.chart ?? [], // (each group by its lead)
       generated: generated() ?? [], // (the generated planets round the ship: places/genMarks.js)
+      ore: ore() ?? [], // (the rich fields scanned round the ship: cargo/richFields.js)
       law: law() ?? null, // (the stars and the bounty known in this sector, and the bounties elsewhere: wanted.js)
     };
   };

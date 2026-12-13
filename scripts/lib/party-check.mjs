@@ -50,6 +50,34 @@ const placeAlpha = async (a, b, dist, from) => {
     [at, dist],
   );
 };
+// A wait's timeout, with what it last saw put after it, so a red run says
+// why: what the wait itself last read (the members each dialog listed,
+// Bravo's chip), then on each side the party kept (partyStore.js's tp-party:
+// per key, its members by name, who leads and at what epoch; [] for none
+// kept), the online corner and the dialog's words. What's read for it can
+// fail too (a page gone), and then the timeout is said as it was. A wait
+// that passes says how long it took (`secs`), so the green runs show how
+// near their limit they came.
+const saying = (a, b, last = () => ({})) => async (e) => {
+  const read = async () => ({ ...(await last()), kept: await bothSides(a, b, kept), corner: await bothSides(a, b, corner), dialog: await bothSides(a, b, dialogText) });
+  const seen = await read().catch((err) => `unread: ${err.message.split('\n')[0]}`);
+  throw new Error(`${e.message.split('\n')[0]}; last seen ${JSON.stringify(seen)}`);
+};
+const kept = (page) =>
+  page.evaluate(() => {
+    try {
+      // (runtime/saves.js keeps a registered key as { v, data })
+      const raw = JSON.parse(window.localStorage.getItem('tp-party') ?? 'null');
+      const keys = (raw && 'v' in raw ? raw.data : raw)?.keys ?? {};
+      return Object.values(keys).map(({ party: p }) => ({ members: p?.members?.map((m) => m.name) ?? null, leader: p?.members?.find((m) => m.id === p.leader)?.name ?? null, epoch: p?.epoch ?? null }));
+    } catch {
+      return 'unreadable';
+    }
+  });
+const corner = (page) => page.evaluate(() => document.querySelector('.universe-online-pill')?.textContent.replace(/\s+/g, ' ').trim() ?? null);
+const dialogText = (page) => page.evaluate(() => document.querySelector('.party-dialog')?.textContent.replace(/\s+/g, ' ').trim().slice(0, 400) ?? null);
+const bothSides = async (a, b, read) => ({ Alpha: await read(a), Bravo: await read(b) });
+const secs = (t) => `${((Date.now() - t) / 1000).toFixed(0)} s`;
 const tagFor = (page, who) =>
   page.evaluate((who) => {
     const tag = [...document.querySelectorAll('.universe-tag[data-on]')].find((t) => t.querySelector('b')?.textContent === who);
@@ -83,15 +111,18 @@ export async function partyCheck({ a, b, base, check, waitFor, chipText, start, 
   // Bravo hears the invite (the corner's dot) and says yes in the dialog
   await openDialog(b, 'Party');
   const yes = b.locator('.party-dialog button[aria-label="Join Alpha’s party"]');
-  await yes.waitFor({ timeout: 60000 });
+  await yes.waitFor({ timeout: 60000 }).catch(saying(a, b));
   await shot(b, 'invited');
   await press(yes);
   const both = (m) => m.length === 2 && m.every((x) => x.here) && m.find((x) => x.name === 'Alpha')?.leader;
+  let members = null;
+  const joined = Date.now();
   const seen = await waitFor(async () => {
     const [x, y] = [await membersOf(a), await membersOf(b)];
+    members = { Alpha: x, Bravo: y };
     return both(x) && both(y) ? [x, y] : null;
-  }, 60000, 'both in one party, Alpha leading');
-  check(true, `one party, both online, Alpha leads: ${JSON.stringify(seen[0])}`);
+  }, 60000, 'both in one party, Alpha leading').catch(saying(a, b, () => ({ members })));
+  check(true, `one party, both online, Alpha leads, ${secs(joined)} after the yes (of 60 s): ${JSON.stringify(seen[0])}`);
   await shot(a, 'members');
 
   // a line each way, read on the other side
@@ -138,15 +169,18 @@ export async function partyCheck({ a, b, base, check, waitFor, chipText, start, 
 
   // in Bree: the chip counts the party mate on your side, and a quip over the ghost
   const w = '/middle-earth/bree';
+  const into = Date.now();
   await Promise.all([a.goto(base + w), b.goto(base + w)]);
+  let chipSeen = null;
   const chip = await waitFor(async () => {
     await Promise.all([start(a), start(b)]);
     const t = await chipText(b);
+    chipSeen = t;
     return t && /ally|allies/i.test(t) ? t : null;
     // (a town warms its whole scene before it shows, nodes/stage.js's prepare: in software that is its 20 s
     // wait in each of two browsers on a runner's two cores, so the town is given five minutes, not two and a half)
-  }, 300000, `${w}: Bravo’s chip counts Alpha on their side`);
-  check(/your ally$|1 ally$/.test(chip), `${w}: Bravo’s chip ${JSON.stringify(chip)}`);
+  }, 300000, `${w}: Bravo’s chip counts Alpha on their side`).catch(saying(a, b, async () => ({ chip: { Bravo: chipSeen, Alpha: await chipText(a) } })));
+  check(/your ally$|1 ally$/.test(chip), `${w}: Bravo’s chip ${JSON.stringify(chip)}, ${secs(into)} after both went (of 300 s)`);
   const said = await a.evaluate(() => window.dispatchEvent(new CustomEvent('tp:party', { detail: { tab: 'quick' } })));
   await a.locator('.party-dialog').waitFor({ timeout: 60000 });
   check(said, 'the dialog opens over a world (tp:party)');

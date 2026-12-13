@@ -23,6 +23,8 @@
 //   in a shader whose full sun on that ground is `full`
 // NIGHT_GLSL: nightOf and backlitOf in GLSL, the same numbers
 
+import { linearOf, luma } from '../colour';
+
 export const NIGHT = Object.freeze({ day: 0.12, deep: -0.35, share: 0.14, tint: '#b4c4ff', forward: 6, rim: 1.2 });
 
 const ease = (a, b, x) => {
@@ -34,16 +36,9 @@ const ease = (a, b, x) => {
 export const nightOf = (ndl) => 1 - ease(NIGHT.deep, NIGHT.day, ndl);
 export const backlitOf = (c) => Math.max(c, 0) ** NIGHT.forward;
 
-const linear = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
-    const v = c / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-};
 export function nightTint() {
-  const c = linear(NIGHT.tint);
-  const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const c = linearOf(NIGHT.tint);
+  const y = luma(c);
   return c.map((v) => v / y);
 }
 export const nightLight = (full) => nightTint().map((v) => v * NIGHT.share * full);
