@@ -91,6 +91,8 @@ const GATE_HOLD = 20000;
 // and the Curve's portal ride, held in its vortex for the Curve to draw
 // (curve/ready.js): the ride is its loading
 const CURVE_HOLD = 20000;
+// and the menu's still, as it goes, for the map's next frame under it (its 'uncovered' event): at most
+const STILL_LIFT = 300;
 
 // The galaxy's page and its scene, fetched once its gate is picked or
 // flown into, so the jump into it isn't waiting on them (App.jsx loads the
@@ -284,6 +286,18 @@ export default function Universe({ ask = false }) {
     else openMenu('map');
   };
   const toMapNow = useRef(toMap); // (for the scene's events, which keep their first render's closure)
+  // The menu's still (FlightBackdrop, an opaque picture of the map as it opened) while the menu or the nav map is
+  // up: the map steps under it but isn't drawn (`covered`, the scene's underStill.js). As it goes, the still waits
+  // for the map's next frame (its 'uncovered' event), so what it lifts off is the map now, not the frame it was
+  // copied from; or STILL_LIFT ms at most, should no frame come (a menu opened and shut inside one of them).
+  const stillWanted = (menu.open || charting) && !leaving && mapState === 'live';
+  const [stillHeld, setStillHeld] = useState(false);
+  useEffect(() => {
+    if (stillWanted) return void setStillHeld(true);
+    const id = setTimeout(() => setStillHeld(false), STILL_LIFT);
+    return () => clearTimeout(id);
+  }, [stillWanted]);
+  const stillUp = stillWanted || (stillHeld && !leaving && mapState === 'live');
   // a controller's Start (and B while it's up): the menu opened and shut, as Esc's is (universe/controls.js's PAD_PRESSES)
   const padMenu = (what) => {
     if (what === 'close' || menu.open) closeMenu();
@@ -666,6 +680,7 @@ export default function Universe({ ask = false }) {
   // portal or the RV's Blue Sky: the scene has the ship out at the place
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
+    if (e.type === 'uncovered') return setStillHeld(false); // (the map drawn under the still as it is now: the still may go)
     if (e.type === 'land') return landed(e);
     if (e.type === 'homePage') return homePage(e);
     if (e.type === 'foot' && ['out', 'off', 'in'].includes(e.id)) setInStation(e.id === 'out' && e.where === 'station');
@@ -975,6 +990,7 @@ export default function Universe({ ask = false }) {
         onOpen={(id, o) => go(byId(id), undefined, o)}
         handle={map}
         frozen={(Boolean(leaving) && leaving.mode !== 'home') || (menu.open && !online.on)}
+        covered={stillWanted}
         quiet={quiet}
         controls={controls}
         onControls={setControls}
@@ -1034,7 +1050,7 @@ export default function Universe({ ask = false }) {
         </Suspense>
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
-      {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
+      {stillUp && <FlightBackdrop />}
       {!leaving && <HudShift skin={look.skin} corners={look.corners} dress={look.dress} />}
       {quiet && !leaving && (
         <FlightMenu

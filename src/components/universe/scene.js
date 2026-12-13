@@ -82,7 +82,9 @@
 // targeting HUD's box: the reticle, the lock, the lead and the nav bracket
 // are its children), net (online/client.js's link to the other pilots, or
 // null), tags (a ref to the box their callsigns go in), frozen (the page
-// is leaving: stop drawing), onPick(id), onOpen(id) (a station's sign was
+// is leaving: stop drawing), covered (the menu's opaque still is over the
+// whole page: stepped, not drawn, ./underStill.js; the 'uncovered' event
+// says a fresh frame is drawn under it), onPick(id), onOpen(id) (a station's sign was
 // clicked: go to its page), onEvent(event), onLand(), onCrash(id, page) (the ship
 // went into a planet or a station too fast and the impact has played, or
 // fell into the black hole and is gone: true if the page goes on into its
@@ -212,6 +214,7 @@ import { createGunPortal } from './gunPortalFx';
 import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createJumpRun } from './jumpRun';
 import { createArrivalHold } from './arrivalHold';
+import { createUnderStill } from './underStill';
 import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
@@ -626,6 +629,9 @@ export async function create(canvas, ctx) {
   const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship’s launch before the page’s flash, and its drop out (jumpRun.js)
   const arrival = createArrivalHold();
   const arrivalCover = {}; // (lib/screenCover's owner: the map's long jumps)
+  const underStill = createUnderStill(); // (the menu's still over the map, props.covered: stepped, not drawn, ./underStill.js)
+  const stillCover = {}; // (and lib/screenCover's owner for it: a beat not drawn is not judged)
+  let sized = false; // the drawing buffer sized again since the last beat (cleared: drawn even under the still)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
@@ -6731,7 +6737,11 @@ export async function create(canvas, ctx) {
     engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
-    drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
+    sized = false;
+    setScreenCover(stillCover, !under.draw);
+    if (under.draw) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
@@ -7591,6 +7601,7 @@ export async function create(canvas, ctx) {
     resize(w, h) {
       size.w = Math.max(1, w);
       size.h = Math.max(1, h);
+      sized = true;
       followDrawn();
       measure(true);
       watchPanel();
@@ -7681,6 +7692,7 @@ export async function create(canvas, ctx) {
     // passes go and the map stills, as its watchdog's onSlow had it (once:
     // the floor is the runtime's to reach once a world)
     lowerQuality(level) {
+      sized = true; // (a new level may size the buffer again)
       const at = paceTo(level);
       followDrawn();
       if (at.floor && !state.low) {
@@ -7934,6 +7946,7 @@ export async function create(canvas, ctx) {
       disposed = true;
       detachSocial();
       setScreenCover(arrivalCover, false);
+      setScreenCover(stillCover, false);
       unsetJumpShip();
       portalShot.dispose();
       emergeShot.dispose();
