@@ -264,18 +264,6 @@
     "license": "© BAPS Swaminarayan Sanstha",
     "source": "https://usa.akshardham.org/media"
   },
-  "h-dome": {
-    "url": "https://akshardham.com/newdelhi/wp-content/uploads/2015/03/mandap-04.jpg",
-    "widths": [
-      960,
-      1440
-    ],
-    "alt": "A carved stone dome at Akshardham in New Delhi, seen from directly below",
-    "title": "Mandapam dome, New Delhi",
-    "author": "BAPS Swaminarayan Sanstha",
-    "license": "© BAPS Swaminarayan Sanstha",
-    "source": "https://akshardham.com/download/photo-galleries/"
-  },
   "exp-aws": {
     "commons": "File:NOIRLab HQ Server Racks (6V6A0375-CC).jpg",
     "widths": [
@@ -414,15 +402,6 @@
       1280
     ],
     "alt": "The turquoise Kawarau River winding through a rocky gorge lined with golden autumn trees, under an arched bridge"
-  },
-  "me-mordor": {
-    "commons": "File:Red crater (24511166521).jpg",
-    "widths": [
-      640,
-      1280,
-      1920
-    ],
-    "alt": "The rust-red scarred walls of Red Crater on the Tongariro Alpine Crossing, with the dark cone of Mount Ngauruhoe behind"
   },
   "office-electric-city": {
     "commons": "File:Scranton, Pennsylvania, restored historic Electric City sign by Carol Highsmith (LOC highsm.04369).jpg",

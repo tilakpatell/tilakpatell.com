@@ -4,8 +4,13 @@
 // bloom for what is over white only, lib/three/bloom's numbers drawn the
 // house's way, lib/three/bloomPass; then a grade:
 // contrast, saturation, split toning, a vignette and fine grain), sized to its canvas,
-// that steps its own quality down when frames run long, tells the game when
-// the GPU goes away, and frees everything it made when the game ends.
+// that steps its own quality down when frames run long and back up when
+// they don't (lib/three/stageLadder), tells the game when the GPU goes
+// away, and frees everything it made when the game ends. On High and Ultra
+// a scene may ask for ambient occlusion (`occlusion`, lib/three/
+// stageOcclusion), SMAA stands in where the picture has no multisampling,
+// and the grade ends on a static blue-noise dither, so a sky or a dark
+// room doesn't band.
 //
 // Loaded only with a game, so nobody else downloads Three.js.
 
@@ -14,7 +19,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { budget, pixelRatio } from './device';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { LEVELS, budget, device, pixelRatio } from './device';
 import { debugOn, debugPanel } from './debugPanel';
 import { guard } from './three/frameGuard';
 import { prepareScene, warmDraw } from './three/gpuWork';
@@ -27,6 +33,9 @@ export { canvasTexture, hot };
 import { BLOOM } from './three/bloom';
 import { HouseBloomPass } from './three/bloomPass';
 import { LOOK } from './three/house';
+import { blueNoiseTexture } from './three/noise';
+import { createLadder, stageRungs } from './three/stageLadder';
+import { createOcclusion } from './three/stageOcclusion';
 
 // The last step, on the display-ready picture: a film-like grade.
 export const GRADE = {
@@ -62,6 +71,29 @@ export const GRADE = {
     }`,
 };
 
+// GRADE for a stage on High or Ultra: the same, ending on a static blue-noise
+// dither of one step of the screen's 8 bits, so a smooth gradient (a sky, a
+// dark room's falloff) breaks into noise finer than the eye reads rather than
+// into bands. Static, the pattern fixed to the screen's pixels (the grain is
+// what moves). GRADE itself is left as it is: other worlds draw with it.
+export const ditherGrade = (grade = GRADE) => ({
+  uniforms: { ...grade.uniforms, tDither: { value: null }, uDither: { value: 1 / 255 } },
+  vertexShader: grade.vertexShader,
+  fragmentShader: grade.fragmentShader
+    .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse, tDither;\n    uniform float uDither;')
+    .replace('gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);', 'c += (texture2D(tDither, gl_FragCoord.xy / 32.0).r - 0.5) * uDither;\n      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);'),
+});
+
+// The quality level in force (lib/device's detail), 'high' where it can't be read.
+const levelNow = () => {
+  try {
+    const d = device().detail;
+    return LEVELS.includes(d) ? d : 'high';
+  } catch {
+    return 'high';
+  }
+};
+
 // Free a whole tree: geometries, materials and every texture they hold.
 export function disposeTree(root) {
   root.traverse((o) => {
@@ -77,11 +109,12 @@ export function disposeTree(root) {
 }
 
 // The sharpest the stage draws at: lib/device's ratio for this device under
-// 1.75 (so a high-tier desktop on a plain monitor is supersampled, drawn at
-// 1.25 pixels for each of the screen's), and the screen's own pixels at
-// most for software rendering. The watchdog below steps it down from there.
+// 1.75, or 2 on Ultra, a retina screen's own pixels (so a high-tier desktop
+// on a plain monitor is supersampled, drawn at 1.25 pixels for each of the
+// screen's), and the screen's own pixels at most for software rendering.
+// The watchdog below steps it down from there, and back.
 export function stageRatio({ soft = false, tier } = {}) {
-  return pixelRatio(soft ? 1 : 1.75, tier);
+  return pixelRatio(soft ? 1 : (tier ?? levelNow()) === 'ultra' ? 2 : 1.75, tier);
 }
 
 // The stage's own values for the tuning panel (lib/debugPanel): the bloom,
@@ -182,15 +215,22 @@ export function stageSizing({ ratio: r0 = 1, soft = false, canvas, buffers }) {
   };
 }
 
-// Steps down when frames run long: sharpness first, then shadows, then
-// bloom, then sharpness again. Nothing comes back during a game, so the
-// picture doesn't flicker between settings.
-const LADDER = ['full', 'ratio', 'shadows', 'bloom', 'low'];
+// The rungs' names in the ladder's order (lib/three/stageLadder): a
+// scene's setLevel(name) holds it at that rung or past it.
+const ORDER = ['full', 'occlusion', 'bloom', 'ratio', 'shadows', 'softer', 'smaa', 'soft', 'low'];
 
-export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, fov = 60, near = 0.1, far = 600, onLost, onSlow } = {}) {
+// createStage(canvas, { soft, bloom, exposure, shadows, occlusion, fov, near, far, onLost, onSlow })
+// `occlusion`: false (the default), true for lib/three/stageOcclusion's
+// numbers (a world in metres), or { radius, intensity, thickness, falloff,
+// samples } for a scene of another size or look. Given on High and Ultra
+// only, and the first thing the ladder sheds.
+export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, occlusion = false, fov = 60, near = 0.1, far = 600, onLost, onSlow } = {}) {
   // what this device can afford (lib/device): a phone starts less sharp with
-  // less multisampling, a weak device without shadows or bloom
+  // less multisampling, a weak device without shadows or bloom; what costs a
+  // frame beyond that (occlusion, SMAA, the dither) on High and Ultra alone
   const fit = budget();
+  const level = levelNow();
+  const fine = !soft && (level === 'high' || level === 'ultra');
   const renderer = quiet(new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false, stencil: false }));
   // (what arrives late is held back until it's ready, not waited for:
   // lib/three/frameGuard; the composer's buffers are the frame's at any
@@ -201,7 +241,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = shadows && !soft && fit.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const full = stageRatio({ soft });
+  const full = stageRatio({ soft, tier: level });
   renderer.setPixelRatio(full);
 
   const scene = new THREE.Scene();
@@ -210,13 +250,25 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   // the scene renders into a multisampled target (the canvas's own
   // antialiasing doesn't reach an offscreen target), then bloom, then the
   // tone map, then the grade
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: soft ? 0 : fit.samples });
+  // (a chip that can't multisample a float buffer gets none: SMAA stands in)
+  const samples = soft ? 0 : Math.min(fit.samples, renderer.capabilities.maxSamples ?? fit.samples);
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
+  // the scene's shade in its corners and under what stands on the ground,
+  // before the bloom, so what glows isn't shaded
+  const occlusionPass = occlusion && fine ? createOcclusion(scene, camera, occlusion === true ? {} : occlusion) : null;
+  if (occlusionPass) composer.addPass(occlusionPass);
   const bloomPass = new HouseBloomPass(new THREE.Vector2(256, 256), bloom.strength, bloom.radius, bloom.threshold, { knee: bloom.knee, peak: bloom.peak, falloff: bloom.falloff });
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
-  const gradePass = new ShaderPass(GRADE);
+  // SMAA on the display-ready picture, before the grade's grain (which it
+  // would read as edges); on only where the buffers have no samples
+  const smaaPass = fine && fit.samples > 0 ? new SMAAPass() : null;
+  if (smaaPass) composer.addPass(smaaPass);
+  const dither = fine ? blueNoiseTexture(32, 1) : null;
+  const gradePass = new ShaderPass(fine ? ditherGrade() : GRADE);
+  if (dither) gradePass.uniforms.tDither.value = dither;
   composer.addPass(gradePass);
   const grade = (o = {}) => {
     const u = gradePass.uniforms;
@@ -227,8 +279,10 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     if (o.shadow) u.uShadow.value.setRGB(...o.shadow);
     if (o.high) u.uHigh.value.setRGB(...o.high);
   };
-  let useBloom = !soft;
-  let level = soft ? LADDER.indexOf('bloom') : 0;
+  // the ladder this scene has: its rungs from what it was given
+  const rungs = stageRungs({ full, occlusion: !!occlusionPass, bloom: !soft && !!fit.bloom, shadows: renderer.shadowMap.enabled, samples, smaa: !!smaaPass });
+  const ladder = createLadder({ rungs });
+  let k = 1; // the world's own sharpness (scale(k), lib/three/pace's step)
 
   // (the buffers made at the next frame drawn: stageSizing above; the
   // camera's shape at once, so what's placed over the canvas lines up)
@@ -260,44 +314,44 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   };
   canvas.addEventListener('webglcontextlost', onContextLost);
 
-  const setLevel = (name) => {
-    level = Math.max(level, LADDER.indexOf(name));
-    if (level >= LADDER.indexOf('ratio') && sizing.ratio > 1) sizing.setRatio(1);
-    if (level >= LADDER.indexOf('shadows') && renderer.shadowMap.enabled) {
-      renderer.shadowMap.enabled = false;
+  // A rung made: its sharpness in the composer's buffers (the canvas stays
+  // at the stage's ratio, the last pass drawing the picture up to it, so a
+  // step either way reallocates no canvas, which waits on the graphics
+  // chip), its passes on or off, shadows and multisampling as it says.
+  const apply = (rung) => {
+    sizing.scale(k * (rung.ratio / full));
+    if (occlusionPass) occlusionPass.enabled = rung.occlusion;
+    bloomPass.enabled = rung.bloom;
+    if (smaaPass) smaaPass.enabled = rung.smaa;
+    if (renderer.shadowMap.enabled !== rung.shadows) {
+      renderer.shadowMap.enabled = rung.shadows;
       scene.traverse((o) => {
         if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true));
       });
+      // (every shader made again: behind the last frame, not into a blank one)
+      precompile();
     }
-    if (level >= LADDER.indexOf('bloom') && useBloom) {
-      useBloom = false;
-      bloomPass.enabled = false;
-      // and stop multisampling
-      for (const rt of [composer.renderTarget1, composer.renderTarget2]) {
-        rt.samples = 0;
-        rt.dispose();
-      }
+    for (const rt of [composer.renderTarget1, composer.renderTarget2]) {
+      if (rt.samples === rung.samples) continue;
+      rt.samples = rung.samples;
+      rt.dispose();
     }
-    if (level >= LADDER.indexOf('low') && sizing.ratio > 0.75) sizing.setRatio(0.75);
   };
-  if (soft || !fit.bloom) setLevel('bloom');
+  // hold it at a rung or past it (a scene that asks for less)
+  const setLevel = (name) => {
+    const want = ORDER.indexOf(name);
+    const i = rungs.findIndex((r) => ORDER.indexOf(r.name) >= want);
+    ladder.hold(i < 0 ? rungs.length - 1 : i);
+    apply(ladder.rung);
+  };
+  apply(ladder.rung);
 
-  // Average the last two seconds of frames; past 24 ms, step down one rung.
-  const perf = { acc: 0, n: 0, warm: 30 };
+  // Judge the frames (lib/three/stageLadder): a rung down when they run
+  // long, one back up after a clean while.
   const watch = (ms) => {
-    if (perf.warm > 0) {
-      perf.warm -= 1; // the first frames compile shaders
-      return;
-    }
-    perf.acc += Math.min(ms, 250);
-    perf.n += 1;
-    if (perf.n < 120) return;
-    const avg = perf.acc / perf.n;
-    perf.acc = 0;
-    perf.n = 0;
-    if (avg < 24) return;
-    if (level < LADDER.length - 1) setLevel(LADDER[level + 1]);
-    else onSlow?.(avg);
+    const move = ladder.frame(ms);
+    if (move === 'down' || move === 'up') apply(ladder.rung);
+    else if (move === 'floor') onSlow?.(ladder.mean);
   };
 
   let warming = 0; // precompiles in flight (below)
@@ -313,8 +367,10 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   };
   const render = (ms = 16) => {
     if (lost || disposed || warming) return;
-    // (before the draw: a step it takes is made with this frame's)
+    // (before the draw: a step it takes is made with this frame's; one that
+    // makes every shader again holds this frame, as precompile does)
     watch(ms);
+    if (warming) return;
     gradePass.uniforms.uTime.value += ms / 1000;
     // (a world that isn't prepared below: everything in it drawn once first,
     // out of sight, what's hidden or out of view too, as prepare does. The
@@ -337,12 +393,25 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     if (scene.environment?.isTexture) scene.environment.dispose();
     if (scene.background?.isTexture) scene.background.dispose();
     composer.dispose?.();
+    occlusionPass?.dispose();
     bloomPass.dispose?.();
+    smaaPass?.dispose();
     gradePass.dispose?.();
+    dither?.dispose();
     renderer.dispose();
     // the canvas is the game's own and goes with it: give the context back
     // (lib/three/renderer: once nothing is compiling, so the wait for it lands nowhere)
     releaseContext(renderer);
+  };
+
+  // The passes' shaders, those the ladder may turn on later too (SMAA,
+  // bloom, the occlusion), so a step never compiles one mid-game.
+  const passes = () => {
+    const off = composer.passes.filter((p) => !p.enabled);
+    for (const p of off) p.enabled = true;
+    const job = precompilePasses(renderer, composer, camera);
+    for (const p of off) p.enabled = false;
+    return job;
   };
 
   // Every shader the game will draw with, compiled in the background (lib/three/
@@ -361,7 +430,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     const jobs = root ? [compileFor(renderer, root, camera, scene, soft ? null : composer.readBuffer)] : [];
     if (!soft && !passesDone) {
       passesDone = true;
-      jobs.push(precompilePasses(renderer, composer, camera));
+      jobs.push(passes());
     }
     warming += 1;
     return Promise.all(jobs).then(() => {
@@ -378,7 +447,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     if (!drawn) sizing.fit();
     if (!soft && !passesDone) {
       passesDone = true;
-      await precompilePasses(renderer, composer, camera);
+      await passes();
     }
     if (!on()) return;
     await prepareScene({ renderer, roots: [scene], scene, camera, target: soft ? null : composer.readBuffer, render: draw, onProgress, alive: on });
@@ -395,7 +464,11 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     resize,
     // drawn softer than the stage's ratio by k (1, its sharpest): the
     // composer's buffers made again at the next frame drawn, not the canvas
-    scale: sizing.scale,
+    // (times the ladder's own step)
+    scale: (v) => {
+      k = v;
+      sizing.scale(k * (ladder.rung.ratio / full));
+    },
     render,
     dispose,
     precompile,
@@ -411,7 +484,11 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
       return disposed;
     },
     get quality() {
-      return LADDER[level];
+      return ladder.rung.name;
+    },
+    // whether the scene's ambient occlusion is drawn now
+    get occlusion() {
+      return !!occlusionPass?.enabled;
     },
     get shadows() {
       return renderer.shadowMap.enabled;
