@@ -1,6 +1,6 @@
 // hogwarts-cast-meshy.mjs: which account a figure goes on, and its credit.
 import { describe, expect, it } from 'vitest';
-import { ACCOUNTS, COST, POLY, account, credit, deepen, previewBody, refineBody } from './hogwarts-cast-meshy.mjs';
+import { ACCOUNTS, BEASTS, COST, POLY, account, beastBody, credit, deepen, wordsBody } from './hogwarts-cast-meshy.mjs';
 import { FIGURES, NAMES_NEVER, WORDS_MAX, words } from './hogwarts-cast-figures.mjs';
 
 describe('a figure made with Meshy', () => {
@@ -26,8 +26,10 @@ describe('a figure made from words', () => {
   const made = Object.keys(FIGURES).filter((n) => FIGURES[n].words);
 
   it.each(made)('%s is asked for in the A-pose, in words short enough and naming no one', (name) => {
-    const b = previewBody(name);
-    expect(b).toMatchObject({ mode: 'preview', pose_mode: 'a-pose', should_remesh: true, topology: 'triangle', target_polycount: POLY });
+    const b = wordsBody(name);
+    expect(b).toMatchObject({ pose_mode: 'a-pose', should_remesh: true, topology: 'triangle', target_polycount: POLY });
+    // (Meshy's `mode` goes on 15 March 2027: shape and paint are one call)
+    expect(b).not.toHaveProperty('mode');
     expect(b.prompt.length).toBeLessThanOrEqual(WORDS_MAX);
     expect(b.prompt).not.toMatch(NAMES_NEVER);
     expect(b.prompt).toContain('A-pose');
@@ -45,7 +47,9 @@ describe('a figure made from words', () => {
   });
 
   it('paints the preview matte, as the cast is, and turns down words that name someone', () => {
-    expect(refineBody('p1')).toMatchObject({ mode: 'refine', preview_task_id: 'p1', enable_pbr: false });
+    expect(wordsBody('student-a')).toMatchObject({ should_texture: true, texture_model: 'meshy-7', enable_pbr: false });
+    for (const n of Object.keys(BEASTS)) expect(beastBody(n)).toMatchObject({ should_texture: true, texture_model: 'meshy-7' });
+    for (const n of Object.keys(BEASTS)) expect(beastBody(n)).not.toHaveProperty('mode');
     FIGURES.x = { height: 1, kind: 'student', words: true, look: 'A boy who looks like Harry Potter.' };
     try {
       expect(() => words('x')).toThrow(/name someone/);
