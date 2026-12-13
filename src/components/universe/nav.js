@@ -118,7 +118,7 @@ const WONDER_ABOUT = {
   twins: 'Two suns, one gold and one white, close enough to share a bridge of burning gas.',
   wanderer: 'A rogue planet the home sun caught: its farthest world, dark and ice-crusted, lit by its auroras and a thin ring of ice more than by the sun. Far out, below the disc.',
   graveyard: 'A white dwarf with a field of dead ships drifting round it, from every fleet and none. Quiet.',
-  vault: 'A pocket of space sealed shut, far out in the Core: a dark skin bound in three hoops, and a phone hung inside it, still lit. Solid. The phone is the lock, and it wants a password.',
+  vault: 'A pocket of space sealed shut, a short flight out of the home system, under a beam of amber light: a dark skin bound in three hoops, and a phone hung inside it, still lit. Solid. The phone is the lock, and it wants a password.',
 };
 const wonderColor = (w) => w.color ?? w.colors?.[0] ?? (w.kind === 'black-hole' ? '#ffb070' : '#7fd6ff');
 
