@@ -395,7 +395,8 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
     const motion = stepMotion(n.prev, next, dt, { scale: g.scale.x || 1 });
     n.prev = next;
     n.frame.forward.set(Math.sin(next.yaw), 0, Math.cos(next.yaw));
-    c.update?.(t, move, 0, { dt, motion, frame: n.frame });
+    // (`rate`: the share of frames its animator takes, set by whoever steps it with a camera: ./dimensions/stage.js; none, every frame)
+    c.update?.(t, move, 0, n.rate == null ? { dt, motion, frame: n.frame } : { dt, motion, frame: n.frame, lodRate: n.rate });
     // its head: asked again only while it's on something, or to let go
     if (look || n.looking) {
       c.look?.(look);
