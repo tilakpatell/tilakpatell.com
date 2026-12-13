@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { atmosphere, chain, starField } from './nodes';
+import { atmosphere, chain, pointCloud, roomLambert, starField } from './nodes';
 
 // The Death Star's twins (lane FL3): what the GLSL in DeathStar3D.js made,
 // its uniforms under the same names and values, as node materials; and the
@@ -60,6 +60,57 @@ describe('starField, the twin of the hero’s Points', () => {
     // (written by the frame code as the GLSL's were)
     m.uniforms.time.value = 3;
     expect(m.uniforms.time.value).toBe(3);
+  });
+});
+
+describe('pointCloud, a classic PointsMaterial’s points on the node renderer', () => {
+  const cloud = (n) => ({ pos: new Float32Array(n * 3).map((_, i) => i), col: new Float32Array(n * 3).fill(0.25) });
+
+  it('is a sprite drawn once a point, on a copy of three’s quad, its points and colours instanced', () => {
+    const quad = new THREE.Sprite().geometry;
+    const s = pointCloud(cloud(4), { size: 2.4, sizeAttenuation: false });
+    expect(s.isSprite).toBe(true);
+    expect(s.count).toBe(4);
+    expect(s.frustumCulled).toBe(false);
+    // (a quad of its own: its attributes are read where they're updated, and three's own is never freed)
+    expect(s.geometry).not.toBe(quad);
+    expect(s.geometry.getAttribute('position').count).toBe(quad.getAttribute('position').count);
+    for (const k of ['aPos', 'aColor']) {
+      expect(s.geometry.getAttribute(k).isInstancedBufferAttribute, k).toBe(true);
+      expect(s.geometry.getAttribute(k).itemSize, k).toBe(3);
+    }
+  });
+
+  it('is the points’ material, sized as three sizes them, its map multiplied in where it has one', () => {
+    const plain = pointCloud(cloud(2), { size: 0.07, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false });
+    const m = plain.material;
+    expect(m.isPointsNodeMaterial).toBe(true);
+    expect([m.size, m.sizeAttenuation, m.transparent, m.blending, m.toneMapped]).toEqual([0.07, true, true, THREE.AdditiveBlending, false]);
+    expect(m.positionNode?.isNode).toBe(true);
+    expect(m.colorNode?.isNode).toBe(true);
+    const map = new THREE.Texture();
+    const mapped = pointCloud(cloud(2), { size: 2.4, sizeAttenuation: false, map, alphaTest: 0.02 }).material;
+    expect([mapped.sizeAttenuation, mapped.alphaTest]).toEqual([false, 0.02]);
+    expect(mapped.colorNode).not.toBe(m.colorNode);
+  });
+});
+
+describe('roomLambert, a Lambert lit by the room as the classic one is', () => {
+  const env = new THREE.Texture();
+
+  it('is a Lambert whose environment is the room’s irradiance, keyed apart from a plain Lambert', () => {
+    const m = roomLambert({ color: 0x6f8f62, fog: false }, env, 0.32);
+    expect(m.isMeshLambertMaterial).toBe(true);
+    expect(m.fog).toBe(false);
+    const lit = m.setupEnvironment({});
+    expect(lit.isLightingNode).toBe(true);
+    expect(lit.type).toBe('IrradianceNode');
+    expect(m.customProgramCacheKey()).toContain('room-lambert:0.32');
+  });
+
+  it('keeps a Lambert’s own envMap where it has one', () => {
+    const m = roomLambert({ envMap: new THREE.CubeTexture() }, env, 0.32);
+    expect(m.setupEnvironment({}).type).toBe('BasicEnvironmentNode');
   });
 });
 

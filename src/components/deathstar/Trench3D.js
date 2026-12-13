@@ -13,9 +13,8 @@
 // TIE Advanced comes in over you with his wingmen, and spins away at the end.
 
 import * as THREE from 'three';
-import { MeshLambertNodeMaterial, MeshStandardNodeMaterial, PMREMGenerator } from 'three/webgpu';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { gen3dUrlChecked } from '../../lib/three/gen3d';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TRENCH, portZ } from './trench';
 import { CAMERA_BACK, createTieLife, vaderFlight } from './ties';
 import { paintGasGiant, paintPlating, starSprite } from './plating';
@@ -26,7 +25,7 @@ import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { BLOOMS } from './look';
-import { chain } from './nodes';
+import { chain, pointCloud, roomLambert, roomLight } from './nodes';
 
 const LENGTH = 340; // how much station to build, in units
 const SHIP_AHEAD = 0.55; // the X-wing sits this far ahead of the simulation's z
@@ -384,9 +383,8 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x04050a);
   // something for metal to reflect: a soft studio, dimmed for the dark of space
-  const pmrem = new PMREMGenerator(renderer);
-  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  // (the room the metal sees: ./nodes.js's roomLight)
+  const envMap = roomLight(renderer);
   scene.environment = envMap;
   scene.environmentIntensity = 0.32;
   scene.fog = new THREE.FogExp2(0x05060c, 0.038);
@@ -539,13 +537,11 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
       const tint = rand();
       col.set(tint < 0.15 ? [k, k * 0.85, k * 0.7] : tint < 0.3 ? [k * 0.8, k * 0.9, k] : [k, k, k], i * 3);
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const sprite = new THREE.CanvasTexture(starSprite());
     sharpen(sprite);
     sprite.colorSpace = THREE.SRGBColorSpace;
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, map: sprite, transparent: true, alphaTest: 0.02 }));
+    // (a Points' sized points, on the node renderer: ./nodes.js)
+    const pts = pointCloud({ pos, col }, { size: 2.4, sizeAttenuation: false, fog: false, depthWrite: false, map: sprite, transparent: true, alphaTest: 0.02 });
     scene.add(pts);
     return pts;
   })();
@@ -556,10 +552,10 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     const giantTex = new THREE.CanvasTexture(paintGasGiant({ w: big ? 1024 : 512, h: big ? 512 : 256 }));
     sharpen(giantTex);
     giantTex.colorSpace = THREE.SRGBColorSpace;
-    const giant = new THREE.Mesh(new THREE.SphereGeometry(26, 48, 32), new MeshLambertNodeMaterial({ map: giantTex, fog: false }));
+    const giant = new THREE.Mesh(new THREE.SphereGeometry(26, 48, 32), roomLambert({ map: giantTex, fog: false }, envMap, scene.environmentIntensity));
     giant.rotation.z = 0.3;
     giant.position.set(46, 30, -120);
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 16), new MeshLambertNodeMaterial({ color: 0x6f8f62, fog: false }));
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 16), roomLambert({ color: 0x6f8f62, fog: false }, envMap, scene.environmentIntensity));
     moon.position.set(14, 22, -96);
     const glow = new THREE.Mesh(new THREE.SphereGeometry(27.5, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.08, side: THREE.BackSide, fog: false, depthWrite: false }));
     glow.position.copy(giant.position);
@@ -727,10 +723,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   scene.add(shock);
   const sparks = (() => {
     const n = 140;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const pts = pointCloud({ pos: new Float32Array(n * 3), col: new Float32Array(n * 3) }, { size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     pts.frustumCulled = false;
     scene.add(pts);
     return pts;
@@ -973,8 +966,8 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     for (; bi < bolts.length; bi++) bolts[bi].visible = false;
 
     // explosions: the simulation's sparks, and a flash of light at the newest
-    const pos = sparks.geometry.attributes.position;
-    const col = sparks.geometry.attributes.color;
+    const pos = sparks.geometry.attributes.aPos;
+    const col = sparks.geometry.attributes.aColor;
     let si = 0;
     let newest = null;
     for (const f of g.fx ?? []) {

@@ -8,8 +8,7 @@
 // of its canvas (the page's world, ./module.js; runtime/views.js), with the
 // look its own renderer had: the house tone map at 1.05, the dish's shadow.
 import * as THREE from 'three';
-import { MeshStandardNodeMaterial, PMREMGenerator } from 'three/webgpu';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { paintStation } from './plating';
 import { paintGiant, paintPlanet } from './planetPaint';
 import { pixelRatio } from '../../lib/device';
@@ -17,7 +16,7 @@ import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
 import { BLOOMS } from './look';
-import { atmosphere, chain, starField } from './nodes';
+import { atmosphere, chain, roomLight, starField } from './nodes';
 
 const DS = { x: 505, y: 292, r: 145 };
 const DISH = { x: 446, y: 232, r: 38 };
@@ -60,9 +59,8 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x03040a);
-  const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  // (the room the metal sees: ./nodes.js's roomLight)
+  const env = roomLight(renderer);
   scene.environment = env;
   scene.environmentIntensity = 0.1;
   const camera = new THREE.OrthographicCamera(0, 680, 0, -460, 1, 4000);

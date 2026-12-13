@@ -16,6 +16,32 @@
 //   DPR, which the sprite multiplies by again. `material.uniforms.time` and
 //   `.dpr` are uniform nodes, written by the frame code as before; the
 //   instanced attributes are on `userData.attributes`, a geometry to free.
+// pointCloud({ pos, col }, { size, sizeAttenuation, map, ...material }) →
+//   Sprite: a classic PointsMaterial's points with vertex colours (the
+//   trench's sky and its sparks), sized as three sizes them (`size` CSS
+//   pixels, or world units over half the canvas's height where attenuated)
+//   with its map (gl_PointCoord's, the quad's uv) and its alpha test. Its
+//   points are `geometry.attributes.aPos` and `.aColor`, instanced, written
+//   and marked `needsUpdate` as a Points' were: the sprite has a quad of its
+//   own (a copy of three's, never three's own: lib's keepSpriteGeometry), so
+//   its attributes are read where they're updated.
+// roomLight(renderer) → Texture: three's RoomEnvironment, prefiltered for
+//   the scenes' metal (the classic PMREMGenerator's fromScene(room, 0.04)).
+//   On the node renderer over WebGL 2, three 0.186's fromScene leaves one of
+//   the six faces it draws black (the same face, whatever the room, however
+//   often drawn: a mirror ball 20.7 dB off the classic), so the room is
+//   drawn by a CubeCamera into the node renderer's own cube target and
+//   prefiltered from that (fromCubemap: 32.3 dB on the mirror ball, 60.3 on
+//   a rough one, without the 0.04 blur, which a cubemap's prefilter doesn't
+//   take). Baked between frames, it lasts because runtime/views.js binds
+//   the canvas before it clears (the node renderer's WebGL 2 clear with no
+//   target cleared the bake's own target, and the room was black).
+// roomLambert(options, env, intensity) → MeshLambertNodeMaterial: a Lambert
+//   lit by the room as the classic Lambert is (three's lights_fragment_maps
+//   gives a classic Lambert a PMREM environment's irradiance, its roughest
+//   level along the normal, × pi × the scene's environmentIntensity; the
+//   node Lambert takes no scene environment): the trench's gas giant and
+//   its moon.
 // chain(gfx, scene, camera, { strength, radius, threshold }) → { render(),
 //   setBloom(on), post, dispose() }: the scene, bloom, then the tone map and
 //   the sRGB encoding (the composer's RenderPass, HouseBloomPass and
@@ -28,8 +54,10 @@
 //   new one is ready.
 
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial, PointsNodeMaterial } from 'three/webgpu';
-import { abs, dot, float, instancedBufferAttribute, length, max, modelNormalMatrix, modelViewMatrix, modelWorldMatrix, normalLocal, normalize, positionLocal, pow, sin, fract, screenDPR, smoothstep, uniform, uv, varying, vec4 } from 'three/tsl';
+import { CubeRenderTarget, IrradianceNode, MeshBasicNodeMaterial, MeshLambertNodeMaterial, PMREMGenerator, PointsNodeMaterial } from 'three/webgpu';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { wrap } from '../../lib/three/hookNodes';
+import { abs, attribute, dot, float, instancedBufferAttribute, length, max, modelNormalMatrix, modelViewMatrix, modelWorldMatrix, normalLocal, normalWorld, normalize, pmremTexture, positionLocal, pow, sin, fract, screenDPR, smoothstep, texture, uniform, uv, varying, vec4 } from 'three/tsl';
 
 export function atmosphere(radius, color, sun) {
   const uniforms = { glow: uniform(new THREE.Color(color)), sun: uniform(sun.clone().normalize()) };
@@ -75,6 +103,42 @@ export function starField({ pos, col, size, seed }, ratio) {
   s.userData.attributes = g;
   s.frustumCulled = false;
   return s;
+}
+
+export function pointCloud({ pos, col }, { size, sizeAttenuation = true, map = null, ...material }) {
+  const g = new THREE.Sprite().geometry.clone();
+  g.setAttribute('aPos', new THREE.InstancedBufferAttribute(pos, 3));
+  g.setAttribute('aColor', new THREE.InstancedBufferAttribute(col, 3));
+  const m = new PointsNodeMaterial({ size, sizeAttenuation, ...material });
+  m.positionNode = attribute('aPos', 'vec3');
+  const c = vec4(attribute('aColor', 'vec3'), 1);
+  m.colorNode = map ? c.mul(texture(map)) : c;
+  const s = new THREE.Sprite(m);
+  s.geometry = g;
+  s.count = pos.length / 3;
+  // (a sprite is culled by its own place, not its points')
+  s.frustumCulled = false;
+  return s;
+}
+
+export function roomLight(renderer) {
+  const room = new RoomEnvironment();
+  const cube = new CubeRenderTarget(256, { type: THREE.HalfFloatType });
+  new THREE.CubeCamera(0.1, 100, cube).update(renderer, room);
+  const pmrem = new PMREMGenerator(renderer);
+  const env = pmrem.fromCubemap(cube.texture).texture;
+  pmrem.dispose();
+  cube.dispose();
+  room.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.dispose();
+  });
+  return env;
+}
+
+export function roomLambert(options, env, intensity) {
+  const m = new MeshLambertNodeMaterial(options);
+  return wrap(m, 'setupEnvironment', (own) => own ?? new IrradianceNode(pmremTexture(env, normalWorld, float(1)).mul(Math.PI * intensity)), `room-lambert:${intensity}`);
 }
 
 export function chain(gfx, scene, camera, { strength, radius, threshold }) {

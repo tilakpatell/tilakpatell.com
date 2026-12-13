@@ -52,13 +52,13 @@ if (args.compare) {
       bad++;
       continue;
     }
-    const d = diff(x, y);
+    // (diff takes a flat raw picture: its data, width, height and channels)
+    const d = diff({ data: x.data, ...x.info }, { data: y.data, ...y.info });
     let any = 0;
     for (let i = 0; i < x.data.length; i += 3) if (x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2]) any++;
-    // (two pictures the same, pixel for pixel, pass: diff's share is no number for them)
-    const ok = any === 0 || passes(d);
+    const ok = passes(d);
     if (!ok) bad++;
-    console.log(`| ${f.replace(/\.png$/, '')} | ${Number.isFinite(d.psnr) ? d.psnr.toFixed(1) : '∞'} | ${any === 0 ? '0.00' : (d.off * 100).toFixed(2)} % | ${any} | ${ok ? 'passes' : 'fails'} |`);
+    console.log(`| ${f.replace(/\.png$/, '')} | ${Number.isFinite(d.psnr) ? d.psnr.toFixed(1) : '∞'} | ${(d.off * 100).toFixed(2)} % | ${any} | ${ok ? 'passes' : 'fails'} |`);
   }
   process.exit(bad ? 1 : 0);
 }
