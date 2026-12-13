@@ -11,7 +11,8 @@ export function InstallBar({ progress, pack, label }) {
   return (
     <div className="install-bar-wrap">
       <div className="install-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        <span style={{ width: `${pct}%` }} />
+        {/* (moved by a transform, which the browser animates without laying the card out again) */}
+        <span style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
       <p className="install-bar-text">
         {sizeText(done)} of {sizeText(total)}
