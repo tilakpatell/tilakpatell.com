@@ -344,7 +344,64 @@ export function steerInput({ keys, ease, point = null, pointOut, ship = null, cl
 // opened and shut: the scene's poll hears it while the menu holds the map).
 // X is taken (cargo/padAct.js: what E does). PAD_CAPS (lib/padInUse.js's, so
 // the runtime's HUD reads it too): what the HUD and the help call each.
-export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', rb: 'nextTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', right: 'map', start: 'menu' });
+// (RB is read as a tap or a hold, holdTap below: a tap the next target, on its release; held, what's on you)
+export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', right: 'map', start: 'menu' });
+
+// The target button (the next target's key, the pad's RB, the touch Target button), lane 2's slice 4: let go before
+// TARGET_HOLD seconds it's a tap, the next target, said on its release; held that long it's what's on you (targeting.js's
+// onYou), said once, and its release says nothing. `mem` is the caller's (targetMem()), `down` the button now.
+export const TARGET_HOLD = 0.35;
+export const targetMem = () => ({ t: 0, held: false });
+export function holdTap(mem, down, dt) {
+  if (down) {
+    mem.t += Number.isFinite(dt) && dt > 0 ? dt : 0;
+    if (!mem.held && mem.t >= TARGET_HOLD) {
+      mem.held = true;
+      return 'hold';
+    }
+    return null;
+  }
+  const was = mem.t > 0 && !mem.held;
+  mem.t = 0;
+  mem.held = false;
+  return was ? 'tap' : null;
+}
+// The same on a clock, for a key and the touch Target button (their down and up are events, not frames): say('tap')
+// on a release before TARGET_HOLD, say('hold') as it's reached (or on a later release, its timer held up by a long
+// frame), nothing on that release; a key's repeats are the one press, and cancel() (the window lost, the menu up) says
+// nothing. down(at) and up(at) take the event's own time (its timeStamp), so a slow page's late events aren't taken
+// for a hold; `timers` for the tests.
+export function createTargetButton(say, timers = globalThis) {
+  let timer = null;
+  let held = false;
+  let from = 0;
+  const now = () => (timers.now ? timers.now() : (globalThis.performance?.now() ?? Date.now()));
+  return {
+    down(at = now()) {
+      if (timer || held) return;
+      from = at;
+      timer = timers.setTimeout(() => {
+        timer = null;
+        held = true;
+        say('hold');
+      }, TARGET_HOLD * 1000);
+    },
+    up(at = now()) {
+      if (timer) {
+        timers.clearTimeout(timer);
+        timer = null;
+        // (held the hold's time though its timer hadn't run: a long frame held the page; a hold all the same)
+        say(at - from >= TARGET_HOLD * 1000 ? 'hold' : 'tap');
+      }
+      held = false;
+    },
+    cancel() {
+      if (timer) timers.clearTimeout(timer);
+      timer = null;
+      held = false;
+    },
+  };
+}
 export { PAD_CAPS };
 // the presses in `now` that weren't down in `before` (the frame's or the poll's last reading), as what they do
 // (`table`: which map's meanings, the universe's as it comes; the galaxy's is galaxy/pad.js's)
