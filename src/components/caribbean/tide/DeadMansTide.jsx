@@ -6,7 +6,9 @@ import { createPadRest } from '../../../lib/padRest';
 import { audioContext } from '../../../lib/audio';
 import { local, prefersReducedMotion, useMediaQuery } from '../../../lib/hooks';
 import { sayVoiced } from '../../../lib/voiced';
-import { SUNK_BOSS, SUNK_LINE } from '../lines';
+import { SUNK_LINE } from '../lines';
+import { createWorldCast } from '../../../lib/npc/world';
+import { FOES, WORLD as CAST_WORLD, arrivalLine, newVoyage, notesOf, sunkLine } from './remember';
 import { CHAPTERS, STEP_BOUND, TIDE, UPS, bearing, choose, fitted, newGame, progress, shipStep, step } from './rules';
 import { autopilot } from './pilot';
 import { drawChart } from './chart';
@@ -160,13 +162,36 @@ function Game({ soft, fail }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const say = useCallback((text, tone = 'stage') => setCallout({ text, tone, id: Math.random() }), []);
+  const say = useCallback((text, tone = 'stage') => {
+    // (every callout, for the browser checks: one shows at a time)
+    if (import.meta.env.DEV) (window.__TIDE_SAID__ ??= []).push(text);
+    setCallout({ text, tone, id: Math.random() });
+  }, []);
+
+  // The living cast: the fort, the Dutchman and the kraken remember earlier voyages
+  // (./remember.js). A voyage is a visit, written when the next sets out, when the
+  // page is left or when it goes; each callback once a voyage.
+  const cast = useRef(null);
+  const voyage = useRef(null);
+  useEffect(() => {
+    cast.current = createWorldCast({ world: CAST_WORLD });
+    const over = () => cast.current?.flush();
+    window.addEventListener('pagehide', over);
+    return () => {
+      window.removeEventListener('pagehide', over);
+      over();
+    };
+  }, []);
+  const recall = (kind) => cast.current?.recall(FOES[kind]) ?? {};
 
   const start = useCallback(() => {
     if (!gl.current) return;
     audioContext(); // inside the press, so the sound may play
     const g = newGame({ seed: (Math.random() * 1e9) | 0, level });
     game.current = g;
+    cast.current?.flush();
+    cast.current = createWorldCast({ world: CAST_WORLD });
+    voyage.current = { ...newVoyage(), memory: {} };
     if (import.meta.env.DEV) window.__TIDE__ = g; // for the browser tests
     keys.current = { left: false, right: false, port: false, star: false, fire: false };
     held.current = { port: false, star: false };
@@ -220,7 +245,9 @@ function Game({ soft, fail }) {
     (g) => {
       const p = g.p;
       const near = (e) => (e.x == null ? 1 : Math.max(0, 1 - Math.hypot(e.x - p.x, e.y - p.y) / 420));
+      const v = voyage.current;
       for (const e of g.events) {
+        if (v) for (const [id, note] of notesOf(v, e)) cast.current?.note(id, { authored: true }, note);
         if (e.type === 'gun') play('cannon', e.owner === 'p' ? 1 : near(e) * 0.8);
         else if (e.type === 'splash') play('splash', near(e));
         else if (e.type === 'hit' || e.type === 'thud') play('crunch', near(e));
@@ -237,7 +264,8 @@ function Game({ soft, fail }) {
           play('sinking');
           if (e.kind !== 'pearl') {
             // what Jack has to say when one of theirs goes down, in his own voice where it's been made (lib/voiced.js)
-            const line = SUNK_BOSS[e.kind] ?? SUNK_LINE[g.stats.sunk % SUNK_LINE.length];
+            // (a boss's own line through the cast's matcher: the same to a stranger, a callback the second time)
+            const line = sunkLine(e.kind, recall(e.kind), v?.memory ?? {}) ?? SUNK_LINE[g.stats.sunk % SUNK_LINE.length];
             say(line, e.kind === 'sloop' || e.kind === 'navy' ? 'good' : 'boss');
             sayVoiced('jack', line);
           }
@@ -251,6 +279,9 @@ function Game({ soft, fail }) {
         else if (e.type === 'chapter') {
           play('bell', 2);
           say(e.name, 'stage');
+          // a foe met on an earlier voyage, said once the chapter's name has been read
+          const again = v?.foe ? arrivalLine(v.foe, recall(v.foe), v.memory) : null;
+          if (again) setTimeout(() => say(again, 'bad'), 2600);
         } else if (e.type === 'cleared') play('bell', 3);
         else if (e.type === 'refit') play('coin');
       }
