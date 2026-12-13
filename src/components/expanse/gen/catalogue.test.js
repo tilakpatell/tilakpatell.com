@@ -30,7 +30,8 @@ describe('the catalogue', () => {
     expect(hexOf(PALETTE.sun.linear)).toBe(PALETTE.sun.hex);
   });
   it('says what is solid, as a share of its size, at where it is now', () => {
-    expect(solidOf({ id: 'E:1,0:w64', kind: 'rock', at: [1, 2, 3], size: 50 })).toEqual({ id: 'E:1,0:w64', at: [1, 2, 3], r: 50, reach: 60 });
+    // (a lone rock is solid at twice its size, as it's drawn: scene/nearThings.js's drawnScale)
+    expect(solidOf({ id: 'E:1,0:w64', kind: 'rock', at: [1, 2, 3], size: 50 })).toEqual({ id: 'E:1,0:w64', at: [1, 2, 3], r: 100, reach: 120 });
     expect(solidOf({ id: 'p', kind: 'pulsar', at: [0, 0, 0], size: 80 })).toEqual({ id: 'p', at: [0, 0, 0], r: 20, reach: 24 });
     expect(solidOf({ id: 'c', kind: 'comet', at: [5, 5, 5], size: 10 }, [9, 9, 9]).at).toEqual([9, 9, 9]);
     // (passable on purpose: a storm, a herd, a swarm, debris, a field's drift and the clouds; a fleet is solid ship by ship, Task 7)

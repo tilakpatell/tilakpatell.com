@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { PARK_GAP } from '../ship';
-import { UNIVERSE, companionAt, companionsOf, fullSector, lookOf, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
+import { KINDS, THING_KINDS, UNIVERSE, companionAt, companionsOf, fullSector, lookOf, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
 import { placeReach } from './cards';
 import { resolvePlace } from './resolve';
 import { parkDistance, parkPlace } from './park';
 import { AROUND, aimStars, hereZone, orbitingPlace, placesAround } from './around';
 import { pickPlace } from './pick';
 import { addBodies } from '../../expanse/gen/systems';
+
+// (a lattice thing's reach: 1.2 × what's drawn and solid, a lone rock's or an ice shard's the catalogue's body × its size)
+const reachOf = (kind, size) => 1.2 * size * (kind === 'rock' || kind === 'ice' ? KINDS[kind].body : 1);
 
 const sectors = new Map([[1, 0, 0], [2, 0, 0], [1, 1, 0]].map(([x, y, z]) => fullSector(UNIVERSE, x, y, z)).map((s) => [s.id, s]));
 const s = sectors.get('E:1,0');
@@ -62,15 +65,15 @@ describe('what’s round the ship', () => {
       const got = placesAround(sectors, [row.at[0] + off, row.at[1], row.at[2]], 0, all).find((r) => r.id === row.id);
       expect(got, String(off)).toMatchObject({ place: 'thing', name: row.name, at: row.at, move: null });
     }
-    // (today's lattice kinds are all solid, so a thing's reach is 1.2 × its size)
-    expect(placesAround(sectors, [row.at[0] + AROUND.far + 1.2 * row.size + 1, row.at[1], row.at[2]], 0, all).some((r) => r.id === row.id)).toBe(false);
+    // (today's lattice kinds are all solid, so a thing's reach is 1.2 × its drawn size: a lone rock's or an ice shard's twice its size)
+    expect(placesAround(sectors, [row.at[0] + AROUND.far + reachOf(row.kind, row.size) + 1, row.at[1], row.at[2]], 0, all).some((r) => r.id === row.id)).toBe(false);
     // (every one within the far plane of a point, counted straight from the sectors' own arrays)
     const cam = [s.origin[0] + 7000, s.origin[1] + 3000, s.origin[2] - 2000];
     const want = [];
     for (const x of sectors.values()) {
       for (let i = 0; i < x.things.count; i++) {
         const at = [0, 1, 2].map((k) => x.origin[k] + x.things.at[3 * i + k]);
-        if (len(at, cam) - 1.2 * x.things.size[i] <= AROUND.far) want.push(thingRow(x, i).id);
+        if (len(at, cam) - reachOf(THING_KINDS[x.things.kind[i]].kind, x.things.size[i]) <= AROUND.far) want.push(thingRow(x, i).id);
       }
     }
     expect(want.length).toBeGreaterThan(1000);

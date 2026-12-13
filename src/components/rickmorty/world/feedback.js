@@ -11,7 +11,7 @@ import { sound } from './sound';
 
 // rumble: [strong, weak, ms]; vibrate: ms, or a pattern
 export const FEEDBACK = {
-  step: { sound: 'tick' },
+  step: { sound: 'footstep' }, // (a soft scuff of its own: gameAudio's)
   use: { rumble: [0, 0.2, 40], vibrate: 10 },
   door: { sound: 'thud', rumble: [0.25, 0.1, 90], vibrate: 20 },
   ring: { sound: 'seed', rumble: [0, 0.35, 70], vibrate: 15 },

@@ -50,7 +50,7 @@ describe('a person from a seed', () => {
       expect(WEAKNESSES).toContain(p.weakness.split(':')[0]);
       expect(p.look.palette).toBeGreaterThanOrEqual(0);
       expect(p.look.palette).toBeLessThan(peopleOf(p.people).palettes);
-      expect(['lean', 'mid', 'broad']).toContain(p.look.build);
+      expect(['lean', 'standard', 'heavy']).toContain(p.look.build);
       expect(p.look.marks).toEqual([]);
       for (const k of p.look.kit) expect(peopleOf(p.people).kit).toContain(k);
       expect(p.voice).toMatch(new RegExp(`^${peopleOf(p.people).voice}-`));
