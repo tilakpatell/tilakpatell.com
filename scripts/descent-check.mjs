@@ -79,7 +79,9 @@ if (await until(() => window.__universeDebug.landing.state().tau >= 0.4)) await 
 if (await until(() => window.__universeDebug.landing.state().tau >= 1.75 || !/#\/universe/.test(window.location.hash))) await shot(`${planet}-2-cloud`);
 await until(() => !/#\/universe/.test(window.location.hash), null, 600000);
 const to = await page.evaluate(() => window.location.hash.replace(/^#/, '').replace(/\?.*$/, ''));
-ok(to === byId(planet).to, `${planet}: and on into its world's page (${to}, want ${byId(planet).to})`);
+// (a world whose arrival opens elsewhere than its page goes there: universes.js's `lands`, Middle-earth's the Shire)
+const want = byId(planet).lands ?? byId(planet).to;
+ok(to === want, `${planet}: and on into its world's page (${to}, want ${want})`);
 
 // into generated space, E:1,0, built round the ship
 await open();
