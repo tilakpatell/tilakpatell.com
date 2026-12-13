@@ -15,8 +15,10 @@ public import Mathlib
   dip at the spine), `gutter_at_edge` (it meets the flat at `g`), `gutter_nonneg` and
   `gutter_le_dip` (the page lies between its face and the dip), and `gutter_anti` (it only falls
   toward the spine);
-* `hinge o l r b` is `b + r + (l − r) o`: `hinge_shut` (shut, the left half turns on the right
-  page's face) and `hinge_open` (open flat, on its own block).
+* `rise t` is `t − T / 2`: `rise_opposite` (the halves rise and fall equally, so both pages
+  meet level in the gutter and nothing standing across it steps there) and `rise_reaches`
+  (from the gutter's height, half the block, a half's rise reaches its own thickness at the
+  fore edge).
 -/
 
 namespace Binding
@@ -71,14 +73,16 @@ theorem gutter_anti {d g x y : ℝ} (hd : 0 ≤ d) (hg : 0 < g) (hxy : x ≤ y)
   have : (1 - y / g) ^ 2 ≤ (1 - x / g) ^ 2 := pow_le_pow_left₀ hy0 hle 2
   exact mul_le_mul_of_nonneg_left this hd
 
-/-- `hinge`. -/
-noncomputable def hinge (o l r b : ℝ) : ℝ := b + r + (l - r) * o
+/-- `rise`: how far a half's page rises from the gutter to its fore edge. -/
+noncomputable def rise (T t : ℝ) : ℝ := t - T / 2
 
-theorem hinge_shut (l r b : ℝ) : hinge 0 l r b = b + r := by
-  unfold hinge; ring
+/-- The two halves' rises are equal and opposite, so both pages meet level in the gutter. -/
+theorem rise_opposite (T a f : ℝ) : rise T (left T a f) + rise T (right T a f) = 0 := by
+  unfold rise right; ring
 
-theorem hinge_open (l r b : ℝ) : hinge 1 l r b = b + l := by
-  unfold hinge; ring
+/-- From the gutter's height, half the block, a half's rise reaches its own thickness. -/
+theorem rise_reaches (T t : ℝ) : T / 2 + rise T t = t := by
+  unfold rise; ring
 
 end
 

@@ -11,7 +11,8 @@
 // smuggling hold (kind 'ship') is walked inside, so it has a builder too.
 //
 //   FALCON: { url, length }   the model and the length she is drawn at
-//   buildHangar(kit, room, layout, { renderer }) → { group, lamps, update(t), dispose() }
+//   buildHangar(kit, room, layout, { renderer, track }) → { group, lamps, update(t), dispose() }
+//     (`track`, the scene’s: the Falcon’s load, for the first frame to wait on, ../loads.js)
 //   buildField() → { group, lamps: [], dispose() }   (empty)
 //   buildShip(kit, room, layout, { renderer }) → { group, lamps, dispose() }
 
@@ -413,7 +414,7 @@ async function dockFalcon(kit, spot, hold, hatch, deckY, renderer) {
 
 // ── the bay ──
 
-export function buildHangar(kit, room, layout, { renderer = null } = {}) {
+export function buildHangar(kit, room, layout, { renderer = null, track = null } = {}) {
   const b = room.box;
   const top = room.y + room.h;
   const doors = room.doors.map((id) => layout.doors.get(id)).filter(Boolean);
@@ -461,7 +462,7 @@ export function buildHangar(kit, room, layout, { renderer = null } = {}) {
   let ship = null;
   let gone = false;
   if (spot) {
-    dockFalcon(kit, spot, hold, hatch, deck.y, renderer)
+    const berthed = dockFalcon(kit, spot, hold, hatch, deck.y, renderer)
       .then((s) => {
         if (!s) return;
         if (gone) return s.dispose();
@@ -472,6 +473,7 @@ export function buildHangar(kit, room, layout, { renderer = null } = {}) {
         reflection = probeRoom(renderer, group, at, { lamps });
       })
       .catch((err) => console.error('Docking Bay 327: the Falcon could not be berthed; the bay stands without her', err));
+    track?.(berthed);
   }
   return {
     group,

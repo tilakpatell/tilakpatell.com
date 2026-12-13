@@ -27,9 +27,11 @@ describe('the home stations’ insides', () => {
   it.each(HOMES)('lays %s on the spine: the bay, the lobby, its own hall and the screen room, each through a door', (id) => {
     const plan = homeInteriorOf(id);
     const layout = buildLayout(plan);
-    expect([...layout.rooms.keys()]).toEqual(['bay', 'lobby', 'hall', 'screen']);
-    expect(layout.doors.size).toBe(3);
-    expect(HOME_KINDS).toContain(layout.rooms.get('hall').kind);
+    // (the spine first, in its order; a station’s own wings after it: home/index.test.js)
+    expect([...layout.rooms.keys()].slice(0, 4)).toEqual(['bay', 'lobby', 'hall', 'screen']);
+    expect([...layout.doors.keys()].slice(0, 3)).toEqual(['bay-lobby', 'lobby-hall', 'hall-screen']);
+    expect(plan.kinds).toContain(layout.rooms.get('hall').kind);
+    expect(plan.kinds.slice(0, HOME_KINDS.length)).toEqual([...HOME_KINDS]);
     expect(layout.rooms.get('hall').name).toBe(HALLS[id].name);
     expect(plan.home).toBe(id);
   });

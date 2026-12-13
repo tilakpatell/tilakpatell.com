@@ -300,7 +300,7 @@ const levelShips = () =>
 // radius to 2.6): the lanes laid about a station (the first, second and eleventh ships' local, departing and
 // docking lanes, the twelfth's docking) and every lane of the three ships parked by the ring (the fifth, sixth
 // and seventh), and those alone, were taken again that day; every other lane came out as it was.
-// And the Vault was put far out in the Core on 2026-12-13 (deep.js): a place added, as Lodestar was, so the
+// And the Vault was put out in the Core on 2026-12-13 (deep.js): a place added, as Lodestar was, so the
 // fixture's ships pick the places they always did; no lane was taken again.
 const ADDED = new Set(['lodestar', 'vault']);
 const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
