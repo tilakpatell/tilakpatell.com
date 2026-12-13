@@ -10,7 +10,7 @@
 .marshes-stage[data-mode='talk'] .shire-canvas, .marshes-stage[data-mode='rope'] .shire-canvas, .marshes-stage[data-mode='creep'] .shire-canvas, .marshes-stage[data-mode='end'] .shire-canvas, .marshes-stage[data-mode='way'] .shire-canvas { cursor: default; touch-action: none; }
 
 .marshes-game { top: clamp(0.7rem, 2vw, 1.2rem); bottom: auto; left: 50%; transform: translateX(-50%); width: min(26rem, calc(100% - 1.4rem)); }
-.marshes-stage .shire-hud-top ~ .marshes-game { top: auto; bottom: clamp(5rem, 12vh, 7rem); }
+.marshes-stage .shire-hud-top ~ .marshes-game { top: auto; bottom: clamp(5rem, 12svh, 7rem); }
 .marshes-game .shire-meter { width: 100%; box-sizing: border-box; }
 .marshes-game[data-reach] { border-color: rgba(140, 220, 120, 0.8); animation: shire-tempt 0.4s ease-in-out infinite alternate; }
 .marshes-game[data-look] { border-color: rgba(255, 170, 80, 0.7); }
@@ -18,7 +18,7 @@
 .marshes-meter-rope span { background: linear-gradient(90deg, #b8b0a0, #e8e0cc); }
 .marshes-meter-creep span { background: linear-gradient(90deg, #8a9a6a, #d8e8a8); }
 .marshes-meter-lure span { background: linear-gradient(90deg, #9ad8a8, #e8fff0); }
-.marshes-hide { position: absolute; right: 1rem; bottom: clamp(6rem, 18vh, 9rem); z-index: 6; }
+.marshes-hide { position: absolute; right: 1rem; bottom: clamp(6rem, 18svh, 9rem); z-index: 6; }
 .marshes-stage[data-hiding] .shire-canvas { filter: saturate(0.6) brightness(0.85); }
 
 /* on the side, Sméagol's safe way: low in the middle, the pool above it */

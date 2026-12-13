@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildGateFleet } from './gateFleet';
-import { LANES, STATIONS, THROUGH, arrivalAt } from './gateFleetPlan';
+import { LANES, STATIONS, THROUGH, arrivalAt, spatShipAt } from './gateFleetPlan';
+import { SHOWS, sinceSurge } from './portalShow';
 
 const R = 150;
 // a ship of three parts, its nose down −z, twelve long
@@ -36,7 +37,7 @@ describe('the fleet that keeps the hyperspace gate, drawn', () => {
     expect(fleet.mount(model())).toBe(true);
     expect(parts(fleet)).toHaveLength(3); // (a draw a part, however many ships)
     // room for every ship, and only the ones that are there drawn
-    for (const mesh of parts(fleet)) expect(mesh.instanceMatrix.count).toBe(STATIONS.length + LANES.length);
+    for (const mesh of parts(fleet)) expect(mesh.instanceMatrix.count).toBe(STATIONS.length + LANES.length + 1); // (and the surge's)
     expect(fleet.mount(model())).toBe(false); // (once)
   });
 
@@ -90,7 +91,7 @@ describe('the fleet that keeps the hyperspace gate, drawn', () => {
     const [lane] = LANES;
     const first = STATIONS.length;
     // (a moment when the other lanes' ships are away: only this one is out)
-    const alone = (t) => LANES.slice(1).every((l) => arrivalAt(l, t) === null);
+    const alone = (t) => LANES.slice(1).every((l) => arrivalAt(l, t) === null) && spatShipAt(SHOWS.gate, t) === null;
     let t0 = -lane.phase;
     while (![0.05, 6].every((k) => alone(t0 + k))) t0 += lane.every;
     fleet.update(t0 + 0.05);
@@ -120,14 +121,28 @@ describe('the fleet that keeps the hyperspace gate, drawn', () => {
     const [hull] = parts(fleet);
     for (let t = 0; t < 400; t += 3.7) {
       fleet.update(t);
-      expect(hull.count).toBe(STATIONS.length + LANES.filter((l) => arrivalAt(l, t)).length);
+      expect(hull.count).toBe(STATIONS.length + LANES.filter((l) => arrivalAt(l, t)).length + (spatShipAt(SHOWS.gate, t) ? 1 : 0));
+    }
+  });
+
+  it('draws the ship a surge spits out as the surge ends, the mouth flaring for it, on a small device too', () => {
+    for (const small of [false, true]) {
+      const fleet = buildGateFleet(R, { small });
+      fleet.mount(model());
+      let end = 0;
+      while (!Number.isFinite(sinceSurge(SHOWS.gate, end))) end += 0.01;
+      const lanes = small ? LANES.slice(0, 1) : LANES;
+      const others = lanes.filter((l) => arrivalAt(l, end + 0.02)).length;
+      fleet.update(end + 0.02);
+      expect(parts(fleet)[0].count).toBe((small ? 3 : STATIONS.length) + others + 1);
+      expect(fleet.flash()).toBeGreaterThan(0.9);
     }
   });
 
   it('keeps fewer ships on a small device', () => {
     const fleet = buildGateFleet(R, { small: true });
     fleet.mount(model());
-    expect(parts(fleet)[0].instanceMatrix.count).toBeLessThan(STATIONS.length + LANES.length);
+    expect(parts(fleet)[0].instanceMatrix.count).toBeLessThan(STATIONS.length + LANES.length + 1);
     expect(parts(fleet)[0].instanceMatrix.count).toBeGreaterThanOrEqual(4);
   });
 

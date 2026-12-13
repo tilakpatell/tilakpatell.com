@@ -9,8 +9,9 @@
 // computer ('seat' for sitting down, 'party' for a video on while sat,
 // 'crash' for the computer falling over) and at the Tiffin House on the
 // court (./tiffin/run.js: 'tiffin' for a meal eaten and paid for, 'cook'
-// for a day worked in its kitchen, 'dosa' for a day graded S or A, 'owner'
-// for the last rank; 'entry' for
+// for a day worked in its kitchen, 'dosa' for a day graded S or A, 'usual'
+// for a regular served their usual well, 'streak' for five in a row at the
+// pass, 'owner' for the last rank; 'entry' for
 // the hero's entry watched through, 'granby' for getting there, 'afoot' for
 // walking it, 'rounds' for every one of its places, 'mass' for the mass
 // meter filled: ./mass.js, 'mela' for the fair down the street, and the
@@ -39,6 +40,8 @@ export const ACHIEVEMENTS = [
   { id: 'tiffin', name: 'Tiffin ayyinda?', how: 'Sit down at the Tiffin Room, eat everything and pay the bill.' },
   { id: 'cook', name: 'Apron on', how: 'Work a whole day in the Tiffin Room kitchen.' },
   { id: 'dosa', name: 'Tawa master', how: 'Work a day at the Tiffin Room and earn an S or an A.' },
+  { id: 'usual', name: 'Just the usual', how: 'Serve a regular at the Tiffin Room their usual and earn four stars.' },
+  { id: 'streak', name: 'On a roll', how: 'Serve five guests in a row at the Tiffin Room, each with four stars or more.' },
   {
     id: 'owner',
     get name() {

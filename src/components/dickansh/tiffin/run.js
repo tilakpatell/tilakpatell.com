@@ -47,6 +47,7 @@ import { createStationSigns } from './stationsigns';
 import { createStationMeters } from './stationmeter';
 import { DISHES, LAST_RANK, RANKS, billOf, dishesFor, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, asOwner, load } from './day';
+import { readBook } from './regulars';
 import { createWalled } from './walled';
 import { LAMP_NAME } from './lamp';
 import { precompile } from '../../../lib/three/renderer';
@@ -264,9 +265,14 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   };
 
   // ── the save, the rank's decor and the menu board ──
+  // (the house's book of regulars, ./regulars.js, is kept in the same save: each keeps the other)
   const save = {
     get: () => load(local.get(SAVE_KEY, null)),
-    set: (s) => local.set(SAVE_KEY, s),
+    set: (s) => local.set(SAVE_KEY, { ...s, book: readBook(local.get(SAVE_KEY, null)) }),
+  };
+  const book = {
+    get: () => readBook(local.get(SAVE_KEY, null)),
+    set: (b) => local.set(SAVE_KEY, { ...load(local.get(SAVE_KEY, null)), book: b }),
   };
   const decor = (rank) => house.setDecor(unlockedAt(rank).decor);
   decor(rankOf(save.get().points));
@@ -317,6 +323,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     staff,
     sfx,
     save,
+    book,
     slots,
     seats,
     seatAt: (n) => SEATS[n],
