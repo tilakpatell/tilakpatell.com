@@ -10,6 +10,7 @@ import { headOf } from '../../hangar/hangarHead';
 import GoodIcon from './GoodIcon';
 import { useWantsNear } from './useWantsNear';
 import OrdersPanel from './OrdersPanel';
+import MarketTab from '../places/MarketTab';
 import './cargo.css';
 
 // The flight menu's Cargo tab: the money and the hold. The credits (one purse
@@ -30,14 +31,17 @@ import './cargo.css';
 // is drawn plain. The charts and the unsold data are its `explored` and
 // `data`. Under the hold, the deliveries taken on (the market's jobs(): { id,
 // to, toLabel, good, n, pay, until }), each as the Market tab says it, with a
-// way there (onFly(to): the page's travel) where the page can fly to it. Over
+// way there (onFly(to): the page's travel) where the page can fly to it.
+// Parked at a station with a market (`trade`: { station | dest, name }, the
+// page's), its Market comes first, Trade here: the side panel's own
+// (places/MarketTab.jsx), where a controller can walk it. Over
 // them, this hour's orders at the stations you know (OrdersPanel.jsx, for the
 // `crew` and its hold's `room`), each taken from here.
 
 const HOLD = 12; // (the room drawn while there's no sheet to say it)
 const n = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '0');
 
-export default function CargoTab({ crew = null, room: roomOf = 0, from = null, hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
+export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, from = null, hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
   const { economy, market } = useEconomy();
   // (the stations you know and the hand-made markets: where a good is paid more, the nearest of them)
   const known = market ? [...market.known(), ...placeMarkets()] : [];
@@ -68,6 +72,14 @@ export default function CargoTab({ crew = null, room: roomOf = 0, from = null, h
   ];
   return (
     <div className="fm-cargo">
+      {/* (parked at a station with a market: its Market first, what a docked pilot came to do; the side panel's,
+          here where a controller walks the menu, its Fly there shutting the menu first as the deliveries' do) */}
+      {trade && crew && (
+        <section className="fm-trade" aria-label={CARGO.tradeHere(trade.name)}>
+          <p className="fm-h">{CARGO.tradeHere(trade.name)}</p>
+          <MarketTab station={trade.station ?? null} dest={trade.dest ?? null} crew={crew} onFly={onFly} />
+        </section>
+      )}
       <section className="fm-money" aria-label="Credits">
         <p className="fm-h">Credits</p>
         <p className="fm-big">{n(head.credits)}</p>
