@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { instancedBufferAttribute, vec3 } from 'three/tsl';
+import { dot, instancedBufferAttribute, normalWorld, normalize, positionWorld, vec3 } from 'three/tsl';
 import { disposeTree } from '../../../lib/three/renderer';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { loadTexture, warm } from '../../../lib/three/textures';
@@ -24,6 +24,7 @@ import { earthMap } from '../../../lib/three/earthMaps';
 import { AIR, CLOUDS_UP, airMaterial, cloudMaterial, earthUniforms, globeMaterial, contactMaterial, ringMaterial, skyMaterial } from './nodes';
 import { ROCKS, centresApart, effects, tierPlan } from './rules';
 import { LOOK } from './look';
+import { pullInSpikes } from './rock';
 import { createPlume } from './plume';
 import { createTrails } from './trails';
 
@@ -97,6 +98,7 @@ async function rockOf(url) {
   });
   if (!found) return null;
   const geometry = found.geometry.clone().applyMatrix4(found.matrixWorld);
+  pullInSpikes(geometry);
   geometry.computeBoundingBox();
   const box = geometry.boundingBox;
   box.getCenter(v);
@@ -218,7 +220,7 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
       th: rand(i, 2) * Math.PI * 2,
       rho: 0.04 + rand(i, 3) ** 1.4 * 1.8, // out from the contact ring, most of them near it
       off: (rand(i, 4) - 0.5) * 0.12,
-      size: big ? 0.07 + rand(i, 5) * 0.1 : 0.022 + rand(i, 5) ** 2 * 0.045,
+      size: big ? 0.05 + rand(i, 5) ** 1.6 * 0.2 : 0.012 + rand(i, 5) ** 2.5 * 0.07,
       axis: new THREE.Vector3(rand(i, 6) - 0.5, rand(i, 7) - 0.5, rand(i, 8) - 0.5).normalize(),
       turn: (rand(i, 10) - 0.5) * 1.6,
       fly: 0.6 + rand(i, 11) * 2.6,
@@ -238,9 +240,12 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
         // map came near black), and the heat of the melt glowing out of each rock as it is thrown
         const mat = new MeshStandardNodeMaterial();
         mat.copy(src);
-        mat.color = new THREE.Color(2.8, 2.55, 2.35);
+        // (dark basalt, lifted from the map's near black but not to pale)
+        mat.color = new THREE.Color(1.5, 1.35, 1.25);
         mat.metalness = 0;
-        mat.emissiveNode = vec3(1.6, 0.45, 0.07).mul(instancedBufferAttribute(heat).pow(2)).mul(1.6);
+        // hot on the side that faces the contact, dark on the side away from it
+        const facing = dot(normalWorld, normalize(positionWorld.negate())).max(0);
+        mat.emissiveNode = vec3(1.7, 0.45, 0.07).mul(instancedBufferAttribute(heat).pow(2)).mul(facing.mul(facing).mul(2.4).add(0.08));
         const mesh = new THREE.InstancedMesh(r.geometry, mat, Math.max(1, list.length));
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;
@@ -303,8 +308,10 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
       u.uTide.value = fx.tide;
       u.uDrag.value = fx.drag;
       u.uDark.value = fx.dark;
-      u.uCrack.value = fx.crack;
-      u.uMolten.value = fx.molten;
+      // (the near one's damage creeps over its limb to the face the camera sees, from the first touch)
+      const pressedNow = Math.min(1, Math.max(0, -gap / 0.04));
+      u.uCrack.value = i ? fx.crack : Math.max(fx.crack, pressedNow * 0.92);
+      u.uMolten.value = i ? fx.molten : Math.max(fx.molten, pressedNow * 0.7);
       u.uBurst.value = burst;
       u.uAir.value = fx.air;
       u.uTime.value = t;
@@ -351,7 +358,7 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
         v.copy(basisA).multiplyScalar(Math.cos(th) * out).addScaledVector(basisB, Math.sin(th) * out).addScaledVector(AXIS, along);
         q.setFromAxisAngle(r.axis, r.th + t * r.turn);
         const s = r.size * grow;
-        s3.set(s, s * 0.8, s * 0.9);
+        s3.set(s, s * (0.6 + 0.4 * r.axis.x * r.axis.x), s * (0.75 + 0.25 * r.axis.y * r.axis.y));
         m4.compose(v, q, s3);
         mesh.setMatrixAt(k, m4);
         heat.array[k] = Math.min(0.85, Math.exp(-(out - meet) * 3) * (0.35 + 0.65 * pressed) + burst * 0.25);
