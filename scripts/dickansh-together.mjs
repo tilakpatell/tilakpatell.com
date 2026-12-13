@@ -236,9 +236,9 @@ async function playQuiz() {
   })();
 
   // the start, timed from Asha's own screen to Bo's and Cy's (each page's clock is the machine's)
-  const seenA = when(asha, () => window.__dkQuiz.view().s.phase === 'count');
-  const seenB = when(bo, () => window.__dkQuiz.view().s.phase === 'count');
-  const seenC = when(cy, () => window.__dkQuiz.view().s.phase === 'count');
+  const seenA = when(asha, () => window.__dkQuiz.view().s.phase !== 'lobby');
+  const seenB = when(bo, () => window.__dkQuiz.view().s.phase !== 'lobby');
+  const seenC = when(cy, () => window.__dkQuiz.view().s.phase !== 'lobby');
   await asha.page.getByRole('dialog').getByRole('button', { name: /^Start/ }).click();
   const [ta, tb, tc] = await Promise.all([seenA, seenB, seenC]);
   report.quiz.startMs = [tb - ta, tc - ta];
