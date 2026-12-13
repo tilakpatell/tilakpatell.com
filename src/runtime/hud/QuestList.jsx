@@ -1,19 +1,37 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { GAP } from './hud';
 
 // A world's list of things to do: each with its seal, where it is, and a way
 // there. Under them, anything the world has on the side (`side`: the same
 // shape, with `done`), which the story never waits on; or a world's own
 // list of them, as children. Closes with its Close button, or Esc (the
-// world's own keys say so). `sub`: a line of the world's own flavour under
+// world's own keys say so). It is a dialog that is not modal: as it opens
+// the focus goes to its Close, and back to what had it as it shuts, so a
+// keyboard is in the list it just opened and not behind it. Its buttons are
+// the kit's (`hud-btn`), on the world's own glass. `sub`: a line of the world's own flavour under
 // the title ("This week at Dunder Mifflin").
 // `under`: a selector for what it hangs under in its stage (a world whose
 // rows aren't in the HUD frame: the towns' map and chips), measured, so it
 // opens just below them however many chips there are, and stops above the
-// site's "?". In the frame it hangs under the top row already.
+// site's "?". In the frame it hangs under the top row already. On a short
+// stage (SHORT px or less) it does not hang under them: it opens from the
+// top row, over the chip column, so more than two rows of it show.
 // (Moved here from the towns' HUD, where sixteen files shared it.)
+// a stage this short gives the list the room from its top row down
+const SHORT = 760;
+
 export default function QuestList({ title = 'Things to do', label = title, sub = null, under = null, quests, next, onClose, onGo, canGo = () => false, side = [], className = '', padMenu = false, children = null }) {
   const ref = useRef(null);
+  const close = useRef(null);
+  useEffect(() => {
+    const was = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    close.current?.focus({ preventScroll: true });
+    return () => {
+      // (only if the focus is still in the list, or was dropped: one put elsewhere since stays there)
+      const now = document.activeElement;
+      if ((!now || now === document.body || !now.isConnected) && was?.isConnected) was.focus({ preventScroll: true });
+    };
+  }, []);
   useLayoutEffect(() => {
     const el = ref.current;
     const stage = el?.offsetParent;
@@ -30,7 +48,7 @@ export default function QuestList({ title = 'Things to do', label = title, sub =
         if (above) ro?.observe(above);
       }
       const b = above?.getBoundingClientRect();
-      if (!b?.height) return el.style.removeProperty('--hud-under');
+      if (!b?.height || stage.clientHeight <= SHORT) return el.style.removeProperty('--hud-under');
       el.style.setProperty('--hud-under', `${Math.round(b.bottom - stage.getBoundingClientRect().top + GAP)}px`);
     };
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
@@ -50,7 +68,7 @@ export default function QuestList({ title = 'Things to do', label = title, sub =
       } : undefined}>
       <div className="hud-list-head">
         <p>{title}</p>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+        <button ref={close} type="button" className="hud-btn" onClick={onClose}>
           Close
         </button>
       </div>
@@ -86,7 +104,7 @@ function Row({ q, next = false, side = false, canGo, onGo }) {
         <p className="hud-list-sub">{side || q.open ? [q.where, q.blurb].filter(Boolean).join('. ') : q.locked}</p>
       </div>
       {canGo(q) && (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGo(q)}>
+        <button type="button" className="hud-btn" onClick={() => onGo(q)}>
           Go there
         </button>
       )}
