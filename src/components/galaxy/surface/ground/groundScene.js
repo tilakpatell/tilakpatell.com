@@ -21,6 +21,9 @@
 //   bolts see them), bolt(e) (a step's event on a soldier's bolt or at a
 //   soldier: a hit lands, a wall sparks), parry(t), knock(t, v),
 //   stagger(t, secs), ms, debug(), dispose() }
+//   (cast: the scene's ground cast, activity/cast.js: each squad's leader is
+//   somebody, groundCast.js's leaderOf, remembered and named; news() carries
+//   its line, { type: 'cast', lines }, when it sees you again)
 
 import { createTokens } from '../../../../lib/ai/squad';
 import { liveCount, lodPick } from '../../../../lib/three/lodPick';
@@ -35,6 +38,7 @@ import { standingOf } from './standing';
 import { BURST, burstOf, damageOf, hurt } from './troops';
 import { turfsOf } from './turf';
 import { weaponOf } from '../weaponRules';
+import { leaderOf, warSlot } from '../groundCast';
 
 export const BRAINS = 120; // metres from you past which nobody is stepped (its cell holds it)
 export const BOLTS = 60; // metres from you within which soldiers' bolts fly; past it, farExchange
@@ -50,7 +54,7 @@ const RAGDOLLS = new Set(['high', 'ultra']);
 
 const inert = { posts: [], turfs: [], targets: [], ms: 0, landed() {}, update: () => [], news: () => [], hit() {}, near() {}, passed() {}, bodies: () => [], bolt() {}, parry: () => ({ parried: false, broke: false }), knock() {}, stagger() {}, debug: () => [], posted: () => [], dispose() {} };
 
-export function createGround({ parent, world, site, effects, tier = 'high', kit = null, warm, blaster = null, sparks = null, standable = () => true, seesThrough = null, rand = Math.random }) {
+export function createGround({ parent, world, site, effects, tier = 'high', kit = null, warm, blaster = null, sparks = null, standable = () => true, seesThrough = null, rand = Math.random, cast = null }) {
   if (!effects?.owner || !site?.land?.at || site.noGround) return inert;
   const turfs = turfsOf(site, effects, { standable, height: world.heightAt });
   const figures = createFigures({ parent, world, warm, kit, tier, only: site.cast === 'models', uniforms: site.uniforms ?? null });
@@ -137,7 +141,9 @@ export function createGround({ parent, world, site, effects, tier = 'high', kit 
     hit(t, damage = 1, { push = null, at = null } = {}) {
       if (t.down || !t.soldier.alive) return;
       if (squads) grudge(t.soldier, squads, clock, lastYou);
+      cast?.hitBy(t, { from: lastYou });
       struck(t, damage * YOURS, push, at);
+      if (!t.soldier.alive) cast?.downed(t, { from: lastYou });
     },
     // your shot passing close: it keeps its head down, and its squad has a grudge
     near(t) {
@@ -199,6 +205,7 @@ export function createGround({ parent, world, site, effects, tier = 'high', kit 
     debug: () => [...figures.all()].map((t) => ({ id: t.id, kind: t.soldier.kind, side: t.soldier.side, role: t.soldier.role, hp: t.soldier.hp, down: t.down > 0, rag: Boolean(t.rag), fig: Boolean(t.fig), at: [+t.soldier.b.x.toFixed(1), +t.soldier.b.z.toFixed(1)], mode: t.soldier.head?.mind?.mode ?? null, target: t.soldier.target ?? null, mark: t.pose?.mark ?? null })),
     posted: () => [...director.posts.values()].map((p) => ({ key: p.key, holder: p.holder, lost: p.lost })),
     dispose() {
+      for (const t of figures.all()) cast?.drop(t);
       figures.dispose();
     },
   };
@@ -213,8 +220,22 @@ export function createGround({ parent, world, site, effects, tier = 'high', kit 
     const p = population();
     const speed = Math.hypot(you.vx ?? 0, you.vz ?? 0);
     const { make, drop } = p.update({ x: you.x, z: you.z, heading: speed > 0.5 ? [Math.sign(you.vx) || 0, Math.sign(you.vz) || 0] : null });
-    for (const id of drop) figures.remove(id);
-    for (const s of make) figures.add(s).ground = api;
+    for (const id of drop) {
+      // (a leader let go of behind you: what it came to is written, off the frame)
+      const t = cast && figures.get(id);
+      if (t?.cast) {
+        cast.part([t]);
+        cast.drop(t);
+        cast.soon();
+      }
+      figures.remove(id);
+    }
+    for (const s of make) {
+      const t = figures.add(s);
+      t.ground = api;
+      // each squad's leader is somebody (the living cast): a caller, by its place in the war and its side
+      if (cast && leaderOf(s)) cast.join(t, warSlot(site.id ?? '', s), { spec: { kind: s.kind, hostile: true }, role: 'caller' });
+    }
     const far = time - squadAt >= SQUADS;
     if (far) squads.update(time - squadAt);
     bodies.length = 0;
@@ -256,6 +277,18 @@ export function createGround({ parent, world, site, effects, tier = 'high', kit 
       t.aim = out.target ? out.aim : null;
       t.watchesYou = out.target === 'you';
       t.hostile = t.watchesYou || out.target === 'mate'; // (your mate's foe: one that's at you or it)
+      if (t.cast) {
+        // a leader who remembers you: its line on first seeing you, its name over it near, its scars on its body
+        if (t.watchesYou && !out.guessed) {
+          const line = cast.seen(t, time);
+          if (line) news.push({ type: 'cast', lines: [line] });
+        }
+        cast.show(t, { near: d < 30, y: (t.fig?.tall ?? 1.8) + 0.75 });
+        if (t.fig && !t.dressed) {
+          t.dressed = true;
+          cast.dress(t, t.fig);
+        }
+      }
       if (t.watchesYou && !out.guessed && standingOf(s.side, { side: effects.side, war: effects.war }) === 'enemy') seen = true;
       figures.body(t, { ...out, x, z, belief: out.target ? (s.me?.beliefs?.[out.target] ?? null) : null, sees: Boolean(out.target) && !out.guessed }, dt, time, { you, camera, live: lod.get(t.id) === 'live' });
       // a fight out past BOLTS, between soldiers: settled by farExchange, no bolts

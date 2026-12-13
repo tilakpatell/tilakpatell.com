@@ -12,7 +12,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
@@ -20,6 +20,7 @@
 // course; at 1280 × 800, 1024 × 768 and 744 × 1133)
 // --only workings: a mined-out moon's workings alone (where a press's pieces break loose, their speed, the draws
 // and triangles before and after: it runs on main's checkout too, with --url)
+// --only lone: a lone rock flown at nose-on, the ship stopped at its drawn skin, and a picture from just off it
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
 import { spawn } from 'node:child_process';
@@ -272,7 +273,7 @@ async function tiers() {
   await tab.ctx.close();
 }
 
-const { gradedSpot, navmap, workings } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+const { gradedSpot, navmap, workings, loneRock } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
 
 async function grades() {
   const { ctx, page } = await open({ width: 1280, height: 800 });
@@ -665,6 +666,8 @@ try {
     await workings(w.page);
     await w.ctx.close();
   }
+  // a lone rock flown at nose-on: the ship stops at the skin it's drawn with
+  if (!BEFORE && (!ONLY || ONLY === 'lone')) await loneRock();
   // the nav map's rich fields: marked after a scan, never a lean one, and a course from the list
   if (!BEFORE && (!ONLY || ONLY === 'map')) await navmap();
   // mining by the ship's tier (market/yields.js's YIELD_TIER): at Mk I and at Mk III, fifteen presses on three

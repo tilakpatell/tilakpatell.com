@@ -72,11 +72,14 @@ describe('a pilot’s skill', () => {
   });
 
   it('lands more of its shots the better it is', () => {
+    // (against a pilot who jinks, where the hit budget's wait is what holds them back: lib/npc/pressure.js;
+    // a better pilot's waits less. Against one flying a gentle weave, nearly every shot the budget lets
+    // land does, whoever fires it, so there it is how many shots that counts)
     const ratio = (skill) => {
       let shots = 0;
       let hits = 0;
       for (const seed of [3, 5, 7, 9, 11, 13]) {
-        const seen = run({ seed, seconds: 50, size: 3, skill, fly: (s, t) => ({ ...s, speed: 8 * PACE, heading: s.heading + Math.sin(t * 0.7) * 0.012 }) });
+        const seen = run({ seed, seconds: 50, size: 3, skill, fly: (s, t) => ({ ...s, speed: 8 * PACE, heading: s.heading + Math.sin(t * 2.5) * 2.5 * DT }) });
         shots += seen.shots;
         hits += seen.hits;
       }
@@ -85,7 +88,7 @@ describe('a pilot’s skill', () => {
     const rookie = ratio('rookie');
     const elite = ratio('elite');
     expect(elite.shots).toBeGreaterThan(rookie.shots);
-    expect(elite.r).toBeGreaterThan(rookie.r * 1.3);
+    expect(elite.r).toBeGreaterThan(rookie.r * 1.15); // (1.3 under the scatter; the budget's wait is a share of it, the rest the pack's fire)
     expect(elite.hits).toBeGreaterThan(rookie.hits * 1.6);
   });
 

@@ -302,6 +302,9 @@ const levelShips = () =>
 // and seventh), and those alone, were taken again that day; every other lane came out as it was.
 // And the Vault was put out in the Core on 2026-12-13 (deep.js): a place added, as Lodestar was, so the
 // fixture's ships pick the places they always did; no lane was taken again.
+// And the packs came in further out on 2026-12-13 (hunterRules.js's ENTRY: past their guns' reach, the
+// living cast's lane B): every ship's three entries, and those alone, were taken again that day; every
+// lane came out as it was.
 const ADDED = new Set(['lodestar', 'vault']);
 const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));

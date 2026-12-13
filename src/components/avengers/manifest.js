@@ -15,8 +15,14 @@
 //        ruin (as you pass the lift). M4 turns these into the asset manifest’s
 //        `tier` and `pos` (docs/asset-manifest.md) once the plan has positions.
 // batch  which of the asks of eight it goes in, in the order they are sent
-// ask    null: not asked yet; { issue }: asked, the gen3d issue’s number;
-//        { issue, pr }: made, the runner’s pull request
+// ask    null: not asked yet; otherwise { issue, try, earlier, pr, back, merged, held }:
+//        issue    the gen3d issue of the try now asked
+//        try      which try that is (1 when left out); earlier: the issues before it
+//        pr       the runner’s pull request, once a try has come back (a new try
+//                 updates the same one); back: true once the try now asked has
+//                 come back, and is waiting to be judged
+//        merged   true once a try passed the model bar and its pull request merged
+//        held     true while the issue waits with its gen3d label taken off
 //
 // What each ask says (its `what:` and the prompt’s subject) is in
 // docs/gen3d/marvel/asks.md, with the art direction every prompt shares.
@@ -27,24 +33,24 @@ const row = (name, what, faces, { hero = false, group, batch, ask = null }) => O
 
 export const MODELS = Object.freeze([
   // batch 1: the boot stretch, the first eight
-  row('mv-shelf', 'the landing ledge', 30000, { group: 'boot', batch: 1, ask: { issue: 2137 } }),
-  row('mv-stair-run', 'one flight of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2138 } }),
-  row('mv-stair-landing', 'a landing of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2139 } }),
-  row('mv-crown-centre', 'the carved front’s middle, the rock becoming wall', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2140 } }),
-  row('mv-crown-west', 'the carved front’s west part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2141 } }),
-  row('mv-crown-east', 'the carved front’s east part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2142 } }),
-  row('mv-crown-tower', 'the tower with the one lit window', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2143 } }),
-  row('mv-rock-a', 'a cliff of the asteroid’s body', 20000, { group: 'boot', batch: 1, ask: { issue: 2144 } }),
+  row('mv-shelf', 'the landing ledge', 30000, { group: 'boot', batch: 1, ask: { issue: 2210, try: 2, earlier: [2137], pr: 2168 } }),
+  row('mv-stair-run', 'one flight of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2211, try: 2, earlier: [2138], pr: 2165 } }),
+  row('mv-stair-landing', 'a landing of the causeway', 20000, { group: 'boot', batch: 1, ask: { issue: 2212, try: 2, earlier: [2139], pr: 2181 } }),
+  row('mv-crown-centre', 'the carved front’s middle, the rock becoming wall', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2248, try: 3, earlier: [2140, 2213], pr: 2198 } }),
+  row('mv-crown-west', 'the carved front’s west part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2251, try: 3, earlier: [2141, 2214], pr: 2205 } }),
+  row('mv-crown-east', 'the carved front’s east part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2258, try: 3, earlier: [2142, 2215], pr: 2209 } }),
+  row('mv-crown-tower', 'the tower with the one lit window', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2257, try: 3, earlier: [2143, 2219], pr: 2218 } }),
+  row('mv-rock-a', 'a cliff of the asteroid’s body', 20000, { group: 'boot', batch: 1, ask: { issue: 2235, try: 2, earlier: [2144], pr: 2227 } }),
 
   // batch 2: the doors and the hall
-  row('mv-door-left', 'the doors’ left leaf', 40000, { hero: true, group: 'boot', batch: 2, ask: { issue: 2145 } }),
-  row('mv-door-right', 'the doors’ right leaf', 40000, { hero: true, group: 'boot', batch: 2, ask: { issue: 2146 } }),
-  row('mv-hall-bay', 'one bay of the nave: two columns and their vault', 60000, { group: 'hall', batch: 2, ask: { issue: 2147 } }),
-  row('mv-hall-column', 'a tessellated column, alone', 30000, { hero: true, group: 'hall', batch: 2, ask: { issue: 2148 } }),
-  row('mv-dial', 'the floor’s clock, inlaid', 40000, { hero: true, group: 'hall', batch: 2, ask: { issue: 2149 } }),
-  row('mv-pendulum', 'the pendulum’s bob and rod', 20000, { group: 'hall', batch: 2, ask: { issue: 2150 } }),
-  row('mv-lift-car', 'the lift’s car', 40000, { group: 'hall', batch: 2, ask: { issue: 2151 } }),
-  row('mv-lift-gate', 'the lift’s gate', 15000, { group: 'hall', batch: 2, ask: { issue: 2152 } }),
+  row('mv-door-left', 'the doors’ left leaf', 40000, { hero: true, group: 'boot', batch: 2, ask: { issue: 2145, held: true } }),
+  row('mv-door-right', 'the doors’ right leaf', 40000, { hero: true, group: 'boot', batch: 2, ask: { issue: 2146, held: true } }),
+  row('mv-hall-bay', 'one bay of the nave: two columns and their vault', 60000, { group: 'hall', batch: 2, ask: { issue: 2147, held: true } }),
+  row('mv-hall-column', 'a tessellated column, alone', 30000, { hero: true, group: 'hall', batch: 2, ask: { issue: 2148, held: true } }),
+  row('mv-dial', 'the floor’s clock, inlaid', 40000, { hero: true, group: 'hall', batch: 2, ask: { issue: 2149, held: true } }),
+  row('mv-pendulum', 'the pendulum’s bob and rod', 20000, { group: 'hall', batch: 2, ask: { issue: 2150, held: true } }),
+  row('mv-lift-car', 'the lift’s car', 40000, { group: 'hall', batch: 2, ask: { issue: 2151, held: true } }),
+  row('mv-lift-gate', 'the lift’s gate', 15000, { group: 'hall', batch: 2, ask: { issue: 2152, held: true } }),
 
   // batch 3: the rest of the boot stretch, the rocks and the sentinels
   row('mv-rock-b', 'a low ledge of the asteroid’s body', 20000, { group: 'boot', batch: 3 }),
@@ -93,8 +99,13 @@ export const MODELS = Object.freeze([
 
 export const modelOf = (name) => MODELS.find((m) => m.name === name) ?? null;
 
-// 'waiting' (written, not sent), 'asked' (an issue is open for it) or 'made'
-export const askState = (m) => (!m.ask ? 'waiting' : m.ask.pr ? 'made' : 'asked');
+// 'waiting' (written, not sent), 'held' (asked, taken out of the queue),
+// 'asked' (in the queue), 'answered' (a try came back, its pull request open,
+// not yet passed) or 'made' (passed, merged)
+export const askState = (m) => (!m.ask ? 'waiting' : m.ask.merged ? 'made' : m.ask.held ? 'held' : m.ask.back ? 'answered' : 'asked');
+
+// which try a model is on (0 for one not asked)
+export const tryOf = (m) => (!m.ask ? 0 : (m.ask.try ?? 1));
 
 // the texture its top cut is asked at: a hero’s 4096, everyone else’s 2048
 export const texOf = (m) => (m.hero ? 4096 : 2048);

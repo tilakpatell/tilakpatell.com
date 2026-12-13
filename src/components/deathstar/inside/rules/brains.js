@@ -688,10 +688,12 @@ function say(crew, p, key, text) {
 }
 
 // (the garrison's lines, said by the garrison: a Rebel who fights or runs says none of them)
+// (crew.voice, when the game gives one, picks through the living cast's matcher:
+// the same lines by the same draw, and a callback where what it names happened)
 function bark(crew, p, when) {
   if (p.side !== 'imperial') return;
   const lines = BARKS[when];
-  say(crew, p, when, lines[Math.floor(crew.rand() * lines.length)]);
+  say(crew, p, when, crew.voice?.(p, when, crew.rand) ?? lines[Math.floor(crew.rand() * lines.length)]);
 }
 
 // The radio is the garrison’s: an Imperial calls in what he finds, now and then, not every step.

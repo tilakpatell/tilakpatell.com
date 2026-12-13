@@ -196,11 +196,12 @@ export default function RmHud({
   }, [prompting]);
   // (a planet landed on from the map: back to space, or home to C-137's garage)
   const home = homeLink(planet);
-  const back1 = (
+  // (in C-137 itself the way out is the view switch and the Menu, as in every world: one, not three)
+  const back1 = planet ? (
     <RouterLink to={back.to} replace={back.replace} className="rm-back">
       <RiArrowLeftLine aria-hidden="true" /> {back.label}
     </RouterLink>
-  );
+  ) : null;
   const way = home ? (
     <div className="rm-ways">
       {back1}
@@ -317,14 +318,6 @@ export default function RmHud({
               {!touch && <kbd>C</kbd>}
             </button>
           )}
-          {/* the menu every world has (universe/shared/menu.js): the crew, the cargo, the ways on */}
-          {onMenu && (
-            <button type="button" className="rm-chip" onClick={onMenu} aria-haspopup="dialog" aria-keyshortcuts="Escape" aria-label="Menu: your crew, your cargo and more">
-              <RiMenuLine aria-hidden="true" />
-              <span>Menu</span>
-              {!touch && <kbd>Esc</kbd>}
-            </button>
-          )}
           {/* the view (V): it says the one it's in, and a press goes to the other; a fight's is its own */}
           {onView && !game && !duel && (
             <button type="button" className="rm-chip" onClick={onView} aria-pressed={isFirst(view)} aria-keyshortcuts="V" aria-label={`View: ${(hud.flying ? SEAT_WORDS : VIEW_WORDS)[view]}`}>
@@ -335,6 +328,14 @@ export default function RmHud({
           )}
           {!planet && !game && !duel && !hud.flying && <GunChip touch={touch} onOpen={openDial} />}
           <OtherMortys trav={trav} where={planet ? 'here' : 'in the street'} />
+          {/* the menu every world has (universe/shared/menu.js): the crew, the cargo, the ways on; last in the column, as in every world */}
+          {onMenu && (
+            <button type="button" className="rm-chip" onClick={onMenu} aria-haspopup="dialog" aria-keyshortcuts="Escape" aria-label="Menu: your crew, your cargo and more">
+              <RiMenuLine aria-hidden="true" />
+              <span>Menu</span>
+              {!touch && <kbd>Esc</kbd>}
+            </button>
+          )}
         </div>
       </div>
       <Wardrobe open={wardrobe} onClose={closeWardrobe} looks={looks} onLook={setLook} who="morty" />
@@ -692,9 +693,11 @@ function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
           </span>
         </label>
       )}
-      <RouterLink to={back.to} replace={back.replace} className="rm-list-back">
-        <RiArrowLeftLine aria-hidden="true" /> {back.label}
-      </RouterLink>
+      {planet && (
+        <RouterLink to={back.to} replace={back.replace} className="rm-list-back">
+          <RiArrowLeftLine aria-hidden="true" /> {back.label}
+        </RouterLink>
+      )}
       {home && (
         <RouterLink to={home.to} state={home.state} className="rm-list-back">
           <RiHome4Line aria-hidden="true" /> {home.label}

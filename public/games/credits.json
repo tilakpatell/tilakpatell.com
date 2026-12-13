@@ -7143,5 +7143,14 @@
       "Quaternius"
     ],
     "license": "CC0 1.0"
+  },
+  "meshy/rm/gazorp-ship": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26fb3-30b5-7098-b1a6-ba8ba6f27cef",
+    "name": "gazorp-ship, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

@@ -22,6 +22,7 @@ import { useAchievements } from '../components/Achievements';
 import { useSectionThemes, useTheme } from '../theme/ThemeProvider';
 import { audioContext } from '../lib/audio';
 import { jumpTo } from '../lib/anchors';
+import { partsAhead } from '../lib/pageAhead';
 import { prefersReducedMotion, useDocumentTitle } from '../lib/hooks';
 import '@fontsource/cinzel/600.css';
 import ScriptToggle from '../components/ScriptToggle';
@@ -33,20 +34,40 @@ import { WorldMenuContext } from '../components/middleearth/towns/townMenu';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 
 const sfx = () => import('../lib/sfx');
-const ShireWorld = lazy(() => import('../components/middleearth/shire/ShireWorld'));
-const BreeWorld = lazy(() => import('../components/middleearth/towns/bree/BreeWorld'));
-const WeathertopWorld = lazy(() => import('../components/middleearth/towns/weathertop/WeathertopWorld'));
-const RivendellWorld = lazy(() => import('../components/middleearth/towns/rivendell/RivendellWorld'));
-const MoriaWorld = lazy(() => import('../components/middleearth/towns/moria/MoriaWorld'));
-const LorienWorld = lazy(() => import('../components/middleearth/towns/lorien/LorienWorld'));
-const AmonHenWorld = lazy(() => import('../components/middleearth/towns/amonhen/AmonHenWorld'));
-const MarshesWorld = lazy(() => import('../components/middleearth/towns/marshes/MarshesWorld'));
-const CirithUngolWorld = lazy(() => import('../components/middleearth/towns/cirithungol/CirithUngolWorld'));
-const DoomWorld = lazy(() => import('../components/middleearth/towns/doom/DoomWorld'));
-const OrthancWorld = lazy(() => import('../components/middleearth/towns/orthanc/OrthancWorld'));
-const MinasTirithWorld = lazy(() => import('../components/middleearth/towns/minastirith/MinasTirithWorld'));
-const EdorasWorld = lazy(() => import('../components/middleearth/towns/edoras/EdorasWorld'));
-const Rush = lazy(() => import('../components/middleearth/rush/Rush'));
+// Each chapter's town and that town's scene, by the chapter's id: the town is the page's lazy() below, the
+// scene the import the town makes once it is up. go(id) asks for both as the walk to the place begins
+// (lib/pageAhead.js's partsAhead), so the walk and the dive cover the download and neither waits on the other.
+// RUSH is the game under a town, and its scene, on the chapters that have one.
+const RUSH = [() => import('../components/middleearth/rush/Rush'), () => import('../components/middleearth/rush/scene')];
+const TOWNS = {
+  shire: [() => import('../components/middleearth/shire/ShireWorld'), () => import('../components/middleearth/shire/scene'), ...RUSH],
+  bree: [() => import('../components/middleearth/towns/bree/BreeWorld'), () => import('../components/middleearth/towns/bree/scene'), ...RUSH],
+  weathertop: [() => import('../components/middleearth/towns/weathertop/WeathertopWorld'), () => import('../components/middleearth/towns/weathertop/scene'), ...RUSH],
+  rivendell: [() => import('../components/middleearth/towns/rivendell/RivendellWorld'), () => import('../components/middleearth/towns/rivendell/scene'), ...RUSH],
+  moria: [() => import('../components/middleearth/towns/moria/MoriaWorld'), () => import('../components/middleearth/towns/moria/scene'), ...RUSH],
+  lorien: [() => import('../components/middleearth/towns/lorien/LorienWorld'), () => import('../components/middleearth/towns/lorien/scene'), ...RUSH],
+  'amon-hen': [() => import('../components/middleearth/towns/amonhen/AmonHenWorld'), () => import('../components/middleearth/towns/amonhen/scene'), ...RUSH],
+  'dead-marshes': [() => import('../components/middleearth/towns/marshes/MarshesWorld'), () => import('../components/middleearth/towns/marshes/scene'), ...RUSH],
+  'cirith-ungol': [() => import('../components/middleearth/towns/cirithungol/CirithUngolWorld'), () => import('../components/middleearth/towns/cirithungol/scene'), ...RUSH],
+  mordor: [() => import('../components/middleearth/towns/doom/DoomWorld'), () => import('../components/middleearth/towns/doom/scene'), ...RUSH],
+  orthanc: [() => import('../components/middleearth/towns/orthanc/OrthancWorld'), () => import('../components/middleearth/towns/orthanc/scene')],
+  'minas-tirith': [() => import('../components/middleearth/towns/minastirith/MinasTirithWorld'), () => import('../components/middleearth/towns/minastirith/scene'), ...RUSH],
+  edoras: [() => import('../components/middleearth/towns/edoras/EdorasWorld'), () => import('../components/middleearth/towns/edoras/scene')],
+};
+const ShireWorld = lazy(TOWNS.shire[0]);
+const BreeWorld = lazy(TOWNS.bree[0]);
+const WeathertopWorld = lazy(TOWNS.weathertop[0]);
+const RivendellWorld = lazy(TOWNS.rivendell[0]);
+const MoriaWorld = lazy(TOWNS.moria[0]);
+const LorienWorld = lazy(TOWNS.lorien[0]);
+const AmonHenWorld = lazy(TOWNS['amon-hen'][0]);
+const MarshesWorld = lazy(TOWNS['dead-marshes'][0]);
+const CirithUngolWorld = lazy(TOWNS['cirith-ungol'][0]);
+const DoomWorld = lazy(TOWNS.mordor[0]);
+const OrthancWorld = lazy(TOWNS.orthanc[0]);
+const MinasTirithWorld = lazy(TOWNS['minas-tirith'][0]);
+const EdorasWorld = lazy(TOWNS.edoras[0]);
+const Rush = lazy(RUSH[0]);
 
 // New Zealand, standing in for Middle-earth.
 const LOCATIONS = [
@@ -217,6 +238,7 @@ export default function MiddleEarth() {
   const go = (id) => {
     if (flying) return;
     audioContext();
+    partsAhead(TOWNS[id]); // (the town's code and its scene's, asked for now: the walk and the dive cover them)
     // Frodo and Sam walk there first, the camera after them; then it dives
     // (a hidden place is off the road: no walk, straight down to it)
     const walk = findChapter(id) ? (api.current?.travel?.(stopOf(id)) ?? 0) : 0;
