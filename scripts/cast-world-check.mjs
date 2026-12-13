@@ -69,7 +69,8 @@ for (const world of worlds) {
     if (OUT) await page.screenshot({ path: `${OUT}/${world}-first.png` });
     // leaving the world writes the visit
     await page.goto('about:blank');
-    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    // (the home page loaded whole before it is left, or its own icon's fetch fails from the blank page after)
+    await page.goto(`${BASE}/`, { waitUntil: 'load' });
     const saved = await page.evaluate(() => window.localStorage.getItem('tp-cast-v1') ?? '');
     const kept = saved.includes(JSON.stringify(met.id));
     await open();
