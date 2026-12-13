@@ -1,0 +1,113 @@
+// The ground's own shade, baked in the terrain worker as each leaf is made:
+// for every vertex, how much of the sun reaches it past the ground between
+// it and the sun (the horizon toward the sun against the sun's height), and
+// how much of the sky it sees (the horizon all round). A drift's lee side,
+// a valley under a ridge and a crater's floor go dark from the land's own
+// heights, kilometres of it, with no shadow map. The sun never moves while
+// a planet is flown (the fifty's sun is fixed; a generated planet's is its
+// spot's hour, ./skyLook.js), so a leaf's light is baked once, with it.
+//
+// The horizon is read on every `every`th vertex (and the last), bilinearly
+// between, from the planet's field (the same heights the leaf is made of),
+// at distances
+// growing by REACH.grow from REACH.first steps, so a fine leaf sees the
+// drift beside it and the ridge a few hundred metres off, and a coarse one
+// the range kilometres away. A skirt vertex takes its edge vertex's light.
+// Pure: runs in Node and in ./terrain.worker.js.
+//
+//   sunSeen(tanSun, tanHorizon, soft) → 0…1: the sun over the horizon, soft at the edge
+//   skyOpen(tans) → 0…1: the sky seen, 1 − the mean sine of the horizon all round
+//   everyFor(n) → how sparsely the horizon is read on a leaf of n × n
+//   leafLight({ leaf, n, heights, heightAt, sun, every }) → Uint8Array, two a vertex
+//     (the sun's share, the sky's), in makeLeaf's order: the grid, then the skirt
+
+// the sun's horizon: the first sample `first` grid steps out, each next `grow` times further
+export const REACH = { first: 1.5, grow: 1.75, sun: 9, sky: [3, 9], dirs: 6 };
+// radians either side of the horizon over which the sun comes in (its disc, and the samples' own grain)
+export const SOFT = 0.04;
+
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+export const sunSeen = (tanSun, tanHorizon, soft = SOFT) => smooth(-soft, soft, Math.atan(tanSun) - Math.atan(tanHorizon));
+
+export function skyOpen(tans) {
+  if (!tans.length) return 1;
+  let s = 0;
+  for (const t of tans) s += t > 0 ? t / Math.sqrt(1 + t * t) : 0;
+  return Math.min(1, Math.max(0, 1 - s / tans.length));
+}
+
+// the edge ring as makeLeaf walks it, for the skirt's order
+export function ringOf(n) {
+  const ring = [];
+  for (let ix = 0; ix < n; ix++) ring.push([ix, 0]);
+  for (let iz = 1; iz < n; iz++) ring.push([n - 1, iz]);
+  for (let ix = n - 2; ix >= 0; ix--) ring.push([ix, n - 1]);
+  for (let iz = n - 2; iz >= 1; iz--) ring.push([0, iz]);
+  return ring;
+}
+
+// (every fourth vertex of High's 65-vertex grid, every second of the 33: about 10 ms a leaf
+// in the worker either way, against 9 ms for the leaf itself; every second of the 65 was 50)
+export const everyFor = (n) => (n >= 65 ? 4 : 2);
+
+export function leafLight({ leaf, n, heights, heightAt, sun, every = everyFor(n) }) {
+  const step = leaf.size / (n - 1);
+  const flat = Math.hypot(sun[0], sun[2]);
+  const sx = flat > 1e-6 ? sun[0] / flat : 0, sz = flat > 1e-6 ? sun[2] / flat : 0;
+  const tanSun = flat > 1e-6 ? sun[1] / flat : sun[1] >= 0 ? 1e6 : -1e6;
+  // (the field everywhere, not the leaf's triangles inside it: two leaves that share an edge then
+  // read the same ground from it and agree on its light exactly)
+  const at = heightAt;
+  const dirs = Array.from({ length: REACH.dirs }, (_, k) => [Math.cos((k * 2 * Math.PI) / REACH.dirs), Math.sin((k * 2 * Math.PI) / REACH.dirs)]);
+  // the coarse points: every `every`th vertex, and the last
+  const idx = [];
+  for (let i = 0; i < n - 1; i += every) idx.push(i);
+  idx.push(n - 1);
+  const m = idx.length;
+  const sunAt = new Float32Array(m * m), skyAt = new Float32Array(m * m);
+  const tans = new Array(REACH.dirs);
+  for (let b = 0; b < m; b++)
+    for (let a = 0; a < m; a++) {
+      const ix = idx[a], iz = idx[b];
+      const x = leaf.x0 + ix * step, z = leaf.z0 + iz * step;
+      const h0 = heights[iz * n + ix];
+      let top = -Infinity;
+      if (flat > 1e-6) {
+        let d = REACH.first * step;
+        for (let k = 0; k < REACH.sun; k++, d *= REACH.grow) top = Math.max(top, (at(x + sx * d, z + sz * d) - h0) / d);
+      }
+      sunAt[b * m + a] = sunSeen(tanSun, top);
+      for (let k = 0; k < REACH.dirs; k++) {
+        let t = -Infinity;
+        for (const r of REACH.sky) t = Math.max(t, (at(x + dirs[k][0] * r * step, z + dirs[k][1] * r * step) - h0) / (r * step));
+        tans[k] = t;
+      }
+      skyAt[b * m + a] = skyOpen(tans);
+    }
+  // where a vertex falls between the coarse points
+  const cell = new Int32Array(n), frac = new Float32Array(n);
+  for (let i = 0, a = 0; i < n; i++) {
+    while (a < m - 2 && idx[a + 1] <= i) a++;
+    cell[i] = a;
+    frac[i] = (i - idx[a]) / (idx[a + 1] - idx[a]);
+  }
+  const ring = ringOf(n);
+  const out = new Uint8Array((n * n + ring.length) * 2);
+  const put = (v, ix, iz) => {
+    const a = cell[ix], b = cell[iz], fu = frac[ix], fv = frac[iz];
+    const lerp2 = (f) => (f[b * m + a] * (1 - fu) + f[b * m + a + 1] * fu) * (1 - fv) + (f[(b + 1) * m + a] * (1 - fu) + f[(b + 1) * m + a + 1] * fu) * fv;
+    out[v * 2] = Math.round(lerp2(sunAt) * 255);
+    out[v * 2 + 1] = Math.round(lerp2(skyAt) * 255);
+  };
+  for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) put(iz * n + ix, ix, iz);
+  ring.forEach(([ix, iz], k) => {
+    const top = iz * n + ix, v = n * n + k;
+    out[v * 2] = out[top * 2];
+    out[v * 2 + 1] = out[top * 2 + 1];
+  });
+  return out;
+}
