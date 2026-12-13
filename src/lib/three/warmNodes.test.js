@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { QUIET, warmOnce, warmUntilQuiet } from './warmNodes';
+import { QUIET, warmFirst, warmOnce, warmUntilQuiet } from './warmNodes';
 
 // a guard that holds back `holds[n]` draws on the n-th warm draw and has
 // `links[n]` shaders still linking after it (then none)
@@ -117,5 +117,61 @@ describe('warmUntilQuiet', () => {
     const guard = fakeGuard({ holds: [2, 0, 0] });
     await warmUntilQuiet({ renderer: fakeRenderer(), draw: () => {}, guard, frame: now, between });
     expect(between).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('warmFirst: a world’s prepare that warms before its first frame', () => {
+  it('waits for the world to be ready, then warms until quiet, and tells the bar', async () => {
+    const order = [];
+    let open;
+    const ready = new Promise((r) => (open = r));
+    const guard = fakeGuard({ holds: [3, 1, 0, 0] });
+    const bar = [];
+    const prepare = warmFirst({ ready: () => (order.push('ready'), ready), renderer: fakeRenderer(), draw: () => order.push('draw'), guard, frame: now });
+    const done = prepare((k, what) => bar.push([k, what]));
+    await Promise.resolve();
+    expect(order).toEqual(['ready']);
+    open();
+    const out = await done;
+    expect(order.slice(0, 2)).toEqual(['ready', 'draw']);
+    expect(out.settled).toBe(true);
+    expect(out.draws).toBe(4);
+    // (the shaders' share of the bar climbs to whole, the first word is the load's)
+    expect(bar[0]).toEqual([0, 'load']);
+    const shares = bar.filter(([, w]) => w === 'shaders').map(([k]) => k);
+    expect(shares.at(-1)).toBe(1);
+    for (let i = 1; i < shares.length; i++) expect(shares[i]).toBeGreaterThanOrEqual(shares[i - 1]);
+  });
+
+  it('draws nothing for a world let go while it got ready', async () => {
+    const draw = vi.fn();
+    let live = true;
+    const prepare = warmFirst({ ready: async () => (live = false), renderer: fakeRenderer(), draw, guard: fakeGuard(), frame: now });
+    const out = await prepare(null, { alive: () => live });
+    expect(draw).not.toHaveBeenCalled();
+    expect(out.settled).toBe(false);
+  });
+
+  it('warms all the same when getting ready failed, and reads the renderer and the roots late', async () => {
+    const scene = new THREE.Scene();
+    const hidden = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    hidden.visible = false;
+    scene.add(hidden);
+    let renderer = null;
+    const seen = [];
+    const prepare = warmFirst({ ready: () => Promise.reject(new Error('late')), renderer: () => renderer, roots: () => [scene], draw: () => seen.push(hidden.visible), guard: null, frame: now });
+    renderer = fakeRenderer();
+    const out = await prepare();
+    expect(seen).toEqual([true]);
+    expect(renderer.scissor).toEqual([[0, 0, 1, 1]]);
+    expect(out.settled).toBe(true);
+  });
+
+  it('caps the wait, as the Road’s does', async () => {
+    let t = 0;
+    const prepare = warmFirst({ renderer: fakeRenderer(), draw: () => {}, guard: fakeGuard({ holds: Array(100).fill(2) }), frame: now, now: () => (t += 1000), wait: 3000 });
+    const out = await prepare();
+    expect(out.settled).toBe(false);
+    expect(out.draws).toBeLessThan(4);
   });
 });
