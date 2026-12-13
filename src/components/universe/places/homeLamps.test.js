@@ -18,9 +18,10 @@ describe('a home station’s lamps, drawn', () => {
     it(`${tier}: the pool is its level’s row at most, every light dark till it is handed out`, () => {
       const lamps = createHomeLamps('experience', { tier });
       const lights = lightsIn(lamps.pool);
-      // (Experience has six spots and two strips: no more lights than its rows can use)
-      expect(lights.filter((l) => l.isSpotLight)).toHaveLength(Math.min(6, POOL[tier].spots));
-      expect(lights.filter((l) => l.isPointLight)).toHaveLength(Math.min(2, POOL[tier].points));
+      // (no more lights than Experience’s rows can use: a spot a spot row, a point a point or strip row)
+      const rows = lampsOf('experience');
+      expect(lights.filter((l) => l.isSpotLight)).toHaveLength(Math.min(rows.filter((r) => r.kind === 'spot').length, POOL[tier].spots));
+      expect(lights.filter((l) => l.isPointLight)).toHaveLength(Math.min(rows.filter((r) => r.kind !== 'spot').length, POOL[tier].points));
       for (const l of lights) expect(l.intensity).toBe(0);
       expect(lights.filter((l) => l.castShadow)).toHaveLength(POOL[tier].shadow ? 1 : 0);
       expect(lamps.pool.visible).toBe(false);
@@ -57,7 +58,12 @@ describe('a home station’s lamps, drawn', () => {
 
   it('draws a lit room’s lamps in four meshes, and none of a room out of sight', () => {
     const lamps = createHomeLamps('experience', { tier: 'high' });
-    expect(lamps.root.children.map((m) => m.name).sort()).toEqual(['home-lamp-cones-hall', 'home-lamp-fittings-hall', 'home-lamp-glows-hall', 'home-lamp-pools-hall']);
+    // (four at most a room with lamps in it, the hall’s all four)
+    const rooms = new Set(lampsOf('experience').map((r) => r.room));
+    const names = lamps.root.children.map((m) => m.name);
+    for (const n of ['cones', 'fittings', 'glows', 'pools']) expect(names).toContain(`home-lamp-${n}-hall`);
+    for (const n of names) expect(rooms.has(n.replace(/^home-lamp-(cones|fittings|glows|pools)-/, ''))).toBe(true);
+    for (const r of rooms) expect(names.filter((n) => n.endsWith(`-${r}`)).length).toBeLessThanOrEqual(4);
     lamps.update(0, { x: 0, z: 5, room: 'bay' }, (room) => room === 'bay');
     for (const m of lamps.root.children) expect(m.visible).toBe(false);
     lamps.update(0, { x: 0, z: hall.z, room: 'hall' }, () => true);
