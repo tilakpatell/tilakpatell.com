@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createNpcs } from './npc';
+import { PELLET, createNpcs } from './npc';
 import { lineHold } from './living';
 
 // A figure as the cast makes one, with what npc.js asks of it written down
@@ -90,6 +90,53 @@ describe('a hunter’s body', () => {
     expect(reacts(c, 'alert').length).toBe(1);
     expect(reacts(c, 'caught').length).toBeGreaterThan(0);
     expect(reacts(c, 'greet').length).toBe(0); // (a hunter doesn't wave)
+  });
+});
+
+describe('the Pause Pellet (../adventure/perks.js’s stun)', () => {
+  const hunter = { hunt: { speed: 3, catchR: 1.1, always: true } };
+
+  it('holds the nearest hunter after Morty still for its seconds, catching nobody, then he comes on again', () => {
+    const N = createNpcs({ id: 'x', area: AREA, words: { caught: 'Got you.' } });
+    const near = figure();
+    const far = figure();
+    near.group.position.set(4, 0, 0); // (the cast stands a figure where it's put: npc.js moves it from there)
+    far.group.position.set(-8, 0, 0);
+    const a = N.add(near, { x: 4, z: 0, face: 0, ai: hunter, id: 'near', name: 'A guard' });
+    const b = N.add(far, { x: -8, z: 0, face: 0, ai: hunter, id: 'far' });
+    const { t } = run(N, [a, b], 0.1, () => ({ x: 0, z: 0 }));
+    const r = N.pause({ x: 0, z: 0 });
+    expect(r).toEqual({ who: 'near', name: 'A guard', hold: PELLET.hold });
+    expect(near.log.play.at(-1)[0]).toBe('hit');
+    const held = { ...near.group.position };
+    // (Morty stands right by him the whole time: he isn't caught by the one held)
+    const { events, t: t2 } = run(N, [a], PELLET.hold - 0.3, () => ({ x: held.x + 0.5, z: held.z }), { t0: t });
+    expect(events.filter(([name]) => name === 'caught')).toEqual([]);
+    // (not a step toward him: at most nudged out of his body, as anyone stood by him is)
+    expect(Math.hypot(near.group.position.x - held.x, near.group.position.z - held.z)).toBeLessThan(0.3);
+    expect(Math.abs(near.group.position.x - (held.x + 0.5))).toBeGreaterThanOrEqual(0.5 - 1e-6);
+    expect(a.hunting).toBe(true); // (still after him)
+    // the other one wasn't hit
+    expect(b.pausedUntil ?? 0).toBe(0);
+    // and once it wears off, he has him
+    const after = run(N, [a], 1, () => ({ x: held.x + 0.5, z: held.z }), { t0: t2 });
+    expect(after.events.some(([name, e]) => name === 'caught' && e.who === 'near')).toBe(true);
+  });
+
+  it('hits nobody out of its reach, nobody not after Morty, and never a duel’s hunter', () => {
+    const N = createNpcs({ id: 'x', area: AREA });
+    const at = (x) => {
+      const c = figure();
+      c.group.position.set(x, 0, 0);
+      return c;
+    };
+    const away = N.add(at(PELLET.reach + 3), { x: PELLET.reach + 3, z: 0, face: 0, ai: hunter, id: 'away' });
+    const idle = N.add(at(2), { x: 2, z: 0, face: 0, ai: { hunt: { speed: 3, catchR: 1.1, near: 1 } }, id: 'idle' });
+    const duellist = N.add(at(3), { x: 3, z: 0, face: 0, ai: { hunt: { speed: 2, catchR: 1.7, always: true, duel: { hp: 5, mortyHp: 3 } } }, id: 'duel' });
+    run(N, [away, idle, duellist], 0.05, () => ({ x: 0, z: 0 }));
+    expect(idle.hunting).toBe(false);
+    expect(N.pause({ x: 0, z: 0 })).toBeNull();
+    expect(N.pause({})).toBeNull();
   });
 });
 

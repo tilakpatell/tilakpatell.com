@@ -21,6 +21,7 @@ import { needCast, onEntry, seat } from './people';
 import { attend } from '../living';
 import { COUNTER, DINER_H, SAUCE_SHELF } from '../town/szechuan';
 import { WORDS, calling, newSauce, sauceGoal, sauceReadout, stepSauce } from '../town/sauce';
+import { bestLine, keepBest } from '../arcadeBests';
 
 const A = AREAS.szechuan;
 const H = 3.2;
@@ -133,7 +134,9 @@ export async function buildSzechuan(kit) {
         say(state, WORDS.riot(e.n), { bad: true, sound: 'splat' });
         badges.get(e.id).riot(t);
       } else if (e.type === 'won') {
-        say(state, WORDS.won(e.spare), { sound: 'seed' });
+        // (its time kept on the arcade's board, and said with the win)
+        const kept = keepBest('sauce', e.t);
+        say(state, `${WORDS.won(e.spare)} ${bestLine('sauce', kept)}`.trim(), { sound: 'seed' });
         if (!(state.done ?? []).includes('sauce')) state.emit?.('done', { area: 'szechuan', task: 'sauce' });
       } else if (e.type === 'lost') say(state, e.late ? WORDS.late(e.served) : WORDS.lost(e.served), { bad: true, sound: 'timeUp' });
     }

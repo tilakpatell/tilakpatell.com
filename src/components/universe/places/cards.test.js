@@ -51,7 +51,9 @@ describe('a generated place’s card', () => {
     const st = placeCard(found(s.stations[0].id));
     expect(st).toMatchObject({ kind: 'station', dock: true, reach: s.stations[0].size * 1.5, deep: false, type: PLACE.station });
     const row = thingRow(s, 0);
-    expect(placeCard({ kind: 'thing', row, sector: s })).toMatchObject({ kind: 'wonder', sub: row.kind, r: row.size, reach: row.size * 1.2, deep: true, type: PLACE.thing[row.kind] });
+    // (a lone rock or an ice shard drawn, solid and parked at twice its size: the catalogue's body)
+    const scale = row.kind === 'rock' || row.kind === 'ice' ? 2 : 1;
+    expect(placeCard({ kind: 'thing', row, sector: s })).toMatchObject({ kind: 'wonder', sub: row.kind, r: row.size * scale, reach: row.size * scale * 1.2, deep: true, type: PLACE.thing[row.kind] });
   });
   it('writes in the house style', () => {
     const texts = [...s.systems.slice(0, 20).map((x) => placeCard(found(x.id)).about), placeCard(found(s.stations[0].id)).about];
