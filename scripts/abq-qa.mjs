@@ -1,7 +1,7 @@
 /* global window, document, requestAnimationFrame */
 // QA for Albuquerque: screenshots at named times from a fixed peek, plus
 // renderer counts and frame times. Uses the vite dev server (peek/scene are dev only).
-//   node scripts/abq-qa.mjs --tag before --quality low --frames 12 [--times dawn,noon] [--view walt|central|central-slant|park|rv]
+//   node scripts/abq-qa.mjs --tag before --quality low --frames 12 [--times dawn,noon] [--view walt,central-slant (one or more)] [--size 1440x900]
 //        [--name abq-grounding] [--port 5199] [--reuse] [--no-shots] [--chromium /path/to/chrome]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -41,8 +41,11 @@ const views = {
   park: { at: [-60, 8, 116], look: [-90, 0.3, 88] },
   rv: { at: [-318, 16, 146], look: [-338, 0.5, 126] },
 };
-const viewName = args.view ?? 'walt';
-const view = views[viewName];
+// one or more views, comma-separated, each shot at every time
+const viewNames = String(args.view ?? 'walt').split(',');
+const viewName = viewNames.join('+');
+// the window, as WxH (960x600 unless asked)
+const [W, H] = String(args.size ?? '960x600').split('x').map(Number);
 const shotName = args.name ?? 'abq-grounding';
 
 let server = null;
@@ -71,7 +74,7 @@ const LOCAL = [
 const sandbox = (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => `/opt/pw-browsers/${n}/chrome-linux/chrome`);
 const exe = args.chromium ?? process.env.CHROME ?? process.env.CHROMIUM ?? [...sandbox, '/opt/pw-browsers/chromium', ...LOCAL].find(existsSync);
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=6144'] });
-const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 await ctx.addInitScript((q) => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-3d', 'on');
@@ -142,7 +145,8 @@ const frameStats = async (n) =>
 
 const results = {};
 await mkdir(outDir, { recursive: true });
-for (const name of times) {
+for (const vn of viewNames) for (const name of times) {
+  const view = views[vn];
   await page.evaluate(([tod, v]) => {
     const a = window.__ABQ__.api;
     a.setTime(tod, { jump: true });
@@ -151,8 +155,8 @@ for (const name of times) {
   // a few frames for the light to land
   await frameStats(3);
   const st = await frameStats(frames);
-  results[name] = st;
-  console.log(`${name}: frame ${st.mean.toFixed(0)} ms (median ${st.median.toFixed(0)}, min ${st.min.toFixed(0)}, max ${st.max.toFixed(0)}) gl calls ${st.glCalls.toFixed(0)} gl tris ${Math.round(st.glTris)} | info calls ${st.info.calls} tris ${st.info.triangles} shadows ${st.info.shadows} dpr ${st.info.dpr}`);
+  results[`${vn}-${name}`] = st;
+  console.log(`${vn} ${name}: frame ${st.mean.toFixed(0)} ms (median ${st.median.toFixed(0)}, min ${st.min.toFixed(0)}, max ${st.max.toFixed(0)}) gl calls ${st.glCalls.toFixed(0)} gl tris ${Math.round(st.glTris)} | info calls ${st.info.calls} tris ${st.info.triangles} shadows ${st.info.shadows} dpr ${st.info.dpr}`);
   if (!args['no-shots']) {
     // (the world alone: the HUD and the page's bar hidden over it)
     const clip = await page.evaluate(() => {
@@ -163,8 +167,8 @@ for (const name of times) {
     });
     await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas[data-qa] { visibility: visible !important; }' }).catch(() => {});
     const png = await page.screenshot({ type: 'png', timeout: 180000, clip });
-    const file = join(outDir, `2026-10-06-${shotName}-${name}-${tag}.webp`);
-    await writeFile(file, await sharp(png).resize(960, 600, { fit: 'cover' }).webp({ quality: 80 }).toBuffer());
+    const file = join(outDir, `2026-10-06-${shotName}-${viewNames.length > 1 ? `${vn}-` : ''}${name}-${tag}.webp`);
+    await writeFile(file, await sharp(png).resize(W, H, { fit: 'cover' }).webp({ quality: 80 }).toBuffer());
     console.log(' ->', file);
   }
 }

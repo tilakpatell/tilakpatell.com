@@ -37,7 +37,7 @@ Left by the pass of 2026-12-12 ([the decision](../decisions/2026-12-12-a-glow-is
 
 ### Albuquerque
 
-- A visual pass on the city: residential streets, the strip’s set-back car parks, downtown from above, night (lit windows, sign glow, lamp pools), dawn and noon, the RV out west, Walt’s spawn. Likely tuning: facade contrast, sign placement for `PLACES`, tree density, lamp pools. Done: screenshots of each that read right, no console errors.
+- A visual pass on the city with #2005’s sky light, shadows and trees: residential streets, the strip’s car parks, downtown from above, night, dawn and noon, the RV out west; #2005’s frame times on a real chip (`scripts/perf-probe.mjs`) and a tablet. Done: screenshots that read right, no console errors.
 - A frame-rate pass at `?quality=mid` (about 1 M triangles before shadows on low: trees, cars, props). Fewer trees and props when the stage is coarse, canopies at detail 0, vigas not casting. Done: fewer calls and triangles with the same picture, numbers in the entry. The autopilot backlog has the same item for Avengers HQ and C-137’s street.
 - The universe map’s Invincible planet was merged without a browser run: open `/universe/invincible` and tune glow, dust, the debris belt against the halo and the moon’s orbit. Done: one object, not a pile of effects.
 
