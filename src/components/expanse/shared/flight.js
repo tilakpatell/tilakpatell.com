@@ -28,10 +28,11 @@
 //       ask of its fine() the same way
 //     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
 //       is the one you dove through
-//     route(of, { dir, track }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>', state: { from:
-//       'universe', row, cover } } | null. dir is the spot and track the way the ship was heading
-//       there, both in the body's own frame; the bearing is clockwise from north. state is plain
-//       data, for the history's state, never stored.
+//     route(of, { dir, track, sun }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>[,<noon lat>,<noon
+//       lon>]', state: { from: 'universe', row, cover } } | null. dir is the spot, track the way the
+//       ship was heading there and sun the way to its star (none for a rogue), all in the body's
+//       own frame; the bearing is clockwise from north, and the noon the spot under the sun.
+//       state is plain data, for the history's state, never stored.
 //     dispose() → its maps go, and their asks with them
 
 import { moonRowOf, rogueRowOf, rowOf, systemRowOf } from '../flight/rows.js';
@@ -116,11 +117,13 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
       if (row) open.release(row, tier, { first: !fine });
     },
     cover,
-    route(of, { dir, track } = {}) {
+    route(of, { dir, track, sun = null } = {}) {
       const row = rowFor(of);
       if (!row || !Array.isArray(dir)) return null;
       const [lat, lon] = latLonOfDir(dir);
-      const to = `/fly/${row.id}?${spotQuery({ lat, lon, bearing: bearingOf(dir, track) })}`;
+      const toSun = Array.isArray(sun) && sun.every(Number.isFinite) && Math.hypot(sun[0], sun[1], sun[2]) > 0 ? latLonOfDir(sun) : null;
+      const noon = toSun ? { lat: toSun[0], lon: toSun[1] } : null;
+      const to = `/fly/${row.id}?${spotQuery({ lat, lon, bearing: bearingOf(dir, track), noon })}`;
       return { to, state: { from: 'universe', row, cover: cover(of) } };
     },
     dispose() {

@@ -2,8 +2,7 @@
 // film with a ship drawn into the world itself. The ship is the site’s own model, loaded as the site
 // loads it (gltf.js’s loadGltf), lit by the world’s own lights and fog, reflecting the world as a cube
 // taken where the film asks, with landing gear of its own (the model has none). It changes nothing of
-// the world but to add it. Its gear (gearOf) is not development’s only: Hogwarts’ live landing wears
-// it too (components/hogwarts/world/landing.js).
+// the world but to add it.
 //
 //   filmShip({ scene, renderer }) → { act(o) }
 //     act({ url }) → Promise: the model loaded and added, hidden till it is posed
@@ -15,65 +14,14 @@
 //     act({ scar: { from, to, width } }) → the furrow a crash ploughs, from → to on flat ground: dark
 //       earth laid on it (asked again, the same furrow longer); act({ scar: null }) takes it away
 //     act({ remove: true }) → the ship taken away
-//   LIFT: metres from the model’s origin down to the gear’s feet
-//   gearOf(model, box, { legs, floor }) → { legs, set(k) }: the gear, legs in the model’s own frame
-//     ([x, z] under its hull, LEGS by default), feet at `floor` (y in that frame, −LIFT by default) once
-//     down; set(k) lowers it, 0 up to 1 down (Hogwarts’ landing wears it too, world/landing.js)
+//   LIFT, gearOf: the gear, from ./shipGear.js (the live landings wear it too)
 
 import * as THREE from 'three';
 import { CubeRenderTarget } from 'three/webgpu';
 import { loadGltf } from './gltf';
+import { gearOf } from './shipGear';
 
-export const LIFT = 0.5;
-
-// the gear’s legs, short struts under the hull’s deepest part round its middle (metres in the model’s
-// frame, the saucer’s middle 4.3 m back of the origin)
-const LEGS = [
-  [4.2, 6.8],
-  [-4.2, 6.8],
-  [4.2, -0.6],
-  [-4.2, -0.6],
-];
-
-// the hull’s underside over (x, z): a ray from inside it, straight down
-function undersideAt(model, x, z, box) {
-  const ray = new THREE.Raycaster(new THREE.Vector3(x, box.max.y + 1, z), new THREE.Vector3(0, -1, 0));
-  const hits = ray.intersectObject(model, true);
-  return hits.length ? hits[hits.length - 1].point.y : box.min.y;
-}
-
-export function gearOf(model, box, { legs: spots = LEGS, floor = -LIFT } = {}) {
-  // (the hull’s own grey, worn metal: the gear is the ship’s, not black posts under it)
-  const metal = new THREE.MeshStandardMaterial({ color: 0x8a8d90, metalness: 0.55, roughness: 0.55 });
-  const legs = spots.map(([x, z]) => {
-    const top = undersideAt(model, x, z, box) + 0.3;
-    const group = new THREE.Group();
-    group.position.set(x, top, z);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1, 12), metal);
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1, 8), metal);
-    strut.rotation.z = Math.sign(x) * 0.35;
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.24, 16), metal);
-    for (const m of [leg, strut, foot]) {
-      m.castShadow = true;
-      group.add(m);
-    }
-    return { group, leg, strut, foot, reach: top - floor };
-  });
-  return {
-    legs,
-    set(k) {
-      for (const g of legs) {
-        const l = Math.max(0.05, g.reach * k);
-        g.group.visible = k > 0.02;
-        g.leg.scale.y = l;
-        g.leg.position.y = -l / 2;
-        g.strut.scale.y = l * 0.8;
-        g.strut.position.set(-Math.sign(g.group.position.x) * l * 0.12, -l * 0.42, 0);
-        g.foot.position.y = -l + 0.14;
-      }
-    },
-  };
-}
+export { LIFT, gearOf } from './shipGear';
 
 export function filmShip({ scene, renderer }) {
   let ship = null; // { root, gear, materials }

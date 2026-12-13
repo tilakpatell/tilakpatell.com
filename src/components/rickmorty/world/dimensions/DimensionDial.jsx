@@ -45,7 +45,7 @@ export default function DimensionDial({ open, items, value, onPick, onClose, tit
     <div className="rm-dial-box" role="dialog" aria-label={label}>
       <div className="rm-dial-head">
         <span>{title}</span>
-        <button type="button" className="rm-dial-x" onClick={onClose} aria-label="Close">
+        <button type="button" className="rm-icon-btn rm-dial-x" onClick={onClose} aria-label="Close">
           ×
         </button>
       </div>
