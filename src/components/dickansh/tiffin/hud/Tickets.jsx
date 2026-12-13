@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RiArrowUpLine, RiCheckLine, RiEmotionHappyLine, RiEmotionLaughLine, RiEmotionNormalLine, RiEmotionUnhappyLine, RiFireFill, RiHeart3Fill, RiStarFill, RiVipCrownFill } from 'react-icons/ri';
+import { RiArrowUpLine, RiCheckLine, RiEmotionHappyLine, RiEmotionLaughLine, RiEmotionNormalLine, RiEmotionUnhappyLine, RiFireFill, RiGroupLine, RiHeart3Fill, RiSearchEyeLine, RiStarFill, RiVipCrownFill } from 'react-icons/ri';
 import { TOPPINGS } from '../menu';
 import { SIDE_SPECS } from '../sides';
 import { INGREDIENTS } from '../stations/stove';
@@ -34,7 +34,7 @@ export function Tag({ i }) {
   if (i.special) return <i className="tf-tag" data-tag="special" title="Today’s special" aria-label="today’s special"><RiStarFill aria-hidden="true" /></i>;
   return null;
 }
-const Regular = ({ t }) => (t.regular ? <RiHeart3Fill className="tf-regular" aria-label="a regular" /> : null);
+const Regular = ({ t }) => (t.regular ? <RiHeart3Fill className="tf-regular" aria-label="a regular" /> : t.big ? <RiGroupLine className="tf-regular" aria-label="a big order" /> : t.inspector ? <RiSearchEyeLine className="tf-regular" aria-label="the inspector" /> : null);
 
 const FACES = {
   happy: RiEmotionLaughLine,

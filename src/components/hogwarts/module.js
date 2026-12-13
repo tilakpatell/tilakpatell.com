@@ -695,6 +695,14 @@ export default {
         const back = you.frame(drawDt, eyeNow);
         drawDt = 0;
         if (!rooms.room || Array.isArray(rooms.room.origin)) grounds.beforeDraw(r);
+        // (the bloom by the hour’s eye, rules/clock.js’s glowAt: at night its line comes down to where a candlelit pane is over it)
+        const bloom = post?.parts?.bloom;
+        if (bloom?.threshold) {
+          const g = grounds.glow;
+          bloom.threshold.value = g.threshold;
+          bloom.strength.value = g.strength;
+          if (bloom.knee) bloom.knee.value = g.threshold / 3;
+        }
         if (post) post.render();
         else r?.render(scene, camera);
         back();

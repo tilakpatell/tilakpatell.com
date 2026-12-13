@@ -11,13 +11,21 @@
 .universe-page,
 .galaxy-page {
   /* the screen's edge for anything flush to it, inside a notch's safe area */
-  --hud-edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --hud-edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right), var(--hud-frame, 0px));
   /* a sheet over the live map: the colour's own dark glass (styles/
      dialogs.css), no blur (blurring a live map costs frames every frame) */
   --hud-sheet-bg: var(--glass);
   /* the one amber for a warning: short of power, a dropped part, a note */
   --hud-warn: #ffb35c;
   --hud-warn-tint: #ffdca0;
+}
+/* An ultrawide: the HUD keeps to a 1920 px frame in the middle of the
+   screen, so the comms and the hold are not 1,200 px from the ship they are
+   about (what sits at --hud-edge moves in; the Esc chip, the view switch
+   and the panel keep the screen's own corners and edge). */
+@media (min-width: 1921px) {
+  .universe-page,
+  .galaxy-page { --hud-frame: calc((100vw - 1920px) / 2 + 16px); }
 }
 @media (max-width: 767px) {
   .universe-page,
