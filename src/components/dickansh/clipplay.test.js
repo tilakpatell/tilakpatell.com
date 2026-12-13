@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLIP } from './hero';
-import { FAULT_FOR, LONG, MUTED_AFTER, SILENT_FOR, STRIP, STUCK_AFTER, TOUCH_STRIP, clipAfter, clipStart, cornerOf } from './clipplay';
+import { BAR, CLIP_DEFAULT, CLIP_MODES, FAULT_FOR, LONG, MUTED_AFTER, SILENT_FOR, STRIP, STUCK_AFTER, TOUCH_STRIP, clipAfter, clipStart, cornerOf, modeOf, nextMode, nextView, viewOf } from './clipplay';
 import { newsOf } from './watch';
 
 // (a stand-in for YouTube's player: what it would post, as ./watch.js newsOf reads it)
@@ -129,11 +129,43 @@ describe('the corner it stands in', () => {
     });
   }
 
-  it('grows when asked, within the screen, and goes back', () => {
-    const small = cornerOf({ w: 1280, h: 720 });
-    const big = cornerOf({ w: 1280, h: 720, big: true });
-    expect(big.width).toBeGreaterThan(small.width * 1.5);
-    expect(big.top + big.height).toBeLessThanOrEqual(720);
-    expect(cornerOf({ w: 1280, h: 720, big: false })).toEqual(small);
+  it('stands large in the middle when it comes first, within the screen, under the site’s bar', () => {
+    for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+      const big = cornerOf({ w, h, view: 'large' });
+      expect(big.width).toBeGreaterThan(cornerOf({ w, h }).width * 1.8);
+      expect(big.top).toBeGreaterThanOrEqual(68 + 12);
+      expect(big.top + big.height).toBeLessThanOrEqual(h);
+      expect(big.right * 2 + big.width).toBeCloseTo(w, -1);
+    }
+  });
+
+  it('folds to a small bar in the same corner for just the sound, never out of sight', () => {
+    for (const at of ['entry', 'party']) {
+      const side = cornerOf({ w: 1280, h: 720, at });
+      const bar = cornerOf({ w: 1280, h: 720, at, view: 'bar' });
+      expect(bar.width).toBe(BAR.width);
+      expect(bar.height).toBe(Math.round((BAR.picture * 9) / 16) + 2);
+      expect(bar.right).toBe(side.right);
+      expect(bar.top).toBeGreaterThanOrEqual(76);
+      expect(bar.top + bar.height).toBeLessThanOrEqual(720);
+    }
+  });
+});
+
+describe('the four ways to have it', () => {
+  it('defaults to the side, keeps a choice made, and turns each into how it shows', () => {
+    expect(CLIP_DEFAULT).toBe('side');
+    expect(modeOf(undefined)).toBe('side');
+    expect(modeOf('nonsense')).toBe('side');
+    for (const m of CLIP_MODES) expect(modeOf(m)).toBe(m);
+    expect(CLIP_MODES.map(viewOf)).toEqual(['large', 'side', 'bar', null]);
+  });
+
+  it('turns round its views with one key, and round the choices with one button', () => {
+    expect(nextView('side')).toBe('large');
+    expect(nextView('large')).toBe('bar');
+    expect(nextView('bar')).toBe('side');
+    expect([nextMode('first'), nextMode('side'), nextMode('audio'), nextMode('off')]).toEqual(['side', 'audio', 'off', 'first']);
+    expect(nextMode('nonsense')).toBe('audio');
   });
 });

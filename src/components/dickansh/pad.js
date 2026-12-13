@@ -53,7 +53,8 @@ export function partyPadAction(pressed, { mode, walking, house, lastRank }) {
 }
 
 // While the birthday clip is in its corner (./HeroClip.jsx), the pad's cross
-// has it: down its sound on or off, right bigger or back, left closed. Nothing
+// has it: down its sound on or off, right its next view (side, large, the bar),
+// left closed. Nothing
 // else of the party's is on the cross's three, so the walk and the rail keep theirs.
 export function clipPadAction(pressed, { clip = false } = {}) {
   if (!clip) return null;

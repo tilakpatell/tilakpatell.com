@@ -17,7 +17,8 @@
 // (`target()`: the buffer the party is drawn into, its shaders compiled for it; `warm(scene)`
 // draws a scene once through the page's passes, out of sight, before it's first seen; as it
 // loads it tells the page 'load' { of: 'party' | 'tiffin', step, value }, ./loadplan.js)
-//   → { on, start({ skip }), stop(), frame(dt, wall, pace) → { own, scene, bloom,
+//   → { on, start({ skip }), hold(on) (the entry waits at its start: the clip
+//   first), stop(), frame(dt, wall, pace) → { own, scene, bloom,
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
 //   el), grab(e, el) → bool, carry(e, el, last) (a drag from the Tiffin
 //   Room's worktop onto its pan), go(spot), fire(what), quad(w, h), hole(on) (the video wall a hole the
@@ -80,6 +81,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let told = '';
   let warp = null;
   let gone = false;
+  let waiting = false; // the entry waits at its start (the birthday clip first: ./HeroEntry.jsx hold)
   const cam = { yaw: 0, pitch: PARTY_VIEW.pitch, dist: PARTY_VIEW.dist, target: new THREE.Vector3(...PARTY_VIEW.target) };
   const goal = { yaw: 0, pitch: PARTY_VIEW.pitch, dist: PARTY_VIEW.dist, target: new THREE.Vector3(...PARTY_VIEW.target) };
   const ray = new THREE.Raycaster();
@@ -325,6 +327,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       away = null;
       on = true;
       warp = null;
+      waiting = false;
       told = '';
       wanted = null;
       build();
@@ -341,8 +344,13 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         onMode('hero');
       }
     },
+    // the entry held at its very start, or let go (the birthday clip played first, before it)
+    hold(on) {
+      waiting = Boolean(on) && entering;
+    },
     // straight past the rest of the entry
     skip() {
+      waiting = false;
       if (entering && venue) toParty();
     },
     stop() {
@@ -361,7 +369,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     frame(dt, wall, pace = wall) {
       if (!on) return { own: false };
-      if (entering) clock = advance(clock, wall * (reduced ? 1.5 : 1), Boolean(venue));
+      if (entering && !waiting) clock = advance(clock, wall * (reduced ? 1.5 : 1), Boolean(venue));
       const cue = entering ? cueAt(clock) : cueAt(ENTRY + 1);
       say(cue);
       if (entering && cue.phase === 'party') toParty();
@@ -447,7 +455,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     // the count’s drum shaking the camera, and the boom
     shake(cam0) {
-      if (!on || reduced || !entering) return;
+      if (!on || reduced || !entering || waiting) return;
       const cue = cueAt(clock);
       const k = cue.phase === 'count' ? Math.pow(1 - cue.u, 6) * 0.06 * (6 - cue.n) : cue.phase === 'boom' ? 0.5 * (1 - cue.u) : 0;
       if (k) cam0.position.add(corner.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, (Math.random() - 0.5) * k));
