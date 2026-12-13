@@ -92,7 +92,8 @@ export async function checkShockDocked({ page, market, size, check, until, shot 
   await page.waitForTimeout(300);
   await shot(`shock-${size.name}`);
   // (over: the row as it was)
-  await page.waitForTimeout(Math.max(0, ends - Date.now() + 200));
+  // (by the page's own clock, which materials-check may have set)
+  await until(page, (e) => Date.now() > e, ends, 20000);
   await page.evaluate(() => window.__universeDebug.market().changed());
   await until(page, () => !document.querySelector('.universe-market-rows li[data-good="iron"] .universe-market-short'), null, 8000);
   const gone = await look();
