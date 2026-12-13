@@ -75,6 +75,7 @@ describe('installing a world’s pack', () => {
     const tags = [{ from: 'ultra' }, { from: 'high' }, { upTo: 'mid' }, { simd: true }, { simd: false }];
     s.state.manifests.v1 = manifestOf('v1', FILES.map((f, i) => ({ ...f, ...tags[i] })));
     const { inst } = make(s, fakeCaches(), { level: () => 'mid', simd: () => true });
+    // (mid: the ultra and high cuts and the scalar build left; at high the lighter cut would stay, the runtime may go lower)
     const done = await inst.install('/earth');
     expect(s.state.fetched.sort()).toEqual(['/models/earth/m2.glb', '/models/earth/m3.glb', ...FILES.slice(5).map((f) => f.url)].sort());
     expect(done.bytes).toBe(300 + 400 + 600 + 700 + 800 + 900 + 1000);

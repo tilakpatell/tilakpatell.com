@@ -67,7 +67,7 @@ describe('the pack manifests', () => {
       expect(by['/models/w/plane.glb'].from).toBeUndefined();
       expect(by['/assets/W-abc.js'].simd).toBe(true);
       expect(m.at.mid).toBe(m.bytes - by['/models/w/tree.glb'].bytes - by['/models/w/plane.hq.glb'].bytes);
-      expect(m.at.high).toBe(m.bytes - by['/models/w/tree.lo.glb'].bytes);
+      expect(m.at.high).toBe(m.bytes);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

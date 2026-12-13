@@ -11,11 +11,13 @@
 // pure: fetch, caches and storage are passed in (installer() binds the
 // browser's).
 //
-// Only what this device asks for is fetched: each pack file is tagged with
-// the levels and the browser that use it (lib/packLevels.js), and an install
-// keeps the rows for its level (lib/detail's, at the time) and its SIMD; the
-// manifest kept in the cache is those rows, so a later level that wants more
-// fetches it from the network, as an uninstalled world does.
+// Only what this device can ask for is fetched: each pack file is tagged
+// with the levels and the browser that use it (lib/packLevels.js), and an
+// install leaves the rows only a level above its own (lib/detail's, at the
+// time) or the other SIMD asks for, keeping a lower level's cuts for a world
+// the runtime takes lower; the manifest kept in the cache is those rows, so
+// a level raised later fetches what it lacks from the network, as an
+// uninstalled world does.
 //
 // createInstaller({ fetch, caches, storage, remember, concurrency, now, notify, level, simd })
 //   (prepare: before an install begins; notify(what): after one ends or a pack goes;

@@ -23,17 +23,18 @@ describe('pack levels: which device fetches which file', () => {
     expect(levelsOf('/assets/rapier-a.js', { simd: new Map([['/assets/rapier-a.js', true]]) })).toEqual({ simd: true });
     expect(levelsOf('/assets/rapier-b.wasm', { simd: new Map([['/assets/rapier-b.wasm', false]]) })).toEqual({ simd: false });
   });
-  it('an install skips what its level and browser never ask for', () => {
+  it('an install skips what only a higher level, or the other browser, asks for', () => {
     const files = [{ url: 'a', bytes: 1 }, { url: 'u', bytes: 10, from: 'ultra' }, { url: 'h', bytes: 100, from: 'high' }, { url: 'l', bytes: 1000, upTo: 'mid' }, { url: 's', bytes: 10000, simd: true }, { url: 'n', bytes: 100000, simd: false }];
     const urls = (level, simd = true) => files.filter((f) => wanted(f, { level, simd })).map((f) => f.url);
     expect(urls('low')).toEqual(['a', 'l', 's']);
     expect(urls('mid')).toEqual(['a', 'l', 's']);
-    expect(urls('high')).toEqual(['a', 'h', 's']);
-    expect(urls('ultra')).toEqual(['a', 'u', 'h', 's']);
+    // (a lower level's cut kept: the runtime may lower the level, never raise it)
+    expect(urls('high')).toEqual(['a', 'h', 'l', 's']);
+    expect(urls('ultra')).toEqual(['a', 'u', 'h', 'l', 's']);
     expect(urls('mid', false)).toEqual(['a', 'l', 'n']);
     // (an unknown level takes everything, as an install did before)
     expect(urls(undefined)).toEqual(['a', 'u', 'h', 'l', 's', 'n']);
-    expect(bytesAt(files)).toEqual({ low: 11001, mid: 11001, high: 10101, ultra: 10111, scalar: 90000 });
+    expect(bytesAt(files)).toEqual({ low: 11001, mid: 11001, high: 11101, ultra: 11111, scalar: 90000 });
   });
   it('reads an index entry’s bytes for this device', () => {
     const entry = { bytes: 500, at: { low: 100, mid: 120, high: 300, ultra: 400, scalar: 7 } };
