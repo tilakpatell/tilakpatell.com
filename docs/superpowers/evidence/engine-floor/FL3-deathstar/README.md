@@ -51,7 +51,9 @@ The hero’s 0.24 % is the dish’s rim and the stars’ edges: the node rendere
 
 ## The probe
 
-`CAP=on QUALITY=<q> node scripts/perf-probe.mjs deathstar` (1470 × 956 at 2×), today’s `main` (`781da74c`, a worktree, classic) and the branch (`nodes-webgl`), run in turn in the same container on 2026-12-13, software GL. `CAP=on` because uncapped SwiftShader fills its command buffer and every GL call waits on it (FL3 Mario 64’s finding). The phases are the probe’s: the load, 4 s settling, 6 s on the hero alone (idle), then the trench started and flown (trench).
+`CAP=on QUALITY=<q> node scripts/perf-probe.mjs deathstar` (1470 × 956 at 2×), today’s `main` (`781da74c`, a worktree, classic) and the branch (`nodes-webgl`), run in turn in the same container on 2026-12-13, software GL. `CAP=on` because uncapped SwiftShader fills its command buffer and every GL call waits on it (FL3 Mario 64’s finding). The phases are the probe’s: the load, 4 s settling, 6 s on the hero alone (idle), then the trench started and flown (trench); the table is the probe’s whole play.
+
+### First round: the gate missed
 
 | side | quality | ready s | fps | p50 ms | worst 1 % ms | main ms | programs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -60,23 +62,31 @@ The hero’s 0.24 % is the dish’s rim and the stars’ edges: the node rendere
 | main | high | 26.8 | 6.0 | 169 | 735 | 2.1 | 74 |
 | branch | high | 25.9 | 5.9 | 158 | 1,075 | 3.0 | 58 |
 
-By phase, p50 ms, main → branch: the hero alone, Low 112 → 118 and High 151 → 127; the trench, Low 18 → 137 and High 179 → 162.
+The worst 1 % was the trench’s first frame: one task of 1.4–1.5 s against 0.5 s on main. Taken apart (GL calls timed, the pipelines made logged with their materials, scratch):
 
-**The gate is not met.** The plan’s gate is the main thread’s median and the worst 1 % no worse on `nodes-webgl`, and both are worse at both tiers.
+- **The first frame was drawn outside the world’s frame.** `TrenchRun.jsx` drew it as its shaders came in, from the `ready` callback’s `resize()`. The pipeline guard paces what is left to link only inside the runtime’s frames (`holding()`), so every pipeline the compile ahead had not made linked in that one task: the bloom’s eight passes and the output, which a chain’s `compile()` does not link (it waits for the chain to load). 12 links, 211 ms of `getProgramParameter`.
+- **Its copy waited for the GPU’s first use of everything.** The trench’s first frame is never the lead’s (`views.js`), so it is copied out with `drawImage`, which waits for the frame to be drawn: 1.05–1.15 s, SwiftShader compiling every pipeline at its first draw.
 
-- **The main thread’s extra time is the GPU’s, in software.** The CPU profiles put it in `runtime/views.js`’s copy: `drawImage` of the shared canvas onto a view’s own, which waits for the frame to be rasterised. In the trench phase that was 324 ms on main against 1,278 on the branch, before the shadow fix. The longest busy stretch in the trench phase is 5.3 s of `(program)`, native time the profiler can’t attribute.
-- **The draws are the same.** Counted at the GL calls, about 92 draws a drawn frame on both sides, the same passes: two scenes of about 40, ten bloom passes, one to the canvas. The probe’s own `draws` column differs because the runtime’s cadence does: main’s classic loop has about four ticks that draw nothing to every one that draws, the branch’s one. That cadence is also why main’s trench p50 reads 18 ms.
-- **Steady state, nothing between them.** The same page held, at the probe’s viewport: both sides deliver 2.5 drawn frames a second on the hero and in the trench, the pace set by compositing a 2× page in software.
-- **The worst 1 % is the trench’s first frame.** One task of three’s async build chain (`Scheduler.yield`), 1.4–1.5 s, as the trench’s node materials are built when it first comes on screen; main’s worst there is 0.5 s.
+The fix (`TrenchRun.jsx`): the first 3D frame is left to the world’s own frame (`resize(false)`), where the guard links what is left a few at a time, and the 2D canvas is not resized when its size has not changed, so the dark of space stays up until that frame draws over it. The first frame now links 3 programs (10 ms); the copy’s wait for the GPU’s first use (about 1 s) is left, a software cost: a real chip compiles at the link.
 
-What would move it, not done here:
+### Second round: with the fix, twice
 
-- build the trench’s materials before it is on screen, or a build at a time;
-- a copy that doesn’t wait, for the view that isn’t the lead.
+| side | quality | p50 ms | worst 1 % ms | main ms (probe) | main ms, the trench’s drawn frames |
+| --- | --- | --- | --- | --- | --- |
+| main | low | 127 / 105 | 843 / 677 | 1.9 / 1.0 | 2.1 |
+| branch | low | 137 / 136 | 797 / 737 | 2.6 / 2.9 | 3.5 |
+| main | high | 177 / 178 | 946 / 906 | 2.0 / 2.2 | 2.5 |
+| branch | high | 168 / 145 | 909 / 623 | 4.0 / 2.5 | 4.0 |
 
-The owner’s machines are the measure that can settle it: the real chip, where the readback costs little.
+(Two runs each, run in turn; the last column from the second run’s frames. The probe’s `main` is a median over every tick, and main’s classic loop has ticks that draw nothing (130 to 103 drawn in the trench at Low), which pulls its median down; over drawn frames only it is the last column.)
+
+- **The worst 1 %:** at or under main at High in both runs. At Low, under main in one run and over in the other; the two sides’ spread between runs (main 843 and 677) is wider than the gap.
+- **The main thread:** still about 1.5 ms more a drawn frame in the trench. It is not the copy: in steady play the trench leads the canvas and nothing is copied. Counted at GL, 463 calls a drawn frame against main’s 350, about 82 draws on both: the node backend binds and writes uniform buffers per draw (`bindBufferBase` 126, `bindBuffer` 93, `bufferSubData` 68) where classic three sets uniforms (`uniformMatrix4fv` 136). In software every GL call is a command the GPU process must take; the renderer’s JavaScript in the profile is under 2 ms a frame.
+
+**The gate:** the worst 1 % is met at High and within the noise at Low. The main thread’s median is not met: about 1.5 ms more a drawn frame, from the node backend’s uniform-buffer calls. That is how three’s node renderer draws, not anything this world adds. The owner’s ruling is asked for (the orchestrator has put it to them): the software gate yielding to the real chip’s and WebGPU’s rows, as Mario 64’s High did.
 
 ## Left
 
-- The speed gate in software (above): the owner’s ruling, or the two changes named there.
+- The main thread’s median in software (above): the owner’s ruling.
 - The WebGPU leg is the owner’s: the shots and the probe on a real WebGPU device (`ds-parity.mjs --gpu webgpu`, `GPU=webgpu node scripts/perf-probe.mjs deathstar`), and the probe on a real chip over WebGL 2 (`GPU=webgl`).
+- A chain’s `compile()` (`runtime/webgpu.js`) waits for the chain to load and links none of its own passes. Every world through a bloom chain links those inside its first frame, which the guard paces only when that frame is the runtime’s.
