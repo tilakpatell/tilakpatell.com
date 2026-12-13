@@ -419,4 +419,4 @@ Every other ship and tier has 27.8 % of its trade or more. A shock that paid mor
 | `shock-laptop.jpg`, `shock-tablet.jpg` | docked at the Core’s exchange, a battle’s shock on its war goods: “Dearer here · ×1.4 · 1 min” on medicine’s and fuel cells’ rows, medicine’s Buy 26 → 36 and its Sell 22 → 22 |
 | `shock-note-laptop.jpg`, `shock-note-tablet.jpg` | in flight beside Selumenclix Station, a meteor shower forced by the scene’s debug: its iron dearer ×1.3, and once the arrival’s line had gone the note line “Selumenclix Station is short of ore and ice with the meteors about: they cost ×1.3 there for 10 min”, wrapped clear of the hold’s gauge |
 
-`scripts/materials-shock.mjs`, in the main run: the laptop 85 of 85 and the tablet 96 of 96, with the shock over and the row as it was.
+`scripts/materials-shock.mjs`, in the main run: the laptop 86 of 86 (the note clear of the gauge, 260–764 px against its 184) and the tablet 96 of 96, with the shock over and the row as it was.
