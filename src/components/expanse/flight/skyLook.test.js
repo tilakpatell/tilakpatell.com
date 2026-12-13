@@ -46,6 +46,21 @@ describe('a planet’s sky, as numbers', () => {
     }
   });
 
+  it('stands its sun where a dive saw it, when the dive names its noon', () => {
+    const over = at(0.3);
+    // (the dive saw the sun straight over the chart's middle: noon there, whatever the seed says)
+    const dove = { ...over, round: { ...over.round, noon: over.round.at.map((v) => v * 3) } };
+    expect(noonOf(dove)).toEqual(over.round.at.map((v) => expect.closeTo(v, 12)));
+    expect(sunOver(dove).h).toBeCloseTo(1, 9);
+    expect(skyLookOf(dove, { star: STAR }).hour.day).toBeCloseTo(1, 6);
+    // (the far side: night)
+    const away = { ...over, round: { ...over.round, noon: over.round.at.map((v) => -v) } };
+    expect(sunOver(away).h).toBeCloseTo(-1, 9);
+    expect(skyLookOf(away, { star: STAR }).hour.night).toBeCloseTo(1, 6);
+    // (a noon that isn't one: the planet's own)
+    for (const noon of [null, [1, 2], [NaN, 0, 1], 'up']) expect(noonOf({ ...over, round: { ...over.round, noon } })).toEqual(noonOf(spec));
+  });
+
   it('points the sun the chart’s way: east of a spot west of noon', () => {
     // (a quarter turn west of noon along the equator of noon's own frame: the sun is low in the east)
     const noon = noonOf(spec);
