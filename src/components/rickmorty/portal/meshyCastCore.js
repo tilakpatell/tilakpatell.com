@@ -46,7 +46,7 @@ import { seeded } from '../../../lib/seeded';
 import { borrowClips, faceForward, heading, retarget } from './clips';
 
 // Clips every rigged figure can play besides idle, walk and run: made once
-// on one Meshy skeleton (scripts/meshy-rm-local.mjs's `clips`, as
+// on one Meshy skeleton (scripts/meshy.mjs's `clips`, as
 // public/games/meshy/clips-<name>.glb) and retargeted to each figure's hips,
 // as Rick's are borrowed (clips.js), then turned to face where the figure's
 // walk does. They're the clip library's now (lib/three/clipLibrary.js), with
