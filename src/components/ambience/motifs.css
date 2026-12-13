@@ -11,11 +11,20 @@ html[data-ambience] body { background: transparent; }
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
+  /* its size is what the pieces below are placed against (cqw, cqh) */
+  container-type: size;
 }
+/* Every piece has its corner at the backdrop's, whatever the colour, and is
+   moved to its place by translate: a box that moved when the colours changed
+   under a scroll counted as the page shifting (CLS), and a transform does not.
+   (Each translate is written twice: in the viewport's units for a browser
+   without container units, then in the backdrop's.) */
 .site-backdrop::before,
 .site-backdrop::after {
   content: '';
   position: absolute;
+  top: 0;
+  left: 0;
 }
 /* only at the sides, where there's no text */
 .site-backdrop[data-motif]::before {
@@ -30,10 +39,10 @@ html[data-ambience] body { background: transparent; }
   background-size: 18px 22px;
 }
 .site-backdrop[data-motif='aws']::after {
-  right: -4vw;
-  bottom: 4vh;
   width: 58vw;
   height: 30vh;
+  translate: calc(100vw - 54vw) calc(100vh - 34vh);
+  translate: calc(100cqw - 54vw) calc(100cqh - 34vh);
   border-radius: 50%;
   border-bottom: 3px solid color-mix(in srgb, var(--accent) 38%, transparent);
   transform: rotate(-6deg);
@@ -51,7 +60,9 @@ html[data-ambience] body { background: transparent; }
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
 }
 .site-backdrop[data-motif='rtx']::after {
-  inset: 18px;
+  width: calc(100% - 36px);
+  height: calc(100% - 36px);
+  translate: 18px 18px;
   background:
     linear-gradient(var(--accent), var(--accent)) left top / 28px 2px no-repeat,
     linear-gradient(var(--accent), var(--accent)) left top / 2px 28px no-repeat,
@@ -82,30 +93,36 @@ html[data-ambience] body { background: transparent; }
 
 /* Pendar: a spectrum along the foot of the page, its peaks in the light's colours */
 .site-backdrop[data-motif='pendar']::before {
-  inset: auto 0 0 0;
+  inset: 0 auto auto 0;
+  width: 100%;
   height: 150px;
+  translate: 0 calc(100vh - 150px);
+  translate: 0 calc(100cqh - 150px);
   -webkit-mask: url('/ambience/spectrum.svg') bottom / 100% 100% no-repeat;
   mask: url('/ambience/spectrum.svg') bottom / 100% 100% no-repeat;
   background: linear-gradient(90deg, #6a4cff, #2f8cff 18%, #18c6d6 34%, #34d27a 50%, #d9d23a 66%, #ff9a3a 82%, #ff4a5a);
   opacity: 0.14;
 }
 .site-backdrop[data-motif='pendar']::after {
-  inset: auto 0 0 0;
+  width: 100%;
   height: 1px;
+  translate: 0 calc(100vh - 1px);
+  translate: 0 calc(100cqh - 1px);
   background: color-mix(in srgb, var(--saber) 60%, transparent);
 }
 
 /* Empowerreg: a knowledge graph growing in from the corners */
 .site-backdrop[data-motif='empowerreg']::before {
-  inset: auto 0 0 auto;
+  inset: 0 auto auto 0;
   width: min(460px, 40vw);
   height: min(460px, 40vw);
+  translate: calc(100vw - min(460px, 40vw)) calc(100vh - min(460px, 40vw));
+  translate: calc(100cqw - min(460px, 40vw)) calc(100cqh - min(460px, 40vw));
   -webkit-mask: url('/ambience/network.svg') right bottom / contain no-repeat;
   mask: url('/ambience/network.svg') right bottom / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 .site-backdrop[data-motif='empowerreg']::after {
-  inset: 0 auto auto 0;
   width: min(360px, 32vw);
   height: min(360px, 32vw);
   -webkit-mask: url('/ambience/network.svg') right bottom / contain no-repeat;
@@ -117,9 +134,11 @@ html[data-ambience] body { background: transparent; }
 
 /* SRC: a radar scope in the lower-left corner, its sweep going round */
 .site-backdrop[data-motif='src']::before {
-  inset: auto auto calc(-1 * min(360px, 34vw)) calc(-1 * min(360px, 34vw));
+  inset: 0 auto auto 0;
   width: min(720px, 68vw);
   height: min(720px, 68vw);
+  translate: calc(-1 * min(360px, 34vw)) calc(100vh + min(360px, 34vw) - min(720px, 68vw));
+  translate: calc(-1 * min(360px, 34vw)) calc(100cqh + min(360px, 34vw) - min(720px, 68vw));
   border-radius: 50%;
   -webkit-mask-image: none;
   mask-image: none;
@@ -129,9 +148,10 @@ html[data-ambience] body { background: transparent; }
     repeating-radial-gradient(circle, transparent 0 59px, color-mix(in srgb, var(--accent) 24%, transparent) 59px 60px);
 }
 .site-backdrop[data-motif='src']::after {
-  inset: auto auto calc(-1 * min(360px, 34vw)) calc(-1 * min(360px, 34vw));
   width: min(720px, 68vw);
   height: min(720px, 68vw);
+  translate: calc(-1 * min(360px, 34vw)) calc(100vh + min(360px, 34vw) - min(720px, 68vw));
+  translate: calc(-1 * min(360px, 34vw)) calc(100cqh + min(360px, 34vw) - min(720px, 68vw));
   border-radius: 50%;
   background: conic-gradient(from 0deg, transparent 0 290deg, color-mix(in srgb, var(--saber) 26%, transparent) 360deg);
   animation: site-sweep 7s linear infinite;
@@ -148,10 +168,10 @@ html[data-ambience] body { background: transparent; }
 
 /* Claude: the spark in the lower corner, turning very slowly */
 .site-backdrop[data-motif='claude']::after {
-  right: -110px;
-  bottom: -110px;
   width: 360px;
   height: 360px;
+  translate: calc(100vw - 250px) calc(100vh - 250px);
+  translate: calc(100cqw - 250px) calc(100cqh - 250px);
   -webkit-mask: url('/ambience/spark.svg') center / contain no-repeat;
   mask: url('/ambience/spark.svg') center / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 26%, transparent);
@@ -161,10 +181,10 @@ html[data-ambience] body { background: transparent; }
 
 /* DevSpace: the editor's minimap down the right edge */
 .site-backdrop[data-motif='devspace']::after {
-  top: 0;
-  right: 14px;
   width: 92px;
   height: 100%;
+  translate: calc(100vw - 106px) 0;
+  translate: calc(100cqw - 106px) 0;
   -webkit-mask: url('/ambience/minimap.svg') top / 100% auto repeat-y;
   mask: url('/ambience/minimap.svg') top / 100% auto repeat-y;
   background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -173,10 +193,10 @@ html[data-ambience] body { background: transparent; }
 
 /* GitHub: a year of contributions in the lower-left corner, in its greens */
 .site-backdrop[data-motif='github']::after {
-  left: 24px;
-  bottom: 24px;
   width: min(380px, 40vw);
   aspect-ratio: 361 / 95;
+  translate: 24px calc(100vh - 24px - min(380px, 40vw) * 95 / 361);
+  translate: 24px calc(100cqh - 24px - min(380px, 40vw) * 95 / 361);
   -webkit-mask: url('/ambience/contrib.svg') center / contain no-repeat;
   mask: url('/ambience/contrib.svg') center / contain no-repeat;
   background: color-mix(in srgb, #2da44e 55%, transparent);
@@ -188,8 +208,8 @@ html[data-ambience] body { background: transparent; }
 }
 .site-backdrop[data-motif='shell']::after {
   content: 'tilak@neu:~$\00a0';
-  left: 24px;
-  bottom: 22px;
+  translate: 24px calc(100vh - 22px - 0.82rem);
+  translate: 24px calc(100cqh - 22px - 0.82rem);
   font: 500 0.82rem/1 var(--font-mono);
   color: color-mix(in srgb, var(--accent) 70%, transparent);
   border-right: 0.62em solid color-mix(in srgb, var(--accent) 70%, transparent);
@@ -199,10 +219,10 @@ html[data-ambience] body { background: transparent; }
 
 /* FUSE: the file system's tree, growing down the right edge */
 .site-backdrop[data-motif='fuse']::after {
-  top: calc(var(--nav-h, 72px) + 120px);
-  right: 10px;
   width: 200px;
   height: 470px;
+  translate: calc(100vw - 210px) calc(var(--nav-h, 72px) + 120px);
+  translate: calc(100cqw - 210px) calc(var(--nav-h, 72px) + 120px);
   -webkit-mask: url('/ambience/tree.svg') top left / contain no-repeat;
   mask: url('/ambience/tree.svg') top left / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -210,8 +230,10 @@ html[data-ambience] body { background: transparent; }
 
 /* The finance platform: a market's candles along the foot of the page */
 .site-backdrop[data-motif='finance']::after {
-  inset: auto 0 0 0;
+  width: 100%;
   height: 150px;
+  translate: 0 calc(100vh - 150px);
+  translate: 0 calc(100cqh - 150px);
   -webkit-mask: url('/ambience/candles.svg') bottom / 100% 100% no-repeat;
   mask: url('/ambience/candles.svg') bottom / 100% 100% no-repeat;
   background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -219,11 +241,10 @@ html[data-ambience] body { background: transparent; }
 
 /* PyTorch: a network's layers at the right edge, its signals pulsing */
 .site-backdrop[data-motif='pytorch']::after {
-  top: 50%;
-  right: -40px;
   width: 340px;
   height: 400px;
-  translate: 0 -50%;
+  translate: calc(100vw - 300px) calc(50vh - 200px);
+  translate: calc(100cqw - 300px) calc(50cqh - 200px);
   -webkit-mask: url('/ambience/nn.svg') center / contain no-repeat;
   mask: url('/ambience/nn.svg') center / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -233,10 +254,10 @@ html[data-ambience] body { background: transparent; }
 
 /* GPU research: a die of cores in the upper corner, fading out */
 .site-backdrop[data-motif='nvidia']::after {
-  top: 0;
-  right: 0;
   width: min(520px, 45vw);
   height: min(520px, 45vw);
+  translate: calc(100vw - min(520px, 45vw)) 0;
+  translate: calc(100cqw - min(520px, 45vw)) 0;
   background-image: conic-gradient(from 90deg at 2px 2px, transparent 25%, color-mix(in srgb, var(--saber) 26%, transparent) 0);
   background-size: 12px 12px;
   -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0, transparent 70%);
