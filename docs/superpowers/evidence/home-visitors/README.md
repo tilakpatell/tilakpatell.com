@@ -13,7 +13,18 @@ Home, looked at through your own eyes (`--eyes`), every room from both ends and 
 | after, mid | 13 | 5 | 39 to 44 | 254,840 to 311,982 | 26 to 34 | 16,372 to 88,165 | 250 calls, 750,000 |
 | after, high | 13 | 8 | 44 to 49 | 318,711 to 362,704 | 28 to 36 | 16,374 to 90,567 | 350 calls, 1,500,000 |
 
-Ten of the thirteen stand in the hall, so the hall is where it shows: sixteen more calls at mid (a draw a body, one for the spots under them, and a skinned draw in place of an instanced one for whoever is alive) and about 280,000 more triangles, a twelfth of the calls and two fifths of the triangles half the row allows. The triangles are the figures’ own: Rick’s file is 41,000, Allen’s 31,000, the Star Wars people 16,000, the universe’s own 14,000 (5,600 to 9,900 in their light cuts). The low tier draws the five `core` rows and every second other, eight of the thirteen, three alive.
+Home’s own lane landed its plan the same day (the atrium 48 m wide under its orrery, a cantina, a garden and a gallery, seventy-odd pieces of furniture), so it was all measured again on the concourse, the regulars spread into its wings (seven in the atrium, one each in the cantina, the garden and the gallery, one in the lobby, two in the bay); four views of the atrium (`--at "-22,-9.5,-0.9;22,-9.5,0.9;0,-16,1.57;0,-16,-1.57"`), `report-concourse-<run>.json`:
+
+| run | in the station | alive | the atrium: calls | the atrium: triangles | the other rooms: calls | triangles | half the row |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| before, mid (the cast taken out) | 0 | 0 | 37 to 49 | 67,386 to 129,067 | 25 to 59 | 9,392 to 190,706 | 250 calls, 750,000 |
+| after, low | 8 | 3 | 43 to 57 | 127,817 to 217,859 | 26 to 61 | 11,920 to 171,354 | 175 calls, 400,000 |
+| after, mid | 13 | 5 | 47 to 62 | 258,393 to 343,250 | 26 to 64 | 16,984 to 240,164 | 250 calls, 750,000 |
+| after, high | 13 | 7 to 8 | 53 to 66 | 328,528 to 397,160 | 28 to 65 | 16,986 to 273,581 | 350 calls, 1,500,000 |
+
+The most a frame draws with them in it: 64 calls (the cantina) and 343,250 triangles (the atrium from its south-west corner) at mid, a quarter of the calls and under half the triangles half the row allows; 66 and 397,160 at high; 61 and 217,859 at low. The first table is the atrium as it was that morning, 24 m wide.
+
+In that first hall ten of the thirteen stood together, so it is where the cast’s own cost shows: sixteen more calls at mid (a draw a body, one for the spots under them, and a skinned draw in place of an instanced one for whoever is alive) and about 280,000 more triangles, a twelfth of the calls and two fifths of the triangles half the row allows. The triangles are the figures’ own: Rick’s file is 41,000, Allen’s 31,000, the Star Wars people 16,000, the universe’s own 14,000 (5,600 to 9,900 in their light cuts). The low tier draws the five `core` rows and every second other, eight of the thirteen, three alive.
 
 ## What a visit to Home fetches for its people
 
@@ -27,11 +38,12 @@ Meshy’s credits: 376 of the lane’s 1,800 (eight concept images at 9, eight m
 
 ## Looked at
 
-- `1-mid-talk-walk-and-views.jpg`: at mid, Rick turned to you with his line on the bubble (`--talk rick`); the Tikk engineer on its round past the sofa, Michael sat on it (`--follow tikk`: 5.54 m in 560 frames, alive throughout); three views of the hall.
+- `1-mid-talk-walk-and-views.jpg` (this and the four after it, in the atrium as it was that morning): at mid, Rick turned to you with his line on the bubble (`--talk rick`); the Tikk engineer on its round past the sofa, Michael sat on it (`--follow tikk`: 5.54 m in 560 frames, alive throughout); three views of the hall.
 - `2-high-a-lumen-talking.jpg`, `3-high-the-hall.jpg`: at high, a Lumen talking with its hands, and the hall from its south-east corner.
 - `4-before-the-hall-empty.jpg`: the same corner before, nobody home.
 - `5-low-the-hall.jpg`: the same corner at low, eight in the station.
 - `6-the-eight-aliens-concepts.jpg`: the concept pictures the eight were modelled from.
+- `7-the-concourse-mid.jpg`, `8-the-concourse-high.jpg`: on Home’s concourse as it landed: the atrium under the orrery from three places, the gallery, the garden and Saul in the cantina at mid; the atrium from its south-west corner at high. The walker went 3.74 m in its 560 frames there.
 
 ## Fixed by looking
 

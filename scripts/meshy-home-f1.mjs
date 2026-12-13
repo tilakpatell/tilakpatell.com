@@ -234,7 +234,7 @@ const steps = {
     await clip(raw('walk'), join(OUT, `${n}-walk.glb`));
     await clip(raw('idle'), join(OUT, `${n}-idle.glb`));
     console.log(`fetch    ${n.padEnd(8)} public/models/universe/home/folk/${n}*.glb, triangles: ${said.join(', ')}`);
-    return { [`meshy/home-folk-${n}`]: { source: 'https://www.meshy.ai', id: s.model, name: `${n}, ${a.what}, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' } };
+    return { [`meshy/universe/home/folk/${n}`]: { source: 'https://www.meshy.ai', id: s.model, name: `${n}, ${a.what}, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' } };
   },
 };
 
