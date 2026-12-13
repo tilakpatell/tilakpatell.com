@@ -782,8 +782,8 @@ export const INSIDE_TEXT = {
   fire: { say: 'A plain gold ring. Gandalf says, “Throw it in the fire.”', act: 'Throw it in the fire', who: 'gandalf' },
   letters: { say: 'Letters in a fiery script come up round the band, and Gandalf goes very still.', act: 'Take it out with the tongs' },
   safe: { say: 'Gandalf: “Keep it secret. Keep it safe.”', act: null, who: 'gandalf' },
-  // any other time it is Bilbo’s study, his book on the table: the Red Book, the site’s Middle-earth
-  book: { say: 'On the table by the candle lies Bilbo’s book, bound in red leather: There and Back Again, a Hobbit’s Tale.', act: 'Read the Red Book', out: 'Back outside' },
+  // any other time it is Bilbo’s study, his book on the desk: the Red Book, read where it lies (./bagend/)
+  book: { say: 'On Bilbo’s desk, between the candles, lies his book, bound in red leather and tooled in gold: There and Back Again, a Hobbit’s Tale.', act: 'Sit down and read it', out: 'Back outside' },
 };
 
 // Wearing the Ring: the longer it's on, the nearer the Eye. At the top it

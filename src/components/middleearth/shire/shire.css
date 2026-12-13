@@ -118,6 +118,7 @@
 .shire-panel-say { color: var(--shire-ink); font-size: 0.95rem; }
 .shire-panel-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .shire-panel-inside { left: 50%; transform: translateX(-50%); text-align: center; justify-items: center; width: min(26rem, calc(100% - 1.4rem)); }
+.shire-panel-read { width: min(25rem, calc(100% - 1.4rem)); } /* at the left, the book in the middle of the screen */
 .shire-cheer { background: transparent; border: 0; padding: 0; }
 .shire-colours { display: flex; gap: 0.45rem; }
 .shire-colour { position: relative; width: 2.25rem; height: 2.25rem; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 8%, var(--c) 30%, color-mix(in srgb, var(--c) 55%, #000) 100%); cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
