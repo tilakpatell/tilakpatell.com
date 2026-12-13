@@ -30,7 +30,7 @@ export const MOVES = Object.freeze({
 });
 
 export const CHAT_SWAP = 4.5; // seconds a speaker has before the other answers
-export const WIDE = 0.36; // a waist this broad for its arm’s reach talks with open hands
+export const WIDE = 0.45; // a waist this broad for its arm’s reach talks with open hands (people measure 0.06 to 0.44 by homeBody.js’s wideOf; Brakk 0.46, Tikk 0.48, Vex 0.62)
 
 export const keepTrack = (name) => /^[^.]+\.quaternion$/.test(name) || name === 'Hips.position';
 

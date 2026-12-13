@@ -7,8 +7,10 @@
 // (lib/three/animator.js, its legs lib/three/locomotion.js’s), the clip
 // library’s calm idle and walk (lib/three/clipLibrary.js) or the figure’s
 // own, stepped as often as lib/three/animBudget.js says for how far off
-// they are. Someone alive turns to you as you come up, looks at you and
-// waves the first time; two stood face to face talk with their hands; a
+// they are (homeBody.js the body, homeMoves.js what it plays). Someone alive
+// turns to you as you come up, looks at you and waves the first time; two
+// stood face to face take turns, one talking, one listening; a walker
+// reaches for what is at each stop of its round; a
 // worker reaches for what it works at; a walker goes its round by the rooms
 // library’s ways (src/lib/rooms/nav.js), round whoever is in its way,
 // and waits where it is once it is no longer one of the nearest. A figure
@@ -33,9 +35,8 @@ import { buildLayout } from '../../../lib/rooms/layout';
 import { createNav, route } from '../../../lib/rooms/nav';
 import { createAnimator } from '../../../lib/three/animator';
 import { createAnimBudget } from '../../../lib/three/animBudget';
-import { bakePose } from '../../../lib/three/bakePose';
 import { stationOf } from './home';
-import { clipsFor, templateOf } from './homeBody';
+import { bakeParts, clipsFor, templateOf } from './homeBody';
 import { MOVES, chatTurn, idleOf, talkOf } from './homeMoves';
 import { LIVE, TALK, castOf, createWalk, easeYaw, greetStep, pickLive, stepWalk, talkNear } from './homeCast';
 import { partsOf } from './insideDress';
@@ -131,10 +132,9 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       } else {
         if (!t.stills.has(g.pose)) {
           const clip = g.pose === 'sit' ? (t.clips.sit ?? t.clips.idle) : t.clips.idle;
-          const geometry = bakePose(t.scene, clip, 0);
-          let material = null;
-          t.scene.traverse((o) => o.isSkinnedMesh && !material && (material = [o.material].flat()[0]));
-          t.stills.set(g.pose, geometry && material ? { parts: [{ geometry: keep(geometry), material }] } : null);
+          // (a part a material: Leia’s, the Rodian’s and the Mandalorian’s each wore their first alone)
+          const baked = bakeParts(t.scene, clip);
+          t.stills.set(g.pose, baked.length ? { parts: baked.map((x) => ({ geometry: keep(x.geometry), material: x.material })) } : null);
         }
         parts = t.stills.get(g.pose);
       }

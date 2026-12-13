@@ -11,6 +11,8 @@
 //     spec, scene, k (metres a unit), ground, rig ('meshy' | 'own' | 'still'), clips: { idle, idle2?, walk?, … },
 //     stills (Map: the baked copies, by pose), up?, hipsY?, rest?, key?, lib?(name) → Promise<clip | null>,
 //     wide? (wideOf) } | null
+//   bakeParts(scene, clip) → [{ geometry, material }]   the figure stood in the clip’s first pose
+//     (lib/three/bakePose.js), a part a material; a skinned mesh of many materials is one part each
 //   wideOf(scene) → its waist’s half-width over its arm’s reach (both off its rest), or null: how broad a
 //     body is for what its hands do (homeMoves.js’s talkOf)
 
@@ -60,6 +62,30 @@ function groundOf(scene, clip) {
   const y = stood.boundingBox.min.y;
   stood.dispose();
   return Number.isFinite(y) ? y : null;
+}
+
+export function bakeParts(scene, clip) {
+  const skinned = [];
+  scene.traverse((o) => o.isSkinnedMesh && !o.userData.ink && skinned.push(o));
+  const byMaterial = new Map();
+  for (const o of skinned) {
+    const m = [o.material].flat()[0];
+    if (!byMaterial.has(m)) byMaterial.set(m, []);
+    byMaterial.get(m).push(o);
+  }
+  const parts = [];
+  for (const [material, list] of byMaterial) {
+    // (the rest set aside as bakePose sets aside an ink hull, for this part’s bake)
+    const aside = skinned.filter((o) => !list.includes(o));
+    for (const o of aside) o.userData.ink = true;
+    try {
+      const geometry = bakePose(scene, clip, 0);
+      if (geometry) parts.push({ geometry, material });
+    } finally {
+      for (const o of aside) delete o.userData.ink;
+    }
+  }
+  return parts;
 }
 
 // a clip from a file of the figure’s own, its tracks those a body may take

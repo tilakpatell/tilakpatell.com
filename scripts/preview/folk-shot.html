@@ -141,11 +141,9 @@
         }
         if (name === 'still') {
           const clip = t.clips.idle ?? null;
-          const geometry = t.rig === 'still' ? null : bakePose(t.scene, clip, 0);
-          let material = null;
-          t.scene.traverse((o) => o.isSkinnedMesh && !material && (material = [o.material].flat()[0]));
+          const parts = t.rig === 'still' ? [] : body.bakeParts ? body.bakeParts(t.scene, clip) : [{ geometry: bakePose(t.scene, clip, 0), material: (() => { let m = null; t.scene.traverse((o) => o.isSkinnedMesh && !m && (m = [o.material].flat()[0])); return m; })() }].filter((x) => x.geometry);
           const g = new THREE.Group();
-          if (geometry) {
+          for (const { geometry, material } of parts) {
             const m = new THREE.Mesh(geometry, material);
             m.scale.setScalar(t.k);
             m.position.y = -t.ground * t.k;
