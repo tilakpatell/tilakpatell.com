@@ -8,7 +8,7 @@
 //     thicker than that) is the world’s to set
 //   classicWith({ smoke, dust, cloud }) → the same look, its puffs in the colours given ('#rrggbb' each,
 //     the top of a puff; its foot a shade of it, as CLASSIC's are), as uniforms (`smokeTop`, `dustTop`,
-//     `cloudTop`), for a world whose arrival is in its own colours (expanse/flight/arrive/look.js),
+//     `cloudTop`), for a world whose arrival comes in its own colours,
 //     each puff thinned to nothing as it comes within `near` ([from, to] m) of the eye (`near`);
 //     CLASSIC's own puffs keep their colours baked in
 //   FALCON_URL: the ship’s model
