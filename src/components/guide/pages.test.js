@@ -254,3 +254,10 @@ describe('what C-137’s copy says of the portal gun and the story', () => {
     expect(C137.tips[at][1]).toMatch(/Free roam/);
   });
 });
+
+// (the flight HUD says Shields on both maps since the flight core's one HUD: the guides of the places that fly say so too)
+describe('the guides’ word for a ship’s shields', () => {
+  it('is shields, as the HUD says, never deflectors, on every page that flies', () => {
+    for (const path of ['/universe', '/galaxy', '/curve']) expect(JSON.stringify(guideFor(path)), path).not.toMatch(/deflector/i);
+  });
+});

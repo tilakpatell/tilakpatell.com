@@ -41,3 +41,23 @@ Looked at, each one, at mid and at high. What they show that is not yet right, a
 ## Meshy
 
 None spent: 0 of the lane’s 900 credits. The session could not write the owner’s key to `.env.local` (its permission check refused the write), so the balance was not read either; the hand-off’s figure, 10,079 on the day, is the last one known.
+
+## Its light, 2026-12-13
+
+`home.js`’s `lights` and `grade` (drawn by `places/homeLamps.js`), measured the same way with the same views, the lamps in. No frame is over, and no page error.
+
+| where you stand | low (175, 400,000) | mid (250, 750,000) | high (350, 1,500,000) |
+| --- | --- | --- | --- |
+| the atrium, end to end | 71, 87,645 | 59, 124,580 | 83, 152,990 |
+| the cantina, from its door | 95, 155,010 | 86, 211,955 | 121, 319,185 |
+| the cantina, from among its tables (the worst frame) | 153, 281,160 | 144, 415,237 | 165, 508,895 |
+| the garden, from its door | 60, 141,869 | 63, 243,337 | 84, 323,626 |
+| the gallery, from its door | 56, 77,194 | 56, 108,106 | 77, 140,915 |
+
+| | |
+| --- | --- |
+| `10-high-lit-the-atrium.jpg` | the atrium in its amber, the dome’s light down on the floor under the orrery |
+| `11-high-lit-the-cantina.jpg`, `14-low-lit-the-cantina.jpg` | the cantina dark, a pool of light under each hung lamp, at high and at low |
+| `12-high-lit-the-garden.jpg` | the garden under its grow lamps, the bronze lit |
+| `13-high-lit-the-gallery.jpg` | the gallery cool, the blue strip under its windows |
+

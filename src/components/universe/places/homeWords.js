@@ -7,6 +7,7 @@
 //     sign over the bay’s door, the direction over the lobby’s
 //   homeCards(id) → the exhibits’ words for that station, by slot (homePlan.js places the slots):
 //     { [slot]: { panel: { title, sub, lines, foot }, card: { title, sub, lines, links, image?, alt? } } }
+//     (panel null: an exhibit that is a model alone, read by its card; card null: a panel nothing opens)
 //     links: [{ label, href, page? }]: page, a route of the site (the card goes there as the screen does);
 //     else a file or another site, opened beside the map
 //   crtLines() → the server room’s terminal, a session typed out on it (its help, the site’s commands)
@@ -167,6 +168,15 @@ function resumeHall() {
     },
     school: { panel: { title: 'Education', sub: education.school, lines: [`${education.degree} · ${grad}`, `GPA ${education.gpa}`] }, card: { title: 'Education', sub: education.school, lines: [education.degree, `Graduating ${grad}`, `GPA ${education.gpa}`, `Coursework: ${education.coursework.join(', ')}`], links: [] } },
     skills: { panel: { title: 'Skills', lines: skills.map((g) => `${g.label}: ${g.items.slice(0, 4).join(', ')}…`) }, card: { title: 'Skills', lines: skills.map((g) => `${g.label}: ${g.items.join(', ')}`), links: [{ label: 'The résumé, by skill', href: '/resume', page: true }] } },
+    // (the archive’s own: the globe, the archivist’s desk, the vault’s case and its catalogue, the press)
+    globe: { panel: null, card: { title: 'The celestial globe', sub: 'Where the work was done', lines: resume.experience.map((e) => `${e.title} · ${e.where}`), links: [{ label: 'The Experience page', href: '/experience', page: true }] } },
+    enquiry: {
+      panel: null,
+      card: { title: 'The archivist’s desk', sub: 'What the archive holds', lines: [`${resume.experience.length} roles, ${resume.projects.length} projects and ${skills.reduce((n, g) => n + g.items.length, 0)} skills, on one page.`, 'The four sections stand in frames along the reading room.', 'Up the stairs: the stacks and the vault to the west, the print room to the east.'], links: [{ label: 'The interactive résumé', href: '/resume', page: true }] },
+    },
+    vault: { panel: null, card: { title: 'The résumé, under glass', sub: resume.name, lines: [`${resume.experience.length} roles · ${resume.projects.length} projects · ${education.school}`, ...resume.contact.map((c) => c.label)], links: [pdf, { label: 'The interactive résumé', href: '/resume', page: true }] } },
+    catalogue: { panel: null, card: { title: 'The catalogue', sub: 'The résumé, by skill', lines: skills.map((g) => `${g.label}: ${g.items.length} entries`), links: [{ label: 'The résumé, by skill', href: '/resume', page: true }] } },
+    press: { panel: null, card: { title: 'The press', sub: 'One page, as a PDF', lines: ['Set from the same data as the rest of the site, so the page and the site never drift apart.'], links: [pdf] } },
   };
 }
 

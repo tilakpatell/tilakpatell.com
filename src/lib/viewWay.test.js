@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { WAY, afterWay, crossing, endWay, glideFrom, hostWays, liftAt, onViewWay, setWayPhase, takeWay, viewWay, wayView } from './viewWay';
+import { WAY, afterWay, crossing, endWay, glideFrom, hostWays, keepScroll, liftAt, mayFetchMap, onViewWay, scrollFor, setWayPhase, takeWay, viewWay, wayLine, wayView } from './viewWay';
 
 const rect = (left, top, width = 160, height = 34) => ({ left, top, width, height, right: left + width, bottom: top + height });
 const screen = { width: 1280, height: 800 };
@@ -31,22 +31,92 @@ describe('which moves cross from one view to the other', () => {
 });
 
 describe('when the veil lifts', () => {
-  it('waits out its own cover, however soon the next page is up', () => {
-    expect(liftAt({ started: 1000, arrived: 1010 })).toBe(1000 + WAY.cover);
+  it('waits out its own cover, however soon the next view has drawn', () => {
+    expect(liftAt({ started: 1000, drawn: 1010 })).toBe(1000 + WAY.cover);
   });
 
-  it('gives a page that came later its first frames under it', () => {
-    expect(liftAt({ started: 1000, arrived: 2500 })).toBe(2500 + WAY.settle);
+  it('lifts on a drawn frame: a view that drew later has a moment more under it, and then it goes', () => {
+    expect(liftAt({ started: 1000, drawn: 2500 })).toBe(2500 + WAY.settle);
+    expect(WAY.settle).toBeLessThanOrEqual(64); // (a few frames, not a wait)
   });
 
-  it('never outstays its longest, the page up or not', () => {
+  it('a page that never draws is not waited on for ever', () => {
     expect(liftAt({ started: 1000 })).toBe(1000 + WAY.most);
-    expect(liftAt({ started: 1000, arrived: 1000 + WAY.most })).toBe(1000 + WAY.most);
+    expect(liftAt({ started: 1000, drawn: 1000 + WAY.most })).toBe(1000 + WAY.most);
   });
 
-  it('is faster than the jumps: covered and lifted in under a second when the page is ready', () => {
+  it('a map still being made keeps the veil, far longer, and it says how far along it is', () => {
+    expect(liftAt({ started: 1000, making: true })).toBe(1000 + WAY.making);
+    expect(WAY.making).toBeGreaterThan(WAY.most * 3);
+    expect(liftAt({ started: 1000, making: true, drawn: 9000 })).toBe(9000 + WAY.settle);
+  });
+
+  it('is faster than the jumps: covered and lifted in under a second when the view is ready', () => {
     expect(WAY.cover + WAY.settle + WAY.lift).toBeLessThan(1000);
     expect(WAY.glide).toBeGreaterThanOrEqual(WAY.lift); // (the switch is still on its way as the veil goes)
+  });
+});
+
+describe('the veil’s line while the map is made', () => {
+  it('nothing while there is nothing to wait for', () => {
+    expect(wayLine({ state: 'none', value: 0, step: 'load' })).toBe(null);
+    expect(wayLine({ state: 'drawing', value: 1, step: 'load' })).toBe(null);
+  });
+  it('how far along, never going back', () => {
+    expect(wayLine({ state: 'loading', value: 0.42, step: 'shaders' })).toEqual({ value: 0.42, percent: 42, step: 'shaders', waiting: false });
+    expect(wayLine({ state: 'ready', value: 1, step: 'first draw' })).toEqual({ value: 1, percent: 100, step: 'first draw', waiting: false });
+  });
+  it('no number yet: it waits, and says so with a moving bar', () => {
+    expect(wayLine({ state: 'loading', value: 0, step: 'load' })).toEqual({ value: 0, percent: 0, step: 'load', waiting: true });
+  });
+});
+
+describe('the classic page keeps its scroll', () => {
+  it('kept as the page is left for the map, given back to the same page', () => {
+    keepScroll({ path: '/changes', y: 840 });
+    expect(scrollFor('/changes')).toBe(840);
+  });
+  it('once: a second arrival starts at the top', () => {
+    keepScroll({ path: '/changes', y: 840 });
+    scrollFor('/changes');
+    expect(scrollFor('/changes')).toBe(null);
+  });
+  it('another page starts at its top, and the kept one is forgotten', () => {
+    keepScroll({ path: '/changes', y: 840 });
+    expect(scrollFor('/home')).toBe(null);
+    expect(scrollFor('/changes')).toBe(null);
+  });
+  it('in the feed, kept from its own page’s top: the feed begins at that page on the way back', () => {
+    // (read down from /experience into /projects: the page is 2400 px down the feed, the visitor 300 px into it)
+    keepScroll({ path: '/projects', y: 2700, top: 2400 });
+    // (back at /projects, the feed begins there: its page is at the top)
+    expect(scrollFor('/projects', 0)).toBe(300);
+    keepScroll({ path: '/projects', y: 2700, top: 2400 });
+    expect(scrollFor('/projects', 96)).toBe(396);
+  });
+  it('nothing worth keeping at the top', () => {
+    keepScroll({ path: '/home', y: 0 });
+    expect(scrollFor('/home')).toBe(null);
+  });
+});
+
+describe('who has the map’s code fetched ahead on a classic page', () => {
+  const ok = { phone: false, three: true, ask: false, view: 'classic' };
+  it('a bigger screen that may have the map', () => {
+    expect(mayFetchMap(ok)).toBe(true);
+  });
+  it('never a phone', () => {
+    expect(mayFetchMap({ ...ok, phone: true })).toBe(false);
+  });
+  it('not a device that is asked first (a limited budget, Data Saver, software drawing)', () => {
+    expect(mayFetchMap({ ...ok, ask: true })).toBe(false);
+  });
+  it('not with 3D off, and not where WebGL is missing', () => {
+    expect(mayFetchMap({ ...ok, three: false })).toBe(false);
+  });
+  it('only from a classic page: the map has it, and a world has its own to fetch', () => {
+    expect(mayFetchMap({ ...ok, view: 'universe' })).toBe(false);
+    expect(mayFetchMap({ ...ok, view: 'world' })).toBe(false);
   });
 });
 

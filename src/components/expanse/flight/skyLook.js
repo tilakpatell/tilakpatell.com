@@ -15,7 +15,7 @@
 //
 // Pure: runs in Node.
 //
-//   skyOf(spec) → null (the fifty: no sky of their own) | { clouds: { cover, colour, drift },
+//   skyOf(spec, seen) → null (the fifty: no sky of their own) | { clouds: { cover, colour, drift },
 //     rings: { tilt (the latitude they're seen from), yaw (the way north), colour } | null,
 //     moons: [{ dir, size, colour }] }
 //   noonOf(spec) → [x, y, z]: the spot under the planet's sun, on its own sphere: the dive's
@@ -24,8 +24,9 @@
 //     of its height) }: where the sun stands over the chart's middle
 //   hourOf(h) → { day, low, night, dusk }: 0…1 each: how much daylight, how low a risen sun
 //     is, how much night, and how much of the low sun's colour is in the air
-//   skyLookOf(spec, { star }) → null (no sky) | the look (below); `star` is its system's
-//     { color, size, companions? } (./star.js), null for a rogue
+//   skyLookOf(spec, { star, moons }) → null (no sky) | the look (below); `star` is its system's
+//     { color, size, companions? } (./star.js), null for a rogue; `moons` what ./moonsSeen.js
+//     sees (null: its sky's seeded count, in its rock's colour)
 //   LIGHT → the flight's daylight, as it always was (the sun's and the sky's strength)
 //
 // The look: { sun: { dir, h, colour, size, glow } | null, companions: [{ dir, colour, size, glow }]
@@ -73,17 +74,21 @@ const times = (a, b) => a.map((v, i) => v * (typeof b === 'number' ? b : b[i]));
 const lumOf = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const grey = (c, k) => mix(c, Array(3).fill(lumOf(c)), k);
 
-export function skyOf(spec) {
+export function skyOf(spec, seen = null) {
   const sky = spec?.sky;
   if (!sky) return null;
   const rnd = seeded((spec.seed ?? 0) ^ SKY_SALT);
   const between = (a, b) => a + (b - a) * rnd();
   // (drawn in this order whatever the sky has, so a moon's place never moves with its rings)
   const ring = { tilt: between(0.25, 0.6), yaw: between(0, Math.PI * 2) };
-  const moons = Array.from({ length: Math.max(0, Math.min(3, sky.moons ?? 0)) }, () => {
-    const up = between(15, 60) * DEG;
+  // the world's own moons where they are known (./moonsSeen.js: each its look's colour and its
+  // true size; over a moon its planet first, higher), else as many as its sky was given, its rock's
+  const own = Array.isArray(seen) ? seen.slice(0, 3) : null;
+  const moons = Array.from({ length: own ? own.length : Math.max(0, Math.min(3, sky.moons ?? 0)) }, (_, i) => {
+    const up = (own?.[i].planet ? between(55, 80) : between(15, 60)) * DEG;
     const round = between(0, Math.PI * 2);
-    return { dir: [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], size: between(0.03, 0.07), colour: spec.palette.rock };
+    const size = between(0.03, 0.07);
+    return { dir: [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], size: own ? own[i].size : size, colour: own ? own[i].colour : spec.palette.rock };
   });
   return {
     clouds: { cover: sky.clouds, colour: sky.cloudColour, drift: 0.004 },
@@ -127,8 +132,8 @@ export function hourOf(h) {
   return { day, low, night: 1 - day, dusk: low * day };
 }
 
-export function skyLookOf(spec, { star = null } = {}) {
-  const hangs = skyOf(spec);
+export function skyLookOf(spec, { star = null, moons = null } = {}) {
+  const hangs = skyOf(spec, moons);
   if (!hangs) return null;
   const sky = spec.sky;
   const at = star ? sunOver(spec) : null;

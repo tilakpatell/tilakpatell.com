@@ -95,6 +95,29 @@ export function classicPathFor(pathname) {
   return '/home';
 }
 
+// Where a face of the switch will put you, said before it is pressed
+// (“Universe · the Experience station”, “Classic · the Experience page”): the
+// station or the planet the page belongs to, the page a station has, the home
+// page from anywhere else. The face you are on names the place you are in.
+const PAGE = { home: 'Home', experience: 'Experience', projects: 'Projects', resume: 'Résumé', contact: 'Contact', travel: 'Travel', terminal: 'Terminal', changes: 'Changes', worlds: 'Worlds' };
+export function switchSays(to, pathname) {
+  if (to === 'classic') {
+    const page = PAGE[classicPathFor(pathname).split('/')[1]] ?? PAGE.home;
+    return `Classic · the ${page} page`;
+  }
+  const at = universePathFor(pathname);
+  const u = at.startsWith('/universe/') ? byId(at.slice('/universe/'.length)) : null;
+  return `${WORDS.universeSwitch} · ${u ? (u.kind === 'core' ? `the ${u.label} station` : u.label) : 'the map'}`;
+}
+
+// The switch's own key, on both sites: the backslash, alone, and never while
+// typing. From a view it goes to the other; a world is in neither and keeps
+// its keys to itself (otherView → null).
+export const SWITCH_KEY = '\\';
+const TYPING = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+export const isSwitchKey = (e) => e.key === SWITCH_KEY && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !TYPING.has(e.target?.tagName) && !e.target?.isContentEditable;
+export const otherView = (view) => (view === 'classic' ? 'universe' : view === 'universe' ? 'classic' : null);
+
 // The visitor's pick, 'universe' or 'home' (null until they make one). A new
 // pick is told to every switch on the page (and in other tabs, by storage).
 export const VIEW_EVENT = 'tp:view';

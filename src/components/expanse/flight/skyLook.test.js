@@ -186,6 +186,23 @@ describe('a planet’s sky, as numbers', () => {
     expect(skyLookOf(at(0.8), { star: null }).companions).toEqual([]);
   });
 
+  it('hangs the world’s own moons where they are known, in the places its sky gives them', () => {
+    const seeded = skyLookOf({ ...at(-0.8), sky: { ...spec.sky, moons: 3 } }, { star: STAR });
+    const seen = [
+      { colour: '#8c7590', size: 0.3, planet: true },
+      { colour: '#5e5747', size: 0.05 },
+    ];
+    const own = skyLookOf({ ...at(-0.8), sky: { ...spec.sky, moons: 3 } }, { star: STAR, moons: seen });
+    expect(own.moons.map((m) => [m.colour, m.size])).toEqual(seen.map((m) => [m.colour, m.size]));
+    // (its planet high overhead; a moon where the seeded sky puts its second)
+    expect(Math.asin(own.moons[0].dir[1])).toBeGreaterThan((55 * Math.PI) / 180 - 1e-9);
+    expect(own.moons[1].dir).toEqual(seeded.moons[1].dir);
+    // (none known: none; nothing known: the sky's own count, in its rock's colour)
+    expect(skyLookOf(at(-0.8), { star: STAR, moons: [] }).moons).toEqual([]);
+    expect(seeded.moons).toHaveLength(3);
+    expect(seeded.moons[0].colour).toBe(spec.palette.rock);
+  });
+
   it('lights the ground a little from the brightest companion over the horizon, in its colour', () => {
     const companions = [
       { color: '#ffd2a1', angle: 0.3, side: 1, k: 0.25 },
