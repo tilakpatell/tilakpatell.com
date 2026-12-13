@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QUIZ, grade, rank } from './quiz';
 
 // The pop quiz: a question at a time, its answer and why straight after,
@@ -10,6 +10,13 @@ import { QUIZ, grade, rank } from './quiz';
 export default function Quiz({ onAnswer, onDone }) {
   const [at, setAt] = useState(0);
   const [picks, setPicks] = useState({});
+  const panel = useRef(null);
+  const advanceFocus = useRef(false);
+  useEffect(() => {
+    if (!advanceFocus.current) return;
+    advanceFocus.current = false;
+    panel.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [at]);
   const done = at >= QUIZ.length;
   const q = QUIZ[at];
   const picked = q ? picks[q.id] : undefined;
@@ -22,12 +29,14 @@ export default function Quiz({ onAnswer, onDone }) {
   };
 
   const onward = () => {
+    advanceFocus.current = true;
     const n = at + 1;
     setAt(n);
     if (n >= QUIZ.length) onDone?.(grade(picks), QUIZ.length);
   };
 
   const again = () => {
+    advanceFocus.current = true;
     setPicks({});
     setAt(0);
   };
@@ -35,7 +44,7 @@ export default function Quiz({ onAnswer, onDone }) {
   if (done) {
     const score = grade(picks);
     return (
-      <div className="inv-quiz" data-done="">
+      <div className="inv-quiz" ref={panel} data-done="">
         <p className="inv-quiz-score">
           {score}
           <span> / {QUIZ.length}</span>
@@ -51,7 +60,7 @@ export default function Quiz({ onAnswer, onDone }) {
   }
 
   return (
-    <div className="inv-quiz">
+    <div className="inv-quiz" ref={panel}>
       <p className="inv-quiz-n">
         Question {at + 1} of {QUIZ.length}
       </p>

@@ -13,7 +13,7 @@
 // and the check also sees the pack list bucket files, the install fetch them
 // across origins, and a reload answer them from the service worker.
 //
-//   node scripts/sw-check.mjs --bucket [--route /avengers]
+//   node scripts/sw-check.mjs --bucket [--route /avengers/compound]
 
 /* global window, caches */
 import { spawn, spawnSync } from 'node:child_process';
@@ -30,7 +30,7 @@ const arg = (name, fallback) => {
   return i > 0 ? process.argv[i + 1] : fallback;
 };
 const bucket = process.argv.includes('--bucket');
-const route = arg('route', bucket ? '/avengers' : '/earth');
+const route = arg('route', bucket ? '/avengers/compound' : '/earth');
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BUCKET = 'http://127.0.0.1:4174/assets';
 

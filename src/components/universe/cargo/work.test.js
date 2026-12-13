@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createMarket } from '../market/store';
 import { MINED_OUT, yieldOf } from '../market/yields';
-import { HOLD } from '../words';
-import { createWork } from './work';
+import { CARGO, HOLD } from '../words';
+import { createWork, mkOf } from './work';
 
 const AREA = { id: 'core', kind: 'region', danger: 0, richness: 0, d: 0 };
-const setup = (room = 12) => {
+// (a Mk III ship unless said: there a press always breaks off a unit or more, market/yields.js's yieldTier)
+const setup = (room = 12, mk = 3) => {
   let t = 1000;
   const market = createMarket({ now: () => t });
   const spilled = [];
-  const work = createWork({ market: () => market, crew: () => 'rv', room: () => room, areaOf: () => AREA, spill: (s) => spilled.push(s) });
+  const work = createWork({ market: () => market, crew: () => 'rv', room: () => room, areaOf: () => AREA, mk: () => mk, spill: (s) => spilled.push(s) });
   return { market, work, spilled, later: (ms) => (t += ms) };
 };
 const at = [10, 0, 0];
@@ -20,7 +21,7 @@ describe('mining and salvage, worked loose', () => {
     const said = work.stow({ kind: 'field', id: 'f1', sector: null, worked: true, at, toward: [1, 0, 0] });
     expect(said).toMatch(/breaking loose/);
     expect(spilled).toHaveLength(1);
-    expect(spilled[0]).toMatchObject({ at, toward: [1, 0, 0], goods: yieldOf({ kind: 'field', id: 'f1', press: 0, area: AREA, d: 0 }) });
+    expect(spilled[0]).toMatchObject({ at, toward: [1, 0, 0], goods: yieldOf({ kind: 'field', id: 'f1', press: 0, area: AREA, d: 0, tier: 3 }) });
     expect(market.hold('rv', 12).used).toBe(0);
     // (the next press says only what broke loose)
     expect(work.stow({ kind: 'field', id: 'f1', sector: null, worked: true, at })).toMatch(/^Ore: /);
@@ -39,8 +40,8 @@ describe('mining and salvage, worked loose', () => {
     const { work, spilled } = setup();
     work.stow({ kind: 'rock', id: 'r1', worked: true, at });
     work.stow({ kind: 'ice', id: 'i1', worked: true, at });
-    expect(spilled[0].goods).toEqual(yieldOf({ kind: 'field', id: 'r1', press: 0, area: AREA, d: 0 }));
-    expect(spilled[1].goods).toEqual(yieldOf({ kind: 'icefield', id: 'i1', press: 0, area: AREA, d: 0 }));
+    expect(spilled[0].goods).toEqual(yieldOf({ kind: 'field', id: 'r1', press: 0, area: AREA, d: 0, tier: 3 }));
+    expect(spilled[1].goods).toEqual(yieldOf({ kind: 'icefield', id: 'i1', press: 0, area: AREA, d: 0, tier: 3 }));
   });
 
   it('strips a wreck once, for good', () => {
@@ -98,5 +99,24 @@ describe('what broke loose, said', () => {
     }
     expect(said).toContain(`1 ${goodName('components', 1).toLowerCase()}`);
     expect(said).not.toMatch(/\b1 components\b/);
+  });
+
+  it('at Mk I, a press that breaks off nothing says so, spills nothing, and still counts toward the field’s rest', () => {
+    // (a field whose first press at Mk I breaks off nothing, found by its own rolls)
+    const id = Array.from({ length: 500 }, (_, i) => `dust${i}`).find((f) => yieldOf({ kind: 'field', id: f, press: 0, area: AREA, d: 0, tier: 1 }).every((g) => g.n === 0));
+    expect(id).toBeTruthy();
+    const { market, work, spilled } = setup(12, 1);
+    expect(work.stow({ kind: 'field', id, worked: true, at })).toBe(CARGO.dust);
+    expect(spilled).toHaveLength(0);
+    for (let i = 1; i < MINED_OUT; i++) work.stow({ kind: 'field', id, worked: true, at });
+    expect(market.isEmpty(id)).toBe(true);
+    expect(work.stow({ kind: 'field', id, worked: true, at })).toBe(HOLD.minedOut);
+  });
+
+  it('reads the ship’s tier as the mean of its systems’ tiers', () => {
+    expect(mkOf({ engines: 3, pulse: 3, hyperdrive: 3, shields: 3, scanner: 3, hold: 3, reactor: 3 })).toBe(3);
+    expect(mkOf({ engines: 2, hold: 1 })).toBe(1.5);
+    expect(mkOf({})).toBe(1);
+    expect(mkOf(null)).toBe(1);
   });
 });

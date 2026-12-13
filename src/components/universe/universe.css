@@ -986,7 +986,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   position: absolute;
   z-index: 1;
   top: calc(var(--nav-h) + 12px);
-  left: 16px;
+  left: var(--hud-edge, 16px); /* (16 px, or the 1920 px frame's edge on an ultrawide: hud.css) */
   right: calc(var(--panel-w) + 40px);
   display: flex;
   justify-content: flex-start;

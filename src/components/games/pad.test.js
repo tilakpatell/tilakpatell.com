@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { edges, padFamily, readPad, stirs } from './pad';
+import { edges, padFamily, readNavigationPad, readPad, setPagePadOwner, stirs } from './pad';
 
 const pad = (o) => ({ connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: [], ...o });
 const pads = (list) => vi.stubGlobal('navigator', { getGamepads: () => list });
@@ -46,6 +46,20 @@ describe('the pad read each frame', () => {
       expect(readPad()).toMatchObject({ family, mapping: 'standard', index: 2, a: true, x: true, lt: true, ltv: 1, l3: true, r3: true, left: true });
       expect(edges(readPad(), {})).toEqual({ a: true, x: true, lt: true, l3: true, r3: true, left: true });
     }
+  });
+
+  it('keeps gameplay neutral when browsing, including the press that returns to the world', () => {
+    const device = pad({ id: 'Xbox One Controller', index: 0, buttons: [{ pressed: true }] });
+    pads([device]);
+    setPagePadOwner(true);
+    expect(readPad()).toBeNull();
+    expect(readNavigationPad().a).toBe(true);
+    setPagePadOwner(false);
+    expect(readPad()).toBeNull();
+    device.buttons[0].pressed = false;
+    expect(readPad().a).toBe(false);
+    device.buttons[0].pressed = true;
+    expect(readPad().a).toBe(true);
   });
 
   it('uses browser ids only as a hint for labels', () => {

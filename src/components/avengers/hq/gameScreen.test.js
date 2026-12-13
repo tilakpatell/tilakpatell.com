@@ -110,7 +110,7 @@ describe('the switch, the touch help and the games', () => {
 
 describe('the way on and the score', () => {
   it('points the way on at the next stone not yet won, never this building nor the gate', () => {
-    expect(nextFor(progress(['power']), 'stark', linkOf)).toEqual({ id: 'thor', label: 'Mjolnir', to: '/avengers/lawn' });
+    expect(nextFor(progress(['power']), 'stark', linkOf)).toEqual({ id: 'thor', label: 'Mjolnir', to: '/avengers/compound/lawn' });
     expect(nextFor(progress([]), 'stark', linkOf).id).toBe('thor');
     expect(nextFor(progress([]), 'thor', linkOf).id).toBe('stark');
     expect(nextFor(progress(['power', 'reality', 'mind', 'soul-clint', 'time', 'space']), 'spidey', linkOf).id).toBe('widow');

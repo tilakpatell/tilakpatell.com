@@ -100,6 +100,7 @@ describe('switching to the universe', () => {
 
   it('flies to the planet for the world you were in, however deep', () => {
     expect(universePathFor('/avengers')).toBe('/universe/marvel');
+    expect(universePathFor('/avengers/compound/lab')).toBe('/universe/marvel');
     expect(universePathFor('/galaxy')).toBe('/universe/starwars');
     expect(universePathFor('/galaxy/hoth/surface')).toBe('/universe/starwars');
     expect(universePathFor('/deathstar')).toBe('/universe/starwars');
