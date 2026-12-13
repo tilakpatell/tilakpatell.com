@@ -431,11 +431,12 @@ export const MARKET = {
   yoursDown: (pct, minutes) => `Down ${pct}% from your selling here · back to full in ~${minutes} min`,
   // (all of a family at once, market/trade.js's sellKind: a delivery's goods kept aboard)
   sellKind: (family, n, got) => `Sell all ${family.toLowerCase()} · ${n} · ${credits(got)}`,
-  soldKind: (n, got, kept) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
+  // (sold at the press's price: where that's not what the button quoted, the line says the price moved, trade.js's priceMoved)
+  soldKind: (n, got, kept, moved = false) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}${moved ? '; the price moved' : ''}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
   kinds: 'All at once',
   dump: 'Dump one',
   bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
-  sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
+  sold: (n, name, got, moved = false) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}${moved ? '; the price moved' : ''}.`,
   dumped: (name) => `Dumped one ${name.toLowerCase()}.`,
   // a trader's hail (market/events.js's dealAt): the station it points you to pays well for one good a while
   deal: (name, minutes) => `They’re paying well for ${name.toLowerCase()} there, for ${minutes} minutes`,
@@ -548,6 +549,10 @@ export const CARGO_TAB = {
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
   // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
   // else the areas by name; and the kinds of station that need it), or null where nowhere does
+  // (and the nearest station you know that pays more for it, wanted.js's bestKnown: its way there; with none, not charted yet)
+  wantedAt: (label, d) => `Nearest you know: ${label ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  wantedNone: 'Nearest you know: not charted yet',
+  wantedGo: 'Fly there',
   wanted: ({ areas = [], types = [] } = {}, near = null) => {
     const parts = [];
     if (near && areas.length) parts.push(`${areas[0].mul}× in ${near.name}${near.d === 0 ? ', this sector' : `, ${near.d} sector${near.d === 1 ? '' : 's'} off`}`);
