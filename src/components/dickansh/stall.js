@@ -9,11 +9,13 @@
 //   tagAt() pegs a price to a line (before `finish()` is called)
 
 import * as THREE from 'three';
+import { budget } from '../../lib/device';
 import { anisoFor } from './filtering';
 import { bamboo, box, cyl, lathe, rbox, rod, sheet, stood, tube, turned, weld } from './craft';
 import { HAND, SANS, cards, write } from './cards';
 import { WORDS } from './signs';
 import { STALL, awningPoles } from './stations';
+import { standModel } from './terrace';
 import { rng } from './textures';
 
 const CANE = 0xb89a56;
@@ -232,11 +234,15 @@ export function buildStall({ b, weave = null, keep }) {
     const hang = sheetOf.quad('tape', 0.03, 0.4);
     quads.push(hang.translate(M.x + pts[3][0] - 0.03, M.top - 0.2, M.z + pts[3][2]));
   }
+  // (above the low tier, a turned wooden stool's scan: scripts/dickansh-terrace-models.mjs)
   const S = STALL.stool;
-  b.add('wood', 0x6a4424, cyl(0.2, 0.2, 0.045, S.x, 0.47, S.z, 14));
-  b.add('paint', 0xb3122e, lathe([[0.19, 0], [0.2, 0.03], [0.14, 0.06], [0, 0.065]], S.x, 0.515, S.z, 14));
-  for (let k = 0; k < 4; k++) b.add('wood', 0x4a2e16, rod([S.x + Math.cos(k * 1.571 + 0.78) * 0.2, 0, S.z + Math.sin(k * 1.571 + 0.78) * 0.2], [S.x + Math.cos(k * 1.571 + 0.78) * 0.13, 0.47, S.z + Math.sin(k * 1.571 + 0.78) * 0.13], 0.022, 6));
-  b.add('wood', 0x4a2e16, new THREE.TorusGeometry(0.16, 0.012, 5, 14).rotateX(Math.PI / 2).translate(S.x, 0.2, S.z));
+  const stool = budget().tier === 'low' ? null : standModel('/models/dickansh/terrace/roundstool.glb', { height: 0.52, at: [S.x, 0, S.z], turn: 0.5, keep }).then((o) => o && group.add(o));
+  if (!stool) {
+    b.add('wood', 0x6a4424, cyl(0.2, 0.2, 0.045, S.x, 0.47, S.z, 14));
+    b.add('paint', 0xb3122e, lathe([[0.19, 0], [0.2, 0.03], [0.14, 0.06], [0, 0.065]], S.x, 0.515, S.z, 14));
+    for (let k = 0; k < 4; k++) b.add('wood', 0x4a2e16, rod([S.x + Math.cos(k * 1.571 + 0.78) * 0.2, 0, S.z + Math.sin(k * 1.571 + 0.78) * 0.2], [S.x + Math.cos(k * 1.571 + 0.78) * 0.13, 0.47, S.z + Math.sin(k * 1.571 + 0.78) * 0.13], 0.022, 6));
+    b.add('wood', 0x4a2e16, new THREE.TorusGeometry(0.16, 0.012, 5, 14).rotateX(Math.PI / 2).translate(S.x, 0.2, S.z));
+  }
 
   // the street lamp: a painted pole, an arm out over the stall, the lantern
   // at its end (sodium: everything under it goes the colour of marigolds)
@@ -253,7 +259,7 @@ export function buildStall({ b, weave = null, keep }) {
   const paper = keep(new THREE.MeshStandardMaterial({ map: sheetOf.texture, roughness: 0.85, side: THREE.DoubleSide }));
   return {
     group,
-    ready: sheetOf.ready,
+    ready: Promise.all([sheetOf.ready, stool]),
     lampAt,
     // a price on a string, pegged to the line at (x, y, z), turned a little
     tagAt(x, y, z, k) {

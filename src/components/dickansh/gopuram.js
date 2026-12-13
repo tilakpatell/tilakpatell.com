@@ -42,11 +42,30 @@ function shrineOn(b, x, y, z, w, d, hex, kind) {
   }
 }
 
+// a part's colour graded up its height: `top` and `foot` its shade at its
+// top and its foot (the shadow a cornice throws over the wall under it, the
+// dark where a niche goes back into the wall), so from the courtyard a
+// storey reads as overhung and set back, not as boxes painted flat
+function graded(geo, hex, top, foot = 1) {
+  const c = new THREE.Color(hex);
+  const pos = geo.attributes.position;
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox;
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const h = (pos.getY(i) - min.y) / (max.y - min.y || 1);
+    const k = foot + (top - foot) * h * h;
+    col.set([c.r * k, c.g * k, c.b * k], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+
 function storey(b, t, k, X, Z) {
   const wallH = t.h * 0.62;
   // its plinth (the figures stand on it), the wall, the cornice
   b.add('stucco', PAINT.cornice, box(t.w + 0.1, 0.32, t.d + 0.6, X, t.y + 0.16, Z));
-  b.add('stucco', PAINT.wall, box(t.w, wallH, t.d, X, t.y + 0.32 + wallH / 2, Z));
+  b.add('stucco', 0xffffff, graded(box(t.w, wallH, t.d, X, t.y + 0.32 + wallH / 2, Z, [1, 2, 1]), PAINT.wall, 0.58, 0.9));
   b.add('stucco', PAINT.band, box(t.w + 0.3, 0.12, t.d + 0.3, X, t.y + 0.32 + wallH - 0.06, Z));
   b.add('stucco', PAINT.cornice, rbox(t.w + 0.7, 0.24, t.d + 0.7, X, t.y + 0.32 + wallH + 0.12, Z, 0.1));
   // pilasters and the niches between them, front and back; the window in the middle
@@ -55,11 +74,19 @@ function storey(b, t, k, X, Z) {
     const fz = Z + (side * t.d) / 2;
     for (let i = 0; i <= bays; i++) {
       const x = X - t.w / 2 + 0.5 + (i / bays) * (t.w - 1);
-      b.add('stucco', PAINT.pilaster, box(0.16, wallH, 0.12, x, t.y + 0.32 + wallH / 2, fz + side * 0.06));
+      // (a pilaster stands well out of the wall, its capital a bracket under the cornice)
+      b.add('stucco', 0xffffff, graded(box(0.18, wallH, 0.22, x, t.y + 0.32 + wallH / 2, fz + side * 0.11), PAINT.pilaster, 0.75));
+      b.add('stucco', PAINT.cornice, box(0.32, 0.1, 0.3, x, t.y + 0.32 + wallH - 0.17, fz + side * 0.15));
       if (i < bays) {
         const nx = x + (t.w - 1) / bays / 2;
         if (side === 1 && Math.abs(nx - X) < 1.4) continue;
-        b.add('stucco', PAINT.niche[(i + k) % 3], box(0.78, wallH * 0.78, 0.04, nx, t.y + 0.32 + wallH * 0.47, fz + side * 0.02));
+        // the niche: its paint darkest at its top, where it goes furthest back,
+        // a moulded frame round it and an arch over it
+        const nh = wallH * 0.78;
+        const ny = t.y + 0.32 + wallH * 0.47;
+        b.add('stucco', 0xffffff, graded(box(0.78, nh, 0.04, nx, ny, fz + side * 0.02), PAINT.niche[(i + k) % 3], 0.45, 0.8));
+        b.add('stucco', PAINT.cornice, box(0.94, 0.07, 0.1, nx, ny - nh / 2 - 0.02, fz + side * 0.05));
+        b.add('stucco', PAINT.cornice, new THREE.TorusGeometry(0.42, 0.055, 3, 6, Math.PI).translate(nx, ny + nh / 2 - 0.05, fz + side * 0.05));
       }
     }
     b.add('stucco', PAINT.window, box(1.3, wallH * 0.8, 0.06, X, t.y + 0.32 + wallH * 0.42, fz + side * 0.02));

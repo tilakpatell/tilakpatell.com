@@ -1,0 +1,22 @@
+{
+  "stool": {
+    "src": "painted_wooden_stool",
+    "bytes": 54288,
+    "tris": 676,
+    "size": [
+      0.385,
+      0.579,
+      0.406
+    ]
+  },
+  "roundstool": {
+    "src": "wooden_stool_01",
+    "bytes": 89308,
+    "tris": 3000,
+    "size": [
+      0.425,
+      0.437,
+      0.441
+    ]
+  }
+}
