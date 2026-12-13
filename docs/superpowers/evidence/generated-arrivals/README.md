@@ -33,6 +33,16 @@ Each run opened `#/fly/e:-14,-18:1:0?at=10,20,0&arrival=<kind>` (Qaiquio, a dry 
 | `part2-smooth-dive.webp` | the pull-out, banked onto the track |
 | `part2-smooth-after.webp` | flying, the stick handed over: L offered |
 
+**Holes in the descent.** A smooth arrival, `groundCore`’s `stats()` read every 100 ms through the whole descent, in software GL while the full test suite ran beside it:
+
+| planet | screen | samples | with a hole (`holes` over 0) | most holes | the finest leaf under the ship not yet drawn (`under` false) |
+| --- | --- | --- | --- | --- | --- |
+| Qaiquio (`e:-14,-18:1:0`), dry | 1024 × 768 | 20 | 0 | 0 | 3 |
+| Qaiquio | 1440 × 900 | 14 | 0 | 0 | 4 |
+| Aimim (`e:-14,-18:5:0`), with a sea | 1024 × 768 | 21 | 0 | 0 | 11 |
+
+No sky showed through the ground at any sample. Where `under` was false, a coarser real leaf stood under the ship while its finest came in: the ground was there, only less fine.
+
 **By touch (`part2-touch-*.webp`):**
 - No thumbs show while the arrival flies.
 - They come with the stick: at a crash’s rest (9.15 s at 1024 × 768) and at a smooth arrival’s hand-over (744 × 1133).
