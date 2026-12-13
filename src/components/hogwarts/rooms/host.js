@@ -203,6 +203,19 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     };
   };
   let hidden = false;
+  // a door's room fetched ahead as you come within reach of it: its code is in hand when E is pressed, so the veil
+  // goes up at once (once a room; a fetch that fails is quiet, the door says it is locked when it is gone through)
+  const fetched = new Set();
+  const ahead = (door) => {
+    const to = door?.to;
+    if (!to || to === 'out' || door.act || to === id || fetched.has(to)) return;
+    fetched.add(to);
+    try {
+      Promise.resolve(load(to)).catch(() => {});
+    } catch {
+      // (a load that throws as it is asked: the same, quiet)
+    }
+  };
 
   // A room comes in over its first frames, not in one: three makes a mesh’s shader in the frame it is first
   // drawn, and a room shown whole made seventy in one frame (the door froze for seconds). On WebGPU the
@@ -276,10 +289,19 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     const m = new MeshBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false });
     m.userData.noHouse = true;
     const v = new Mesh(new PlaneGeometry(4, 4), m);
+    // (never held out of a frame by the node renderer's pipeline guard, as the chain's own quads are not:
+    // lib/three/pipelineGuard.js. Its build is keyed by the scene's lights and fog, which a room going in
+    // changes, so for the frames its new build took the guard left the veil out while the room's meshes
+    // whose builds were cached drew: the hall seen mid-cover, measured on the canvas. Its build, one black
+    // basic material, is made in the frame instead)
+    v.isQuadMesh = true;
     v.renderOrder = 1e6;
     v.frustumCulled = false;
     v.visible = false;
     v.name = 'rooms:cover';
+    // (put square in front of the eye as it is drawn, not only when the cover moves it: up over the grounds
+    // before a room is built, the grounds' own walk still moves the eye under it)
+    v.onBeforeRender = () => veilOn();
     return v;
   })();
   // (the veil just in front of the eye, square to it)
@@ -300,6 +322,27 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     veil.removeFromParent();
     if (coverOn) host.hold = heldBefore;
     coverOn = false;
+  };
+  // The veil up before the room is built (the design's lane C, 2026-12-13): a room's build is one long frame on the
+  // main thread (the Great Hall's, 56 programs and 61 MB of pictures sent to the chip in software), and built first it
+  // froze on the picture of the lawn. Faded in over a few frames from whatever is showing, then one frame drawn whole
+  // black, then the build: what it freezes is a black page. The walk and the room are held from its start, as the
+  // cover's are; cover(r) takes it over once the room stands. False when it was put away meanwhile (a leave, another door).
+  const veilUp = async () => {
+    const ticket = ++covering;
+    if (!coverOn) heldBefore = host.hold;
+    coverOn = true;
+    host.hold = true;
+    const from = veil.parent && veil.visible ? veil.material.opacity : 0;
+    scene.add(veil);
+    veil.visible = true;
+    veilOn();
+    for (let k = 1; k <= COVER.fade && covering === ticket; k++) {
+      veil.material.opacity = Math.max(from, k / COVER.fade);
+      await nextFrame();
+    }
+    if (covering === ticket) await nextFrame();
+    return covering === ticket;
   };
   const cover = async (r) => {
     if (!camera || !scene || typeof requestAnimationFrame !== 'function') return;
@@ -398,6 +441,11 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       const mod = await load(roomId);
       const def = mod?.default ?? mod;
       if (!def?.build) throw new Error(`rooms: no room ${roomId}`);
+      // (behind the door's cover the room is drawn whole; without one, it comes in a few meshes a frame)
+      const covered = walk && typeof requestAnimationFrame === 'function' && Boolean(camera && scene);
+      // (the veil up first, so the build's long frame is behind it; a leave or another door meanwhile takes over)
+      if (covered && (gone || ticket !== entering || !(await veilUp()))) return null;
+      if (gone || ticket !== entering) return null;
       const ctx = {
         house,
         tier,
@@ -421,7 +469,17 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
           lesson(lessonId, { p: [p[0] + o[0], p[1] + o[1], p[2] + o[2]], yaw: turn });
         } : null,
       };
-      const built = await def.build(rt, ctx);
+      let built;
+      try {
+        built = await def.build(rt, ctx);
+      } catch (err) {
+        // (a build that fails takes its veil down with it: the door says it is locked, over the grounds as they were)
+        if (covered && ticket === entering && coverOn) {
+          covering++;
+          uncover();
+        }
+        throw err;
+      }
       if (gone || ticket !== entering) {
         built?.dispose?.();
         return null;
@@ -432,7 +490,8 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       // (gone in from another room: remember where, so Esc goes back to it; a hub starts afresh)
       if (LOCAL[roomId]?.hub) behind.length = 0;
       else if (room && from) behind.push({ id, at: walker ? [walker.state.x, walker.state.z] : null, yaw: walker?.state.yaw ?? 0 });
-      if (room) host.leave({ quiet: true, keep: true });
+      // (the veil this door put up stays up over the swap: the room's cover takes it over below)
+      if (room) host.leave({ quiet: true, keep: true, veiled: covered });
       room = built;
       id = roomId;
       // (stood where it goes and its hemisphere lights righted above, before it was warmed: a hemisphere light’s
@@ -441,8 +500,6 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       const o = stood;
       scene.add(room.group);
       house?.adopt?.(room.group);
-      // (behind the door's cover the room is drawn whole; without one, it comes in a few meshes a frame)
-      const covered = walk && typeof requestAnimationFrame === 'function' && Boolean(camera && scene);
       if (!covered && rt?.gfx?.backend === 'nodes-webgl') comeIn(room);
       // (what comes into a room after it is built — a teacher’s model, an elf, a body’s far cut, a card laid in
       // it — has a material of its own that the look was never put on, and stood grey beside what had it: the
@@ -479,10 +536,13 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       host.enter(was.id, { at: was.at, yaw: was.yaw }).catch(() => host.leave());
       return true;
     },
-    leave({ quiet = false, keep = false } = {}) {
+    leave({ quiet = false, keep = false, veiled = false } = {}) {
       if (!keep) behind.length = 0;
-      // (a cover up for the room being left is put away, the walk's hold given back)
-      if (coverOn || veil.parent) {
+      // (a room on its way in, its veil up and its build to come, is not gone into: it is disposed as its build ends)
+      if (!keep) entering++;
+      // (a cover up for the room being left is put away, the walk's hold given back; not a door's own veil, kept
+      // over the swap from one room to the next)
+      if ((coverOn || veil.parent) && !veiled) {
         covering++;
         uncover();
       }
@@ -560,6 +620,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         door = inReach(room.doors ?? []) ?? inReach(doorsOf(room).filter((d) => String(d.id).startsWith('spot:')));
         if ((door?.id ?? null) !== (near?.id ?? null) || (door && door.name !== near?.name)) {
           near = door;
+          ahead(door);
           tell('near', { door: door && (door.act || door.to !== 'out' || door.verb) ? { label: door.name, verb: door.verb ?? null, room: door.to ?? null } : null });
         }
         if (pressed('act')) host.act();
