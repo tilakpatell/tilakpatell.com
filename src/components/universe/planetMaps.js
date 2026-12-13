@@ -47,8 +47,11 @@ const MAPS = Object.fromEntries([
   ...map(['middleearth-night', 'breakingbad-night', 'invincible-night'], { sm: true, hq: false, colour: true }),
   ...map(['sky-glow'], { sm: true, hq: false, half: true, colour: true }),
   ...map(['breakingbad-clouds', 'invincible-clouds'], { sm: true, hq: false, colour: false }),
-  ...map(['middleearth-glow', 'caribbean-night', 'rickmorty-night', 'invincible-glow', 'potter-night', 'potter-glow', 'marvel-night', 'office-night', 'plates', 'hull'], { sm: false, hq: false, colour: true }),
-  ...map(['plates-normal', 'plates-rough', 'hull-normal', 'hull-rough', 'transformers-glow-sm', 'middleearth-rough', 'office-rough', 'breakingbad-rough', 'caribbean-rough', 'earth-rough', 'rickmorty-rough', 'invincible-rough', 'potter-rough', 'marvel-rough', 'music-rough', 'transformers-rough', 'cronenberg-land'], { sm: false, hq: false, colour: false }),
+  ...map(['middleearth-glow', 'caribbean-night', 'rickmorty-night', 'invincible-glow', 'potter-night', 'potter-glow', 'marvel-night', 'office-night'], { sm: false, hq: false, colour: true }),
+  // (the home stations' plating, 1,024 and a 512 copy: scripts/bake-station-plates.mjs)
+  ...map(['plates', 'hull'], { sm: true, hq: false, colour: true }),
+  ...map(['plates-normal', 'plates-rough', 'hull-normal', 'hull-rough'], { sm: true, hq: false, colour: false }),
+  ...map(['transformers-glow-sm', 'middleearth-rough', 'office-rough', 'breakingbad-rough', 'caribbean-rough', 'earth-rough', 'rickmorty-rough', 'invincible-rough', 'potter-rough', 'marvel-rough', 'music-rough', 'transformers-rough', 'cronenberg-land'], { sm: false, hq: false, colour: false }),
 ]);
 
 export const MAP_NAMES = Object.keys(MAPS);
