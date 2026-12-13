@@ -40,6 +40,8 @@
 //   along the creature's up: dark above and pale below (countershading, as a sea animal is), in
 //   linear 0 … 1
 
+import { linearOf } from '../../../lib/colour';
+
 export const SPECIES = Object.freeze({
   purrgil: Object.freeze({
     id: 'purrgil',
@@ -169,17 +171,9 @@ export const BLOOM_TINTS = Object.freeze({
 });
 export const bloomTints = (region) => tableFor(BLOOM_TINTS, region);
 
-// '#rrggbb' to linear 0 … 1
-const linear = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
-    const v = c / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-};
 const LIN = new Map();
 const lin = (hex) => {
-  if (!LIN.has(hex)) LIN.set(hex, linear(hex));
+  if (!LIN.has(hex)) LIN.set(hex, linearOf(hex));
   return LIN.get(hex);
 };
 const smooth = (a, b, v) => {

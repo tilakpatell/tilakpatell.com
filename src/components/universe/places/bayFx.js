@@ -1,18 +1,21 @@
 // What a landing leaves to see, drawn for the dock (dockScene.js): the
-// sparks off a skid (skidSparks.js), the deck lift's well in a home bay's
-// floor, and what a ship that came in hard carries down with it: smoke off
-// its hull and the marks of its skid across the lift's deck.
+// sparks off a skid (skidSparks.js), the deck lift in a home bay's floor,
+// and what a ship that came in hard carries with it: smoke off its hull and
+// the marks of its skid across the lift's deck.
 //
-// The well is why the lift is there to be seen at all. A home bay's seal
-// ended on the ship standing in the bay and cut to it going down a shaft,
-// with nothing to say the one led to the other. Now the deck under the ship
-// is ringed in the station's light as the bay fills, drops out from under
-// it into the dark, the ship going down with it (dockStates.js's `sink`),
-// and the shaft is where it went; back up, it comes out of the same well.
-// Two draws while a bay is shut on a ship, none otherwise: a dark disc laid
-// just over the floor (the model's own floor is not cut: the disc hides the
-// ship as it passes down through it, which is all a well is from above),
-// and its ring.
+// The hoist is why the lift is there to be seen at all. A home bay's seal
+// ended on the ship standing in the bay and cut to it in a shaft, with
+// nothing to say the one led to the other. A home bay hangs under its
+// station, so the way in is up: the deck under the ship is ringed in the
+// station's light as the bay fills, then lifts off the floor with the ship
+// on it, up between four rails of light (dockStates.js's `hoist`), and the
+// lift's shaft is where it went; back from the station, it comes down the
+// same rails onto the same seat. The light is thin on purpose: a whole
+// column of it, added over the picture, was a flat orange slab across the
+// bay with the ship lost in it. Six small draws while a bay is shut on a
+// ship, none otherwise: the dark where the deck was, the ring round it, the
+// deck's plate and its lit edge, the glow under the plate's rim, and the
+// rails.
 //
 // The smoke is laid over what is behind it by its own alpha (crashSmoke.js's
 // way, an over and not an add: light added only brightens, and a dozen
@@ -24,8 +27,9 @@
 // the bay (carry): a bay goes round the sun with its station, and sparks
 // left where they were thrown fell behind the ship that threw them.
 //
-//   WELL = { r, deep, over }: the deck plate's radius and how far down it goes, in the ship's sizes, and how far
-//     over the floor its disc is laid (sizes)
+//   HOIST = { r, up, over, thick, rails, rail, glow }: the deck plate's radius, how far up the bay shows it going,
+//     how far over the floor its seat is laid, how thick it is, how tall the rails of light it goes up and how
+//     thick each, in the ship's sizes; glow: the most of the rails' alpha
 //   WRECK = { puffs, every, life, rise, drift, from, to, most, glow, spread }: the smoke's pool, the seconds
 //     between puffs, a puff's seconds [least, most], how fast it rises and drifts (sizes a second), its size born
 //     and spent (sizes), its most alpha, the seconds the fire lights it, and how far from the ship's middle it
@@ -33,7 +37,8 @@
 //   createBayFx({ map, reduced }) → {
 //     carry(d): the root moved by how far the bay has gone ([x, y, z])
 //     skid({ at, dir, speed, size, floor, k }, dt): sparks thrown this frame (nothing with less motion)
-//     well({ at, size, sink, lit, colour } | null): the deck plate under a ship at `at` (its floor), `sink` down
+//     hoist({ at, size, up, lit, colour } | null): the deck plate under a ship whose seat is at `at` (the
+//       floor), `up` of the way up (0 … 1), ringed `lit` (0 … 1) in `colour`
 //     wreck(parent, { at, size, heat } | null): smoke from `at` in `parent`'s space (the map's root for null), a
 //       puff every WRECK.every seconds while it is set; null lets what is in the air fade
 //     marks(parent, { radius, x, yaw, r, k, turn } | null): the skid's marks on a lift's deck of `radius`, the ship
@@ -43,11 +48,12 @@
 //   }
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasCanvas } from '../../../lib/canvas';
 import { puffTexture } from '../crashBits';
 import { createSkidSparks, skidCount } from './skidSparks';
 
-export const WELL = Object.freeze({ r: 1.7, deep: 2.6, over: 0.1 }); // (r: the lift's own deck against a ship on it, liftShaft.js's nine metres)
+export const HOIST = Object.freeze({ r: 1.15, up: 6, over: 0.1, thick: 0.12, rails: 14, rail: 0.016, glow: 0.45 }); // (r: the lift's own deck against a ship on it, liftShaft.js's nine metres)
 export const WRECK = Object.freeze({ puffs: 18, every: 0.14, life: Object.freeze([1.5, 2.6]), rise: Object.freeze([0.9, 1.8]), drift: 0.35, from: 0.45, to: 1.7, most: 0.55, glow: 0.3, spread: 0.55 });
 const SPARKS = 96;
 const SOOT = [0.11, 0.1, 0.1];
@@ -74,18 +80,49 @@ export function createBayFx({ map, reduced = false }) {
   sparks.renderOrder = 3;
   root.add(sparks);
 
-  // ── the deck lift's well: a dark disc just over the floor, ringed in the station's light ──
-  const wellGroup = new THREE.Group();
-  wellGroup.name = 'bay-well';
-  wellGroup.visible = false;
+  // ── the deck lift: its seat in the floor, the plate that leaves it with the ship, and the light it goes up ──
+  // (all in the plate's radii: the group is scaled by it)
+  const hoistGroup = new THREE.Group();
+  hoistGroup.name = 'bay-hoist';
+  hoistGroup.visible = false;
+  // the seat: where the plate was, dark once it has gone, and the ring round it
   const discMat = keep(new THREE.MeshBasicMaterial({ color: '#020304', transparent: true, opacity: 0 }));
   const disc = new THREE.Mesh(keep(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), discMat);
   const ringMat = keep(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
   const ring = new THREE.Mesh(keep(new THREE.RingGeometry(1, 1.09, 64).rotateX(-Math.PI / 2)), ringMat);
   ring.position.y = 0.004;
   ring.renderOrder = 2;
-  wellGroup.add(disc, ring);
-  root.add(wellGroup);
+  // the plate: a dark slab, a lit band round its edge (seen from the deck's camera as it goes up past it)
+  const T = HOIST.thick / HOIST.r;
+  // (the slab the deck's own grey, whatever the station's colour: tinted with it, the plate was an orange disc)
+  const slab = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.985, 0.985, T, 48).translate(0, -T / 2, 0)), keep(new THREE.MeshBasicMaterial({ color: '#2a2d33' })));
+  const plateMat = keep(new THREE.MeshBasicMaterial({ toneMapped: false }));
+  const plate = new THREE.Mesh(keep(new THREE.CylinderGeometry(1, 1, T * 0.4, 48, 1, true).translate(0, -T / 2, 0)), plateMat);
+  plate.add(slab);
+  // its rim's glow from under, and the rails of light it goes up: light added, bright at the floor and gone by the top
+  const underMat = keep(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const under = new THREE.Mesh(keep(new THREE.RingGeometry(0.86, 0.99, 48).rotateX(Math.PI / 2)), underMat);
+  under.renderOrder = 2;
+  // (four of them, at the plate's quarters, a unit tall: scaled to HOIST.rails by the hoist)
+  const W = HOIST.rail / HOIST.r;
+  const posts = [0, 1, 2, 3].map((i) => {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    return new THREE.CylinderGeometry(W, W, 1, 6, 1, true).translate(Math.cos(a) * 1.06, 0.5, Math.sin(a) * 1.06);
+  });
+  const beamGeo = keep(mergeGeometries(posts));
+  for (const g of posts) g.dispose();
+  {
+    // (their light in their vertices: all of it at the foot, none at the top, so they fade up with no picture to load)
+    const pos = beamGeo.attributes.position;
+    const a = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) a.fill(pos.getY(i) < 0.5 ? 1 : 0, i * 3, i * 3 + 3);
+    beamGeo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  }
+  const beamMat = keep(new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.renderOrder = 2;
+  hoistGroup.add(disc, ring, plate, under, beam);
+  root.add(hoistGroup);
   const lit = new THREE.Color();
 
   // ── a wreck's smoke: a quad a puff, each its own colour and alpha ──
@@ -181,19 +218,36 @@ export function createBayFx({ map, reduced = false }) {
       if (n > 0) pool.emit({ ...o, count: n });
       sparks.visible = true;
     },
-    well(o) {
-      if (!o) return void (wellGroup.visible = false);
+    hoist(o) {
+      if (!o) return void (hoistGroup.visible = false);
       const z = o.size;
-      wellGroup.position.set(o.at[0], o.at[1] + WELL.over * z, o.at[2]);
-      wellGroup.scale.setScalar(WELL.r * z);
-      // (dark at once as the deck starts down: the ship is going through it, not into the floor)
-      const dark = Math.min(1, (o.sink ?? 0) * 6);
-      discMat.opacity = dark * dark * (3 - 2 * dark);
+      const up = Math.min(1, Math.max(0, o.up ?? 0));
+      const on = Math.min(1, Math.max(0, o.lit ?? 0));
+      hoistGroup.position.set(o.at[0], o.at[1] + HOIST.over * z, o.at[2]);
+      hoistGroup.scale.setScalar(HOIST.r * z);
+      lit.set(o.colour ?? '#cfe8ff');
+      // (the seat dark at once as the plate leaves it: where the deck was, not the floor)
+      const gone = Math.min(1, up * 12);
+      discMat.opacity = gone * gone * (3 - 2 * gone);
       disc.visible = discMat.opacity > 0.002;
-      ringMat.opacity = Math.min(1, Math.max(0, o.lit ?? 0));
-      ringMat.color.copy(lit.set(o.colour ?? '#cfe8ff')).multiplyScalar(1.7);
-      ring.visible = ringMat.opacity > 0.002;
-      wellGroup.visible = disc.visible || ring.visible;
+      ringMat.opacity = on;
+      ringMat.color.copy(lit).multiplyScalar(1.7);
+      ring.visible = on > 0.002;
+      // (the plate, in its own radii up; drawn only once the bay has its air: before that the floor is the floor)
+      const h = (up * HOIST.up) / HOIST.r;
+      plate.position.y = h + 0.006;
+      plate.visible = on > 0.5;
+      plateMat.color.copy(lit).multiplyScalar(1.5);
+      under.position.y = h - HOIST.thick / HOIST.r - 0.004;
+      underMat.color.copy(lit);
+      underMat.opacity = 0.5 * gone;
+      under.visible = underMat.opacity > 0.002;
+      // (the rails it goes up: on as the bay's air is in, brighter while the plate is on them)
+      beam.scale.y = HOIST.rails / HOIST.r;
+      beamMat.color.copy(lit);
+      beamMat.opacity = HOIST.glow * on * on * (0.5 + 0.5 * gone);
+      beam.visible = beamMat.opacity > 0.002;
+      hoistGroup.visible = ring.visible || plate.visible || beam.visible || disc.visible;
     },
     wreck(parent, o) {
       if (smoke.parent !== (parent ?? root)) {
@@ -274,7 +328,7 @@ export function createBayFx({ map, reduced = false }) {
     clear() {
       pool.clear();
       sparks.visible = false;
-      wellGroup.visible = false;
+      hoistGroup.visible = false;
       wreck = null;
       for (const pf of puffs) pf.max = 0;
       smoke.visible = false;

@@ -1,0 +1,354 @@
+{
+  "stool": {
+    "src": "metal_stool_01",
+    "cuts": {
+      "hq": {
+        "bytes": 277056,
+        "tris": 2000
+      },
+      "mid": {
+        "bytes": 165072,
+        "tris": 1500
+      },
+      "lo": {
+        "bytes": 57300,
+        "tris": 999
+      }
+    },
+    "size": [
+      0.348,
+      0.881,
+      0.351
+    ]
+  },
+  "table": {
+    "src": "round_wooden_table_01",
+    "cuts": {
+      "hq": {
+        "bytes": 140220,
+        "tris": 3000
+      },
+      "mid": {
+        "bytes": 100456,
+        "tris": 2250
+      },
+      "lo": {
+        "bytes": 43172,
+        "tris": 1498
+      }
+    },
+    "size": [
+      1.397,
+      1.004,
+      1.397
+    ]
+  },
+  "barrel": {
+    "src": "wine_barrel_01",
+    "cuts": {
+      "hq": {
+        "bytes": 273500,
+        "tris": 3001
+      },
+      "mid": {
+        "bytes": 190936,
+        "tris": 2249
+      },
+      "lo": {
+        "bytes": 86936,
+        "tris": 2151
+      }
+    },
+    "size": [
+      0.742,
+      0.87,
+      0.742
+    ]
+  },
+  "lamp": {
+    "src": "hanging_industrial_lamp",
+    "cuts": {
+      "hq": {
+        "bytes": 389152,
+        "tris": 2534
+      },
+      "mid": {
+        "bytes": 221904,
+        "tris": 1874
+      },
+      "lo": {
+        "bytes": 86424,
+        "tris": 1300
+      }
+    },
+    "size": [
+      0.543,
+      1.311,
+      0.55
+    ]
+  },
+  "lounger": {
+    "src": "mid_century_lounge_chair",
+    "cuts": {
+      "hq": {
+        "bytes": 259292,
+        "tris": 5000
+      },
+      "mid": {
+        "bytes": 167844,
+        "tris": 3750
+      },
+      "lo": {
+        "bytes": 68688,
+        "tris": 2500
+      }
+    },
+    "size": [
+      1.007,
+      1.168,
+      1.19
+    ]
+  },
+  "sidetable": {
+    "src": "side_table_01",
+    "cuts": {
+      "hq": {
+        "bytes": 178924,
+        "tris": 1999
+      },
+      "mid": {
+        "bytes": 141780,
+        "tris": 1500
+      },
+      "lo": {
+        "bytes": 56364,
+        "tris": 1000
+      }
+    },
+    "size": [
+      0.548,
+      0.551,
+      0.449
+    ]
+  },
+  "bench": {
+    "src": "painted_wooden_bench",
+    "cuts": {
+      "hq": {
+        "bytes": 214960,
+        "tris": 630
+      },
+      "mid": {
+        "bytes": 98488,
+        "tris": 630
+      },
+      "lo": {
+        "bytes": 37756,
+        "tris": 630
+      }
+    },
+    "size": [
+      1.165,
+      0.889,
+      0.497
+    ]
+  },
+  "planter": {
+    "src": "planter_box_01",
+    "cuts": {
+      "hq": {
+        "bytes": 289108,
+        "tris": 2499
+      },
+      "mid": {
+        "bytes": 183084,
+        "tris": 1860
+      },
+      "lo": {
+        "bytes": 65020,
+        "tris": 1204
+      }
+    },
+    "size": [
+      0.913,
+      0.425,
+      0.412
+    ]
+  },
+  "plant": {
+    "src": "potted_plant_02",
+    "cuts": {
+      "hq": {
+        "bytes": 416008,
+        "tris": 4998
+      },
+      "mid": {
+        "bytes": 284216,
+        "tris": 3797
+      },
+      "lo": {
+        "bytes": 116756,
+        "tris": 2497
+      }
+    },
+    "size": [
+      0.701,
+      0.837,
+      0.652
+    ]
+  },
+  "palm": {
+    "src": "potted_plant_01",
+    "cuts": {
+      "hq": {
+        "bytes": 546396,
+        "tris": 6156
+      },
+      "mid": {
+        "bytes": 342684,
+        "tris": 4499
+      },
+      "lo": {
+        "bytes": 139684,
+        "tris": 2996
+      }
+    },
+    "size": [
+      0.587,
+      1.336,
+      0.634
+    ]
+  },
+  "fern": {
+    "src": "fern_02",
+    "cuts": {
+      "hq": {
+        "bytes": 157232,
+        "tris": 5000
+      },
+      "mid": {
+        "bytes": 99956,
+        "tris": 3749
+      },
+      "lo": {
+        "bytes": 50500,
+        "tris": 2500
+      }
+    },
+    "size": [
+      1.973,
+      0.428,
+      1.724
+    ]
+  },
+  "shrub": {
+    "src": "shrub_03",
+    "cuts": {
+      "hq": {
+        "bytes": 223492,
+        "tris": 5999
+      },
+      "mid": {
+        "bytes": 157688,
+        "tris": 4500
+      },
+      "lo": {
+        "bytes": 76056,
+        "tris": 3000
+      }
+    },
+    "size": [
+      1.367,
+      0.403,
+      0.151
+    ]
+  },
+  "tree": {
+    "src": "tree_small_02",
+    "cuts": {
+      "hq": {
+        "bytes": 1104508,
+        "tris": 12537
+      },
+      "mid": {
+        "bytes": 679076,
+        "tris": 8997
+      },
+      "lo": {
+        "bytes": 290116,
+        "tris": 5997
+      }
+    },
+    "size": [
+      2.855,
+      4.541,
+      3.989
+    ]
+  },
+  "rocks": {
+    "src": "rock_moss_set_01",
+    "cuts": {
+      "hq": {
+        "bytes": 294152,
+        "tris": 4998
+      },
+      "mid": {
+        "bytes": 183892,
+        "tris": 3750
+      },
+      "lo": {
+        "bytes": 69292,
+        "tris": 2500
+      }
+    },
+    "size": [
+      8.004,
+      1.752,
+      6.943
+    ]
+  },
+  "statue": {
+    "src": "bronze_whale_statue",
+    "cuts": {
+      "hq": {
+        "bytes": 292196,
+        "tris": 3816
+      },
+      "mid": {
+        "bytes": 145472,
+        "tris": 3816
+      },
+      "lo": {
+        "bytes": 68384,
+        "tris": 3816
+      }
+    },
+    "size": [
+      0.932,
+      1.073,
+      1.366
+    ]
+  },
+  "flowers": {
+    "src": "flower_gazania",
+    "cuts": {
+      "hq": {
+        "bytes": 361344,
+        "tris": 3996
+      },
+      "mid": {
+        "bytes": 218612,
+        "tris": 3080
+      },
+      "lo": {
+        "bytes": 113156,
+        "tris": 2891
+      }
+    },
+    "size": [
+      1.402,
+      0.152,
+      0.673
+    ]
+  }
+}
