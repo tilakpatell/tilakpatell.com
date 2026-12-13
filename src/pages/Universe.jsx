@@ -4,7 +4,7 @@ import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
 import { arrivalOf } from '../components/universe/playAs';
-import { POSITIONS, mapSectorOf, parseId } from '../components/universe/layout';
+import { parseId } from '../components/universe/layout';
 import { DIVE_MS, beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
@@ -151,7 +151,7 @@ export default function Universe({ ask = false }) {
   const placeRef = useRef(place); // (for the scene's events, as selectedRef)
   placeRef.current = place;
   // The map no longer flies its old pocket of the Curve, the Curve being its
-  // own universe: a link to one of its places (/universe/nuptia) opens that
+  // own universe: a link to one of its places (/universe/nuptia, the Citadel) opens that
   // place in the Curve, and a pilot whose save is inside it takes off in the
   // Curve, by the place nearest (curve/wayIn.js's fromPick and fromSave; the
   // spawn doesn't resume there either, arrival/start.js). The save is
@@ -160,19 +160,17 @@ export default function Universe({ ask = false }) {
   useEffect(() => {
     if (pocket.pocket) return;
     if (param) {
-      const p = selected ? POSITIONS[selected] : null;
-      const to = p ? fromPick(selected, mapSectorOf(...p)) : null;
+      const to = fromPick(selected ?? wonder);
       if (to) navigate(to, { replace: true });
       return;
     }
     const saves = localSaves();
     const saved = readSaved(saves);
-    const at = saved ? shipOfWhere(saved) : null;
-    const to = at ? fromSave(at, mapSectorOf(at.x, at.y, at.z)) : null;
+    const to = saved ? fromSave(shipOfWhere(saved)) : null;
     if (!to) return;
     forgetSaved(saves);
     navigate(to, { replace: true });
-  }, [param, selected, pocket.pocket, navigate]);
+  }, [param, selected, wonder, pocket.pocket, navigate]);
   const [mapState, setMapState] = useState('loading'); // ('live', 'loading' or 'flat': whether a scene runs to find it)
   const [found, setFound] = useState(null); // ({ id, dest }: what the scene found for a place, dest null for nothing there)
   const [docked, setDocked] = useState(null); // (the station the ship's docked at)

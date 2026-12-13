@@ -7,7 +7,8 @@ import { UNIVERSES } from '../../universes';
 import { FOLK, WORLDS } from '../homeCast';
 import { roles } from '../../../../data/roles';
 import { projects } from '../../../../data/projects';
-import home, { ATRIUM, BED, ORRERY, bedsOf, furnitureOf, orreryPlace } from './home';
+import { checkRows } from '../homeDo';
+import home, { POSTCARDS, postcardsOf, ATRIUM, BED, ORRERY, bedsOf, furnitureOf, orreryPlace } from './home';
 
 const plan = homeInteriorOf('home');
 const layout = buildLayout(plan);
@@ -110,5 +111,44 @@ describe('the orrery', () => {
     const a = orreryPlace(worldAt('home', 0), centre, 1);
     const b = orreryPlace(worldAt('home', systemOf('home').year / 4), centre, 1);
     expect(a[0] * b[0] + a[1] * b[1]).toBeCloseTo(0, 2);
+  });
+});
+
+describe('its things to do', () => {
+  const uses = things.spots.filter((s) => s.kind === 'use');
+  const inside = (b, x, z, m) => x > b.x0 + m && x < b.x1 - m && z > b.z0 + m && z < b.z1 - m;
+  const clearOf = (sol, x, z) => (sol.circle ? Math.hypot(x - sol.circle.x, z - sol.circle.z) > sol.circle.r : !(x > sol.box.x0 && x < sol.box.x1 && z > sol.box.z0 && z < sol.box.z1));
+
+  it('has four, each a good row: a course, the regulars, the bar, the postcards', () => {
+    expect(things.todo.map((r) => r.id)).toEqual(['course', 'regulars', 'bar', 'postcards']);
+    expect(checkRows(things.todo)).toEqual([]);
+    const regulars = things.todo.find((r) => r.id === 'regulars');
+    expect(regulars.need).toBeLessThanOrEqual(regulars.of.length);
+    for (const who of regulars.of) expect(home.cast.some((r) => r.who === who && r.line), who).toBe(true);
+  });
+
+  it('opens the course and the bar in their sheets, at the console and at the bar', () => {
+    expect(uses.find((s) => s.use === 'course')).toMatchObject({ room: 'hall', sheet: 'course', verb: 'Set' });
+    expect(uses.find((s) => s.use === 'bar')).toMatchObject({ room: 'cantina', sheet: 'bar', verb: 'Order' });
+    const console = furnitureOf(B).find((f) => f.piece === 'console');
+    const at = uses.find((s) => s.use === 'course');
+    expect([at.px, at.pz]).toEqual([console.x, console.z]);
+  });
+
+  it('lays a postcard from a different world on a table top each, read from a place you can stand', () => {
+    const cards = postcardsOf(B);
+    expect(new Set(cards.map((c) => c.world)).size).toBe(POSTCARDS.length);
+    const tops = furnitureOf(B).filter((f) => f.piece === 'table' || f.piece === 'sidetable');
+    for (const c of cards) {
+      expect(tops.some((t) => t.room === c.room && Math.hypot(t.x - c.x, t.z - c.z) < 0.5), c.id).toBe(true);
+      expect(uses.some((s) => s.use === c.id), c.id).toBe(true);
+    }
+  });
+
+  it('stands you at every thing to use inside its room and clear of what the walker goes round', () => {
+    for (const s of uses) {
+      expect(inside(B[s.room], s.x, s.z, 0.4), s.id).toBe(true);
+      for (const sol of things.solids.filter((o) => o.room === s.room)) expect(clearOf(sol, s.x, s.z), `${s.id} in ${JSON.stringify(sol)}`).toBe(true);
+    }
   });
 });
