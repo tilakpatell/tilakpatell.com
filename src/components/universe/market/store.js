@@ -4,14 +4,17 @@
 // and the wrecks you've salvaged (tp-market), and the stations you've docked
 // at (`known`: each its trade, for the Market tab's tips, trade.js's priceAt
 // working their prices out live). Deltas only, never a generated thing.
-// Shocks (an event's shortage) are the visit's, not kept. Pure.
+// Shocks (an event's shortage) are the visit's, not kept, and so is the
+// scene's way to a generated station's system (setSystems), which a far
+// fight's shortage is worked out from (shortage.js). Pure.
 //
 // createMarket({ saves, now, later, cancel }) → { hold(crew, room) → hold.js's
 //   ops on that crew's lots, cargo(crew, room) → { has, take } for the wallet,
 //   yours(stationId, good, t) → net units lately, note(stationId, good, n, t)
 //   (n sold +, bought −), empty(id, t), isEmpty(id, t), salvage(id),
 //   salvaged(id), shock(stationId, good, mul, until), shockOf(stationId, good,
-//   t), pod() → the cargo pod or null, setPod(pod | null), know(station, t),
+//   t), setSystems(fn) (fn(stationId) → its system, the scene's, while its sector's loaded),
+//   systemOf(stationId) → that system or null, pod() → the cargo pod or null, setPod(pod | null), know(station, t),
 //   known() → [station] (newest first), wearOf(crew) → 0…1, setWear(crew, w,
 //   { quiet }) (ships/repairs.js's hull wear, kept beside the hold; quiet:
 //   saved but not told), insuredOf(crew) →
@@ -85,6 +88,7 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   let pod = readPod(raw.pod);
   if (pod && !pod.lots.length) pod = null;
   const shocks = new Map();
+  let systemsOf = null; // (the scene's way to a generated station's system: setSystems)
   const listeners = new Set();
   let pending = null;
 
@@ -149,6 +153,10 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
       const s = shocks.get(key(stationId, good));
       return s && t < s.until ? s.mul : 1;
     },
+    setSystems(fn) {
+      systemsOf = typeof fn === 'function' ? fn : null;
+    },
+    systemOf: (stationId) => systemsOf?.(stationId) ?? null,
     pod: () => pod,
     setPod(next) {
       pod = readPod(next);

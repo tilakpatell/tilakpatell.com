@@ -11,11 +11,25 @@
 //   startTour(stops) → state { i, phase: 'wait' | 'go' | 'greet', left, x, z, yaw, moving }
 //   stepTour(state, dt, stops, me?) → state (the same object): me, who walks ({ x, z }), or null
 //   yawTo(dx, dz) → the yaw that faces that way (a model’s front at +z: facing (sin yaw, cos yaw))
+//   WATCH: metres from it within which you are taken to be watching it
+//   shownTo(state, stops, me?) → the stop it is showing you, or −1: it stands at its stop (waiting there, or
+//     turned to you there), and you are in the hall within WATCH of it (the tour followed, a thing to do:
+//     home/experienceScene.js reports each alcove’s stop as `tour-<i>`)
 
 export const DOCENT = Object.freeze({ speed: 1.3, turn: 2.6, near: 2.8, clear: 1.3 });
 const STAND = 3.3; // metres out from the spine where it stands before an alcove
 
+export const WATCH = 7;
+const AT = 0.25; // metres from its stop it is taken to be standing at it
+
 export const yawTo = (dx, dz) => Math.atan2(dx, dz);
+
+export function shownTo(state, stops, me = null) {
+  if (!me || me.room !== 'hall' || state.phase === 'go') return -1;
+  const s = stops[state.i];
+  if (Math.hypot(s.x - state.x, s.z - state.z) > AT) return -1;
+  return Math.hypot(me.x - state.x, me.z - state.z) <= WATCH ? state.i : -1;
+}
 
 export function tourOf({ alcoves, crossing }) {
   const stops = alcoves.map((a) => ({ x: a.sx * STAND, z: a.zc - 0.4, fx: a.x, fz: a.z, wait: 7 }));
