@@ -228,12 +228,15 @@ async function playQuiz() {
   check(Object.values(lobby.s.players).every((p) => p.r), 'everyone ready (a tap, the controller’s A)');
   await Promise.all([shot(asha, 'quiz-lobby-desktop'), shot(bo, 'quiz-lobby-tablet')]);
 
-  // Dee's browser loads in the meantime, to join late (a fourth page in software GL takes minutes)
+  // Dee's browser loads first, to join late (a fourth page in software GL takes minutes)
   const deeLoads = (async () => {
     const f = await friend('Dee');
     await toHall(f);
     return f;
   })();
+
+  // (her page loaded before the start, the slow part in software GL; she joins the table late)
+  const deeReady = await deeLoads;
 
   // the start, timed from Asha's own screen to Bo's and Cy's (each page's clock is the machine's)
   const seenA = when(asha, () => window.__dkQuiz.view().s.phase !== 'lobby');
@@ -291,9 +294,13 @@ async function playQuiz() {
     }
     // a late joiner, from the second question on
     if (!dee && q >= 1) {
-      dee = await deeLoads;
+      dee = deeReady;
       await tap(dee, dee.page.getByRole('dialog').getByRole('button', { name: 'Play with friends' }));
-      await dee.page.waitForFunction(() => window.__dkQuiz?.view().s && window.__dkQuiz.view().s.phase !== 'lobby', null, { timeout: 30000 });
+      await dee.page.waitForFunction(() => {
+        const l = window.__dkQuiz;
+        const s = l?.view().s;
+        return s && s.phase !== 'lobby' && s.players[l.self];
+      }, null, { timeout: 30000 }).catch(() => {});
       const v = await quiz(dee);
       check(Boolean(v.s.players[v.self]) && v.s.players[v.self].s === 0 && !v.host, `Dee joined late, at question ${v.s.q + 1}, from nought`);
     }
