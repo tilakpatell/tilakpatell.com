@@ -188,7 +188,7 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
   const receive = (root) =>
     root?.traverse((o) => {
       // (opaque and lit: a pane of glass takes no shadow)
-      if ((o.isMesh || o.isInstancedMesh) && [].concat(o.material).every((m) => LIT(m))) o.receiveShadow = true;
+      if ((o.isMesh || o.isInstancedMesh) && [].concat(o.material).every((m) => m && !m.isMeshBasicMaterial && !m.transparent)) o.receiveShadow = true;
     });
   if (on) {
     // (the sun alone casts, as the bake left it: groundwork turned every
