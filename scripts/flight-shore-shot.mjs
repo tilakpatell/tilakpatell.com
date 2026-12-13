@@ -6,8 +6,10 @@
 // __FLIGHT__), and hovers there. Through the dev server (npx vite --port 5188).
 //
 //   OUT=lab/shore node scripts/flight-shore-shot.mjs <planet>@lat,lon[@name] …
-//   VIEWS=out,along,in,far,here … (from the land looking out; low over the water along the shore; from the
-//                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought)
+//   VIEWS=out,along,in,far,here,low,plant … (from the land looking out; low over the water along the shore; from the
+//                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought;
+//                             low over the spot, looking ahead along the ground: what grows on it; the nearest
+//                             plant of the ground cover, close by the ship's side)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
 //   LABEL=<word> …            (in the file's name: before, after)
@@ -69,7 +71,33 @@ for (const arg of process.argv.slice(2)) {
         const sx = s.x;
         const sz = s.z;
         const level = f.scene.getObjectByName('flight-water')?.position.y ?? 0;
-        if (v === 'here') return { x: sx, z: sz, y: level + 40, yaw: 0, pitch: -0.35 };
+        // (plant: the nearest of the ground cover's plants, the kits' pools of Plant_, Fern_, Grass_ and
+        // Clover_, the ship hovering 3 m up 12 m to its side and 8 m short of it, so it stands by the ship)
+        if (v === 'plant') {
+          const root = f.scene.getObjectByName('flight-ground');
+          let near = null;
+          f.scene.traverse((g) => {
+            if (!/^kit:(Plant|Fern|Grass|Clover)_/.test(g.name ?? '')) return;
+            g.traverse((m) => {
+              if (!m.isInstancedMesh) return;
+              const M = new m.matrixWorld.constructor();
+              for (let i = 0; i < m.count; i++) {
+                m.getMatrixAt(i, M);
+                M.premultiply(m.matrixWorld);
+                const [px, py, pz] = [M.elements[12] - root.position.x, M.elements[13] - root.position.y, M.elements[14] - root.position.z];
+                if (M.elements[0] === 0 && M.elements[5] === 0) continue;
+                const d = Math.hypot(px - sx, pz - sz);
+                if (!near || d < near.d) near = { d, px, py, pz, name: g.name };
+              }
+            });
+          });
+          if (!near) return null;
+          return { plant: near.name, x: near.px + 12, z: near.pz + 8, y: near.py + 3, yaw: 0, pitch: -0.05 };
+        }
+        // (low: 6 m over the ground under the spot, looking ahead along it: what grows on it)
+        if (v === 'low') return { x: sx, z: sz, y: Math.max(level, Number.isFinite(f.groundUnder()) ? f.groundUnder() : level) + 6, yaw: 0, pitch: -0.08 };
+        // (here: 40 m over the ground or the sea under the spot, whichever is higher)
+        if (v === 'here') return { x: sx, z: sz, y: Math.max(level, Number.isFinite(f.groundUnder()) ? f.groundUnder() : level) + 40, yaw: 0, pitch: -0.35 };
         // (the ground drawn under a point: the dev hook reads it under the ship, so the ship is put there a moment)
         const H = (x, z) => {
           f.ship = { x, z };

@@ -100,7 +100,7 @@ function clutterOf(family, v, biomes = []) {
   // (open country keeps a tree in eight: a savannah's lone trees, not a bare plain)
   const share = (keep, other) => Object.fromEntries(ids.map((id) => [id, keep(id) ? 1 : other]));
   for (const r of rows) if (r.kind === 'trunk' && woods.length && woods.length < ids.length) r.where = share((id) => WOODED.includes(id), OPEN_TREES);
-  const low = coverOf({ flora: v.flora, type: family });
+  const low = coverOf({ flora: v.flora, type: family, weather: v.weather });
   const debris = rows.find((r) => r.kind === 'debris');
   if (low && debris) {
     debris.perKm2 = Math.round(COVER_PER_KM2[v.flora.family] * d);
