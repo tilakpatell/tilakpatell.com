@@ -35,8 +35,11 @@
 //   castOf(station, plan, things, { tier }) → [person]   everyone placed:
 //     { id, who, name, spec, room, x, z, yaw, does, lines, mate?, seat?, stops? }
 //     (stops: a walker’s round, [{ x, z, room }]; mate: who a stander talks with; seat: sat)
-//   pickLive(people, me, n, held, shows) → Set<id>   the n nearest in rooms that are drawn; someone alive
-//     already stays so until another is KEEP metres nearer, so two at one distance never swap each frame
+//   pickLive(people, me, n, held, shows) → Set<id>   the n alive, in rooms that are drawn: whoever walks first
+//     (a round is walked whether or not you stand by it), then the nearest; someone alive already stays so
+//     until another is KEEP metres nearer, so two at one distance never swap each frame
+//   pickSpot(read, who, me) → which of an exhibit’s spot and someone to talk to E answers, stood at both:
+//     the page’s screen always, else the nearer of the two
 //   talkNear(people, me) → the person you are at and facing (within TALK), nearest first, or null
 //   greetStep(st, d) → { turn, wave }   someone you come up to: turned to you within TURN metres, a
 //     wave the first time within WAVE (again only after you have been AWAY metres off)
@@ -165,6 +168,7 @@ export const NEAR = 0.9; // a walker stops for someone this close ahead
 export const CLEAR = 2.2; // and is back to its pace with this much room
 const FACED = 0.45; // the cosine within which you face someone (homePlan.js’s homeSpotNear’s)
 const WALL = 1.3; // metres a placed person keeps from a wall
+const READ = 2; // and from where you stand to read an exhibit or open the page
 const AISLE = 1.6; // and from the middle of the spine’s rooms: the way to the screen is kept clear
 const PAD = 11; // and from the pad in the bay: your ship stands there
 const DOORWAY = 2.8; // and from a door’s middle
@@ -227,7 +231,7 @@ export function castOf(station, plan, things = { props: [], panels: [], spots: [
     if (spine.has(room) && Math.abs(x) < AISLE) return false;
     if (room === 'bay' && pad && Math.hypot(x - pad.x, z - pad.z) < PAD) return false;
     for (const s of things.solids ?? []) if (s.room === room && s.box && inBox(s.box, x, z, solid)) return false;
-    for (const s of things.spots ?? []) if (s.room === room && Math.hypot(x - s.x, z - s.z) < 1.4) return false;
+    for (const s of things.spots ?? []) if (s.room === room && Math.hypot(x - s.x, z - s.z) < READ) return false;
     for (const d of plan.doors) if ((d.a === room || d.b === room) && Math.hypot(x - d.x, z - d.z) < DOORWAY) return false;
     for (const p of placed) if (p.room === room && Math.hypot(x - p.x, z - p.z) < apart) return false;
     return true;
@@ -324,10 +328,19 @@ export function pickLive(people, me, n, held = new Set(), shows = () => true) {
   for (const p of people) {
     if (p.spec.rig === 'still' || !shows(p.room)) continue;
     const d = Math.hypot(p.x - me.x, p.z - me.z);
-    near.push([d - (held.has(p.id) ? KEEP : 0), p.id]);
+    // (whoever walks comes first, so a round is walked whether or not you stand by it)
+    near.push([p.does === 'walk' ? 0 : 1, d - (held.has(p.id) ? KEEP : 0), p.id]);
   }
-  near.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
-  return new Set(near.slice(0, n).map((x) => x[1]));
+  near.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : 1));
+  return new Set(near.slice(0, n).map((x) => x[2]));
+}
+
+// which of the two E answers where you stand at both: the page’s screen always; else whichever you are
+// nearer, the exhibit on its wall or whoever stands before you
+export function pickSpot(read, who, me) {
+  if (!who || read?.kind === 'page') return read ?? who ?? null;
+  if (!read) return who;
+  return Math.hypot(who.px - me.x, who.pz - me.z) <= Math.hypot(read.px - me.x, read.pz - me.z) ? who : read;
 }
 
 export function talkNear(people, me) {

@@ -196,7 +196,8 @@ async function visit(id) {
         let far = 0;
         const rooms = [was.room];
         for (let i = 0; i < 14; i++) {
-          await put(was.x + 2.6, was.z + 0.4, Math.PI / 2);
+          // (beside them, whichever side has floor)
+          for (const [dx, dz] of [[2.6, 0.4], [-2.6, 0.4], [0.4, 2.6], [0.4, -2.6]]) if (await put(was.x + dx, was.z + dz, Math.atan2(dx, dz))) break;
           await page.evaluate(() => window.__universe().frames(40));
           const now = await at();
           far += Math.hypot(now.x - was.x, now.z - was.z);

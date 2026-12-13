@@ -125,6 +125,7 @@ import { WELL, createBayFx } from './bayFx';
 import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
 import { SHAFT } from './liftShaft';
+import { pickSpot } from './homeCast';
 import { crateSolids, cratesOf, spotNear, spotsOf } from './spots';
 import { createStallGoods } from './stallGoods';
 import { createHaul, haulTrade, sledsOf, stepHaul } from './haul';
@@ -592,8 +593,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates, ...(built.dress?.folk?.solids() ?? [])]; // (and whoever stands in a home station)
     const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
-    // (a home station's: an exhibit or the screen, else whoever you are at and facing: homeFolk.js's near, kind 'talk')
-    spot = built.home ? (homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }) ?? built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
+    // (a home station's: an exhibit, the screen, or whoever you are at and facing, homeFolk.js's near, kind 'talk': homeCast.js's pickSpot says which)
+    spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
     built.dress?.update(dt, { x: body.x, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);

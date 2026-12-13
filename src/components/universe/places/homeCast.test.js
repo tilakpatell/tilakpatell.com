@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { createNav, route } from '../../../lib/rooms/nav';
-import { AWAY, CLEAR, DOES, FOLK, LIVE, NEAR, TALK, WAVE, WORLDS, castOf, castRows, createWalk, easeYaw, folkUrl, greetStep, pickLive, stepWalk, talkNear, thin, yieldTo } from './homeCast';
+import { AWAY, CLEAR, DOES, FOLK, LIVE, NEAR, TALK, WAVE, WORLDS, castOf, castRows, createWalk, easeYaw, folkUrl, greetStep, pickLive, pickSpot, stepWalk, talkNear, thin, yieldTo } from './homeCast';
 import { homeInteriorOf, homeThingsOf, planOf } from './homePlan';
 import { STATIONS } from './home';
 
@@ -116,6 +116,10 @@ describe('who is alive', () => {
     for (const n of Object.values(LIVE)) expect(n).toBeGreaterThan(0);
     expect(LIVE.low).toBeLessThan(LIVE.mid);
   });
+  it('has whoever walks alive first, however far off', () => {
+    const far = { id: 'w', x: 30, z: 0, room: 'hall', does: 'walk', spec: { rig: 'meshy' } };
+    expect([...pickLive([...people, far], { x: 0, z: 0 }, 2)]).toEqual(['w', 'p0']);
+  });
   it('keeps whoever is alive until another is clearly nearer', () => {
     const held = new Set(['p1']);
     expect([...pickLive(people, { x: 1.4, z: 0 }, 1, held)]).toEqual(['p1']);
@@ -130,6 +134,17 @@ describe('coming up to someone', () => {
     expect(talkNear([p], { x: 0, z: 0, yaw: Math.PI })).toBe(null);
     expect(talkNear([p], { x: 0, z: TALK + 0.5, yaw: 0 })).toBe(null);
     expect(talkNear([{ ...p, lines: [] }], { x: 0, z: 0, yaw: 0 })).toBe(null);
+  });
+  it('answers E with whoever is nearer, the exhibit or the person, and always with the screen', () => {
+    const me = { x: 0, z: 0 };
+    const read = { kind: 'read', px: 0, pz: -3 };
+    const who = { kind: 'talk', px: 0, pz: -1.5 };
+    expect(pickSpot(read, who, me)).toBe(who);
+    expect(pickSpot(read, { ...who, pz: -4 }, me)).toBe(read);
+    expect(pickSpot({ kind: 'page', px: 0, pz: -6 }, who, me).kind).toBe('page');
+    expect(pickSpot(null, who, me)).toBe(who);
+    expect(pickSpot(read, null, me)).toBe(read);
+    expect(pickSpot(null, null, me)).toBe(null);
   });
   it('is turned to within a few metres and waved at once a visit', () => {
     const st = {};
