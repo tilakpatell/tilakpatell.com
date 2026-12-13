@@ -124,7 +124,7 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   // through the canvas there, behind whoever stands in front of it
   const holeMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false }));
   // the stage, the curtains drawn back, the pelmet over them (./stage.js)
-  const stage = buildStage({ b, screen: SCREEN, weave, keep });
+  const stage = buildStage({ b, screen: SCREEN, keep });
   group.add(stage.group);
 
   // the marquee, on the pelmet, and its bulbs

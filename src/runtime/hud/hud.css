@@ -5,10 +5,13 @@
    the HUD fourteen worlds already shared; its corners are the colour's
    (--hud-radius, --hud-pill, on :root below). Text over the 3D sits on glass,
    never blurred (a blur over a canvas redrawn every frame costs a frame).
-   Every rule weighs what one element does (:where() for nothing, and
-   :not(hud-none), an element no page has, for (0,0,1)): enough to beat
-   Tailwind's preflight (`button { padding: 0 }`, which loads first, in
-   index.css), never a world's own class, whichever loads first. */
+   Every rule weighs what two elements do, (0,0,2): :where() for nothing,
+   then :not(hud-none):not(hud-nil), two elements no page has. That is over
+   any one element, so Tailwind's preflight (`button { padding: 0 }`) and
+   the base's `h1 { color }` lose to it whichever sheet the built page
+   links first (it links the kit's before index.css's), and under any class,
+   so a world's own class still wins. ./weight.test.js holds every rule to
+   it. */
 
 :where(.hud) {
   /* the skin: a world sets these on its own class */
@@ -40,125 +43,128 @@
   font-family: var(--hud-face);
 }
 
+/* a heading in a HUD takes the ink of what it sits in, not the page's */
+:where(.hud :is(h1, h2, h3, h4)):not(hud-none):not(hud-nil) { color: inherit; }
+
 /* the rows; only their controls take the pointer */
-:where(.hud-row):not(hud-none) { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; gap: 1rem; padding: var(--hud-pad) var(--hud-pad-r) var(--hud-pad) var(--hud-pad-l); pointer-events: none; }
-:where(.hud-row > *):not(hud-none) { pointer-events: auto; }
-:where(.hud-top):not(hud-none) { top: 0; z-index: 5; align-items: flex-start; } /* (its Menu opens over everything) */
-:where(.hud-brand):not(hud-none) { display: grid; gap: 0.5rem; max-width: min(32rem, 60%); pointer-events: none; }
-:where(.hud-tools):not(hud-none) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 0.4rem; }
-:where(.hud-foot):not(hud-none) { bottom: 0; align-items: flex-end; padding-bottom: var(--hud-foot); padding-right: var(--guide-reserve); }
-:where(.hud-foot:empty):not(hud-none) { display: none; }
-:where(.hud-thumbs):not(hud-none) { bottom: 0; z-index: 3; align-items: flex-end; padding-bottom: var(--hud-thumbs); padding-right: var(--guide-reserve); }
+:where(.hud-row):not(hud-none):not(hud-nil) { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; gap: 1rem; padding: var(--hud-pad) var(--hud-pad-r) var(--hud-pad) var(--hud-pad-l); pointer-events: none; }
+:where(.hud-row > *):not(hud-none):not(hud-nil) { pointer-events: auto; }
+:where(.hud-top):not(hud-none):not(hud-nil) { top: 0; z-index: 5; align-items: flex-start; } /* (its Menu opens over everything) */
+:where(.hud-brand):not(hud-none):not(hud-nil) { display: grid; gap: 0.5rem; max-width: min(32rem, 60%); pointer-events: none; }
+:where(.hud-tools):not(hud-none):not(hud-nil) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 0.4rem; }
+:where(.hud-foot):not(hud-none):not(hud-nil) { bottom: 0; align-items: flex-end; padding-bottom: var(--hud-foot); padding-right: var(--guide-reserve); }
+:where(.hud-foot:empty):not(hud-none):not(hud-nil) { display: none; }
+:where(.hud-thumbs):not(hud-none):not(hud-nil) { bottom: 0; z-index: 3; align-items: flex-end; padding-bottom: var(--hud-thumbs); padding-right: var(--guide-reserve); }
 /* (thumbs over the foot sit above the guide's "?": no corner to keep there) */
-:where(.hud[data-order='thumbs-over'] .hud-thumbs):not(hud-none) { padding-right: var(--hud-pad-r); }
+:where(.hud[data-order='thumbs-over'] .hud-thumbs):not(hud-none):not(hud-nil) { padding-right: var(--hud-pad-r); }
 
 /* the title, and the chip it shrinks to */
-:where(.hud-title):not(hud-none) { margin: 0; font: 600 clamp(1.8rem, 1.1rem + 2.4vw, 3rem)/1 var(--hud-title-face); color: var(--hud-ink); text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
-:where(.hud-brand[data-chip] .hud-title):not(hud-none) { display: none; }
+:where(.hud-title):not(hud-none):not(hud-nil) { margin: 0; font: 600 clamp(1.8rem, 1.1rem + 2.4vw, 3rem)/1 var(--hud-title-face); color: var(--hud-ink); text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
+:where(.hud-brand[data-chip] .hud-title):not(hud-none):not(hud-nil) { display: none; }
 
 /* buttons and chips (the Menu's button, the counters) */
-:where(.hud-btn):not(hud-none), :where(.hud-chip):not(hud-none) { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 600 var(--hud-fs-value)/1.2 var(--hud-face); white-space: nowrap; }
-:where(.hud-btn):not(hud-none) { cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-:where(.hud-btn:hover):not(hud-none), :where(.hud-btn:focus-visible):not(hud-none) { background: var(--hud-glass-hi); border-color: color-mix(in srgb, var(--hud-accent) 70%, transparent); }
-:where(.hud-chip b):not(hud-none) { color: var(--hud-accent); font-family: var(--hud-num-face); font-variant-numeric: tabular-nums; }
-:where(.hud-players[data-allies]):not(hud-none) { border-color: rgb(141 255 173 / 0.55); } /* your allies are here: the site's ally green (universe/online/online.css) */
+:where(.hud-btn):not(hud-none):not(hud-nil), :where(.hud-chip):not(hud-none):not(hud-nil) { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 600 var(--hud-fs-value)/1.2 var(--hud-face); white-space: nowrap; }
+:where(.hud-btn):not(hud-none):not(hud-nil) { cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+:where(.hud-btn:hover):not(hud-none):not(hud-nil), :where(.hud-btn:focus-visible):not(hud-none):not(hud-nil) { background: var(--hud-glass-hi); border-color: color-mix(in srgb, var(--hud-accent) 70%, transparent); }
+:where(.hud-chip b):not(hud-none):not(hud-nil) { color: var(--hud-accent); font-family: var(--hud-num-face); font-variant-numeric: tabular-nums; }
+:where(.hud-players[data-allies]):not(hud-none):not(hud-nil) { border-color: rgb(141 255 173 / 0.55); } /* your allies are here: the site's ally green (universe/online/online.css) */
 
 /* the one Menu */
-:where(.hud-menu):not(hud-none) { position: relative; }
-:where(.hud-menu-list):not(hud-none) { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 6; display: grid; min-width: 13rem; padding: 0.3rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
-:where(.hud-menu-list > *):not(hud-none) { display: block; padding: 0.55rem 0.7rem; border: 0; border-radius: calc(var(--hud-radius) * 2 / 3); background: none; color: var(--hud-ink); font: 500 var(--hud-fs-value)/1.2 var(--hud-face); text-align: left; text-decoration: none; cursor: pointer; }
-:where(.hud-menu-list > :is(button, a):hover, .hud-menu-list > :is(button, a):focus-visible):not(hud-none) { background: color-mix(in srgb, var(--hud-accent) 18%, transparent); outline: none; }
-:where(.hud-menu-list b):not(hud-none) { color: var(--hud-accent); }
+:where(.hud-menu):not(hud-none):not(hud-nil) { position: relative; }
+:where(.hud-menu-list):not(hud-none):not(hud-nil) { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 6; display: grid; min-width: 13rem; padding: 0.3rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
+:where(.hud-menu-list > *):not(hud-none):not(hud-nil) { display: block; padding: 0.55rem 0.7rem; border: 0; border-radius: calc(var(--hud-radius) * 2 / 3); background: none; color: var(--hud-ink); font: 500 var(--hud-fs-value)/1.2 var(--hud-face); text-align: left; text-decoration: none; cursor: pointer; }
+:where(.hud-menu-list > :is(button, a):hover, .hud-menu-list > :is(button, a):focus-visible):not(hud-none):not(hud-nil) { background: color-mix(in srgb, var(--hud-accent) 18%, transparent); outline: none; }
+:where(.hud-menu-list b):not(hud-none):not(hud-nil) { color: var(--hud-accent); }
 /* the count as a plain status: an arrow (the span alone: once it opens your party, the count is a button and keeps the hand) */
-:where(.hud-menu-list span[data-on]):not(hud-none) { cursor: default; }
+:where(.hud-menu-list span[data-on]):not(hud-none):not(hud-nil) { cursor: default; }
 /* what the picture is drawn with: a note, not a button (dimmed by colour, as the house dims) */
-:where(.hud-menu-list > .hud-menu-note):not(hud-none) { margin: 0.2rem 0 0; padding-top: 0.6rem; border-top: var(--hud-border); font-weight: 500; cursor: default; max-width: 16rem; }
-:where(.hud-menu-note span):not(hud-none) { display: block; margin-top: 0.25rem; color: var(--hud-muted); font: 500 var(--hud-fs-label)/1.35 var(--hud-face); }
+:where(.hud-menu-list > .hud-menu-note):not(hud-none):not(hud-nil) { margin: 0.2rem 0 0; padding-top: 0.6rem; border-top: var(--hud-border); font-weight: 500; cursor: default; max-width: 16rem; }
+:where(.hud-menu-note span):not(hud-none):not(hud-nil) { display: block; margin-top: 0.25rem; color: var(--hud-muted); font: 500 var(--hud-fs-label)/1.35 var(--hud-face); }
 
 /* the objective line: under the title, on glass */
-:where(.hud-objective):not(hud-none) { justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 500 clamp(var(--hud-fs-value), 0.75rem + 0.25vw, 0.95rem)/1.4 var(--hud-face); }
-:where(.hud-objective:empty):not(hud-none), :where(.hud-objective:has(.hud-objective-text:empty)):not(hud-none) { display: none; }
-:where(.hud-objective-glyph):not(hud-none) { color: var(--hud-accent); }
+:where(.hud-objective):not(hud-none):not(hud-nil) { justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 500 clamp(var(--hud-fs-value), 0.75rem + 0.25vw, 0.95rem)/1.4 var(--hud-face); }
+:where(.hud-objective:empty):not(hud-none):not(hud-nil), :where(.hud-objective:has(.hud-objective-text:empty)):not(hud-none):not(hud-nil) { display: none; }
+:where(.hud-objective-glyph):not(hud-none):not(hud-nil) { color: var(--hud-accent); }
 
 /* the prompt: the place's control, a pill only in a pill look, the key first */
-:where(.hud-prompt):not(hud-none) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 1rem; border: var(--hud-border); border-radius: var(--hud-pill); background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 var(--hud-fs-prompt)/1.1 var(--hud-face); box-shadow: var(--hud-edge-lift), var(--hud-shadow); cursor: pointer; touch-action: manipulation; }
-:where(.hud-prompt:disabled):not(hud-none) { cursor: default; color: var(--hud-muted); }
-:where(.hud-prompt-dot):not(hud-none) { color: var(--hud-muted); }
-:where(.hud-prompt-card):not(hud-none) { display: grid; justify-items: center; gap: 0.45rem; }
-:where(.hud-prompt-sub):not(hud-none) { margin: 0; color: var(--hud-muted); font: 500 var(--hud-fs-value)/1.35 var(--hud-face); text-align: center; }
-:where(.hud-prompt-acts):not(hud-none) { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+:where(.hud-prompt):not(hud-none):not(hud-nil) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 1rem; border: var(--hud-border); border-radius: var(--hud-pill); background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 var(--hud-fs-prompt)/1.1 var(--hud-face); box-shadow: var(--hud-edge-lift), var(--hud-shadow); cursor: pointer; touch-action: manipulation; }
+:where(.hud-prompt:disabled):not(hud-none):not(hud-nil) { cursor: default; color: var(--hud-muted); }
+:where(.hud-prompt-dot):not(hud-none):not(hud-nil) { color: var(--hud-muted); }
+:where(.hud-prompt-card):not(hud-none):not(hud-nil) { display: grid; justify-items: center; gap: 0.45rem; }
+:where(.hud-prompt-sub):not(hud-none):not(hud-nil) { margin: 0; color: var(--hud-muted); font: 500 var(--hud-fs-value)/1.35 var(--hud-face); text-align: center; }
+:where(.hud-prompt-acts):not(hud-none):not(hud-nil) { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 
 /* one line that comes and goes: top centre, under the top row */
-:where(.hud-toast):not(hud-none) { position: absolute; left: 50%; top: var(--hud-under); z-index: 3; max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.7rem 1rem; border-left: 4px solid var(--hud-accent); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 500 var(--hud-fs-prompt)/1.4 var(--hud-face); text-align: center; transform: translateX(-50%); animation: hud-toast 4.2s ease both; pointer-events: none; }
-:where(.hud-toast[data-bad]):not(hud-none) { border-left-color: var(--hud-bad); }
+:where(.hud-toast):not(hud-none):not(hud-nil) { position: absolute; left: 50%; top: var(--hud-under); z-index: 3; max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.7rem 1rem; border-left: 4px solid var(--hud-accent); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 500 var(--hud-fs-prompt)/1.4 var(--hud-face); text-align: center; transform: translateX(-50%); animation: hud-toast 4.2s ease both; pointer-events: none; }
+:where(.hud-toast[data-bad]):not(hud-none):not(hud-nil) { border-left-color: var(--hud-bad); }
 @keyframes hud-toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 /* who's talking: a bubble over their head (moved by the frame loop) */
-:where(.hud-bubble):not(hud-none) { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
-:where(.hud-bubble > div):not(hud-none) { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(17rem, 70vw); padding: 0.55rem 0.75rem; border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-bubble, #fbf4e2); color: var(--hud-bubble-ink, #2a1d10); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--hud-face); }
-:where(.hud-bubble > div):not(hud-none)::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; background: var(--hud-bubble, #fbf4e2); transform: translateX(-50%) rotate(45deg); }
-:where(.hud-bubble b):not(hud-none) { color: var(--hud-bubble-name, var(--hud-accent-ink)); font: 600 var(--hud-fs-label)/1.1 var(--hud-title-face); letter-spacing: 0.01em; }
+:where(.hud-bubble):not(hud-none):not(hud-nil) { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
+:where(.hud-bubble > div):not(hud-none):not(hud-nil) { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(17rem, 70vw); padding: 0.55rem 0.75rem; border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-bubble, #fbf4e2); color: var(--hud-bubble-ink, #2a1d10); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--hud-face); }
+:where(.hud-bubble > div):not(hud-none):not(hud-nil)::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; background: var(--hud-bubble, #fbf4e2); transform: translateX(-50%) rotate(45deg); }
+:where(.hud-bubble b):not(hud-none):not(hud-nil) { color: var(--hud-bubble-name, var(--hud-accent-ink)); font: 600 var(--hud-fs-label)/1.1 var(--hud-title-face); letter-spacing: 0.01em; }
 
 /* the list of things to do: on the right, under the top row */
-:where(.hud-list):not(hud-none) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(25rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; pointer-events: auto; padding: 0.75rem; border: var(--hud-border); border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-glass-hi); color: var(--hud-ink); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
-:where(.hud-list-head):not(hud-none) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 var(--hud-title-face); }
-:where(.hud-list-head p):not(hud-none), :where(.hud-list-flavour):not(hud-none) { margin: 0; }
-:where(.hud-list-flavour):not(hud-none) { margin: -0.2rem 0 0.6rem; color: var(--hud-muted); font-size: var(--hud-fs-value); }
-:where(.hud-list ul):not(hud-none) { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+:where(.hud-list):not(hud-none):not(hud-nil) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(25rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; pointer-events: auto; padding: 0.75rem; border: var(--hud-border); border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-glass-hi); color: var(--hud-ink); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
+:where(.hud-list-head):not(hud-none):not(hud-nil) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 var(--hud-title-face); }
+:where(.hud-list-head p):not(hud-none):not(hud-nil), :where(.hud-list-flavour):not(hud-none):not(hud-nil) { margin: 0; }
+:where(.hud-list-flavour):not(hud-none):not(hud-nil) { margin: -0.2rem 0 0.6rem; color: var(--hud-muted); font-size: var(--hud-fs-value); }
+:where(.hud-list ul):not(hud-none):not(hud-nil) { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 /* (each row a wash of the world’s ink, so it shows on a light skin’s glass too; white where a list sits in no skin) */
-:where(.hud-list li):not(hud-none) { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; border-radius: calc(var(--hud-radius) * 2 / 3); background: color-mix(in srgb, var(--hud-ink, #fff) 5%, transparent); }
-:where(.hud-list li[data-next]):not(hud-none) { box-shadow: inset 0 0 0 1px var(--hud-accent); }
-:where(.hud-list li:not([data-open])):not(hud-none) { color: var(--hud-muted); }
-:where(.hud-list li > div):not(hud-none) { flex: 1; min-width: 0; }
-:where(.hud-seal):not(hud-none) { flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 2px dashed var(--hud-line); border-radius: 50%; font: 700 0.85rem/1 var(--hud-face); }
-:where(.hud-list li[data-done] .hud-seal):not(hud-none) { border: 0; background: var(--hud-accent); color: var(--hud-accent-ink); }
-:where(.hud-list li[data-side]:not([data-done]) .hud-seal):not(hud-none) { border-style: dotted; }
-:where(.hud-list-name):not(hud-none) { margin: 0; font-weight: 700; }
-:where(.hud-list-sub):not(hud-none) { margin: 0.15rem 0 0; color: var(--hud-muted); font-size: var(--hud-fs-value); line-height: 1.35; }
-:where(.hud-list-side):not(hud-none) { margin: 0.85rem 0 0.4rem; color: var(--hud-accent); font: 600 var(--hud-fs-label)/1 var(--hud-face); letter-spacing: 0.01em; }
+:where(.hud-list li):not(hud-none):not(hud-nil) { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; border-radius: calc(var(--hud-radius) * 2 / 3); background: color-mix(in srgb, var(--hud-ink, #fff) 5%, transparent); }
+:where(.hud-list li[data-next]):not(hud-none):not(hud-nil) { box-shadow: inset 0 0 0 1px var(--hud-accent); }
+:where(.hud-list li:not([data-open])):not(hud-none):not(hud-nil) { color: var(--hud-muted); }
+:where(.hud-list li > div):not(hud-none):not(hud-nil) { flex: 1; min-width: 0; }
+:where(.hud-seal):not(hud-none):not(hud-nil) { flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 2px dashed var(--hud-line); border-radius: 50%; font: 700 0.85rem/1 var(--hud-face); }
+:where(.hud-list li[data-done] .hud-seal):not(hud-none):not(hud-nil) { border: 0; background: var(--hud-accent); color: var(--hud-accent-ink); }
+:where(.hud-list li[data-side]:not([data-done]) .hud-seal):not(hud-none):not(hud-nil) { border-style: dotted; }
+:where(.hud-list-name):not(hud-none):not(hud-nil) { margin: 0; font-weight: 700; }
+:where(.hud-list-sub):not(hud-none):not(hud-nil) { margin: 0.15rem 0 0; color: var(--hud-muted); font-size: var(--hud-fs-value); line-height: 1.35; }
+:where(.hud-list-side):not(hud-none):not(hud-nil) { margin: 0.85rem 0 0.4rem; color: var(--hud-accent); font: 600 var(--hud-fs-label)/1 var(--hud-face); letter-spacing: 0.01em; }
 
 /* the thumbs: one stick, round buttons in two sizes */
-:where(.hud-stick):not(hud-none) { position: relative; flex: none; width: 116px; height: 116px; border: 2px solid var(--hud-line); border-radius: 50%; background: color-mix(in srgb, var(--hud-glass) 45%, transparent); touch-action: none; }
-:where(.hud-stick span):not(hud-none) { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--hud-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); transform: translate(var(--sx, 0px), var(--sy, 0px)); }
-:where(.hud-buttons):not(hud-none) { display: grid; gap: 0.5rem; justify-items: end; }
-:where(.hud-touch-btn):not(hud-none) { display: grid; place-items: center; width: var(--touch-action); height: var(--touch-action); padding: 0; border: var(--hud-border); border-radius: 50%; background: var(--hud-glass); color: var(--hud-ink); font: 600 var(--hud-fs-label)/1 var(--hud-face); letter-spacing: 0.01em; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-:where(.hud-touch-btn[data-size='small']):not(hud-none) { width: var(--touch-secondary); height: var(--touch-secondary); }
-:where(.hud-touch-btn[data-size='primary']):not(hud-none) { width: var(--touch-primary); height: var(--touch-primary); }
-:where(.hud-touch-btn:active):not(hud-none) { background: var(--hud-accent); color: var(--hud-accent-ink); }
+:where(.hud-stick):not(hud-none):not(hud-nil) { position: relative; flex: none; width: 116px; height: 116px; border: 2px solid var(--hud-line); border-radius: 50%; background: color-mix(in srgb, var(--hud-glass) 45%, transparent); touch-action: none; }
+:where(.hud-stick span):not(hud-none):not(hud-nil) { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--hud-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); transform: translate(var(--sx, 0px), var(--sy, 0px)); }
+:where(.hud-buttons):not(hud-none):not(hud-nil) { display: grid; gap: 0.5rem; justify-items: end; }
+:where(.hud-touch-btn):not(hud-none):not(hud-nil) { display: grid; place-items: center; width: var(--touch-action); height: var(--touch-action); padding: 0; border: var(--hud-border); border-radius: 50%; background: var(--hud-glass); color: var(--hud-ink); font: 600 var(--hud-fs-label)/1 var(--hud-face); letter-spacing: 0.01em; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+:where(.hud-touch-btn[data-size='small']):not(hud-none):not(hud-nil) { width: var(--touch-secondary); height: var(--touch-secondary); }
+:where(.hud-touch-btn[data-size='primary']):not(hud-none):not(hud-nil) { width: var(--touch-primary); height: var(--touch-primary); }
+:where(.hud-touch-btn:active):not(hud-none):not(hud-nil) { background: var(--hud-accent); color: var(--hud-accent-ink); }
 
 /* (a HUD's key cap is the house one's, in src/index.css beside .kbd) */
 
 @media (max-width: 639px) {
-  :where(.hud-bubble > div):not(hud-none) { max-width: 13rem; font-size: 0.8rem; }
+  :where(.hud-bubble > div):not(hud-none):not(hud-nil) { max-width: 13rem; font-size: 0.8rem; }
 }
 
 /* the letterbox (./Letterbox.jsx): black bars top and bottom while a scene
    holds, each --hud-bar of the height (hud.js's LETTERBOX), in over
    --hud-bar-in; the box itself isn't positioned, so the bars hang from the
    world's stage or its HUD. `data-off` folds them away again. */
-:where(.hud-letterbox):not(hud-none)::before,
-:where(.hud-letterbox):not(hud-none)::after { content: ''; position: absolute; left: 0; right: 0; height: var(--hud-bar, 7%); background: #000; z-index: 3; animation: hud-bars var(--hud-bar-in, 0.6s) ease-out both; transition: transform var(--hud-bar-in, 0.6s) ease-out; pointer-events: none; }
-:where(.hud-letterbox):not(hud-none)::before { top: 0; }
-:where(.hud-letterbox):not(hud-none)::after { bottom: 0; }
-:where(.hud-letterbox[data-off]):not(hud-none)::before,
-:where(.hud-letterbox[data-off]):not(hud-none)::after { transform: scaleY(0); }
+:where(.hud-letterbox):not(hud-none):not(hud-nil)::before,
+:where(.hud-letterbox):not(hud-none):not(hud-nil)::after { content: ''; position: absolute; left: 0; right: 0; height: var(--hud-bar, 7%); background: #000; z-index: 3; animation: hud-bars var(--hud-bar-in, 0.6s) ease-out both; transition: transform var(--hud-bar-in, 0.6s) ease-out; pointer-events: none; }
+:where(.hud-letterbox):not(hud-none):not(hud-nil)::before { top: 0; }
+:where(.hud-letterbox):not(hud-none):not(hud-nil)::after { bottom: 0; }
+:where(.hud-letterbox[data-off]):not(hud-none):not(hud-nil)::before,
+:where(.hud-letterbox[data-off]):not(hud-none):not(hud-nil)::after { transform: scaleY(0); }
 @keyframes hud-bars { from { transform: scaleY(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(.hud-toast):not(hud-none) { animation: none; }
-  :where(.hud-letterbox):not(hud-none)::before, :where(.hud-letterbox):not(hud-none)::after { animation: none; transition: none; }
+  :where(.hud-toast):not(hud-none):not(hud-nil) { animation: none; }
+  :where(.hud-letterbox):not(hud-none):not(hud-nil)::before, :where(.hud-letterbox):not(hud-none):not(hud-nil)::after { animation: none; transition: none; }
 }
 
 /* a minimap (./MiniMap.jsx): a disc on glass under the top row on the right,
    its caption on glass under it; the disc is a button (it opens the map) */
-:where(.hud-minimap):not(hud-none) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 2; display: grid; justify-items: center; gap: 0.35rem; width: var(--hud-minimap, 240px); pointer-events: none; }
-:where(.hud-minimap > :not(.hud-minimap-disc, .hud-minimap-caption)):not(hud-none) { pointer-events: auto; }
-:where(.hud-minimap-disc):not(hud-none) { display: block; width: var(--hud-minimap, 240px); height: var(--hud-minimap, 240px); margin: 0; padding: 0; border: 3px solid var(--hud-glass); border-radius: 50%; background: var(--hud-glass); box-shadow: var(--hud-shadow); overflow: hidden; cursor: pointer; pointer-events: auto; }
-:where(.hud-minimap-disc:focus-visible):not(hud-none) { outline: 2px solid var(--hud-accent); outline-offset: 2px; }
-:where(.hud-minimap-disc canvas):not(hud-none) { display: block; width: 100%; height: 100%; }
-:where(.hud-minimap-caption):not(hud-none) { margin: 0; padding: 0.2rem 0.55rem; border-radius: var(--hud-radius); background: var(--hud-glass); color: var(--hud-ink); font: 600 var(--hud-fs-label)/1.3 var(--hud-face); font-variant-numeric: tabular-nums; pointer-events: none; }
-:where(.hud-minimap-caption:empty):not(hud-none) { display: none; }
-:where(.hud-minimap[data-empty='true']):not(hud-none) { visibility: hidden; }
+:where(.hud-minimap):not(hud-none):not(hud-nil) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 2; display: grid; justify-items: center; gap: 0.35rem; width: var(--hud-minimap, 240px); pointer-events: none; }
+:where(.hud-minimap > :not(.hud-minimap-disc, .hud-minimap-caption)):not(hud-none):not(hud-nil) { pointer-events: auto; }
+:where(.hud-minimap-disc):not(hud-none):not(hud-nil) { display: block; width: var(--hud-minimap, 240px); height: var(--hud-minimap, 240px); margin: 0; padding: 0; border: 3px solid var(--hud-glass); border-radius: 50%; background: var(--hud-glass); box-shadow: var(--hud-shadow); overflow: hidden; cursor: pointer; pointer-events: auto; }
+:where(.hud-minimap-disc:focus-visible):not(hud-none):not(hud-nil) { outline: 2px solid var(--hud-accent); outline-offset: 2px; }
+:where(.hud-minimap-disc canvas):not(hud-none):not(hud-nil) { display: block; width: 100%; height: 100%; }
+:where(.hud-minimap-caption):not(hud-none):not(hud-nil) { margin: 0; padding: 0.2rem 0.55rem; border-radius: var(--hud-radius); background: var(--hud-glass); color: var(--hud-ink); font: 600 var(--hud-fs-label)/1.3 var(--hud-face); font-variant-numeric: tabular-nums; pointer-events: none; }
+:where(.hud-minimap-caption:empty):not(hud-none):not(hud-nil) { display: none; }
+:where(.hud-minimap[data-empty='true']):not(hud-none):not(hud-nil) { visibility: hidden; }
 
 /* the spacing, on the root: a world's HUD that isn't in the frame yet
    (its own rows, as the towns' still are) is spaced by the same numbers */
@@ -201,22 +207,22 @@
    with the sights (--tight), the hit colour for a moment, a ring on a lock.
    A shadow under each tick, not glass: a crosshair over the scene has to
    read on sand and snow alike without hiding what it's on. */
-:where(.hud-reticle):not(hud-none) { --gap: calc(11px - 6px * var(--tight, 0)); position: absolute; left: 50%; top: 50%; z-index: 1; width: 0; height: 0; pointer-events: none; }
-:where(.hud-reticle i):not(hud-none) { position: absolute; display: block; background: var(--hud-ink, #f6f3ea); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 6px rgba(0, 0, 0, 0.5); border-radius: 1px; transition: transform var(--t-fast, 120ms) ease, background 60ms linear; }
-:where(.hud-reticle i[data-at='t']):not(hud-none), :where(.hud-reticle i[data-at='b']):not(hud-none) { left: -1px; width: 2px; height: 7px; }
-:where(.hud-reticle i[data-at='l']):not(hud-none), :where(.hud-reticle i[data-at='r']):not(hud-none) { top: -1px; width: 7px; height: 2px; }
-:where(.hud-reticle i[data-at='t']):not(hud-none) { top: calc(-7px - var(--gap)); }
-:where(.hud-reticle i[data-at='b']):not(hud-none) { top: var(--gap); }
-:where(.hud-reticle i[data-at='l']):not(hud-none) { left: calc(-7px - var(--gap)); }
-:where(.hud-reticle i[data-at='r']):not(hud-none) { left: var(--gap); }
-:where(.hud-reticle[data-hit] i):not(hud-none) { background: var(--hud-bad, #ff7a5a); }
-:where(.hud-reticle[data-hit] i[data-at='t']):not(hud-none), :where(.hud-reticle[data-hit] i[data-at='b']):not(hud-none) { transform: scaleY(1.3); }
-:where(.hud-reticle[data-hit] i[data-at='l']):not(hud-none), :where(.hud-reticle[data-hit] i[data-at='r']):not(hud-none) { transform: scaleX(1.3); }
-:where(.hud-reticle b):not(hud-none) { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border: 1.5px solid var(--hud-accent, var(--hud-accent-0)); border-radius: 50%; box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); opacity: 0; transform: scale(1.35); transition: opacity var(--t-fast, 120ms) ease, transform var(--t-fast, 120ms) ease; }
-:where(.hud-reticle[data-locked] b):not(hud-none) { opacity: 1; transform: scale(1); }
+:where(.hud-reticle):not(hud-none):not(hud-nil) { --gap: calc(11px - 6px * var(--tight, 0)); position: absolute; left: 50%; top: 50%; z-index: 1; width: 0; height: 0; pointer-events: none; }
+:where(.hud-reticle i):not(hud-none):not(hud-nil) { position: absolute; display: block; background: var(--hud-ink, #f6f3ea); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 6px rgba(0, 0, 0, 0.5); border-radius: 1px; transition: transform var(--t-fast, 120ms) ease, background 60ms linear; }
+:where(.hud-reticle i[data-at='t']):not(hud-none):not(hud-nil), :where(.hud-reticle i[data-at='b']):not(hud-none):not(hud-nil) { left: -1px; width: 2px; height: 7px; }
+:where(.hud-reticle i[data-at='l']):not(hud-none):not(hud-nil), :where(.hud-reticle i[data-at='r']):not(hud-none):not(hud-nil) { top: -1px; width: 7px; height: 2px; }
+:where(.hud-reticle i[data-at='t']):not(hud-none):not(hud-nil) { top: calc(-7px - var(--gap)); }
+:where(.hud-reticle i[data-at='b']):not(hud-none):not(hud-nil) { top: var(--gap); }
+:where(.hud-reticle i[data-at='l']):not(hud-none):not(hud-nil) { left: calc(-7px - var(--gap)); }
+:where(.hud-reticle i[data-at='r']):not(hud-none):not(hud-nil) { left: var(--gap); }
+:where(.hud-reticle[data-hit] i):not(hud-none):not(hud-nil) { background: var(--hud-bad, #ff7a5a); }
+:where(.hud-reticle[data-hit] i[data-at='t']):not(hud-none):not(hud-nil), :where(.hud-reticle[data-hit] i[data-at='b']):not(hud-none):not(hud-nil) { transform: scaleY(1.3); }
+:where(.hud-reticle[data-hit] i[data-at='l']):not(hud-none):not(hud-nil), :where(.hud-reticle[data-hit] i[data-at='r']):not(hud-none):not(hud-nil) { transform: scaleX(1.3); }
+:where(.hud-reticle b):not(hud-none):not(hud-nil) { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border: 1.5px solid var(--hud-accent, var(--hud-accent-0)); border-radius: 50%; box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); opacity: 0; transform: scale(1.35); transition: opacity var(--t-fast, 120ms) ease, transform var(--t-fast, 120ms) ease; }
+:where(.hud-reticle[data-locked] b):not(hud-none):not(hud-nil) { opacity: 1; transform: scale(1); }
 @media (prefers-reduced-motion: reduce) {
-  :where(.hud-reticle i, .hud-reticle b):not(hud-none) { transition: none; }
+  :where(.hud-reticle i, .hud-reticle b):not(hud-none):not(hud-nil) { transition: none; }
 }
 /* the reticle in a game's own crosshair shape (Reticle's `shape`): centred, the ink's colour, the hit's */
-:where(.hud-reticle-shape svg):not(hud-none) { position: absolute; left: calc(-1 * var(--reticle-size, 28px) / 2); top: calc(-1 * var(--reticle-size, 28px) / 2); width: var(--reticle-size, 28px); height: var(--reticle-size, 28px); color: var(--hud-ink, #f6f3ea); filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); transform: scale(calc(1 - 0.25 * var(--tight, 0))); transition: transform var(--t-fast, 120ms) ease; }
-:where(.hud-reticle-shape[data-hit] svg):not(hud-none) { color: var(--hud-bad, #ff7a5a); }
+:where(.hud-reticle-shape svg):not(hud-none):not(hud-nil) { position: absolute; left: calc(-1 * var(--reticle-size, 28px) / 2); top: calc(-1 * var(--reticle-size, 28px) / 2); width: var(--reticle-size, 28px); height: var(--reticle-size, 28px); color: var(--hud-ink, #f6f3ea); filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); transform: scale(calc(1 - 0.25 * var(--tight, 0))); transition: transform var(--t-fast, 120ms) ease; }
+:where(.hud-reticle-shape[data-hit] svg):not(hud-none):not(hud-nil) { color: var(--hud-bad, #ff7a5a); }
