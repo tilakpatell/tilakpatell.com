@@ -1,0 +1,62 @@
+// How the Tiffin House's doors move, as plain numbers (no three.js, so it's
+// tested in Node; ./doors.js draws the leaves from it): the front's pair of
+// glass doors open inward as someone comes up to them, from either side,
+// and close behind them; the kitchen's swing door is double-acting, pushed
+// open away from whoever comes to it and swinging shut once they're
+// through. Every ease is on the world's clock (../pacing.js `follow`), so a
+// door swings the same at 30 and 144 frames a second; under reduced motion
+// a door is where it's going at once, with no swing.
+//
+// near(door, people) → the person nearest the door's middle within its
+//   reach: { d, side } (side +1 on the door's +normal side, −1 the other),
+//   or null. `door`: { mid: [x, z], normal: [nx, nz], reach, half }; a person
+//   [x, z]. Only those within `half` + 0.6 m of the middle along the door's
+//   line count: someone walking past along the wall doesn't open it.
+// aim(door, state, people) → where the door wants to be, −1 to 1 (1 wide
+//   open toward +normal): the front's pair (`oneWay`: +1, inward) open while
+//   anyone is near; the swing door chooses its way only while it's near shut
+//   (away from the nearest), and keeps it while anyone is still in reach, so
+//   it never flips through someone passing.
+// step(state, to, dt, { reduced }) → the state after dt seconds: `open`
+//   eased toward `to`, faster opening than closing (a push, then a closer's
+//   pull), straight there under reduced motion.
+
+import { follow } from '../pacing';
+
+export const OPEN_RATE = 7; // a second: a door pushed open, most of the way in a third of a second
+export const CLOSE_RATE = 3.2; // and drawn shut by its closer, more slowly
+
+export function near(door, people) {
+  const [mx, mz] = door.mid;
+  const [nx, nz] = door.normal;
+  let best = null;
+  for (const p of people) {
+    if (!p) continue;
+    const dx = p[0] - mx;
+    const dz = p[1] - mz;
+    const across = dx * nx + dz * nz; // (through the door)
+    const along = Math.abs(dx * -nz + dz * nx); // (along its line)
+    const d = Math.hypot(dx, dz);
+    if (d > door.reach || along > door.half + 0.6) continue;
+    if (!best || d < best.d) best = { d, side: across >= 0 ? 1 : -1 };
+  }
+  return best;
+}
+
+export function aim(door, state, people) {
+  const who = near(door, people);
+  if (!who) return 0;
+  if (door.oneWay) return 1;
+  // (its way kept while it's open and someone's still in reach: never flipped through them)
+  if (Math.abs(state.open) > 0.08 && state.way) return state.way;
+  return -who.side; // (away from them)
+}
+
+export function step(state, to, dt, { reduced = false } = {}) {
+  const way = to !== 0 ? Math.sign(to) : Math.abs(state.open) > 0.02 ? state.way : 0;
+  if (reduced) return { open: to, way };
+  const rate = Math.abs(to) > Math.abs(state.open) ? OPEN_RATE : CLOSE_RATE;
+  let open = follow(state.open, to, rate, dt);
+  if (Math.abs(open - to) < 1e-4) open = to;
+  return { open, way };
+}

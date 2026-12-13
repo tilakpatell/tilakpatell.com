@@ -37,7 +37,7 @@ const [W, H] = opt('size', '1280x720').split('x').map(Number);
 const shots = opt('shots', null);
 const out = opt('out', null);
 const walkThrough = args.includes('--walk');
-const PORT = 5199;
+const PORT = 5197;
 let base = process.env.BASE;
 
 // where a visitor stands, and which way they look (the walk's yaw: π/2 down −x,

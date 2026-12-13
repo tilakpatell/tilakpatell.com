@@ -1,0 +1,195 @@
+// The Tiffin House's doors, drawn and moving: the front's pair of glass
+// shop doors (the city kit's `Door_2`, Quaternius's Downtown City MegaKit,
+// CC0: a bronze frame with a kick plate round a pane of glass, a long pull
+// handle at its meeting edge), in an anodised frame lining the opening, on
+// pivots at its jambs, over a steel threshold; and the kitchen's swing door,
+// the kit's panelled `Door_1` painted the house's green, with its round
+// window, on a double-acting hinge. ./doorway.js says where each wants to be
+// (the front's open as someone comes up and shut behind them, the swing door
+// pushed away from whoever comes to it) on the world's clock; reduced motion
+// has them there at once. Until the kit's file is in, each leaf is a plain one
+// of the same size, so the doors are there from the first frame.
+//
+// The glass is its own draw, one pane a leaf: sorted with the house's other
+// panes by three's own back-to-front order (never merged with them, where one
+// draw can't be both in front and behind), its depth not written, drawn
+// after what's solid.
+//
+// buildDoors(group, { detail, renderer, glass, frame, steel, k, boxAt }) → {
+//   update(dt, people, { reduced }), leaves: [Object3D], ready, dispose }
+//   people: [[x, z], …] whoever could come to a door (you, the house's people)
+//   (the walk's solids for the leaves are ./plan.js's `doorSolids`)
+
+import * as THREE from 'three';
+import { loadGltf } from '../../../lib/three/gltf';
+import { aim, step } from './doorway';
+import { FLOOR, TIFFIN, WALL, FRONT_LEAF, SWING_LEAF, OPEN } from './plan';
+
+const F = FLOOR;
+const t = WALL / 2;
+const X0 = TIFFIN.front;
+const MID = TIFFIN.partition;
+const [D0, D1] = TIFFIN.door;
+const [S0, S1] = TIFFIN.swing;
+
+// a leaf from a kit model: fitted to w × h × d, its hinge edge at the pivot's
+// origin and its width along the pivot's +x, its handle (the model's left
+// edge as it faces you) at the far edge
+function leafFrom(model, w, h, d) {
+  const obj = model.clone(true);
+  obj.position.set(0, 0, 0);
+  obj.rotation.set(0, Math.PI, 0); // (its handle to the far edge)
+  obj.scale.set(1, 1, 1);
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj);
+  const s = box.getSize(new THREE.Vector3());
+  const k = new THREE.Vector3(w / s.x, h / s.y, d / s.z);
+  obj.scale.copy(k);
+  const wrap = new THREE.Group();
+  obj.position.set(-box.min.x * k.x, -box.min.y * k.y, -(box.min.z + box.max.z) * 0.5 * k.z);
+  wrap.add(obj);
+  return wrap;
+}
+
+export function buildDoors(group, { detail = 'high', renderer = null, glass, frame, steel, k, boxAt }) {
+  const low = detail === 'low';
+  const own = [];
+  const keep = (x) => (own.push(x), x);
+  let gone = false;
+
+  // ---- the front's frame: jambs lining the opening, its head, the steel threshold ----
+  const bronze = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.38, metalness: 0.7 });
+  boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D0 - 0.06, D0 + 0.02], F, F + 2.4, 1);
+  boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D1 - 0.02, D1 + 0.06], F, F + 2.4, 1);
+  boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D0 - 0.06, D1 + 0.06], F + 2.31, F + 2.4, 1);
+  // (a stop along the head the leaves close against, and the threshold's steel, a hair proud of the floor)
+  boxAt(bronze, [X0 - 0.03, X0 + 0.01, D0, D1], F + 2.27, F + 2.31, 1);
+  boxAt(steel, [X0 - t - 0.05, X0 + t + 0.02, D0, D1], F - 0.01, F + 0.012, 1);
+  // the swing door's frame: teak jambs and head lining its gap in the wall between, both faces
+  const teak = k.mat('tf-doorteak', { color: 0x5a3820, roughness: 0.55 });
+  boxAt(teak, [MID - t - 0.025, MID + t + 0.025, S0 - 0.06, S0], F, F + 2.36, 1);
+  boxAt(teak, [MID - t - 0.025, MID + t + 0.025, S1, S1 + 0.06], F, F + 2.36, 1);
+  boxAt(teak, [MID - t - 0.025, MID + t + 0.025, S0 - 0.06, S1 + 0.06], F + 2.24, F + 2.36, 1);
+  boxAt(steel, [MID - t, MID + t, S0, S1], F - 0.01, F + 0.01, 1);
+
+  // ---- the leaves ----
+  // pivots: the front's at the inner face of each jamb (they open inward, into the hall), the
+  // swing door's in the middle of the wall's depth (it swings both ways)
+  const front = [-1, 1].map((s) => {
+    const p = new THREE.Group();
+    p.name = 'tiffin-door';
+    p.position.set(FRONT_LEAF.x, F + 0.008, s < 0 ? D0 + 0.02 : D1 - 0.02);
+    p.userData = { base: s < 0 ? -Math.PI / 2 : Math.PI / 2, dir: s < 0 ? 1 : -1 };
+    group.add(p);
+    return p;
+  });
+  const swing = new THREE.Group();
+  swing.name = 'tiffin-door';
+  swing.position.set(MID, F + 0.01, S0);
+  swing.userData = { base: -Math.PI / 2, dir: 1 };
+  group.add(swing);
+  const W = FRONT_LEAF.w;
+  const HF = 2.26; // (the front's leaves, the floor to the stop)
+  const SW = SWING_LEAF.w;
+  const HS = 2.2;
+  const paneMat = glass;
+  // plain leaves until the kit's are in: a frame of bronze round a pane, a green slab with a port
+  const plain = [];
+  const plainLeaf = (pivot, w, h, mat, pane) => {
+    const g = new THREE.Group();
+    const slab = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, 0.045)), mat);
+    slab.position.set(w / 2, h / 2, 0);
+    g.add(slab);
+    if (pane) {
+      slab.scale.set(1, 0.18, 1);
+      slab.position.y = h * 0.09;
+      const p = new THREE.Mesh(keep(new THREE.PlaneGeometry(w - 0.16, h * 0.78)), paneMat);
+      p.position.set(w / 2, h * 0.58, 0);
+      p.renderOrder = 2;
+      g.add(p);
+    }
+    pivot.add(g);
+    plain.push(g);
+  };
+  const bronzeLeaf = keep(new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.38, metalness: 0.7 }));
+  const green = keep(new THREE.MeshStandardMaterial({ color: 0x2f6f5a, roughness: 0.55 }));
+  for (const p of front) plainLeaf(p, W, HF, bronzeLeaf, true);
+  plainLeaf(swing, SW, HS, green, false);
+
+  const ready = loadGltf('/kit/city/door.glb', { renderer })
+    .then((gltf) => {
+      if (gone || !gltf) return;
+      const pick = (name) => gltf.scene.getObjectByName(low ? `${name}lod1` : name) ?? gltf.scene.getObjectByName(name);
+      const shop = pick('Door_2');
+      const panel = pick('Door_1');
+      if (!shop || !panel) return;
+      for (const g of plain) g.removeFromParent();
+      // (the kit's glass is a dark tint at 0.59; ours is the house's clear pane, sorted and unwritten)
+      const dress = (leaf, paint) =>
+        leaf.traverse((o) => {
+          if (!o.isMesh) return;
+          if (/glass/i.test(o.material?.name ?? '')) {
+            o.material = paneMat;
+            o.renderOrder = 2;
+            return;
+          }
+          if (paint) {
+            const m = keep(o.material.clone());
+            m.color.set(paint);
+            o.material = m;
+          }
+        });
+      for (const p of front) {
+        const leaf = leafFrom(shop, W, HF, 0.05);
+        dress(leaf, null);
+        p.add(leaf);
+      }
+      const leaf = leafFrom(panel, SW, HS, 0.05);
+      dress(leaf, 0x6fc7a0);
+      swing.add(leaf);
+      // (its round window, high in the door, both faces: the kitchen seen before you push)
+      const port = new THREE.Mesh(keep(new THREE.CircleGeometry(0.15, 24)), paneMat);
+      port.position.set(SW / 2, 1.58, 0.03);
+      port.renderOrder = 2;
+      const port2 = port.clone();
+      port2.position.z = -0.03;
+      port2.rotation.y = Math.PI;
+      const ring = new THREE.Mesh(keep(new THREE.TorusGeometry(0.155, 0.014, 6, 24)), steel);
+      ring.position.copy(port.position);
+      const ring2 = ring.clone();
+      ring2.position.z = -0.03;
+      leaf.add(port, port2, ring, ring2);
+      // (a steel push plate on each face, where the hands go)
+      for (const z of [0.028, -0.028]) {
+        const plate = new THREE.Mesh(keep(new THREE.BoxGeometry(0.12, 0.32, 0.004)), steel);
+        plate.position.set(SW - 0.16, 1.1, z);
+        leaf.add(plate);
+      }
+    })
+    .catch(() => {});
+
+  const doors = [
+    { pivots: front, open: OPEN.front, door: { mid: [X0, (D0 + D1) / 2], normal: [1, 0], reach: 2.6, half: (D1 - D0) / 2, oneWay: true }, state: { open: 0, way: 0 } },
+    { pivots: [swing], open: OPEN.swing, door: { mid: [MID, (S0 + S1) / 2], normal: [1, 0], reach: 1.9, half: (S1 - S0) / 2 }, state: { open: 0, way: 0 } },
+  ];
+  const place = () => {
+    for (const d of doors) for (const p of d.pivots) p.rotation.y = p.userData.base + p.userData.dir * d.state.open * d.open;
+  };
+  place();
+  return {
+    leaves: [...front, swing],
+    ready,
+    update(dt, people, { reduced = false } = {}) {
+      for (const d of doors) d.state = step(d.state, aim(d.door, d.state, people), dt, { reduced });
+      place();
+    },
+    // (for the checks: how open each is, −1 to 1)
+    get open() {
+      return doors.map((d) => d.state.open);
+    },
+    dispose() {
+      gone = true;
+      for (const x of own) x.dispose?.();
+    },
+  };
+}
