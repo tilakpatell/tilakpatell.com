@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LACE, REACH, RUN, UNDER, runOf, shoreAt, shoreBand } from './shore';
+import { LACE, LACE_FAR, REACH, RUN, UNDER, runOf, shoreAt, shoreBand } from './shore';
 import { DRIFT, TILE, createWater } from './water';
 import { waveMap } from './waveMap';
 import { createGround, siteOf } from './ground';
@@ -168,6 +168,14 @@ describe('a generated sea’s shore', () => {
     const m = looked(rough);
     shoreBand(m, rough, { touch: false });
     expect(compiled(m).fragmentShader).toContain(`(above > 0.0 ? above : -above * ${UNDER.toFixed(1)})`);
+  });
+
+  it('fades its lace into the crests before it stops reading it: no ring where the reading ends', () => {
+    const m = looked(rough);
+    shoreBand(m, rough, { touch: false });
+    const f = compiled(m).fragmentShader;
+    expect(f).toContain(`if (dist < ${LACE_FAR.toFixed(1)}) lace = mix(`);
+    expect(f).toContain(`crest, smoothstep(${(LACE_FAR * 0.8).toFixed(1)}, ${LACE_FAR.toFixed(1)}, dist));`);
   });
 
   it('sits at the sea’s level in render space, its lace fixed to the world across a rebase', () => {

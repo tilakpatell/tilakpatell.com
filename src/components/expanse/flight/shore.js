@@ -96,9 +96,10 @@ export function shoreBand(material, spec, { tier = 'mid', touch = touchScreen() 
     if (keep > 0.0) {
       float crest = textureLod(uShoreWaves, sp, slod).a;
       // (the lace moves with the sea's swell: the same drift, ./water.js's; LACE the size, so its level
-      // lower; read only within LACE_FAR, past which it is finer than the band and the crests alone break it)
+      // lower; read only within LACE_FAR, past which it is finer than the band and the crests alone break
+      // it; and faded into the crests over the last fifth, so no ring shows where the reading stops)
       float lace = crest;
-      if (dist < ${LACE_FAR.toFixed(1)}) lace = textureLod(uShoreWaves, mat2(0.8, -0.6, 0.6, 0.8) * sp * ${LACE.toFixed(2)} + 0.31, max(slod - ${(-Math.log2(LACE)).toFixed(2)}, 0.0)).a;
+      if (dist < ${LACE_FAR.toFixed(1)}) lace = mix(textureLod(uShoreWaves, mat2(0.8, -0.6, 0.6, 0.8) * sp * ${LACE.toFixed(2)} + 0.31, max(slod - ${(-Math.log2(LACE)).toFixed(2)}, 0.0)).a, crest, smoothstep(${(LACE_FAR * 0.8).toFixed(1)}, ${LACE_FAR.toFixed(1)}, dist));
       // (the swash: the band's top running up and back, each stretch of shore at its own beat)
       float swash = 0.62 + 0.38 * sin(uShore.z + lace * 9.0);
       float top = uShore.w * swash + (crest - 0.5) * uShore.w * 0.5;

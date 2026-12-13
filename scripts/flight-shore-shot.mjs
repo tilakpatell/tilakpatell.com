@@ -6,8 +6,8 @@
 // __FLIGHT__), and hovers there. Through the dev server (npx vite --port 5188).
 //
 //   OUT=lab/shore node scripts/flight-shore-shot.mjs <planet>@lat,lon[@name] …
-//   VIEWS=out,along,in,here … (from the land looking out; low over the water along the shore; from the sea
-//                             looking in; over the spot itself, looking down ahead: a bank, a reef, no shore sought)
+//   VIEWS=out,along,in,far,here … (from the land looking out; low over the water along the shore; from the
+//                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
 //   LABEL=<word> …            (in the file's name: before, after)
@@ -98,7 +98,9 @@ for (const arg of process.argv.slice(2)) {
         const dz = Math.sin(pick.t);
         if (v === 'out') return { ...pick, x: pick.x - dx * 120, z: pick.z - dz * 120, y: level + Math.max(40, pick.hi + 30), yaw: Math.atan2(-dx, -dz), pitch: -0.25 };
         // in: out over the sea, looking back at the land
-        if (v === 'in') return { ...pick, x: pick.x + dx * 170, z: pick.z + dz * 170, y: level + 28, yaw: Math.atan2(dx, dz), pitch: -0.1 };
+        // far: from the land, higher and further back, the shore running out past a kilometre
+        if (v === 'far') return { ...pick, x: pick.x - dx * 250, z: pick.z - dz * 250, y: level + Math.max(110, pick.hi + 90), yaw: Math.atan2(-dx, -dz) + 0.6, pitch: -0.12 };
+                if (v === 'in') return { ...pick, x: pick.x + dx * 170, z: pick.z + dz * 170, y: level + 28, yaw: Math.atan2(dx, dz), pitch: -0.1 };
         // along: out over the water, looking along the shore with the land to one side
         return { ...pick, x: pick.x + dx * 45, z: pick.z + dz * 45, y: level + 12, yaw: Math.atan2(dz, -dx), pitch: -0.06 };
       }, [v]);
