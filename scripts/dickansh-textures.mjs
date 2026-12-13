@@ -35,6 +35,8 @@ export const SETS = {
   mosaic: ['marble_mosaic_tiles', 1024, ['color', 'normal', 'arm']],
   tin: ['worn_corrugated_iron', 1024, ['color', 'normal', 'arm']],
   carpet: ['dirty_carpet', 1024, ['normal', 'arm']],
+  // the towel area's floor: a roadside stall's cement, stained and worn
+  cement: ['concrete_floor_02', 1024, ['color', 'normal', 'arm']],
   // the gate: the laterite beyond the courtyard
   sand: ['red_sand', 1024, ['color', 'normal', 'arm']],
 };

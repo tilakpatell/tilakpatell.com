@@ -27,6 +27,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `party-look-2026-12-13.md`: the party at Granby Ct’s look (2026-12-13): its ground in the house kit’s scans, the beams and lasers as light in air, the near field thinned, the bulbs; the party and on foot at low and mid, `main` at `e05941a9` against the branch.
 - `party-look-2-2026-12-13.md`: the party’s look, the second round (2026-12-13): the lawn, the walls and the metal lent the night’s room, the carpet as a runner, every roof in clay tiles, the stalls and the gazebo, the beams’ and the near field’s maths proved in Lean, `heroset.js` split; the party and on foot at low and mid, `main` at `670f7e48` against the branch.
 - `gate-island-look-2026-12-13.md`, `cost-gate-island-look-before-low.json`, `cost-gate-island-look-before-mid.json`, `cost-gate-island-look-after.json`, `cost-gate-island-look-after-gate.json`: the terraces’ and the gate’s ground’s scans and the contact shade (2026-12-13), `main` at `e05941a9` against the branch at low and mid.
+- `gate-island-look-2-2026-12-13.md`, `cost-gate-island-look-2-before.json`, `cost-gate-island-look-2-after.json`: the terraces’ furniture as models, the island on foot and the gopuram (2026-12-13), `main` at `0629ec72` against the branch at low and mid.
 
 ## Before and after
 
