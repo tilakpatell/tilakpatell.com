@@ -119,3 +119,24 @@ Before lane B a nemesis was shot down in none of 960 duels, left at 15% of its h
 ### The director, and a death that costs (causes 7 and 8)
 
 The director’s `calm` (nothing hostile under half shields) is gone; in its place one saved sliver a fight (`director.js`’s `createSliver`: the first hit in a fight that would down you leaves 6 shield, once). Its intensity is set so a fight peaks: run on the fights the table at the top measured, `intensity.mjs` now gives Normal’s lazy pilot 0.77 and every Outlaw fight and every pilot shot down 1.00 (were 0.16 to 0.57 against a threshold of 0.75), Normal’s old four-second pursuit 0.58; on today’s fights the director’s test holds a nine-second fight with three kills and half the shields lost, or seventeen seconds to be shot down, over the peak, and Story’s eight seconds with two kills and 12 lost under it. From the peak till it has fallen under 0.35, then 30 to 45 s more, nothing new comes, unless it comes with a cause. A death now costs the memory of whoever downed you: a named character that did shoots faster when it comes back (a fifth less between shots), on top of the repair, the pod and the bounty that were there before; and running by boost is no longer free (shot down in 22 of 40 on Normal, above). The difficulty already differs by more than damage: its tokens, how fast aim settles and its wait (the budget above), whether they break when you line up on them (`hunterRules.js`’s `SKILLS`, a tier a level) and how many come a tier better or as aces (`promote`).
+## Twelve of one people (lane D), on a stand-in
+
+`variation-standin.webp`: twelve people drawn on one model by `src/lib/three/castLookNodes.js`, each the look `castLook.js` gives the seed `biped-0` to `biped-11` from `castKits.js`’s biped table (12 different looks), playing the library’s idle at a phase each, with four of their ships behind, each painted in its pilot’s palette. On 13 December the Meshy account held 1 credit, so no people of its own was made: the body is the site’s plain Meshy man (`public/models/people/man.glb`) and the ship the map’s hauler (`public/models/universe/props/hauler.glb`), each put through the peoples’ cut first. The cut found the man’s three colours as cloth, skin and hair, and the hauler’s as three greys. Both files came out under 0.5 MB (147 KB and 469 KB). What reads at a glance is the palette (six) and the build (the heavy at the right end is a tenth bigger, with a thicker chest and arms); scars show close, not at this distance. The kit pieces are not in it, since the stand-in has none. The same picture for each people replaces this one once they are made. To make it again:
+
+```
+node scripts/meshy-peoples-fetch.mjs --try biped public/models/people/man.glb lab/peoples/standin.glb
+node scripts/meshy-peoples-fetch.mjs --try biped public/models/universe/props/hauler.glb lab/peoples/standin-ship.glb --ship
+node scripts/peoples-check.mjs --plan biped --body /lab/peoples/standin.glb --clip idle --ship /lab/peoples/standin-ship.glb --out lab/peoples/standin-row.png
+```
+
+## Twelve of each people, from the CC0 pack
+
+`twelve-biped.webp`, `twelve-floater.webp`, `twelve-swarm.webp`: twelve of each of three peoples on its one model, each the look `castLook.js` gives the seeds `<plan>-0` to `<plan>-11`, playing the model’s own clip (the biped its walk, the floater and the swarm their idle hover), four of their ships behind. The models are **pack models, not generated**: Quaternius’ Ultimate Space Kit (CC0), its large enemy, flying enemy and extra-small enemy, and its four spaceships, put through the peoples’ cut by `scripts/peoples-packs.mjs` (biped 4,724 triangles and 280 KB with its own fourteen clips; floater 45 KB; swarm 33 KB; ships 21 to 48 KB). They stand for the peoples until Meshy’s are made, and a Meshy model replaces one only where it is clearly better. Looks counted: 12 of 12 for the biped and the floater, 9 of 12 for the swarm (its table has no marks or kit, so palette and build alone). Each row reads as twelve at a glance by colour and size. The hunter and the serpent have no pack model and wait for Meshy. To make them again:
+
+```
+node scripts/assets-fetch.mjs space
+node scripts/peoples-packs.mjs
+node scripts/peoples-check.mjs --plan biped --clip own:Walk
+node scripts/peoples-check.mjs --plan floater --clip own:Flying_Idle
+node scripts/peoples-check.mjs --plan swarm --clip own:Flying_Idle
+```

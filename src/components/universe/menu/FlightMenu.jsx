@@ -59,6 +59,8 @@ import { useMoney } from '../../../lib/useMoney';
 //     from (market/wanted.js; the universe page's; none elsewhere, so the cards name the areas without a distance)
 //   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid taken from the hold and applied by the flight's scene (the universe page's and the galaxy's)
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
+//   dockMarket: { station | dest, name }, the market of the station the ship's parked at (the universe page's), first in
+//     the Cargo tab as Trade here: the side panel's Market, where a controller can walk it (games/PadNavigation.jsx)
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
 //   leave: { label, back, run } | null: a way out of where you are on foot, in the foot beside the Classic site (the universe's Leave the station),
 //     and `back` the menu's way back to where you are, in place of Back to flying
@@ -78,7 +80,7 @@ const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ skin = null, onAid = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+export default function FlightMenu({ skin = null, onAid = null, dockMarket = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
   const money = useMoney(); // (the ship's money, lib/money.js: its name under the head drawn again as it changes)
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
@@ -173,7 +175,7 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
   );
   const body = {
     ship: shipTab,
-    cargo: <CargoTab crew={crew ? ship : null} room={room} from={from} hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
+    cargo: <CargoTab trade={dockMarket} crew={crew ? ship : null} room={room} from={from} hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
     map,
     online: (
       <Suspense fallback={WAIT}>
