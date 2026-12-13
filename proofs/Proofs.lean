@@ -78,3 +78,4 @@ public import Proofs.PhotoFit
 public import Proofs.HomeLights
 public import Proofs.WallsNear
 public import Proofs.IslandLanding
+public import Proofs.Night
