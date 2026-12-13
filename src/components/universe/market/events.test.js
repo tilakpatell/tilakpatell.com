@@ -3,7 +3,8 @@ import { PURE_FROM, RARE_FROM } from './areas';
 import { CACHE, DEAL, EVENT_SHOCKS, cacheYield, dealAt, eventShock } from './events';
 import { GOODS } from './goods';
 import { createMarket } from './store';
-import { priceAt, shortAt, stationFor } from './trade';
+import { dearAt, priceAt, shortAt, stationFor } from './trade';
+import { bestKnown, paysMore } from './wanted';
 
 const reef = { id: 'reef', kind: 'region', danger: 0.3, richness: 0.2 }; // (its rare: silk)
 const T = 5e9;
@@ -51,7 +52,7 @@ describe('an event’s shock at the nearest station', () => {
   const station = stationFor({ id: 'E:3,1:st0', cube: [3, 0, 1] });
   const from = { sector: station.sector, pocket: null };
 
-  it('shocks each of its goods there for its minutes, and nothing else', () => {
+  it('makes each of its goods dearer there for its minutes, and nothing else', () => {
     for (const [id, e] of Object.entries(EVENT_SHOCKS)) {
       const market = createMarket();
       const s = eventShock({ market, id, stationId: station.stationId, t: T });
@@ -59,15 +60,16 @@ describe('an event’s shock at the nearest station', () => {
       expect(e.goods.length).toBeGreaterThan(0);
       for (const g of e.goods) {
         expect(Object.hasOwn(GOODS, g)).toBe(true);
-        expect(market.shockOf(station.stationId, g, T + 1000)).toBe(e.mul);
-        expect(market.shockOf(station.stationId, g, s.until)).toBe(1);
+        expect(market.dearOf(station.stationId, g, T + 1000)).toBe(e.mul);
+        expect(market.dearOf(station.stationId, g, s.until)).toBe(1);
+        expect(market.shockOf(station.stationId, g, T + 1000)).toBe(1); // (not a hail's deal: it pays no more)
       }
       const other = Object.keys(GOODS).find((g) => !e.goods.includes(g));
-      expect(market.shockOf(station.stationId, other, T + 1000)).toBe(1);
+      expect(market.dearOf(station.stationId, other, T + 1000)).toBe(1);
     }
   });
 
-  it('is what the owner asked: war goods for a battle, ore and ice for meteors, a convoy’s goods for an escort lost', () => {
+  it('is what was asked: war goods for a battle, ore and ice for meteors, a convoy’s goods for an escort lost', () => {
     expect(EVENT_SHOCKS.battle).toMatchObject({ mul: 1.4, minutes: 15 });
     expect(EVENT_SHOCKS.battle.goods).toContain('munitions');
     expect(EVENT_SHOCKS.escortLost).toMatchObject({ mul: 1.4, minutes: 15 });
@@ -81,18 +83,36 @@ describe('an event’s shock at the nearest station', () => {
     expect(eventShock({ market, id: 'eclipse', stationId: station.stationId, t: T })).toBeNull();
     expect(eventShock({ market, id: 'toString', stationId: station.stationId, t: T })).toBeNull();
     expect(eventShock({ market, id: 'battle', stationId: null, t: T })).toBeNull();
-    expect(market.shockOf(station.stationId, 'munitions', T)).toBe(1);
+    expect(market.dearOf(station.stationId, 'munitions', T)).toBe(1);
+  });
+
+  it('charges dearer and pays the same: the Sell price is the unshocked one, the Buy up by the shock', () => {
+    const plain = priceAt(createMarket(), station, 'iron', from, T + 1000);
+    const market = createMarket({ now: () => T });
+    eventShock({ market, id: 'meteors', stationId: station.stationId, t: T });
+    const shocked = priceAt(market, station, 'iron', from, T + 1000);
+    expect(shocked.sell).toBe(plain.sell);
+    expect(shocked.buy).toBeGreaterThan(plain.buy);
+    expect(shocked.buy / plain.buy).toBeCloseTo(EVENT_SHOCKS.meteors.mul, 1);
   });
 
   it('extends a shock still on rather than stacking it, and the price and the badge follow', () => {
     const market = createMarket({ now: () => T });
-    const plain = priceAt(market, station, 'iron', from, T).sell;
     eventShock({ market, id: 'meteors', stationId: station.stationId, t: T });
-    const once = priceAt(market, station, 'iron', from, T + 1000).sell;
-    expect(once).toBeGreaterThan(plain);
+    const once = priceAt(market, station, 'iron', from, T + 1000).buy;
     const again = eventShock({ market, id: 'meteors', stationId: station.stationId, t: T + 5 * 60000 });
-    expect(priceAt(market, station, 'iron', from, T + 1000).sell).toBe(once); // (×1.3 still, not ×1.69)
-    expect(shortAt(market, station, 'iron', T + 11 * 60000)).toEqual({ mul: EVENT_SHOCKS.meteors.mul, until: again.until });
-    expect(shortAt(market, station, 'iron', again.until)).toBeNull();
+    expect(priceAt(market, station, 'iron', from, T + 1000).buy).toBe(once); // (×1.3 still, not ×1.69)
+    expect(dearAt(market, station, 'iron', T + 11 * 60000)).toEqual({ mul: EVENT_SHOCKS.meteors.mul, until: again.until });
+    expect(dearAt(market, station, 'iron', again.until)).toBeNull();
+  });
+
+  it('is no shortage: the badge for hauling there and the nearest station you know that pays more both pass it by', () => {
+    const market = createMarket({ now: () => T });
+    eventShock({ market, id: 'battle', stationId: station.stationId, t: T });
+    expect(shortAt(market, station, 'munitions', T + 1000)).toBeNull();
+    const far = stationFor({ id: 'E:9,9:st0', cube: [9, 0, 9] });
+    const pick = (m) => bestKnown('munitions', [station, far], from, { liveOf: (st) => shortAt(m, st, 'munitions', T + 1000) });
+    expect(pick(market)).toEqual(pick(createMarket()));
+    expect(paysMore('munitions', station)).toBe(paysMore('munitions', { ...station }));
   });
 });

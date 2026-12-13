@@ -187,4 +187,18 @@ describe('the cargo pod', () => {
     expect(m.shockAt('s1', 'cells', 61000)).toBeNull();
     expect(m.shockAt('s1', 'iron', 1000)).toBeNull();
   });
+
+  it('keeps an event’s dearer shock apart from a hail’s, saved and read back with it', () => {
+    const local = memory();
+    const m = open(local, 1000);
+    m.shock('s1', 'iron', 1.4, 61000);
+    m.shock('s1', 'iron', 1.3, 31000, { dear: true });
+    expect(m.shockOf('s1', 'iron', 1000)).toBe(1.4);
+    expect(m.dearOf('s1', 'iron', 1000)).toBe(1.3);
+    expect(m.dearAt('s1', 'iron', 31000)).toBeNull();
+    m.changed();
+    const back = open(local, 2000);
+    expect(back.dearAt('s1', 'iron', 2000)).toEqual({ mul: 1.3, until: 31000 });
+    expect(back.shockOf('s1', 'iron', 2000)).toBe(1.4);
+  });
 });

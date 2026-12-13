@@ -28,10 +28,12 @@
 //   sells at its own t, the prices' drift and your trade's fading between (a chip says it with ~)
 // priceAt(market, station, good, from, t) → { sell, buy }: a station's prices
 //   for a good, from where it was got (prices.js's priceOf, with the station's
-//   shock or its far fight's shortage, the larger, and your trade there): the
+//   shock or its far fight's shortage, the larger, an event's shock near on what
+//   it asks, and your trade there): the
 //   same anywhere, so a known station's are worked out live (tips.js)
-// shortAt(market, station, good, t) → { mul, until } | null: a good short there now, the far fight's
-//   shortage or an event's shock (a hail's deal too), the larger
+// shortAt(market, station, good, t) → { mul, until } | null: the far fight's shortage on a good there now
+// dearAt(market, station, good, t) → { mul, until } | null: an event's shock near on a good there now, on
+//   what the station asks alone (the Market row's “Dearer here”; never a reason to haul there)
 // GALAXY_PORT_TYPES, galaxyPort(system) → the trade of a Star Wars galaxy
 //   system's port (the galaxy's panel, while you're at one of its places): in
 //   the Star Wars pocket, its kind the planet's (Tatooine a frontier post,
@@ -61,15 +63,15 @@ export const HOME = Object.freeze({ stationId: 'home', sector: [0, 0, 0], pocket
 const where = (station) => ({ sector: station.sector, pocket: station.pocket ?? null });
 // (a hail's shock or a far fight's shortage, shortage.js, the larger of the two: never their product)
 export const priceAt = (market, station, good, from, t) =>
-  priceOf({ stationId: station.stationId, type: station.type, area: station.area, good, from, at: where(station), t, shock: Math.max(market.shockOf(station.stationId, good, t), shortMul(market.systemOf?.(station.stationId) ?? null, good, t)), yours: market.yours(station.stationId, good, t) });
-// a good short at a station now, for the Market tab's row and the Cargo tab's way there: { mul, until } or null
+  priceOf({ stationId: station.stationId, type: station.type, area: station.area, good, from, at: where(station), t, shock: Math.max(market.shockOf(station.stationId, good, t), shortMul(market.systemOf?.(station.stationId) ?? null, good, t)), dear: market.dearOf?.(station.stationId, good, t) ?? 1, yours: market.yours(station.stationId, good, t) });
+// a station's shortage on a good now, for the Market tab's row and the Cargo tab's way there: { mul, until } or null
 export function shortAt(market, station, good, t) {
-  if (!station) return null;
-  const s = shortOf(market?.systemOf?.(station.stationId) ?? null, t);
-  const short = s && s.goods.includes(good) ? { mul: s.mul, until: s.until } : null;
-  const shock = market?.shockAt?.(station.stationId, good, t) ?? null;
-  const on = [short, shock].filter((x) => x && x.mul > 1);
-  return on.length ? on.reduce((a, b) => (b.mul > a.mul || (b.mul === a.mul && b.until > a.until) ? b : a)) : null;
+  const s = station ? shortOf(market?.systemOf?.(station.stationId) ?? null, t) : null;
+  return s && s.goods.includes(good) ? { mul: s.mul, until: s.until } : null;
+}
+export function dearAt(market, station, good, t) {
+  const d = station ? (market?.dearAt?.(station.stationId, good, t) ?? null) : null;
+  return d && d.mul > 1 ? d : null;
 }
 
 export function boardOf({ market, economy, station, crew, room, t, deals = null }) {

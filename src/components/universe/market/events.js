@@ -5,13 +5,14 @@
 // trader's hail makes the station it points you to pay well for one good
 // for a while (store.js's shock, kept till it ends): one you're carrying, the most
 // of, else one the station needs (or its area wants, or fuel cells, which every
-// frontier post takes). And an event near a station shocks its prices (the
-// nearest system's station, the scene's): a battle burns its war goods, an
-// escort lost is a convoy's trade and made goods that never came, a storm
-// front fries its electronics and a meteor shower its ore and ice, each sold
-// and bought dearer a while, through the same shock (one per station and
-// good: a fresh event extends it, never stacks). Pure: the clock, the hold
-// and the station come in.
+// frontier post takes). And an event near a station makes what it's short of
+// dearer there (the nearest system's station, the scene's): a battle burns its
+// war goods, an escort lost is a convoy's trade and made goods that never came,
+// a storm front fries its electronics and a meteor shower its ore and ice, each
+// charged dearer a while (store.js's shock, `dear`: what the station asks
+// alone, never what it pays, so the pacing's three times holds without it;
+// one per station and good, a fresh event extending it, never stacking).
+// Pure: the clock, the hold and the station come in.
 //
 // CACHE = { rare } (the chance a cache holds a unit of the area's rare);
 // cacheYield({ id, area, d }) → [{ good, n }];
@@ -19,7 +20,7 @@
 //   { good, mul, until } | null (and the shock put on the station)
 // EVENT_SHOCKS = { [event id]: { mul, minutes, goods, what } } (what: the words' key for the goods);
 // eventShock({ market, id, stationId, t }) → { mul, until, goods, what } | null (and each good shocked
-//   at the station: null for an event that shocks nothing)
+//   dearer at the station: null for an event that shocks nothing)
 
 import { hash64 } from '../../expanse/shared/gen'; // (the Expanse's hash, by its face)
 import { AREAS, raresAt } from './areas';
@@ -64,6 +65,6 @@ export function eventShock({ market, id, stationId, t }) {
   const e = Object.hasOwn(EVENT_SHOCKS, id) ? EVENT_SHOCKS[id] : null;
   if (!e || !market || !stationId || !Number.isFinite(t)) return null;
   const until = t + e.minutes * 60 * 1000;
-  for (const good of e.goods) market.shock(stationId, good, e.mul, until);
+  for (const good of e.goods) market.shock(stationId, good, e.mul, until, { dear: true });
   return { mul: e.mul, until, goods: e.goods, what: e.what };
 }

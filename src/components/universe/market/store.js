@@ -4,7 +4,8 @@
 // and the wrecks you've salvaged (tp-market), and the stations you've docked
 // at (`known`: each its trade, for the Market tab's tips, trade.js's priceAt
 // working their prices out live). Deltas only, never a generated thing.
-// Shocks (an event's shortage) are kept with their end, the past ones let go
+// Shocks (a hail's deal, both ways; and an event's near, `dear`, on what the
+// station asks alone, kept under the key's own `|dear`) are kept with their end, the past ones let go
 // and SHOCKS_KEEP at most, so a shortage you fly towards is still there after
 // a reload; one per station and good, a fresh one extending it (the larger
 // multiplier, the later end), never stacking. The scene's way to a generated
@@ -15,8 +16,9 @@
 //   ops on that crew's lots, cargo(crew, room) → { has, take } for the wallet,
 //   yours(stationId, good, t) → net units lately, note(stationId, good, n, t)
 //   (n sold +, bought −), empty(id, t), isEmpty(id, t), salvage(id),
-//   salvaged(id), shock(stationId, good, mul, until), shockOf(stationId, good,
-//   t), shockAt(stationId, good, t) → { mul, until } | null (the shock on now), setSystems(fn) (fn(stationId) → its system, the scene's, while its sector's loaded),
+//   salvaged(id), shock(stationId, good, mul, until, { dear }), shockOf(stationId, good,
+//   t), shockAt(stationId, good, t) → { mul, until } | null (the shock on now), dearOf(stationId,
+//   good, t) and dearAt(stationId, good, t) (an event's, on what it asks), setSystems(fn) (fn(stationId) → its system, the scene's, while its sector's loaded),
 //   systemOf(stationId) → that system or null, pod() → the cargo pod or null, setPod(pod | null), know(station, t),
 //   known() → [station] (newest first), wearOf(crew) → 0…1, setWear(crew, w,
 //   { quiet }) (ships/repairs.js's hull wear, kept beside the hold; quiet:
@@ -160,9 +162,9 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
       changed();
     },
     salvaged: (id) => salvagedSet.has(id),
-    shock(stationId, good, mul, until) {
+    shock(stationId, good, mul, until, { dear = false } = {}) {
       if (Number.isFinite(mul) && mul > 0 && Number.isFinite(until)) {
-        const k = key(stationId, good);
+        const k = dear ? `${key(stationId, good)}|dear` : key(stationId, good);
         const was = shocks.get(k);
         // (a fresh event on a shock still on extends it: the larger multiplier, the later end, never the product)
         shocks.set(k, was && was.until > now() ? { mul: Math.max(was.mul, mul), until: Math.max(was.until, until) } : { mul, until });
@@ -177,6 +179,14 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
     },
     shockAt(stationId, good, t = now()) {
       const s = shocks.get(key(stationId, good));
+      return s && t < s.until ? { mul: s.mul, until: s.until } : null;
+    },
+    dearOf(stationId, good, t = now()) {
+      const s = shocks.get(`${key(stationId, good)}|dear`);
+      return s && t < s.until ? s.mul : 1;
+    },
+    dearAt(stationId, good, t = now()) {
+      const s = shocks.get(`${key(stationId, good)}|dear`);
       return s && t < s.until ? { mul: s.mul, until: s.until } : null;
     },
     setSystems(fn) {
