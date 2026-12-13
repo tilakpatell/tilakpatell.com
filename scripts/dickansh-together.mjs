@@ -113,10 +113,16 @@ async function friend(name, { tablet = false, pad = false } = {}) {
         const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
         const gp = { id: 'Xbox controller (made up)', index: 0, connected: true, mapping: 'standard', buttons, axes: [0, 0, 0, 0], timestamp: 0 };
         navigator.getGamepads = () => [gp];
-        window.__pad = (i) => {
-          buttons[i] = { pressed: true, value: 1 };
-          setTimeout(() => (buttons[i] = { pressed: false, value: 0 }), 220);
-        };
+        // (held 1.5 s, as a thumb does: software GL holds the page's thread for longer than a
+        // quick tap, and a press let go before the card's next look at the pad is never seen)
+        window.__pad = (i) =>
+          new Promise((done) => {
+            buttons[i] = { pressed: true, value: 1 };
+            setTimeout(() => {
+              buttons[i] = { pressed: false, value: 0 };
+              setTimeout(done, 300);
+            }, 1500);
+          });
       }
     },
     [PASS, name, tablet, pad],
@@ -197,7 +203,7 @@ async function playQuiz() {
   check(a0.host && !b0.host && !c0.host && b0.s.host === a0.self && c0.s.host === a0.self, 'one table, Asha hosting, Bo and Cy at it');
   // ready: Bo by a tap, Cy by the controller's A
   await tap(bo, bo.page.getByRole('button', { name: 'I’m ready' }));
-  await cy.page.waitForTimeout(300);
+  await cy.page.waitForFunction(() => Boolean(window.__dkQuiz?.view().s), null, { timeout: 20000 });
   await d(cy, () => window.__pad(0));
   await asha.page.waitForFunction(() => Object.values(window.__dkQuiz.view().s.players).every((p) => p.r), null, { timeout: 20000 }).catch(() => {});
   const lobby = await quiz(asha);
