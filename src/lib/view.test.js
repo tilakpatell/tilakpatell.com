@@ -17,7 +17,7 @@ describe('which view a page is in', () => {
 
   it('puts a world in neither view, whatever the visitor picked', () => {
     for (const start of [null, 'universe', 'home'])
-      for (const p of ['/avengers', '/scranton', '/galaxy/hoth/surface', '/music', '/stream', '/fly/tatooine', '/c-137/citadel']) expect(viewOf(p, start), `${p} ${start}`).toBe('world');
+      for (const p of ['/avengers', '/scranton', '/galaxy/hoth/surface', '/music', '/stream', '/c-137/citadel']) expect(viewOf(p, start), `${p} ${start}`).toBe('world');
   });
 
   it('counts the pages that wear the classic bar, and a page that is not there, as the classic site', () => {

@@ -13,6 +13,12 @@
 //
 //   public/models/invincible/figures/<id>-<pose>.webp   (stand, win, lose; fly)
 //
+// Each is shipped at twice the size it is drawn (800 x 1000; the flying shot
+// 1280 x 640), with an ink outline of its own round the figure (INK, the
+// page's --inv-ink, OUTLINE px at the shipped size), so the people read as
+// inked into the comic panels rather than as renders laid on them (the UX
+// audit's question 8, the owner's yes).
+//
 // Rendering runs in headless Chromium (SwiftShader is enough).
 //
 // Run:   node scripts/inv-figures.mjs [ids...]
@@ -48,7 +54,10 @@ export const FIGURES = {
 const TURN = 0.55;
 const POSES = ['stand', 'win', 'lose', 'fly'];
 // [width, height] shipped; rendered at twice this and scaled down
-const SIZE = { stand: [400, 500], win: [400, 500], lose: [400, 500], fly: [640, 320] };
+const SIZE = { stand: [800, 1000], win: [800, 1000], lose: [800, 1000], fly: [1280, 640] };
+// the ink line: its colour and its width at the shipped size (6px, drawn at half size: the page's 3px)
+const INK = { r: 10, g: 13, b: 26 };
+const OUTLINE = 6;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent">
@@ -156,6 +165,21 @@ page.on('pageerror', (e) => console.log('page:', e.message));
 await page.goto(`http://127.0.0.1:${port}/shoot.html`);
 await page.waitForFunction(() => window.ready);
 
+// the ink line: the figure's own shape grown by OUTLINE px (its alpha cut
+// hard and grown: sharp's erode grows the white, the edge softened a hair),
+// filled with INK and laid under the figure
+async function inked(png, w, h) {
+  const alpha = await sharp(png).extractChannel('alpha').threshold(16).erode(OUTLINE).blur(0.6).raw().toBuffer();
+  const line = Buffer.alloc(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    line[i * 4] = INK.r;
+    line[i * 4 + 1] = INK.g;
+    line[i * 4 + 2] = INK.b;
+    line[i * 4 + 3] = alpha[i];
+  }
+  return sharp(line, { raw: { width: w, height: h, channels: 4 } }).composite([{ input: png }]).png().toBuffer();
+}
+
 // the GPU reads bottom row first
 const flip = (buf, w, h) => {
   const out = Buffer.alloc(buf.length);
@@ -174,7 +198,8 @@ for (const [id, f] of Object.entries(FIGURES)) {
     const b64 = await page.evaluate(([u, c, t, r, w, h, n, q]) => window.shoot(u, c, t, r, w, h, n, q), [`/public/models/invincible/${f.model}.glb`, clip, at, f.rim, W * 2, H * 2, TURN, square]);
     const rgba = flip(Buffer.from(b64, 'base64'), W * 2, H * 2);
     const file = join(OUT, `${id}-${pose}.webp`);
-    await sharp(rgba, { raw: { width: W * 2, height: H * 2, channels: 4 } }).resize(W, H, { kernel: 'lanczos3' }).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(file);
+    const figure = await sharp(rgba, { raw: { width: W * 2, height: H * 2, channels: 4 } }).resize(W, H, { kernel: 'lanczos3' }).png().toBuffer();
+    await sharp(await inked(figure, W, H)).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(file);
     console.log(`figure ${`${id}-${pose}`.padEnd(16)} ${clip.padEnd(6)} ${Math.round((await stat(file)).size / 1024)} KB`);
   }
 }
