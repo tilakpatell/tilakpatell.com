@@ -8,11 +8,16 @@
 //
 // Each is the house’s Lambert (houseNodes, through `house`) with the part’s
 // tone in its vertex colours (mesh.js); on mid and up the slate, the lead,
-// the iron, the glass and the stones ask the house for its sheen (a Phong
-// whose diffuse is the Lambert’s), so each answers the sun and the moon as
-// itself: glass a hard glint and the sky at a glance, iron a tight one its
-// rust puts out, lead and slate a broad dull one, stone only when it rains;
-// the timber stays matte. Low is all Lambert, as before. The stones and the slate wear
+// the iron, the glass and the stones are physically based (the house’s
+// `pbr`: three’s standard material, its diffuse the same Lambert), each with
+// a roughness and a metalness of its own, so each answers the sun and the
+// moon as itself: glass a hard glint in a quarry and the sky at a glance,
+// iron a tight one its rust puts out, lead a soft metal’s, slate a broad
+// dull one off the scan’s own roughness, stone a matte one that rain turns
+// to a film; and each gives back the sky by its roughness (`skyShine`: the
+// sky along the mirrored ray, weighed by the split-sum’s fit, no picture
+// fetched), so a wet roof holds the evening and a lead flat is not black in
+// the shade. The timber stays matte. Low is all Lambert, as before. The stones and the slate wear
 // a photo scan (public/cc0/galaxy/: ashlar, rubble, slate, Poly Haven, CC0):
 // the stones triplanar in the world (coreNodes’ wear), the slate along the
 // roof’s own metres so its courses run level round a cone. Every stone is
@@ -30,16 +35,23 @@
 // The windows (glass) light by `night` (rules/clock.js’s windowsAt): each
 // pane’s threshold (mesh.js’s aLit) says when, so they come on one at a
 // time at dusk, warm, a candle’s colour, each a little different, a slow
-// flicker in them.
+// flicker in them. Their light is set against the eye (`eye`, the hour’s
+// exposure: rules/clock.js’s light): the night opens the eye by four fifths,
+// and a pane at a fixed strength was blown to one flat cream with no colour
+// and no lead in it; divided by the eye it stays a candle’s amber, brighter
+// low in the room than at the arch’s head, and the chain’s bloom (module.js)
+// gives it its halo. A pane under a couple of pixels is tapered, as the far
+// castle’s are, so a slit window far up a tower does not flash as you walk.
 //
 //   createCastleMaterials({ house, tier }) → { ashlar, dressed (the battlements’), rubble, slate, lead, glass, timber, iron, pane,
-//     uniforms: { uNight, uSnow, uWet, uTime }, set({ night, snow, wet }), update(dt), ready, fetch() (the scans, asked
+//     uniforms: { uNight, uSnow, uWet, uTime, uEye, uMoon, uZenith }, set({ night, snow, wet, eye (the hour’s exposure),
+//     moon (how far the light is the moon’s, 0…1), zenith ([r, g, b], the sky overhead) }), update(dt), ready, fetch() (the scans, asked
 //     for when the castle is first in reach), loaded, dispose() }
 //   TONES: the parts’ colours (linear), by name, for parts.js and far.js
 
 import * as THREE from 'three';
-import { MeshLambertNodeMaterial, MeshPhongNodeMaterial } from 'three/webgpu';
-import { abs, attribute, normalGeometry, positionGeometry, cameraPosition, diffuseColor, cameraViewMatrix, cross, dot, float, floor, fract, fwidth, mix, normalView, normalViewGeometry, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { MeshLambertNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import { abs, attribute, normalGeometry, positionGeometry, cameraPosition, diffuseColor, cameraViewMatrix, cross, dot, exp2, float, floor, fract, fwidth, max, min, mix, normalView, normalViewGeometry, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, reflectVector, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadCore, wear } from '../../../../lib/three/coreNodes';
 import { onColor, onNormal } from '../../../../lib/three/hookNodes';
 import { bent } from './bump';
@@ -115,27 +127,51 @@ function leadCoverage(diagonal, footprint) {
 }
 
 export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
-  const uniforms = { uNight: uniform(0), uSnow: uniform(0), uWet: uniform(0), uTime: uniform(0), uSeed: uniform(new THREE.Vector3(2.7, 8.1, 4.4)) };
+  const uniforms = {
+    uNight: uniform(0),
+    uSnow: uniform(0),
+    uWet: uniform(0),
+    uTime: uniform(0),
+    uSeed: uniform(new THREE.Vector3(2.7, 8.1, 4.4)),
+    uEye: uniform(1), // (the hour’s exposure: the windows’ light is set against it)
+    uMoon: uniform(0), // (how far the light is the moon’s: the stone’s relief eased by it)
+    uZenith: uniform(new THREE.Color(0.15, 0.32, 0.72)), // (the sky overhead, for what the roofs and the wet give back)
+  };
   const { noise, hash13 } = noiseWith(uniforms.uSeed, { octaves: 2 });
   const made = [];
+  const shines = new Map(); // (a stone → what it gives back of the sky, added to whatever else glows on it)
   const scans = tier !== 'low';
-  // (a surface that answers the light as itself asks the house for a sheen: mid and up only, low stays matte)
-  const lambert = (opts, sheen = null) => {
-    const shine = scans ? sheen : null;
+  // (a surface that answers the light as itself is physically based, a roughness and a metalness of its own:
+  // mid and up only, low stays matte)
+  const lambert = (opts, pbr = null) => {
+    const own = scans ? pbr : null;
     const all = { vertexColors: true, ...opts };
     let m;
-    if (house) m = house.material({ ...all, sheen: shine });
-    else if (shine) {
-      m = new MeshPhongNodeMaterial(all);
-      m.specularNode = shine.specular;
-      m.shininessNode = shine.shininess;
+    if (house) m = house.material({ ...all, pbr: own });
+    else if (own) {
+      m = new MeshStandardNodeMaterial(all);
+      m.roughnessNode = own.roughness;
+      m.metalnessNode = own.metalness;
     } else m = new MeshLambertNodeMaterial(all);
     made.push(m);
     return m;
   };
-  // the sheens, as nodes: wet turns each glossier and brighter in its highlight
+  // a roughness, as a node: wet lays a film on it, glossier
   const wetK = (dry, wet) => mix(float(dry), float(wet), uniforms.uWet);
-  const sheen = (dry, wet, shine, shineWet, tint = vec3(1, 1, 1)) => ({ specular: tint.mul(wetK(dry, wet)), shininess: wetK(shine, shineWet) });
+  // The sky a surface gives back, with no picture fetched: the sky along the mirrored ray (the haze at the
+  // horizon, the zenith overhead, the ground’s dark under it; the ray leaned toward the face’s own normal as the
+  // surface roughens, which is what a blurred environment does), weighed by the split sum’s fit (Karis’s, for
+  // mobile: how much of the sky a surface of that roughness and that reflectance at that angle returns).
+  const horizon = house ? house.uniforms.uLookFogLow : vec3(0.72, 0.79, 0.86);
+  const skyAlong = (d) => mix(horizon.mul(smoothstep(-0.35, 0.05, d.y).mul(0.55).add(0.45)), uniforms.uZenith, pow(max(d.y, 0), 0.38));
+  const skyShine = (rough, f0) => {
+    const nv = dot(normalize(normalView), positionViewDirection).clamp(0, 1);
+    const r = vec4(-1, -0.0275, -0.572, 0.022).mul(rough).add(vec4(1, 0.0425, 1.04, -0.04));
+    const a004 = min(r.x.mul(r.x), exp2(nv.mul(-9.28))).mul(r.x).add(r.y);
+    const ab = vec2(-1.04, 1.04).mul(a004).add(r.zw);
+    const along = normalize(mix(reflectVector, normalWorld, rough.mul(rough)));
+    return skyAlong(along).mul(f0.mul(ab.x).add(ab.y).max(0));
+  };
 
   // the weather on stone: a damp foot, streaks, grime, the snow on what faces up, the wet
   const weathered = (m, { streaks = 1, snowy = 1, blocks = 1, moss = blocks } = {}) => {
@@ -183,8 +219,11 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // in, at the brightness the scan is centred on, linear: so 1 times the tone)
   const STAND = { map: blank(146, 146, 146), normalMap: blank(128, 128, 255) };
   const stone = (role, { metres, strength, normal }) => {
-    // (dry stone is matte, its highlight nothing; rain lays a film on it that the sun and the moon catch)
-    let m = lambert({ color: 0xffffff }, sheen(0, 0.22, 12, 48));
+    // (dry stone is matte, its highlight a broad faint one at a glance; rain lays a film on it that the sun,
+    // the moon and the sky are caught in)
+    const rough = wetK(0.9, 0.42);
+    let m = lambert({ color: 0xffffff }, { roughness: rough, metalness: float(0) });
+    if (scans) shines.set(m, skyShine(rough, vec3(0.04)));
     // Scatter irregular fieldstone. Keep dressed masonry in register so mortar
     // joints and their normals stay crisp across an entire course.
     if (scans) {
@@ -196,13 +235,15 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         m,
         (n) => {
           const near = smoothstep(2.5, 14, positionWorld.distance(cameraPosition));
-          return normalize(mix(normalViewGeometry, n, near.mul(0.45).add(0.55)));
+          // (and by moonlight, where the eye is open and the lit side is barely over the shade: the same bevels
+          // threw the whole wall into a salt-and-pepper of blue and black)
+          return normalize(mix(normalViewGeometry, n, near.mul(0.45).add(0.55).mul(uniforms.uMoon.mul(0.45).oneMinus())));
         },
         'castle:relief',
       );
     }
     weathered(m);
-    return { m, role };
+    return { m, role, strength };
   };
   // (the relief a little under the scan’s own: the look turns a face from light to shade over a narrow band, and
   // in a half-lit place, a porch, a wall turned from the sun, a stronger relief threw each block’s bevels either
@@ -223,7 +264,11 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // (slate: a faint broad sheen dry, a sky-bright one wet; its blue-grey in the highlight. Dry it is kept
   // faint: the slates’ relief is read off a scan that repeats every three metres, and a stronger highlight
   // showed each repeat as a band down the Great Hall’s roof)
-  const slate = lambert({ color: 0xffffff }, sheen(0.03, 0.3, 10, 60, vec3(0.9, 0.95, 1.05)));
+  // (its roughness the scan’s own, read with the occlusion below in the one fetch: a slate’s face a little
+  // smoother than the lip it lies under; kept rough dry, for the reason above)
+  const slateArmAt = slateArm.sample(uv().mul(slateK.x));
+  const slateRough = mix(mix(float(0.66), float(0.86), slateArmAt.g), float(0.26), uniforms.uWet);
+  const slate = lambert({ color: 0xffffff }, { roughness: slateRough, metalness: float(0) });
   if (scans) {
     onColor(
       slate,
@@ -231,7 +276,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         const coords = uv().mul(slateK.x);
         const s = slateMap.sample(coords).rgb.div(slateK.y.max(0.05));
         // The scan's ambient occlusion follows each overlapping slate lip.
-        const joints = slateArm.sample(coords).r;
+        const joints = slateArmAt.r;
 
         // (a slate here and there a little lighter or darker, by its course and its place in it)
         const tiles = uv().mul(vec2(3.2, 5.5));
@@ -260,10 +305,14 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   weathered(slate, { streaks: 0.4, snowy: 1.4, blocks: 0 });
 
   // (lead: soft grey metal, a broad dull highlight; iron: a tighter one, which its rust puts out, below)
-  const lead = weathered(lambert({ color: 0xffffff }, sheen(0.2, 0.36, 16, 44, vec3(0.85, 0.92, 1))), { streaks: 0.6, blocks: 0 });
+  const leadRough = wetK(0.52, 0.3);
+  const lead = weathered(lambert({ color: 0xffffff }, { roughness: leadRough, metalness: float(0.6) }), { streaks: 0.6, blocks: 0 });
   const timber = lambert({ color: 0xffffff });
   const ironRust = smoothstep(0.6, 0.85, noise(positionWorld.mul(vec3(1.3, 2.2, 1.3)), uniforms.uSeed).mul(0.5).add(0.5));
-  const iron = lambert({ color: 0xffffff }, { specular: vec3(0.26, 0.26, 0.28).mul(float(1).sub(ironRust.mul(0.8))).mul(wetK(1, 1.5)), shininess: float(34) });
+  // (wrought iron: a metal where it is bare, a rough dull oxide where it has rusted)
+  const ironRough = mix(wetK(0.46, 0.3), float(0.92), ironRust);
+  const ironMetal = ironRust.mul(0.85).oneMinus().mul(0.7);
+  const iron = lambert({ color: 0xffffff }, { roughness: ironRough, metalness: ironMetal });
   // (a joint between upright boards, 1 in it: across the face, along the part’s x on a face that looks down its
   // z and along its z on one that looks down its x, six boards a unit; read off the geometry’s own position, before
   // an instance’s matrix, as a leaf is instanced and its boards must turn and scale with it)
@@ -378,7 +427,8 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // (old glass is never flat: each quarry set a hair askew, so the sun glints in a few and never fills a pane)
   const askew = vec2(hash13(vec3(floor(diag), 5.3), uniforms.uSeed), hash13(vec3(floor(diag), 9.1), uniforms.uSeed)).sub(0.5).mul(0.16).mul(detail);
   const glitter = mix(float(0.325), smoothstep(0.55, 0.8, hash13(vec3(floor(diag), aLit.mul(57).add(2.2)), uniforms.uSeed)), detail);
-  const glass = lambert({ color: 0xffffff }, { specular: vec3(0.9, 0.9, 0.9).mul(glitter).mul(leaded), shininess: float(160) });
+  // (a quarry that glints is smooth old glass, one that does not a little clouded, and the cames are dull lead)
+  const glass = lambert({ color: 0xffffff }, { roughness: mix(mix(float(0.36), float(0.15), glitter), float(0.85), leaded.oneMinus()), metalness: float(0) });
   if (scans)
     onNormal(glass, (n) => normalize(n.add(vec3(askew, 0))), 'castle:glass:n', uniforms);
   if (scans)
@@ -394,7 +444,13 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // (a candle’s warmth, a few windows whiter and a few redder, by the threshold; a slow flicker each)
   const hue = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.62, 0.3), sin(aLit.mul(97.3)).mul(0.5).add(0.5));
   const flicker = sin(uniforms.uTime.mul(aLit.mul(3).add(1.3)).add(aLit.mul(41))).mul(0.06).add(0.94);
-  const candle = hue.mul(on).mul(flicker).mul(2.6);
+  // (set against the eye, so it is a candle’s amber at any hour and not one flat cream at night; a pane under a
+  // couple of pixels tapered, its uv being its outline’s metres; and the room behind it brighter low down, where
+  // the candles and the fire are, than up under the arch, in slow patches no two windows share)
+  const paneWide = fwidth(uv());
+  const taper = scans ? float(1).div(max(paneWide.x, paneWide.y).mul(1.6).pow(2).add(1)) : float(1);
+  const room = scans ? noise(vec3(uv().mul(vec2(0.45, 0.3)), aLit.mul(37)), uniforms.uSeed).mul(0.22).add(0.92) : float(1);
+  const candle = hue.mul(on).mul(flicker).mul(room).mul(taper).mul(float(1.5).div(uniforms.uEye.max(0.5)));
   // (by day the sky in the glass, more at a glancing look, Schlick’s: a dark window from square on, pale off the side)
   const facing = abs(dot(normalize(normalView), positionViewDirection)).clamp(0, 1);
   const glance = pow(float(1).sub(facing), 5).mul(0.55).add(0.1);
@@ -406,7 +462,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   glass.emissiveNode = (scans ? candle.mul(tint).mul(leaded.mul(0.85).add(0.15)) : candle).add(reflect);
   // (and what a lit window throws on its own stone: the reveal and the sill that carry its threshold
   // warm with it, a part of the pane’s light; stone with none is 0)
-  const spill = hue.mul(on).mul(flicker).mul(smoothstep(0.0005, 0.002, aLit)).mul(0.32);
+  const spill = hue.mul(on).mul(flicker).mul(smoothstep(0.0005, 0.002, aLit)).mul(0.42);
   // (and the lanterns at the doors you go in at (plan.js’s LAMPS, `pool`): their light on the stone, the steps
   // and the leaves round them after dusk, falling off over a few metres, on what faces them; a pool of light
   // in the shader, not a light, so nothing else on the castle pays for it. Mid and up.)
@@ -421,9 +477,18 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
     }
   const lampLight = scans ? vec3(1.0, 0.56, 0.24).mul(lampOn).mul(pool).mul(1.3) : null;
   const lampOnto = (base) => (lampLight ? (base ? base.add(lampLight.mul(diffuseColor.rgb)) : lampLight.mul(diffuseColor.rgb)) : base);
-  ashlar.m.emissiveNode = lampOnto(spill);
+  // (with what each gives back of the sky: the stones’ faint, a film when wet)
+  const shone = (m, base) => (shines.has(m) ? (base ? base.add(shines.get(m)) : shines.get(m)) : base);
+  ashlar.m.emissiveNode = shone(ashlar.m, lampOnto(spill));
+  if (scans) {
+    dressed.m.emissiveNode = shone(dressed.m, null);
+    slate.emissiveNode = skyShine(slateRough, vec3(0.04));
+    // (a metal’s own colour is what it reflects by)
+    lead.emissiveNode = skyShine(leadRough, mix(vec3(0.04), diffuseColor.rgb, 0.6));
+    iron.emissiveNode = skyShine(ironRough, mix(vec3(0.04), diffuseColor.rgb, ironMetal));
+  }
   if (lampLight) {
-    rubble.m.emissiveNode = lampOnto(null);
+    rubble.m.emissiveNode = shone(rubble.m, lampOnto(null));
     // (and the timber the light thrown up off what is under it: a covered bridge’s roof and braces look down on
     // its sunlit deck and the grass, which the look’s shade, the albedo times the shade’s colour, never sees, so
     // they were one black; a share of the day’s full light by how far the face looks down, gone at night with it)
@@ -487,10 +552,18 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
     uniforms,
     // (nothing waits on the scans: `fetch()` returns their promise to whoever wants it)
     ready: Promise.resolve(),
-    set({ night = null, snow = null, wet = null } = {}) {
+    set({ night = null, snow = null, wet = null, eye = null, moon = null, zenith = null } = {}) {
       if (night != null) uniforms.uNight.value = night;
       if (snow != null) uniforms.uSnow.value = snow;
       if (wet != null) uniforms.uWet.value = wet;
+      if (eye != null) uniforms.uEye.value = eye;
+      if (moon != null) {
+        uniforms.uMoon.value = moon;
+        // (and the scan’s own grain, its light and dark crystals: under the open eye of a moonlit night they
+        // stood out of the wall as a coarse speckle at arm’s length; eased with the relief)
+        for (const s of [ashlar, dressed, rubble]) if (s.m.userData.core) s.m.userData.core.uCoreStrength.value = s.strength * (1 - 0.3 * moon);
+      }
+      if (zenith) uniforms.uZenith.value.setRGB(zenith[0], zenith[1], zenith[2]);
     },
     update(dt) {
       uniforms.uTime.value += dt;

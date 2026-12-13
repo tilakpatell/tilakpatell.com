@@ -151,7 +151,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   // the far castle, its windows on the near castle’s night
   // (its greenhouses and boathouse each a mesh of their own, put away by the grounds while the model stands
   // there: built into the one mesh they stood inside the models wherever the far castle was drawn)
-  const far = createFarCastle({ house, ground, night: materials.uniforms.uNight, apart: [...MODELLED.keys()] });
+  const far = createFarCastle({ house, ground, night: materials.uniforms.uNight, eye: materials.uniforms.uEye, apart: [...MODELLED.keys()] });
   far.mesh.castShadow = false;
   far.mesh.receiveShadow = false;
   const farTriangles = far.mesh.geometry.attributes.position.count / 3;

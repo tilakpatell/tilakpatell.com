@@ -6,7 +6,8 @@
 // GLSL into a 'nodes' world's closure.
 //
 //   createHouse(look) → { uniforms, toneMapping, exposure, material(opts) (a
-//     MeshLambertNodeMaterial; with `sheen`, a MeshPhongNodeMaterial: below), adopt(root) (a classic lit material met is
+//     MeshLambertNodeMaterial; with `sheen`, a MeshPhongNodeMaterial; with `pbr`, a
+//     MeshStandardNodeMaterial: below), adopt(root) (a classic lit material met is
 //     swapped on its object for its node twin), set(look), light(...), sky(...),
 //     ground(map: groundmapNodes', opts) }
 //   houseOn({ renderer, scene, ... }) → the house, following the world's light
@@ -16,7 +17,7 @@
 // after any other hook, as before.
 
 import * as THREE from 'three';
-import { MeshLambertNodeMaterial, MeshPhongNodeMaterial } from 'three/webgpu';
+import { MeshLambertNodeMaterial, MeshPhongNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { clamp, diffuseColor, dot, emissive, max, metalness, mix, normalWorldGeometry, normalize, positionWorld, pow, select, smoothstep, uniform, vec3 } from 'three/tsl';
 import { asNode, onColor, onFog, onLight, viewRay } from './hookNodes';
 
@@ -49,6 +50,15 @@ function sheened(opts, { specular = 0x111111, shininess = 30 } = {}) {
   const m = new MeshPhongNodeMaterial({ ...opts, ...(node(specular) ? {} : { specular }), ...(node(shininess) ? {} : { shininess }) });
   if (node(specular)) m.specularNode = specular;
   if (node(shininess)) m.shininessNode = shininess;
+  return m;
+}
+
+// a standard material with its roughness and metalness: numbers, or nodes that vary them
+function physical(opts, { roughness = 0.8, metalness = 0 } = {}) {
+  const node = (v) => v != null && typeof v === 'object' && v.isNode;
+  const m = new MeshStandardNodeMaterial({ ...opts, ...(node(roughness) ? {} : { roughness }), ...(node(metalness) ? {} : { metalness }) });
+  if (node(roughness)) m.roughnessNode = roughness;
+  if (node(metalness)) m.metalnessNode = metalness;
   return m;
 }
 
@@ -161,9 +171,15 @@ export function createHouse(look = {}) {
     // glints off it in a Blinn highlight; the look's shade takes the glint
     // away where the face is in shadow, as it takes the light.
     //   sheen: { specular (a colour, or a node), shininess (a number, or a node) }
-    // Without it nothing changes: the same Lambert, the same program.
-    material({ sheen = null, ...opts } = {}) {
-      const m = sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
+    // `pbr` is the opt-in for a surface with a roughness and a metalness of
+    // its own (a scan’s, a wet stone’s): three’s standard material, whose
+    // diffuse is the same Lambert and whose highlight is the microfacet
+    // one, in the look as an adopted model’s standard material is (a metal
+    // keeps its light in the shade by its metalness).
+    //   pbr: { roughness (a number, or a node), metalness (a number, or a node) }
+    // Without either nothing changes: the same Lambert, the same program.
+    material({ sheen = null, pbr = null, ...opts } = {}) {
+      const m = pbr ? physical(opts, pbr) : sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
       patch(m);
       return m;
     },
