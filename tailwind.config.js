@@ -9,6 +9,10 @@ export default {
         sans: ['"Archivo Variable"', 'Archivo', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
+      // the house's smallest type: nothing in the shell is set under --fs-xs (13px)
+      fontSize: {
+        xs: ['var(--fs-xs)', { lineHeight: '1.125rem' }],
+      },
       borderRadius: {
         card: 'var(--r-card)',
         panel: 'var(--r-panel)',

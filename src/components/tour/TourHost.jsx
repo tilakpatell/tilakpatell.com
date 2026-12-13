@@ -7,8 +7,6 @@ import { local, storage } from '../../lib/hooks';
 import { TOUR_EVENT, TOUR_KEY, TOUR_MINUTES, TOUR_NAMES, isLightRoute, offerFirst, offerHere, openTour, parseTourLink, readProgress, samePage, startAt, tourFor, unfinished, writeProgress } from '../../lib/tour';
 import { seenBefore } from '../../lib/visit';
 import { planOf } from './plan';
-import { BRIEF_EVENT, BRIEF_KEY, briefHere, briefKeyFor, sawBrief } from './brief';
-import { guideKeyFor } from '../guide/routes';
 import { isMapPath } from '../../lib/view';
 import { handheld, openBigScreen } from '../../lib/handheld';
 import { goOrAsk } from '../handheld/go';
@@ -16,10 +14,10 @@ import './offer.css';
 
 // Always in the shell, and small: starts a tour of the site when asked
 // (openTour: ⌘K, the guide, the terminal, the checklist, a ?tour= link),
-// and offers one on a first arrival; and a world's basics, the first time
-// you arrive in it (before you're dropped in) or when the guide asks
-// (openBrief). The tour (Tour.jsx) and what each says load the first time
-// one's offered or started.
+// and offers one on a first arrival. The tour (Tour.jsx) and what each says
+// load the first time one's offered or started. (A world has no basics of
+// its own any more: you're dropped straight in, and its controls are in the
+// guide.)
 //
 // Two sorts of tour: the view's (the shell of the universe or the classic
 // site, on the page you're on) and an audience's (the hiring tour, the
@@ -30,10 +28,10 @@ import './offer.css';
 const loadTour = () => import('./Tour');
 const Tour = lazy(loadTour);
 
-// An audience's chapters for the view and page you're in, a chapter that's a
-// world's basics given its cards. Empty when they aren't written yet. The
-// shell's stops and each audience's hello come from steps.js too, when it
-// gives them (chapters/shared.js).
+// An audience's chapters for the view and page you're in, a chapter that's
+// the map's flying cards (briefs.js) given them. Empty when they aren't
+// written yet. The shell's stops and each audience's hello come from
+// steps.js too, when it gives them (chapters/shared.js).
 async function chaptersFor(audience, view, here) {
   const plan = planOf(await import('./steps'), audience, view, here);
   if (!plan.some((c) => c.brief)) return plan;
@@ -41,12 +39,11 @@ async function chaptersFor(audience, view, here) {
   return plan.map((c) => (c.brief ? { ...c, stops: BRIEFS[c.brief] ?? [] } : c));
 }
 
-// what a run shows: a world's basics, the view's tour, or an audience's
+// what a run shows: the view's tour, or an audience's
 // chapters (one alone, `only`, when the guide's list asks for one) and where
 // in them to start; `view` when an audience has none written yet, and the
 // view's tour stands in
 async function loadRun(run) {
-  if (run.kind === 'brief') return { list: (await import('./briefs')).BRIEFS[run.name] };
   const { TOURS } = await import('./steps');
   if (!run.audience) return { list: TOURS[run.name] };
   const plan = await chaptersFor(run.audience, run.view, run.here);
@@ -97,10 +94,8 @@ export default function TourHost() {
   const { unlock } = useAchievements();
   // the one running: { kind: 'tour', name: 'universe' | 'classic' }, an
   // audience's { kind: 'tour', name, audience, view, here, chapter?, stop?,
-  // todo?, to?, only? }, or { kind: 'brief', name: a world's key, page: the
-  // guide's key it's on}; `n` counts starts, so starting again starts over
+  // todo?, to?, only? }; `n` counts starts, so starting again starts over
   const [run, setRun] = useState(null);
-  const [asked, setAsked] = useState(null); // a page's own basics, waiting to show the first time: { key, page }
   const [loaded, setLoaded] = useState(null); // { run, list | chapters, start }
   const [offer, setOffer] = useState(false);
   // the note offering to carry on a tour left part way: { audience, chapter, stop, n, of, after: 'excursion' | 'arrival' }
@@ -141,18 +136,8 @@ export default function TourHost() {
           : { kind: 'tour', name: view, n: starts.current },
       );
     };
-    const onBrief = (e) => {
-      const name = e.detail?.key ?? briefKeyFor(where.current);
-      if (!name) return;
-      if (e.detail?.first) setAsked({ key: name, page: guideKeyFor(where.current) });
-      else setRun({ kind: 'brief', name, page: guideKeyFor(where.current) });
-    };
     window.addEventListener(TOUR_EVENT, onStart);
-    window.addEventListener(BRIEF_EVENT, onBrief);
-    return () => {
-      window.removeEventListener(TOUR_EVENT, onStart);
-      window.removeEventListener(BRIEF_EVENT, onBrief);
-    };
+    return () => window.removeEventListener(TOUR_EVENT, onStart);
   }, []);
 
   const remember = (patch) => local.set(TOUR_KEY, writeProgress(local.get(TOUR_KEY, null), patch));
@@ -197,13 +182,11 @@ export default function TourHost() {
   const ready = loaded?.run === run ? loaded : null;
 
   // A page with another tour (back to the map from the feed, out of a
-  // world) ends the view's tour (and a page's own basics not shown yet);
-  // the feed moving the address as you scroll doesn't, nor picking a place
+  // world) ends the view's tour; the feed moving the address as you scroll doesn't, nor picking a place
   // on the map. An audience's tour ends on Back, or a push off its chapter's
   // page; the feed's own moves (replaces) never end it.
   const kind = tourFor(pathname);
-  const page = guideKeyFor(pathname);
-  useEffect(() => setRun((r) => (r && (r.kind === 'brief' ? r.page !== page : !r.audience && r.name !== kind) ? null : r)), [kind, page]);
+  useEffect(() => setRun((r) => (r && !r.audience && r.name !== kind ? null : r)), [kind]);
   useEffect(() => {
     if (!expected.current) return;
     if (navType === 'POP' || (navType === 'PUSH' && !samePage(pathname, expected.current))) {
@@ -211,32 +194,6 @@ export default function TourHost() {
       setRun((r) => (r?.audience ? null : r));
     }
   }, [location.key, pathname, navType]);
-
-  // A world's basics, the first time you're in it (or a page's own, the
-  // first time it asks): once nothing's covering it for two checks running,
-  // before you've had the chance to be dropped in. Remembered as soon as
-  // they show; the guide shows a world's again.
-  const briefKey = asked?.page === page ? asked.key : briefKeyFor(pathname);
-  useEffect(() => {
-    if (!briefKey || !briefHere(briefKey, local.get(BRIEF_KEY, []), navigator.webdriver)) return undefined;
-    loadTour();
-    let calm = 0;
-    const check = setInterval(() => {
-      calm = busy() ? 0 : calm + 1;
-      if (calm < 2) return;
-      clearInterval(check);
-      local.set(BRIEF_KEY, sawBrief(local.get(BRIEF_KEY, []), briefKey));
-      setRun(
-        (r) =>
-          r ?? {
-            kind: 'brief',
-            name: briefKey,
-            page: guideKeyFor(where.current),
-          },
-      );
-    }, 700);
-    return () => clearInterval(check);
-  }, [briefKey]);
 
   // The offer, on a first visit's arrival at the map or the feed (a return
   // isn't called new: lib/visit's seenBefore): once nothing's
@@ -376,7 +333,6 @@ export default function TourHost() {
       carryOn({ audience: was.audience, chapter: p.chapter, stop: p.stop }, 'excursion');
     }
   };
-  const onBriefSeen = (key) => local.set(BRIEF_KEY, sawBrief(local.get(BRIEF_KEY, []), key));
 
   return (
     <>
@@ -458,13 +414,11 @@ export default function TourHost() {
             list={ready.list}
             chapters={ready.chapters}
             start={ready.start}
-            kind={run.kind}
             pathname={pathname}
             onEnd={end}
             onProgress={onProgress}
             onNavigate={onNavigate}
             onAction={onAction}
-            onBriefSeen={onBriefSeen}
           />
         </Suspense>
       )}

@@ -96,8 +96,6 @@ export const ISLAND = {
     'src/components/guide/abouts.js',
     'src/components/guide/pages.js',
     'src/components/guide/routes.js',
-    'src/components/tour/brief.js',
-    'src/components/tour/briefs.js',
     'src/components/universe/landing/sceneLanding.js',
     'src/components/universe/universes.js',
     'src/components/universe/universes.test.js',
