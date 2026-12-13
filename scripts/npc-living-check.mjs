@@ -14,7 +14,10 @@ import { freePort } from './lib/noise.mjs';
 const captureOnly = process.argv.includes('--capture-only');
 const software = process.argv.includes('--software');
 const webgl = process.argv.includes('--webgl');
-const route = process.argv.find((a) => a.startsWith('--world='))?.slice(8) ?? 'tatooine';
+// --cast: the living cast's ground check (lane E) alone: someone met, left, the page reloaded, and the same person met again
+// (on Nevarro: Tatooine's ground is the Battlefront engine's now, gameLevels.js's surfaceTo)
+const castOnly = process.argv.includes('--cast');
+const route = process.argv.find((a) => a.startsWith('--world='))?.slice(8) ?? (castOnly ? 'nevarro' : 'tatooine');
 const fixtureOnly = process.argv.includes('--fixture-only');
 const out = resolve('lab/npc-living');
 await mkdir(out, { recursive: true });
@@ -254,6 +257,55 @@ async function fixture(page, base) {
   return { work, heard, recovering, threat, reloaded, persisted: persisted ? JSON.parse(persisted) : null };
 }
 
+// The living cast on the ground: a hostile from a fixed quest slot is hurt
+// badly and left alive; the page reloads (the ledger is written as the page
+// goes) and the same slot gives the same person back, remembered, scarred,
+// named over its head, with a line about last time. Then one downs you, and
+// after another reload it says so.
+async function castCheck(page) {
+  const view = () => page.evaluate(() => window.__surfaceScene.cast.view());
+  const spawn = async (kind) => {
+    await page.evaluate((k) => window.__surfaceScene.cast.spawn(k), kind);
+    await page.waitForFunction(() => window.__surfaceScene.cast.view().length > 0, null, { timeout: 30000 });
+    await waitSimulation(page, 1);
+  };
+  const reload = async () => {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    const loaded = await routeReady(page);
+    if (!loaded.ready) throw new Error('the route did not come back after the reload');
+  };
+  const meet = async () => {
+    // (it sees you: a line from one that remembers you, its plate up close)
+    await page.waitForFunction(() => window.__surfaceScene.cast.view()[0]?.line, null, { timeout: 30000 }).catch(() => {});
+    return (await view())[0];
+  };
+  await page.evaluate(() => window.localStorage.removeItem('tp-cast-v1'));
+  await spawn('stormtrooper');
+  const first = (await view())[0];
+  record('cast: a hostile on the ground is somebody, met for the first time', first && !first.remembered && /^TK-\d{4}$/.test(first.label), first);
+  await page.evaluate(() => { window.__surfaceScene.cast.hit(1); window.__surfaceScene.cast.hit(2); });
+  const hurt = (await view())[0];
+  await page.screenshot({ path: resolve(out, 'cast-first-meeting.png') });
+  await reload();
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tp-cast-v1') ?? 'null'));
+  await spawn('stormtrooper');
+  const again = await meet();
+  record('cast: after a reload the same slot gives the same person back, remembered', again && again.id === first.id && again.remembered && again.met >= 1, { first, hurt, again, saved: Boolean(saved) });
+  record('cast: it bears the mark of last time and its name over its head', again?.marks.includes('scar') && again.scarred && / the [A-Z]/.test(again.label), again);
+  record('cast: its line refers to last time (maimed)', Boolean(again?.line) && /feel the last one|healed|Damage on record|again/i.test(again.line[1]), again?.line);
+  await page.screenshot({ path: resolve(out, 'cast-met-again.png') });
+  await page.evaluate(() => window.__surfaceScene.cast.down());
+  const downer = (await view())[0];
+  record('cast: one who downs you says so', Boolean(downer?.line), downer?.line);
+  await reload();
+  await spawn('stormtrooper');
+  const third = await meet();
+  // (its line opens on the most salient thing between you, story.js's salient: maimed outranks downing you)
+  record('cast: the third meeting remembers both meetings, and opens on the worst of them', third?.id === first.id && third.met >= 2 && third.tally?.downedYou >= 1 && /feel the last one|healed|One of us/i.test(third?.line?.[1] ?? ''), third);
+  await page.screenshot({ path: resolve(out, 'cast-third-meeting.png') });
+  return { first, hurt, again, downer, third };
+}
+
 async function seedContext(context) {
   await context.addInitScript(() => {
     for (const [key, value] of Object.entries({ 'tp-intro': '1', 'tp-start': '"home"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-tour': '"skipped"', 'tp-galaxy-panel': '"tucked"' })) window.localStorage.setItem(key, value);
@@ -310,13 +362,23 @@ try {
   await server.listen();
   const base = server.resolvedUrls.local[0];
   console.log(`NPC check: ${base} (${software ? 'SwiftShader' : 'ANGLE D3D11'})`);
-  browser = await chromium.launch({ executablePath: browserPath('edge', process.env), headless: true, args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  browser = await chromium.launch({ executablePath: browserPath('edge', process.env) ?? browserPath(null, process.env) ?? undefined, headless: true, args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await seedContext(context);
   const page = await context.newPage();
   attachDiagnostics(page, 'desktop');
   const url = `${base}?quality=low${webgl ? '&gpu=webgl' : ''}#/galaxy/${route}/surface`;
-  if (!fixtureOnly) {
+  if (castOnly) {
+    try {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      result.loaded = await routeReady(page);
+      record('real route advances its simulation clock', result.loaded.ready, result.loaded);
+      if (result.loaded.ready) result.cast = await castCheck(page);
+    } catch (e) {
+      result.routeFailure = String(e.stack);
+      record('cast scenario completed', false, e.message);
+    }
+  } else if (!fixtureOnly) {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
       result.loaded = await routeReady(page);
@@ -333,7 +395,7 @@ try {
       record('real route scenario completed', false, e.message);
     }
   }
-  if (!captureOnly) {
+  if (!captureOnly && !castOnly) {
     await page.close();
     const fixturePage = await context.newPage();
     attachDiagnostics(fixturePage, 'fixture');
@@ -349,7 +411,7 @@ try {
   console.error(e.message);
 } finally {
   result.completed = new Date().toISOString();
-  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
+  await writeFile(resolve(out, captureOnly ? 'capture-only.json' : castOnly ? 'cast-report.json' : fixtureOnly ? 'fixture-report.json' : 'report.json'), JSON.stringify(result, null, 2));
   const summary = {
     started: result.started, completed: result.completed, route, assets: result.assets, software, webgl, fixtureOnly, sources: result.sources,
     checks: result.checks.map(({ name, pass, evidence }) => ({ name, pass, ...(typeof evidence?.moved === 'number' ? { metres: evidence.moved } : {}) })),
@@ -359,7 +421,7 @@ try {
     errors: result.errors, failedResponses: result.failedResponses, failedRequests: result.failedRequests, fatal: result.fatal, routeFailure: result.routeFailure,
     screenshots: (await readdir(out)).filter((name) => name.endsWith('.png')),
   };
-  await writeFile(resolve(out, fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
+  await writeFile(resolve(out, castOnly ? 'cast-summary.json' : fixtureOnly ? 'fixture-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2));
   await browser?.close();
   await server.close();
 }
