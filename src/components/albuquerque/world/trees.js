@@ -1,6 +1,6 @@
 // The town's street and yard trees on High and Ultra: the Nature MegaKit's
-// (public/kit/naturemega/, Quaternius, CC0, already the galaxy's and
-// Dickansh's) in place of the soft lumps of leaves city.js builds, which read
+// (public/kit/naturemega/, Quaternius, CC0, already the galaxy's
+// and other worlds') in place of the soft lumps of leaves city.js builds, which read
 // as bubbles from above: a broad tree is one of three common trees, a tall
 // one a pine, each as its LOD1 (a thousand to two thousand triangles, leaves
 // cut out of a map, lit as one crown), one instanced draw a part a model.
