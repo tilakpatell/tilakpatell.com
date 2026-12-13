@@ -309,6 +309,7 @@ void main() {
 // ── Stars ──
 
 export const STAR_FRAG = `
+#define STAR_HEAT 1.6
 uniform float uTime;
 uniform vec3 uColor;
 uniform float uSeed;
@@ -334,7 +335,8 @@ void main() {
   // where it boils over (they bloom); darker and redder toward the edge
   float mu = sat(dot(nrm(vNW), nrm(cameraPosition - vW)));
   float heat = sat(0.2 + 0.4 * (0.5 + 0.5 * cells) + 0.45 * smoothstep(-0.45, 0.55, gran));
-  vec3 lanes = uColor * vec3(0.8, 0.55, 0.5) * 0.4;
+  // (the lanes six tenths of the granules, not a third: a photosphere is even, and a face of dark lanes read as a grey ball)
+  vec3 lanes = uColor * vec3(0.85, 0.65, 0.6) * 0.7;
   // (a warm star's granules run toward yellow, a blue one's toward white)
   vec3 toward = mix(vec3(1.0, 0.97, 0.95), vec3(1.0, 0.75, 0.4), step(uColor.b, uColor.r));
   vec3 granules = mix(uColor, toward, 0.3) * 1.15;
@@ -344,15 +346,17 @@ void main() {
   col *= 0.82 + 0.3 * (w * 0.5 + 0.5);
   col *= 0.45 + 0.55 * sqrt(mu);
   col *= mix(vec3(1.0, 0.62, 0.45), vec3(1.0), smoothstep(0.0, 0.55, mu));
-  // from far off it burns brighter, so the whole disc blooms
+  // the disc is the brightest thing on the frame, brighter than the light round it (STAR_HEAT: it was 1, under
+  // its own corona); from far off it burns brighter still, so the whole disc blooms
   float far = smoothstep(600.0, 3500.0, length(cameraPosition - vW));
-  col *= 1.0 + 1.3 * far;
+  col *= STAR_HEAT + 0.7 * far;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
 
-// the corona close in (streamers that slowly turn and change) and a wide
-// glow, stronger from further off
+// the corona close in (a thin rim and faint streamers that slowly turn and change: a real corona is a
+// millionth of its disc, so it is kept well under the disc, universe/sun.js's rule) and a wide glow, a
+// trace close in and stronger from further off, where the star is a point and the glow is a lens's
 export const GLOW_FRAG = `
 uniform float uTime;
 uniform vec3 uColor;
@@ -371,16 +375,16 @@ void main() {
   if (r > 0.9 && d < 3.0) {
     vec2 ring = vC / max(l, 1e-4);
     float rays = snoise(vec3(ring * 1.3, uTime * 0.04 + uSeed)) * 0.65 + snoise(vec3(ring * 3.2, uTime * 0.07 + uSeed + 3.0)) * 0.35;
-    float inner = exp(-d * 7.0);
-    float outer = exp(-d * (2.8 - 1.0 * sat(rays)));
-    corona = inner * 1.15 + outer * (0.2 + 0.45 * smoothstep(-0.1, 0.8, rays));
+    float inner = exp(-d * 12.0);
+    float outer = exp(-d * (3.4 - 1.4 * sat(rays)));
+    corona = inner * 0.9 + outer * (0.05 + 0.2 * smoothstep(-0.1, 0.8, rays));
     corona *= 1.0 - smoothstep(2.2, 3.0, d);
   }
   float far = smoothstep(750.0, 4500.0, vDist);
-  float halo = (0.05 + 0.16 * far) / (1.0 + d * d * (0.9 - 0.6 * far)) + exp(-d * 0.9) * 0.12;
+  float halo = (0.015 + 0.195 * far) / (1.0 + d * d * (0.9 - 0.6 * far)) + exp(-d * 1.6) * (0.03 + 0.09 * far);
   halo *= 1.0 - smoothstep(uReach * 0.55, uReach, r);
   vec3 white = mix(uColor, vec3(1.0, 0.94, 0.86), 0.5);
-  vec3 col = mix(uColor, white, exp(-d * 6.0)) * corona * 1.9 + uColor * halo;
+  vec3 col = mix(uColor, white, exp(-d * 6.0)) * corona * 1.4 + uColor * halo;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;

@@ -14,7 +14,7 @@
 import { MAP_DEPTH, MAP_N } from '../../../lib/land/flight/mapRaster';
 import { leafOf, sizeAt } from '../../../lib/land/flight/quadtree';
 import { WORKER } from './groundCore';
-import { LABEL_H, MAP_CELL, MAP_KEEP, biomeRgb, cellAddress, miniScale, placeLabels, project, visibleLeaves } from './mapRules';
+import { LABEL_H, MAP_CELL, MAP_KEEP, biomeRgb, miniScale, placeLabels, project, visibleLeaves } from './mapRules';
 
 // behind the ground's leaves (their priority is their depth, 0 to 6), two at
 // a time, so the pool always has a worker for the ground
@@ -257,7 +257,8 @@ export function createMap({ spec, workers, makeCanvas = defaultCanvas }) {
       labels(ctx, named.sort((a, b) => a[0] - b[0]).map(([, ...rest]) => rest), inDisc);
       shipAt(ctx, r, r, headingUp ? 0 : ship.yaw);
       ctx.restore();
-      return `Cell ${cellAddress(ship.x, ship.z)}`;
+      // (no caption: the shared world's cell address says nothing to a visitor)
+      return '';
     },
 
     // the full map: the squares in view at `scale` m a px, the cells' grid,

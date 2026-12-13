@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Dundie from '../components/office/Dundie';
 import FactCheck from '../components/office/FactCheck';
 import OfficeFloor from '../components/office/OfficeFloor';
@@ -16,6 +16,7 @@ import { audioContext } from '../lib/audio';
 import { useDocumentTitle } from '../lib/hooks';
 import '@fontsource/courier-prime/700.css';
 import '../styles/lazy/office.css';
+import { wayOut } from '../components/worlds/worlds';
 
 const sfx = () => import('../lib/sfx');
 // the office to walk about in, as Jim (components/office/world), on top of the page
@@ -71,6 +72,7 @@ const OPENING = { title: 'The “Showed Up” Dundie', desc: 'For coming to the 
 // then the office from above (pick a desk), Dwight's fact check, scenes from
 // the show, and the Dundies, where every easter egg found is an award.
 export default function Scranton() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Scranton');
   const { unlocked } = useAchievements();
   const { twss, parkour } = useFun();
@@ -151,8 +153,8 @@ export default function Scranton() {
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-6">
             <WorldSwitcher />
-            <Link to="/" className="btn btn-ghost">
-              Back to the site
+            <Link to={way.to} className="btn btn-ghost">
+              {way.label}
             </Link>
           </div>
         </section>

@@ -490,7 +490,7 @@ export default function Terminal() {
         return [L('  Speak, friend, and enter…', 'ok')];
       },
       avengers: () => {
-        setTimeout(() => goOrAsk(navigate, '/avengers'), 400);
+        setTimeout(() => goOrAsk(navigate, '/avengers/compound'), 400);
         return [L('  F.R.I.D.A.Y.: Welcome to the compound.', 'ok')];
       },
       scranton: () => {

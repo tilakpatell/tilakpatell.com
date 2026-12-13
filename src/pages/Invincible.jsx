@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAchievements } from '../components/Achievements';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import Sky from '../components/invincible/Sky';
@@ -12,6 +12,7 @@ import { jumpTo } from '../lib/anchors';
 import { useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import '@fontsource/bebas-neue/400.css';
 import '../components/invincible/invincible.css';
+import { wayOut } from '../components/worlds/worlds';
 
 const sfx = () => import('../lib/sfx');
 const sound = (name) => {
@@ -45,6 +46,7 @@ const TICKER = ['Flight', 'Strength', 'Speed', 'Healing', 'A very long life', 'A
 // rougher as it goes. The figures are the site's own models, photographed
 // (scripts/inv-figures.mjs).
 export default function Invincible() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Invincible');
   const reduced = useReducedMotion();
   const { unlock } = useAchievements();
@@ -148,8 +150,8 @@ export default function Invincible() {
             <a href="#inv-versus" className="btn btn-ghost inv-btn-ghost" onClick={(e) => jumpTo(e, 'inv-versus')}>
               Who wins?
             </a>
-            <Link to="/" className="btn btn-ghost inv-btn-ghost">
-              Back to the site
+            <Link to={way.to} className="btn btn-ghost inv-btn-ghost">
+              {way.label}
             </Link>
           </div>
           <p className="inv-count" aria-live="polite">
