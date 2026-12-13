@@ -22,6 +22,8 @@ import { UNIVERSES } from '../../universes';
 export const WORLDS = Object.freeze(UNIVERSES.filter((u) => u.kind === 'fandom').map((u) => Object.freeze({ id: u.id, accent: u.accent })));
 export const BOOTH = Object.freeze({ w: 3.2, d: 2.2, h: 2.6 });
 export const TUBES = Object.freeze(['email', 'github', 'linkedin']);
+const SUN = '#ffd9a0'; // the sun’s light in through the glass
+const SCREEN_GLOW = '#7fd4ff'; // a console’s screens on whoever stands at it
 const AISLE = 2.5; // metres either side of the spine kept clear in the hall
 const OUT = 0.9; // a booth’s back from the row’s edge (homePlan.js’s PROP_OUT)
 const HALL_DOOR = 3.6; // metres either side of the hall’s door on the row’s east wall kept clear (its surround)
@@ -130,4 +132,44 @@ export default Object.freeze({
     solids.push({ room: 'deck', box: { x0: D.x1 - 4.1, x1: D.x1 - 2.7, z0: D.z0 + 2.7, z1: D.z0 + 4.1, y0: 0, y1: 2 } });
     panel('view', 'deck', 'w', D.z0 + 6, { y: 2.6, w: 3.4, h: 2 });
   },
+  // ── the night watch: blue under a low roof light, each console’s glow, a lamp where someone works, a
+  // spot a booth, and the sun in through the east glass (the dish’s beacon, which moves, is the scene’s) ──
+  lights({ B, H, things, glow }) {
+    const rows = [];
+    const mid = (H.z0 + H.z1) / 2;
+    // (the sun through the hall’s glass, two shafts across the consoles; and through the deck’s)
+    for (const dz of [-4.5, 4.5]) rows.push({ kind: 'spot', room: 'hall', at: [H.x1 - 1.2, 3.7, mid + dz], to: [H.x1 - 12, 0, mid + dz * 0.8], colour: SUN, strength: 420, reach: 20, angle: 0.5, soft: 0.85, cone: 1, fitting: false });
+    const D = B.deck;
+    rows.push({ kind: 'spot', room: 'deck', at: [D.x1 - 1.2, 3.6, (D.z0 + D.z1) / 2], to: [D.x0 + 3.5, 0, (D.z0 + D.z1) / 2 + 1], colour: SUN, strength: 300, reach: 16, angle: 0.5, soft: 0.85, cone: 1, fitting: false });
+    // (a console lights whoever stands at it)
+    for (const c of things.props.filter((p) => p.piece === 'console')) rows.push({ kind: 'point', room: c.room, at: [c.x + Math.sin(c.yaw) * 0.5, 1.55, c.z + Math.cos(c.yaw) * 0.5], colour: SCREEN_GLOW, strength: 7, reach: 5, glow: 0.01, pool: 0.5 });
+    // (the array’s model under its own spot, the aisle’s edges in the station’s colour)
+    rows.push({ kind: 'spot', room: 'hall', at: [-7.4, H.h - 0.6, mid], to: [-10, 1.6, mid], colour: '#dfe8ff', strength: 300, reach: 14, angle: 0.36, cone: 0.8 });
+    for (const k of [-1, 1]) rows.push({ kind: 'strip', room: 'hall', from: [k * 2.6, H.z0 + 0.7], to: [k * 2.6, H.z1 - 0.7], colour: glow, strength: 3, reach: 6, w: 0.08, spill: 1 });
+    // (a warm spot a booth, from a track down the row’s middle)
+    const R = B.row;
+    for (const b of boothsOf(R)) rows.push({ kind: 'spot', room: 'row', at: [(R.x0 + R.x1) / 2 + Math.sin(b.yaw) * -1.2, R.h - 0.5, b.z], to: [b.x, 1.2, b.z], colour: '#ffe2bd', strength: 170, reach: 11, angle: 0.4, soft: 0.7, cone: 0.7 });
+    // (the post room’s working lamps: over the bench, over the pigeonholes, at each tube)
+    const P = B.post;
+    for (const x of [P.x0 + 7.6, P.x1 - 6]) rows.push({ kind: 'spot', room: 'post', at: [x, P.h - 0.5, P.z1 - 3.2], to: [x, 1, P.z1 - 1.3], colour: '#ffdcae', strength: 150, reach: 9, angle: 0.5, cone: 0.7 });
+    for (const t of tubesOf(P)) rows.push({ kind: 'point', room: 'post', at: [t.x, 2.75, t.z + 0.5], colour: '#ffd9b0', strength: 5, reach: 4.5, glow: 0.05 });
+    // (a low lamp over the lounge’s table; the listening post lit by its scopes)
+    const G = B.lounge;
+    rows.push({ kind: 'point', room: 'lounge', at: [G.x0 + 4.4, 3.1, (G.z0 + G.z1) / 2 - 0.2], colour: '#ffcf99', strength: 16, reach: 8, glow: 0.14 });
+    const N = B.listen;
+    rows.push({ kind: 'point', room: 'listen', at: [(N.x0 + N.x1) / 2, 2.8, N.z0 + 2.4], colour: '#9fd0ff', strength: 12, reach: 8, glow: 0.01, pool: 0.6 });
+    return rows;
+  },
+  grade: Object.freeze({
+    base: Object.freeze({ key: 0.95, keyColour: '#b9caff', fill: 0.4, ambient: 0.16, ambientColour: '#56689a', haze: 0.5, hazeColour: '#a9c0ff', strips: 0.22, reflections: 0.4 }),
+    rooms: Object.freeze({
+      hall: Object.freeze({ key: 0.7, haze: 0.65 }),
+      row: Object.freeze({ key: 0.8, keyColour: '#c9d2ff', haze: 0.55 }),
+      post: Object.freeze({ key: 0.85, keyColour: '#ffe8cc', ambientColour: '#7a7384', haze: 0.4 }),
+      lounge: Object.freeze({ key: 0.5, keyColour: '#ffe0bd', ambientColour: '#75697a', strips: 0.1 }),
+      listen: Object.freeze({ key: 0.22, fill: 0.2, ambient: 0.07, strips: 0.03, reflections: 0.15, haze: 0.3 }),
+      deck: Object.freeze({ key: 0.3, fill: 0.25, ambient: 0.1, strips: 0.06, reflections: 0.25, haze: 0.7, hazeColour: '#ffe2b8' }),
+    }),
+    reflect: Object.freeze({ walls: '#080b13', deck: '#06080e', strips: '#cfe0ff' }),
+  }),
 });
