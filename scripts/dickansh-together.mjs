@@ -81,6 +81,7 @@ if (!base) {
 const relays = fakeRelays();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs() });
 const errors = [];
+const everyone = []; // (each friend's browser, for what each held when a step fails)
 const report = { at: new Date().toISOString(), quiz: {}, tiffin: null };
 let failures = 0;
 const check = (ok, what) => {
@@ -122,6 +123,7 @@ async function friend(name, { tablet = false, pad = false } = {}) {
   );
   await relays.attach(ctx);
   const page = await ctx.newPage();
+  everyone.push({ name, page });
   page.setDefaultNavigationTimeout(300000);
   page.on('pageerror', (e) => errors.push(`${name}: ${String(e.message).slice(0, 200)}`));
   page.on('console', (m) => m.type() === 'error' && !/WebGL|GPU stall|404/.test(m.text()) && errors.push(`${name}: ${m.text().slice(0, 200)}`));
@@ -345,6 +347,17 @@ try {
   if (tiffin) await tiffinTogether();
 } catch (e) {
   console.log(`  FAIL ${e.message.split('\n')[0]}`);
+  console.log(`  at ${e.stack?.split('\n').find((l) => l.includes('dickansh-together'))?.trim()}`);
+  for (const f of everyone) {
+    const v = await f.page
+      .evaluate(() => {
+        const l = window.__dkQuiz;
+        const x = l?.view();
+        return x ? { self: l.self.slice(0, 8), host: x.host, phase: x.s?.phase, q: x.s?.q, table: x.s?.id, hostOf: x.s?.host?.slice(0, 8), players: x.s ? Object.entries(x.s.players).map(([id, p]) => `${p.n}:${id.slice(0, 8)}${p.r ? ' ready' : ''}${p.off ? ' gone' : ''}`) : null, card: document.querySelector('.dk-quiz')?.innerText.slice(0, 160) } : { card: document.querySelector('.dk-quiz')?.innerText.slice(0, 160) ?? null };
+      })
+      .catch(() => 'closed');
+    console.log(`  ${f.name}: ${JSON.stringify(v)}`);
+  }
   failures += 1;
 }
 report.errors = errors;
