@@ -18,8 +18,17 @@
 //   tiffinFloors() → its floors
 // nearTo(x, z, y, { job }) → what F does where you stand: { id, label } or null
 //   (a chair to sit on, the manager, the order window, a station)
-// route(from, to) → [[x, z], …] the way between two of NODES's places, along
-//   the hall's and the kitchen's aisles (for the staff and the guests)
+// route(from, to, { avoid, must }) → [[x, z], …] the way between two of NODES's
+//   places, along the hall's and the kitchen's aisles (for the staff and the
+//   guests); `avoid`: station kinds whose close-up the way keeps out of
+//   (seenFrom), but for its first and last metre, where it may start or end at
+//   one; where no way keeps out of all of them, out of as many as it can, and
+//   always out of `must`'s (the one you're working at); the shortest way if
+//   none keeps out of those
+// seenFrom(kind, x, z) → whether someone stood at x, z is in that station's
+//   close-up: any of their body, feet to head and a quarter-metre either side,
+//   inside its camera's frame (eye to look, 58° up and down, a 16:9 screen, a
+//   tenth's margin)
 // queueSpot(i) → [x, z] the i-th place in the line at the order window
 // inside(x, z) → whether that's in the building
 
@@ -252,7 +261,45 @@ function joinOf(name) {
   if (table < 0 || table === undefined) return null;
   return TIFFIN.tables[table][1] < ZC ? 'south' : 'north';
 }
-function hops(from, to) {
+// the station's camera, as a pinhole: its eye, and the frame's half-sizes as slopes
+const VIEW = { fov: 58, aspect: 16 / 9, margin: 1.1 };
+export function seenFrom(kind, x, z) {
+  const s = STATIONS[kind];
+  if (!s) return false;
+  const [ex, ey, ez] = s.eye;
+  const f = [s.look[0] - ex, s.look[1] - ey, s.look[2] - ez];
+  const fl = Math.hypot(...f);
+  const fw = f.map((v) => v / fl);
+  // (right: forward × up; up′: right × forward)
+  const rl = Math.hypot(fw[2], fw[0]) || 1;
+  const rt = [-fw[2] / rl, 0, fw[0] / rl];
+  const up = [rt[1] * fw[2] - rt[2] * fw[1], rt[2] * fw[0] - rt[0] * fw[2], rt[0] * fw[1] - rt[1] * fw[0]];
+  const tv = Math.tan(((VIEW.fov / 2) * Math.PI) / 180) * VIEW.margin;
+  const th = tv * VIEW.aspect;
+  for (const h of [0.1, 0.5, 0.9, 1.3, 1.7])
+    for (const side of [-0.25, 0, 0.25]) {
+      const v = [x + rt[0] * side - ex, FLOOR + h - ey, z + rt[2] * side - ez];
+      const d = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2];
+      if (d < 0.1) continue;
+      const px = (v[0] * rt[0] + v[1] * rt[1] + v[2] * rt[2]) / d;
+      const py = (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / d;
+      if (Math.abs(px) <= th && Math.abs(py) <= tv) return true;
+    }
+  return false;
+}
+// whether the straight walk from a to b is seen from any of `kinds`, leaving out what's within
+// `spare` of the ends given (the walk's own start and end, at a station of its own)
+function seenOn(a, b, kinds, spare) {
+  const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2));
+  for (let i = 0; i <= n; i++) {
+    const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n];
+    if (spare.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1)) continue;
+    if (kinds.some((k) => seenFrom(k, p[0], p[1]))) return true;
+  }
+  return false;
+}
+
+function hops(from, to, ok = () => true) {
   const seen = new Map([[from, null]]);
   const queue = [from];
   while (queue.length) {
@@ -260,7 +307,7 @@ function hops(from, to) {
     if (at === to) break;
     for (const [a, b] of EDGES) {
       const next = a === at ? b : b === at ? a : null;
-      if (next && !seen.has(next)) {
+      if (next && !seen.has(next) && ok(at, next)) {
         seen.set(next, at);
         queue.push(next);
       }
@@ -271,11 +318,28 @@ function hops(from, to) {
   for (let at = to; at; at = seen.get(at)) out.unshift(at);
   return out;
 }
-export function route(from, to) {
+// every way of choosing n of list's
+function choose(list, n) {
+  if (n === 0) return [[]];
+  if (n > list.length) return [];
+  const [head, ...rest] = list;
+  return [...choose(rest, n - 1).map((c) => [head, ...c]), ...choose(rest, n)];
+}
+export function route(from, to, { avoid = [], must = [] } = {}) {
   const a = NODES[from] ? from : joinOf(from);
   const b = NODES[to] ? to : joinOf(to);
   if (!a || !b) return null;
-  const path = hops(a, b);
+  const spare = [placeAt(from), placeAt(to)].filter(Boolean);
+  const keepOut = (kinds) => (kinds.length ? hops(a, b, (p, q) => !seenOn(NODES[p], NODES[q], kinds, spare)) : null);
+  // (out of all of them, else all but one, else all but two, … never leaving `must`'s out)
+  const free = avoid.filter((k) => !must.includes(k));
+  let path = null;
+  for (let drop = 0; drop <= free.length && !path; drop++)
+    for (const left of choose(free, free.length - drop)) {
+      path = keepOut([...must, ...left]);
+      if (path) break;
+    }
+  path ??= hops(a, b);
   if (!path) return null;
   const pts = path.map((n) => NODES[n]);
   if (!NODES[from]) pts.unshift(placeAt(from));

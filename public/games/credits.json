@@ -7009,6 +7009,20 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/do/breaker": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0d-1285-7587-a545-d4bb82614fcd",
+    "files": [
+      "public/models/universe/home/do/breakerhq.glb",
+      "public/models/universe/home/do/breaker.glb",
+      "public/models/universe/home/do/breakerlo.glb"
+    ],
+    "name": "A breaker box on the wall of the Terminal station’s server room, its slot empty for the lever the site builds (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-do.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/home/door": {
     "source": "https://www.meshy.ai",
     "id": "01a26642-f78f-7572-99d0-2072bec1c10c",
@@ -7131,6 +7145,76 @@
     "source": "https://www.meshy.ai",
     "id": "01a26f06-9843-7263-867a-f0b7f4bd7b2d",
     "name": "sable, a dome-headed envoy, one of the universe’s own aliens: an original design generated for this site with Meshy AI (scripts/meshy-home-f1.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/crown": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-3fc3-70b7-b842-81180c6d6ed8",
+    "files": [
+      "public/models/universe/home/home/crownhq.glb",
+      "public/models/universe/home/home/crown.glb",
+      "public/models/universe/home/home/crownlo.glb"
+    ],
+    "name": "The Home station’s orrery’s frame: the brass crown it hangs from under the dome (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/console": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-4718-7005-9fca-6fc85838d52f",
+    "files": [
+      "public/models/universe/home/home/consolehq.glb",
+      "public/models/universe/home/home/console.glb",
+      "public/models/universe/home/home/consolelo.glb"
+    ],
+    "name": "The Home station’s course console on the atrium’s floor by the orrery (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/backbar": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-4e75-76ce-b05a-308363bad38e",
+    "files": [
+      "public/models/universe/home/home/backbarhq.glb",
+      "public/models/universe/home/home/backbar.glb",
+      "public/models/universe/home/home/backbarlo.glb"
+    ],
+    "name": "The Home station’s cantina’s bar back: shelves of bottles behind the bar (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/bronze": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-570d-7282-b503-065d48f842cc",
+    "files": [
+      "public/models/universe/home/home/bronzehq.glb",
+      "public/models/universe/home/home/bronze.glb",
+      "public/models/universe/home/home/bronzelo.glb"
+    ],
+    "name": "The Home station’s garden’s bronze in its pool: a figure holding up a ringed world (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/telescope": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-5e46-71ac-96f0-40726baa7d0c",
+    "files": [
+      "public/models/universe/home/home/telescopehq.glb",
+      "public/models/universe/home/home/telescope.glb",
+      "public/models/universe/home/home/telescopelo.glb"
+    ],
+    "name": "The Home station’s gallery’s brass telescope at its windows (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -7333,20 +7417,6 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
   },
-  "polyhaven/universe/home/home/statue": {
-    "source": "https://polyhaven.com/a/bronze_whale_statue",
-    "id": "bronze_whale_statue",
-    "files": [
-      "public/models/universe/home/home/statuehq.glb",
-      "public/models/universe/home/home/statue.glb",
-      "public/models/universe/home/home/statuelo.glb"
-    ],
-    "name": "Poly Haven’s bronze_whale_statue: the bronze in the middle of the garden’s pool, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
-    "authors": [
-      "Tina"
-    ],
-    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
-  },
   "polyhaven/universe/home/home/flowers": {
     "source": "https://polyhaven.com/a/flower_gazania",
     "id": "flower_gazania",
@@ -7361,6 +7431,90 @@
       "Jenelle van Heerden"
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "meshy/universe/home/experience/radar": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-7492-704c-87ab-0cf93ef15101",
+    "files": [
+      "public/models/universe/home/experience/m-radarhq.glb",
+      "public/models/universe/home/experience/m-radar.glb",
+      "public/models/universe/home/experience/m-radarlo.glb"
+    ],
+    "name": "A radar on its turning pedestal, SRC’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/desk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-7c27-7272-9241-cf99590b7f4f",
+    "files": [
+      "public/models/universe/home/experience/m-deskhq.glb",
+      "public/models/universe/home/experience/m-desk.glb",
+      "public/models/universe/home/experience/m-desklo.glb"
+    ],
+    "name": "An analyst’s desk, Empowerreg’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/spectrometer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-82f3-737e-b253-dd22c746ae6b",
+    "files": [
+      "public/models/universe/home/experience/m-spectrometerhq.glb",
+      "public/models/universe/home/experience/m-spectrometer.glb",
+      "public/models/universe/home/experience/m-spectrometerlo.glb"
+    ],
+    "name": "A laser spectrometer on the optical bench, Pendar’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/headphones": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-89c1-746c-9287-6eff5184c791",
+    "files": [
+      "public/models/universe/home/experience/m-headphoneshq.glb",
+      "public/models/universe/home/experience/m-headphones.glb",
+      "public/models/universe/home/experience/m-headphoneslo.glb"
+    ],
+    "name": "A pair of headphones on the listening stand, Bose’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/engine": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-91aa-74dd-bb7b-68ae4b533a23",
+    "files": [
+      "public/models/universe/home/experience/m-enginehq.glb",
+      "public/models/universe/home/experience/m-engine.glb",
+      "public/models/universe/home/experience/m-enginelo.glb"
+    ],
+    "name": "A turbine engine on its stand, RTX’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/rack": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27105-ecd1-73e1-a111-f06ebd106fcb",
+    "files": [
+      "public/models/universe/home/experience/m-rackhq.glb",
+      "public/models/universe/home/experience/m-rack.glb",
+      "public/models/universe/home/experience/m-racklo.glb"
+    ],
+    "name": "A server rack in small, AWS’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   },
   "home-experience/radio": {
     "source": "https://polyhaven.com/a/vintage_radio_transceiver",

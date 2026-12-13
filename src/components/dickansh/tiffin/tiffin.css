@@ -496,6 +496,8 @@
 @media (hover: none) { .tf-hud > .tf-hovertag { display: none; } }
 .tf-slot-zone { display: flex; min-width: 0; height: 44px; flex: 1 1 auto; align-items: center; justify-content: center; padding: 0 0.6rem; border: 3px dashed var(--tf-outline); border-radius: 12px; background: #e6f0ff; }
 .tf-slot-zone[data-full] { border-style: solid; background: #e9f8e4; }
+.tf-slot-zone[data-nudge] { animation: tf-slot-nudge 1.4s ease-in-out infinite; } /* (the first visit's step: drag a ticket here) */
+@keyframes tf-slot-nudge { 50% { background: #fff3c2; border-color: var(--tf-chilli); } }
 .tf-slot-hint { overflow: hidden; color: var(--tf-ink); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .tf-bell { display: inline-flex; flex: none; min-height: 44px; align-items: center; gap: 0.4rem; padding: 0 1rem; border: 3px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); box-shadow: 0 3px 0 var(--tf-outline); color: var(--tf-ink); font: 400 1.1rem / 1 var(--tf-display); cursor: pointer; }
 .tf-bell:disabled { cursor: default; opacity: 0.5; }
@@ -670,6 +672,8 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 }
 .tf-manager .tf-title { font-size: 1.3rem; }
 .tf-manager-go { display: grid; gap: 0.45rem; }
+.tf-manager-pad { margin: 0; color: var(--tf-muted); font-size: 0.75rem; font-weight: 800; }
+@media (pointer: coarse) { .tf-manager-pad { display: none; } } /* (a controller's word, not a tablet's) */
 .tf-manager .tf-btn { justify-content: flex-start; }
 .tf-manager .tf-btn kbd { margin-right: 0.1rem; }
 .tf-manager .tf-btn svg:last-child:not(:first-child) { margin-left: auto; }
@@ -691,7 +695,7 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-pass li[data-pass='streak'] svg, .tf-pass li[data-pass='usual'] svg { color: var(--tf-chilli); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-hovertag, .tf-guide[data-how] .tf-guide-n, .tf-streak, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
+  .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-hovertag, .tf-slot-zone[data-nudge], .tf-guide[data-how] .tf-guide-n, .tf-streak, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
 }
 
 /* Controller cursor follows the canvas and never intercepts touch or mouse; its help sits over the work strip. */

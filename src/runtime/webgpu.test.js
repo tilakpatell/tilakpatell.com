@@ -65,7 +65,7 @@ vi.mock('../lib/three/light/passes.js', () => ({
   }),
 }));
 
-const { PASS_DEPTH, adapterLimits, buildPostProcessing, compileUnder, notePassDepth, composerGlow, composerSizes, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
+const { CHAIN_WARM, PASS_DEPTH, adapterLimits, buildPostProcessing, compileUnder, warmChain, notePassDepth, composerGlow, composerSizes, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
 const { mipBias, setMipState } = await import('../lib/three/mipBias');
 
 const fakeCanvas = () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -264,6 +264,41 @@ describe('buildPostProcessing', () => {
     expect(posts.at(-1).dispose).toHaveBeenCalled();
     chain.render();
     expect(posts.at(-1).render).not.toHaveBeenCalled();
+  });
+  it('links a chain’s own passes as it compiles: the chain drawn as a frame draws it, not only loaded', async () => {
+    const chain = buildPostProcessing({}, [{ kind: 'render', scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera() }, { kind: 'output' }]);
+    await chain.compile();
+    // (no pipeline guard on this renderer: drawn once, all it makes made in the draw)
+    expect(posts.at(-1).render).toHaveBeenCalledTimes(1);
+    chain.dispose();
+  });
+  it('draws nothing to compile a chain let go before it was built', async () => {
+    const chain = buildPostProcessing({}, [{ kind: 'render', scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera() }, { kind: 'output' }]);
+    chain.dispose();
+    await chain.compile();
+    expect(posts.at(-1).render).not.toHaveBeenCalled();
+  });
+  it('links the game light’s chain as it compiles, and not once it is let go', async () => {
+    const lit = buildPostProcessing({}, [{ kind: 'render' }, { kind: 'ssgi' }, { kind: 'output' }]);
+    await lit.compile();
+    expect(built.at(-1).pipeline.render).toHaveBeenCalledTimes(1);
+    const gone = buildPostProcessing({}, [{ kind: 'render' }, { kind: 'ao' }, { kind: 'output' }]);
+    gone.dispose();
+    await gone.compile();
+    expect(built.at(-1).pipeline.render).not.toHaveBeenCalled();
+    lit.dispose();
+  });
+  it('warms a chain through the pipeline guard, everything it shows and nothing more, then waits for the chip, each for CHAIN_WARM at most', async () => {
+    const order = [];
+    const warm = vi.fn(async () => (order.push('warm'), { draws: 3, most: 2, settled: true }));
+    const done = vi.fn(async () => order.push('fence'));
+    const renderer = {};
+    const render = () => {};
+    expect(await warmChain(renderer, render, { warm, done })).toEqual({ draws: 3, most: 2, settled: true });
+    expect(warm).toHaveBeenCalledWith({ renderer, draw: render, reveal: false, wait: CHAIN_WARM });
+    // (and then the chip's work waited for, so a first frame doesn't wait behind it)
+    expect(done).toHaveBeenCalledWith(renderer, { cap: CHAIN_WARM });
+    expect(order).toEqual(['warm', 'fence']);
   });
   it('says whether the chain is temporal, for the mip bias at native (lane N2)', async () => {
     setMipState({ scale: 1, classic: false });

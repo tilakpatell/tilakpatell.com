@@ -41,3 +41,43 @@ Looked at, each one, at mid and at high. What they show that is not yet right, a
 ## Meshy
 
 None spent: 0 of the lane’s 900 credits. The session could not write the owner’s key to `.env.local` (its permission check refused the write), so the balance was not read either; the hand-off’s figure, 10,079 on the day, is the last one known.
+
+## Its light, 2026-12-13
+
+`home.js`’s `lights` and `grade` (drawn by `places/homeLamps.js`), measured the same way with the same views, the lamps in. No frame is over, and no page error.
+
+| where you stand | low (175, 400,000) | mid (250, 750,000) | high (350, 1,500,000) |
+| --- | --- | --- | --- |
+| the atrium, end to end | 71, 87,645 | 59, 124,580 | 83, 152,990 |
+| the cantina, from its door | 95, 155,010 | 86, 211,955 | 121, 319,185 |
+| the cantina, from among its tables (the worst frame) | 153, 281,160 | 144, 415,237 | 165, 508,895 |
+| the garden, from its door | 60, 141,869 | 63, 243,337 | 84, 323,626 |
+| the gallery, from its door | 56, 77,194 | 56, 108,106 | 77, 140,915 |
+
+| | |
+| --- | --- |
+| `10-high-lit-the-atrium.jpg` | the atrium in its amber, the dome’s light down on the floor under the orrery |
+| `11-high-lit-the-cantina.jpg`, `14-low-lit-the-cantina.jpg` | the cantina dark, a pool of light under each hung lamp, at high and at low |
+| `12-high-lit-the-garden.jpg` | the garden under its grow lamps, the bronze lit |
+| `13-high-lit-the-gallery.jpg` | the gallery cool, the blue strip under its windows |
+
+## Its own pieces, 2026-12-13
+
+The five pieces made with Meshy (`scripts/meshy-home-home.mjs`): 180 credits, the balance 9,124 before and 8,944 after. Each piece’s triangles at low, mid and high: the crown 5,400, 9,000, 9,000; the console 5,234, 6,648, 6,648; the bar back 6,000, 10,000, 10,000; the bronze 4,799, 7,999, 7,999; the telescope 5,088, 6,000, 6,000. Drawn in software (SwiftShader), so no frame time here is a real chip’s.
+
+The cantina’s worst view (`--at "-25.5,-16,1.5708"`), the whole frame, calls and triangles, measured twice on `main` and twice with the pieces in, at low:
+
+| | first | second |
+| --- | --- | --- |
+| `main` | 107, 345,192 | 111, 438,542 |
+| with the pieces | 117, 460,010 | 113, 354,168 |
+
+The frame swings by about 100,000 triangles between two runs of the same tree: who of the regulars is in it when the shot is taken (the walker’s round goes through the cantina) decides it, and both trees go over half low’s row (400,000) in one of their two runs. The pieces add about 6,000 there (the bar back’s light cut). At high the same view is 129 calls and 577,111 triangles, under half its row.
+
+| | |
+| --- | --- |
+| `15-high-the-bronze.jpg` | the garden’s bronze in its pool, a figure holding up a ringed world |
+| `16-high-the-telescope.jpg` | the gallery’s brass telescope at its windows |
+| `17-high-the-bar-back.jpg` | the cantina’s bar back behind the bar |
+| `18-mid-the-course-console.jpg` | the course console on the atrium’s floor by the orrery |
+| `19-mid-the-crown-over-the-orrery.jpg` | the orrery under the dome, its crown over its sun |

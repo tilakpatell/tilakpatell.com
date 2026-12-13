@@ -27,6 +27,8 @@
 //   a pose is held (the shared clock is 0 there, and a fight on then would
 //   add a draw to the pose) or in the core (a hand-made region or the Rick
 //   and Morty pocket, whose pictures stay as they are).
+// fightCycle(system, t) → { cycle, until } while the system's fight is on at t (cycle: which of its
+//   fights on the shared clock, the same count for every pilot; until: when it goes out), else null
 // fightNode(system) → { id: 'node:<system id>', kind: 'beacon', at, region: null, name }:
 //   where its fight burns, as a node farFights.js's pickFightNode takes
 
@@ -84,6 +86,16 @@ export function fightOf(system, t) {
   const f = traitsOf(system);
   if (!f.fights || !isOn(f.phase, t)) return null;
   return { id: `fight:${system.id}`, at: placeOf(system), size: f.size, hot: f.hot, system: system.id, name: nameOf(system) };
+}
+
+export function fightCycle(system, t) {
+  const f = traitsOf(system);
+  if (!f.fights) return null;
+  const k = t / FIGHTS_OUT.every + f.phase;
+  const into = k - Math.floor(k);
+  const on = FIGHTS_OUT.on / FIGHTS_OUT.every;
+  if (!(into < on)) return null;
+  return { cycle: Math.floor(k), until: t + (on - into) * FIGHTS_OUT.every };
 }
 
 export function fightsAround(systems, cam, t, { max = 3, far, held = false, core = false } = {}) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DANGER_PAY } from '../economy';
 import { areaOf } from '../market/areas';
-import { PLAY, combatWithAids, mining, ordersGain, perMinute, targets, worksRun } from './pacing';
+import { PLAY, combatWithAids, mining, ordersGain, perMinute, shortageGain, targets, worksRun } from './pacing';
 import { PROFILES, SYSTEMS, coreStats } from './profiles';
 
 // the spec's targets, and a fifth either way (a change that moves one more fails here)
@@ -68,6 +68,18 @@ describe('the pace of the ships’ tiers', () => {
       const { combat, explore, trade } = perMinute(t);
       const all = [combat, explore, trade + gain];
       expect(Math.max(...all) / Math.min(...all), `Mk ${t}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('keeps a far fight’s shortage, added to trade, within three times the least of the three, every ship', () => {
+    for (const ship of ['neutral', 'rv', 'xwing']) {
+      for (let t = 1; t <= 5; t++) {
+        const p = perMinute(t, ship);
+        const gain = shortageGain(t, ship);
+        expect(gain, `${ship} Mk ${t}`).toBeGreaterThan(0);
+        const all = [p.combat, p.explore, p.trade + gain];
+        expect(Math.max(...all) / Math.min(...all), `${ship} Mk ${t}`).toBeLessThanOrEqual(3);
+      }
     }
   });
 
