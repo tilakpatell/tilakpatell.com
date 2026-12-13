@@ -9,7 +9,7 @@ export default function ProjectCard({ project, compact = false, large = false, h
   return (
     <Link
       to={`/projects/${project.id}`}
-      className={`card card-lift group h-full overflow-hidden p-4 sm:p-5 ${horizontal ? 'grid gap-5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]' : 'flex flex-col'} ${large ? 'sm:p-6' : ''}`}
+      className={`card card-lift group h-full overflow-hidden p-5 ${horizontal ? 'grid gap-5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]' : 'flex flex-col'} ${large ? 'sm:p-6' : ''}`}
     >
       <ProjectThumb stage={project.stage} className={thumbClass} />
       <div className={`flex flex-col ${horizontal ? '' : 'mt-5'} ${large ? 'md:flex-none' : 'flex-1'}`}>

@@ -6,11 +6,18 @@
 // retained (the ship models, the crew). The core is pure: `loaders` and
 // `forget` are passed in.
 //
-// createAssets({ loaders, forget, concurrency }) → { texture(url, opts),
+// The same owner reaches the loaders' own page-life caches (lib/cacheLedger):
+// `owner(id)` puts that world in front, so what the shared loaders hand out
+// is noted under it, and `drop(id)` forgets what it alone asked for there
+// too; `retain(url)` keeps a URL in both.
+//
+// createAssets({ loaders, forget, concurrency, ledger }) → { texture(url, opts),
 //   gltf(url, opts), audio(url), prefetch(urls, { priority, kind }),
 //   retain(url), release(url), owner(id), drop(id), stats() }
 
-export function createAssets({ loaders, forget = {}, concurrency = 2 }) {
+import { ledger as pageLedger } from '../lib/cacheLedger';
+
+export function createAssets({ loaders, forget = {}, concurrency = 2, ledger = pageLedger }) {
   const cached = new Map(); // url → { kind, promise, owners: Set, retained }
   let owner = null;
   const queue = []; // { url, kind, opts, priority }
@@ -75,6 +82,7 @@ export function createAssets({ loaders, forget = {}, concurrency = 2 }) {
       pump();
     },
     retain(url) {
+      ledger?.retain(url);
       const entry = cached.get(url);
       if (entry) entry.retained = true;
       else cached.set(url, { kind: null, owners: new Set(), retained: true, promise: null, pending: true });
@@ -89,8 +97,10 @@ export function createAssets({ loaders, forget = {}, concurrency = 2 }) {
     },
     owner(id) {
       owner = id;
+      ledger?.front(id);
     },
     drop(id) {
+      ledger?.drop(id);
       for (const [url, entry] of [...cached]) {
         entry.owners.delete(id);
         if (!entry.owners.size && !entry.retained && !entry.pending) letGo(url, entry);

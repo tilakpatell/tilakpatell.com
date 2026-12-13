@@ -96,3 +96,6 @@ html[data-mode='dark'] .backdrop-cy[data-faction='decepticon'] { --cy-light: #b4
 .clip-board-by { font-size: 0.8125rem; color: var(--muted); }
 .clip-board-btn[aria-pressed='true'] .clip-board-by::after { content: ' · playing'; color: var(--accent-text); }
 @media (prefers-reduced-motion: reduce) { .clip-board-btn { transition: none; } .clip-board-btn:active { transform: none; } }
+
+/* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
+@keyframes cy-blink { 50% { opacity: 0.15; } }

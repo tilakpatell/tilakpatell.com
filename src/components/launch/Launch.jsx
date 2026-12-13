@@ -11,9 +11,7 @@ import { INTRO_EVENT, markSeen } from '../../lib/visit';
 import { audioContext } from '../../lib/audio';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
 import { TOUR_KEY, writeProgress } from '../../lib/tour';
-import { BRIEF_KEY, sawBrief } from '../tour/brief';
 import { after, arrival, covers, firstStage, mapAhead, readPath, visitOf, waysIn } from './rules';
-import { FLY_BRIEF } from './cards';
 import { useMapState } from './useLaunch';
 
 // The launch: everything between arriving at the front door (/) and flying
@@ -231,8 +229,6 @@ function Run() {
   // the quick tour seen (finished or skipped part way): the map's offer of a
   // longer tour isn't made over it as well (the guide has them)
   const toured = () => local.set(TOUR_KEY, writeProgress(local.get(TOUR_KEY, null), {}));
-  // its flying card stands in for the map's first-flight basics
-  const onCard = (card) => card.id === 'fly' && local.set(BRIEF_KEY, sawBrief(local.get(BRIEF_KEY, []), FLY_BRIEF));
   // On to a part that loads (the crawl, the cockpit) in a transition: the
   // part on screen stays up until the next can draw, rather than a gap of
   // the cover between them while its file comes
@@ -295,7 +291,6 @@ function Run() {
           onPick={pick}
           tour={{
             next: after('tour', { reduced }),
-            onCard,
             onDone: () => {
               toured();
               const next = after('tour', { reduced });

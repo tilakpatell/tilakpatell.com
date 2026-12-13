@@ -9,7 +9,7 @@
 /* A hover stays with the pointer: on a touch screen a tapped card no longer
    stays lifted after the finger has gone. */
 @media (hover: none) {
-  .card-lift:hover, a.card:hover, .card-hover:hover { transform: none; }
+  .card-lift:hover, a.card:hover { transform: none; }
 }
 
 /* The button’s glow eases in with its colour */

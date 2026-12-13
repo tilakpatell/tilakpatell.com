@@ -50,11 +50,13 @@ import { SAVE_KEY, asOwner, load } from './day';
 import { createWalled } from './walled';
 import { LAMP_NAME } from './lamp';
 import { precompile } from '../../../lib/three/renderer';
+import { approach } from '../../../lib/ease';
 import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, nearTo, route } from './plan';
 import { WALK, blocked } from '../granbyplan';
 
 const HALL = [28.5, 78]; // the hall's middle
 const LIGHTS = 40; // metres: the house's lights come on within this
+const ROOM_LIGHT = 0.75; // the environment's strength indoors (the party keeps its night's, ../herostage.js)
 const FIRST = [1, 6, 14]; // seats the house's first guests are at (not the door's)
 const AMBIENT = [
   { items: [{ dish: 'masala_dosa' }], drink: 'filter_coffee' },
@@ -105,6 +107,12 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   const closeups = showing(createCloseups(food), house.anchors.stations);
   // (every station's things out on its worktop, your tray, and your hands at the one you're at: ./worksets.js)
   const worksets = createWorksets(food, { shadows: detail !== 'low', renderer, lamp: scene.getObjectByName(LAMP_NAME) ?? null });
+  // indoors, the room's own reflections (the scene's environment, ../scene.js's RoomEnvironment,
+  // a lit room) brought up from the party's night: the steel shows the room instead of black and
+  // one clipped highlight, and nothing in the hall has to glow to look lit. It's the environment's
+  // strength alone, a uniform, so no material is built again as you cross the door.
+  const night = scene.environmentIntensity;
+  let roomLight = night;
   let hovered = null; // (the name of what's under the pointer, at a station)
   // (a sign over each station, lit with the dish wanted or at it, and a meter on each with a dish to watch: ./stationsigns.js, ./stationmeter.js)
   const signs = typeof document === 'undefined' ? null : createStationSigns(house.anchors.stations, { thumb: (id) => thumbs.url(id) });
@@ -499,6 +507,8 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       const p = camera.position;
       const dHall = Math.hypot(p.x - HALL[0], p.z - HALL[1]);
       const inn = inside(p.x, p.z);
+      roomLight = approach(roomLight, inn ? ROOM_LIGHT : night, 5, dt);
+      scene.environmentIntensity = roomLight;
       walls.update(camera, mode !== 'station');
       if (warm && renderer) {
         warm = false;
@@ -640,6 +650,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     },
     dispose() {
       gone = true;
+      scene.environmentIntensity = night;
       walls.dispose();
       job.dispose();
       closeups.dispose();

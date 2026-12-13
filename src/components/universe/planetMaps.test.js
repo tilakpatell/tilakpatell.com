@@ -10,7 +10,7 @@ vi.mock('../../lib/three/textures', async (own) => ({
   }),
 }));
 
-const { MAP_NAMES, loadTextures } = await import('./planetMaps');
+const { FADE_S, MAP_NAMES, fadeStep, loadTextures, mapFade, mapFile } = await import('./planetMaps');
 
 describe('loadTextures', () => {
   it('tells the share of the maps in as they come, ending whole even with one missing', async () => {
@@ -98,5 +98,40 @@ describe('mapSwapper: a planet’s near maps put on in place of its own', () => 
     swap({ earth: tex() });
     swap(null);
     expect(mat.map).toBe(own);
+  });
+});
+
+describe('the near maps cross-faded', () => {
+  it('runs 0 to 1 over FADE_S, eased, and holds past it', () => {
+    expect(fadeStep(10, 10)).toBe(0);
+    expect(fadeStep(10, 10 + FADE_S / 2)).toBeCloseTo(0.5, 9);
+    expect(fadeStep(10, 10 + FADE_S)).toBe(1);
+    expect(fadeStep(10, 99)).toBe(1);
+    expect(fadeStep(10, 9)).toBe(0);
+  });
+
+  it('reads both colour maps while it runs, hooked outside the ground’s own', () => {
+    const far = new THREE.Texture();
+    const mat = new THREE.MeshStandardMaterial({ map: far });
+    mat.onBeforeCompile = (shader) => (shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n// ground'));
+    mat.customProgramCacheKey = () => 'ground';
+    const u = mapFade(mat);
+    expect(u.uFadeMap.value).toBe(far);
+    expect(u.uFadeMix.value).toBe(1);
+    expect(mat.customProgramCacheKey()).toBe('fade-ground');
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <map_fragment>' };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain('mix(texture2D(uFadeMap, vMapUv), sampledDiffuseColor, uFadeMix)');
+    expect(shader.fragmentShader.indexOf('uFadeMix);')).toBeLessThan(shader.fragmentShader.indexOf('// ground'));
+    expect(shader.uniforms.uFadeMix).toBe(u.uFadeMix);
+    expect(mapFade(new THREE.MeshStandardMaterial())).toBeNull();
+  });
+
+  it('knows the roughness Music and Cybertron wear now, one file at every level', () => {
+    for (const name of ['music-rough', 'transformers-rough']) {
+      expect(MAP_NAMES).toContain(name);
+      expect(mapFile(name, 'high')).toBe(`${name}.webp`);
+      expect(mapFile(name, 'mid')).toBe(`${name}.webp`);
+    }
   });
 });
