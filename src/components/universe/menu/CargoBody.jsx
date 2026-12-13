@@ -14,7 +14,9 @@ import CargoTab from './CargoTab';
 // you carry is there in every world. Mounted only while its tab is open.
 // A fight's aid (market/aids.js) is the ship's, so on foot its use says
 // so (AIDS.why.foot) rather than nothing.
-// With no crew flown yet, the purse and the record with an empty hold.
+// The orders at the stations you know are here too (CargoTab's OrdersPanel: the best
+// paid first, as there's no ship's sector on foot, and Take only, as there's no flight
+// from a menu on foot). With no crew flown yet, the purse and the record with an empty hold.
 //
 //   <CargoBody ship />   ship: the crew flown last (crews.js's ids), or null
 
@@ -28,6 +30,8 @@ export default function CargoBody({ ship = null }) {
   const jobs = market?.jobs ? market.jobs() : [];
   return (
     <CargoTab
+      crew={crew}
+      room={room}
       hold={sheet?.hold ?? null}
       manifest={manifest}
       wear={crew && market ? market.wearOf(crew) : 0}
