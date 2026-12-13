@@ -13,7 +13,9 @@
 // view's HDR frame for NaN, infinite and blinding pixels instead; SPIN=n
 // turns it over time as the runtime's governor steps the tier down;
 // BEAM=1 (ONLY=i, PROBE=x,y;…) puts the camera beside each door's beam;
-// UNITS=1 lists each shader's texture units.
+// UNITS=1 lists each shader's texture units. EMPTY=1 hides every skinned figure
+// (him and the people) before each shot: the Doomsday page's picture of the
+// compound is `EMPTY=1 W=1600 H=900 Q=high … page`, the place with no one in it.
 import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
@@ -60,6 +62,7 @@ const SHOTS = {
   river: { x: 80, z: 30, face: 0, pitch: 0.1 },
   roof: { x: 80, y: 32, z: 50, mode: 'air', face: Math.PI * 1.2, pitch: 0.35 },
   high: { x: 100, y: 60, z: 170, mode: 'air', face: Math.PI, pitch: 0.55 },
+  page: { x: 150, y: 42, z: 205, mode: 'air', face: Math.PI * 1.15, pitch: 0.32 },
 };
 const want = process.argv.slice(2);
 await page.waitForTimeout(3000);
@@ -250,6 +253,8 @@ for (const [name, s] of Object.entries(SHOTS)) {
   await page.waitForTimeout(s.mode === 'air' ? 600 : 4000);
   if (s.mode === 'air') await page.evaluate((s) => Object.assign(window.__HQWORLD__.sim.h, { x: s.x, z: s.z, y: s.y, vy: 0 }), s);
   await page.waitForTimeout(1500);
+  if (process.env.EMPTY) await page.evaluate(() => window.__HQWORLD__.api.scene.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; }));
+  if (process.env.EMPTY) await page.waitForTimeout(1200);
   await page.locator('.cw-canvas').screenshot({ path: `${out}/hq-${name}.png`, timeout: 180000 });
   const info = await page.evaluate(() => window.__HQWORLD__.api.info);
   console.log(name, JSON.stringify(info));
