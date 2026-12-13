@@ -5,7 +5,7 @@
 // escort's bolts in a Rebel's red or Birdperson's green.
 //
 // createSkirmishes(parent, { fleet, solids, rand, firstId, hulls, graze, zones, spark, wells }) → { start(opts) → bool,
-//   update(dt, t) → events, hit(from, to, damage), targets, active, over,
+//   update(dt, t, viewer, draw) → events, hit(from, to, damage), targets, active, over,
 //   info, clear(), dispose(), bodies (shipHits.js's: its hunters, foes, a
 //   ram on one a shot's hit; its escort, friends; its freighter, civil, and
 //   no shot of yours hurts it, so neither does a ram) }
@@ -133,7 +133,8 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
     },
 
     // `viewer`: where you are (the ship), or null
-    update(dt, t, viewer = null) {
+    // (`draw` false: the rules stepped and its hits flashed, the models left, as hunters.js's)
+    update(dt, t, viewer = null, draw = true) {
       if (!sk.active) {
         if (shown.size || drawn) {
           sync(t);
@@ -144,6 +145,7 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
       }
       const events = sk.update(dt, viewer);
       if (spark) for (const s of sk.sparks) spark(s.at, s.normal, s.size);
+      if (!draw) return events;
       sync(t);
       drawn = true;
       return events;
