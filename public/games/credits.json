@@ -7847,6 +7847,104 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
   },
+  "meshy/universe/home/contact/tubehead": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27101-522e-753b-8b43-5c8b994e29cf",
+    "files": [
+      "public/models/universe/home/contact/tubeheadhq.glb",
+      "public/models/universe/home/contact/tubehead.glb",
+      "public/models/universe/home/contact/tubeheadlo.glb"
+    ],
+    "name": "A pneumatic mail tube terminal in the post room, one a channel, in the Contact station’s comms array (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-contact.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/contact/booth": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27101-5869-72cc-aa19-6173871fee17",
+    "files": [
+      "public/models/universe/home/contact/boothhq.glb",
+      "public/models/universe/home/contact/booth.glb",
+      "public/models/universe/home/contact/boothlo.glb"
+    ],
+    "name": "An embassy booth on embassy row, one a world, in the Contact station’s comms array (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-contact.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/contact/telescope": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27101-5e79-74e2-9501-a8fb351cf9bb",
+    "files": [
+      "public/models/universe/home/contact/telescopehq.glb",
+      "public/models/universe/home/contact/telescope.glb",
+      "public/models/universe/home/contact/telescopelo.glb"
+    ],
+    "name": "The brass telescope on the observation deck, in the Contact station’s comms array (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-contact.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/contact/scopes": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27101-64ca-74ba-9c03-f91b2ad7f16f",
+    "files": [
+      "public/models/universe/home/contact/scopeshq.glb",
+      "public/models/universe/home/contact/scopes.glb",
+      "public/models/universe/home/contact/scopeslo.glb"
+    ],
+    "name": "The bank of round scopes in the listening post, in the Contact station’s comms array (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-contact.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/contact/crest-ring": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27101-6c66-75be-bf5e-5e9f0e94e5cf",
+    "files": [
+      "public/models/universe/home/contact/crest-ringhq.glb",
+      "public/models/universe/home/contact/crest-ring.glb",
+      "public/models/universe/home/contact/crest-ringlo.glb"
+    ],
+    "name": "Middle-earth’s keepsake over its booth on embassy row: a gold ring on a folded map, in the Contact station’s comms array (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-contact.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/contact/crest-shield": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27101-72c1-7605-bb98-ee6762bf5e08",
+    "files": [
+      "public/models/universe/home/contact/crest-shieldhq.glb",
+      "public/models/universe/home/contact/crest-shield.glb",
+      "public/models/universe/home/contact/crest-shieldlo.glb"
+    ],
+    "name": "The Avengers’ keepsake over their booth on embassy row: a round banded shield with a star, in the Contact station’s comms array (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-contact.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/contact/crest-cape": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27101-7995-729d-9ed9-f8d9814fe66d",
+    "files": [
+      "public/models/universe/home/contact/crest-capehq.glb",
+      "public/models/universe/home/contact/crest-cape.glb",
+      "public/models/universe/home/contact/crest-capelo.glb"
+    ],
+    "name": "Invincible’s keepsake over its booth on embassy row: a folded cape and flight goggles on a stand, in the Contact station’s comms array (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-contact.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "gen3d/mv-shelf": {
     "source": "https://www.meshy.ai",
     "id": "01a270e2-3ebc-7592-95c4-164e401394aa",
