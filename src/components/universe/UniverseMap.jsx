@@ -550,7 +550,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} landing={homeBay.landing} />
                 </Suspense>
               )}
-              {homeIn && inStation && !homeCard && !homeIn.stepping && (
+              {homeIn && inStation && !homeCard && !homeHeld && !homeIn.stepping && (
                 <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
                   <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
                   <kbd className="universe-wayin-key" aria-hidden="true">

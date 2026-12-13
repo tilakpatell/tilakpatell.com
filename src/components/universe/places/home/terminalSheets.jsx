@@ -59,7 +59,7 @@ export function Shell({ doing, hands, close }) {
         BLANK,
         L(`  CORE  ${doing.done('breakers') ? 'up' : 'down'}`, 'head'),
         ...LETTERS.map((x) => L(`  breaker ${x.toUpperCase()}   ${doing.seen('use', `breaker-${x}`) ? 'in' : 'out'}`, doing.seen('use', `breaker-${x}`) ? 'ok' : 'out')),
-        L(doing.done('breakers') ? '  All three in. The core is up.' : '  Thrown by hand: A and B by the racks, C by this desk.', 'dim'),
+        L(doing.done('breakers') ? '  All three in. The core is up.' : '  Thrown by hand: A and B south of the racks, C across from this desk.', 'dim'),
       ],
       breakers: () => commands.core(),
       logs: () => LOGS,

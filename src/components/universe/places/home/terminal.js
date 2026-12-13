@@ -19,8 +19,9 @@ export default Object.freeze({
   // own lane makes them its own)
   todo({ H, usable, props, onWall, wallOut }) {
     for (const [letter, side, t] of BREAKERS) {
-      const [px, pz] = onWall(H, side, H.z0 + t, wallOut(H));
-      const [x, z] = onWall(H, side, H.z0 + t, wallOut(H) + 1.3);
+      // (you stand a step to its side, square to the wall: straight in front, your lead’s back hides it)
+      const [px, pz] = onWall(H, side, H.z0 + t + ASIDE, wallOut(H));
+      const [x, z] = onWall(H, side, H.z0 + t + ASIDE, wallOut(H) + 1.3);
       usable(`breaker-${letter}`, 'hall', [x, z], [px, pz], { verb: 'Throw', sign: `Breaker ${letter.toUpperCase()}` });
     }
     const crt = props.find((p) => p.piece === 'crt');
@@ -33,9 +34,12 @@ export default Object.freeze({
   },
 });
 
-// the breakers: each its letter, its wall and how far along it from the hall’s north end, metres
+// the breakers: each its letter, its wall and how far along it from the hall’s north end, metres (clear of
+// the racks, so nothing stands between it and whoever looks over your shoulder)
+// (and how far along the wall from it you stand: north of it, clear of the hall’s south wall)
+export const ASIDE = -0.8;
 export const BREAKERS = Object.freeze([
-  ['a', 'w', 20],
-  ['b', 'e', 20],
-  ['c', 'e', 10],
+  ['a', 'w', 22.2],
+  ['b', 'e', 22.2],
+  ['c', 'w', 10],
 ]);

@@ -18,11 +18,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, grain } from '../../../../lib/three/grain';
+import { ASIDE } from './terminal';
 
 export const LEVER = Object.freeze({ off: -0.9, on: 0.9, time: 0.28 });
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 export const breakerUrl = (tier = 'high') => `/models/universe/home/do/breaker${CUTS[tier] ?? ''}.glb`;
-const BOX = Object.freeze({ w: 0.5, h: 0.95, d: 0.2, y: 0.95 }); // the box built in code, and how high every box hangs (its foot)
+const BOX = Object.freeze({ w: 0.5, h: 0.95, d: 0.12, y: 1.15 }); // the box built in code, and how high every box hangs (its foot)
+const SIZE = 1.3; // every box drawn this much bigger than made, its lever and lamp clear of your lead’s head: it is read over a shoulder
 const CORE = Object.freeze({ z: 7.5, r: 0.42, y0: 3.1, y1: 5.6 }); // metres from the hall’s north end; its radius; its foot and its top
 const DOWN = new THREE.Color('#ff3b2f');
 const UP = new THREE.Color('#5dffa0');
@@ -63,22 +65,27 @@ export function createScene({ tier = 'high', accent = '#5dffa0', plan, things, i
   // the lever in the slot at the box’s middle, the lamp on the lens near its top
   const place = (b, i, h, d) => {
     b.lever.position.set(0, h * 0.5, d - 0.035);
-    lamps.setMatrixAt(i, m4.makeTranslation(b.spot.px + b.out[0] * (d - 0.004), BOX.y + h * 0.745, b.spot.pz + b.out[1] * (d - 0.004)));
+    const out = (d - 0.004) * SIZE;
+    lamps.setMatrixAt(i, m4.makeScale(SIZE, SIZE, SIZE).setPosition(b.at[0] + b.out[0] * out, BOX.y + h * 0.745 * SIZE, b.at[1] + b.out[1] * out));
     lamps.instanceMatrix.needsUpdate = true;
   };
   const breakers = spots.map((s, i) => {
     const nx = s.x - s.px;
     const nz = s.z - s.pz;
+    // (the box is a step along the wall from where you face: terminal.js’s ASIDE)
+    const bx = s.px - (Math.abs(nx) > Math.abs(nz) ? 0 : ASIDE);
+    const bz = s.pz - (Math.abs(nx) > Math.abs(nz) ? ASIDE : 0);
     const group = new THREE.Group();
     group.name = `terminal-${s.use}`;
-    group.position.set(s.px, BOX.y, s.pz);
+    group.position.set(bx, BOX.y, bz);
     group.rotation.y = Math.atan2(nx, nz);
+    group.scale.setScalar(SIZE);
     const body = new THREE.Mesh(boxGeo, steel);
     const lever = new THREE.Mesh(leverGeo, painted);
     group.add(body, lever);
     inRoom('hall', group);
     const l = Math.hypot(nx, nz) || 1;
-    const b = { spot: s, group, body, lever, out: [nx / l, nz / l], k: doing?.seen('use', s.use) ? 1 : 0, glow: 0 };
+    const b = { spot: s, at: [bx, bz], group, body, lever, out: [nx / l, nz / l], k: doing?.seen('use', s.use) ? 1 : 0, glow: 0 };
     b.glow = b.k;
     lever.rotation.x = LEVER.off + (LEVER.on - LEVER.off) * b.k;
     place(b, i, BOX.h, BOX.d);

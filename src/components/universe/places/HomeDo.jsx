@@ -2,13 +2,14 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExtern
 import { QuestList, Toast } from '../../../runtime/hud';
 import { byId } from '../universes';
 import { HOME_WORDS } from '../words';
+import { homeDoneSound, homeUseSound } from '../sounds';
 import { homeDo } from './homeDo';
 import './home.css';
 
 // Things to do, walking a home station (places/homeDo.js counts them): the
 // chip that says how many are done, the list (the HUD kit's QuestList, a
-// tick by each one done and how far along the rest are), a toast as one is
-// done, the prize handed to the wallet once, and the sheet of a thing played
+// tick by each one done and how far along the rest are), a toast and three
+// notes as one is done, the prize handed to the wallet once, and the sheet of a thing played
 // or operated (HomeUse.jsx). L, the chip, or E at the board in the lobby
 // opens the list (a controller's X at the board; a tap on the chip);
 // Esc, L again or its Close shuts it.
@@ -53,6 +54,7 @@ export default function HomeDo({ station, card = null, used = null, hands = 'key
     return homeDo.on((e) => {
       if (e.station !== id || !e.done?.length) return;
       setToast({ key: `${e.by}:${e.id}`, text: e.whole ? HOME_WORDS.doneAll(name) : HOME_WORDS.done(e.done[0].name) });
+      homeDoneSound();
       settle();
     });
   }, [id, name]);
@@ -66,6 +68,7 @@ export default function HomeDo({ station, card = null, used = null, hands = 'key
     const { spot, did } = used;
     if (did === false) return;
     if (spot.use === 'board') return setOpen(true);
+    if (!spot.sheet && !did?.sheet) homeUseSound();
     if (did?.say) setToast({ key: `say:${used.at}`, text: did.say });
     const what = did?.did === undefined ? spot.use : did.did;
     if (what) homeDo.at(id).happen({ by: 'use', id: what });

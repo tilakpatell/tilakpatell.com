@@ -14,7 +14,10 @@
 // what was done.
 //
 //   node scripts/home-do-check.mjs [--station terminal] [--quality mid] [--out lab/home-do] [--ship falcon]
-//     [--port 5297] [--type about] [--no-budget]
+//     [--port 5297] [--type about] [--at "x,z,yaw[;x,z,yaw…]"] [--no-budget]
+//
+// --at adds views of your own (metres, the station’s; yaw 0 looks north), shot before anything is done and
+// again after everything is.
 //
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
@@ -40,6 +43,7 @@ const ship = String(args.ship ?? 'falcon');
 const out = resolve(ROOT, String(args.out ?? 'lab/home-do'));
 const port = Number(args.port ?? 5297);
 const typed = String(args.type ?? 'about');
+const views = args.at ? String(args.at).split(';').map((v) => v.split(',').map(Number)) : [];
 const held = !args['no-budget'];
 const half = { tris: budget(quality).tris / 2, calls: budget(quality).calls / 2 };
 await mkdir(out, { recursive: true });
@@ -146,7 +150,7 @@ async function visit(id) {
     const credits = () => page.evaluate(() => window.__universeDebug.economy?.credits ?? null);
     if (!(await until(() => Boolean(window.__universeDebug.economy), null, 60000))) throw new Error('the wallet never came');
     const before = await credits();
-    const todo = await page.evaluate(async (id) => (await import('/src/components/universe/places/homeDo.js')).homeDo.at(id).todo, id);
+    const todo = await page.evaluate(async (id) => (await import('/src/components/universe/places/homeDo.js')).homeDo.at(id).rows, id);
     if (!todo.length) throw new Error('nothing to do here');
     const me = await page.evaluate(() => window.__universeDebug.dock.now().me);
     const uses = me.spots.filter((s) => s.kind === 'use');
@@ -186,6 +190,15 @@ async function visit(id) {
       } else if (!again) await shot(`${s.use}-used`, { spot: s.id });
       return undefined;
     };
+    // (views of your own, before anything is done and after everything is: a set piece that answers)
+    const look = async (when) => {
+      let n = 0;
+      for (const [x, z, yaw = 0] of views) {
+        if (!(await page.evaluate(([x, z, yaw]) => window.__universeDebug.dock.put(x, z, yaw), [x, z, yaw]))) fail(`${id}: --at ${x},${z} is in no room`);
+        else (await page.waitForTimeout(2600)), await shot(`view-${++n}-${when}`, { at: [x, z, yaw] });
+      }
+    };
+    await look('before');
     for (const s of uses) await press(s);
     // each exhibit a row asks to be read: its card opened and shut
     for (const slot of new Set(todo.filter((r) => r.by === 'read').flatMap((r) => r.of))) {
@@ -208,10 +221,11 @@ async function visit(id) {
     if (after !== paid) fail(`${id}: paid again on a second press (${paid} then ${after})`);
     const kept = await D();
     if (!kept?.seen?.[id]?.length || kept.paid?.[id]?.length !== list.filter((q) => q.done).length) fail(`${id}: the save does not say what was done (${JSON.stringify(kept)})`);
+    await look('after');
     const s0 = uses.find((s) => !s.sheet && s.use !== 'board') ?? uses[0];
     await put(s0);
     await shot('all-done', { done: list.filter((q) => q.done).length, of: list.length, paid, prizes: due });
-    summary.push({ station: id, todo: list.length, done: list.filter((q) => q.done).length, uses: uses.length, paid, prizes: due, each });
+    summary.push({ station: id, rows: list.length, done: list.filter((q) => q.done).length, uses: uses.length, paid, prizes: due, each });
   } catch (e) {
     fail(`${id}: ${e.message}`);
     await page.screenshot({ path: join(out, `${id}-failed.jpg`), type: 'jpeg', quality: 80, timeout: 60000 }).catch(() => {});

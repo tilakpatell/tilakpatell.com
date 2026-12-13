@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HOME_WORDS } from '../words';
-import HomeDo from './HomeDo';
-import HomeUse from './HomeUse';
+import HomeDo from './HomeDo.jsx';
+import HomeUse from './HomeUse.jsx';
 import { homeDo } from './homeDo';
 import { Shell } from './home/terminalSheets';
 
