@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Doors from '../components/middleearth/Doors';
 import Bridge from '../components/middleearth/Bridge';
 import Ring from '../components/middleearth/Ring';
@@ -131,6 +131,7 @@ export default function MiddleEarth() {
   const { place } = useParams();
   const here = placeOf(place);
   const navigate = useNavigate();
+  const [query] = useSearchParams(); // (?read=: Hobbiton opens on the Red Book at Bilbo's desk)
   useDocumentTitle(here ? `${here.name} · Middle-earth` : 'Middle-earth');
   useSectionThemes();
   // the one renderer and loop every picture on the page draws with (the
@@ -368,7 +369,7 @@ export default function MiddleEarth() {
 
       {here?.id === 'shire' && (
         <Suspense fallback={<div className="shire-stage" aria-hidden="true" />}>
-          <ShireWorld onLeave={() => go('bree')} />
+          <ShireWorld onLeave={() => go('bree')} onBook={() => navigate(`/middle-earth/study?page=${bookPageFor('shire')}`)} read={query.get('read')} />
         </Suspense>
       )}
 

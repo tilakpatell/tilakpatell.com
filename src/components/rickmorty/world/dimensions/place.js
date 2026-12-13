@@ -2,6 +2,8 @@
 // the world's coordinates (./destinations.js has the list and the dial; the
 // rows themselves are ./rows1.js, ./rows2.js and ./rows3.js, in dial order).
 
+import { planetShift } from './districts';
+
 export const DEST_COL = { x0: -470, x1: -330 };
 export const DEST_X = (DEST_COL.x0 + DEST_COL.x1) / 2;
 export const destZ = (i) => 900 + 100 * i;
@@ -101,7 +103,10 @@ export const GARAGE_BACK = { x: -301.2, z: 101.4, face: 0 };
 const roams = (ai) => Boolean(ai?.wander || ai?.hunt);
 export function place(i, { id, name, note, kind, deep, wide, sky, ceiling, people = [], extras = [], spots = [], solids = [], tasks = [], say = {}, done = {}, unlock = {}, acts = {}, escape = null, goal = null, collect = null, power = null, deal = null, freeze = null, find = null, sequence = null, rhythm = null, climb = null, caught = null, spotted = null, achieve = null, kinds = [] }) {
   const area = destArea(i, deep, wide);
-  const cx = DEST_X;
+  const shift = planetShift(id, i);
+  const cx = DEST_X + shift;
+  area.x0 += shift;
+  area.x1 += shift;
   const cz = destZ(i);
   const w = (o) => ({ ...o, x: cx + o.dx, z: cz + o.dz, ...(o.ai && { ai: { ...o.ai, ...(o.ai.wander && { wander: o.ai.wander.map(([dx, dz]) => [cx + dx, cz + dz]) }) }, ...(roams(o.ai) && { roams: true }) }) });
   return {

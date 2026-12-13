@@ -13,6 +13,7 @@ import { createSim } from './sim';
 import { record } from '../record';
 import { JUMP, crossPoint, setJump } from './rules';
 import { createSounds } from './sounds';
+import { holdsStill } from './still';
 import { stepOf } from './ghosts';
 import { useTravellers } from '../../middleearth/shared/travellers';
 import { useVoiced } from '../../../lib/useVoiced';
@@ -152,6 +153,13 @@ function World({ gl, setGl, side, menuFrame }) {
   const menu = useWorldMenu({ enabled: gl === 'on' && inView });
   const [conversation, socialHint] = useCastConversation(playing && !menu.open && !list && inView);
   const toMenu = menu.escape;
+  // under that menu with nobody else here, the world holds still (./still.js): the sim isn't stepped (a step's
+  // clock waits) and no frame is asked for. The engine is quiet under it. (The menu opens only once play has
+  // stopped, so no key or button is held for the world to wake to)
+  const still = holdsStill({ menu: menu.open, others: trav.count });
+  useEffect(() => {
+    if (still) sounds.current?.engine({ on: false });
+  }, [still]);
   useEffect(() => {
     if (gl !== 'on' || !inView || playing || list) return undefined;
     const esc = (e) => e.key === 'Escape' && toMenu(e);
@@ -407,7 +415,7 @@ function World({ gl, setGl, side, menuFrame }) {
   // ── a frame ── (run from the runtime's loop: the world's draw)
   const rt = run.rt;
   useEffect(() => {
-    const active = gl === 'on' && inView;
+    const active = gl === 'on' && inView && !still;
     if (!active) return undefined;
     let last = 0;
     const frame = (now) => {
@@ -585,7 +593,7 @@ function World({ gl, setGl, side, menuFrame }) {
     return () => {
       if (frameRef.current === frame) frameRef.current = null;
     };
-  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView, setToast, rt, conversation, ownPad, stopPlaying]);
+  }, [gl, inView, still, playing, cross, save, unlock, trav.ref, turnView, setToast, rt, conversation, ownPad, stopPlaying]);
 
   // a phone's thumbs: the kit's stick on the left (Optimus's knobless ring),
   // looking on the right, the buttons under the right thumb

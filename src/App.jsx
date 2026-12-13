@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { markPages } from './lib/pages';
 import { AchievementProvider, useAchievements } from './components/Achievements';
@@ -28,6 +28,7 @@ import { setJumpCover } from './components/hyperspace3d/timeline';
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
 import Cutscene from './components/cutscene/Cutscene.jsx'; // (an entry cutscene over the way in: cutscene/store.js)
+import ArrivalRoute from './components/rickmorty/ArrivalRoute';
 // (the way between the two views, the pages and the map: lib/viewWay.js)
 import ViewWay from './components/ViewWay';
 import Ambience from './components/ambience/Ambience';
@@ -57,7 +58,8 @@ const Curve = lazy(() => import('./pages/Curve'));
 const GalaxyMission = lazy(() => import('./pages/GalaxyMission'));
 const GalaxySurface = lazy(() => import('./pages/GalaxySurface'));
 const Music = lazy(() => import('./pages/Music'));
-const MiddleEarth = lazy(() => import('./pages/MiddleEarth'));
+const loadMiddleEarth = () => import('./pages/MiddleEarth');
+const MiddleEarth = lazy(loadMiddleEarth);
 const TheRoad = lazy(() => import('./pages/TheRoad'));
 const RedBook = lazy(() => import('./pages/RedBook'));
 const Scranton = lazy(() => import('./pages/Scranton'));
@@ -88,7 +90,7 @@ const BlueSkyJump = lazy(() => import('./components/jumps/BlueSkyJump'));
 const JUMPS = { hyper: Hyperspace, portal: PortalJump, bluesky: BlueSkyJump };
 // the pages a world with an entry cutscene opens on, fetched ahead at the press that goes in
 // (cutscene/ahead.js through lib/pageAhead.js: only this file imports a page), by the loader its route uses
-setPageLoaders({ '/hogwarts': loadHogwarts });
+setPageLoaders({ '/hogwarts': loadHogwarts, '/middle-earth/shire': loadMiddleEarth });
 
 // A chunk fetched ahead of need, whose failure is nobody's: a 503 from
 // Pages, or a file gone in a deploy, would otherwise show as an uncaught
@@ -452,7 +454,8 @@ function Shell() {
                 <Route path="/fly/:planet?" element={<Fly />} /> {/* planet flight */}
                 <Route path="/music" element={<Music />} />
                 <Route path="/middle-earth/road" element={<TheRoad />} />
-                <Route path="/middle-earth" element={<RedBook />} />
+                <Route path="/middle-earth" element={<ToBagEnd />} />
+                <Route path="/middle-earth/study" element={<RedBook />} />
                 <Route path="/middle-earth/map" element={<MiddleEarth />} />
                 <Route path="/middle-earth/:place" element={<MiddleEarth />} />
                 <Route path="/scranton" element={<Scranton />} />
@@ -461,9 +464,11 @@ function Shell() {
                 <Route path="/avengers/*" element={<AvengersMoved />} />
                 <Route path="/cybertron" element={<Cybertron />} />
                 <Route path="/albuquerque" element={<Albuquerque />} />
-                <Route path="/c-137" element={<RickMorty />} />
-                <Route path="/c-137/citadel" element={<Citadel />} />
-                <Route path="/c-137/:planet" element={<RmPlanet />} />
+                <Route element={<ArrivalRoute />}>
+                  <Route path="/c-137" element={<RickMorty />} />
+                  <Route path="/c-137/citadel" element={<Citadel />} />
+                  <Route path="/c-137/:planet" element={<RmPlanet />} />
+                </Route>
                 <Route path="/dot-matrix" element={<DotMatrix />} />
                 <Route path="/dot-matrix/64" element={<Mario64 />} />
                 <Route path="/dot-matrix/minecraft" element={<Minecraft />} />
@@ -498,6 +503,15 @@ function Shell() {
     </SkillsProvider>
     </EconomyProvider>
   );
+}
+
+// Middle-earth's front door is Bilbo's desk in Hobbiton, the Red Book open at the page asked
+// (docs/decisions/2026-12-13-the-red-book-is-read-in-bag-end.md); the study page is /middle-earth/study
+// (the Road's end, ?from=road, still lands in the study, where the Road is won and its journal written)
+function ToBagEnd() {
+  const [q] = useSearchParams();
+  if (q.get('from')) return <Navigate replace to={`/middle-earth/study?${q}`} />;
+  return <Navigate replace to={`/middle-earth/shire?read=${encodeURIComponent(q.get('page') || 'bag-end')}`} />;
 }
 
 export default function App() {

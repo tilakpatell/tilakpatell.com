@@ -37,6 +37,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 .surface-map > .world-canvas:active { cursor: grabbing; }
+.surface-arrival-skip {
+  position: fixed;
+  z-index: calc(var(--z-cover) + 8);
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  background: #182522;
+  color: #fff;
+}
 .surface-loading {
   position: absolute;
   inset: 0;

@@ -28,6 +28,7 @@ import * as rig from './rig';
 import * as loading from './loading';
 import * as ride from './ride';
 import * as foes from './foes';
+import * as places from './places';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
@@ -45,11 +46,12 @@ const FACE = [
   [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
-  [market, ['MarketTab', 'galaxyPort']],
+  [market, ['MarketTab', 'createAidPlay', 'galaxyPort']],
   [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'driveShip', 'feelSpeed', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
   [loading, ['ShipBrief', 'crewById']],
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
+  [places, ['MOONS', 'byId']],
   [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 
