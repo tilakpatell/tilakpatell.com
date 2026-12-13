@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../../lib/rooms/layout';
 import { homeInteriorOf, homeThingsOf } from '../homePlan';
-import terminal, { AISLES, CORE, PLANT } from './terminal';
+import { castOf } from '../homeCast';
+import { lightProblems } from '../homeLights';
+import { roles } from '../../../../data/roles';
+import terminal, { AISLES, BREAKERS, CORE, PLANT, UP_TIME, coreLook, coreToward, roleLog } from './terminal';
 
 const plan = homeInteriorOf('terminal');
 const layout = buildLayout(plan);
@@ -85,5 +88,90 @@ describe('the Terminal, a mainframe', () => {
     const words = homeCards('terminal');
     for (const p of things.panels) if (!['sign', 'way', 'screen', 'floor'].includes(p.style)) expect(words[p.slot]?.panel, p.id).toBeTruthy();
     for (const s of things.spots) if (s.kind === 'read') expect(words[s.slot]?.card, s.id).toBeTruthy();
+  });
+
+  it('stands every breaker clear of the racks: nothing between it and whoever looks over your shoulder', () => {
+    const H = box('hall');
+    for (const [letter, side, t] of BREAKERS) {
+      const z = H.z0 + t;
+      const south = H.z1 - z; // (as the blocks are measured)
+      // (its box and where you stand, a step along the wall, both in a cross aisle: no run of racks beside them)
+      for (const at of [south, south + 0.8]) for (const [b0, b1] of AISLES.blocks) expect(at <= b0 - 0.3 || at >= b1 + 0.3, `${letter} ${at} in ${b0}…${b1}`).toBe(true);
+      expect(['w', 'e']).toContain(side);
+    }
+    // (and not two on one stretch of wall: C is on the far side of the hall from A)
+    expect(new Set(BREAKERS.map(([, side, t]) => `${side}${Math.round(t / 8)}`)).size).toBe(BREAKERS.length);
+  });
+
+  it('brings the core up in its own time, and never past up or down', () => {
+    expect(coreToward(0, true, UP_TIME / 2)).toBeCloseTo(0.5);
+    expect(coreToward(0, true, UP_TIME * 3)).toBe(1);
+    expect(coreToward(1, false, UP_TIME * 3)).toBe(0);
+    expect(coreToward(0.4, true, -1)).toBe(0.4);
+    let p = 0;
+    for (let i = 0; i < 400; i++) {
+      const next = coreToward(p, true, 1 / 60);
+      expect(next).toBeGreaterThanOrEqual(p);
+      expect(next).toBeLessThanOrEqual(1);
+      p = next;
+    }
+    expect(p).toBe(1);
+  });
+
+  it('shows the core dark and its strips red while it is down, alive and green once it is up', () => {
+    const down = coreLook(0);
+    const up = coreLook(1);
+    expect(down.alarm).toBe(1);
+    expect(up.alarm).toBe(0);
+    expect(down.beat).toBe(0); // (no pulse falls down a core that is down)
+    expect(up.beat).toBe(1);
+    expect(down.light).toBeGreaterThan(0);
+    expect(down.light).toBeLessThan(0.3);
+    expect(up.light).toBe(1);
+    expect(up.spin).toBe(1);
+    let was = coreLook(0);
+    for (let p = 0.05; p <= 1.0001; p += 0.05) {
+      const now = coreLook(Math.min(1, p));
+      for (const k of ['light', 'spin', 'beat']) expect(now[k]).toBeGreaterThanOrEqual(was[k]);
+      expect(now.alarm).toBeLessThanOrEqual(was.alarm);
+      for (const v of Object.values(now)) expect(v >= 0 && v <= 1).toBe(true);
+      was = now;
+    }
+  });
+
+  it('has its regulars where they can stand: droids, Soundwave by the core, a hacker at the den’s desks', () => {
+    const people = castOf(terminal, plan, things, { tier: 'high' });
+    const who = people.map((p) => p.who);
+    expect(who).toEqual(expect.arrayContaining(['soundwave', 'astromech', 'lobot']));
+    expect(people.length).toBeGreaterThanOrEqual(6);
+    for (const p of people) {
+      // (on a floor: never over the core’s well)
+      expect(layout.floorAt(p.room, p.x, p.z), `${p.id} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBe(0);
+      for (const l of p.lines ?? []) expect(l.length, p.id).toBeLessThan(140);
+    }
+    expect(people.find((p) => p.who === 'soundwave').room).toBe('core');
+    expect(people.find((p) => p.who === 'lobot').room).toBe('den');
+    // (low keeps the core rows and every second of the rest: never the heavy ones, seen from the plant’s door)
+    const low = castOf(terminal, plan, things, { tier: 'low' }).map((p) => p.who);
+    for (const heavy of ['soundwave', 'ugnaught', 'gonk', 'rick', 'gearhead']) expect(low).not.toContain(heavy);
+    expect(low).toEqual(expect.arrayContaining(['astromech', 'lobot', 'tikk']));
+  });
+
+  it('is lit as its own: dark, green and amber from the racks, every row sound', () => {
+    expect(lightProblems('terminal')).toEqual([]);
+    expect(Object.keys(terminal.grade.rooms)).toEqual(expect.arrayContaining(['hall', 'core', 'den', 'plant']));
+    expect(terminal.grade.rooms.hall.key).toBeLessThan(1);
+  });
+
+  it('keeps the logs from the site’s own data: a start and an end a role, newest first, nothing made up', () => {
+    const log = roleLog(roles);
+    expect(log).toHaveLength(roles.length + roles.filter((r) => r.end).length);
+    for (let i = 1; i < log.length; i++) expect(log[i - 1].ym >= log[i].ym).toBe(true);
+    for (const r of roles) {
+      expect(log).toContainEqual(expect.objectContaining({ ym: r.start, what: 'start', short: r.short, title: r.shortTitle }));
+      if (r.end) expect(log).toContainEqual(expect.objectContaining({ ym: r.end, what: 'end', short: r.short }));
+    }
+    // (on one month an end is logged before a start, as it was)
+    expect(roleLog([{ short: 'A', shortTitle: 'a', start: '2025-01', end: '2025-06' }, { short: 'B', shortTitle: 'b', start: '2025-06', end: null }]).map((e) => `${e.what} ${e.short}`)).toEqual(['start B', 'end A', 'start A']);
   });
 });

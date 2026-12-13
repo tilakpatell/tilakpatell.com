@@ -252,5 +252,8 @@ export default Object.freeze({
     { who: 'finn', room: 'lobby', line: ['The outposts send their regards.', 'Out there we run on DevSpace: his cloud IDE, many hands on one file at once.'] },
     { who: 'astromech', room: 'bay' },
     { who: 'saul', room: 'cantina', line: ['He got work merged into github/awesome-copilot. Thirty-nine thousand stars. That is a reference.', 'You want the Contact station: the one with the dish. Tell them I sent you.'] },
+    // (Cybertron’s, since the cast’s table has its world: the Terminal’s lane, H6, which brought it, put it here last,
+    // so nobody placed before it moves)
+    { who: 'soundwave', line: 'The Terminal’s core is down until its three breakers are in. Soundwave: superior.' },
   ]),
 });

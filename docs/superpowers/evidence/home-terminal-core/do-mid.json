@@ -1,0 +1,206 @@
+{
+  "quality": "mid",
+  "half": {
+    "tris": 750000,
+    "calls": 250
+  },
+  "summary": [
+    {
+      "station": "terminal",
+      "rows": 3,
+      "done": 3,
+      "uses": 5,
+      "paid": 240,
+      "prizes": 4,
+      "each": 60
+    }
+  ],
+  "rows": [
+    {
+      "station": "terminal",
+      "name": "view-1-before",
+      "calls": 62,
+      "triangles": 332485,
+      "textures": 399,
+      "geometries": 735,
+      "at": [
+        -21,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-1-before.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-2-before",
+      "calls": 64,
+      "triangles": 330671,
+      "textures": 399,
+      "geometries": 735,
+      "at": [
+        -29.5,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-2-before.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-a-at",
+      "calls": 66,
+      "triangles": 539170,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "hall-use-breaker-a",
+      "shot": "terminal-breaker-a-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-a-used",
+      "calls": 66,
+      "triangles": 539170,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "hall-use-breaker-a",
+      "shot": "terminal-breaker-a-used.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-b-at",
+      "calls": 65,
+      "triangles": 539188,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "hall-use-breaker-b",
+      "shot": "terminal-breaker-b-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-b-used",
+      "calls": 65,
+      "triangles": 539188,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "hall-use-breaker-b",
+      "shot": "terminal-breaker-b-used.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-c-at",
+      "calls": 63,
+      "triangles": 538007,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "hall-use-breaker-c",
+      "shot": "terminal-breaker-c-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-c-used",
+      "calls": 63,
+      "triangles": 538007,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "hall-use-breaker-c",
+      "shot": "terminal-breaker-c-used.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "shell-at",
+      "calls": 66,
+      "triangles": 177454,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "den-use-shell",
+      "shot": "terminal-shell-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "shell-sheet",
+      "calls": 66,
+      "triangles": 177454,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "den-use-shell",
+      "sheet": "shell",
+      "shot": "terminal-shell-sheet.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "board-at",
+      "calls": 49,
+      "triangles": 10681,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "lobby-use-board",
+      "shot": "terminal-board-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "board-list",
+      "calls": 49,
+      "triangles": 10681,
+      "textures": 399,
+      "geometries": 735,
+      "spot": "lobby-use-board",
+      "shot": "terminal-board-list.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-1-after",
+      "calls": 63,
+      "triangles": 332549,
+      "textures": 399,
+      "geometries": 735,
+      "at": [
+        -21,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-1-after.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-2-after",
+      "calls": 64,
+      "triangles": 330671,
+      "textures": 399,
+      "geometries": 735,
+      "at": [
+        -29.5,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-2-after.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "all-done",
+      "calls": 66,
+      "triangles": 539170,
+      "textures": 401,
+      "geometries": 735,
+      "done": 3,
+      "of": 3,
+      "paid": 240,
+      "prizes": 4,
+      "shot": "terminal-all-done.jpg",
+      "over": false
+    }
+  ],
+  "errors": []
+}
