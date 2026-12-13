@@ -69,6 +69,18 @@ describe('installing a world’s pack', () => {
     expect(await inst.installed('/earth')).toEqual({ v: 'v1', bytes: 5500 });
   });
 
+  it('takes only what the device’s level and browser ask for, and is whole with that', async () => {
+    const s = site();
+    // (m0 the ultra cut, m1 the high, m2 a lighter cut up to mid, m3 and m4 the two Rapier builds)
+    const tags = [{ from: 'ultra' }, { from: 'high' }, { upTo: 'mid' }, { simd: true }, { simd: false }];
+    s.state.manifests.v1 = manifestOf('v1', FILES.map((f, i) => ({ ...f, ...tags[i] })));
+    const { inst } = make(s, fakeCaches(), { level: () => 'mid', simd: () => true });
+    const done = await inst.install('/earth');
+    expect(s.state.fetched.sort()).toEqual(['/models/earth/m2.glb', '/models/earth/m3.glb', ...FILES.slice(5).map((f) => f.url)].sort());
+    expect(done.bytes).toBe(300 + 400 + 600 + 700 + 800 + 900 + 1000);
+    expect(await inst.installed('/earth')).toEqual({ v: 'v1', bytes: done.bytes });
+  });
+
   it('resumes: only the missing files are fetched, and the bar starts at what is cached', async () => {
     const s = site();
     const caches = fakeCaches();
