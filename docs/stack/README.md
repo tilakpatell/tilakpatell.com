@@ -18,7 +18,7 @@ Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed b
 | --- | --- | --- | --- |
 | `three` | ^0.186.1 | [three.md](three.md) | 1389 |
 | `react` | ^19.3.0 | [react.md](react.md) | 463 |
-| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 152 |
+| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 153 |
 | `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 119 |
 | `react-router-dom` | ^7.18.4 | [react.md](react.md) | 108 |
 | `react-icons` | ^5.7.0 | [react.md](react.md) | 99 |
@@ -26,7 +26,7 @@ Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed b
 | `meshoptimizer` | ^1.3.0 | [assets-pipeline.md](assets-pipeline.md) | 84 |
 | `@gltf-transform/extensions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 79 |
 | `@gltf-transform/functions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 71 |
-| `vite` | ^8.3.2 | [build.md](build.md) | 50 |
+| `vite` | ^8.3.2 | [build.md](build.md) | 51 |
 | `react-dom` | ^19.3.0 | [react.md](react.md) | 36 |
 | `@fontsource/cinzel` | ^5.3.0 | [fonts.md](fonts.md) | 8 |
 | `@fontsource/press-start-2p` | ^5.3.0 | [fonts.md](fonts.md) | 4 |
