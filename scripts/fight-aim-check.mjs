@@ -14,6 +14,8 @@
 //   touch:   hot at 4.5°, not at 11°
 // and that with the lock held 12° off and no hand on anything for two
 // seconds, the nose does not move (no hand, no nudge: the old guns turned it).
+// Then, by touch, one saved sliver a fight (director.js's createSliver): the
+// first hit that would down you leaves a sliver, the next downs you.
 // With the dev server up (npx vite --port 5173):
 //   node scripts/fight-aim-check.mjs
 // PORT=5175 for a dev server on another port.
@@ -119,6 +121,27 @@ for (const [hand, opts, yes, no] of [
   ok(b.locked && !b.hot, `${hand}: locked but not hot ${no}° off`);
   const turned = await still(page);
   ok(turned < 0.5, `${hand}: the nose stays put with the lock 12° off and no hand on anything (turned ${turned.toFixed(2)}°)`);
+  await page.context().close();
+}
+
+// one saved sliver a fight (director.js's createSliver, in the scene's hurt): with a pack after you, the
+// first hit that would take the shields to nothing leaves the sliver, and the next one downs you
+{
+  const page = await visitor({ viewport: { width: 1180, height: 820 }, touch: true });
+  const shields = await page.evaluate(async () => {
+    const g = window.__universeDebug;
+    g.hunters.clear();
+    g.hunters.pack('empire', g.state.ship, { kinds: ['tie'], size: 1, ace: false });
+    window.__hold(40);
+    await new Promise((r) => setTimeout(r, 1500)); // (a few frames: the fight under way)
+    g.state.safeUntil = 0;
+    g.hurt(500);
+    const first = g.state.shield;
+    g.hurt(500);
+    return { first, crash: Boolean(g.state.crash) };
+  });
+  ok(shields.first > 0 && shields.first < 10, `touch: the first lethal hit in a fight leaves a sliver (${shields.first.toFixed(1)})`);
+  ok(shields.crash, 'touch: and the next one downs you');
   await page.context().close();
 }
 

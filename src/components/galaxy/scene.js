@@ -141,7 +141,7 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
@@ -1394,6 +1394,7 @@ export async function create(canvas, ctx) {
     emit({ type: 'destroyed' });
     retarget(650);
   };
+  const sliver = createSliver(); // (one saved sliver a fight: the universe's director.js, in place of the old calm)
   const hurt = (damage, by = null, rammed = false) => {
     if (state.crash || !state.ship || state.jump?.phase === 'tunnel') return;
     if (by && state.clock < state.safeUntil) return;
@@ -1406,7 +1407,8 @@ export async function create(canvas, ctx) {
       if (!document.hidden) shieldSound();
       return;
     }
-    state.shield = Math.max(0, state.shield - damage * state.stats.armor * (by ? 1 : state.stats.armorGame)); // (less, with plating fitted; and the skill tree's against the game's own)
+    const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
+    state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
     state.hitAt = state.clock;
     state.hurt = 1;
     if (!reduced) state.shake = Math.max(state.shake, 0.3);
@@ -2259,10 +2261,11 @@ export async function create(canvas, ctx) {
       // side (roam.js: whoever holds the system comes for you, the Empire
       // brings a Star Destroyer to launch them, a bounty hunter finds you)
       // (not in the middle of the war's battle: it's busy enough)
+      sliver.update(dt, Boolean(hunters?.active)); // (a fight over, its sliver back)
       if (hunters && state.flown) {
         const busyHere = hunters.active || Boolean(pieces?.destroyerHere) || Boolean(state.held) || Boolean(war?.battle) || state.view === 'map';
         const fx = effectsNow();
-        const id = roam.update(dt, { sys: state.sys, effects: fx, heat: state.heat + (fx?.heat ?? 0), busy: busyHere, travelling: travelling(live), calm: state.shield < 50 });
+        const id = roam.update(dt, { sys: state.sys, effects: fx, heat: state.heat + (fx?.heat ?? 0), busy: busyHere, travelling: travelling(live) });
         if (id) happen(id, live);
       }
       // the Interdictor's hold: its TIEs launch a moment after it's here, and

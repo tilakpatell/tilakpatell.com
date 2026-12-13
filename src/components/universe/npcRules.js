@@ -48,8 +48,8 @@
 // by whoever made the brains, for the visit: by character id, { met: how
 // many times it's come, shot: how often you've hit it, grudge: how often
 // it's had cause (it had to run from you, or call for help), downed: how
-// often you've shot it down, last: { how: 'retreat' | 'downed' | 'draw' |
-// 'fled', from: 'left' | 'right' } (how the last meeting ended, and which
+// often you've shot it down, downedYou: how often it's shot you down,
+// last: { how: 'retreat' | 'downed' | 'downedYou' | 'draw' | 'fled', from: 'left' | 'right' } (how the last meeting ended, and which
 // side of you it was on: a nemesis opens from the other) }). A brain reads `me.memory` and does with it
 // what it will: a nemesis comes back tougher and brings friends, a
 // merchant you shot has nothing for you, an inspector who had to call for
@@ -104,7 +104,14 @@ export const BRAINS = { wingman, bounty, merchant, informant, rival, inspector, 
 // the brains that have word of what's coming (the scene asks the director while one's about)
 export const tells = (brain) => Boolean(BRAINS[brain]?.tells);
 // a fresh memory of a character (createBrains keeps one per character id in `memory`)
-export const remember = (memory, id) => (memory[id] ??= { met: 0, shot: 0, grudge: 0, downed: 0, last: null });
+export const remember = (memory, id) => (memory[id] ??= { met: 0, shot: 0, grudge: 0, downed: 0, downedYou: 0, last: null });
+// you were shot down, and `id`'s bolt was the last to hit you: it remembers (a death costs: the living cast's lane B)
+export const downedYou = (memory, id) => {
+  const mem = remember(memory, id);
+  mem.downedYou = (mem.downedYou ?? 0) + 1;
+  mem.last = { how: 'downedYou', from: mem.last?.from ?? 'left' };
+  return mem;
+};
 // which side of you a character is on (your right is heading + π/2 round)
 const sideOf = (me, you) => (you ? ((me.pos.x - you.x) * Math.cos(you.heading ?? 0) - (me.pos.z - you.z) * Math.sin(you.heading ?? 0) > 0 ? 'right' : 'left') : 'left');
 

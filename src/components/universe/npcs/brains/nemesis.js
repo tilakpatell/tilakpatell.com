@@ -31,13 +31,16 @@
 // down), and it remembers: each time it comes back it's tougher (its hull up
 // a quarter a meeting, to double), it greets you as an old enemy, once it
 // has a grudge (it had to run, or you shot it down) it brings friends from
-// the start, and it comes in from the other side to the one it left by.
+// the start, and it comes in from the other side to the one it left by;
+// one that shot you down comes back surer of itself, its guns quicker (SURE).
 import { consider, cooldown, curve, pick } from '../../../../lib/ai/utility';
 import { NPC, add, apart, forwardOf, rightOf, sub, unit, velocityOf } from './common';
 
 const RETHINK = 0.5; // seconds between its choices while it's free to choose
 // its fallback station: this far out from you, and it fires from this far (a character's bolt reaches about 36)
 export const FALLBACK = { out: 18, range: 26 };
+// of its time between shots, once it has shot you down: surer of itself
+export const SURE = 0.8;
 
 // whether you're sat on its tail: close, your nose on it, and the two of
 // you flying the same way (crossing your nose is a jink's business)
@@ -146,7 +149,8 @@ export default function nemesis(npc, me, world, dt, rand) {
   }
   const fury = m.phase === 3;
   const quick = fury ? 1.25 : 1;
-  const fireRate = fury ? 0.6 : 1;
+  // (one that has shot you down before comes back surer of itself: its guns quicker, SURE)
+  const fireRate = (fury ? 0.6 : 1) * ((mem.downedYou ?? 0) > 0 ? SURE : 1);
   const f = forwardOf(you);
   const r = rightOf(you);
   const match = velocityOf(you);

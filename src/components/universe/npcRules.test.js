@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAINS, NPC, createBrains, dodge } from './npcRules';
+import { BRAINS, NPC, createBrains, dodge, downedYou } from './npcRules';
 import { NPCS, SENSES } from './npcs/index';
 import { FALLBACK } from './npcs/brains/nemesis';
 import { SHIP } from './ship';
@@ -414,6 +414,19 @@ describe('a nemesis', () => {
     expect(got.find((e) => e.type === 'say' && e.key === 'again')).toBeTruthy();
     expect(got.find((e) => e.type === 'calls')).toMatchObject({ faction: 'empire' });
     expect(brains.targets[0].hpMax).toBe(13);
+  });
+
+  it('remembers having shot you down, and comes back surer of itself: its guns quicker', () => {
+    const shotsIn = (memory) => {
+      const brains = createBrains({ rand: seeded(6), memory, pressure: false });
+      brains.add(foe(), { x: 0, y: 0, z: -12 });
+      let n = 0;
+      for (let t = 0; t < 30; t += DT) for (const e of brains.update(DT, { you: you(), hunters: [], stations: [] }).events) if (e.type === 'shot') n += 1;
+      return n;
+    };
+    const memory = {};
+    expect(downedYou(memory, foe().id)).toMatchObject({ downedYou: 1, last: { how: 'downedYou' } });
+    expect(shotsIn(memory)).toBeGreaterThan(shotsIn({}) * 1.1);
   });
 
   it('fights on with no clock: unhurt and with you in sight, it is still at you after two minutes (the old one left at 90 s)', () => {
