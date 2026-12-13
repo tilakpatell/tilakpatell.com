@@ -7143,5 +7143,13 @@
       "Quaternius"
     ],
     "license": "CC0 1.0"
+  },
+  "gen3d/mv-crown-west": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a wide, lower block of black cliff rock with tall narrow Gothic lancet windows and buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw cliff toward its left end, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
