@@ -70,7 +70,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -188,6 +188,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       sight: sightEl,
       enter: enterBtn,
       frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard) || homeHeld, // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
+      covered, // (the menu's still over the page: stepped, not drawn, scene.js's underStill)
       drive,
       charting,
       startAt,
@@ -374,6 +375,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     climb: (x) => view.current?.climb?.(x),
     // (the slide rocker, while the flight settings' A and D is Strafe: controls.js's steerInput)
     strafe: !onFoot && controls?.ad === 'strafe' ? (x) => view.current?.strafe?.(x) : null,
+    target: onFoot ? null : (down, at) => view.current?.target?.(down, at), // (the Target button: a tap the next target, held what's on you)
     view: onFoot ? () => view.current?.swap?.() : () => view.current?.seat?.(),
     viewName: inStation ? 'View' : undefined,
     weapon: onFoot ? null : () => view.current?.weapon?.(),

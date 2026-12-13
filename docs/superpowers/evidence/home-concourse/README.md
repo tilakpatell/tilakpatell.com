@@ -1,6 +1,6 @@
 # Evidence: Home’s concourse, part one
 
-What was looked at and measured for lane H1 of [the home stations’ design](../../specs/2026-12-13-home-stations-lived-in-design.md) ([its section of the map](../../../architecture/universe-home.md#home-the-concourse), [the decision](../../../decisions/2026-12-13-the-concourse-grows-sideways-under-an-orrery-hung-over-the-way.md)), 2026-12-13, by `scripts/home-inside-check.mjs` in this container’s Chromium drawing in software (SwiftShader, 1280 × 800). A cloud session draws in software: the counts below are the frame’s own and hold anywhere, but frame times on a real chip are owed (the owner’s laptop, a supported tablet), and so is touch by hand.
+What was looked at and measured for lane H1 of [the home stations’ design](../../specs/2026-12-13-home-stations-lived-in-design.md) ([its section of the map](../../../architecture/universe-home-stations.md#home-the-concourse), [the decision](../../../decisions/2026-12-13-the-concourse-grows-sideways-under-an-orrery-hung-over-the-way.md)), 2026-12-13, by `scripts/home-inside-check.mjs` in this container’s Chromium drawing in software (SwiftShader, 1280 × 800). A cloud session draws in software: the counts below are the frame’s own and hold anywhere, but frame times on a real chip are owed (the owner’s laptop, a supported tablet), and so is touch by hand.
 
 ## The frame, against half its quality level’s row
 

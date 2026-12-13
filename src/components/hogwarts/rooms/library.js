@@ -174,8 +174,8 @@ export default commonRoom({
       tapers,
       live: [
         {
-          step(dt, c = {}) {
-            pince.tick(dt);
+          step(dt, c = {}, budget = null) {
+            pince.tick(dt, budget);
             // (she says her piece once, as you come near the desk)
             if (!warned && c.at && Math.hypot(c.at[0] - 5.4, c.at[1] - 15.2) < 3.2) {
               warned = true;

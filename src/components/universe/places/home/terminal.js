@@ -226,7 +226,7 @@ export default Object.freeze({
       { who: 'astromech', core: true },
       { who: 'gearhead', line: ['Sixty racks in six rows, hot aisles shut in under glass.', 'The middle aisle is cold and clear: the screen is straight down it.'] },
       { who: 'lobot', room: 'den', does: 'work', core: true, line: [`He is ${now.shortTitle} at ${now.company} now.`, 'The shell on that desk reads the same data as every page. Type experience.'] },
-      { who: 'rick', room: 'den', line: ['Every fact on this site lives once, as data. The pages and the stations read the same files.', 'Type logs at the shell. His roles, as a log.'] },
+      { who: 'quill', room: 'den', line: ['Every fact on this site lives once, as data. The pages and the stations read the same files.', 'Type logs at the shell. His roles, as a log.'] },
       { who: 'mousedroid', room: 'den' },
       { who: 'ugnaught', room: 'plant', does: 'work', line: 'Six chillers, and the site is static: built once, served as files. Nothing here runs hot.' },
       { who: 'tikk', does: 'walk', to: ['hall', 'den', 'hall', 'plant'], line: 'The core is west, the den and the plant east. I check them all, every round.' },

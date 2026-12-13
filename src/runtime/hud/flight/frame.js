@@ -8,7 +8,7 @@
 //   createFrame() → the record, made once and filled in place every frame:
 //     { on, static, rect,
 //       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
-//       lock:    { on, x, y, z, r, hot, name, dist, text, tough, hp },
+//       lock:    { on, x, y, z, r, hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
 //       lead:    { on, x, y, hot },
 //       path:    { on, x, y, danger },
 //       threats: { n, at: [{ x, y, z } × 3] } | null (on foot: left as it was),
@@ -26,7 +26,8 @@
 //          hot, hit, kill, static, rect, tanHalf, h (the view's height in px),
 //          lock ({ id, at, size, hp?, hpMax?, dist? } | null), lockName, lockText (null: the
 //          distance in the map's unit), bracket ({ k, min, max }: BRACKET by default),
-//          lead ({ x, y, z, t } | null), life (a shot's seconds: the pip's reach),
+//          lead ({ x, y, z, t } | null), life (a shot's seconds: the pip's reach), missile (the scene's missile
+//          lock, lib/combat/flight/ordnance.js's record, or null), reduced (motion reduced: the ring's fill in steps),
 //          cands (this frame's targets: each with a threat gets an arrow), mates (list | null),
 //          to ({ id, name, at } | null: the pilot flown to), goal ({ at: [x, y, z], reach, way,
 //          name, text, dist? } | null), navMin (34 by default), navMax }
@@ -52,7 +53,7 @@ export function createFrame() {
     rect: null,
     reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
     path: { on: false, x: 0, y: 0, danger: false },
-    lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe' },
+    lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe', missile: 'none', acq: 0 },
     lead: { on: false, x: 0, y: 0, hot: false },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
     mates: { n: 0, at: Array.from({ length: MATES }, () => ({ x: 0, y: 0, z: 0, name: '' })) },
@@ -172,6 +173,11 @@ export function fillFlight(frame, v, project) {
     lock.tough = v.foot ? null : (t.hpMax ?? 1) > 1;
     lock.hp = lock.tough ? t.hp / t.hpMax : 0;
     lock.side = sideOf(t); // (its side to you, by the bracket's shape: lane 2, slice 3)
+    // the missile lock on it (lib/combat/flight/ordnance.js, lane 2's slice 5): its ring filling as it acquires, whole once
+    // locked; with motion reduced the fill goes in quarters, read without watching it move
+    const m = v.missile && v.missile.id === t.id ? v.missile : null;
+    lock.missile = m ? m.state : 'none';
+    lock.acq = !m ? 0 : m.state === 'locked' ? 1 : v.reduced ? Math.floor(m.fill * 4) / 4 : m.fill;
   }
   // the target's card in the cluster: the lock it brackets, while the cluster shows
   if (t && frame.cluster?.on) {

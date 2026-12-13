@@ -7,13 +7,16 @@
 //
 //   npm run build
 //   node scripts/world-census.mjs [--view desktop|tablet] [--quality low|mid|high|ultra]
-//     [--settle 10] [--visits 2] [--leave /home] [--out lab/census/<name>.json] [--url http://127.0.0.1:4173] /hogwarts /scranton …
+//     [--settle 10] [--visits 2] [--leave /home] [--out lab/census/<name>.json] [--url http://127.0.0.1:4173]
+//     [--ship xwing|none] [--menu Escape|m] /hogwarts /scranton …
 //
 // It serves dist/ with `vite preview` unless --url names a server. For each
 // route, as a returning visitor: the Classic page (the floor everything is
 // read against), into the world and --settle seconds in it, Esc pressed and
 // the draws read under whatever came up, back to the Classic page, in again
-// and out again. At each stop one row: frames a second, requestAnimationFrame
+// and out again (--menu names another key for the menu: m, with --ship none,
+// is the universe map's nav map over a map that is not frozen under it, its
+// still up: pages/Universe.jsx's `covered`). At each stop one row: frames a second, requestAnimationFrame
 // callbacks a frame, draw calls a frame, WebGL contexts made so far and
 // still live (attached to the page, and drawing), the JS heap after a forced
 // collection, the page's listeners and DOM nodes, and the megabytes fetched
@@ -44,6 +47,8 @@ const opt = {
   quality: null,
   url: null,
   visits: 2,
+  ship: "xwing",
+  menu: "Escape",
 };
 const routes = [];
 for (let i = 0; i < argv.length; i++) {
@@ -232,7 +237,7 @@ const out = {};
 for (const route of routes) {
   const ctx = await browser.newContext(VIEWS[opt.view]);
   ctx.setDefaultNavigationTimeout(120000);
-  await ctx.addInitScript((level) => {
+  await ctx.addInitScript(([level, ship]) => {
     const set = (k, v) => window.localStorage.setItem(k, v);
     if (level) set("tp-quality", level);
     set("tp-intro", "1");
@@ -241,11 +246,11 @@ for (const route of routes) {
     set("tp-worlds", JSON.stringify("load"));
     set("tp-software", JSON.stringify("on"));
     set("tp-tour", "skipped");
-    set("tp-universe-ship", JSON.stringify("xwing"));
+    if (ship !== "none") set("tp-universe-ship", JSON.stringify(ship));
     window.sessionStorage.setItem("tp-galaxy-intro", "1");
     window.sessionStorage.setItem("tp-me-opening", "1");
     set("tp-map3d", "force");
-  }, opt.quality);
+  }, [opt.quality, opt.ship]);
   await ctx.addInitScript(inPage);
   const page = await ctx.newPage();
   const errors = [];
@@ -371,7 +376,7 @@ for (const route of routes) {
       s.upS = Math.round((Date.now() - t) / 100) / 10;
       if (n === 1) {
         // with the world's menu open (Escape), is the scene still drawn?
-        await page.keyboard.press("Escape");
+        await page.keyboard.press(opt.menu);
         await page.waitForTimeout(1500);
         const m = await page.evaluate((ms) => window.__census.sample(ms), 2000);
         s.menu = {
@@ -384,7 +389,7 @@ for (const route of routes) {
               ),
           ),
         };
-        await page.keyboard.press("Escape");
+        await page.keyboard.press(opt.menu);
         await page.waitForTimeout(500);
       }
       rows.push(s);

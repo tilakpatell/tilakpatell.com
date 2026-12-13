@@ -1,6 +1,6 @@
 # Evidence: the Terminal station, a mainframe (lane H6, part one)
 
-What was looked at and measured for the Terminal’s inside ([its section of the map](../../../architecture/universe-home.md#the-terminal-the-core), [the decision](../../../decisions/2026-12-13-the-terminals-core-is-drawn-in-code-and-dressed-from-the-kit.md)), 2026-12-13, by `scripts/home-inside-check.mjs` in this container’s Chromium, which draws in software (1280 × 800). The counts are the whole frame’s, every pass. **Frame times on a real chip are owed**: nothing here says how fast it runs, only how much it draws.
+What was looked at and measured for the Terminal’s inside ([its section of the map](../../../architecture/universe-home-stations.md#the-terminal-the-core), [the decision](../../../decisions/2026-12-13-the-terminals-core-is-drawn-in-code-and-dressed-from-the-kit.md)), 2026-12-13, by `scripts/home-inside-check.mjs` in this container’s Chromium, which draws in software (1280 × 800). The counts are the whole frame’s, every pass. **Frame times on a real chip are owed**: nothing here says how fast it runs, only how much it draws.
 
 ## The command
 

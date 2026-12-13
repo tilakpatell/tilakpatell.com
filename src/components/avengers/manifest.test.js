@@ -124,7 +124,7 @@ describe('the Citadel’s manifest', () => {
   it('has every model made on the site: its three cuts and its credit', () => {
     const credits = JSON.parse(readFileSync(join(ROOT, 'public/games/credits.json'), 'utf8'));
     const made = MODELS.filter((m) => askState(m) === 'made');
-    expect(made.length).toBeGreaterThanOrEqual(22);
+    expect(made.length).toBe(MODELS.length);
     for (const m of made) {
       for (const cut of ['.hq', '', '.lo']) expect(existsSync(join(ROOT, `public/models/gen3d/${m.name}${cut}.glb`)), `${m.name}${cut}`).toBe(true);
       expect(credits[`gen3d/${m.name}`]?.name, m.name).toBeTruthy();
