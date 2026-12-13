@@ -32,7 +32,7 @@
 .bree-tap[data-pouring] { box-shadow: 0 0 0 3px rgba(240, 192, 64, 0.45); }
 
 /* on the side: the song on the table, its two lanes and the words */
-.bree-side-btn small { margin-left: 0.3rem; color: var(--shire-gold); font: 700 0.6rem/1 var(--font-sans); letter-spacing: 0.1em; text-transform: uppercase; }
+.bree-side-btn small { margin-left: 0.3rem; color: var(--shire-gold); font: 700 var(--hud-min, 0.7rem)/1 var(--font-sans); letter-spacing: 0.1em; text-transform: uppercase; }
 .bree-side-btn[data-done]::before { content: '✓'; margin-right: 0.3rem; color: var(--shire-gold); }
 /* (bottom left, as the pints are, so Frodo up on the table stays in view) */
 .bree-song { width: min(21rem, calc(100% - 1.4rem)); justify-items: center; text-align: center; }

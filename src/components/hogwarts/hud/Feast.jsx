@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useDialog } from '../../../lib/useDialog';
 import { GEMS, NAMES } from './houses';
 import './term.css';
 
@@ -16,21 +17,13 @@ const LINES = {
 
 export default function Feast({ cup, onClose, onNextYear = null }) {
   const close = useRef(null);
-  useEffect(() => {
-    close.current?.focus();
-    const key = (e) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [onClose]);
+  // the house's one dialog behaviour: focus to Close, Tab kept inside, Esc
+  // for the topmost only, focus back to what opened it (no page to lock)
+  const sheet = useDialog({ open: !!cup, onClose, modal: true, lock: false, focus: close });
   if (!cup) return null;
   const won = cup.winner === cup.house;
   return (
-    <div className="hogwarts-feast" role="dialog" data-pad-menu aria-label="The leaving feast" style={{ '--winner': GEMS[cup.winner] }}>
+    <div ref={sheet} className="hogwarts-feast" role="dialog" aria-modal="true" data-pad-menu aria-label="The leaving feast" style={{ '--winner': GEMS[cup.winner] }}>
       <div className="hogwarts-feast-banner" aria-hidden="true" />
       <p className="hogwarts-feast-eyebrow">The leaving feast</p>
       <p className="hogwarts-feast-title">The House Cup goes to {NAMES[cup.winner]}</p>
