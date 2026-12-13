@@ -81,3 +81,23 @@ The guns’ bend and the nose’s nudge are now the aiming hand’s (`lib/combat
 | the pursuit pilot who jinks: won, length (s), shield lost | 24, 18.9, 72 | 35, 12.8, 46 | 36, 11.5, 36 |
 
 Every one of the lazy pilot’s wins is a pack that left (cause 4, next): it no longer kills anything itself to speak of, landing 5.5 to 8% of its shots. The pursuit pilot here is a stick with a fifth of a second’s lag; a mouse points the nose itself (`controls.js`’s fine aim), which this pilot does not fly, so the mouse’s pursuit row is a floor, not a measure of a person with a mouse. Jinking still costs aim and buys nothing (cause 5). With a pad on the other levels: Story’s lazy pilot won 33 of 40 for 45 shield, its pursuit pilot 40 for 7; Hard’s lazy 9 of 40, pursuit 25; Outlaw’s lazy none, pursuit 16. `scripts/fight-aim-check.mjs` saw the cones by mouse, pad and touch at 1180 × 820 in a browser.
+
+### The hit budget, and its numbers by level (cause 5)
+
+A laser at you lands only when `lib/npc/pressure.js` says so: a shooter holding one of the level’s tokens, and your wait run out, the wait the level’s base halved when you fly straight, doubled when you jink (a turn broken or reversed) or boost, halved close in, and shorter for a better pilot. A landing shot has the whole lead and no scatter; a refused one goes by 0.7 to 1.5 off and cannot hurt. Bombs and missiles are still dodged by flying. Each level’s budget is `difficulty.js`’s `pressure`; with it Hard hits for 1.2 (was 1.35) with packs of the usual size (was one more), Outlaw 1.25 (was 1.65) with one more (was two). A rammer that bursts on you no longer counts as lost to its pack’s nerve. `player-lethality.mjs`’s `fight` takes `over` (a level’s numbers changed), and its jinking pilot now breaks only when a hunter within 30 comes at it nose-on. The test holds the figures in bold.
+
+| on Normal | mouse | pad | touch |
+| --- | --- | --- | --- |
+| the lazy pilot: won, shot down | **1, 39** | **2, 38** | **2, 38** |
+| the pursuit pilot: won, shot down, shield lost | 24, 16, 78 | **32, 8, 49** | **36, 4, 39** |
+| the pursuit pilot who jinks: won, shot down, shield lost | 14, 26, 99 | **32, 8, 62** | **33, 7, 60** |
+
+| by level, a pad | Story | Normal | Hard | Outlaw |
+| --- | --- | --- | --- | --- |
+| the lazy pilot: won, shot down | **27, 13** | 2, 38 | 0, 40 | 0, 40 |
+| the pursuit pilot: won, shield lost | **40, 12** | 32, 49 | 31, 68 | 13, 96 |
+| … at Normal’s damage (1.1) | | 32, 49 | **32, 64** | **17, 91** |
+| a ship that does nothing (still): shot down in 120 s, the median second | 40, 35 | 40, 12 | 40, 9 | 40, 7 |
+| … boosting away: shot down | 1 | 22 | 29 | 35 |
+
+A ship that does nothing is shot down by every faction’s pack as it is sent, on Normal in at least 35 of 40 seeds (the cartel’s pairs of car bombs the fewest, 35), but by the two that never fire until fired on (the Cousins, Krombopulos Michael), which close and sit there as they always have. Hard and Outlaw differ from Normal by more than their damage: at Normal’s, Hard’s pursuit pilot loses 64 shield to Normal’s 49, and Outlaw’s wins 17 of 40 to Normal’s 32. The mouse’s rows are a stick-and-lag pilot without the mouse’s own pointing, so they are a floor; that pilot jinking costs it aim it cannot spare. Boosting away is no longer free (on Normal, shot down in 22 of 40), and four in five of the lazy pilot’s shots on Story still win it the fight.

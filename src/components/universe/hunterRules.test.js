@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { boxOf, hullOf } from '../../lib/combat/hulls';
 import { shotRadius } from '../../lib/combat/contact';
-import { BOMB, ENTRY, FACTIONS, FIGHT, HOLDOFF, HUNTER_KINDS, HUNTER_SENSES, LOSE, NAMES, SHIP_R, TRAITS, blocked, clearOf, createHunt, entryPoint, fightSpeed, hitRadius, packPlan, shipVelocity, slotsFor, turnRate, turnRateAt, turnToward } from './hunterRules';
+import { BOMB, ENTRY, FACTIONS, FIGHT, HOLDOFF, HUNTER_KINDS, HUNTER_SENSES, LOSE, MISS, NAMES, SHIP_R, TRAITS, blocked, clearOf, createHunt, entryPoint, fightSpeed, hitRadius, packPlan, shipVelocity, slotsFor, turnRate, turnRateAt, turnToward } from './hunterRules';
 import { KINDS as GALAXY_KINDS, FACTIONS as GALAXY_FACTIONS } from '../galaxy/hunted';
 import { PACE, SHIP } from './ship';
 import { nose, sweptHit } from './targeting';
@@ -393,6 +393,7 @@ describe('a fight', () => {
       circling: (s) => ({ ...s, speed: SHIP.cruise, heading: s.heading + DT }),
       looping: (s, t) => ({ ...s, speed: 12 * PACE, heading: s.heading + Math.sin(t * 1.3) * 1.4 * DT, pitch: Math.sin(t * 0.9) * 0.6 }),
     };
+    const share = {};
     for (const [name, fly] of Object.entries(flying)) {
       let shots = 0;
       let hits = 0;
@@ -404,9 +405,39 @@ describe('a fight', () => {
       }
       expect(shots, `${name}: shots`).toBeGreaterThan(30); // (ten a minute at the very least)
       expect(hits, `${name}: hits`).toBeGreaterThan(0);
-      // a cloud of lasers, not a wall: most miss
-      expect(hits / shots, `${name}: accuracy`).toBeLessThan(0.4);
+      share[name] = hits / shots;
     }
+    // a cloud of lasers, not a wall, at a ship flying the fight: most miss (the hit budget, lib/npc/pressure.js);
+    // a steady circle, which a lead allows for, less so; and sitting still or holding a line is punished
+    expect(share.looping, 'looping: accuracy').toBeLessThan(0.4);
+    expect(share.circling, 'circling: accuracy').toBeLessThan(0.5);
+    for (const name of ['still', 'cruising', 'spinning']) expect(share[name], name).toBeGreaterThan(share.looping * 3);
+  });
+
+  it('lands a shot at you only when the hit budget says so: one it refuses goes by close and never hurts', () => {
+    const run = (pressure) => {
+      const hunt = createHunt({ rand: seeded(5), pressure });
+      let s = start();
+      hunt.pack('empire', s, { size: 3, ace: false, kinds: ['tie', 'tie', 'tie'] });
+      let shots = 0;
+      let hits = 0;
+      let near = 0;
+      for (let t = 0; t < 40; t += DT) {
+        s = move(s);
+        for (const e of hunt.update(DT, s)) {
+          if (e.type === 'shot') shots += 1;
+          else if (e.type === 'laser') hits += 1;
+        }
+        for (const m of hunt.lasers) if (m.on && m.miss && Math.hypot(m.x - s.x, m.y - s.y, m.z - s.z) < MISS[1] + 0.6) near += 1;
+      }
+      return { shots, hits, near };
+    };
+    const never = run({ settle: 1e9 }); // (its aim never settles: nothing may land)
+    expect(never.shots).toBeGreaterThan(10);
+    expect(never.hits).toBe(0);
+    expect(never.near).toBeGreaterThan(0); // (they go by where you'd see them)
+    expect(run({}).hits).toBeGreaterThan(0);
+    expect(run(false).hits).toBeGreaterThan(0); // (no budget: the scatter alone, as before)
   });
 
   it('is as dangerous at any frame rate', () => {

@@ -14,7 +14,7 @@ const PROFILES = {
 export function fight({ seed, level, profile, faction = 'empire', ablate = {}, seconds = SECONDS, size, kinds }) {
   const d = DIFFICULTY[level];
   const rand = seeded(seed);
-  const hunt = hr.createHunt({ rand });
+  const hunt = hr.createHunt({ rand, pressure: d.pressure ?? {} }); // (the level's hit budget, as hunters.js tunes it)
   const skill = ablate.skill ?? packSkill(d.skill, { heat: 0, promote: d.promote, rand: seeded(seed * 7 + 1) });
   let s = start();
   hunt.pack(faction, s, { skill, more: d.size, heat: 0, first: false, size, kinds });
