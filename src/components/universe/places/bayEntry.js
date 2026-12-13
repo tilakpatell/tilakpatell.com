@@ -9,9 +9,12 @@
 // sparks under it (fast); from `hot`, boosting in, it slams onto the deck,
 // bounces, slews round and skids most of the way to the back wall: a crash
 // landing (hot). Past the mouth it stops in SETTLE[kind].reach of the mouth's
-// radii (no further than the bay's room), braking evenly, and comes down onto
-// the deck (the mouth's `deck`, map units under the mouth's middle; none in a
-// trader's bay, whose run in is as it was: gunPull.js's sink).
+// radii (no further than the bay's room), braking evenly, or, given longer to
+// be seen in than that takes, hard at first and sliding out the rest (settleOf's
+// n: never a jump in its speed at the mouth; proofs/Proofs/BayLift.lean's
+// `skid_mouth`, `skid_stops`, `skid_on`), and comes down onto the deck (the
+// mouth's `deck`, map units under the mouth's middle; none in a trader's bay,
+// whose run in is as it was: gunPull.js's sink).
 //
 // Out. The launch lifts the ship off the deck where it stopped and out along
 // the mouth's face, nose out, in one of three ways (LAUNCH_WAYS): `slow`, a
@@ -30,7 +33,7 @@
 //     stopped: listing to the side it slewed (`list`, radians) with its nose dug in (`dig`, radians). A ship
 //     that crashed in is not left standing level: where it stopped is how it is found, on the deck, on the
 //     lift down and on the pad (restOf, liftRest), till the lift squares it on the way back up
-//   settleOf(kind, v0, mouth, side) → { kind, v0, D, T, deck, side }: the stop past the mouth for a ship
+//   settleOf(kind, v0, mouth, side) → { kind, v0, D, T, n, deck, side }: the stop past the mouth for a ship
 //     coming through it at v0; side ±1, the way it slews (the side it came from)
 //   settleAt(settle, over) → { s, v, drop, across, pitch, yaw, bank, touch, shake }, `over` seconds past the
 //     mouth: s map units in, v its speed, drop under the mouth's middle, across to the side, its nose's
@@ -58,8 +61,8 @@ export const ENTRY = Object.freeze({ fast: 4, hot: 9 });
 
 export const SETTLE = Object.freeze({
   slow: Object.freeze({ reach: 0.7, least: 1.4, land: 0.75, flare: 0.14, bounce: 0, slew: 0, drift: 0, shake: 0, list: 0, dig: 0 }),
-  fast: Object.freeze({ reach: 1.5, least: 0.8, land: 0.25, flare: 0.22, bounce: 0.05, slew: 0.3, drift: 0.12, shake: 0.45, list: 0.03, dig: 0 }),
-  hot: Object.freeze({ reach: 2.2, least: 1.1, land: 0.1, flare: 0.3, bounce: 0.2, slew: 1.2, drift: 0.35, shake: 1.1, list: 0.16, dig: 0.07 }),
+  fast: Object.freeze({ reach: 1.5, least: 1.3, land: 0.2, flare: 0.22, bounce: 0.05, slew: 0.3, drift: 0.12, shake: 0.45, list: 0.03, dig: 0 }),
+  hot: Object.freeze({ reach: 2.2, least: 2, land: 0.09, flare: 0.3, bounce: 0.2, slew: 1.2, drift: 0.35, shake: 1.1, list: 0.16, dig: 0.07 }),
 });
 // (the share of the way back up by which the lift has squared a ship left lying askew)
 export const LEVEL = 0.6;
@@ -91,15 +94,20 @@ export function settleOf(kind, v0, mouth, side = 1) {
   // (no further than the bay has room for: its back wall, less a ship's length or so)
   const D = Math.min(S.reach * r, mouth?.room ?? Infinity);
   const v = Math.max(0.1, v0 || 0);
-  return { kind: k, v0: v, D, T: Math.max(S.least, (2 * D) / v), deck: Math.max(0, mouth?.deck ?? 0), side: side < 0 ? -1 : 1, r };
+  const T = Math.max(S.least, (2 * D) / v);
+  // (n: how its braking is shaped. Braked evenly it stops in 2D/v seconds, n 1; given longer than that to be
+  // seen stopping in, it still crosses the mouth at the speed it came at, loses most of it at once, as a hull
+  // on a deck does, and slides out the rest: its speed v·(1 − u)ⁿ, which covers D in T when n is vT/D − 1)
+  return { kind: k, v0: v, D, T, n: D > 0 ? Math.max(1, (v * T) / D - 1) : 1, deck: Math.max(0, mouth?.deck ?? 0), side: side < 0 ? -1 : 1, r };
 }
 
 export function settleAt(st, over) {
   const S = SETTLE[st.kind];
   const u = clamp(over / st.T, 0, 1);
-  // braking evenly to a stop at D
-  const s = st.D * (1 - (1 - u) ** 2);
-  const v = ((2 * st.D) / st.T) * (1 - u);
+  // braking to a stop at D: evenly (n 1), or hard first and sliding out (settleOf's n)
+  const n = st.n ?? 1;
+  const s = st.D * (1 - (1 - u) ** (n + 1));
+  const v = (((n + 1) * st.D) / st.T) * (1 - u) ** n;
   // down onto the deck: eased (a glide), or falling onto it (fast, hot), then its bounces
   const landed = u >= S.land;
   const w = landed ? (u - S.land) / Math.max(1e-6, 1 - S.land) : 0; // (how far through the skid)

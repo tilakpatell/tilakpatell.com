@@ -99,8 +99,8 @@ export function halo(radius, color, seg, light = LIGHT) {
 // not a black disc. Not under Dot Matrix's four greens (ditherShade, already
 // on it): its dark side is the darkest green, as a Game Boy draws it.
 export const NIGHT_LIGHT = nightLight(KEY / Math.PI);
-export function airGlow(mat, color, { night = null, sun = LIGHT } = {}) {
-  const lift = !mat.userData.dither;
+// (`lift`: false where the light on its night side is its ground's own, lib/three/bodyLight.js's `night`)
+export function airGlow(mat, color, { night = null, sun = LIGHT, lift = !mat.userData.dither } = {}) {
   const u = {
     uRimColor: { value: new THREE.Color(color) },
     uRimStrength: { value: RIM.idle * 0.8 },
