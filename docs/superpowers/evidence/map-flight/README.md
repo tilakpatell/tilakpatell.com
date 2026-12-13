@@ -313,4 +313,6 @@ In Node: `incoming.test.js` (the seeker’s grace, yours; back on you inside it,
 
 On the way, the galaxy stopped drawing: its scene made `struck` before its `state` was declared, which the runtime caught as a failed world and showed as “3D is off here”, with no page error. Today’s `main` opened, the branch didn’t; moved after the sight’s, it opens.
 
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five pairs were run on one dev server, its checkout switched between this branch and `main` at `35543eee`, each measured run after a warm one. With the branch first in a pair: 30.3, 31.8 and 29.8 here against 28.9, 27.7 and 30.8. With `main` first: 27.7 and 30.6 here against 31.3 and 32.4. That makes 30.0 against 30.2 on average, the second of a pair the slower whichever it is. The change a frame is a pass over the hunters’ shots (28) for the missiles after you, the nearest of a handful, and two of the HUD’s marks. The galaxy has no figure (slice 4’s section).
+
 The pictures: the warning on [the universe map](incoming-warn.jpg) and [in the galaxy](galaxy-incoming-warn.jpg); [shaken off](incoming-shaken.jpg) and [in the galaxy](galaxy-incoming-shaken.jpg).
