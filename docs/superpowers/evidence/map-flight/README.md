@@ -141,3 +141,7 @@ The walks to a control are steered each press (`walkTo`: down while above it, up
 - Trade here is first when docked;
 - there is none when not docked, or with no ship;
 - the ground menu’s CargoBody has none.
+
+## Flying by touch, the design’s mock-ups (2026-12-13)
+
+Drawn into the real HUD in the browser, on the touch screen’s quiet grid, with the Throttle at Set it and A and D at Strafe (`tp-universe-controls`), before any code: [1024 × 768](touch-flight-mock-1024.jpg), [744 × 1133 upright](touch-flight-mock-744.jpg). The new part is the slide rocker (◀ ▶, each held, 56 × 52 px, at the dashed line), in a row of its own beside the nose’s rocker and over Fire; the yellow tags are the mock-up’s, not the HUD’s. The throttle set by the stick has nothing new to draw: its mark is the speed bar’s, under the shields (34 × 4 px at 1024).
