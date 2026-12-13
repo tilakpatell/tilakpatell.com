@@ -611,7 +611,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, u
       for (let i = 0; i < n; i++) pos.set([Math.cos((i / n) * Math.PI * 2) * r, 0, Math.sin((i / n) * Math.PI * 2) * r], i * 3);
       const g = keep(new THREE.BufferGeometry());
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const m = new THREE.Points(g, keep(new THREE.PointsMaterial({ color: new THREE.Color(1.6, 1.5, 1.1), size: 0.13, map: dot, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+      const m = new THREE.Points(g, keep(new THREE.PointsMaterial({ color: new THREE.Color(1.6, 1.5, 1.1), size: 0.07, map: dot, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
       const tip = new THREE.Group();
       tip.rotation.set(tilt, 0, tilt * 0.6);
       tip.position.set(G.x, G.y, G.z);

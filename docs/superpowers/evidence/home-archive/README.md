@@ -29,9 +29,9 @@ What was built, looked at and measured for the home stations’ insides lane H4 
 | the screen room | 44 | 22,343 | 46 | 22,345 |
 | the stacks (the most of three) | 53 | 220,565 | 55 | 220,567 |
 | the vault | 41 | 38,840 | 43 | 38,842 |
-| the print room (the most of three) | 49 | 33,119 | 51 | 33,121 |
+| the print room (the most of three) | 50 | 53,298 | 51 | 33,121 |
 
-The most anywhere is 72 calls and 246,132 triangles at mid, 74 and 246,134 at high: under a third of half the row at mid, less at high. (The print room gained a second table, a scroll rack, a cart and a chair after these runs: about 24,000 triangles and no draw call a room already made.) Before, the hall drew 46 calls and 35,813 triangles (`lab/home-inside/before`, the same script on `main` that morning).
+The most anywhere is 72 calls and 246,132 triangles at mid, 74 and 246,134 at high: under a third of half the row at mid, less at high. (The print room’s count at high is from before it gained a second table, a scroll rack, a cart and a chair, which a last run at mid has: about 20,000 triangles more, and one draw.) Before, the hall drew 46 calls and 35,813 triangles (`lab/home-inside/before`, the same script on `main` that morning).
 
 ## What a visit downloads
 
@@ -52,4 +52,4 @@ Fourteen concept pictures (6 credits each) and fourteen models from them (30 eac
 
 ## Pictures
 
-`before-hall.jpg` (the hall on `main` that morning); at mid: `mid-hall-north.jpg`, `mid-hall-south.jpg`, `mid-gallery-west.jpg`, `mid-gallery-east.jpg`, `mid-stairs.jpg`, `mid-stacks-north.jpg`, `mid-vault-north.jpg`, `mid-print-north.jpg`; `concepts.jpg`. The rest are remade by the script into `lab/home-inside/`.
+`before-hall.jpg` (the hall on `main` that morning); at mid: `mid-hall-north.jpg`, `mid-hall-south.jpg`, `mid-gallery-west.jpg`, `mid-gallery-east.jpg`, `mid-stairs.jpg`, `mid-stacks-north.jpg`, `mid-vault-north.jpg`, `mid-print-north.jpg`, `mid-ladder.jpg` (a ladder come level with you, the shelves’ books eased out); `concepts.jpg`. The rest are remade by the script into `lab/home-inside/`.
