@@ -139,6 +139,11 @@ export async function createCasa3D(canvas, { onLost, onSlow } = {}) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 3;
+  // (the window's sun never moves and the room's people only breathe and
+  // turn: its map drawn every other frame, as Scranton's is)
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
+  let shadowFrame = 0;
   scene.add(sun, sun.target);
   const lamp = new THREE.PointLight(0xfff1dc, 5, 7, 1.6);
   lamp.position.set(0.2, ROOM.h - 0.25, 0);
@@ -610,6 +615,7 @@ export async function createCasa3D(canvas, { onLost, onSlow } = {}) {
     camera.lookAt(CAMERA.look);
 
     for (const p of [hector, nurse, gus]) if (p.group.visible) p.update(clock, dt);
+    if ((shadowFrame++ & 1) === 0) sun.shadow.needsUpdate = true;
     stage.render(ms);
   }
 
