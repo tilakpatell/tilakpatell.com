@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { NIGHT_LIGHT, airGlow, ditherShade, duskLight, duskOf, halo, takesDusk } from './planetShading';
+import { CLOUD_SHADE, DETAIL_BUMP, GLOSS_FLOOR, GLOSS_POW, NIGHT_LIGHT, airGlow, cloudShade, ditherShade, duskLight, duskOf, groundHooks, halo, takesDusk } from './planetShading';
 import { KEY, WORLD_LIGHT } from './lighting';
 import { NIGHT, nightLight } from '../../lib/three/nightSide';
 
@@ -71,5 +71,34 @@ describe('the dusk on a world’s ground', () => {
     mat.onBeforeCompile(shader);
     expect(shader.fragmentShader).toContain('reflectedLight.directDiffuse *= dusk');
     expect(shader.uniforms.uDuskExt).toBe(u.uDuskExt);
+  });
+});
+
+describe('the faces answer the light', () => {
+  it('a cloud layer darkens toward the terminator by its own thickness', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    const u = cloudShade(mat);
+    expect(mat.customProgramCacheKey()).toBe('cloud-shade');
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <aomap_fragment>' };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain(`1.0 - ${CLOUD_SHADE.toFixed(2)} * diffuseColor.a`);
+    expect(shader.uniforms.uCloudSun).toBe(u.uCloudSun);
+  });
+
+  it('the ground’s detail is relief too, near, and a sea’s gloss has a floor', () => {
+    const mat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    groundHooks(mat, { clouds: null, alpha: false, detail: true, rough: new THREE.Texture() });
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain(`max(pow(roughnessFactor, ${GLOSS_POW.toFixed(2)}), ${GLOSS_FLOOR.toFixed(2)})`);
+    expect(shader.fragmentShader).toContain(`* ${DETAIL_BUMP.toFixed(2)} * k`);
+    expect(GLOSS_FLOOR).toBeLessThan(0.22);
+    // (none without the detail)
+    const flat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    groundHooks(flat, { clouds: null, alpha: false, detail: false, rough: new THREE.Texture() });
+    const s2 = { uniforms: {}, fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+    flat.onBeforeCompile(s2);
+    expect(s2.fragmentShader).not.toContain('DETAIL');
+    expect(s2.fragmentShader).not.toContain('dFdx(hd)');
   });
 });

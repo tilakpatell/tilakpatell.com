@@ -1,6 +1,6 @@
 /* Split out of styles/extras.css so it loads with the components that use it
    (each imports it), not with every page. */
-.project-item :is(img, video, canvas, picture) { transition: opacity 0.3s ease, filter 0.3s ease; }
+.project-item :is(img, video, canvas, picture) { transition: opacity 0.3s ease; }
 /* filtered out: dimmed by colour, so its words stay readable; only its
    picture fades and goes grey */
 .project-item[data-dim] { --text: var(--muted); --text-body: var(--muted); color: var(--muted); }
