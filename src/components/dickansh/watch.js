@@ -52,8 +52,9 @@ export const onYouTube = (v) => `https://www.youtube.com/watch?v=${v}`;
 
 // What a player's message says, however it's put: { state, time, error },
 // each null where it says nothing of it (`info` is onStateChange's number,
-// onError's code, or infoDelivery's object), and `video` and `index` where it
-// says which video of a playlist it's on. Null for what isn't a message.
+// onError's code, or infoDelivery's object), `video` and `index` where it
+// says which video of a playlist it's on, and `muted` where it says whether
+// its sound is off. Null for what isn't a message.
 export function newsOf(raw) {
   let d = raw;
   if (typeof d === 'string') {
@@ -73,6 +74,8 @@ export function newsOf(raw) {
   const video = info?.videoData?.video_id;
   if (typeof video === 'string' && ID.test(video)) news.video = video;
   if (Number.isInteger(info?.playlistIndex)) news.index = info.playlistIndex;
+  // (and whether it's muted, where it says: a player started muted waits on a tap for its sound)
+  if (typeof info?.muted === 'boolean') news.muted = info.muted;
   return news;
 }
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { fullSector } from '../gen/space';
 import { UNIVERSE } from '../gen/seed';
-import { MESH_NEAR, THING_DISC, createNearThings, pickNear, thingsAround } from './nearThings';
+import { MESH_NEAR, THING_DISC, createNearThings, drawnScale, pickNear, thingsAround } from './nearThings';
 import { THING_CELLS, THING_CLEAR } from '../gen/things';
 import { SECTOR } from '../../../lib/space/address.js';
 import { drawables } from '../../../lib/three/gpuWork';
@@ -147,6 +147,28 @@ describe('the things drawn', () => {
     near.update(rows, null, 1_800_000_000, 2);
     expect(update).toHaveBeenCalledWith([rows[2]], null, 1_800_000_000, 2);
     expect(group.getObjectByName('things:derelict')).toBeUndefined();
+  });
+
+  it('makes a lone rock and an ice shard solid at the radius it draws them', () => {
+    const group = new THREE.Group();
+    const near = createNearThings(group);
+    const lumps = ['rock', 'ice'].map((kind, i) => {
+      const row = { id: `E:1,0:w${70 + i}`, kind, at: [i * 400, 0, -600], size: 30 + i * 15 };
+      return { id: row.id, kind, at: row.at, size: row.size, look: { color: '#8a8178', lit: true }, row };
+    });
+    near.update(lumps, null, 0);
+    const m4 = new THREE.Matrix4();
+    const scale = new THREE.Vector3();
+    for (const e of lumps) {
+      group.getObjectByName(`things:${e.kind}`).getMatrixAt(0, m4);
+      m4.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);
+      const solid = near.solids().find((so) => so.id === e.id);
+      // (the mesh's geometry is a unit lump: its scale is the radius it's drawn at)
+      expect(scale.x, e.kind).toBeCloseTo(solid.r, 4); // (the instance matrix is stored in 32-bit floats)
+      expect(solid.r, e.kind).toBe(e.size * drawnScale(e.kind));
+      expect(drawnScale(e.kind)).toBe(2);
+    }
+    near.dispose();
   });
 
   it('makes each one solid', () => {

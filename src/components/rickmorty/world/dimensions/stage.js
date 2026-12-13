@@ -713,12 +713,13 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     // (every place settles when Morty leaves it: its hunters go home. A
     // builder adds its own actions to these. `npcs`: where everyone is, for
     // the QA scripts; `fire`, `bodies` and `hit`: Morty's shot in a duel,
-    // where it aims, what it can hit, and what it did when it landed.)
+    // where it aims, what it can hit, and what it did when it landed; `pause`:
+    // the Pause Pellet flicked at the nearest hunter after him, npc.js's.)
     // (a place run on power, a deal, a freeze, a find, a sequence or a climb: its spots, where its game is for the
     // checks, its meter for the HUD, and, in development, a way for the
     // checks to set it)
     // (`posed`: the figures the clock was asked about on the last frame and the animator steps due on it, for the QA scripts)
-    area.actions = { calm, posed: () => ({ ...clock.stats }), npcs: N.list, residents: () => socialCast().concat(round?.residents() ?? []), people: N.posts, fire: N.fire, bodies: N.bodies, hit: N.hit };
+    area.actions = { calm, posed: () => ({ ...clock.stats }), npcs: N.list, residents: () => socialCast().concat(round?.residents() ?? []), people: N.posts, fire: N.fire, pause: N.pause, bodies: N.bodies, hit: N.hit };
     // (a place run on a game: its run's seed, and in development a way for the checks to set the next ones)
     if (kind) Object.assign(area.actions, { seed: () => seedNow, ...(import.meta.env.DEV && { setSeed: (n) => ((seedBase = n | 0), (dealtN = 0), afresh()) }) });
     // (a place run on a game: its run so far, for the checks)

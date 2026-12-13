@@ -22,7 +22,7 @@ describe('what the Doomsday page says', () => {
     expect(LEDGER[0].note).toContain('no film says it');
   });
   it('keeps the studio’s premise apart from what others have said', () => {
-    expect(FILM.premise).toContain('three universes');
+    expect(FILM.premise).toMatch(/three (distinct )?universes/);
     expect(FILM.premise).not.toMatch(/616|828|10005/);
     expect(FILM.caveat).toContain('has not said');
   });
