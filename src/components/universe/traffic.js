@@ -35,7 +35,7 @@
 // past a pilot the law wants (`wanted`) reports them: a `spotted` event, once
 // a group, for the scene to send the law after you.
 //
-// createTraffic(parent, { small, engines }) → { setCrew(id), update(dt, t, ship, { fight, feared, wanted, here, solids }) → events,
+// createTraffic(parent, { small, engines, wells }) → { setCrew(id), update(dt, t, ship, { fight, feared, wanted, here, solids }) → events,
 //   hit(from, to) → hit or null ({ kind, at, size, glance?, civil, outlaw, on?, normal? }: with `hulls`, `at` is
 //   where a big ship's plating was met, `on` the ship's drawn group and `normal` the way the plating faces),
 //   near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
@@ -66,6 +66,10 @@
 // there's none. Groups already flying finish their journeys across changes of system.
 // Points are in `parent`'s space (the map's). `engines` (engines.js), when
 // given, lights each ship's engines, brighter as it runs from a fight.
+// `wells` (wellFall.js's pullFrom, the black holes' pulls), when given, carries a
+// group near one off its way and in, as it does the hunters: past the point of no
+// return it falls, its ships drawn in round where it falls, out along their noses
+// and fading (fallShape), and at the horizon it's gone.
 //
 // The everyday traffic is a population, after GTA V's (lib/ai/population.js;
 // the research: docs/research/2026-12-05-ambient-population-and-spawning.md).
@@ -103,6 +107,7 @@ import { LIFE } from './events/life';
 import { createShocks, dodge, hideAlong, react, temperament, unseen, varied } from '../../lib/ai/population';
 import { seeded } from '../../lib/seeded';
 import { viewOf } from '../../lib/three/viewOf';
+import { fallShape, wellStep } from './wellFall';
 
 // size: its length in map units, nose to tail (a traveller who isn't a ship
 // is his biggest side: Birdperson's wingspan, Meeseeks' height; shipFit.js);
@@ -259,7 +264,7 @@ function portRun(ports, ship, rand, solids) {
 // (`hulls`: the ships' hit shapes, hitHulls.js's: with them a shot meets the
 // ship drawn, where it's drawn, and says where on it and which way the
 // plating faces there; without, a ball round its middle)
-export function createTraffic(parent, { small = false, fleet = createFleet(), engines = null, hulls = null } = {}) {
+export function createTraffic(parent, { small = false, fleet = createFleet(), engines = null, hulls = null, wells = null } = {}) {
   const POSE = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array(9), scale: 1 };
   // the size a ship's hull is drawn at now (its group's scale, less the model's own fit)
   const drawnSize = (m) => m.model.group.scale.x / (m.model.fit || 1);
@@ -449,7 +454,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     const id = nextGroup++;
     // (its nature from its own number, not the shared rand: what flies is as it was)
     const temper = temperament(seeded(id * 7919 + 17));
-    const g = { id, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1, by };
+    const g = { id, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1, by, drag: { x: 0, y: 0, z: 0 }, fell: null, swallowed: false };
     live.push(g);
     return g;
   }
@@ -465,6 +470,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   const turn = new THREE.Quaternion();
   const bank = new THREE.Quaternion();
   const Z = new THREE.Vector3(0, 0, 1);
+  const BODY = { pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 } }; // (a group's lead as wellFall.js moves it)
 
   const LANE = { x: 0, y: 0, z: 0 };
   function place(g, t, dt = 0) {
@@ -499,6 +505,26 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       P[1] += off.y;
       P[2] += off.z;
     }
+    // carried off its way by a black hole's pull, and past the point of no return falling in (wellFall.js)
+    if (wells) pullOn(g, dt);
+    const fall = g.fell ? fallShape(g.fell.falling) : null;
+    if (g.fell) {
+      const at = g.fell.pos;
+      const v = g.fell.vel;
+      P[0] = at.x;
+      P[1] = at.y;
+      P[2] = at.z;
+      if (v.x * v.x + v.y * v.y + v.z * v.z > 1e-9) {
+        T[0] = v.x;
+        T[1] = v.y;
+        T[2] = v.z;
+      }
+    } else {
+      P[0] += g.drag.x;
+      P[1] += g.drag.y;
+      P[2] += g.drag.z;
+    }
+    const spread = fall ? fall.shrink : 1; // (its ships drawn in together as it goes)
     fwd.set(T[0], T[1], T[2]).normalize();
     right.crossVectors(fwd, up).normalize();
     lift.crossVectors(right, fwd);
@@ -515,11 +541,15 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       if (!m.alive) continue;
       const o = m.offset;
       const gr = m.model.group;
-      gr.position.set(P[0], P[1], P[2]).addScaledVector(right, o[0]).addScaledVector(lift, o[1]).addScaledVector(fwd, o[2]);
+      gr.position.set(P[0], P[1], P[2]).addScaledVector(right, o[0] * spread).addScaledVector(lift, o[1] * spread).addScaledVector(fwd, o[2] * spread);
       if (apart > 0 && m.peelTo) gr.position.addScaledVector(right, (m.peelTo[0] - o[0]) * apart).addScaledVector(lift, (m.peelTo[1] - o[1]) * apart).addScaledVector(fwd, (m.peelTo[2] - o[2]) * apart);
       // a little weave, each its own
       gr.position.addScaledVector(lift, Math.sin(g.weave + m.phase) * m.size * weave);
       gr.scale.setScalar(m.size * m.model.fit * Math.max(1e-3, grow));
+      if (fall) {
+        gr.scale.multiplyScalar(fall.shrink);
+        gr.scale.z *= fall.stretch;
+      }
       gr.quaternion.copy(turn);
       // (its engines a little harder running from a fight; easing off to land)
       if (m.model.engine) engines.set(m.model.engine, { throttle: g.speed === 0 ? 0 : (g.dock ? 0.3 : 0.45) + 0.45 * g.flee, boost: 0 });
@@ -528,6 +558,29 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       if (lean) gr.quaternion.multiply(bank.setFromAxisAngle(Z, lean));
       m.model.update(t + m.phase);
     }
+  }
+
+  // a black hole's pull on a group: its lead carried in (g.drag, on its way), and once it's
+  // past the point of no return, its fall (g.fell, wellFall.js's body); swallowed at the horizon
+  function pullOn(g, dt) {
+    if (g.fell) {
+      if (wellStep(g.fell, wells, dt) === 'gone') g.swallowed = true;
+      return;
+    }
+    const b = BODY.pos;
+    b.x = P[0] + g.drag.x;
+    b.y = P[1] + g.drag.y;
+    b.z = P[2] + g.drag.z;
+    const x0 = b.x;
+    const y0 = b.y;
+    const z0 = b.z;
+    BODY.falling = null;
+    const fate = wellStep(BODY, wells, dt);
+    if (!fate) return;
+    g.drag.x += b.x - x0;
+    g.drag.y += b.y - y0;
+    g.drag.z += b.z - z0;
+    if (fate === 'falling') g.fell = { pos: { x: b.x, y: b.y, z: b.z }, vel: { x: T[0] * g.speed, y: T[1] * g.speed, z: T[2] * g.speed }, falling: BODY.falling };
   }
 
   // whether a group at the end of its way may fly on while it's in sight:
@@ -670,14 +723,14 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         g.veerFrom = g.event || g.dock || g.type.big || !fright ? null : shy >= run ? FELT.from : ship;
         g.veerRun = g.veerFrom ? fright : 0;
         g.weave += dt * (1.3 + g.flee * 2); // (its own phase, run on at its own rate: a rate times the clock would jump)
-        g.t += (g.speed * (1 + FLEE.faster * g.flee) * (1 - g.slow) * dt) / g.total;
+        if (!g.fell) g.t += (g.speed * (1 + FLEE.faster * g.flee) * (1 - g.slow) * dt) / g.total; // (one falling is the hole's, not its way's)
         if (g.members.every((m) => !m.alive)) {
           end(g);
           continue;
         }
         // at the end of its way: gone, unless it's everyday traffic still in
         // sight, which flies on until it isn't (or a while, then shrinks away)
-        if (g.t >= 1) {
+        if (g.t >= 1 && !g.fell) {
           g.over += dt;
           if (g.gone < 1 || (lingers(g) && g.over >= CROWD.linger && inSight(g))) g.gone -= dt / CROWD.gone;
           else if (!lingers(g) || !inSight(g)) {
@@ -690,6 +743,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           }
         }
         place(g, t, dt);
+        if (g.swallowed) {
+          end(g);
+          continue;
+        }
         if (g.flyby && !g.said && ship) {
           const lead = g.members.find((m) => m.alive)?.model.group.position;
           if (lead && (lead.x - ship.x) ** 2 + (lead.y - ship.y) ** 2 + (lead.z - ship.z) ** 2 < 64) {
@@ -973,7 +1030,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
 
     // what's flying, for checking from a browser
     get groups() {
-      return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, port: g.port, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), mode: g.mode, veer: +Math.hypot(g.off.x, g.off.y, g.off.z).toFixed(2), slow: +g.slow.toFixed(2), over: +g.over.toFixed(2), runIn: +g.runIn.toFixed(1), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
+      return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, port: g.port, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), mode: g.mode, veer: +Math.hypot(g.off.x, g.off.y, g.off.z).toFixed(2), drag: +Math.hypot(g.drag.x, g.drag.y, g.drag.z).toFixed(2), fell: Boolean(g.fell), slow: +g.slow.toFixed(2), over: +g.over.toFixed(2), runIn: +g.runIn.toFixed(1), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
     },
 
     // how far the group with this id is along its flight (0 to 1: its run in,
