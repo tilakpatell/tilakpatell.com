@@ -253,13 +253,13 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
   text-align: left;
 }
 /* (where the ship is bound, over the title: loadingWhere.js's words) */
-.universe-loading.has-backdrop .loading-veil-kicker { grid-area: kicker; align-self: end; margin: 0 0 -0.3rem; color: var(--lc-accent); font: 600 0.7rem/1.3 var(--lc-num); letter-spacing: 0.14em; text-transform: uppercase; }
+.universe-loading.has-backdrop .loading-veil-kicker { grid-area: kicker; align-self: end; margin: 0 0 -0.3rem; color: var(--lc-accent); font: 600 0.75rem/1.3 var(--lc-num); letter-spacing: 0.12em; text-transform: uppercase; }
 .universe-loading.has-backdrop .loading-veil-kicker + .loading-veil-title { margin-top: 0; }
-.universe-loading.has-backdrop .loading-veil-title { grid-area: title; margin: 0; color: var(--lc-ink); font-family: var(--lc-title); font-size: clamp(1.3rem, 1.9vw, 1.75rem); line-height: 1.1; letter-spacing: 0.01em; }
+.universe-loading.has-backdrop .loading-veil-title { grid-area: title; margin: 0; color: var(--lc-ink); font-family: var(--lc-title); font-size: var(--fs-display-3); line-height: 1.05; letter-spacing: 0.01em; }
 /* (the step's two parts, each in its place: its words under the bar, the percentage beside the title) */
 .universe-loading.has-backdrop .loading-veil-step { display: contents; }
 .universe-loading.has-backdrop .loading-veil-pct { grid-area: pct; justify-self: end; align-self: end; color: var(--lc-ink); font: 400 clamp(2rem, 3vw, 2.6rem)/1 var(--lc-num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.universe-loading.has-backdrop .loading-veil-words { grid-area: words; color: var(--lc-muted); font: 0.76rem/1.35 var(--lc-num); letter-spacing: 0.04em; }
+.universe-loading.has-backdrop .loading-veil-words { grid-area: words; color: var(--lc-muted); font: var(--fs-xs)/1.4 var(--lc-num); letter-spacing: 0.02em; }
 .universe-loading.has-backdrop .loading-veil-line:not(.loading-veil-wait) { grid-area: line; justify-self: end; color: var(--lc-muted); font: 0.76rem/1.35 var(--lc-num); letter-spacing: 0.04em; text-align: right; }
 .universe-loading.has-backdrop :is(.loading-veil-wait, .loading-veil-skip, .loading-veil-hint) { grid-column: 1 / -1; }
 .lchart-count b { color: var(--lc-ink); font-weight: inherit; }
@@ -316,9 +316,9 @@ body:has(.fm-look) .loading-veil.universe-loading.has-backdrop { padding-bottom:
 /* the galaxy's veil wears the map's type with no chart (GalaxyView.jsx): its
    card centred, how far along big under its stages */
 .universe-loading .loading-veil-kicker { color: var(--lc-accent); font-family: var(--lc-face); }
-.universe-loading .loading-veil-title { color: var(--lc-ink); font-family: var(--lc-title); font-size: clamp(1.6rem, 2.4vw, 2.1rem); line-height: 1.05; letter-spacing: 0.01em; }
-.universe-loading .loading-veil-bar { height: 3px; margin-top: 0.35rem; border-radius: min(var(--fr-btn-r, 2px), 2px); background-color: color-mix(in srgb, var(--lc-line) 60%, transparent); }
-.universe-loading .loading-veil-bar span { background: var(--lc-accent); box-shadow: 0 0 10px var(--lc-accent); }
+.universe-loading .loading-veil-title { color: var(--lc-ink); font-family: var(--lc-title); font-size: var(--fs-display-3); line-height: 1.05; letter-spacing: 0.01em; }
+.universe-loading .loading-veil-bar { height: 2px; margin-top: 0.35rem; border-radius: min(var(--fr-btn-r, 2px), 2px); background-color: color-mix(in srgb, var(--lc-line) 60%, transparent); }
+.universe-loading .loading-veil-bar span { background: var(--lc-accent); }
 .universe-loading .loading-veil-step { display: flex; flex-direction: column-reverse; gap: 0.25rem; margin-top: 0.2rem; color: var(--lc-muted); font-family: var(--lc-num); }
 .universe-loading .loading-veil-pct { color: var(--lc-ink); font-size: 2.6rem; line-height: 1; letter-spacing: -0.01em; }
 :root[data-hud-skin='arcade'] .universe-loading .loading-veil-title { font-size: 1.25rem; line-height: 1.4; }
