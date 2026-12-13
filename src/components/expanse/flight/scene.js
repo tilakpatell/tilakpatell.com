@@ -16,7 +16,8 @@
 // out all the while, so `seat(false)` eases back to it where it would be.
 //
 //   createFlightScene({ spec, palette, tier }) → { scene, camera, sun, hemi, ship
-//     (the Object3D), sky (the dome), air (the fog's sky: { low, high, sunDir, below?, halo? }),
+//     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
+//     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null),
 //     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
 //     dispose() }
@@ -100,6 +101,13 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   const own = skyLook ? createSky(skyLook, { tier }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
   scene.add(sky);
+  // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
+  // disc; the fifty's gradient without its suns, on the dome's own colours (an occurrence's tint
+  // reaches both)
+  const plain = own ? null : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3]);
+  plain?.geometry.dispose();
+  const envSky = own ? own.envMaterial : plain.material;
+  if (!own) Object.assign(envSky.uniforms, { uLow: sky.material.uniforms.uLow, uHigh: sky.material.uniforms.uHigh });
   // (a planet may have its own haze: Coruscant's dusk closes in sooner)
   const reach = skyLook?.reach ?? 1;
   scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), (spec.fog?.near ?? FOG.near) * reach, (spec.fog?.far ?? FOG.far) * reach);
@@ -167,6 +175,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     hemi,
     ship,
     sky,
+    envSky,
     sunDir,
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
@@ -278,6 +287,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     },
     dispose() {
       landmarks.dispose();
+      envSky.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) m?.dispose();
