@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconBack, IconClassic, IconUniverse } from './icons';
 import { useAchievements } from './Achievements';
-import { START_KEY, VIEW_EVENT, classicPathFor, frontOf, homeView, readStart, saveStart, switchFaces, universePathFor, viewOf } from '../lib/view';
+import { START_KEY, SWITCH_KEY, VIEW_EVENT, classicPathFor, frontOf, homeView, isMapPath, readStart, saveStart, switchFaces, switchSays, universePathFor, viewOf } from '../lib/view';
+import { keepScrollNow } from '../lib/viewScroll';
 import { WORDS } from '../lib/words';
 import { handheld, openBigScreen } from '../lib/handheld';
 import { afterWay, crossing, onViewWay, takeWay, viewWay, wayView } from '../lib/viewWay';
@@ -58,12 +59,14 @@ export function useView() {
         afterWay(say);
         return;
       }
+      // (no way: less motion; the page's scroll is kept for the way back all the same, lib/viewScroll.js)
+      if (to !== pathname && isMapPath(to) && viewOf(pathname) === 'classic') keepScrollNow(pathname);
       if (to !== pathname) navigate(to);
       say();
     },
     [phone, pathname, navigate, notify],
   );
-  return { view, home, front, start, switchTo };
+  return { view, home, front, start, switchTo, pathname };
 }
 
 const ICONS = { universe: IconUniverse, classic: IconClassic };
@@ -81,8 +84,18 @@ const PHONE_TITLE = { universe: `${WORDS.universeSwitch}: on a laptop, a desktop
 // glass where the nav is put away, beside the Esc Menu chip on the map and in
 // the corner of every world (styles/extras.css), its own .dark-scope.
 // `arrow`: false where the bar has no room for a world's back arrow (navFit).
+//
+// Each face you are not on says where it will put you before it is pressed
+// (lib/view's switchSays: “Universe · the Experience station”, “Classic · the
+// Experience page”), in a caption under it as the pointer or the focus comes
+// to it, with the switch's own key (SWITCH_KEY, heard by ViewWay.jsx). In a
+// view only: a world's two faces are named as ways back already, and its
+// keys are its own. The caption is the face's description for a screen
+// reader. A phone's faces say their own (the card, the page); the phone
+// menu's row has no caption.
 export default function ViewSwitch({ size = 'bar', labels = 'all', className = '', dress, arrow = true }) {
-  const { view: at, home, switchTo } = useView();
+  const { view: at, home, switchTo, pathname } = useView();
+  const uid = useId();
   // (on its way to the other view, that one is pressed from the press: the page under it changes a moment later)
   const going = useSyncExternalStore(onViewWay, wayView, () => null);
   const view = going ?? at;
@@ -95,11 +108,30 @@ export default function ViewSwitch({ size = 'bar', labels = 'all', className = '
         const Icon = ICONS[id];
         const card = phone && PHONE_TITLE[id];
         const named = labels === 'all' || (labels === 'active' && (pressed || lead));
+        // (where this face puts you: the face you are not on, in a view, on a bigger screen, in the bar or on the HUD;
+        // a world's two ways back are named as that already)
+        const says = !pressed && !away && !phone && size !== 'menu' ? switchSays(id, pathname) : null;
         return (
-          <button key={id} type="button" aria-pressed={back ? undefined : pressed} aria-label={back && !card ? title : undefined} data-lead={lead ? '' : undefined} title={card || title} aria-haspopup={card ? 'dialog' : undefined} onClick={() => switchTo(id)}>
+          <button
+            key={id}
+            type="button"
+            aria-pressed={back ? undefined : pressed}
+            aria-label={back && !card ? title : says ? label : undefined}
+            aria-describedby={says ? `${uid}${id}` : undefined}
+            data-lead={lead ? '' : undefined}
+            title={says ? undefined : card || title}
+            aria-haspopup={card ? 'dialog' : undefined}
+            onClick={() => switchTo(id)}
+          >
             {/* (a way back that is named needs no picture: the arrow has said what it is, and the room goes to the two names) */}
             {!(back && named) && <Icon className="h-4 w-4 flex-none" aria-hidden="true" />}
             <span className={named ? 'view-switch-label' : 'sr-only'}>{label}</span>
+            {says && (
+              <span className="view-switch-where" role="tooltip" id={`${uid}${id}`}>
+                {says}
+                <kbd className="kbd" data-size="sm" aria-label="key: backslash">{SWITCH_KEY}</kbd>
+              </span>
+            )}
           </button>
         );
       })}
