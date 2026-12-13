@@ -28,6 +28,7 @@ import { ZOOMS } from './rules/camera';
 import { createScene } from './scene';
 import { stepOf } from './online';
 import { VIEW_CODE } from '../../lib/viewMode';
+import { warmFirst } from '../../lib/three/warmNodes';
 
 export const KEYS = {
   up: ['KeyW', 'ArrowUp'],
@@ -47,6 +48,12 @@ export const KEYS = {
 };
 const MENU_KEYS = { pause: KEYS.pause };
 const ALL_STARS = COURSES.length * 3;
+// ms at most the first frame waits for its shaders (lib/three/warmNodes; a chip makes them in a few frames)
+export const WARM_WAIT = 8000;
+// what an event draws, one of each kind of puff, sparkle and blast (scene.js's fx), and where: far
+// under the castle, out of every view
+const WARM_FX = ['pound', 'coin', 'explode'];
+const WARM_AT = { x: 0, y: -1e7, z: 0 };
 
 // the sound for an event
 function soundOf(e) {
@@ -227,6 +234,18 @@ export default {
       game: g,
       // (the look's chain built before the first frame: runtime.js waits for it)
       ready: scene.ready,
+      // then its shaders (the 3D side's design, lane E, 2026-12-13): the title's frame was shown with
+      // the game's still to make, and Start's first frame made them. Everything in the area, Mario and
+      // what is hidden behind the title too, is drawn out of sight until the pipeline guard holds
+      // nothing back (lib/three/warmNodes), WARM_WAIT at most; one of each effect is made for it,
+      // which fades out where nobody sees it
+      prepare(onProgress, opts) {
+        for (const type of WARM_FX) scene.fx(type, WARM_AT);
+        // (the cast is made by a frame's sync: one now, so it is there to warm. The warm draws
+        // themselves don't sync, which would hide again what the title hides: his shadow, Mario)
+        if (shown === g.areaId) scene.sync(g, g.alpha, []);
+        return warm(onProgress, opts);
+      },
       scene,
       tune: () => [
         { name: 'camera', items: [zoom(0, 'near'), zoom(1, 'middle'), zoom(2, 'far')] },
@@ -388,6 +407,7 @@ export default {
         renderer.shadowMap.type = was.type;
       },
     };
+    const warm = warmFirst({ renderer, draw: () => scene.render(), roots: [scene.scene], wait: WARM_WAIT });
     // (development: named views for scripts/gpu-parity.mjs, each an area as
     // the rules open it, Mario at one of its entries, then two seconds of
     // the rules from a clock put back to nothing, nothing pressed and every
