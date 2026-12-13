@@ -48,3 +48,4 @@ The overview’s total held because another site, a string `replace` that isn’
 - No new maths: the shaders’ changes retune fades and constants the beams and the points already had, and add one `smoothstep` of the same kind, so nothing is proved in Lean.
 - The white boards along the carpet show blank under the made-up museum the measures seal: look at them with the owner’s.
 - `heroset.js` is 835 lines, over the 800 a file keeps to (it was 829): its fx rows (paper, petals, sparks) are the part to move out next.
+- Meshy, which the owner now prefers to anything of poor quality, was not used in this pass: the rope posts, the arches and the gold read well with their scans, but the food stalls, the mansion’s roof and the near houses, all built in code, are the next candidates for Meshy models (with a `.lo` cut each, paid for in triangles).
