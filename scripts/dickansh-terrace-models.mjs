@@ -158,6 +158,18 @@ const path = join(OUT, 'index.json');
 const index = existsSync(path) ? JSON.parse(await readFile(path, 'utf8')) : {};
 const credits = JSON.parse(await readFile(CREDITS, 'utf8'));
 for (const [name, spec] of Object.entries(MODELS)) if (!ONLY.length || ONLY.includes(name)) await model(io, name, spec, index, credits);
+// Poly Haven's credits beside the models, as the Tiffin House's are
+// (public/models/dickansh/terrace/credits.json), each one's makers from its page
+{
+  const file = join(OUT, 'credits.json');
+  const local = existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : {};
+  for (const [name, [id]] of Object.entries(MODELS)) {
+    if (typeof id === 'object' || !index[name]) continue;
+    const info = await get(`https://api.polyhaven.com/info/${id}`);
+    local[name] = { source: `https://polyhaven.com/a/${id}`, id, name: `Poly Haven’s ${id}, at 1K, welded, simplified and meshopt-compressed by scripts/dickansh-terrace-models.mjs`, authors: Object.keys(info.authors ?? {}), license: 'CC0 1.0 (public domain), https://polyhaven.com/license' };
+  }
+  await writeFile(file, `${JSON.stringify(local, null, 2)}\n`);
+}
 // (the credits in the order they were, a new one at the end)
 await writeFile(CREDITS, `${JSON.stringify(credits, null, 2)}\n`);
 await mkdir(OUT, { recursive: true });
