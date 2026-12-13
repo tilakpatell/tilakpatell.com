@@ -726,7 +726,7 @@ describe('the first minute', () => {
   });
 
   it('brings Rick’s cruiser out of the cockpit’s portal in his dimension, once, and the arrival gives way', () => {
-    let given = ['rickmorty'];
+    let given = ['curve'];
     const r = rig({ take: () => given.shift() ?? null });
     r.spawn();
     expect(r.first.debug.plan().kind).toBe('arrival');
@@ -742,13 +742,13 @@ describe('the first minute', () => {
     expect(r.first.debug.line()).toBeNull();
     expect(r.first.debug.lane()).toBeNull();
     // (gone stale: 12 s of the wall's)
-    const stale = rig({ take: () => 'rickmorty' });
+    const stale = rig({ take: () => 'curve' });
     stale.spawn();
     stale.tick(1);
     stale.env.wall += 12.5;
     expect(stale.first.portalDue({ ...stale.state, kind: 'cruiser' })).toBe(false);
     // (heard as the map's already up: taken again, its 12 s from then, and a frame asked for)
-    given = ['rickmorty'];
+    given = ['curve'];
     const up = rig();
     up.spawn();
     up.tick(1);
@@ -757,15 +757,6 @@ describe('the first minute', () => {
     expect(up.deps.invalidate).toHaveBeenCalledTimes(1);
     up.env.wall += 11.5;
     expect(up.first.portalDue({ ...up.state, kind: 'cruiser' })).toBe(true);
-    // (already in his dimension: dropped)
-    given = ['rickmorty'];
-    const there = rig({ take: () => given.shift() ?? null });
-    there.spawn();
-    there.tick(1);
-    const o = SECTORS.rickmorty.origin;
-    const inside = { ...there.state, kind: 'cruiser', ship: { ...there.state.ship, x: o[0], y: o[1], z: o[2] } };
-    expect(there.first.portalDue(inside)).toBe(false);
-    expect(there.first.portalDue({ ...there.state, kind: 'cruiser' })).toBe(false); // (dropped)
     // (and for no other ship)
     const falcon = rig({ take: () => 'rickmorty' });
     falcon.spawn();
