@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { classicPathFor, frontOf, homeView, isMapPath, switchFaces, universePathFor, viewOf } from './view';
 
@@ -13,9 +15,22 @@ describe('which view a page is in', () => {
       expect(viewOf(p, 'universe'), p).toBe('classic');
   });
 
-  it('puts a world, and any other page, in neither view, whatever the visitor picked', () => {
+  it('puts a world in neither view, whatever the visitor picked', () => {
     for (const start of [null, 'universe', 'home'])
-      for (const p of ['/avengers', '/scranton', '/galaxy/hoth/surface', '/worlds', '/changes', '/music', '/nowhere']) expect(viewOf(p, start), `${p} ${start}`).toBe('world');
+      for (const p of ['/avengers', '/scranton', '/galaxy/hoth/surface', '/music', '/stream', '/fly/tatooine', '/c-137/citadel']) expect(viewOf(p, start), `${p} ${start}`).toBe('world');
+  });
+
+  it('counts the pages that wear the classic bar, and a page that is not there, as the classic site', () => {
+    for (const p of ['/changes', '/worlds', '/nowhere', '/projects/nothing-here', '/universeful']) expect(viewOf(p), p).toBe('classic');
+  });
+
+  it('knows every world the site routes to: none of them falls to the classic site', () => {
+    const app = readFileSync(fileURLToPath(new URL('../App.jsx', import.meta.url)), 'utf8');
+    const paths = [...app.matchAll(/path="(\/[^"*]*)"/g)].map((m) => m[1].replace(/\/:[^/]+\??/g, '').replace(/\/$/, '') || '/');
+    const pages = /^\/(home|experience|projects|resume|contact|travel|terminal|changes|worlds)(\/|$)/;
+    const worlds = paths.filter((p) => !isMapPath(p) && !pages.test(p));
+    expect(worlds.length).toBeGreaterThan(15);
+    for (const p of worlds) expect(viewOf(p), p).toBe('world');
   });
 
   it('names the view a world’s way out leads to: the classic site for a kept classic pick, the universe otherwise', () => {
