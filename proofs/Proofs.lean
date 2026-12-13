@@ -76,3 +76,5 @@ public import Proofs.TiffinFrame
 public import Proofs.TiffinShop
 public import Proofs.PhotoFit
 public import Proofs.WallsNear
+public import Proofs.Cast
+public import Proofs.Pressure
