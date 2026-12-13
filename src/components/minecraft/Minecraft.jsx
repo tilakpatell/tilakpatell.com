@@ -458,7 +458,7 @@ export default function Minecraft({ mode = 'page', onExit = null }) {
                   fresh();
                 }}
               >
-                <input className="mc-input" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Seed for a new world" aria-label="Seed for a new world" maxLength={32} />
+                <input className="mc-input" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Seed" aria-label="Seed for a new world" maxLength={32} />
                 <button type="submit" className="mc-btn mc-btn-half">
                   New world
                 </button>

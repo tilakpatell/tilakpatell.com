@@ -8,6 +8,9 @@ describe('the worlds', () => {
 
   it('are found from any address inside them', () => {
     expect(worldAt('/avengers')?.to).toBe('/avengers');
+    // (the compound is a world inside the Marvel world's page's address, and the nearer one wins)
+    expect(worldAt('/avengers/compound')?.to).toBe('/avengers/compound');
+    expect(worldAt('/avengers/compound/gate')?.to).toBe('/avengers/compound');
     expect(worldAt('/middle-earth/moria')?.to).toBe('/middle-earth');
     expect(worldAt('/galaxy/hoth')?.to).toBe('/galaxy');
     expect(worldAt('/galaxy/hoth/mission')?.to).toBe('/galaxy');

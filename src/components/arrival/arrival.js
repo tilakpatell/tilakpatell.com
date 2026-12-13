@@ -7,6 +7,7 @@ import { crewArrivalLines, arrivalLineAt } from '../universe/shared/arrival';
 import { boardOnHull } from './boarding.js';
 import { buildDamage } from './pageDamage.js';
 import { configurePageLook } from '../../lib/three/arrivalLook';
+import { hullSize, landingSpot, readPage } from './landingSpot.js';
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const smooth = (a, b, t) => {
@@ -195,7 +196,9 @@ export async function mountArrival(host, { anchor, arrival, onComplete, onBoard,
       last = 0,
       elapsed = 0,
       w = 0,
-      h = 0;
+      h = 0,
+      size = 0,
+      fromTitle = { x: 0, y: 0 };
 
     function alignView(t, shakeX, shakeY) {
       const r = target.getBoundingClientRect();
@@ -206,18 +209,24 @@ export async function mountArrival(host, { anchor, arrival, onComplete, onBoard,
         w = width;
         h = height;
         gfx.setSize(w, h);
+        // Where she comes down is chosen as the page stands, and again when the
+        // screen changes: beside the title, off its pictures, words and controls.
+        size = hullSize(w);
+        const view = { w, h };
+        const page = readPage(doc, view, target, host);
+        const here = (rect) => ({ left: rect.left - hostRect.left, top: rect.top - hostRect.top, right: rect.right - hostRect.left, bottom: rect.bottom - hostRect.top });
+        const spot = landingSpot({ view, size, title: here(page.title), blocked: page.blocked.map((b) => ({ ...here(b), weight: b.weight })) });
+        fromTitle = { x: spot.x - (r.left - hostRect.left), y: spot.y - (r.top - hostRect.top) };
       }
-      const phone = w < 650;
-      const size = phone ? clamp(w * 0.59, 155, 320) : clamp(r.width * 0.62, 275, 445);
       const pxPerM = ((0.85 * size) / length) * (1 + 0.072 * smooth(5.1, 7.4, t));
       const dist = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov) * 0.5) * pxPerM);
       camera.position.set(0, 0.63, 0.78).normalize().multiplyScalar(dist);
       camera.lookAt(0, 0, 0);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      // The origin belongs to the heading, including during a scroll or resize.
-      const x = clamp(r.left + r.width * (phone ? 0.48 : 1.08) - hostRect.left, size * 0.51, w - size * 0.47) + shakeX;
-      const y = r.bottom - hostRect.top + (phone ? 12 : 16) + shakeY;
+      // The origin belongs to the heading, including during a scroll.
+      const x = r.left - hostRect.left + fromTitle.x + shakeX;
+      const y = r.top - hostRect.top + fromTitle.y + shakeY;
       camera.projectionMatrix.elements[8] = 1 - (2 * x) / w;
       camera.projectionMatrix.elements[9] = (2 * y) / h - 1;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();

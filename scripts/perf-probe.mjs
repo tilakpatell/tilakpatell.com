@@ -436,7 +436,7 @@ const JOURNEYS = {
     await hold(page, 'KeyW', 10000);
     mark('end');
   },
-  avengers: worldPage('/avengers', { ready: (p) => p.waitForSelector('.cw-canvas[data-on]', { timeout: 300000 }) }),
+  avengers: worldPage('/avengers/compound', { ready: (p) => p.waitForSelector('.cw-canvas[data-on]', { timeout: 300000 }) }),
   shire: worldPage('/middle-earth/shire'),
   // Middle-earth's map, the hub of its places: the opening flight skipped
   // (tp-me-opening), Frodo walked on the 3D map; no click, which would fly

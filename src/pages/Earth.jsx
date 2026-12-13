@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import EarthWorld from '../components/earth/EarthWorld';
 import { HOME_V, STAMPS, aroundWorld, kmBetween } from '../components/earth/rules';
 import { stampDate, useFlown, useStamps } from '../components/earth/stamps';
@@ -7,6 +7,7 @@ import ModelCredits from '../components/ModelCredits';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { HOME_CITY } from '../data/places';
 import { useDocumentTitle } from '../lib/hooks';
+import { wayOut } from '../components/worlds/worlds';
 
 const fmt = new Intl.NumberFormat('en-US');
 
@@ -29,6 +30,7 @@ const KEYS = [
 ];
 
 export default function Earth() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Earth');
   const stamps = useStamps();
   const flown = useFlown();
@@ -49,8 +51,8 @@ export default function Earth() {
           <Link to="/travel" className="btn btn-primary">
             The travel page
           </Link>
-          <Link to="/" className="btn btn-ghost">
-            Back to the site
+          <Link to={way.to} className="btn btn-ghost">
+            {way.label}
           </Link>
         </div>
       </section>
@@ -104,7 +106,7 @@ export default function Earth() {
               {KEYS.map(([k, what]) => (
                 <tr key={k}>
                   <th scope="row">
-                    <kbd>{k}</kbd>
+                    <kbd className="kbd">{k}</kbd>
                   </th>
                   <td>{what}</td>
                 </tr>

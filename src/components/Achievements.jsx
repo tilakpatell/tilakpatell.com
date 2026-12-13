@@ -7,6 +7,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import { useCovered, useTouring } from './tour/useTouring';
 import { flownAt } from './worlds/worlds';
+import { fetchUnlocked } from '../theme/themeSheets';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ACHIEVEMENTS = {
@@ -419,6 +420,9 @@ export function AchievementProvider({ children }) {
   useEffect(() => {
     if (THEME_ORDER.every((t) => seen.has(t))) unlock('cartographer');
   }, [seen, unlock]);
+
+  // (the sheets of the fan themes unlocked, this one as it's won, fetched at idle: picked, one is worn at once)
+  useEffect(() => fetchUnlocked(FAN_THEMES.filter((f) => unlocked.includes(f.achievement)).map((f) => f.id)), [unlocked]);
 
   // (a toast waits while a tour runs: it'd sit over the tour's card; while
   // the launch covers the page: it'd come and go under it;

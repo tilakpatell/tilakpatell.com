@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { CLIP, crowdOf, handOver } from './herocrowd';
+import { CLIP, PACE_JUMP, WALKS, crowdOf, handOver, paceOf } from './herocrowd';
 import { DRUMMER, TROUPE, guestOf } from './herodress';
 import { CLIPS } from '../../lib/three/clipLibrary';
 import { FOLK, SWATCHES } from '../../lib/three/folk';
 
 describe('herocrowd', () => {
   it('dances every hand-made dance as one of the library’s clips', () => {
-    for (const [kind, clip] of Object.entries(CLIP)) expect(CLIPS[clip], `${kind} → ${clip}`).toBeTruthy();
+    // (a layered clip's every part: lib/three/crowd.js LAYER)
+    for (const [kind, clip] of Object.entries(CLIP)) for (const part of clip.split('|')) expect(CLIPS[part], `${kind} → ${part}`).toBeTruthy();
+  });
+
+  it('paces a walker from how far it went, eased, and ignores a jump', () => {
+    expect(paceOf(undefined, 0.125, 0, 0.1)).toBeCloseTo(1.25);
+    // (eased toward a new pace, not snapped to it)
+    const p = paceOf(1.25, 0.05, 0, 0.1);
+    expect(p).toBeLessThan(1.25);
+    expect(p).toBeGreaterThan(0.5);
+    // (no time passed: the pace kept)
+    expect(paceOf(1.1, 0.3, 0, 0)).toBe(1.1);
+    // (put somewhere new: not a pace)
+    expect(paceOf(1.1, PACE_JUMP + 1, 0, 0.05)).toBe(1.1);
+    for (const k of WALKS) expect(CLIP[k]).toMatch(/^walk/);
   });
 
   it('gives the flag dancers the dancer’s body, a flag in hand, her red kept red', () => {
