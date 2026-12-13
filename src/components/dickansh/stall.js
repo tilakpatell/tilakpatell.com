@@ -9,11 +9,13 @@
 //   tagAt() pegs a price to a line (before `finish()` is called)
 
 import * as THREE from 'three';
+import { budget } from '../../lib/device';
 import { anisoFor } from './filtering';
 import { bamboo, box, cyl, lathe, rbox, rod, sheet, stood, tube, turned, weld } from './craft';
 import { HAND, SANS, cards, write } from './cards';
 import { WORDS } from './signs';
 import { STALL, awningPoles } from './stations';
+import { standModel } from './terrace';
 import { rng } from './textures';
 
 const CANE = 0xb89a56;
@@ -199,44 +201,54 @@ export function buildStall({ b, weave = null, keep }) {
 
   // the tailor's corner: a treadle machine on its iron stand, and the stool
   const M = STALL.machine;
-  stood(b, M, () => {
-    b.add('wood', 0x6a3a1c, rbox(M.w, 0.045, M.d, 0, M.top - 0.022, 0, 0.012, 1));
-    for (const s of [-1, 1]) {
-      // (each side of the stand: two legs splayed, a brace between)
-      b.add('iron', 0x1c1c1e, rod([s * 0.42, 0, -0.2], [s * 0.4, M.top - 0.05, -0.08], 0.018, 6), rod([s * 0.42, 0, 0.2], [s * 0.4, M.top - 0.05, 0.08], 0.018, 6), rod([s * 0.41, 0.3, -0.15], [s * 0.41, 0.3, 0.15], 0.014, 6), box(0.05, 0.02, 0.5, s * 0.42, 0.01, 0));
+  // (above the low tier, a scan of one, CC Attribution: scripts/dickansh-terrace-models.mjs;
+  // its long side along the table's)
+  const real = budget().tier !== 'low';
+  const machine = real ? standModel('/models/dickansh/terrace/sewing.glb', { height: 1.2, at: [M.x, 0, M.z], turn: Math.PI / 2, keep }).then((o) => o && group.add(o)) : null;
+  if (!real) {
+    stood(b, M, () => {
+      b.add('wood', 0x6a3a1c, rbox(M.w, 0.045, M.d, 0, M.top - 0.022, 0, 0.012, 1));
+      for (const s of [-1, 1]) {
+        // (each side of the stand: two legs splayed, a brace between)
+        b.add('iron', 0x1c1c1e, rod([s * 0.42, 0, -0.2], [s * 0.4, M.top - 0.05, -0.08], 0.018, 6), rod([s * 0.42, 0, 0.2], [s * 0.4, M.top - 0.05, 0.08], 0.018, 6), rod([s * 0.41, 0.3, -0.15], [s * 0.41, 0.3, 0.15], 0.014, 6), box(0.05, 0.02, 0.5, s * 0.42, 0.01, 0));
+      }
+      // the treadle, its rod up to the wheel, and the wheel
+      b.add('iron', 0x1c1c1e, turned(box(0.5, 0.015, 0.3, 0, 0, 0), { rx: -0.16, at: [-0.02, 0.12, 0.04] }), rod([-0.41, 0.1, 0], [0.41, 0.1, 0], 0.012, 6));
+      b.add('iron', 0x1c1c1e, new THREE.TorusGeometry(0.2, 0.016, 6, 22).rotateY(Math.PI / 2).translate(0.33, 0.42, 0), rod([0.33, 0.22, 0], [0.33, 0.62, 0], 0.008, 4), rod([0.33, 0.42, -0.2], [0.33, 0.42, 0.2], 0.008, 4), rod([0.31, 0.14, 0.1], [0.33, 0.36, 0.06], 0.008, 4));
+      // the machine: its bed, the pillar, the arm, the head and its needle, the hand wheel
+      b.add('paint', 0x0e0e10, rbox(0.56, 0.05, 0.22, -0.02, M.top + 0.025, 0, 0.02, 1), rbox(0.11, 0.26, 0.14, 0.2, M.top + 0.18, 0, 0.035, 1), rbox(0.5, 0.1, 0.11, -0.01, M.top + 0.3, 0, 0.04, 1), rbox(0.09, 0.2, 0.1, -0.24, M.top + 0.22, 0, 0.025, 1));
+      b.add('iron', 0xcfd3d6, cyl(0.006, 0.006, 0.09, -0.24, M.top + 0.04, 0, 4), cyl(0.03, 0.03, 0.05, -0.02, M.top + 0.35, 0, 8));
+      b.add('iron', 0xb9bdc0, new THREE.TorusGeometry(0.075, 0.014, 6, 16).rotateY(Math.PI / 2).translate(0.29, M.top + 0.3, 0));
+      b.add('brass', 0xffffff, box(0.3, 0.012, 0.004, -0.02, M.top + 0.3, 0.057));
+      // a reel of thread, chalk, and the scissors
+      b.add('paint', 0xb3122e, cyl(0.022, 0.022, 0.05, -0.02, M.top + 0.4, 0, 8));
+      b.add('paint', 0x3a7fd0, box(0.06, 0.012, 0.035, -0.36, M.top + 0.006, 0.16));
+      b.add('iron', 0xcfd3d6, rod([0.3, M.top + 0.008, 0.12], [0.44, M.top + 0.008, 0.2], 0.006, 4), rod([0.3, M.top + 0.008, 0.2], [0.44, M.top + 0.008, 0.12], 0.006, 4));
+    });
+    // (the tape, over the table's edge)
+    {
+      const pts = [[-0.3, M.top + 0.004, 0.2], [0.1, M.top + 0.004, 0.24], [0.14, M.top - 0.02, 0.262], [0.15, M.top - 0.4, 0.264]];
+      const tape = sheetOf.quad('tape', 1, 0.03);
+      const pos = tape.attributes.position;
+      // (a plane's four corners moved to the strip's: its two ends, a tape's width apart)
+      for (let i = 0; i < pos.count; i++) {
+        const end = pos.getX(i) > 0 ? pts[1] : pts[0];
+        pos.setXYZ(i, end[0], end[1], end[2] + (pos.getY(i) > 0 ? -0.015 : 0.015));
+      }
+      quads.push(tape.translate(M.x, 0, M.z));
+      const hang = sheetOf.quad('tape', 0.03, 0.4);
+      quads.push(hang.translate(M.x + pts[3][0] - 0.03, M.top - 0.2, M.z + pts[3][2]));
     }
-    // the treadle, its rod up to the wheel, and the wheel
-    b.add('iron', 0x1c1c1e, turned(box(0.5, 0.015, 0.3, 0, 0, 0), { rx: -0.16, at: [-0.02, 0.12, 0.04] }), rod([-0.41, 0.1, 0], [0.41, 0.1, 0], 0.012, 6));
-    b.add('iron', 0x1c1c1e, new THREE.TorusGeometry(0.2, 0.016, 6, 22).rotateY(Math.PI / 2).translate(0.33, 0.42, 0), rod([0.33, 0.22, 0], [0.33, 0.62, 0], 0.008, 4), rod([0.33, 0.42, -0.2], [0.33, 0.42, 0.2], 0.008, 4), rod([0.31, 0.14, 0.1], [0.33, 0.36, 0.06], 0.008, 4));
-    // the machine: its bed, the pillar, the arm, the head and its needle, the hand wheel
-    b.add('paint', 0x0e0e10, rbox(0.56, 0.05, 0.22, -0.02, M.top + 0.025, 0, 0.02, 1), rbox(0.11, 0.26, 0.14, 0.2, M.top + 0.18, 0, 0.035, 1), rbox(0.5, 0.1, 0.11, -0.01, M.top + 0.3, 0, 0.04, 1), rbox(0.09, 0.2, 0.1, -0.24, M.top + 0.22, 0, 0.025, 1));
-    b.add('iron', 0xcfd3d6, cyl(0.006, 0.006, 0.09, -0.24, M.top + 0.04, 0, 4), cyl(0.03, 0.03, 0.05, -0.02, M.top + 0.35, 0, 8));
-    b.add('iron', 0xb9bdc0, new THREE.TorusGeometry(0.075, 0.014, 6, 16).rotateY(Math.PI / 2).translate(0.29, M.top + 0.3, 0));
-    b.add('brass', 0xffffff, box(0.3, 0.012, 0.004, -0.02, M.top + 0.3, 0.057));
-    // a reel of thread, chalk, and the scissors
-    b.add('paint', 0xb3122e, cyl(0.022, 0.022, 0.05, -0.02, M.top + 0.4, 0, 8));
-    b.add('paint', 0x3a7fd0, box(0.06, 0.012, 0.035, -0.36, M.top + 0.006, 0.16));
-    b.add('iron', 0xcfd3d6, rod([0.3, M.top + 0.008, 0.12], [0.44, M.top + 0.008, 0.2], 0.006, 4), rod([0.3, M.top + 0.008, 0.2], [0.44, M.top + 0.008, 0.12], 0.006, 4));
-  });
-  // (the tape, over the table's edge)
-  {
-    const pts = [[-0.3, M.top + 0.004, 0.2], [0.1, M.top + 0.004, 0.24], [0.14, M.top - 0.02, 0.262], [0.15, M.top - 0.4, 0.264]];
-    const tape = sheetOf.quad('tape', 1, 0.03);
-    const pos = tape.attributes.position;
-    // (a plane's four corners moved to the strip's: its two ends, a tape's width apart)
-    for (let i = 0; i < pos.count; i++) {
-      const end = pos.getX(i) > 0 ? pts[1] : pts[0];
-      pos.setXYZ(i, end[0], end[1], end[2] + (pos.getY(i) > 0 ? -0.015 : 0.015));
-    }
-    quads.push(tape.translate(M.x, 0, M.z));
-    const hang = sheetOf.quad('tape', 0.03, 0.4);
-    quads.push(hang.translate(M.x + pts[3][0] - 0.03, M.top - 0.2, M.z + pts[3][2]));
   }
+  // (above the low tier, a turned wooden stool's scan: scripts/dickansh-terrace-models.mjs)
   const S = STALL.stool;
-  b.add('wood', 0x6a4424, cyl(0.2, 0.2, 0.045, S.x, 0.47, S.z, 14));
-  b.add('paint', 0xb3122e, lathe([[0.19, 0], [0.2, 0.03], [0.14, 0.06], [0, 0.065]], S.x, 0.515, S.z, 14));
-  for (let k = 0; k < 4; k++) b.add('wood', 0x4a2e16, rod([S.x + Math.cos(k * 1.571 + 0.78) * 0.2, 0, S.z + Math.sin(k * 1.571 + 0.78) * 0.2], [S.x + Math.cos(k * 1.571 + 0.78) * 0.13, 0.47, S.z + Math.sin(k * 1.571 + 0.78) * 0.13], 0.022, 6));
-  b.add('wood', 0x4a2e16, new THREE.TorusGeometry(0.16, 0.012, 5, 14).rotateX(Math.PI / 2).translate(S.x, 0.2, S.z));
+  const stool = !real ? null : standModel('/models/dickansh/terrace/roundstool.glb', { height: 0.52, at: [S.x, 0, S.z], turn: 0.5, keep }).then((o) => o && group.add(o));
+  if (!stool) {
+    b.add('wood', 0x6a4424, cyl(0.2, 0.2, 0.045, S.x, 0.47, S.z, 14));
+    b.add('paint', 0xb3122e, lathe([[0.19, 0], [0.2, 0.03], [0.14, 0.06], [0, 0.065]], S.x, 0.515, S.z, 14));
+    for (let k = 0; k < 4; k++) b.add('wood', 0x4a2e16, rod([S.x + Math.cos(k * 1.571 + 0.78) * 0.2, 0, S.z + Math.sin(k * 1.571 + 0.78) * 0.2], [S.x + Math.cos(k * 1.571 + 0.78) * 0.13, 0.47, S.z + Math.sin(k * 1.571 + 0.78) * 0.13], 0.022, 6));
+    b.add('wood', 0x4a2e16, new THREE.TorusGeometry(0.16, 0.012, 5, 14).rotateX(Math.PI / 2).translate(S.x, 0.2, S.z));
+  }
 
   // the street lamp: a painted pole, an arm out over the stall, the lantern
   // at its end (sodium: everything under it goes the colour of marigolds)
@@ -253,7 +265,7 @@ export function buildStall({ b, weave = null, keep }) {
   const paper = keep(new THREE.MeshStandardMaterial({ map: sheetOf.texture, roughness: 0.85, side: THREE.DoubleSide }));
   return {
     group,
-    ready: sheetOf.ready,
+    ready: Promise.all([sheetOf.ready, stool, machine]),
     lampAt,
     // a price on a string, pegged to the line at (x, y, z), turned a little
     tagAt(x, y, z, k) {

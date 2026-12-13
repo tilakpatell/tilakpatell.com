@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { budget, pixelRatio } from '../device';
 import { guard as guardRenderer } from './frameGuard';
 import { compileSlices, revealAll } from './gpuWork';
+import { outlivers } from './outlivers';
 
 // The sharpest a device starts at: lib/device's tier (phones and small
 // screens start lower), under the scene's own cap.
@@ -54,6 +55,16 @@ export function createRenderer(canvas, { alpha = true, antialias = true, ratio =
   renderer.toneMappingExposure = exposure;
   if (alpha) renderer.setClearColor(0x000000, 0);
   if (guard) guardRenderer(renderer, guard === true ? {} : guard);
+  // what would keep the renderer and its page after it's gone: three's DFG
+  // lookup table, looked for in each scene the owner draws and let go of in
+  // dispose (lib/three/outlivers). The owner draws, so it's noted here.
+  const outliving = outlivers(renderer);
+  const draw = renderer.render;
+  renderer.render = function (scn, cam) {
+    const out = draw.call(this, scn, cam);
+    if (scn?.isScene) outliving.note(scn);
+    return out;
+  };
 
   let pixelRatio = maxRatio(ratio);
   renderer.setPixelRatio(pixelRatio);
@@ -118,6 +129,7 @@ export function createRenderer(canvas, { alpha = true, antialias = true, ratio =
     dispose() {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       renderer.dispose();
+      outliving.release();
       if (!lost) releaseContext(renderer); // free the GPU soon, not at GC
     },
   };
