@@ -582,9 +582,19 @@ export const PAGES = {
     touch: [{ rows: [['Tap', 'A button, a link, or the archive to open it']] }],
     tips: [
       ['The clock', 'It never reads the time. It stands one minute from midnight with nothing held and twelve with everything: win a stone back in the compound and the hand moves, and the two Earths part.'],
-      ['Two ways down', 'Fly into the planet gently and you land at the compound. Come in too fast and the ship comes down here, on the page.'],
+      ['Two ways down', 'Fly into the planet gently and you land at the Citadel. Come in too fast and the ship comes down here, on the page, and its card offers the walk there.'],
       ['Old addresses', 'A building’s old address, #/avengers/gate and the like, goes on to its new one under #/avengers/compound.'],
       ['A controller', 'Works too: it moves from one button or link to the next, and opens it.'],
+    ],
+  },
+  '/avengers/citadel': {
+    about: ABOUT['/avengers/citadel'],
+    keys: [{ rows: [['W A S D / ← ↑ ↓ →', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump'], ['Drag', 'Look round'], ['Esc', 'The menu']] }],
+    touch: [{ rows: [['Stick', 'Walk (all the way to run)'], ['Drag', 'Look round'], ['Jump', 'Jump']] }],
+    tips: [
+      ['The way in', 'From the shelf the causeway climbs north, three flights and two landings, to the doors in the carved front. They open as you come near.'],
+      ['The edge', 'The shelf and the causeway end in a long drop into the cloud. Fall, and you are back on the shelf.'],
+      ['The rest of the world', 'The menu goes to the Doomsday page and to the compound, where the swing and the stones are.'],
     ],
   },
   '/avengers/compound': {
