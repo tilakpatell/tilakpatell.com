@@ -352,6 +352,14 @@ const PHASE16 = {
   'suburb-ranch': suburb('a wide, low one-storey ranch house, much wider than it is tall, mint-green horizontal siding, a low brown hip roof sloping down on all four sides with short eaves, one big wide picture window with a white frame left of the middle, a red front door beside it, two smaller white-framed windows further left, an attached one-car garage at the right end under the same brown hip roof with a plain cream-white garage door, three round dark green bushes in a row along the front wall under the windows,'),
   'suburb-split': suburb('a split-level house of two joined blocks side by side: on the right a two-storey block whose ground floor is a garage with a plain white garage door and whose upper floor has two white-framed windows, under a dark brown gabled roof; on the left a lower block whose dark brown roof sits about half a storey below the right block\'s roof, with a small three-sided bay window sticking out of its front wall and a dark brown front door at the top of three short steps; smooth salmon-pink walls, the lower part of every wall faced in plain brick-red up to the sills of the ground-floor windows, white window frames,'),
 };
+// Phase 17, the Central Finite Curve's people and ships (piece 2 of its
+// design, docs/superpowers/specs/2026-12-09-the-curve-its-own-universe-design.md):
+// the Gazorpians' ship, the one craft of the Curve's traffic and hunters with no
+// model (the Federation's, the Gromflomites' and the Citadel's are built in
+// code, universe/fleetRickmorty*.js).
+const PHASE17 = {
+  'gazorp-ship': { rig: false, poly: 12000, tex: 1024, prompt: `A small two-seat patrol spaceship of the female Gazorpians' city on Gazorpazorp, in the style of their city in Rick and Morty's Raising Gazorpazorp episode: a smooth rounded teardrop-shaped hull of golden-yellow covered in soft rounded bubble-shaped panels, a large pale lime-green glass bubble canopy with a white lattice over the front, a carved golden emblem of two open hands raised side by side with palms forward on each side of the hull, two short rounded mint-green stub wings level out to the sides, each ending in a round pod, a ring of small pink coral-shaped fins round the tail, and two round engine nozzles at the back glowing soft pink, no people, no text. Seen from the side and a little from above so both wings show, the whole ship inside the picture. ${PROP}` },
+};
 // the small props, whose textures the plan keeps to 1024 pixels
 const SMALL = new Set(['gearcog', 'purgewell', 'frundles', 'frundlesdog', 'snuffles', 'ghostinajar', 'tinkles', 'babywizard', 'stairgoblin', 'hepatitis', 'gonorrhoea', 'tuberculosis', 'plague', 'ecoli']);
 export const RM = {};
@@ -372,6 +380,7 @@ for (const [phase, set] of [
   [14, PHASE14],
   [15, PHASE15],
   [16, PHASE16],
+  [17, PHASE17],
 ]) {
   for (const [n, a] of Object.entries(set)) RM[n] = { set: 'rm', phase, rig: !a.crowd, poly: a.crowd ? 9000 : a.hero ? 40000 : 30000, tex: a.crowd || SMALL.has(n) ? 1024 : 2048, ...(a.crowd ? { image: 'nano-banana' } : {}), ...a };
 }

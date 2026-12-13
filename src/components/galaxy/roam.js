@@ -6,7 +6,7 @@
 // your shields are low), in place of the galaxy's own hunt timer. Pure, so
 // it's tested in Node; galaxy/scene.js plays each event out.
 //
-// createRoam({ events, rand }) → { update(dt, { sys, effects, heat, busy, travelling, calm }) → event id or null,
+// createRoam({ events, rand }) → { update(dt, { sys, effects, heat, busy, travelling }) → event id or null,
 //   soon(id), side(sys, effects) → the system's side, foretell(sys, opts, effects) }
 // (effects: warEffects.js's, who holds the system in the war; without them,
 // the system's own `faction`)
@@ -21,8 +21,8 @@ import { ROAM_EVENTS, galaxySide } from './roamRules';
 export function createRoam({ events = ROAM_EVENTS, rand = Math.random } = {}) {
   const director = createDirector({ rand, events });
   return {
-    update(dt, { sys, effects = null, heat = 0, busy = false, travelling = false, calm = false } = {}) {
-      return director.update(dt, { side: galaxySide(sys, effects), heat, busy, travelling, calm });
+    update(dt, { sys, effects = null, heat = 0, busy = false, travelling = false } = {}) {
+      return director.update(dt, { side: galaxySide(sys, effects), heat, busy, travelling });
     },
     soon: (id) => director.soon(id),
     side: galaxySide,

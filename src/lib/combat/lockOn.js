@@ -6,7 +6,7 @@
 // fight starts from the default.
 // Pure: no React, no three.js; each world turns its own camera.
 //
-//   createLockOn({ coarse }) → { on, toggle() → on, step({ near }) → on }
+//   createLockOn({ coarse }) → { on, byHand, toggle() → on, step({ near }) → on }
 //     `near`: how far the nearest hostile is (m), Infinity for none.
 //   turnTo(from, to, dt, rate) → a heading eased toward another, the short way.
 //   yawToward(at, to, forward) → the heading whose forward points from `at`
@@ -23,6 +23,10 @@ export function createLockOn({ coarse = false } = {}) {
   return {
     get on() {
       return on;
+    },
+    // (whether it's on or off because a hand chose so, not by itself)
+    get byHand() {
+      return byHand != null;
     },
     toggle() {
       on = !on;

@@ -150,7 +150,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     if (b && !same(b, key, k)) write(b.el, k);
   };
   const str = (el, k) => (el.textContent = String(k));
-  const spd = (el, k) => (el.textContent = `SPD ${k}`);
+  // (k: the speed's tenths, or below nothing the speed set's, -1 - k, while the touch stick moves it)
+  const spd = (el, k) => (el.textContent = k < 0 ? `SET ${-1 - k}` : `SPD ${k}`);
   const bounty = (el, k) => (el.textContent = k ? priced(k) : ''); // (in the ship's money: lib/money.js)
   const fiftieths = (el, k) => el.style.setProperty('--v', String(k / 50));
   const setMark = (el, k) => el.style.setProperty('--set', String(k / 50));
@@ -282,7 +283,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         const set = Number.isFinite(sp.set) && sp.top > 0 ? Math.round(Math.min(1, Math.max(0, sp.set) / sp.top) * 50) : -1;
         flag(e.speed, 'data-set', set >= 0);
         if (set >= 0) put(e.speed, 'set', set, setMark);
-        put(e.speedN, 'spn', Math.round(Math.abs(sp.v) * 10), spd);
+        // (while a touch stick moves the set: its figure in the readout, SET, which a touch screen shows only then)
+        const nudge = set >= 0 && Boolean(sp.nudging);
+        flag(e.speed, 'data-nudge', nudge);
+        put(e.speedN, 'spn', nudge ? -1 - Math.round(Math.max(0, sp.set) * 10) : Math.round(Math.abs(sp.v) * 10), spd);
       }
       if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
       const t = f.target;
