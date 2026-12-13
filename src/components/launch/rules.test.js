@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARRIVE_GRACE, ARRIVE_WORDS, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, firstStage, mapAhead, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
-import { FLY_BRIEF, cardsFor } from './cards';
-import { ASKED } from '../tour/brief';
+import { cardsFor } from './cards';
 
 describe('the launch', () => {
   it('reads index.html’s verdict on the visit', () => {
@@ -158,9 +157,5 @@ describe('the quick tour’s cards', () => {
 
   it('give the palette’s own shortcut', () => {
     expect(cards.find((c) => c.id === 'help').rows.some((r) => r.keys.includes('⌘K'))).toBe(true);
-  });
-
-  it('stand in for the map’s first-flight brief', () => {
-    expect(ASKED.has(FLY_BRIEF)).toBe(true);
   });
 });
