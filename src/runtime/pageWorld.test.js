@@ -209,6 +209,36 @@ describe('a scene’s renderer, a view of the world’s', () => {
     expect(gl.draw()).toBe(false);
   });
 
+  it('keeps each view’s tone its own: a scene that sets its own sets it for itself', () => {
+    const { w, rt } = world();
+    const real = rt.gfx.renderer;
+    const tones = [];
+    const draw = real.render;
+    real.render = (scene, camera) => {
+      tones.push([scene, real.toneMapping, real.toneMappingExposure]);
+      draw(scene, camera);
+    };
+    const plain = viewRenderer(w, {}, {});
+    const neutral = viewRenderer(w, {}, {});
+    // (the cartridges set theirs on the renderer they were given)
+    neutral.renderer.toneMapping = 7;
+    neutral.renderer.toneMappingExposure = 1.2;
+    expect(neutral.renderer.toneMapping).toBe(7);
+    expect(plain.renderer.toneMapping).toBe(0);
+    neutral.renderer.render('cards', 'camera');
+    plain.renderer.render('plane', 'camera');
+    neutral.draw();
+    plain.draw();
+    // (and into a target, as a bake draws)
+    real.target = 'buffer';
+    plain.renderer.render('bake', 'camera');
+    expect(tones).toEqual([
+      ['cards', 7, 1.2],
+      ['plane', 0, 1],
+      ['bake', 0, 1],
+    ]);
+  });
+
   it('draws into a render target at once', () => {
     const { w, rt } = world();
     const gl = viewRenderer(w, {}, {});
