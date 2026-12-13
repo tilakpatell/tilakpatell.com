@@ -50,6 +50,10 @@ Fourteen concept pictures (6 credits each) and fourteen models from them (30 eac
 - **Dust as squares.** The motes were plain points, square and too big close to; they are soft round dots, smaller.
 - **The stand’s page over its frame.** The paper is 1.12 by 1.72 m now, inside the frame’s own panel.
 
+## Part two: the regulars and the lamplight
+
+Measured by `node scripts/home-inside-check.mjs --station resume --quality mid --rooms hall,stacks,vault,print --talk quill --follow flitwick` (software GL, this container’s Chromium: no number here is a real chip’s). The hall now holds 8 people, 5 of them alive on mid. Its busiest frame is 87 calls and 365,668 triangles (half mid’s row is 250 and 750,000); before part two it was 67 and 245,952. The wings, where no one stands, peak at 53 calls and 258,583 triangles. No frame went over and no page error showed. The archivist answered E with its first line, and Flitwick walked 3.26 m of his round in the hall in 560 frames. Pictures: `two-hall-north.jpg`, `two-hall-south.jpg`, `two-archivist.jpg`, `two-walker.jpg`, `two-stacks-north.jpg`.
+
 ## Pictures
 
 `before-hall.jpg` (the hall on `main` that morning); at mid: `mid-hall-north.jpg`, `mid-hall-south.jpg`, `mid-gallery-west.jpg`, `mid-gallery-east.jpg`, `mid-stairs.jpg`, `mid-stacks-north.jpg`, `mid-vault-north.jpg`, `mid-print-north.jpg`, `mid-ladder.jpg` (a ladder come level with you, the shelves’ books eased out); `concepts.jpg`. The rest are remade by the script into `lab/home-inside/`.

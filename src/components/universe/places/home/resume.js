@@ -231,4 +231,65 @@ export default Object.freeze({
     solids.push({ room: 'print', box: { x0: px - 3, x1: px - 2.2, z0: P.z1 - 3.35, z1: P.z1 - 2.65, y0: DECK, y1: DECK + 1.3 } });
     spots.push({ id: 'print-lectern', kind: 'read', room: 'print', x: px - 2.6, z: P.z1 - 4.5, px: px - 2.6, pz: P.z1 - 3, reach: READ, slot: 'lectern' });
   },
+  // ── who is in it (places/homeCast.js says the shape): scholars, elves and a wizard at the reading room’s tables, the
+  // archivist behind the enquiry desk, a droid on its rounds. Each is placed by hand on the ground deck: homeFolk.js
+  // stands everyone on the ground, so the galleries and the wings, a deck up, keep no one yet ──
+  cast({ H }) {
+    const c = (H.z0 + H.z1) / 2;
+    const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+    const at = (x, z, tx, tz, row) => ({ at: [x, z], yaw: face(x, z, tx, tz), ...row });
+    const { north, south } = { north: c - 4.1, south: c + 2.8 }; // (the tables’ rows: a.tables’)
+    return [
+      at(10.6, c - 0.5, 8.4, c - 0.5, { who: 'quill', core: true, line: ['Ask, and the archive answers. Each of the four frames in the nave is a part of the résumé.', 'The whole of it is under glass in the vault, up the stairs and through the stacks.', 'The print room is through the east gallery: the lectern there holds the page to take away.'] }),
+      at(-10.6, c - 0.5, -8.4, c - 0.5, { who: 'dumbledore', core: true, line: ['A globe of the heavens, and every station on it.', 'Read the frames along the nave in order: the roles, the work, the school, the skills.'] }),
+      at(-8.4, north + 1.35, -8.4, north, { who: 'hermione', line: 'I have read every shelf on this deck. The galleries are next.' }),
+      at(8.4, north + 1.35, 8.4, north, { who: 'galadriel', line: 'Much that once was is kept here. Climb the stairs: the stacks run west, the vault beyond them.' }),
+      at(6, south, 8.4, south, { who: 'elrond', line: 'The skills are in the last frame. Every one of them is used somewhere in the work beside it.' }),
+      at(-6, south, -8.4, south, { who: 'lupin', line: 'Quiet, please. The books upstairs move when they are left alone.' }),
+      { who: 'flitwick', does: 'walk', at: [-6, c - 2.2], to: [[6, c - 2.2], [6, c + 1.2], [-6, c + 1.2]], line: 'Re-shelving. Somebody always leaves them on the tables.' },
+      at(5.4, c - 2.6, 0, c - 2.6, { who: 'astromech' }),
+    ];
+  },
+  // ── its light (homeLights.js): lamplight. A green-shaded lamp on each table and on the enquiry desk, the
+  // chandeliers’ candles, shafts from the high windows down onto the floor, the frames lit from the galleries; a
+  // deck up, warm lamps along the stacks’ avenue, a spot on the case in the vault, the print room’s lamps. A lamp a
+  // deck up throws no pool: homeLamps.js lays every pool on the ground ──
+  lights({ B, H }) {
+    const rows = [];
+    const c = (H.z0 + H.z1) / 2;
+    const GREEN = '#c6f2a2';
+    const CANDLE = '#ffb862';
+    const SUN = '#ffe6bd';
+    const a = archiveOf({ hall: H, stacks: B.stacks });
+    for (const t of a.tables) rows.push({ kind: 'point', room: 'hall', at: [t.x, 1.45, t.z], colour: GREEN, strength: 7, reach: 4.5, glow: 0.07, pool: 0.9 });
+    rows.push({ kind: 'point', room: 'hall', at: [8.4, 1.6, c - 0.5], colour: GREEN, strength: 7, reach: 4.5, glow: 0.07, pool: 0.9 });
+    for (const ch of a.chandeliers) rows.push({ kind: 'point', room: 'hall', at: [ch.x, ch.y - 0.6, ch.z], colour: CANDLE, strength: 34, reach: 11, glow: 0.2, pool: 0.4 });
+    // (the shafts: from the high windows over the galleries, down across the floor either side of the nave)
+    for (const s of [-1, 1]) rows.push({ kind: 'spot', room: 'hall', at: [s * (H.x1 - 1.5), H.h - 1, c - s * 2], to: [s * 7, 0, c + s * 1.5], colour: SUN, strength: 650, reach: 22, angle: 0.16, soft: 0.45, cone: 1, fitting: false });
+    // (the four frames, each lit from the gallery behind it)
+    for (const s of [-1, 1]) for (const dz of [-3.2, 3.2]) rows.push({ kind: 'spot', room: 'hall', at: [s * 9, ARCHIVE.DECK + 2.2, c + dz], to: [s * 3.3, 1.5, c + dz], colour: SUN, strength: 260, reach: 12, angle: 0.22, soft: 0.6, cone: 0.5, pool: 0.4, shadow: false });
+    // (a deck up: no pools)
+    const up = ARCHIVE.DECK;
+    const S = B.stacks;
+    const sx = (S.x0 + S.x1) / 2;
+    for (const z of [S.z0 + 4, c, S.z1 - 4]) rows.push({ kind: 'point', room: 'stacks', at: [sx, up + 3.4, z], colour: CANDLE, strength: 22, reach: 9, glow: 0.12, pool: 0 });
+    const V = B.vault;
+    const [vx, vz] = [(V.x0 + V.x1) / 2, (V.z0 + V.z1) / 2];
+    rows.push({ kind: 'spot', room: 'vault', at: [vx, up + 5.6, vz + 0.6], to: [vx, up + 1.2, vz], colour: SUN, strength: 420, reach: 9, angle: 0.28, soft: 0.5, cone: 0.8, pool: 0 });
+    rows.push({ kind: 'point', room: 'vault', at: [vx, up + 2.6, V.z0 + 2], colour: CANDLE, strength: 10, reach: 7, glow: 0.1, pool: 0 });
+    const P = B.print;
+    const [px, pz] = [(P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2];
+    rows.push({ kind: 'point', room: 'print', at: [px + 1.5, up + 3.6, pz], colour: SUN, strength: 24, reach: 9, glow: 0.12, pool: 0 });
+    rows.push({ kind: 'point', room: 'print', at: [px - 2.6, up + 1.9, P.z1 - 3.4], colour: GREEN, strength: 6, reach: 4, glow: 0.07, pool: 0 });
+    return rows;
+  },
+  grade: Object.freeze({
+    base: Object.freeze({ key: 0.62, keyColour: '#ffe1b6', fill: 0.3, ambient: 0.2, ambientColour: '#8c7458', haze: 0.55, hazeColour: '#ffd9a6', strips: 0.12, reflections: 0.35 }),
+    rooms: Object.freeze({
+      stacks: Object.freeze({ key: 0.45, fill: 0.24, ambient: 0.16, haze: 0.45 }),
+      vault: Object.freeze({ key: 0.3, fill: 0.2, ambient: 0.12, ambientColour: '#6c5a44', haze: 0.35, strips: 0.04, reflections: 0.5 }),
+      print: Object.freeze({ key: 0.7, fill: 0.32, ambient: 0.22, haze: 0.5 }),
+    }),
+    reflect: Object.freeze({ walls: '#1a120b', deck: '#120c07', strips: '#ffd9a6' }),
+  }),
 });

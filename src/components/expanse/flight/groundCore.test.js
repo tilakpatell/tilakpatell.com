@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { IN_FLIGHT, UPLOADS_PER_FRAME, createGroundCore, gridFor } from './groundCore';
-import { MAX_DEPTH, leafOf, sizeAt } from '../../../lib/land/flight/quadtree';
+import { COVER, IN_FLIGHT, UPLOADS_PER_FRAME, createGroundCore, gridFor } from './groundCore';
+import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree';
+
+const CELL = sizeAt(MAX_DEPTH);
 import { answerFor, fakeSink, fakeWorkers, flush, settle, spec } from './fixtures/ground';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 
@@ -14,18 +16,74 @@ describe('the ground on the page', () => {
     expect(gridFor('ultra')).toBe(65);
   });
 
-  it('asks for the far ground first and the leaf under the ship last, coarse to fine', () => {
+  it('asks for the ship’s own ground first, then the covers, then the rest coarse to fine', async () => {
     const workers = fakeWorkers();
     const core = createGroundCore({ workers, sink: fakeSink(), spec, tier: 'mid' });
-    for (let i = 0; i < 200 && workers.asked.length < 50; i++) {
+    for (let i = 0; i < 200 && workers.asked.length < 80; i++) {
       core.update({ x: 0, z: 0 });
       workers.answerAll();
+      await flush();
       core.update({ x: 0, z: 0 });
     }
-    const ds = workers.asked.map((m) => m.leaf.d);
+    // first the ship's own ground: its cell's leaf, then the eight round it, at the finest depth and ahead in the pool
+    const own = workers.asked.filter((m) => m.priority === -2);
+    expect(own.length).toBe(16);
+    expect(own.every((m) => m.leaf.d === MAX_DEPTH)).toBe(true);
+    expect(workers.asked[0].key).toBe(keyOf(MAX_DEPTH, 0, 0));
+    expect(workers.asked.slice(0, IN_FLIGHT).every((m) => m.priority === -2)).toBe(true);
+    // the rest of the wanted leaves, coarse to fine, each at its depth's priority
+    const view = leavesFor(CELL / 2, CELL / 2);
+    const wanted = workers.asked.filter((m) => view.has(m.key) && m.priority >= 0);
+    const ds = wanted.map((m) => m.leaf.d);
     for (let i = 1; i < ds.length; i++) expect(ds[i]).toBeGreaterThanOrEqual(ds[i - 1]);
-    expect(workers.asked[0].priority).toBe(workers.asked[0].leaf.d);
-    expect(workers.asked.length).toBeGreaterThan(0);
+    for (const m of wanted) expect(m.priority).toBe(m.leaf.d);
+    expect(wanted.length).toBeGreaterThan(0);
+    // and the covers (ground nothing covered yet: stream.js's), at COVER or, over the ship's own ground, finer,
+    // next in the pool, each square as leavesFor makes it
+    const covers = workers.asked.filter((m) => !view.has(m.key));
+    expect(covers.length).toBeGreaterThan(0);
+    for (const m of covers) {
+      expect(m.leaf.d).toBeGreaterThanOrEqual(COVER);
+      expect(m.leaf.d).toBeLessThan(MAX_DEPTH);
+      expect(m.priority).toBe(-1);
+      expect(m.leaf).toEqual(leafOf(m.leaf.d, m.leaf.ix, m.leaf.iz));
+    }
+  });
+
+  it('covers the view coarse first on arrival: no hole once that level is in, and a cover never stood on', async () => {
+    const workers = fakeWorkers();
+    const core = createGroundCore({ workers, sink: fakeSink(), spec, tier: 'mid' });
+    // only the first level answers: the ship's own ground, the covers and the wanted leaves no finer than
+    // the cover depth; the rest held back
+    const first = async () => {
+      for (const [key, { msg, resolve }] of [...workers.jobs]) {
+        if (msg.priority >= 0 && msg.leaf.d > COVER) continue;
+        workers.jobs.delete(key);
+        resolve(answerFor(msg));
+      }
+      await flush();
+    };
+    core.update({ x: 0, z: 0 });
+    expect(core.stats().holes).toBeGreaterThan(0);
+    for (let i = 0; i < 400 && core.stats().holes > 0; i++) {
+      await first();
+      core.update({ x: 0, z: 0 });
+    }
+    expect(core.stats().holes).toBe(0);
+    // the ship stands on its own ground, in already
+    expect(core.stats().under).toBe(true);
+    expect(core.depthUnder(10, 10)).toBe(MAX_DEPTH);
+    expect(Number.isFinite(core.heightUnder(10, 10))).toBe(true);
+    // a cover's ground is drawn and not stood on: nothing to hit there until its own leaves come
+    const cover = workers.asked.find((m) => m.priority === -1).leaf;
+    const [cx, cz] = [cover.x0 + cover.size / 2, cover.z0 + cover.size / 2];
+    expect(core.heightUnder(cx, cz)).toBeNaN();
+    expect(core.depthUnder(cx, cz)).toBe(-1);
+    // all the ground comes: the covers go, nothing is a hole, and it is stood on everywhere
+    await settle(core, workers, { x: 0, z: 0 });
+    expect(core.stats().holes).toBe(0);
+    expect(Number.isFinite(core.heightUnder(cx, cz))).toBe(true);
+    expect(core.stats().leaves).toBe(leavesFor(CELL / 2, CELL / 2).size);
   });
 
   it('never has more than IN_FLIGHT asked at once', async () => {

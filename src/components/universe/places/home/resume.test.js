@@ -5,6 +5,7 @@ import { BODY } from '../../../../lib/rooms/walker';
 import { kitOf } from '../insideKit';
 import { homeInteriorOf, homeThingsOf } from '../homePlan';
 import { homeCards } from '../homeWords';
+import { castOf } from '../homeCast';
 import resume, { ARCHIVE, CASE, archiveOf, bookcasesOf } from './resume';
 
 // The archive’s own rules (Résumé’s inside): big, two decks, the way to the screen as straight and as short as it was.
@@ -79,5 +80,28 @@ describe('the archive', () => {
     for (const s of things.spots.filter((x) => x.kind === 'read')) expect(words[s.slot]?.card?.title, s.slot).toBeTruthy();
     for (const p of things.panels.filter((x) => x.style === 'paper')) expect(words[p.slot]?.panel?.title, p.slot).toBeTruthy();
     expect(things.spots.filter((s) => s.kind === 'read').map((s) => s.slot).sort()).toEqual(['catalogue', 'enquiry', 'globe', 'lectern', 'press', 'roles', 'school', 'skills', 'vault', 'work']);
+  });
+
+  it('keeps its regulars on the ground deck, clear of everything, off the nave, and the walker’s round a way it can walk', () => {
+    const { solids: kit } = kitOf(layout, { seed: plan.seed, family: 'own', tier: 'high' });
+    const solid = [...kit, ...things.solids].filter((s) => s.room === 'hall' && s.box && s.box.y0 < 1.8);
+    const folk = castOf(resume, plan, things, { tier: 'high' });
+    expect(folk.map((p) => p.who)).toEqual(['quill', 'dumbledore', 'hermione', 'galadriel', 'elrond', 'lupin', 'flitwick', 'astromech']);
+    const ground = (x, z) => layout.floorAt('hall', x, z) === 0 && !solid.some((s) => x > s.box.x0 - 0.3 && x < s.box.x1 + 0.3 && z > s.box.z0 - 0.3 && z < s.box.z1 + 0.3);
+    for (const p of folk) {
+      expect(p.room, p.who).toBe('hall');
+      expect(ground(p.x, p.z), p.who).toBe(true);
+      expect(Math.abs(p.x), p.who).toBeGreaterThan(1.6);
+      for (const s of p.stops ?? []) expect(ground(s.x, s.z), `${p.who}’s round`).toBe(true);
+    }
+    // (the walker’s round, leg by leg, on the ground: the rooms library’s way, never up a stair)
+    const nav = createNav(layout);
+    const walker = folk.find((p) => p.does === 'walk');
+    for (let i = 0; i < walker.stops.length; i++) {
+      const [from, to] = [walker.stops[i], walker.stops[(i + 1) % walker.stops.length]];
+      const way = route(nav, from, to, { solidsOf: (r) => [...kit, ...things.solids].filter((s) => s.room === r) });
+      expect(way, `leg ${i}`).toBeTruthy();
+      for (const q of way) expect(layout.floorAt(q.room, q.x, q.z), `leg ${i}`).toBe(0);
+    }
   });
 });

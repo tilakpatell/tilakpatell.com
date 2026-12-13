@@ -270,7 +270,8 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
-import { AIM, aimHand, nose } from './targeting';
+import { AIM, aimHand, nose, sideOf as sideToYou } from './targeting';
+import { createFriends } from '../../lib/combat/flight/friends';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
@@ -2823,6 +2824,7 @@ export async function create(canvas, ctx) {
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
   const foeBuf = [];
+  const friends = createFriends(); // (the friends a tap may lock: lane 2, slice 3)
   // (the frame's fight, as steps, worked out before the sight: the scene steps its targets after it, adventure(), so
   // the lead is taken from where this frame's fight will carry the lock, a hunter's slowed by Force Focus: sight.js's ahead)
   const sightStep = { n: 1, each: 0 };
@@ -2929,7 +2931,7 @@ export async function create(canvas, ctx) {
   const jitter = () => Math.random() * 2 - 1;
   // a heavy round away, homing on whatever the guns have locked
   const launch = (at, d, speed, w, g) => {
-    rounds.launch(at, d, speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null, look: shotLook(state.kind, arms().id) });
+    rounds.launch(at, d, speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, homing: w.homing, targetId: state.lockTarget && sideToYou(state.lockTarget) !== 'friend' ? state.lockTarget.id : null, look: shotLook(state.kind, arms().id) }); // (never homing on a friend)
     state.kick = Math.max(state.kick, 0.4);
   };
 
@@ -4225,7 +4227,8 @@ export async function create(canvas, ctx) {
   const radar = createRadar();
   const radarPart = { points: null, range: 0, dpr: 1 }; // (a tick's picture, for flightHud.js to draw)
   let radarLock = null; // (the lock's id this tick)
-  const addHostile = (c) => radar.add(c.id, c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
+  // (a neutral, a rock or a pack after someone else, as a neutral: its own ring, never a hostile's dot; targeting.js's sideOf)
+  const addHostile = (c) => radar.add(c.id, sideToYou(c) === 'neutral' ? 'neutral' : c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
   const fillRadar = () => {
     frame.radar = null; // (between ticks: the picture drawn last stays)
     if (!flying() || onFoot() || state.crash || state.dive || props.frozen || state.view === 'map') return;
@@ -5258,7 +5261,14 @@ export async function create(canvas, ctx) {
     // (someone else's fight's hunters, while nothing's after you: yours come first; and the events' own, a battle's second fight and a waking derelict)
     const farCands = [...(skirmishes?.active && !hunters?.active ? skirmishes.targets : []), ...(npcs?.targets ?? []), ...events.targets];
     const capitalCands = pieces.destroyerHere ? pieces.targets : []; // (the capital ship's shield parts, then its bridge)
-    const cands = pilots.count || siegeCands.length || rocks.length || farCands.length || capitalCands.length ? [...(hunters?.targets ?? []), ...farCands, ...capitalCands, ...pilots.targets, ...siegeCands, ...rocks] : (hunters?.targets ?? []);
+    let cands = pilots.count || siegeCands.length || rocks.length || farCands.length || capitalCands.length ? [...(hunters?.targets ?? []), ...farCands, ...capitalCands, ...pilots.targets, ...siegeCands, ...rocks] : (hunters?.targets ?? []);
+    // (your friends, an ally pilot and your wing: for a tap to lock and read, never the guns' own pick nor any help
+    // onto them, lib/combat/flight/friends.js; in the lock's list only, never the foes' a shot looks through)
+    friends.start();
+    if (pilots.count) for (const m of pilots.mates) friends.add(`f:p:${m.id}`, m.at, null, 0.3, null, m.name);
+    if (wingmen?.active) for (const w of wingmen.ships) if (w.alive) friends.add(`f:w:${w.id}`, w.pos, w.vel, w.type?.size, w.kind, 'Wingman');
+    friends.done();
+    if (friends.list.length) cands = [...cands, ...friends.list];
     foeBuf.length = 0; // (every foe, ungated, for the sight's find)
     for (const c of hunters?.targets ?? []) if (!c.prey) foeBuf.push(c);
     foeBuf.push(...(skirmishes?.active ? skirmishes.targets : []), ...(npcs?.targets ?? []), ...events.targets, ...capitalCands, ...siegeCands);
@@ -5732,6 +5742,8 @@ export async function create(canvas, ctx) {
     // (a home station's: an exhibit's card, or the screen, the way on into the page)
     if (d.home) {
       if (d.spot.kind === 'page') return dock.page();
+      // (a thing to use, places/homeDo.js: the station's own scene answers, and the page acts on what it says)
+      if (d.spot.kind === 'use') return (emit({ type: 'homeUse', id: d.home, ...dock.use() }), true);
       // (someone in the station: their next line, over the HUD's bubble; homeFolk.js's say has them talk)
       if (d.spot.kind === 'talk') {
         emit({ type: 'homeSay', id: d.spot.id, ...d.spot.say() });
@@ -5889,7 +5901,7 @@ export async function create(canvas, ctx) {
         plain = true;
       } else if (d.home && d.phase === 'inside' && d.spot && !d.near) {
         // (an exhibit: E reads it; the screen: E goes into the page)
-        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'talk' ? HOME_WORDS.talk(d.spot.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
+        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'use' ? HOME_WORDS.usable(d.spot.verb, d.spot.sign) : d.spot.kind === 'talk' ? HOME_WORDS.talk(d.spot.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.home && d.phase === 'runIn') text = '';

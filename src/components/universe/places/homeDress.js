@@ -15,10 +15,13 @@
 // station’s download): what moves or is built in code there beyond the
 // models and panels the plan places. It exports
 //   createScene({ id, tier, accent, plan, things, words, inRoom(room, object) → object, keep(disposable)
-//     → it, load, url(piece), shows(room) }) → { ready?, update?(dt, me), dispose?() } | null
+//     → it, load, url(piece), shows(room), doing }) → { ready?, update?(dt, me), use?(spot, me),
+//     offers?(spot), dispose?() } | null
 // inRoom: the object drawn only while its room is (as the panels are); keep: disposed with the station;
 // url: a home piece’s file at this quality level (homeUrl), for a model the scene moves itself;
-// me: who walks, { x, z, yaw, room } (dockScene.js’s), or null.
+// me: who walks, { x, z, yaw, room } (dockScene.js’s), or null; doing: what is done here (homeDo.js’s
+// homeDo.at(id): seen, done, happen, undo); use: E at one of its use spots (what it returns is
+// HomeDo.jsx’s to act on); offers: whether a use spot is on offer now, and as what ({ verb, sign }).
 //
 //   homeUrl(piece, tier) → a model’s file: its high-detail cut on high and ultra (Meshy’s own 2,048 maps), its
 //     full one on mid (1,024) and its light one on low (512, fewer triangles)
@@ -41,6 +44,8 @@ import { packPanels, paintCrt, paintPanel } from './homeDraw';
 import { partsOf } from './insideDress';
 import { createHomeFolk } from './homeFolk';
 import { screenUrl } from './homeBays';
+import { homeDo } from './homeDo';
+import { createHomeBoard } from './homeBoard';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 export const homeUrl = (piece, tier = 'high') => `/models/universe/home/${piece}${CUTS[tier] ?? ''}.glb`;
@@ -325,12 +330,16 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
       });
     })(),
   ]);
+  // ── its things to do (homeDo.js): what is done here, and the board of them in the lobby ──
+  const doing = homeDo.at(id);
+  const board = things.board ? keep(createHomeBoard(things.board, { doing, accent, name: u?.label ?? id })) : null;
+  if (board) inRoom(things.board.room, board.mesh);
   // ── the station’s own scene (home/<id>Scene.js), where it has one ──
   let mine = null;
   const sceneIn = Promise.resolve(scenes[`./home/${id}Scene.js`]?.())
     .then((m) => {
       if (gone || !m?.createScene) return null;
-      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, keep, load: (url) => (urls.add(url), load(url)), url: (piece) => homeUrl(piece, tier), shows: (room) => showsFn(room) }) ?? null;
+      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, keep, load: (url) => (urls.add(url), load(url)), url: (piece) => homeUrl(piece, tier), shows: (room) => showsFn(room), doing }) ?? null;
       return mine?.ready;
     })
     .catch(() => null);
@@ -355,6 +364,16 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     toTop() {
       top = true;
     },
+    // a thing to use (homePlan.js’s use spots), the station’s own scene’s to answer: offer(spot) → the spot
+    // as it is on offer now (its verb and sign as the scene has them), or null for one that is not;
+    // use(spot, me) → what the scene says E did there (homeDo.js: { sheet?, say?, did? } or nothing; false
+    // for nothing done)
+    offer(spot) {
+      const o = mine?.offers?.(spot);
+      if (o === false) return null;
+      return o && typeof o === 'object' ? { ...spot, ...o } : spot;
+    },
+    use: (spot, me) => mine?.use?.(spot, me),
     update(dt, me = null) {
       clock += dt;
       for (const [room, list] of rooms) {
