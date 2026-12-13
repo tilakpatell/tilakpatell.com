@@ -1,6 +1,7 @@
 // A generated planet's sky, drawn: the dome round the camera that
 // ./skyLook.js describes. The air from the horizon up, the sun's disc with
 // its limb, its glow and the warm band a low sun lays along the horizon, a
+// binary's other stars beside it, each a smaller disc with a glow of its own, a
 // deck of cloud lit from the sun's side with a thin veil over it, and by
 // night the stars, the galaxy's band, and the planet's moons and rings lit
 // from where its sun is (the moons in their phases, the planet's own shadow
@@ -26,6 +27,7 @@ import * as THREE from 'three';
 import { SKY_R } from './dome';
 
 const MOONS = 3;
+const COMPANIONS = 2; // (a trinary's two: ./skyLook.js)
 
 const VERT = /* glsl */ `
       varying vec3 vDir;
@@ -50,6 +52,11 @@ const FRAG = /* glsl */ `
       #ifdef SKY_RINGS
       uniform vec3 uRingN;
       uniform vec3 uRing;
+      #endif
+      #ifdef SKY_COMPANIONS
+      uniform vec4 uComps[${COMPANIONS}]; // each one's way, and its angular radius
+      uniform vec4 uCompCols[${COMPANIONS}]; // its colour, and how much comes through
+      uniform int uCompCount;
       #endif
       #ifdef SKY_MOONS
       uniform vec4 uMoons[${MOONS}];
@@ -190,6 +197,20 @@ const FRAG = /* glsl */ `
         #endif
         c += night;
 
+        #ifdef SKY_COMPANIONS
+        // ── its system's other stars: each a smaller sun, a disc and a tight glow, over the horizon ──
+        for (int i = 0; i < ${COMPANIONS}; i++) {
+          if (i >= uCompCount) break;
+          float a = acos(clamp(dot(dir, uComps[i].xyz), -1.0, 1.0));
+          float r = a / uComps[i].w;
+          float over = smoothstep(-0.006, 0.004, y) * smoothstep(-0.03, 0.03, uComps[i].y);
+          float disc = smoothstep(1.05, 0.9, r);
+          vec3 col = uCompCols[i].rgb;
+          c += col * uCompCols[i].w * over * exp(-r * 0.9) * 0.4 * (0.35 + 0.65 * clear);
+          c = mix(c, max(mix(col, vec3(1.0), 0.6), c + 0.06), disc * over * (0.35 + 0.65 * uCompCols[i].w));
+        }
+        #endif
+
         // ── the sun: a disc dimmer at its limb, a tight glow and a wide one ──
         if (uSun.x > 0.0) {
           float a = acos(clamp(mu, -1.0, 1.0));
@@ -254,6 +275,7 @@ export function skyDefines(look, tier = 'mid') {
     ...(fine.veil ? { SKY_VEIL: '' } : {}),
     ...(look.rings ? { SKY_RINGS: '' } : {}),
     ...(look.moons.length ? { SKY_MOONS: '' } : {}),
+    ...(look.companions?.length ? { SKY_COMPANIONS: '' } : {}),
   };
 }
 
@@ -289,6 +311,13 @@ export function createSky(look, { tier = 'mid' } = {}) {
     uniforms.uMoons = { value: moons.map((m) => (m ? new THREE.Vector4(...m.dir, m.size) : new THREE.Vector4(0, 1, 0, 1))) };
     uniforms.uMoonColours = { value: moons.map((m) => new THREE.Color(m?.colour ?? '#000000')) };
     uniforms.uMoonCount = { value: Math.min(MOONS, look.moons.length) };
+  }
+  const companions = look.companions ?? [];
+  if (companions.length) {
+    const comp = Array.from({ length: COMPANIONS }, (_, i) => companions[i]);
+    uniforms.uComps = { value: comp.map((k) => (k ? new THREE.Vector4(...k.dir, k.size) : new THREE.Vector4(0, -1, 0, 1e-3))) };
+    uniforms.uCompCols = { value: comp.map((k) => (k ? new THREE.Vector4(...shownOf(k.colour).toArray(), k.glow) : new THREE.Vector4())) };
+    uniforms.uCompCount = { value: Math.min(COMPANIONS, companions.length) };
   }
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,

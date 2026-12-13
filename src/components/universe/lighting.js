@@ -56,7 +56,7 @@
 //   looks from +z: a world picked on the map is seen from its day side
 
 import { POSITIONS, SUN } from './layout';
-import { DEEP_SOLIDS, WONDERS } from './deep';
+import { DEEP_SOLIDS, PULSAR_GLARE, WONDERS } from './deep';
 import { SPREAD } from './scale';
 import { NEIGHBOURHOODS, offsetFrom } from './neighbourhoods';
 import { STARLIGHT, lightShare } from '../../lib/space/starlight';
@@ -84,7 +84,8 @@ export const STARS = [
     { id: w.id, at: solidAt(w.id) ?? w.at, r: w.r, colour: w.color, strength: 0.5, reach: 7000 * SPREAD, full: FULL.star },
     { id: `${w.id}-2`, at: solidAt(`${w.id}-2`) ?? w.at, r: w.pair.r, colour: w.pair.color, strength: 0.5, reach: 7000 * SPREAD, full: FULL.star },
   ]),
-  ...WONDERS.filter((w) => w.kind === 'pulsar').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: '#cfe6ff', strength: 0.3, reach: 3000 * SPREAD, full: FULL.pulsar })),
+  // (a pulsar is solid to its glare's edge, so its heat counts from there: starHeat.js's `glare`)
+  ...WONDERS.filter((w) => w.kind === 'pulsar').map((w) => ({ id: w.id, at: w.at, r: w.r, glare: w.r * PULSAR_GLARE, colour: '#cfe6ff', strength: 0.3, reach: 3000 * SPREAD, full: FULL.pulsar })),
   ...WONDERS.filter((w) => w.kind === 'graveyard').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: 0.25, reach: 2500 * SPREAD, full: FULL.dwarf })),
 ];
 // a neighbourhood with no star of its own is lit by its glow (neighbourhoods.js):

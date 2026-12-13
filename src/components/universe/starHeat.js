@@ -17,6 +17,9 @@
 // - its heat, `k`, that eased. The shields burn at STAR_HEAT.burn a second
 //   times k², none come back while it lasts, and at the surface it takes
 //   full shields in two seconds.
+// A star solid out past its body (the pulsar, to the edge of its glare: deep.js's
+// PULSAR_GLARE) says so (`glare`, its radius), and its zone is counted from
+// there, so the heat is felt outside what stops the ship.
 // A glow with no star (lighting.js's GLOWS) has no surface and no heat; a
 // solid is a star only when it says so (`hot`: a generated system's
 // companions, expanse/scene/near.js), as its lights are the primaries alone.
@@ -25,6 +28,7 @@
 // HEAT_WORDS = { near, deep }: the HUD's note, on coming in and past `deep`
 // isStar(o) → whether a light or a solid is a star that burns
 // hotEdge(r) → how far from a star of radius r its zone starts
+// surfaceOf(star) → where its heat counts from: its `glare` if it has one, else its radius
 // heatAt(x, y, z, star) → { k, v: [vx, vy, vz], d, star } | null outside its zone
 // hottest(x, y, z, ...lists) → the heatAt of the star in any list that has the
 //   ship hardest, or null
@@ -51,15 +55,17 @@ export const HEAT_WORDS = Object.freeze({
 
 export const isStar = (o) => Boolean(o && !o.glow && o.r > 0 && (o.hot || o.strength > 0));
 export const hotEdge = (r) => r * STAR_HEAT.edge;
+export const surfaceOf = (star) => star.glare ?? star.r;
 
 export function heatAt(x, y, z, star) {
   const dx = x - star.at[0];
   const dy = y - star.at[1];
   const dz = z - star.at[2];
   const d = Math.sqrt(dx * dx + dy * dy + dz * dz); // (not Math.hypot: every frame)
-  const edge = hotEdge(star.r);
+  const surface = surfaceOf(star);
+  const edge = hotEdge(surface);
   if (d >= edge || d < 1e-6) return null;
-  const deep = Math.min(1, (edge - d) / (edge - star.r));
+  const deep = Math.min(1, (edge - d) / (edge - surface));
   const s = (STAR_HEAT.pull * deep * deep) / d;
   return { k: deep * deep * (3 - 2 * deep), v: [-dx * s, -dy * s, -dz * s], d, star };
 }
@@ -78,7 +84,7 @@ export function hottest(x, y, z, ...lists) {
 export function driftOf(h, dt, keep = STAR_HEAT.keep) {
   const [vx, vy, vz] = h.v;
   const go = Math.sqrt(vx * vx + vy * vy + vz * vz) * dt;
-  const room = Math.max(0, h.d - h.star.r - keep);
+  const room = Math.max(0, h.d - surfaceOf(h.star) - keep);
   const k = go > room ? room / go : 1;
   return [vx * dt * k, vy * dt * k, vz * dt * k];
 }
