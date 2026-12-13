@@ -28,7 +28,10 @@ afterEach(() => worldsLaid());
 // bigger sun on 2026-12-09, scale.js's SUN_SCALE, the four home beacons out
 // past its wider edge, 572 to 727, and the express ramps that face them
 // (the gate's, the Curve's portal's, the Maw's) turned with them, ids and
-// all, since online the far fights are shared by these ids
+// all, since online the far fights are shared by these ids; and with the
+// stations' ring moved out of the sun's glow on 2026-12-12, layout.js's
+// RING_OUT, the home system's edge with it, the four home beacons out again,
+// 727 to 918, and those three ramps turned with them, ids and all
 describe('the waypoints', () => {
   it('are the lane nodes as they were', () => {
     expect(NODES.map((n) => n.id)).toEqual(FIXTURE.map((n) => n.id));

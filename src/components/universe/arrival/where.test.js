@@ -137,7 +137,7 @@ describe('where you were', () => {
   });
   it('trusts a save marked as made beside a place going round, though the ship was nearer where it was laid', () => {
     // a station a little way round from where it was laid, the ship parked on its side toward the laid place
-    const T0 = 1_800_000_000 - (1_800_000_000 % 4194304) + 40; // (forty seconds into a cycle: about 41 round)
+    const T0 = 1_800_000_000 - (1_800_000_000 % 4194304) + 50; // (fifty seconds into a cycle: about 36 round, at 0.72 a second on the ring moved out, 2026-12-12)
     const then = ringAt('projects', T0);
     const laid = LAID.projects;
     const apart = Math.hypot(then[0] - laid[0], then[2] - laid[2]);

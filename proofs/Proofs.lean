@@ -9,6 +9,7 @@ public import Proofs.RmPress
 public import Proofs.RmTarget
 public import Proofs.Rocks
 public import Proofs.Home
+public import Proofs.HomeRing
 public import Proofs.Jobs
 public import Proofs.Grown
 public import Proofs.Arrive
