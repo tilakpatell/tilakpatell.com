@@ -34,6 +34,8 @@ Smaller, for whoever is nearest:
 - New fixed lines go in a `voicelines.js` and to the desktop’s `voices` job once they are on `main` (`.claude/skills/desktop-jobs/`).
 - A navmesh (navcat is the candidate the research names) is not part of this; a world that needs one writes its own decision and stack page.
 - SkinTokens or Puppeteer on the desktop, to rig what `scripts/gen3d` makes, is a spike nobody has run.
+- A jump waylaid by pirates still spares a pilot under half shields (`src/components/universe/events/fights.js`’s `waylayChance`, `calm`): the director’s own `calm` went in lane B, with a saved sliver a fight in its place; whether the waylay keeps its mercy is lane C’s call, as hostile events move to the cast.
+- On-foot aim (`src/lib/combat/aim.js`) still bends by its own per-device cones; lane B’s flight rule (a bend no wider than a target looks on a mouse, nothing for an idle hand) is lane E’s to check it against.
 - Meshy’s v1 routes stop on 15 March 2027 (its deprecations page, read 2026-12-13), and most `scripts/meshy-*.mjs` call `/openapi/v1/` for images to 3D, rigging, animations and the balance, and read text-to-3D back at `/v2/text-to-3d/<id>`, which goes the same day (`/v2/tasks/<id>` replaces it). Lane D moved only the `mode` callers; the rest want the same move, a script at a time, each tried with credits on one model. Also: v2’s rigger defaults to a Mixamo skeleton, so a figure for the clip library asks `skeleton_template: 'meshyrig'`.
 
 ## Checks
