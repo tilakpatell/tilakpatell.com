@@ -149,6 +149,18 @@ function World({ attempt, onStatus }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const closePostcard = useCallback(() => setPostcard(null), []);
 
+  // the passport takes focus as it opens (its Close, so Esc and Tab start
+  // inside it) and hands it back to what opened it as it shuts
+  const passportX = useRef(null);
+  useEffect(() => {
+    if (!passport) return undefined;
+    const opener = document.activeElement;
+    passportX.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+    };
+  }, [passport]);
+
   // the dialogs' keys (the flight's are the module's, through the runtime's
   // input), and the sound woken in the key's own event, as iOS wants
   useEffect(() => {
@@ -213,7 +225,7 @@ function World({ attempt, onStatus }) {
 
         <div className="earth-labels" aria-hidden={mode !== 'orbit' || undefined}>
           {[...STAMPS, { id: 'home', name: HOME_CITY }].map((st) => (
-            <button key={st.id} type="button" ref={(el) => (labels.current[st.id] = el)} className="earth-label" data-home={st.id === 'home' || undefined} onClick={() => goTo(st.id)} tabIndex={-1}>
+            <button key={st.id} type="button" ref={(el) => (labels.current[st.id] = el)} className="earth-label hit-pad" data-home={st.id === 'home' || undefined} onClick={() => goTo(st.id)} tabIndex={-1}>
               {st.name}
             </button>
           ))}
@@ -238,17 +250,17 @@ function World({ attempt, onStatus }) {
           <div className="earth-chips" ref={chipsRef}>
             {/* (the passport is the world's things to do, under its own name) */}
             <button type="button" className="earth-chip" onClick={() => setPassport((v) => !v)} aria-expanded={passport} aria-keyshortcuts="P">
-              Passport <b>{count}/{STAMPS.length}</b> <kbd>P</kbd>
+              Passport <b>{count}/{STAMPS.length}</b> <kbd className="hud-cap earth-key">P</kbd>
             </button>
             <button type="button" className="earth-chip" onClick={flyingNow ? rise : dive}>
-              {flyingNow ? 'Orbit' : 'Fly down'} <kbd>M</kbd>
+              {flyingNow ? 'Orbit' : 'Fly down'} <kbd className="hud-cap earth-key">M</kbd>
             </button>
             <button type="button" className="earth-chip" onClick={toggleSun} aria-pressed={sunMode === 'day'} title="The sun where it really is now, or always over your shoulder">
-              {sunMode === 'day' ? 'Always day' : 'Sun: now'} <kbd>N</kbd>
+              {sunMode === 'day' ? 'Always day' : 'Sun: now'} <kbd className="hud-cap earth-key">N</kbd>
             </button>
             {flyingNow && (
               <button type="button" className="earth-chip" onClick={toggleCam} aria-pressed={cockpit} title="The chase camera, or the view from the cockpit">
-                {cockpit ? 'Cockpit' : 'Chase'} <kbd>V</kbd>
+                {cockpit ? 'Cockpit' : 'Chase'} <kbd className="hud-cap earth-key">V</kbd>
               </button>
             )}
             {/* the one Menu, top right: the passport, the guide's keys, the other pilots, the way out */}
@@ -292,7 +304,7 @@ function World({ attempt, onStatus }) {
             </span>
             {hud.target && (
               <button type="button" className="earth-chip earth-chip-sm" onClick={() => api()?.clearTarget()}>
-                Take the controls <kbd>Esc</kbd>
+                Take the controls <kbd className="hud-cap earth-key">Esc</kbd>
               </button>
             )}
           </div>
@@ -336,7 +348,7 @@ function World({ attempt, onStatus }) {
                 Passport <b>{count}/{STAMPS.length}</b>
               </p>
               {/* (P shuts it as it opened it, and Esc) */}
-              <button type="button" className="earth-x" onClick={() => setPassport(false)} aria-label="Close the passport" aria-keyshortcuts="P Escape">
+              <button type="button" ref={passportX} className="earth-x" onClick={() => setPassport(false)} aria-label="Close the passport" aria-keyshortcuts="P Escape">
                 <span aria-hidden="true">×</span>
               </button>
             </div>

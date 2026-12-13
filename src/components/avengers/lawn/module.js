@@ -3,6 +3,6 @@ import { hqModule } from '../hq/module';
 
 export default hqModule({
   id: 'avengers-lawn',
-  route: '/avengers',
+  route: '/avengers/compound',
   load: () => import('./scene').then((m) => m.create),
 });

@@ -560,6 +560,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};
+    if (s.mode === 'walk' && pressed('y')) setList(true);
 
     // walking: the hill, the hall (and the brawl in it)
     if ((s.mode === 'walk' || s.mode === 'brawl') && (s.zone === 'hill' || s.zone === 'hall') && !s.busy) {
@@ -935,7 +936,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         </div>
       )}
       {mode === 'end' && (
-        <div className="shire-panel minas-end" role="dialog" aria-label="Rohan will answer">
+        <div className="shire-panel minas-end" role="dialog" data-pad-menu aria-label="Rohan will answer">
           <p className="shire-panel-title">Rohan will answer</p>
           <p className="shire-panel-say">Six thousand spears ride east for Gondor, and the banners of the white horse go before them. Behind, Edoras stands on its hill in the morning, and the flowers are white on the barrows.</p>
           {side.best != null && <p className="shire-panel-say edoras-best">Best at the feast: {side.best} tankards before going under.</p>}

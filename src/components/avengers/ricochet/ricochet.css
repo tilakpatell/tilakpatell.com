@@ -7,7 +7,7 @@
 .cap-room-name { font-size: 0.8rem; font-weight: 600; color: #ffc7c1; }
 .cap-throws { position: absolute; top: 10px; right: 16px; display: grid; justify-items: end; gap: 0.1rem; }
 .cap-throws-n { font-weight: 700; font-size: 1.6rem; line-height: 1; }
-.cap-throws-par { font-size: 0.68rem; font-weight: 600; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+.cap-throws-par { font-size: var(--hud-min); font-weight: 600; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
 .cap-left { font-size: 0.74rem; color: #c9e6ff; }
 .cap-tip { position: absolute; left: 50%; bottom: 14px; width: min(90%, 44ch); translate: -50% 0; padding: 0.35rem 0.75rem; border-radius: var(--r-panel); background: rgba(8, 12, 22, 0.55); font-size: 0.8rem; line-height: 1.35; text-align: center; }
 .cap-angle { position: absolute; left: 16px; bottom: 16px; font-size: 0.72rem; font-weight: 600; opacity: 0.7; }
@@ -20,7 +20,7 @@
 .cap-rooms { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; width: min(100%, 560px); margin-top: 1rem; }
 .cap-room-btn { display: grid; gap: 0.15rem; min-height: 54px; padding: 0.4rem 0.3rem; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: var(--r-btn); background: rgba(8, 12, 22, 0.5); color: #fff; text-align: center; }
 .cap-room-btn span { font: 700 1rem/1 var(--font-sans); }
-.cap-room-btn small { overflow: hidden; font-size: 0.58rem; line-height: 1.2; color: #ffd04a; white-space: nowrap; text-overflow: ellipsis; }
+.cap-room-btn small { overflow: hidden; font-size: var(--hud-min); line-height: 1.2; color: #ffd04a; white-space: nowrap; text-overflow: ellipsis; }
 .cap-room-btn:not(:disabled):hover { border-color: #ff8a7e; }
 .cap-room-btn:disabled { opacity: 0.35; }
 .cap-room-btn:focus-visible { outline: 2px solid #ff8a7e; outline-offset: 2px; }

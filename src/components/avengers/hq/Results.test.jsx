@@ -20,12 +20,12 @@ const byLabel = (els, t) => els.find((e) => e.type === 'button' && [e.props.chil
 
 describe('the results card', () => {
   it('a win: the stone in its own colour, the score against the best and the way on', () => {
-    const out = r({ won: true, kicker: 'Stark Industries · test field', title: 'Ultron Prime is down.', score: 12340, best: 15200, stone: 'power', stoneText: 'The Power Stone is yours.', next: { id: 'thor', label: 'Mjolnir', to: '/avengers/lawn' } });
+    const out = r({ won: true, kicker: 'Stark Industries · test field', title: 'Ultron Prime is down.', score: 12340, best: 15200, stone: 'power', stoneText: 'The Power Stone is yours.', next: { id: 'thor', label: 'Mjolnir', to: '/avengers/compound/lawn' } });
     expect(out).toContain('data-tone="won"');
     expect(out).toContain('12,340');
     expect(out).toContain('best 15,200');
     expect(out).toContain('--glow:#8e2de2');
-    expect(out).toContain('href="/avengers/lawn"');
+    expect(out).toContain('href="/avengers/compound/lawn"');
     expect(out).toMatch(/btn-primary[^>]*>Next: Mjolnir</);
     expect(out).toContain('Play again');
     expect(out).toContain('Back to the compound');
@@ -60,19 +60,19 @@ describe('the results card', () => {
   });
   it('hands each button its callback, and Next replaces the address', () => {
     const again = vi.fn(), back = vi.fn(), on = vi.fn(), more = vi.fn();
-    const els = walk(ResultsCard({ won: true, title: 't', onAgain: again, onBack: back, onward: { label: 'Next room', onClick: on }, more: { label: 'All rooms', onClick: more }, next: { id: 'cap', label: 'The training center', to: '/avengers/training', state: { hq: true } } }));
+    const els = walk(ResultsCard({ won: true, title: 't', onAgain: again, onBack: back, onward: { label: 'Next room', onClick: on }, more: { label: 'All rooms', onClick: more }, next: { id: 'cap', label: 'The training center', to: '/avengers/compound/training', state: { hq: true } } }));
     expect(byLabel(els, 'Play again').props.onClick).toBe(again);
     expect(byLabel(els, 'Back to the compound').props.onClick).toBe(back);
     expect(byLabel(els, 'Next room').props.onClick).toBe(on);
     expect(byLabel(els, 'All rooms').props.onClick).toBe(more);
     const link = els.find((e) => e.type === Link);
-    expect([link.props.to, link.props.replace, link.props.state]).toEqual(['/avengers/training', true, { hq: true }]);
+    expect([link.props.to, link.props.replace, link.props.state]).toEqual(['/avengers/compound/training', true, { hq: true }]);
   });
   it('reads Back and Next from the game screen when the game doesn’t say', () => {
-    const screen = { onBack: noop, next: () => ({ id: 'cap', label: 'The training center', to: '/avengers/training' }) };
+    const screen = { onBack: noop, next: () => ({ id: 'cap', label: 'The training center', to: '/avengers/compound/training' }) };
     const out = renderToStaticMarkup(<MemoryRouter><GameScreen.Provider value={screen}><Results won title="Done." onAgain={noop} /></GameScreen.Provider></MemoryRouter>);
     expect(out).toContain('Next: The training center');
-    expect(out).toContain('href="/avengers/training"');
+    expect(out).toContain('href="/avengers/compound/training"');
     expect(out).toContain('Back to the compound');
     expect(renderToStaticMarkup(<MemoryRouter><Results won title="Done." onAgain={noop} /></MemoryRouter>)).not.toContain('Next:');
   });

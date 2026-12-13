@@ -13,7 +13,7 @@ import HeroEntry from './HeroEntry';
 import { useWalkOnline } from './useWalkOnline';
 import WalkAs from './WalkAs';
 import WorldMenu from './WorldMenu';
-import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
+import { EARNED, count, earn, newsOf } from './achievements';
 import { MENU_TABS, actsFor, backOut, wayTo } from './ways';
 import { createWorldPad, padAction } from './pad';
 
@@ -100,9 +100,9 @@ export default function DickanshWorld({ museum, photos = [] }) {
         const next = earn(have, what, exhibits.length);
         if (next === have) return have;
         local.set(EARNED, next);
-        // (said once, as it's earned)
-        const fresh = ACHIEVEMENTS.find((a) => next.includes(a.id) && !have.includes(a.id));
-        if (fresh) setToast({ key: `${fresh.id}-${Date.now()}`, text: `Achievement earned · ${fresh.name}` });
+        // (said once, as it's earned: an achievement, or a stamp on his trail)
+        const said = newsOf(have, next);
+        if (said) setToast({ key: `${said.id}-${Date.now()}`, text: said.text });
         return next;
       }),
     [exhibits.length],
@@ -503,7 +503,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
             {outside && <WalkAs className="dk-walkas-top" get={whoNow} swap={() => view.current?.swap()} rewear={() => view.current?.rewear()} />}
           </header>
           <Toast toast={toast} />
-          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
+          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} museum={museum} photos={photos} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
           {sheet === 'pc' && <Computer onClose={() => setSheet(null)} onHall={toHall} onEarn={mark} />}
           {focus === 'friends' && museum.tribute && !sheet && (
             <aside ref={panel} className="dk-panel dk-panel-friends" aria-live="polite">

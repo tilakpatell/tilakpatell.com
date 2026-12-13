@@ -4,7 +4,7 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import GpuGate from '../../games/GpuGate';
-import { readPad } from '../../games/pad';
+import { activePadModal } from '../../games/padModal';
 import ButterRobot from '../ButterRobot';
 import Cable from '../Cable';
 import MeeseeksBox from '../MeeseeksBox';
@@ -57,22 +57,13 @@ export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTa
     // and Portal panic pause what's being played, and Esc on the pause card,
     // or its own way out, leaves; Roy also leaves on Esc from its intro or
     // end card, or while it's loading)
-    const esc = (e) => e.key === 'Escape' && !e.defaultPrevented && !shell.current?.querySelector('[data-owns-escape]') && onClose();
+    const esc = (e) => e.key === 'Escape' && !e.defaultPrevented && activePadModal() === shell.current && !shell.current?.querySelector('[data-owns-escape]') && onClose();
     window.addEventListener('keydown', esc);
-    // B on a controller, for the ones that aren't games with their own buttons
-    let raf = 0;
-    let held = true;
-    const poll = () => {
-      const b = Boolean(readPad()?.b);
-      if (b && !held) onClose();
-      held = b;
-      raf = requestAnimationFrame(poll);
-    };
-    if (!p.full && id !== 'portalpanic') raf = requestAnimationFrame(poll);
+
     return () => {
       html.style.overflow = was;
       window.removeEventListener('keydown', esc);
-      cancelAnimationFrame(raf);
+
       if (from instanceof HTMLElement) from.focus({ preventScroll: true });
     };
   }, [id, p.full, onClose]);

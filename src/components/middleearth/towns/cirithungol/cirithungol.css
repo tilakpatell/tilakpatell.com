@@ -11,7 +11,7 @@
 .cirith-stage[data-mode='crumbs'] .shire-canvas { cursor: pointer; touch-action: none; }
 
 .cirith-game { top: clamp(0.7rem, 2vw, 1.2rem); bottom: auto; left: 50%; transform: translateX(-50%); width: min(26rem, calc(100% - 1.4rem)); }
-.cirith-stage .shire-hud-top ~ .cirith-game { top: auto; bottom: clamp(5rem, 12vh, 7rem); }
+.cirith-stage .shire-hud-top ~ .cirith-game { top: auto; bottom: clamp(5rem, 12svh, 7rem); }
 .cirith-game .shire-meter { width: 100%; box-sizing: border-box; }
 .cirith-game[data-pause], .cirith-game[data-hunted], .cirith-game[data-tell] { border-color: rgba(140, 255, 160, 0.7); animation: shire-tempt 0.45s ease-in-out infinite alternate; }
 .cirith-game[data-rear] { border-color: rgba(255, 220, 120, 0.85); animation: shire-tempt 0.3s ease-in-out infinite alternate; }

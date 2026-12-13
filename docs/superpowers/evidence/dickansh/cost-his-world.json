@@ -1,0 +1,225 @@
+{
+  "what": "scripts/dickansh-photos.mjs at 1280×800, software GL: main at 2c885871 (stand-ins), this branch with no photos (stand-ins), this branch with ten made-up drawn photos",
+  "main": [
+    {
+      "tier": "low",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 94,
+      "triangles": 122552,
+      "textures": 174,
+      "geometries": 253
+    },
+    {
+      "tier": "low",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 77,
+      "triangles": 589959,
+      "textures": 252,
+      "geometries": 457
+    },
+    {
+      "tier": "low",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 105,
+      "triangles": 610631,
+      "textures": 252,
+      "geometries": 457
+    },
+    {
+      "tier": "low",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 108,
+      "triangles": 600112,
+      "textures": 252,
+      "geometries": 479
+    },
+    {
+      "tier": "mid",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 120,
+      "triangles": 186248,
+      "textures": 165,
+      "geometries": 253
+    },
+    {
+      "tier": "mid",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 103,
+      "triangles": 770150,
+      "textures": 240,
+      "geometries": 529
+    },
+    {
+      "tier": "mid",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 168,
+      "triangles": 1514193,
+      "textures": 287,
+      "geometries": 531
+    },
+    {
+      "tier": "mid",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 161,
+      "triangles": 1450996,
+      "textures": 287,
+      "geometries": 553
+    }
+  ],
+  "branchNone": [
+    {
+      "tier": "low",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 82,
+      "triangles": 96112,
+      "textures": 147,
+      "geometries": 253
+    },
+    {
+      "tier": "low",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 75,
+      "triangles": 541959,
+      "textures": 232,
+      "geometries": 457
+    },
+    {
+      "tier": "low",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 104,
+      "triangles": 610591,
+      "textures": 247,
+      "geometries": 457
+    },
+    {
+      "tier": "low",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 108,
+      "triangles": 600112,
+      "textures": 247,
+      "geometries": 479
+    },
+    {
+      "tier": "mid",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 119,
+      "triangles": 186246,
+      "textures": 151,
+      "geometries": 253
+    },
+    {
+      "tier": "mid",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 101,
+      "triangles": 765506,
+      "textures": 228,
+      "geometries": 529
+    },
+    {
+      "tier": "mid",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 168,
+      "triangles": 1514193,
+      "textures": 276,
+      "geometries": 531
+    },
+    {
+      "tier": "mid",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 161,
+      "triangles": 1450996,
+      "textures": 276,
+      "geometries": 553
+    }
+  ],
+  "branchPhotos": [
+    {
+      "tier": "low",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 79,
+      "triangles": 96138,
+      "textures": 141,
+      "geometries": 253
+    },
+    {
+      "tier": "low",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 74,
+      "triangles": 532959,
+      "textures": 232,
+      "geometries": 457
+    },
+    {
+      "tier": "low",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 104,
+      "triangles": 610591,
+      "textures": 242,
+      "geometries": 457
+    },
+    {
+      "tier": "low",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 108,
+      "triangles": 600112,
+      "textures": 242,
+      "geometries": 479
+    },
+    {
+      "tier": "mid",
+      "id": "friends",
+      "what": "the friendship wall",
+      "calls": 117,
+      "triangles": 186274,
+      "textures": 154,
+      "geometries": 253
+    },
+    {
+      "tier": "mid",
+      "id": "house-stairs",
+      "what": "up the stairs, the landing’s frame",
+      "calls": 112,
+      "triangles": 775202,
+      "textures": 230,
+      "geometries": 529
+    },
+    {
+      "tier": "mid",
+      "id": "house-side",
+      "what": "the stairs’ side wall’s frames",
+      "calls": 168,
+      "triangles": 1514193,
+      "textures": 275,
+      "geometries": 531
+    },
+    {
+      "tier": "mid",
+      "id": "house-hall",
+      "what": "the living hall’s frames (not on low)",
+      "calls": 161,
+      "triangles": 1450996,
+      "textures": 275,
+      "geometries": 553
+    }
+  ]
+}

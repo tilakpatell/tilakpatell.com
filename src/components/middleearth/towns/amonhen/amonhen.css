@@ -11,7 +11,7 @@
 
 /* a game's panel, up top in the middle */
 .amonhen-game { top: clamp(0.7rem, 2vw, 1.2rem); bottom: auto; left: 50%; transform: translateX(-50%); width: min(26rem, calc(100% - 1.4rem)); }
-.amonhen-stage .shire-hud-top ~ .amonhen-game { top: auto; bottom: clamp(5rem, 12vh, 7rem); }
+.amonhen-stage .shire-hud-top ~ .amonhen-game { top: auto; bottom: clamp(5rem, 12svh, 7rem); }
 .amonhen-game .shire-meter { width: 100%; box-sizing: border-box; }
 .amonhen-game[data-gaze], .amonhen-game[data-hunted] { border-color: rgba(255, 90, 30, 0.8); animation: shire-tempt 0.45s ease-in-out infinite alternate; }
 .amonhen-game[data-up] { border-color: rgba(140, 200, 255, 0.7); }
