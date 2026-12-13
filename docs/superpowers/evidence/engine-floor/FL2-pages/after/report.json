@@ -1,0 +1,87 @@
+{
+  "sha": "ef4b8c4799",
+  "ref": "HEAD",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "frames": 40,
+  "runs": {
+    "low": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 20656,
+          "canvases": 2
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "high": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1660,
+          "canvases": 2
+        }
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 403 (rate limit exceeded)",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "low-still": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1470,
+          "canvases": 2
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "high-still": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1727,
+          "canvases": 2
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "phone-on": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1304,
+          "canvases": 1
+        }
+      },
+      "errors": []
+    },
+    "phone-auto": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": false,
+          "tookMs": 1798,
+          "canvases": 0
+        }
+      },
+      "errors": []
+    }
+  }
+}

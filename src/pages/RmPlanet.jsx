@@ -11,6 +11,7 @@ import { useHangarAboard } from '../components/hangar/useHangarAboard';
 import { crewById } from '../components/universe/crews';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import { useDocumentTitle } from '../lib/hooks';
+import { wayOut } from '../components/worlds/worlds';
 
 // (a big planet is the galaxy's surface engine: its code comes only for one)
 const RmSurface = lazy(() => import('../components/rickmorty/planets/RmSurface'));
@@ -24,6 +25,7 @@ const RmSurface = lazy(() => import('../components/rickmorty/planets/RmSurface')
 // planets; anything else under /c-137/ (but the Citadel, a route of its own)
 // is C-137.
 export default function RmPlanet() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps)
   const { planet } = useParams();
   const { state } = useLocation();
   const page = planetPage(planet, state?.from);
@@ -68,8 +70,8 @@ export default function RmPlanet() {
               {home.label}
             </Link>
           )}
-          <Link to="/" className="btn btn-ghost">
-            Back to the site
+          <Link to={way.to} className="btn btn-ghost">
+            {way.label}
           </Link>
         </div>
         <WorldSwitcher className="mt-8" />

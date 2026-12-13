@@ -5,8 +5,10 @@
 // here knows three.js.
 //
 // The hour is the spot's own and does not move: a planet's noon is one place
-// on it (seeded, so pilots together see one sun), and the sun's height where
-// you fly is the angle between the two. Come down on the far side and it is
+// on it, and the sun's height where you fly is the angle between the two. A
+// dive from the universe names it (where its star stood as the ship came down:
+// the spot's `round.noon`, ../../../lib/land/flight/arrival.js), so the ground's
+// hour is the one seen from orbit; a plain link has the planet's seeded one. Come down on the far side and it is
 // night, with the planet's moons and rings lit from where its sun is. A rogue
 // world has no star and no day. A cloud deck (no round ground) keeps the
 // light the flight always had.
@@ -16,7 +18,8 @@
 //   skyOf(spec) → null (the fifty: no sky of their own) | { clouds: { cover, colour, drift },
 //     rings: { tilt (the latitude they're seen from), yaw (the way north), colour } | null,
 //     moons: [{ dir, size, colour }] }
-//   noonOf(spec) → [x, y, z]: the spot under the planet's sun, on its own sphere
+//   noonOf(spec) → [x, y, z]: the spot under the planet's sun, on its own sphere: the dive's
+//     (`spec.round.noon`), or else seeded from the planet
 //   sunOver(spec) → { dir: [x, y, z] (the flight's frame: x east, y up, z south), h (the sine
 //     of its height) }: where the sun stands over the chart's middle
 //   hourOf(h) → { day, low, night, dusk }: 0…1 each: how much daylight, how low a risen sun
@@ -84,6 +87,8 @@ export function skyOf(spec) {
 }
 
 export function noonOf(spec) {
+  const given = spec?.round?.noon;
+  if (Array.isArray(given) && given.length === 3 && given.every(Number.isFinite)) return [...unit(given)];
   const rnd = seeded((spec?.seed ?? 0) ^ NOON_SALT);
   // (even over the sphere: its height first, then the way round)
   const y = 2 * rnd() - 1;
