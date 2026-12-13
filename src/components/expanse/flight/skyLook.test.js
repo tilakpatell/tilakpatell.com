@@ -159,6 +159,33 @@ describe('a planet’s sky, as numbers', () => {
     expect(blue.light.colour).not.toBe(red.light.colour);
   });
 
+  it('hangs a binary’s other stars beside its sun, each its own colour and size, and none without', () => {
+    const companions = [
+      { color: '#ffd2a1', angle: 0.3, side: 1, k: 0.25 },
+      { color: '#e8f0ff', angle: 0.6, side: -1, k: 0.01 },
+      { color: '#ffffff', angle: 0.1, side: 1, k: 0.5 },
+    ];
+    for (const h of [0.8, 0.05, 0.999]) {
+      const look = skyLookOf(at(h), { star: { ...STAR, companions } });
+      // (two at most, a trinary's)
+      expect(look.companions).toHaveLength(2);
+      look.companions.forEach((c, i) => {
+        const off = Math.acos(Math.min(1, c.dir[0] * look.sun.dir[0] + c.dir[1] * look.sun.dir[1] + c.dir[2] * look.sun.dir[2]));
+        expect(off).toBeCloseTo(companions[i].angle, 6);
+        expect(Math.hypot(...c.dir)).toBeCloseTo(1, 9);
+        expect(c.colour).toBe(companions[i].color);
+        expect(c.glow).toBe(look.sun.glow);
+      });
+      // (one each way along the one arc through the sun)
+      const [a, b] = look.companions.map((c) => c.dir);
+      expect(Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))).toBeCloseTo(0.9, 6);
+      expect(look.companions[0].size).toBeCloseTo(look.sun.size * 0.25, 9);
+      expect(look.companions[1].size).toBeGreaterThan(look.sun.size * 0.01); // (a point at the least)
+    }
+    expect(skyLookOf(at(0.8), { star: STAR }).companions).toEqual([]);
+    expect(skyLookOf(at(0.8), { star: null }).companions).toEqual([]);
+  });
+
   it('closes the sky over under rain and snow, and fills the air with dust and ash', () => {
     const clear = skyLookOf(weathered(at(0.8), { kind: 'none', amount: 0 }, { clouds: 0.2, haze: 0 }), { star: STAR });
     const rain = skyLookOf(weathered(at(0.8), { kind: 'rain', amount: 1 }, { clouds: 0.2, haze: 0 }), { star: STAR });

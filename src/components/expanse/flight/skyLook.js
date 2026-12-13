@@ -25,10 +25,11 @@
 //   hourOf(h) → { day, low, night, dusk }: 0…1 each: how much daylight, how low a risen sun
 //     is, how much night, and how much of the low sun's colour is in the air
 //   skyLookOf(spec, { star }) → null (no sky) | the look (below); `star` is its system's
-//     { color, size } (./star.js), null for a rogue
+//     { color, size, companions? } (./star.js), null for a rogue
 //   LIGHT → the flight's daylight, as it always was (the sun's and the sky's strength)
 //
-// The look: { sun: { dir, h, colour, size, glow } | null, hour, low, high, below, halo
+// The look: { sun: { dir, h, colour, size, glow } | null, companions: [{ dir, colour, size, glow }]
+// (its system's other stars, two at most, each where it stands off the sun), hour, low, high, below, halo
 // (colours as '#rrggbb', the fog's and the dome's alike), stars (0…1), murk (0…1: dust or ash
 // in the air), clouds: { cover, lit, shade, drift, veil }, moons: [{ dir, size, colour }],
 // rings: { tilt, yaw, colour } | null, band: [x, y, z] (the pole of the galaxy's band across
@@ -53,6 +54,9 @@ const WARM = [1, 0.46, 0.2]; // a low sun through a long path of air
 // the weathers that close the sky over, and the ones that fill the air
 const WET = new Set(['rain', 'snow']);
 const DUSTY = new Set(['dust', 'ash']);
+
+const COMPANIONS = 2; // (a trinary's two: gen/companions.js)
+const COMPANION_LEAST = 0.0035; // (a companion's disc at the least, so a far small one is a point, not lost)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (a, b, x) => {
@@ -84,6 +88,15 @@ export function skyOf(spec) {
     rings: sky.rings ? { ...ring, colour: spec.palette.high } : null,
     moons,
   };
+}
+
+// the sun's way turned by `a` along the sky, east or west (about the way north as it stands
+// square to the sun; straight up, about the way east): where a companion `a` off it stands
+function offSun(dir, a) {
+  // (north is −z: the part of it square to the sun, and the sun turned about that)
+  const k = Math.abs(dir[2]) < 0.999 ? unit([dir[0] * dir[2], dir[1] * dir[2], dir[2] * dir[2] - 1]) : [1, 0, 0];
+  const x = [k[1] * dir[2] - k[2] * dir[1], k[2] * dir[0] - k[0] * dir[2], k[0] * dir[1] - k[1] * dir[0]];
+  return unit(dir.map((v, i) => v * Math.cos(a) + x[i] * Math.sin(a)));
 }
 
 export function noonOf(spec) {
@@ -197,8 +210,13 @@ export function skyLookOf(spec, { star = null } = {}) {
   const bandY = 0.2 + 0.6 * rnd();
   const bandA = 2 * Math.PI * rnd();
   const bandR = Math.sqrt(1 - bandY * bandY);
+  // its system's other stars, each its own colour and size where it stands off the sun, and
+  // behind the same air (the light on the ground stays the sun's)
+  const companions = at ? (star.companions ?? []).slice(0, COMPANIONS).map((c) => ({ dir: offSun(at.dir, c.angle * c.side), size: Math.max(COMPANION_LEAST, size * c.k), colour: hexOf(rgbOf(c.color)), glow: through })) : [];
+
   return {
     sun: at ? { dir: at.dir, h: at.h, colour: hexOf(sunC), size, glow: through } : null,
+    companions,
     hour,
     low: hexOf(low),
     high: hexOf(high),
