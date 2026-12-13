@@ -40,13 +40,13 @@
 import * as THREE from 'three';
 import { local } from '../../lib/hooks';
 import { typing } from '../games/pad';
-import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, easeView, motionOf } from '../universe/shared/foot';
+import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, motionOf } from '../universe/shared/foot';
 import { WHO_KEY, createCrew, nextWho } from './crew';
 import { HALL, SEAT, SIT_LOOK, seatAt, seatBeside, seatNear, sitView } from './hall';
 import { clearView, forwardOf, groundAt, stride } from './walk';
 import { createPeople, nameTag } from './people';
 import { makeBucket } from './popcorn';
-import { follow, share, walked } from './pacing';
+import { chasePose, follow, share, walked } from './pacing';
 
 // W and S go, A and D step aside, the arrows (or Q and E) turn: the mouse
 // looks, so the keys under the left hand are all for the feet. (They were the
@@ -470,7 +470,26 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
       };
       // (a long frame walked whole, in slices no longer than the stride's own step: a slow
       // device walks at the same pace as a fast one, ./pacing.js)
-      if (!sat) h = walked(h, dt, STEP_DT, (was, slice) => stride(was, input, slice, at.plan));
+      // the camera: the universe's own on foot, in the floor's metres, eased, and brought in
+      // front of anything that would stand between it and you; sat, the seat's own (out of
+      // your eyes, or from over its back). Stepped with the walk, slice by slice, so its follow
+      // is exact in time against a walker that moves (./pacing.js)
+      const tall = me?.spec.tall ?? 1.8;
+      const view = (now, slice) => {
+        const top = [now.x, now.y + tall * 0.92, now.z];
+        const want = sat ? { ...sitView(sat, { ...head, first: cam.first }), up: UP } : chaseView({ head: top, n: UP, f: forwardOf(now.yaw), pitch: cam.pitch, first: cam.first, metre: 1 });
+        if (!cam.first && !sat) want.pos = clearView(at.plan, top, want.pos);
+        want.pos[1] = Math.max(Math.min(0, now.y) + 0.3, want.pos[1]); // (never under the floor, or the stair's tread)
+        cam.prev = cam.first && !sat ? want : chasePose(cam.prev, cam.want, want, slice, sat ? EASE * 0.6 : EASE, reduced);
+        cam.want = want;
+      };
+      if (sat) view(h, dt);
+      else
+        h = walked(h, dt, STEP_DT, (was, slice) => {
+          const next = stride(was, input, slice, at.plan);
+          view(next, slice);
+          return next;
+        });
       const f = forwardOf(h.yaw);
       // (how high off what's underfoot, for the figure: up on the stage it stands, not hangs in a jump)
       const w = { n: UP, f, speed: sat ? 0 : h.speed, side: sat ? 0 : h.side, h: sat ? 0 : Math.max(0, h.y - groundAt(at.plan, h.x, h.z, h.y)) * METRE };
@@ -484,15 +503,6 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
       // the seat on offer: the nearest free one, from where you stand in the hall
       offer = sat || at !== home ? null : seatNear(h.x, h.z, taken());
       tellSeat();
-      // the camera: the universe's own on foot, in the floor's metres, eased,
-      // and brought in front of anything that would stand between it and you;
-      // sat, the seat's own (out of your eyes, or from over its back)
-      const tall = me?.spec.tall ?? 1.8;
-      const top = [h.x, h.y + tall * 0.92, h.z];
-      const want = sat ? { ...sitView(sat, { ...head, first: cam.first }), up: UP } : chaseView({ head: top, n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
-      if (!cam.first && !sat) want.pos = clearView(at.plan, top, want.pos);
-      want.pos[1] = Math.max(Math.min(0, h.y) + 0.3, want.pos[1]); // (never under the floor, or the stair's tread)
-      cam.prev = cam.first && !sat ? want : easeView(cam.prev, want, dt, sat ? EASE * 0.6 : EASE, reduced);
       camera.position.copy(floor.localToWorld(v.fromArray(cam.prev.pos)));
       camera.up.set(0, 1, 0);
       camera.lookAt(floor.localToWorld(v2.fromArray(cam.prev.look)));

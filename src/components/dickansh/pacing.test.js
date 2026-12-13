@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { follow, frameTime, share, slices, walked } from './pacing';
+import { chase, chasePose, follow, frameTime, share, slices, walked } from './pacing';
 import { PACE, stride } from './walk';
 
 // a path stepped at `fps` for `seconds`, a long frame of `drop` seconds dropped in at its middle
@@ -91,5 +91,52 @@ describe('walked', () => {
   });
   it('stands still for no time', () => {
     expect(walked(from, 0, 0.05, (h, s) => stride(h, { move: 1 }, s, open))).toEqual(from);
+  });
+});
+
+describe('chase', () => {
+  // a target at 2 m/s from 0, chased at 6 a second: one step of a whole frame against many small
+  const run = (dts) => {
+    let x = -1;
+    let t = 0;
+    for (const dt of dts) {
+      x = chase(x, 2 * t, 2 * (t + dt), 6, dt);
+      t += dt;
+    }
+    return x;
+  };
+  it('lands where one long step does, however the time is cut (a steady target)', () => {
+    const one = run([0.6]);
+    expect(run([0.1, 0.25, 0.25])).toBeCloseTo(one, 12);
+    expect(run(Array(144).fill(0.6 / 144))).toBeCloseTo(one, 9);
+  });
+  it('is follow for a target standing still, and no move for no time', () => {
+    expect(chase(1, 4, 4, 3, 0.2)).toBeCloseTo(follow(1, 4, 3, 0.2), 12);
+    expect(chase(1, 4, 9, 3, 0)).toBe(1);
+  });
+  it('holds the same lag behind a steady walker at uneven frames, where follow’s wobbles', () => {
+    const lagAt = (step) => {
+      let x = 0;
+      let t = 0;
+      const lags = [];
+      for (let i = 0; i < 400; i++) {
+        const dt = [0.0125, 0.022, 0.0167, 0.013, 0.021][i % 5];
+        x = step(x, 1.4 * t, 1.4 * (t + dt), dt);
+        t += dt;
+        if (t > 4) lags.push(1.4 * t - x);
+      }
+      return Math.max(...lags) - Math.min(...lags);
+    };
+    expect(lagAt((x, a, b, dt) => chase(x, a, b, 9, dt))).toBeLessThan(1e-9);
+    expect(lagAt((x, a, b, dt) => follow(x, b, 9, dt))).toBeGreaterThan(1e-4); // (half a millimetre, at 1.4 m/s: the wobble)
+  });
+  it('chases a view, its up kept a unit, or takes it whole with motion turned down', () => {
+    const want = { pos: [1, 2, 3], look: [0, 0, 0], up: [0, 2, 0] };
+    expect(chasePose(null, null, want, 0.1, 9).up).toEqual([0, 1, 0]);
+    expect(chasePose({ pos: [0, 0, 0], look: [0, 0, 0], up: [0, 1, 0] }, want, want, 0.1, 9, true).pos).toEqual([1, 2, 3]);
+    const v = chasePose({ pos: [0, 0, 0], look: [0, 0, 0], up: [1, 0, 0] }, { pos: [0, 0, 0], look: [0, 0, 0], up: [1, 0, 0] }, want, 0.1, 9);
+    expect(Math.hypot(...v.up)).toBeCloseTo(1, 12);
+    expect(v.pos[0]).toBeGreaterThan(0);
+    expect(v.pos[0]).toBeLessThan(1);
   });
 });

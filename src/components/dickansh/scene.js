@@ -69,7 +69,7 @@ import { exhibitNear } from './island';
 import { PLANS, crossing, worldPlan } from './routes';
 import { teluguReady } from './signs';
 import { createFiltering } from './filtering';
-import { ARRIVE, arrivalAt, crossingAt, skipTo, veil as veilOver } from './crossing';
+import { ARRIVE, SWAP, arrivalAt, crossingAt, skipTo, veil as veilOver } from './crossing';
 import { frameTime, share } from './pacing';
 
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
@@ -287,6 +287,24 @@ export async function create(canvas, ctx) {
     cam.target = from.target.clone();
     Object.assign(goal, { yaw: v.yaw, pitch: v.pitch, dist: v.dist, target: v.target.clone() });
   };
+  // the orbit a share `k` of the way to its goal (./pacing.js's share: exact in time)
+  const ease = (k) => {
+    cam.yaw += (goal.yaw - cam.yaw) * k;
+    cam.pitch += (goal.pitch - cam.pitch) * k;
+    cam.dist += (goal.dist - cam.dist) * k;
+    cam.target.lerp(goal.target, k);
+  };
+  const toward = new THREE.Vector3(); // (the crossing's, made once: no garbage a frame)
+  // the arrival's veil and view, `wall` seconds on
+  const arriving = (wall, t) => {
+    arrive = Math.max(0, arrive - wall);
+    const a = arrivalAt(1 - arrive / ARRIVE, Boolean(ctx.reduced));
+    camera.fov = a.fov;
+    camera.updateProjectionMatrix();
+    bloom.strength = BLOOM + a.veil * 1.2;
+    over.set({ ...a, time: t, aspect: camera.aspect });
+    if (arrive === 0) over.set({});
+  };
   const place = () => {
     const cp = Math.cos(cam.pitch);
     camera.position.set(cam.target.x + Math.sin(cam.yaw) * cp * cam.dist, cam.target.y + Math.sin(cam.pitch) * cam.dist, cam.target.z + Math.cos(cam.yaw) * cp * cam.dist);
@@ -381,15 +399,18 @@ export async function create(canvas, ctx) {
     stage.start({ skip });
     tell({ type: 'focus', index: -1 });
   };
-  const arriveInUniverse = () => {
+  // `late`: the seconds the frame that swapped ran past the swap, already lived through on the
+  // island's side (the arrival's clock and its settle on, so 30 frames a second land where 144 do)
+  const arriveInUniverse = (late = 0) => {
     stage.stop();
     stage.island(uni.scene);
     mode = 'universe';
     warp = null;
-    arrive = ARRIVE;
+    arrive = Math.max(1e-6, ARRIVE - late);
     pass.scene = uni.scene;
     // (the island framed from the first frame: it settles a little, it doesn't fly in)
     setView(VIEWS.universe, { yaw: 0.9, pitch: 0.42, dist: 64, target: VIEWS.universe.target });
+    if (late > 0) ease(share(3.2, late));
     focused = -1;
     hover = -1;
     tell({ type: 'mode', mode });
@@ -566,6 +587,7 @@ export async function create(canvas, ctx) {
       camera.rotateY(nudged);
       camera.updateMatrixWorld();
     }
+    if (thinned.length && frames % THIN === 0) for (const l of thinned) l.shadow.needsUpdate = true;
     renderer.info.reset(); // (counted across the composer's passes: `drawn`)
     composer.render(dt);
     if (nudged) camera.quaternion.copy(turned);
@@ -573,14 +595,23 @@ export async function create(canvas, ctx) {
   };
   // what a slow device gives back before sharpness, one thing each time the
   // watchdog finds the frames slow (lib/three/renderer.js `watchdog`'s `shed`):
-  // the glow drawn at half its size, then no shadows, then no glow; true while
-  // something was given
-  const shadowsOff = () => {
+  // the glow drawn at half its size, then the moving shadows drawn one frame in
+  // THIN, then no glow; true while something was given. (The shadows were turned
+  // off, `castShadow`: that is in every lit material's program, so all of them
+  // were built again in the very frames that were already slow, and the gate's and
+  // the island's shadows, drawn once and kept, gave nothing back for it. Thinned,
+  // no program changes and nothing pops: a shadow that moves follows at a sixth of
+  // the frames, and one that stands still was never redrawn)
+  const THIN = 6;
+  const thinned = [];
+  const thinShadows = () => {
     let any = false;
     for (const s of new Set([gate.scene, uni.scene, pass.scene]))
       s.traverse((o) => {
-        if (o.isLight && o.castShadow) {
-          o.castShadow = false;
+        if (o.isLight && o.castShadow && o.shadow.autoUpdate) {
+          o.shadow.autoUpdate = false;
+          o.shadow.needsUpdate = true;
+          thinned.push(o);
           any = true;
         }
       });
@@ -592,7 +623,7 @@ export async function create(canvas, ctx) {
       sizePost();
       return true;
     }
-    if (shadowsOff()) return true;
+    if (thinShadows()) return true;
     if (bloom.enabled) {
       bloom.enabled = false;
       return true;
@@ -847,24 +878,25 @@ export async function create(canvas, ctx) {
       goal.dist = Math.max(view.distMin, Math.min(view.distMax, goal.dist));
       if (Number.isFinite(view.yawMax)) goal.yaw = Math.max(-view.yawMax, Math.min(view.yawMax, goal.yaw));
       if (mode === 'universe' && focused === -1 && idle > 4 && !ctx.reduced) goal.yaw += pace * 0.06;
-      const k = share(focused !== -1 ? 2.6 : 3.2, pace);
-      cam.yaw += (goal.yaw - cam.yaw) * k;
-      cam.pitch += (goal.pitch - cam.pitch) * k;
-      cam.dist += (goal.dist - cam.dist) * k;
-      cam.target.lerp(goal.target, k);
+      ease(share(focused !== -1 ? 2.6 : 3.2, pace));
 
       if (mode === 'warp' && warp) {
         warp.t += wall;
         // (up to the swirl, never through it: the veil hides the swap)
         const c = crossingAt(warp.t, Boolean(ctx.reduced));
-        camera.position.lerpVectors(warp.from, gate.portalCenter.clone().setZ(0.9), c.push);
-        camera.lookAt(warp.look.clone().lerp(gate.portalCenter, Math.min(1, c.push * 1.5)));
+        camera.position.lerpVectors(warp.from, toward.copy(gate.portalCenter).setZ(0.9), c.push);
+        camera.lookAt(toward.copy(warp.look).lerp(gate.portalCenter, Math.min(1, c.push * 1.5)));
         camera.fov = c.fov;
         camera.updateProjectionMatrix();
         gate.setPower(c.power);
         bloom.strength = BLOOM + c.power * c.power * 1.2 + c.veil;
         over.set({ ...c, time: t, aspect: camera.aspect });
-        if (c.swap) arriveInUniverse();
+        if (c.swap) {
+          // (and the island's first frame drawn from where the arrival is by now, not the portal's)
+          arriveInUniverse(warp.t - SWAP);
+          place();
+          arriving(0, t);
+        }
       } else if (walk.on) {
         // (on the clock's own pace, the stride in slices: ./hallwalk.js)
         walk.update(pace, t);
@@ -877,15 +909,8 @@ export async function create(canvas, ctx) {
         bloom.strength = BLOOM;
       } else {
         place();
-        if (arrive > 0) {
-          arrive = Math.max(0, arrive - wall);
-          const a = arrivalAt(1 - arrive / ARRIVE, Boolean(ctx.reduced));
-          camera.fov = a.fov;
-          camera.updateProjectionMatrix();
-          bloom.strength = BLOOM + a.veil * 1.2;
-          over.set({ ...a, time: t, aspect: camera.aspect });
-          if (arrive === 0) over.set({});
-        } else bloom.strength = party.bloom ?? BLOOM;
+        if (arrive > 0) arriving(wall, t);
+        else bloom.strength = party.bloom ?? BLOOM;
         stage.shake(camera);
       }
       if (pass.scene === uni.scene) uni.cull(camera.position);

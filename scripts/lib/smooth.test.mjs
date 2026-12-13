@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bursts, busiest, stray, summary, wobble } from './smooth.mjs';
+import { bursts, busiest, stray, summary, within, wobble } from './smooth.mjs';
 
 // a profile: idle (1), the program (2), and ours, build (3) under step (4)
 const frame = (id, functionName, url = '', lineNumber = 0, children = []) => ({ id, callFrame: { functionName, url, lineNumber }, children });
@@ -21,6 +21,15 @@ describe('the stalls in a profile', () => {
     const { self, ours } = busiest(PROFILE, first);
     expect(self).toEqual([['build heroset.js:20', 4]]);
     expect(ours).toEqual([['build heroset.js:20', 4], ['step scene.js:10', 4]]);
+  });
+});
+
+describe('a long task’s window', () => {
+  it('picks the samples inside it, and names what ran there', () => {
+    const w = within(PROFILE, 10.5, 2);
+    expect(w).toEqual({ first: 10, last: 11 });
+    expect(busiest(PROFILE, w).self).toEqual([['(program)', 2]]);
+    expect(busiest(PROFILE, within(PROFILE, 100, 5)).self).toEqual([]);
   });
 });
 

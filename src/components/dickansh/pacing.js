@@ -6,6 +6,15 @@
 //   frames of a and b seconds land where one of a + b does, and 30, 60 and
 //   144 frames a second ease the same path. (`x += (to − x)·k` with a fixed k
 //   a frame is the fault it replaces: it eases faster on a faster screen.)
+// chase(x, from, to, rate, dt) → follow's ease against a target that moves
+//   steadily from `from` to `to` through the step: x′ = r(g − x) solved exactly,
+//   to + (x − from)·e^(−r·dt) − (v / r)(1 − e^(−r·dt)), v = (to − from) / dt. A
+//   camera eased once a step toward where the walker ends it lags by a share of
+//   the step's own length, so uneven frames wobble the walker against the view;
+//   this lags the same however the time is cut (no time: no move).
+// chasePose(prev, from, want, dt, rate, reduced) → a view ({ pos, look, up })
+//   chased so, each of its numbers, up kept a unit; `want` itself with motion
+//   turned down, or with nothing to ease from.
 // share(rate, dt) → the part of the way such a step goes, 1 − e^(−rate·dt),
 //   for a vector's lerp or an angle's turn.
 // frameTime(now, last, fallback, { cap, pause }) → the seconds a frame stands
@@ -18,6 +27,23 @@
 //   dt (and once with none, for no time: a stride stood still).
 
 export const follow = (x, to, rate, dt) => to + (x - to) * Math.exp(-rate * Math.max(0, dt));
+
+export function chase(x, from, to, rate, dt) {
+  if (!(dt > 0)) return x;
+  const e = Math.exp(-rate * dt);
+  return to + (x - from) * e - ((to - from) / (rate * dt)) * (1 - e);
+}
+
+export function chasePose(prev, from, want, dt, rate, reduced = false) {
+  if (reduced || !prev || !from) return { pos: [...want.pos], look: [...want.look], up: unit(want.up) };
+  const on = (k) => [0, 1, 2].map((i) => chase(prev[k][i], from[k][i], want[k][i], rate, dt));
+  return { pos: on('pos'), look: on('look'), up: unit(on('up')) };
+}
+
+const unit = ([x, y, z]) => {
+  const n = Math.hypot(x, y, z) || 1;
+  return [x / n, y / n, z / n];
+};
 
 export const share = (rate, dt) => 1 - Math.exp(-rate * Math.max(0, dt));
 

@@ -44,7 +44,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { findChromium, launchArgs } from './lib/chromium.mjs';
-import { bursts, busiest, stray, summary, wobble } from './lib/smooth.mjs';
+import { bursts, busiest, stray, summary, within, wobble } from './lib/smooth.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -137,46 +137,52 @@ async function measureTier(browser, tier) {
   const result = { tier, steady: [], stalls: [], paths: [], jitter: [], errors };
 
   // ── stalls: a CPU profile round a move, its longest run of work and what ran in it ──
+  // the stall's row: the longest long task (the browser's own task boundaries) and what ran in it,
+  // the profile's samples inside its window (the page's clock put on the profile's by when the
+  // profile started: `at`, the page's ms then), and the longest frame
+  const stallRow = (id, what, profile, at, rec) => {
+    const [start, ms] = rec.tasks.reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0]);
+    const runs = bursts(profile, { gap: 4 });
+    return {
+      id,
+      what,
+      longestTask: Math.round(ms),
+      longestFrame: Math.round(Math.max(0, ...rec.gaps.map(([, g]) => g))),
+      frames: rec.gaps.length,
+      longTasks: rec.tasks.length,
+      longTaskMs: Math.round(rec.tasks.reduce((a, [, b]) => a + b, 0)),
+      busyMs: Math.round(runs.reduce((a, r) => a + r.ms, 0)),
+      ...(ms ? busiest(profile, within(profile, start - at, ms)) : { self: [], ours: [] }),
+    };
+  };
+  const say = (row) => console.log(`  ${tier} stall ${row.id.padEnd(16)} longest task ${String(row.longestTask).padStart(5)} ms, frame ${String(row.longestFrame).padStart(5)} ms, ${row.longTasks} long tasks; ${row.ours[0]?.[0] ?? row.self[0]?.[0] ?? ''}`);
   const profiled = async (id, what, act) => {
     const from = await d(() => performance.now());
     await cdp.send('Profiler.start');
     await act();
     const { profile } = await cdp.send('Profiler.stop');
     const to = await d(() => performance.now());
-    const rec = await d(([a, b]) => ({ gaps: window.__smooth.gaps.filter(([t]) => t >= a && t <= b).map(([, g]) => g), tasks: window.__smooth.tasks.filter(([t]) => t >= a && t <= b).map(([, g]) => g) }), [from, to]);
-    const runs = bursts(profile, { gap: 4 }).sort((a, b) => b.ms - a.ms);
-    const longest = runs[0];
-    const row = {
-      id,
-      what,
-      seconds: round((to - from) / 1000),
-      longestFrame: Math.round(Math.max(0, ...rec.gaps)),
-      frames: rec.gaps.length,
-      longTasks: rec.tasks.length,
-      longTaskMs: Math.round(rec.tasks.reduce((a, b) => a + b, 0)),
-      longestWork: longest ? Math.round(longest.ms) : 0,
-      runsOver50: runs.filter((r) => r.ms > 50).length,
-      ...(longest ? busiest(profile, longest) : { self: [], ours: [] }),
-    };
+    const rec = await d(([a, b]) => ({ gaps: window.__smooth.gaps.filter(([t]) => t >= a && t <= b), tasks: window.__smooth.tasks.filter(([t]) => t >= a && t <= b) }), [from, to]);
+    const row = stallRow(id, what, profile, from, rec);
     result.stalls.push(row);
-    console.log(`  ${tier} stall ${id.padEnd(16)} longest work ${String(row.longestWork).padStart(5)} ms, frame ${String(row.longestFrame).padStart(5)} ms, ${row.longTasks} long tasks; ${row.ours[0]?.[0] ?? row.self[0]?.[0] ?? ''}`);
+    say(row);
   };
 
   // ── steady: the step's JS time and garbage, the draw left out ──
   const steady = async (id, what) => {
     if (!parts.has('steady')) return;
     await frames(4);
-    const STEPS = 40;
+    const STEPS = 120;
+    // (the clock's grain is a tenth of a millisecond: steps timed in tens, and the slowest ten)
     const times = await d((n) => {
       const v = window.__dickansh;
       v.manual(true);
       let now = performance.now();
       const ms = [];
-      for (let i = 0; i < n; i++) {
-        now += 1000 / 60;
+      for (let i = 0; i < n; i += 10) {
         const t0 = performance.now();
-        v.step(1000 / 60, now, { draw: false });
-        ms.push(performance.now() - t0);
+        for (let k = 0; k < 10; k++) v.step(1000 / 60, (now += 1000 / 60), { draw: false });
+        ms.push((performance.now() - t0) / 10);
       }
       return ms;
     }, STEPS);
@@ -189,17 +195,21 @@ async function measureTier(browser, tier) {
     const { profile: heap } = await cdp.send('HeapProfiler.stopSampling');
     const sites = new Map();
     let total = 0;
-    const walk = (n) => {
-      const size = (n.selfSize ?? 0);
+    // (each site named with the nearest of the site's own callers, `<` it, for a library's)
+    const name = (f) => `${f.functionName || '(anonymous)'} ${f.url ? `${f.url.split('/').pop().split('?')[0]}:${f.lineNumber + 1}` : ''}`.trim();
+    const OURS = /\/src\/(components|lib)\//;
+    const walk = (n, caller) => {
+      const size = n.selfSize ?? 0;
       total += size;
+      const f = n.callFrame;
       if (size) {
-        const f = n.callFrame;
-        const k = `${f.functionName || '(anonymous)'} ${f.url ? `${f.url.split('/').pop().split('?')[0]}:${f.lineNumber + 1}` : ''}`.trim();
+        const k = OURS.test(f.url) || !caller ? name(f) : `${name(f)} < ${caller}`;
         sites.set(k, (sites.get(k) ?? 0) + size);
       }
-      (n.children ?? []).forEach(walk);
+      const next = OURS.test(f.url) ? name(f) : caller;
+      (n.children ?? []).forEach((c) => walk(c, next));
     };
-    walk(heap.head);
+    walk(heap.head, null);
     // a few frames drawn, each the step's and the draw's JS time
     const drawn = await d(() => {
       const v = window.__dickansh;
@@ -209,24 +219,24 @@ async function measureTier(browser, tier) {
       v.manual(false);
       return { step: step.slice(-6), draw: draw.slice(-6) };
     });
-    const s = summary(times.slice(4));
+    const s = summary(times.slice(1));
     const row = {
       id,
       what,
-      stepMs: { median: round(s.median, 100), p95: round(s.p95, 100), max: round(s.max, 100) },
+      stepMs: { median: round(s.median, 1000), p95: round(s.p95, 1000), max: round(s.max, 1000) },
       kbPerStep: round(total / 1024 / STEPS),
       sites: [...sites].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, b]) => [k, round(b / 1024 / STEPS)]),
       drawnStepMs: round(summary(drawn.step).median, 100),
       drawnDrawMs: round(summary(drawn.draw).median, 100),
     };
     result.steady.push(row);
-    console.log(`  ${tier} steady ${id.padEnd(15)} step ${String(row.stepMs.median).padStart(6)} ms (p95 ${row.stepMs.p95}), ${String(row.kbPerStep).padStart(6)} KB a step; drawn: step ${row.drawnStepMs} ms, draw ${row.drawnDrawMs} ms`);
+    console.log(`  ${tier} steady ${id.padEnd(15)} step ${String(row.stepMs.median).padStart(6)} ms (slowest ${row.stepMs.max}), ${String(row.kbPerStep).padStart(6)} KB a step; drawn: step ${row.drawnStepMs} ms, draw ${row.drawnDrawMs} ms`);
   };
 
   // ── paths: the same input at other frame rates, against 60's ──
   const RATES = [['60', 60, 0], ['15', 15, 0], ['30', 30, 0], ['144', 144, 0], ['60, a 250 ms frame', 60, 250]];
-  const MARKS = [0.5, 1, 1.5, 2];
-  const pathOf = (scenario) => d(([sc, rates, marks]) => {
+  const MARKS = [1, 2, 3]; // (whole frames at every rate: 15 a second's too)
+  const pathOf = (scenario) => d(async ([sc, rates, marks]) => {
     const v = window.__dickansh;
     const cam = () => v.camera.position.toArray();
     const setups = {
@@ -254,9 +264,9 @@ async function measureTier(browser, tier) {
         };
       },
       // on foot at the party, forward and turning
-      'party-walk': () => {
+      'party-walk': async () => {
         const w0 = { x: 0, z: 30, yaw: Math.PI };
-        v.party.walk(true, w0);
+        await v.party.walk(true, w0); // (it starts once its walker is in: awaited, or the run begins before it)
         v.party.stick(0.35, 1);
         return () => {
           const w = v.party.where();
@@ -282,7 +292,7 @@ async function measureTier(browser, tier) {
     v.manual(true);
     const paths = {};
     for (const [name, fps, drop] of rates) {
-      const read = setups[sc]();
+      const read = await setups[sc]();
       let now = performance.now() + 1000;
       v.step(1000 / 60, now, { draw: false }); // (a first frame: the clock's start)
       let t = 0;
@@ -325,10 +335,10 @@ async function measureTier(browser, tier) {
   // ── jitter: the walker's head on the screen, at uneven frames ──
   const jitter = async () => {
     if (!parts.has('jitter')) return;
-    const track = await d(() => {
+    const track = await d(async () => {
       const v = window.__dickansh;
       v.manual(true);
-      v.party.walk(true, { x: 0, z: 30, yaw: Math.PI });
+      await v.party.walk(true, { x: 0, z: 30, yaw: Math.PI });
       v.party.stick(0.5, 1);
       let now = performance.now() + 1000;
       const head = v.camera.position.clone();
@@ -355,10 +365,10 @@ async function measureTier(browser, tier) {
     console.log(`  ${tier} jitter ${row.id}: ${row.maxPx} px at most, ${row.rmsPx} px rms`);
     if (shots) {
       // a strip of its frames, drawn on the held clock
-      await d(() => {
+      await d(async () => {
         const v = window.__dickansh;
         v.manual(true);
-        v.party.walk(true, { x: 0, z: 30, yaw: Math.PI });
+        await v.party.walk(true, { x: 0, z: 30, yaw: Math.PI });
         v.party.stick(0.5, 1);
         let now = performance.now() + 1000;
         for (let i = 0; i < 50; i++) v.step(1000 / 60, (now += 1000 / 60), { draw: false });
@@ -379,18 +389,19 @@ async function measureTier(browser, tier) {
   };
 
   const want = (p) => parts.has(p);
-  // the world opening, from the page's first moment to the gate drawn
+  // the world opening, from the page's first moment to the gate drawn (the page's clock starts
+  // at its navigation: the profile's start put on it by the wall clock)
+  const began = Date.now();
   await cdp.send('Profiler.start');
-  await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded', timeout: 240000 });
   await page.waitForFunction(() => window.__dickansh && window.__dickansh.frames > 3, null, { timeout: 300000 });
   {
     const { profile } = await cdp.send('Profiler.stop');
-    const rec = await d(() => ({ gaps: window.__smooth.gaps.map(([, g]) => g), tasks: window.__smooth.tasks.map(([, g]) => g) }));
-    const runs = bursts(profile, { gap: 4 }).sort((a, b) => b.ms - a.ms);
+    const rec = await d(() => ({ gaps: window.__smooth.gaps, tasks: window.__smooth.tasks, origin: performance.timeOrigin }));
     if (want('stalls')) {
-      const row = { id: 'open', what: 'the world opening, to the gate drawn', longestFrame: Math.round(Math.max(0, ...rec.gaps)), frames: rec.gaps.length, longTasks: rec.tasks.length, longTaskMs: Math.round(rec.tasks.reduce((a, b) => a + b, 0)), longestWork: Math.round(runs[0]?.ms ?? 0), runsOver50: runs.filter((r) => r.ms > 50).length, ...(runs[0] ? busiest(profile, runs[0]) : { self: [], ours: [] }) };
+      const row = stallRow('open', 'the world opening, to the gate drawn', profile, began - rec.origin, rec);
       result.stalls.push(row);
-      console.log(`  ${tier} stall open             longest work ${row.longestWork} ms, ${row.longTasks} long tasks; ${row.ours[0]?.[0] ?? ''}`);
+      say(row);
     }
   }
   await frames(4);
@@ -446,6 +457,14 @@ async function measureTier(browser, tier) {
     await page.waitForTimeout(4000);
     await d(() => window.__dickansh.party.stick(0, 0));
   });
+  // (up to the Tiffin House first, as a visitor comes: its life is fetched and built within 45 m,
+  // and what it brings compiled while they walk the rest of the way)
+  await stall('tiffin-near', 'coming near the Tiffin House, its life built', async () => {
+    await d(() => window.__dickansh.party.walk(true, { x: 10, z: 60, yaw: -Math.PI / 2 }));
+    await page.waitForFunction(() => window.__dickansh.party.tiffin.peek(), null, { timeout: 240000 }).catch(() => {});
+    await frames(4);
+  });
+  await page.waitForTimeout(8000);
   await stall('tiffin-in', 'the lawn into the Tiffin House', async () => {
     await d(() => window.__dickansh.party.walk(true, { x: 28.5, z: 76.5, yaw: -Math.PI / 2 }));
     await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'walk', null, { timeout: 240000 }).catch(() => {});
@@ -477,23 +496,23 @@ function report(runs) {
   mkdirSync(out, { recursive: true });
   const when = new Date().toISOString().slice(0, 10);
   writeFileSync(join(out, 'smooth.json'), `${JSON.stringify({ when, view: '1280x800', runs }, null, 1)}\n`);
-  const L = [`# Dickansh’s world: how smoothly it runs`, '', `Measured ${when} by \`node scripts/dickansh-smooth.mjs\`, in software GL at 1280×800. A step is the scene’s frame with its draw left out, on its own clock by hand; KB a step is what it allocates (collected or not); a stall is the longest run of work in a CPU profile round the move (the emulator’s GL inside it too), with the function of ours it ran under.`, ''];
+  const L = [`# Dickansh’s world: how smoothly it runs`, '', `Measured ${when} by \`node scripts/dickansh-smooth.mjs\`, in software GL at 1280×800. A step is the scene’s frame with its draw left out, on its own clock by hand, timed ten at a time (the median ten, and in brackets the slowest); KB a step is what it allocates (collected or not); a stall is the longest task the browser saw round the move (the emulator’s GL inside it too), with the functions of ours it ran under and those that took the time themselves, from a CPU profile.`, ''];
   for (const r of runs) {
     L.push(`## ${r.tier}`, '');
     if (r.steady.length) {
-      L.push('| place | step ms (p95) | KB a step | most allocated by | drawn: step, draw ms |', '| --- | ---: | ---: | --- | ---: |');
-      for (const s of r.steady) L.push(`| ${s.id} | ${s.stepMs.median} (${s.stepMs.p95}) | ${s.kbPerStep} | ${s.sites.slice(0, 2).map(([k, b]) => `${k} ${b}`).join('; ')} | ${s.drawnStepMs}, ${s.drawnDrawMs} |`);
+      L.push('| place | step ms (slowest) | KB a step | most allocated by | drawn: step, draw ms |', '| --- | ---: | ---: | --- | ---: |');
+      for (const s of r.steady) L.push(`| ${s.id} | ${s.stepMs.median} (${s.stepMs.max}) | ${s.kbPerStep} | ${s.sites.slice(0, 2).map(([k, b]) => `${k} ${b}`).join('; ')} | ${s.drawnStepMs}, ${s.drawnDrawMs} |`);
       L.push('');
     }
     if (r.stalls.length) {
-      L.push('| move | longest work ms | longest frame ms | long tasks | under | took it |', '| --- | ---: | ---: | ---: | --- | --- |');
-      for (const s of r.stalls) L.push(`| ${s.id} | ${s.longestWork} | ${s.longestFrame} | ${s.longTasks} | ${s.ours.slice(0, 2).map(([k, ms]) => `${k} ${ms}`).join('; ')} | ${s.self.slice(0, 2).map(([k, ms]) => `${k} ${ms}`).join('; ')} |`);
+      L.push('| move | longest task ms | longest frame ms | long tasks (ms) | under | took it |', '| --- | ---: | ---: | ---: | --- | --- |');
+      for (const s of r.stalls) L.push(`| ${s.id} | ${s.longestTask} | ${s.longestFrame} | ${s.longTasks} (${s.longTaskMs}) | ${s.ours.slice(0, 2).map(([k, ms]) => `${k} ${ms}`).join('; ')} | ${s.self.slice(0, 2).map(([k, ms]) => `${k} ${ms}`).join('; ')} |`);
       L.push('');
     }
     if (r.paths.length) {
       L.push('| path | ' + Object.keys(r.paths[0].stray).join(' | ') + ' |', '| --- |' + Object.keys(r.paths[0].stray).map(() => ' ---: |').join(''));
       for (const p of r.paths) L.push(`| ${p.id} | ${Object.values(p.stray).map((s) => s.join(' / ')).join(' | ')} |`);
-      L.push('', 'Metres from the 60’s path, the most at 0.5, 1, 1.5 and 2 s: the camera’s, then the walker’s.', '');
+      L.push('', 'Metres from the 60’s path, the most at 1, 2 and 3 s: the camera’s, then the walker’s.', '');
     }
     for (const j of r.jitter) L.push(`Jitter, ${j.what}: ${j.maxPx} px at most, ${j.rmsPx} px rms.`, '');
     if (r.errors.length) L.push(`Errors: ${r.errors.length}, the first “${r.errors[0]}”.`, '');

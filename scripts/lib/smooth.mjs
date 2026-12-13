@@ -10,6 +10,8 @@
 //     [[where, ms]] }: inside that run, the functions that took the most time
 //     themselves, and the functions of ours (whose url `mine` matches) under
 //     which the most time went
+//   within(profile, from, ms) → { first, last } the samples from `from` ms after
+//     the profile's start, for `ms` (a long task's window), for busiest()
 //   stray(a, b) → the largest distance between two paths' matching points
 //   wobble(track) → { max, rms } of how far each of a track's points ({ t, x,
 //     y }, screen px) is off the line between its neighbours in time
@@ -78,6 +80,18 @@ export function busiest(profile, burst, { mine = /\/src\/components\/dickansh\//
   }
   const sorted = (m) => [...m].sort((a, b) => b[1] - a[1]).slice(0, top).map(([w, ms]) => [w, Math.round(ms * 10) / 10]);
   return { self: sorted(self), ours: sorted(ours) };
+}
+
+export function within(profile, from, ms) {
+  const at = timesOf(profile);
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < at.length; i++) {
+    if (at[i] < from || at[i] > from + ms) continue;
+    if (first < 0) first = i;
+    last = i;
+  }
+  return { first, last: first < 0 ? -2 : last };
 }
 
 export function stray(a, b) {

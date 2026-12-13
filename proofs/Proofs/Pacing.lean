@@ -14,6 +14,10 @@ proved:
   60 and 144 frames a second, or a long frame dropped in, ease the same path; no time, no move;
 * `follow_between`, `follow_between'`: with `r ≥ 0` it stays between where it was and where it
   goes, and never overshoots;
+* `chase_add`, `chase_still`: the chase of a target moving steadily at `v` from `a`,
+  `(a + v t) + (x − a) e^(−r t) − (v / r)(1 − e^(−r t))` (`chase(x, a, a + v t, r, t)`, and `chasePose` for a view's every number), stepped for
+  `s` then `u` lands where one step of `s + u` does, so uneven frames hold the same lag behind a
+  steady walker and don't wobble it against the view; with the target still it is `follow`;
 * `follow_share`, `share_bounds`: `x + (g − x)(1 − e^(−r max(0, t)))` is the same step (a vector's
   lerp, an angle's turn), its share in `[0, 1]`;
 * `frameTime_pos`, `frameTime_le`: the time a frame stands for, read off the clock, is above zero
@@ -70,6 +74,21 @@ theorem follow_between' {x g r : ℝ} (hr : 0 ≤ r) (hgx : g ≤ x) (t : ℝ) :
   obtain ⟨h0, h1⟩ := share_bounds hr t
   have hd : 0 ≤ x - g := sub_nonneg.mpr hgx
   constructor <;> nlinarith
+
+/-! ## The chase (`chase`) -/
+
+/-- `pacing.js`'s `chase(x, a, a + v·t, r, t)`, in its velocity's terms (`v = (to − from) / dt`). -/
+noncomputable def chase (x a v r t : ℝ) : ℝ := (a + v * t) + (x - a) * exp (-(r * t)) - v / r * (1 - exp (-(r * t)))
+
+theorem chase_add (x a v r s u : ℝ) : chase (chase x a v r s) (a + v * s) v r u = chase x a v r (s + u) := by
+  unfold chase
+  have h : exp (-(r * (s + u))) = exp (-(r * s)) * exp (-(r * u)) := by
+    rw [← Real.exp_add]; ring_nf
+  rw [h]; ring
+
+theorem chase_still (x a r : ℝ) {t : ℝ} (ht : 0 ≤ t) : chase x a 0 r t = follow x a r t := by
+  unfold chase follow
+  rw [max_eq_right ht]; ring
 
 /-! ## The frame's time (`frameTime`) -/
 

@@ -182,7 +182,13 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       .then((m) => {
         if (gone || venue !== v) return;
         loading('build');
+        const had = new Set(v.scene.children);
         tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, target, earn: (id) => tell({ type: 'earn', id }) });
+        // what it brought in (its people, their plates) compiled in the background against the
+        // party's buffer while you're still outside: walking in compiled them on first sight, a
+        // stall of 2.4 s at the door in software GL (docs/superpowers/evidence/dickansh/smooth-2026-12-13.md)
+        const brought = [v.tiffin.group, ...v.scene.children.filter((o) => !had.has(o))];
+        return Promise.all(brought.map((o) => precompile(renderer, o, camera, v.scene, target())));
       })
       .catch(() => {
         tiffinLoading = null;
