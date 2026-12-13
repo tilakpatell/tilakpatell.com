@@ -36,7 +36,7 @@
 .minas-range-tower { width: 0.55rem; height: 1.1rem; border-radius: 0.15rem; background: #3a2416; border: 1px solid #c86a2a; transition: left 0.1s linear; }
 .minas-range-aim { width: 3px; height: 1.6rem; background: rgba(255, 255, 255, 0.4); }
 .minas-range-aim[data-loaded] { background: #ffd27a; box-shadow: 0 0 10px #ffc860; }
-.minas-range-wall { left: 0.4rem; transform: translateY(-50%) !important; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.minas-range-wall { left: 0.4rem; transform: translateY(-50%) !important; font-size: var(--hud-min, 0.7rem); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
 
 .minas-chain { position: absolute; left: 50%; bottom: clamp(1rem, 4vw, 2.2rem); transform: translateX(-50%); margin: 0; padding: 0.55rem 1rem; border-radius: var(--r-panel); background: rgba(8, 10, 18, 0.6); color: #fff2dc; font-family: 'Cinzel', serif; letter-spacing: 0.04em; text-align: center; animation: minas-fade-in 1.2s ease both; }
 @keyframes minas-fade-in { from { opacity: 0; transform: translate(-50%, 8px); } }
@@ -56,7 +56,7 @@
 .minas-beacon i::after { content: ''; position: absolute; left: 50%; top: -0.45rem; width: 0.55rem; height: 0.7rem; margin-left: -0.28rem; border-radius: 50% 50% 40% 40%; /* a drawn flame */ background: transparent; }
 .minas-beacon[data-lit] i::after { background: radial-gradient(circle at 50% 70%, #fff2b0, #ff9a2a 55%, rgba(255, 90, 20, 0)); box-shadow: 0 0 0.9rem 0.3rem rgba(255, 150, 50, 0.55); }
 .minas-beacon[data-new] i::after { animation: minas-catch 0.5s ease-out both; }
-.minas-beacon b { position: absolute; top: -1.3rem; white-space: nowrap; color: #ffe8c0; font: 600 0.62rem/1 var(--font-sans); }
+.minas-beacon b { position: absolute; top: -1.3rem; white-space: nowrap; color: #ffe8c0; font: 600 var(--hud-min, 0.7rem)/1 var(--font-sans); }
 .minas-beacon-names { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; }
 @keyframes minas-catch { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .minas-beacon[data-new] i::after { animation: none; } }

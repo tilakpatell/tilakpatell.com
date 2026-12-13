@@ -198,13 +198,18 @@ describe('the ship riding the tunnel', () => {
     const ride = rideShip({ object: pivot, engines: [[-0.05, 0, 0.18], [0.05, 0, 0.18], ['not', 'a', 'place']] }, look);
     const box = new THREE.Box3();
     ride.holder.updateMatrixWorld(true);
-    ride.holder.traverse((o) => o.isMesh && box.union(new THREE.Box3().setFromObject(o)));
+    ride.holder.traverse((o) => o.isMesh && o.name !== 'engine-flame' && box.union(new THREE.Box3().setFromObject(o)));
     const size = box.getSize(new THREE.Vector3());
     expect(size.z).toBeCloseTo(1, 1);
     expect(ride.lights.map((l) => l.type)).toEqual(['HemisphereLight', 'DirectionalLight', 'DirectionalLight']);
     let sprites = 0;
-    ride.holder.traverse((o) => (sprites += o.isSprite ? 1 : 0));
+    let flames = 0;
+    ride.holder.traverse((o) => {
+      sprites += o.isSprite ? 1 : 0;
+      flames += o.name === 'engine-flame' ? 1 : 0;
+    });
     expect(sprites).toBe(2);
+    expect(flames).toBe(2); // (a plume out of each nozzle, besides its glow)
     expect(ride.pictures().length).toBeGreaterThanOrEqual(2);
     ride.dispose();
   });

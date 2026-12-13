@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDialog } from '../../../lib/useDialog';
 import { SPELLS } from '../rules/spells';
 import { CARRY, book } from '../rules/grimoire';
 import { HP_ACHIEVEMENTS, unlocksOf } from '../rules/unlocks';
@@ -77,18 +78,9 @@ function Spell({ row, onToggle, full }) {
 export default function Spellbook({ view = null, unlocked = [], onCarry = () => {}, onDress = () => {}, onClose = null, tab: first = 'spells' }) {
   const [tab, setTab] = useState(first);
   const close = useRef(null);
-  useEffect(() => {
-    if (!onClose) return undefined;
-    close.current?.focus();
-    const key = (e) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [onClose]);
+  // the house's one dialog behaviour: focus to Close, Tab kept inside, Esc
+  // for the topmost only, focus back to what opened it (no page to lock)
+  const sheet = useDialog({ open: !!onClose, onClose, modal: true, lock: false, focus: close });
 
   const g = view ?? { found: [], carry: null, light: null, finish: null, club: { won: 0, lost: 0 } };
   const rows = view?.book ?? book(g);
@@ -100,7 +92,7 @@ export default function Spellbook({ view = null, unlocked = [], onCarry = () => 
   const KIND = { light: 'the wand’s light', finish: 'the wand’s finish', title: 'a title over you' };
 
   return (
-    <div className="hogwarts-binder hogwarts-book" role="dialog" data-pad-menu aria-label="The spellbook">
+    <div ref={sheet} className="hogwarts-binder hogwarts-book" role="dialog" aria-modal="true" data-pad-menu aria-label="The spellbook">
       <div className="hogwarts-binder-head">
         <p className="hogwarts-binder-title">The spellbook</p>
         <p className="hogwarts-binder-count">

@@ -49,19 +49,19 @@ export default function ScrollSaber() {
   useEffect(() => {
     let frame = 0;
     let max = 1;
+    // the bar's width, read here (on a resize) and not in every frame below
+    let run = 0;
     const measure = () => {
       max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       if (wrap.current) wrap.current.style.opacity = max > 40 ? '1' : '0';
+      run = Math.max(0, (wrap.current?.clientWidth ?? window.innerWidth) - 54);
     };
     const draw = () => {
       frame = 0;
       let p = Math.min(1, window.scrollY / max);
       if (kind === 'pixels') p = Math.round(p * 40) / 40;
       if (blade.current) blade.current.style.transform = `scaleX(${p})`;
-      if (tip.current) {
-        const run = Math.max(0, (wrap.current?.clientWidth ?? window.innerWidth) - 54);
-        tip.current.style.transform = `translateX(${44 + p * run}px)`;
-      }
+      if (tip.current) tip.current.style.transform = `translateX(${44 + p * run}px)`;
       stones.current.forEach((el, i) => el && (el.dataset.lit = p >= (i + 1) / 7 ? 'true' : 'false'));
     };
     const onScroll = () => {

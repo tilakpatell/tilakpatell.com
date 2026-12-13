@@ -35,7 +35,7 @@
    what the Hat says, so a short screen keeps all four answers in view; its
    words sized by the card's own width, cqi, as the boxes are placed in it) */
 .hp-sorting {
-  top: max(var(--hud-under, 72px), 12vh);
+  top: max(var(--hud-under, 72px), 12svh);
   width: min(100%, 820px, calc((100cqh - 5.5rem) * 1000 / 560));
   aspect-ratio: 1000 / 560;
   overflow: hidden;
@@ -44,7 +44,7 @@
 .hp-sorting[data-tall] {
   width: min(100%, 460px, calc((100cqh - 6.5rem) * 600 / 900));
   aspect-ratio: 600 / 900;
-  top: max(var(--hud-under, 64px), 8vh);
+  top: max(var(--hud-under, 64px), 8svh);
 }
 .hp-sorting .hud-screen { color: var(--hp-ink); }
 .hp-sorting [data-id='hp-sorting/eyebrow'] { font-size: clamp(0.72rem, 1.7cqi, 0.85rem); letter-spacing: 0.14em; text-transform: uppercase; color: var(--hp-ink-soft); align-items: center; }
@@ -71,7 +71,7 @@
 
 /* the house said: its name in its colour, a gold rule under it */
 .hp-sorted {
-  top: max(var(--hud-under, 72px), 14vh);
+  top: max(var(--hud-under, 72px), 14svh);
   width: min(92vw, 560px);
   padding: 1.4rem 1.6rem 1.3rem;
   text-align: center;
@@ -150,7 +150,7 @@
 .hud-bubble.hp-said {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--hud-foot, 88px) + max(9vh, 3.5rem));
+  bottom: calc(var(--hud-foot, 88px) + max(9svh, 3.5rem));
   translate: -50% 0;
   top: auto;
   width: max-content;
@@ -179,7 +179,7 @@
 
 /* a word said to a door: the password, the riddle's answer */
 .hp-word {
-  top: max(var(--hud-under, 72px), 16vh);
+  top: max(var(--hud-under, 72px), 16svh);
   width: min(92vw, 520px);
   padding: 1rem 1.2rem 1.1rem;
 }
@@ -223,7 +223,7 @@
    lies over another (the Hat's lines sat on the answers and on the house). */
 .hp-stack {
   position: absolute;
-  top: max(var(--hud-under, 72px), 8vh);
+  top: max(var(--hud-under, 72px), 8svh);
   bottom: calc(var(--hud-foot, 16px) + 0.5rem);
   left: var(--hud-pad-l, 1rem);
   right: var(--hud-pad-r, 1rem);
