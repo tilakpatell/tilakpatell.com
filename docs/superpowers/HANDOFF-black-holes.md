@@ -18,7 +18,7 @@ What has landed here is recorded in [`landed/black-holes.md`](landed/black-holes
 - **Seen only in the container’s software renderer**: the trace’s cost on a real GPU at each tier (`TRACE.steps`, `TRACE_PACE`), and how the photon ring and the disk’s lanes read at full resolution. Measure a frame close in at high and low before the roaming work adds to it.
 - **Not pulled yet**: the sector fleet. The hunters, someone else’s fight (`hunterRules.js`’s `wells`), the everyday traffic (`traffic.js`’s) and the wingmen (`wingRules.js`’s) are; the sector fleet would take `wellFall.js`’s `wellStep` the same way, where it moves its ships. A far fight is lights, not ships: none burns where the Maw has torn or past a point of no return, and the skirmish it becomes is pulled as someone else’s fight is.
 - **A cusp at either side of the shadow**, seen from near the disk’s plane: the disk’s inner edge, bent, comes to a thin point there. Softened (`holeLens.js`’s `edges` runs in past the last stable orbit), not gone.
-- **The galaxy plays no strain**: a jump fired in a galaxy hole’s grip is pulled while it comes round (it can be taken), but the map’s strain before it goes (`escape.js`’s `strainFor`, `strainFeel`) isn’t played there; and its Maw is one hole, not the cluster the atlas calls it.
+- **The galaxy’s Maw is one hole**, not the cluster the atlas calls it. (A jump fired in a galaxy hole’s grip strains against it as the map’s does since 2026-12-13, “The galaxy plays the strain” in [the record](landed/black-holes.md).)
 - **The jump’s overlay doesn’t know it was strained**: the strain is the scene’s (`escape.js`’s `strainFor`), the overlay (`jumps/`) plays as ever after it.
 
 ## Checks
