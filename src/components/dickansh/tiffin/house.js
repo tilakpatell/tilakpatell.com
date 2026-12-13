@@ -27,6 +27,7 @@
 //   doors: ./doors.js's (./run.js moves them); front: ./front.js's (its group put away indoors)
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { budget } from '../../../lib/device';
 import { createKit, neonSign, paint } from '../herokit';
 import { garland, kolamMaterial, lamp, toran } from '../housekit';
@@ -86,7 +87,9 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // (the front's panes and the doors': each its own draw, so three sorts them back to front among
   // themselves, never one merged draw that can't be both in front of a thing and behind it; clear,
   // a little green at the edge as float glass is, reflecting the room and the court, seen from both sides)
-  const pane = keep(new THREE.MeshStandardMaterial({ color: 0xe4f1ec, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
+  const pane = keep(new THREE.MeshStandardMaterial({ color: 0xe4f1ec, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, envMapIntensity: 1.6, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
+  // (one pass for both sides: a flat pane has no back to sort before its front, and two passes drew
+  // every pane twice)
   // (pushed back a hair in depth: where a pane meets its frame, the frame always wins the tie, which
   // shimmered at the door leaves' edges as the view breathed)
   const black = k.mat('tf-black', { color: 0x141416, roughness: 0.6 });
@@ -202,7 +205,8 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   boxAt(steel, [MID - 0.32, MID + 0.32, TIFFIN.pass[0], TIFFIN.pass[1]], F + TIFFIN.passTop - 0.05, F + TIFFIN.passTop, 0.5);
 
   // the windows: an anodised frame lining the opening, its mullions with depth, a granite sill
-  // outside, and a pane in each light (its own draw: `pane`, above)
+  // outside, and its panes (each window's one draw: `pane`, above; a window's lights never overlap,
+  // so they need no sorting among themselves, only against the doors' and the other window's)
   // (satin, not polished: a thin bar that glints shimmers as the view moves; ./doors.js the same)
   const anodised = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.62, metalness: 0.4 });
   for (const [z0, z1] of TIFFIN.windows) {
@@ -216,16 +220,19 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     }
     // (a transom bar across, the top lights over the fixed panes)
     boxAt(anodised, [X0 - 0.05, X0 + 0.05, z0 + 0.06, z1 - 0.06], HEAD - 0.42, HEAD - 0.37, 1);
+    const lights = [];
     for (let i = 0; i < n; i++) {
       const a = z0 + ((z1 - z0) * i) / n + (i ? 0.03 : 0.06);
       const b = z0 + ((z1 - z0) * (i + 1)) / n - (i < n - 1 ? 0.03 : 0.06);
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(b - a, HEAD - 0.06 - SILL).rotateY(-Math.PI / 2), pane);
-      p.position.set(X0, (SILL + HEAD - 0.06) / 2, (a + b) / 2);
-      p.renderOrder = 2;
-      p.name = 'tiffin-pane';
-      group.add(p);
-      own.push(p.geometry);
+      lights.push(new THREE.PlaneGeometry(b - a, HEAD - 0.06 - SILL).rotateY(-Math.PI / 2).translate(0, 0, (a + b) / 2 - (z0 + z1) / 2));
     }
+    const p = new THREE.Mesh(mergeGeometries(lights, false), pane);
+    for (const g of lights) g.dispose();
+    p.position.set(X0, (SILL + HEAD - 0.06) / 2, (z0 + z1) / 2);
+    p.renderOrder = 2;
+    p.name = 'tiffin-pane';
+    group.add(p);
+    own.push(p.geometry);
   }
   // the doors: the front's pair of glass doors and the kitchen's swing door, their frames (./doors.js)
   const doors = buildDoors(group, { detail, renderer, glass: pane, steel, k, boxAt });
@@ -683,9 +690,10 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     dk.beads(ring, [0xfff6d0, 0xffe0a0], 0.05, 3);
   });
 
-  k.build(group);
   // the front out on the court (./front.js): its own kit and group, put away while you're walled in
-  const front = buildFront(group, { detail, renderer, small, steel, tube });
+  // (its tube lights in the house's kit, with the house's own tubes: no draw of their own)
+  const front = buildFront(group, { detail, renderer, small, steel, tube, house: k, batten: enamel });
+  k.build(group);
 
   // the lights inside: one warm over the hall, one over the kitchen's worktop; lit while you're near.
   // Never hidden, only dimmed to nought: a light shown or hidden has every material in the scene

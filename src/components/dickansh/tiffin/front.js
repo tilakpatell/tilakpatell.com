@@ -16,9 +16,12 @@
 // you're walled in indoors (./run.js, ./walled.js), so the hall and the
 // stations draw no more than they did.
 //
-// buildFront(group, { detail, renderer, small, steel, tube }) → { group, ready, light, dispose }
-//   (its own kit, built into its own group; steel and tube the house's
-//   materials; light: the front's lamp, mid and up, or null)
+// buildFront(group, { detail, renderer, small, steel, tube, house, batten }) → { group, ready, light, dispose }
+//   (its own kit, built into its own group; steel, tube and batten the house's
+//   materials, and the tube lights put in the house's kit, `house`, with its
+//   own; light: the front's lamp, mid and up, or null). On `low` the AC unit
+//   isn't hung and the step is plain stone: the court's view of the house
+//   draws no more than it did.
 
 import * as THREE from 'three';
 import { loadGltf } from '../../../lib/three/gltf';
@@ -33,7 +36,13 @@ const [D0, D1] = TIFFIN.door;
 const ZC = (D0 + D1) / 2;
 const FACE = X0 - t; // (the front wall's outside face)
 // the sunshade: its sheet at the wall and at its lip, how far out it reaches
-export const SHADE = { at: F + 2.86, lip: F + 2.62, out: 1.45, z0: Z0 - 0.25, z1: Z1 + 0.25 };
+export const SHADE = {
+  at: F + 2.86,
+  lip: F + 2.62,
+  out: 1.45,
+  z0: Z0 - 0.25,
+  z1: Z1 + 0.25,
+};
 // the gate's Meshy props: their lighter copies on low and mid, as the gate loads them (../gateway.js LO)
 const GATE = '/models/dickansh/gate';
 
@@ -77,7 +86,7 @@ function fitted(scene, size) {
   return wrap;
 }
 
-export function buildFront(group, { detail = 'high', renderer = null, small = false, steel, tube }) {
+export function buildFront(group, { detail = 'high', renderer = null, small = false, steel, tube, house, batten }) {
   const low = detail === 'low';
   const front = new THREE.Group();
   front.name = 'tiffin-front';
@@ -85,10 +94,18 @@ export function buildFront(group, { detail = 'high', renderer = null, small = fa
   let gone = false;
   const k = createKit({ bead: low ? 0 : 1, few: low, coarse: low });
   const lay = (mat, set, o = {}) => scanInto(k.live(mat), set, { small, renderer, ...o });
-  const boxAt = (mat, [x0, x1, z0, z1], y0, y1, tile = 1) => k.addGeo(tiledBox(x1 - x0, y1 - y0, z1 - z0, tile), mat, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+  const boxAt = (mat, [x0, x1, z0, z1], y0, y1, tile = 1) =>
+    k.addGeo(tiledBox(x1 - x0, y1 - y0, z1 - z0, tile), mat, {
+      p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
+    });
 
   // ---- the sunshade: corrugated tin, painted and weathered, on steel brackets ----
-  const tin = k.mat('tf-tin', { color: 0xffffff, roughness: 1, metalness: 0.35, side: THREE.DoubleSide });
+  const tin = k.mat('tf-tin', {
+    color: 0xffffff,
+    roughness: 1,
+    metalness: 0.35,
+    side: THREE.DoubleSide,
+  });
   const tinReady = lay(tin, 'tin', { normal: true });
   k.addGeo(corrugated(SHADE), tin);
   // (its fascia along the lip, the house's maroon, and the angle that carries the sheet's edge)
@@ -104,34 +121,50 @@ export function buildFront(group, { detail = 'high', renderer = null, small = fa
   for (let i = 0; i < n; i++) {
     const z = SHADE.z0 + 0.35 + ((SHADE.z1 - SHADE.z0 - 0.7) * i) / (n - 1);
     if (z > D0 - 0.4 && z < D1 + 0.4) continue; // (none in front of the doors)
-    k.add('box', steel, { p: [(b0.x + b1.x) / 2, (b0.y + b1.y) / 2, z], r: [0, 0, -ang], s: [0.035, len, 0.035] });
-    k.add('box', steel, { p: [FACE - (SHADE.out - 0.06) / 2, SHADE.lip + (SHADE.at - SHADE.lip) / 2 - 0.04, z], r: [0, 0, Math.atan2(SHADE.at - SHADE.lip, SHADE.out)], s: [SHADE.out, 0.03, 0.035] });
+    k.add('box', steel, {
+      p: [(b0.x + b1.x) / 2, (b0.y + b1.y) / 2, z],
+      r: [0, 0, -ang],
+      s: [0.035, len, 0.035],
+    });
+    k.add('box', steel, {
+      p: [FACE - (SHADE.out - 0.06) / 2, SHADE.lip + (SHADE.at - SHADE.lip) / 2 - 0.04, z],
+      r: [0, 0, Math.atan2(SHADE.at - SHADE.lip, SHADE.out)],
+      s: [SHADE.out, 0.03, 0.035],
+    });
     boxAt(steel, [FACE - 0.012, FACE, z - 0.06, z + 0.06], SHADE.at - 0.82, SHADE.at - 0.68, 1);
   }
   // two tube lights on the wall under it, over the windows, their battens screwed to the plaster
-  const batten = k.mat('tf-wallbatten', { color: 0xf3f1ea, roughness: 0.35 });
   for (const [z0, z1] of TIFFIN.windows) {
     const z = (z0 + z1) / 2;
-    boxAt(batten, [FACE - 0.05, FACE, z - 0.64, z + 0.64], SHADE.at - 0.26, SHADE.at - 0.2, 1);
-    k.add('cyl', tube, { p: [FACE - 0.06, SHADE.at - 0.26, z], r: [Math.PI / 2, 0, 0], s: [0.026, 1.2, 0.026] });
+    house.addGeo(tiledBox(0.05, 0.06, 1.28), batten, {
+      p: [FACE - 0.025, SHADE.at - 0.23, z],
+    });
+    house.add('cyl', tube, {
+      p: [FACE - 0.06, SHADE.at - 0.26, z],
+      r: [Math.PI / 2, 0, 0],
+      s: [0.026, 1.2, 0.026],
+    });
   }
 
   // ---- the shutter: rolled up in its box over the doors, its guides down either side ----
-  const shutterBox = k.mat('tf-shutter', { color: 0xffffff, roughness: 0.9, metalness: 0.4 });
-  const shutterReady = lay(shutterBox, 'tin', { normal: !low });
-  boxAt(shutterBox, [FACE - 0.34, FACE, D0 - 0.2, D1 + 0.2], F + 2.44, SHADE.at - 0.06, 0.9);
+  // (in the sunshade's own tin: one draw between them)
+  boxAt(tin, [FACE - 0.34, FACE, D0 - 0.2, D1 + 0.2], F + 2.44, SHADE.at - 0.06, 0.9);
   for (const z of [D0 - 0.12, D1 + 0.12]) boxAt(steel, [FACE - 0.09, FACE, z - 0.04, z + 0.04], F, F + 2.44, 1);
   // (its bottom slat peeping under the box, with the pull handle a shutter is hauled down by)
   boxAt(steel, [FACE - 0.1, FACE - 0.03, D0 - 0.1, D1 + 0.1], F + 2.4, F + 2.44, 1);
-  for (const z of [ZC - 0.5, ZC + 0.5]) k.add('box', steel, { p: [FACE - 0.12, F + 2.38, z], s: [0.03, 0.05, 0.12] });
+  for (const z of [ZC - 0.5, ZC + 0.5])
+    k.add('box', steel, {
+      p: [FACE - 0.12, F + 2.38, z],
+      s: [0.03, 0.05, 0.12],
+    });
 
   // ---- the step: Kota stone over a granite nosing, the kolam on the paving before it ----
   const kota = k.mat('tf-kota', { color: 0xb8bfa8, roughness: 1.2 });
-  const stepReady = lay(kota, 'slab', { normal: !low });
+  const stepReady = low ? null : lay(kota, 'slab');
   boxAt(kota, [X0 - 0.62, FACE, D0 - 0.5, D1 + 0.5], 0, F - 0.004, 0.8);
 
   // (the AC's brackets, for the unit that's loaded)
-  for (const z of [Z1 - 1.42, Z1 - 0.78]) boxAt(steel, [FACE - 0.42, FACE, z - 0.02, z + 0.02], F + 3.06, F + 3.1, 1);
+  if (!low) for (const z of [Z1 - 1.42, Z1 - 0.78]) boxAt(steel, [FACE - 0.42, FACE, z - 0.02, z + 0.02], F + 3.06, F + 3.1, 1);
   k.build(front);
 
   // ---- what's loaded: the banana plants, the cart, the AC's outdoor unit ----
@@ -155,21 +188,33 @@ export function buildFront(group, { detail = 'high', renderer = null, small = fa
     front.add(o);
     return o;
   };
-  const models = Promise.all([loadGltf(url('banana'), { renderer }), loadGltf(url('cart'), { renderer }), loadGltf('/kit/city/prop.glb', { renderer })])
+  const models = Promise.all([loadGltf(url('banana'), { renderer }), loadGltf(url('cart'), { renderer }), low ? null : loadGltf('/kit/city/prop.glb', { renderer })])
     .then(([banana, cart, prop]) => {
       if (gone) return;
       // a banana plant tied either side of the doors, leaning a little out over the step
-      // (narrowed across the wall's line, so no leaf comes through the plaster into the hall: TIFFIN.plants)
-      if (banana?.scene)
-        TIFFIN.plants.forEach(([x, z], i) => {
-          const o = put(banana.scene, 2.7, [x, 0, z], i ? Math.PI : 0);
+      // (narrowed across the wall's line, so no leaf comes through the plaster into the hall: TIFFIN.plants;
+      // the two one instanced draw)
+      if (banana?.scene) {
+        const places = TIFFIN.plants.map(([x, z], i) => {
+          const o = fitted(banana.scene, 2.7);
+          o.position.set(x, 0, z);
+          o.rotation.set(0, i ? Math.PI : 0, (i ? 1 : -1) * 0.04);
           o.scale.set(0.55, 1, 1);
-          o.rotation.z = (i ? 1 : -1) * 0.04;
+          o.updateMatrixWorld(true);
+          return o;
         });
+        places[0].traverse((m) => {
+          if (!m.isMesh) return;
+          const im = new THREE.InstancedMesh(m.geometry, m.material, places.length);
+          places.forEach((o, i) => im.setMatrixAt(i, o.getObjectByName(m.name)?.matrixWorld ?? m.matrixWorld));
+          im.computeBoundingSphere();
+          front.add(im);
+        });
+      }
       // the cart at the forecourt's corner, its long side along the front, its handles to the court
       if (cart?.scene) put(cart.scene, 2.0, [TIFFIN.cart[0], 0, TIFFIN.cart[1]], Math.PI / 2);
       // the AC's outdoor unit on the front wall, high by the north corner, on its brackets
-      const ac = prop?.scene?.getObjectByName(low ? 'Prop_ACUnitlod1' : 'Prop_ACUnit') ?? prop?.scene?.getObjectByName('Prop_ACUnit');
+      const ac = low ? null : prop?.scene?.getObjectByName('Prop_ACUnit');
       if (ac) put(ac, 0.82, [FACE - 0.2, F + 3.1, Z1 - 1.1], -Math.PI / 2);
     })
     .catch(() => {});
@@ -177,7 +222,7 @@ export function buildFront(group, { detail = 'high', renderer = null, small = fa
   return {
     group: front,
     light,
-    ready: Promise.all([tinReady, shutterReady, stepReady, models]),
+    ready: Promise.all([tinReady, stepReady, models]),
     dispose() {
       gone = true;
       k.dispose();

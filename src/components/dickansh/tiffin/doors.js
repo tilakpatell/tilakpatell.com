@@ -21,6 +21,7 @@
 //   (the walk's solids for the leaves are ./plan.js's `doorSolids`)
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadGltf } from '../../../lib/three/gltf';
 import { aim, step } from './doorway';
 import { FLOOR, TIFFIN, WALL, FRONT_LEAF, SWING_LEAF, OPEN } from './plan';
@@ -58,7 +59,11 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
   let gone = false;
 
   // ---- the front's frame: jambs lining the opening, its head, the steel threshold ----
-  const bronze = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.62, metalness: 0.4 });
+  const bronze = k.mat('tf-bronze', {
+    color: 0x4a4038,
+    roughness: 0.62,
+    metalness: 0.4,
+  });
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D0 - 0.06, D0 + 0.02], F, F + 2.4, 1);
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D1 - 0.02, D1 + 0.06], F, F + 2.4, 1);
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D0 - 0.06, D1 + 0.06], F + 2.31, F + 2.4, 1);
@@ -79,7 +84,10 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
     const p = new THREE.Group();
     p.name = 'tiffin-door';
     p.position.set(FRONT_LEAF.x, F + 0.008, s < 0 ? D0 + 0.02 : D1 - 0.02);
-    p.userData = { base: s < 0 ? -Math.PI / 2 : Math.PI / 2, dir: s < 0 ? 1 : -1 };
+    p.userData = {
+      base: s < 0 ? -Math.PI / 2 : Math.PI / 2,
+      dir: s < 0 ? 1 : -1,
+    };
     group.add(p);
     return p;
   });
@@ -111,7 +119,13 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
     pivot.add(g);
     plain.push(g);
   };
-  const bronzeLeaf = keep(new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.62, metalness: 0.4 }));
+  const bronzeLeaf = keep(
+    new THREE.MeshStandardMaterial({
+      color: 0x4a4038,
+      roughness: 0.62,
+      metalness: 0.4,
+    }),
+  );
   const green = keep(new THREE.MeshStandardMaterial({ color: 0x2f6f5a, roughness: 0.55 }));
   for (const p of front) plainLeaf(p, W, HF, bronzeLeaf, true);
   plainLeaf(swing, SW, HS, green, false);
@@ -142,41 +156,79 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
           if (paint) m.color.set(paint);
           o.material = m;
         });
-      for (const p of front) {
-        const leaf = leafFrom(shop, W, HF, 0.05);
-        dress(leaf, null);
-        p.add(leaf);
-      }
+      // the front's two leaves: each of the kit leaf's meshes one instanced draw for both, its matrix
+      // each frame its pivot's times where it sits in the leaf (`place`)
+      const shopLeaf = leafFrom(shop, W, HF, 0.05);
+      dress(shopLeaf, null);
+      shopLeaf.updateMatrixWorld(true);
+      shopLeaf.traverse((o) => {
+        if (!o.isMesh) return;
+        const im = new THREE.InstancedMesh(o.geometry, o.material, front.length);
+        im.renderOrder = o.renderOrder;
+        im.frustumCulled = false; // (two leaves at the doorway: their bounds move with them)
+        im.name = 'tiffin-door';
+        group.add(im);
+        instanced.push({ im, rel: o.matrixWorld.clone() });
+      });
       const leaf = leafFrom(panel, SW, HS, 0.05);
       dress(leaf, 0x6fc7a0);
       swing.add(leaf);
-      // (its round window, high in the door, both faces: the kitchen seen before you push)
-      const port = new THREE.Mesh(keep(new THREE.CircleGeometry(0.15, 24)), paneMat);
-      port.position.set(SW / 2, 1.58, 0.03);
+      // (its round window, high in the door, seen from both sides; the steel rings round it and the push
+      // plates where the hands go, one draw; the window one more)
+      const at = (g, x, y, z, ry = 0) => g.rotateY(ry).translate(x, y, z);
+      const ports = mergeGeometries([at(new THREE.CircleGeometry(0.15, 24), SW / 2, 1.58, 0.03), at(new THREE.CircleGeometry(0.15, 24), SW / 2, 1.58, -0.03, Math.PI)], false);
+      const fittings = mergeGeometries(
+        [
+          at(new THREE.TorusGeometry(0.155, 0.014, 6, 24), SW / 2, 1.58, 0.03),
+          at(new THREE.TorusGeometry(0.155, 0.014, 6, 24), SW / 2, 1.58, -0.03),
+          at(new THREE.BoxGeometry(0.12, 0.32, 0.004), SW - 0.16, 1.1, 0.028),
+          at(new THREE.BoxGeometry(0.12, 0.32, 0.004), SW - 0.16, 1.1, -0.028),
+        ],
+        false,
+      );
+      const port = new THREE.Mesh(keep(ports), paneMat);
       port.renderOrder = 2;
-      const port2 = port.clone();
-      port2.position.z = -0.03;
-      port2.rotation.y = Math.PI;
-      const ring = new THREE.Mesh(keep(new THREE.TorusGeometry(0.155, 0.014, 6, 24)), steel);
-      ring.position.copy(port.position);
-      const ring2 = ring.clone();
-      ring2.position.z = -0.03;
-      leaf.add(port, port2, ring, ring2);
-      // (a steel push plate on each face, where the hands go)
-      for (const z of [0.028, -0.028]) {
-        const plate = new THREE.Mesh(keep(new THREE.BoxGeometry(0.12, 0.32, 0.004)), steel);
-        plate.position.set(SW - 0.16, 1.1, z);
-        leaf.add(plate);
-      }
+      leaf.add(port, new THREE.Mesh(keep(fittings), steel));
+      place();
     })
     .catch(() => {});
 
   const doors = [
-    { pivots: front, open: OPEN.front, door: { mid: [X0, (D0 + D1) / 2], normal: [1, 0], reach: 2.6, half: (D1 - D0) / 2, oneWay: true }, state: { open: 0, way: 0 } },
-    { pivots: [swing], open: OPEN.swing, door: { mid: [MID, (S0 + S1) / 2], normal: [1, 0], reach: 1.9, half: (S1 - S0) / 2, oneWay: true }, state: { open: 0, way: 0 } },
+    {
+      pivots: front,
+      open: OPEN.front,
+      door: {
+        mid: [X0, (D0 + D1) / 2],
+        normal: [1, 0],
+        reach: 2.6,
+        half: (D1 - D0) / 2,
+        oneWay: true,
+      },
+      state: { open: 0, way: 0 },
+    },
+    {
+      pivots: [swing],
+      open: OPEN.swing,
+      door: {
+        mid: [MID, (S0 + S1) / 2],
+        normal: [1, 0],
+        reach: 1.9,
+        half: (S1 - S0) / 2,
+        oneWay: true,
+      },
+      state: { open: 0, way: 0 },
+    },
   ];
+  const instanced = []; // ({ im, rel }: the front leaves' meshes, instanced, once the kit's are in)
+  const m4 = new THREE.Matrix4();
   const place = () => {
     for (const d of doors) for (const p of d.pivots) p.rotation.y = p.userData.base + p.userData.dir * d.state.open * d.open;
+    if (!instanced.length) return;
+    front.forEach((p, i) => {
+      p.updateMatrix();
+      for (const { im, rel } of instanced) im.setMatrixAt(i, m4.multiplyMatrices(p.matrix, rel));
+    });
+    for (const { im } of instanced) im.instanceMatrix.needsUpdate = true;
   };
   place();
   return {
