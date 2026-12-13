@@ -170,6 +170,14 @@ describe('a generated planet’s arrival: the crash', () => {
     expect(b.end.phase).toBe('down');
   });
 
+  it('holds its strike when made again on finer ground, if that is dry still', () => {
+    const again = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: (x, z) => hills(x, z) + 0.4 * Math.sin(x), strike: a.hit });
+    expect(again.hit).toEqual(a.hit);
+    // (a strike now in the sea: looked for again)
+    const wet = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: island, water: WATER, strike: [0, -900] });
+    expect(island(...wet.hit)).toBeGreaterThanOrEqual(2);
+  });
+
   it('comes down somewhere else on another planet', () => {
     const b = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC2, groundAt: hills });
     expect(Math.hypot(b.hit[0] - a.hit[0], b.hit[1] - a.hit[1])).toBeGreaterThan(20);

@@ -6,6 +6,11 @@
 //   drawLanding({ scene, renderer, landing, outcome, ground, url, tier }) → ./landing.js’s drawLandingWith in CLASSIC
 //   CLASSIC: { puffs(tile), furrow(tile) }, the look; its puffs’ `edge` uniform (0, over 0 solid where
 //     thicker than that) is the world’s to set
+//   classicWith({ smoke, dust, cloud }) → the same look, its puffs in the colours given ('#rrggbb' each,
+//     the top of a puff; its foot a shade of it, as CLASSIC's are), as uniforms (`smokeTop`, `dustTop`,
+//     `cloudTop`), for a world whose arrival is in its own colours (expanse/flight/arrive/look.js),
+//     each puff thinned to nothing as it comes within `near` ([from, to] m) of the eye (`near`);
+//     CLASSIC's own puffs keep their colours baked in
 //   FALCON_URL: the ship’s model
 
 import * as THREE from 'three';
@@ -56,6 +61,17 @@ void main() {
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;
+
+// (the same puffs, their colours the world's: each a uniform, its foot a share of its top, as near
+// CLASSIC's own as one colour can say)
+const FOOT = { smoke: 0.25, dust: 0.5, cloud: 0.75 };
+// (and thinned near the eye, `near` metres to none: a chase camera sits behind a wreck, in its smoke)
+const PUFF_VERT_TINTED = PUFF_VERT.replace('varying vec4 vLook;', 'varying vec4 vLook;\nvarying float vEye;').replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition;\n  vEye = -mvPosition.z;');
+const PUFF_FRAG_TINTED = PUFF_FRAG.replace('uniform float edge;', 'uniform float edge;\nuniform vec3 smokeTop;\nuniform vec3 dustTop;\nuniform vec3 cloudTop;\nuniform vec2 near;\nvarying float vEye;')
+  .replace('float a = body * vLook.x;', 'float a = body * vLook.x * smoothstep(near.x, near.y, vEye);')
+  .replace('vec3 smoke = mix(vec3(0.08, 0.08, 0.085), vec3(0.34, 0.34, 0.36), top);', `vec3 smoke = mix(smokeTop * ${FOOT.smoke.toFixed(2)}, smokeTop, top);`)
+  .replace('vec3 dust = mix(vec3(0.3, 0.24, 0.17), vec3(0.62, 0.53, 0.4), top);', `vec3 dust = mix(dustTop * ${FOOT.dust.toFixed(2)}, dustTop, top);`)
+  .replace('vec3 white = mix(vec3(0.7, 0.73, 0.78), vec3(1.0), top);', `vec3 white = mix(cloudTop * ${FOOT.cloud.toFixed(2)}, cloudTop, top);`);
 
 // the noise tile read where a shader would read it (repeating, between its texels)
 function noiseAt(data, n, u, v) {
@@ -110,5 +126,21 @@ export const CLASSIC = {
     return new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   },
 };
+
+export function classicWith({ smoke = '#575759', dust = '#9e8766', cloud = '#ffffff', near = [4, 26] } = {}) {
+  const top = (hex) => new THREE.Color(hex); // (sRGB in, the working colour out, as the shader mixes)
+  return {
+    ...CLASSIC,
+    puffs(tile) {
+      const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { edge: { value: 0 } }]);
+      uniforms.tile = { value: tile };
+      uniforms.smokeTop = { value: top(smoke) };
+      uniforms.dustTop = { value: top(dust) };
+      uniforms.cloudTop = { value: top(cloud) };
+      uniforms.near = { value: new THREE.Vector2(near[0], near[1]) };
+      return new THREE.ShaderMaterial({ uniforms, vertexShader: PUFF_VERT_TINTED, fragmentShader: PUFF_FRAG_TINTED, transparent: true, depthWrite: false, fog: true });
+    },
+  };
+}
 
 export const drawLanding = (o) => drawLandingWith(CLASSIC, o);

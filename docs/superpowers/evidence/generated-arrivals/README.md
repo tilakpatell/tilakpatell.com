@@ -1,0 +1,47 @@
+# Generated planets’ arrivals, seen
+
+A generated planet’s way in, flown in the planet flight ([the design](../../specs/2026-12-13-generated-arrivals-design.md), [the decision](../../../decisions/2026-12-13-a-generated-planet-is-arrived-at-by-one-seeded-flight.md)).
+
+Measured in this container: Chromium in software GL (SwiftShader through ANGLE), the Vite dev server, `quality=mid`. Software GL is slow, so the times are long but comparable with each other. A reading on a real chip is part 4’s.
+
+## Part 2: the flight draws it (2026-12-13)
+
+Each run opened `#/fly/e:-14,-18:1:0?at=10,20,0&arrival=<kind>` (Qaiquio, a dry rocky planet), the development-only way a check asks for an arrival. It read `window.__FLIGHT__.landing.arriving()` every 150 to 200 ms and took a picture at each new beat. The scripts were throw-away probes, not committed; part 4’s check is the one to run.
+
+**The crash (`part2-crash-*.webp`, 1024 × 768):**
+- the page on after 14 to 16 s, the arrival readied, with none given up;
+- the strike at 3.99 s, 3 to 5 m over the ground drawn, the finest leaf under the ship (depth 6);
+- at rest at 9.15 to 9.26 s, then `down` once the camera had come round, at 13.5 s;
+- no console error, and no shader made mid-frame once the puffs and the furrow were compiled under the cover.
+
+| picture | what it shows |
+| --- | --- |
+| `part2-crash-out.webp` | out of the cloud, 195 m up, smoking |
+| `part2-crash-fall.webp` | the fall, the chase falling behind |
+| `part2-crash-strike.webp` | the strike: dust in the ground’s own colour, the furrow begun |
+| `part2-crash-plough.webp` | the plough and the slew |
+| `part2-crash-after.webp` | the wreck parked after the hand-over: G, S and T offered, its smoke behind it |
+
+**The smooth arrival (`part2-smooth-*.webp`):**
+- out of the cloud 931 m up at 229 m/s, and level at 4.5 s;
+- the flight’s own start at 6 s: 110 m/s and 286 m over the ground;
+- no console error.
+
+| picture | what it shows |
+| --- | --- |
+| `part2-smooth-out.webp` | its first frames, the ground whole to the hills |
+| `part2-smooth-dive.webp` | the pull-out, banked onto the track |
+| `part2-smooth-after.webp` | flying, the stick handed over: L offered |
+
+**By touch (`part2-touch-*.webp`):**
+- No thumbs show while the arrival flies.
+- They come with the stick: at a crash’s rest (9.15 s at 1024 × 768) and at a smooth arrival’s hand-over (744 × 1133).
+- The stick is 116 px, and the throttle’s two buttons are 52 px each.
+- A tap on the stick at the crash’s rest handed it over at once, and the wreck was parked.
+
+## What the probes found and part 2 fixed
+
+- **The arrival’s clock started in `prepare`.** In software GL that was about 12 s before the first frame, so the first frame shown was already the rest. The clock now starts with the arrival’s first step.
+- **Holes from 900 m up.** The first ground was streamed round the flight’s old start, 830 m ahead of where the smooth arrival begins, so its first frames looked through holes to the sky. The arrival is now readied first, and its first pose’s ground is waited for, with none missing (`holes` 0).
+- **A chase that fell behind.** The arrival flies on the wall clock, but the chase eased by the frame’s capped seconds, so at software GL’s pace it fell 80 to 135 m behind and the ship was a speck. It now eases by the arrival’s own seconds.
+- **The wreck’s smoke filled the parked chase.** The parked chase sits behind the wreck, inside its smoke. The planet-coloured puffs now thin out within 4 to 26 m of the eye.

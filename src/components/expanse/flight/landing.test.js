@@ -497,3 +497,92 @@ describe('the flight’s landing by hand', () => {
     expect(r.ship.speed).toBe(0);
   });
 });
+
+describe('the arrival: the way in flown before the stick is handed over', () => {
+  // an arrival as ./arrive/plan.js gives one: a path on the clock, its end, and when the stick may be had
+  const fake = ({ T = 3, still = null, end = 'fly' } = {}) => ({
+    kind: end === 'down' ? 'crash' : 'smooth',
+    T,
+    still,
+    at: (t) => ({ ship: { x: 0, y: FLAT + 300 - t * 10, z: -t * 100, pitch: -0.2, yaw: 0, roll: 0.1, speed: 100 }, camera: end === 'down' ? { at: [0, 0, 0], look: [0, 0, -1], fov: 56 } : null, beat: t < 1 ? 'out' : 'dive' }),
+    end: { phase: end, ship: end === 'down' ? { x: 5, y: FLAT + 2.5, z: -300, pitch: 0, yaw: 1, roll: 0, speed: 0, vy: 0 } : { x: 0, y: FLAT + 270, z: -300, pitch: -0.16, yaw: 0, roll: 0, speed: 110, vy: -17 } },
+  });
+
+  it('flies its own path, no key acting and the HUD offering nothing, then hands over to flight at its end', () => {
+    const r = rig();
+    expect(r.landing.arrive(fake())).toBe(true);
+    expect(r.landing.phase).toBe('arrive');
+    // (its clock starts with its first step: the first frame shown, whatever the readying took)
+    r.step(5);
+    expect(r.ship.z).toBeCloseTo(0, 6);
+    r.step(0.5, { press: ['KeyL', 'KeyT', 'KeyG'], tapped: { x: true, y: true } });
+    expect(r.landing.phase).toBe('arrive');
+    expect(r.ship.z).toBeCloseTo(-50, 6);
+    expect(r.landing.arriving()).toMatchObject({ beat: 'out', kind: 'smooth' });
+    const told = r.told.filter((e) => e.type === 'landing').at(-1);
+    expect(told.phase).toBe('arrive');
+    expect(Object.values(told.can).some(Boolean)).toBe(false);
+    r.until('fly', 40);
+    expect(r.ship).toMatchObject({ x: 0, y: FLAT + 270, z: -300, speed: 110 });
+    expect(r.landing.arriving()).toBeNull();
+    expect(r.phases()).toEqual(['arrive', 'fly']);
+  });
+
+  it('hears every key while arriving, so a press can take the stick, and binds none of the walk', () => {
+    const r = rig();
+    r.landing.arrive(fake());
+    const { keys, axes } = r.landing.keys();
+    expect(keys.land).toEqual(['KeyL']);
+    expect(keys.out).toEqual(DOWN_KEYS.out);
+    expect(axes).toEqual({});
+  });
+
+  it('hands over at once on any input once still, never before: a crash to its wreck, parked', () => {
+    const r = rig();
+    r.landing.arrive(fake({ T: 10, still: 2, end: 'down' }));
+    r.step(0.1);
+    r.step(1, { press: ['KeyW'] });
+    expect(r.landing.phase).toBe('arrive');
+    expect(r.landing.arriving().camera).toEqual({ at: [0, 0, 0], look: [0, 0, -1], fov: 56 });
+    expect(r.landing.info().can.take).toBe(false);
+    r.step(1.5);
+    expect(r.landing.phase).toBe('arrive');
+    expect(r.landing.info().can.take).toBe(true);
+    expect(r.told.filter((e) => e.type === 'landing').at(-1).can.take).toBe(true);
+    r.step(0.1, { stick: { x: 0.8, y: 0 } });
+    expect(r.landing.phase).toBe('down');
+    expect(r.ship).toMatchObject({ x: 5, z: -300, speed: 0 });
+    // (parked as any landing parks: G gets out, the lift takes off from it)
+    r.step(0.1, { press: ['KeyG'] });
+    expect(r.landing.phase).toBe('walk');
+  });
+
+  it('lifts off from a wreck as from any landing', () => {
+    const r = rig();
+    r.landing.arrive(fake({ T: 1, end: 'down' }));
+    r.until('down', 20);
+    r.step(0.1, { press: ['KeyR'] });
+    expect(r.landing.phase).toBe('lift');
+    r.until('fly');
+    expect(r.ship.y).toBeGreaterThan(FLAT + LIFT.up);
+  });
+
+  it('hands a skim over flying on from where it is', () => {
+    const r = rig();
+    r.landing.arrive(fake({ T: 10, still: 1 }));
+    r.step(0.1);
+    r.step(1.2, { press: ['KeyW'] });
+    expect(r.landing.phase).toBe('fly');
+    expect(r.ship.z).toBeCloseTo(-120, 6);
+  });
+
+  it('parks at a pose straight away, and is begun only from flight', () => {
+    const r = rig();
+    expect(r.landing.parkAt({ x: 1, y: FLAT + 2.5, z: 2, pitch: 0.1, yaw: 0, roll: 0.2, speed: 4 })).toBe(true);
+    expect(r.landing.phase).toBe('down');
+    r.step(0.1);
+    expect(r.ship).toMatchObject({ x: 1, z: 2, pitch: 0, roll: 0, speed: 0 });
+    expect(r.landing.arrive(fake())).toBe(false);
+    expect(rig().landing.arrive(null)).toBe(false);
+  });
+});
