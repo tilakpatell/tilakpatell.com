@@ -94,6 +94,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 - **The great portals** (the Star Wars gate, the Curve Rift, their crossings): their own lane’s [hand-off](HANDOFF-great-portals.md).
 - **The entry cutscenes** (a world come into on film with your own ship, Hogwarts’ dive the first; the crash and every other world left): their own lane’s [hand-off](HANDOFF-entry-cutscenes.md).
 - **The HUD’s shift** (2026-12-13): look at it on a tablet.
+- **Multiplayer’s two unexplained misses** (2026-12-13, [the record](landed/universe.md), “The roster again for a joiner who missed it”). Two failures of CI’s Multiplayer job were not explained or reproduced in about 25 traced runs, and no word went missing in any of them. In job 151259514320 both browsers held the party (epoch 2), yet Alpha had Bravo “not online” for 60 s: `here()` wants Bravo’s hello to name the party, and the heartbeat’s hello didn’t put it right. In job 151236877493 Bravo was never “asked” to be allies. The next failure shows more: the dump’s `view` (each page’s row for the other: blocked, ally, `pt`, how long since heard), and the `relay-traces` artifact (each event’s kinds and the sockets it reached). If the trace shows the word reached Bravo’s sockets, the cause is in the page (`nostr.js`’s gates, `client.js`’s `admit`); if not, in the sending page.
 
 ## Checks
 
