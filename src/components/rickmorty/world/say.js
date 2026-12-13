@@ -6,6 +6,7 @@
 import { DESTINATIONS } from './dimensions/destinations';
 import { TOWN_SAY } from './town/words';
 import { SZECHUAN_SAY } from './town/szechuan';
+import { HERPSON_SAY } from './town/herpson';
 
 export const SAY = {
   jerry: { who: 'Jerry', text: 'Hungry for apples?' },
@@ -48,6 +49,8 @@ export const SAY = {
   ...TOWN_SAY,
   // Szechuan Palace, inside (./town/szechuan.js)
   ...SZECHUAN_SAY,
+  // The Herpson, inside (./town/herpson.js)
+  ...HERPSON_SAY,
 };
 
 // how Rick's rooms on the Vindicators' ship end (./dimensions/vindicatorsRules.js)

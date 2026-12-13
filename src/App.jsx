@@ -83,6 +83,8 @@ const loadAvengers = () => import('./pages/Avengers');
 const Avengers = lazy(loadAvengers);
 const loadAvengersCompound = () => import('./pages/AvengersCompound');
 const AvengersCompound = lazy(loadAvengersCompound);
+const loadMarvelCitadel = () => import('./pages/MarvelCitadel');
+const MarvelCitadel = lazy(loadMarvelCitadel);
 const loadCybertron = () => import('./pages/Cybertron');
 const Cybertron = lazy(loadCybertron);
 const loadAlbuquerque = () => import('./pages/Albuquerque');
@@ -149,6 +151,7 @@ setPageLoaders({
   '/avengers': loadAvengers,
   '/avengers/compound': compoundParts,
   '/avengers/compound/*': compoundParts,
+  '/avengers/citadel': () => [loadMarvelCitadel(), import('./components/avengers/citadel/module')],
   '/cybertron': () => [loadCybertron(), import('./components/cybertron/game/scene')],
   '/albuquerque': () => [loadAlbuquerque(), import('./components/albuquerque/world/scene')],
   '/c-137': () => [loadRickMorty(), import('./components/rickmorty/world/scene')],
@@ -585,6 +588,7 @@ function Shell() {
                 <Route path="/scranton" element={<Scranton />} />
                 <Route path="/avengers" element={<Avengers />} />
                 <Route path="/avengers/compound/:place?" element={<AvengersCompound />} />
+                <Route path="/avengers/citadel" element={<MarvelCitadel />} />
                 <Route path="/avengers/*" element={<AvengersMoved />} />
                 <Route path="/cybertron" element={<Cybertron />} />
                 <Route path="/albuquerque" element={<Albuquerque />} />
