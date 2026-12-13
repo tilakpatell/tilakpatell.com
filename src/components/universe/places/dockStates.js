@@ -4,13 +4,17 @@
 //
 // The ship is run in onto the station's mouth (gunPull.js's runIn), and the
 // stick takes it back until it crosses the mouth's field. In the bay a lift
-// takes it down while the interior is built and warmed: two to four seconds
-// by the station's size, its lamps counting down, then held with a lamp going
-// round until the inside is ready, so nothing waits on a frozen frame. Inside
-// you walk; boarding (E by the ship, or the ground menu's “Leave the station”)
-// sends the lift back up, and the ship launches out of the mouth onto the map,
-// facing out, flying again once it is past the field. A build that fails, or
-// one held too long, sends the lift back up as if you had boarded.
+// takes it into the station while the interior is built and warmed: two to
+// four seconds by the station's size, its lamps counting down, then held with
+// a lamp going round until the inside is ready, so nothing waits on a frozen
+// frame. Inside you walk; boarding (E by the ship, or the ground menu's “Leave
+// the station”) sends the lift back, and the ship launches out of the mouth
+// onto the map, facing out, flying again once it is past the field. A build
+// that fails, or one held too long, sends the lift back as if you had boarded.
+//
+// Which way the lift goes is the station's (liftGoes): a home station's bay
+// hangs under it, so its lift goes up into the station and comes back down to
+// the bay; any other station's goes down from its bay and back up.
 //
 // A home station (homeBays.js) has one more way out: `page`, into its page,
 // from the run in once the ship is past the mouth's field (the way straight to
@@ -21,25 +25,27 @@
 // A home station's bay has doors, and its going in and out are filmed: in,
 // the ship settles in the mouth and the doors shut on it, the lamps either
 // side going round, the bay pressurised (`seal`), before the lift; out, the
-// lift up into the bay, the air let out and the doors opened on the ship
+// lift back to the bay, the air let out and the doors opened on the ship
 // (`vent`), before the launch. A trader's bay has none: the lift straight
 // from the run in, and the launch straight from the lift.
 //
 // The lift is seen to start in the bay and to end there, so the cut to its
 // shaft and back says where the ship went: once the bay has its air, the
-// deck under the ship goes down with it into its well (the seal's last
-// SEAL.sink seconds, `sink` 0 … 1), and back from below it comes up out of
-// the well as the air starts to go (VENT.rise). A seal that failed never
-// went down: its vent starts with the ship on the deck.
-// (proofs/Proofs/BayLift.lean: `sink_down`, `rise_starts_down`, `rise_up`)
+// deck under the ship takes it up off the bay's floor (the seal's last
+// SEAL.hoist seconds, `hoist` 0 … 1, gathering way, so it is still going up
+// as the picture cuts), and from above it comes back down onto the floor as
+// the vent starts (VENT.lower, slowing). A seal that fails is let down from
+// where its deck had got to, never from the top and never in one frame: a
+// ship that had not left the floor stays on it.
+// (proofs/Proofs/BayLift.lean: `hoist_top`, `lower_starts_top`, `lower_down`, `fail_from`)
 //
 // DOCK_PHASES: 'runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page'
-// SEAL = { time, shut: [from, to], air: [from, to], sink: [from, to] }: the seconds the seal takes, the doors
-//   shutting, the air coming in and the deck going down, in its seconds; VENT = { time, rise, air, open, burst,
-//   jam }: the deck coming up, the air going out, then the doors opening; from `burst` seconds in the boost takes
-//   the ship out through them, and they open at `jam` of the pace
+// SEAL = { time, shut: [from, to], air: [from, to], hoist: [from, to] }: the seconds the seal takes, the doors
+//   shutting, the air coming in and the deck going up, in its seconds; VENT = { time, lower, air, open, burst,
+//   jam }: the deck coming down, the air going out, then the doors opening; from `burst` seconds in the boost
+//   takes the ship out through them, and they open at `jam` of the pace
 // LIFT = { small, middle, big, hold, lamps, round }: the seconds the lift takes
-//   down (and up) at each station size, the most it is held past that before
+//   each way at each station size, the most it is held past that before
 //   it gives up, its lamps, and how many lamps a second the held one goes round
 // liftTime(size) → seconds: LIFT[size], middle's for any other size
 // docking(station, now) → the first state: { phase: 'runIn', station, since:
@@ -55,8 +61,8 @@
 //           vent → launch once its time is up
 //   board, leave   inside → rise
 //   page    runIn past the field, or inside → page (held there till abort)
-//   fail    runIn → null (nothing to take down); seal → vent (failed: the doors opened again); lift → rise
-//           (failed)
+//   fail    runIn → null (nothing to take down); seal → vent (failed: the doors opened again; from: how far
+//           up its deck had got, 0 … 1); lift → rise (failed)
 //   burst   vent, once its air is out and its doors are on the way open (VENT.burst): → launch, burst: true,
 //           opened: the seconds into the vent it went (the boost held: out between doors still opening)
 //   clear   launch: past the field → null
@@ -70,10 +76,11 @@
 //   lamp going round (0 … of − 1), else null
 // launching(station, now) → a state already launching: the ship out of the bay's mouth
 // venting(station, now) → a state letting the air out of a home station's bay, the launch after it
-//   (come back from its page)
-// bayAt(s, now) → { shut, air, sink, stage, alarm } in seal and vent (null otherwise): the doors, 0 open … 1
-//   shut, eased; the air in the bay, 0 … 1; sink: the deck under the ship, 0 level with the bay's … 1 down in
-//   its well, eased; stage: 'shutting', 'pressurising', 'pressurised' (seal) or
+//   (come back from its page: the ship on the bay's floor, from: 0)
+// liftGoes(s) → 'up' | 'down' in lift and rise (null otherwise): which way the ship is going
+// bayAt(s, now) → { shut, air, hoist, stage, alarm } in seal and vent (null otherwise): the doors, 0 open … 1
+//   shut, eased; the air in the bay, 0 … 1; hoist: the deck under the ship, 0 on the bay's floor … 1 as far up
+//   as the bay shows it; stage: 'shutting', 'pressurising', 'pressurised' (seal) or
 //   'venting', 'opening', 'open' (vent); alarm: the lamps going round (the doors or the air on the move).
 //   A launch that burst out of the vent goes on opening its doors, at VENT.jam of the vent's pace (the ship
 //   shoving through them), null once they're open
@@ -85,8 +92,8 @@
 
 export const DOCK_PHASES = Object.freeze(['runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page']);
 export const LIFT = Object.freeze({ small: 2, middle: 3, big: 4, hold: 30, lamps: 8, round: 6 });
-export const SEAL = Object.freeze({ time: 4.3, shut: Object.freeze([0.3, 1.5]), air: Object.freeze([1.1, 3.1]), sink: Object.freeze([3.3, 4.2]) });
-export const VENT = Object.freeze({ time: 3.4, rise: Object.freeze([0.1, 1]), air: Object.freeze([0.2, 1.8]), open: Object.freeze([1.9, 3.1]), burst: 2.15, jam: 0.5 });
+export const SEAL = Object.freeze({ time: 4.7, shut: Object.freeze([0.3, 1.5]), air: Object.freeze([1.1, 3.1]), hoist: Object.freeze([3.3, 4.7]) });
+export const VENT = Object.freeze({ time: 3.9, lower: Object.freeze([0, 1.4]), air: Object.freeze([0.7, 2.3]), open: Object.freeze([2.4, 3.6]), burst: 2.65, jam: 0.5 });
 
 // (a home station's bay has doors: its going in and out filmed)
 const doors = (s) => s?.station?.type === 'home';
@@ -102,7 +109,7 @@ export function launching(station, now) {
 }
 
 export function venting(station, now) {
-  return { phase: 'vent', station, since: now, field: true, ready: true, failed: false };
+  return { phase: 'vent', station, since: now, field: true, ready: true, failed: false, from: 0 };
 }
 
 const to = (s, phase, now, more) => ({ ...s, ...more, phase, since: now });
@@ -124,7 +131,8 @@ export function dockStep(s, ev) {
       return s;
     case 'seal':
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
-      if (ev.type === 'fail') return to(s, 'vent', now, { failed: true, flat: true }); // (flat: it never went down)
+      // (from: how far up its deck had taken it, to be let down from there and not from the top)
+      if (ev.type === 'fail') return to(s, 'vent', now, { failed: true, from: bayAt(s, now).hoist });
       if (ev.type === 'tick' && t >= SEAL.time) return to(s, 'lift', now);
       return s;
     case 'lift':
@@ -178,11 +186,23 @@ export function bayAt(s, now) {
   if (s.phase === 'seal') {
     const shut = ease(span(t, SEAL.shut));
     const air = span(t, SEAL.air);
-    return { shut, air, sink: ease(span(t, SEAL.sink)), stage: shut < 1 ? 'shutting' : air < 1 ? 'pressurising' : 'pressurised', alarm: air < 1 };
+    // (gathering way to the end: it is still going up as the picture cuts to the shaft)
+    return { shut, air, hoist: span(t, SEAL.hoist) ** 2, stage: shut < 1 ? 'shutting' : air < 1 ? 'pressurising' : 'pressurised', alarm: air < 1 };
   }
   const air = 1 - span(t, VENT.air);
   const shut = 1 - ease(span(t, VENT.open));
-  return { shut, air, sink: s.flat ? 0 : 1 - ease(span(t, VENT.rise)), stage: air > 0 ? 'venting' : shut > 0 ? 'opening' : 'open', alarm: shut > 0 };
+  // (coming down at the pace the shaft left it, slowing onto the bay's deck; one that never got to the top, from
+  // rest where it had got to)
+  const k = span(t, VENT.lower);
+  const hoist = s.from === undefined ? (1 - k) ** 2 : s.from * (1 - ease(k));
+  return { shut, air, hoist, stage: air > 0 ? 'venting' : shut > 0 ? 'opening' : 'open', alarm: shut > 0 };
+}
+
+// which way the lift goes: a home station's bay hangs under it, so its lift takes the ship up into the station
+// and back down to the bay; any other station's bay is over its inside
+export function liftGoes(s) {
+  if (s?.phase !== 'lift' && s?.phase !== 'rise') return null;
+  return (s.phase === 'lift') === doors(s) ? 'up' : 'down';
 }
 
 export const walkable = (s) => s?.phase === 'inside';

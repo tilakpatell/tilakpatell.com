@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createKit, flatten, shadeTexture } from './herokit';
+import { BEAD_MIN_PX, beadGrow, createKit, flatten, shadeTexture } from './herokit';
 
 const tris = (mesh) => mesh.geometry.attributes.position.count / 3;
 
@@ -202,5 +202,16 @@ describe('a short string, round', () => {
     expect(a(0, 16)).toBeLessThan(5);
     expect(a(16, 16)).toBeGreaterThan(a(24, 16));
     t.dispose();
+  });
+});
+
+describe('a lit bead far off', () => {
+  it('is never drawn under BEAD_MIN_PX across, its light dimmed by the area it grew', () => {
+    // (a 4.5 cm bulb at 300 m on a 900 px focal: 0.27 px, grown about 5.6 times)
+    const far = beadGrow(0.045, 900, 300);
+    expect(far.grow * ((2 * 0.045 * 900) / 300)).toBeCloseTo(BEAD_MIN_PX);
+    expect(far.dim).toBeCloseTo(1 / far.grow ** 2);
+    // (near, already big enough: as it was)
+    expect(beadGrow(0.045, 900, 5)).toEqual({ grow: 1, dim: 1 });
   });
 });

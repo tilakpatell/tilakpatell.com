@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import * as kitLoader from '../../lib/three/kit';
-import { clear, light, planGrounds, plantGrounds, plantLod } from './herogrounds';
+import { PALM_KINDS, clear, kitOf, light, planGrounds, plantGrounds, plantLod } from './herogrounds';
+import { PALMS } from './mansion';
+import { COURT, lotOf } from './granbyplan';
 import { DAIS, FLOOR } from './heroset';
 
 const all = (plan) => Object.entries(plan).flatMap(([name, items]) => items.map((it) => ({ name, ...it })));
@@ -15,7 +17,8 @@ describe('the grounds', () => {
     expect(clear(0, 70)).toBe(false); // past the hedge
     expect(clear(48, 20)).toBe(true); // the lawn by the hedge, east
     const placed = all(planGrounds('ultra'));
-    const loose = placed.filter((p) => p.name.startsWith('Grass') || p.name.startsWith('Flower_6') || p.name.startsWith('CommonTree'));
+    const garden = (p) => p.z < 60; // (the court's trees are out past the gate, where ./granbyplan.js puts them)
+    const loose = placed.filter((p) => garden(p) && (p.name.startsWith('Grass') || p.name.startsWith('Flower_6') || p.name.startsWith('CommonTree')));
     // (grass grows in clumps a metre or so round a clear spot)
     for (const p of loose) expect(clear(p.x, p.z, -1.2), `${p.name} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBe(true);
   });
@@ -30,8 +33,37 @@ describe('the grounds', () => {
     expect(count('mid')).toBeLessThan(count('high'));
     expect(count('high')).toBeLessThan(count('ultra'));
     expect(planGrounds('low').CherryBlossom_1 ?? []).toHaveLength(0);
-    const trees = (d) => Object.entries(planGrounds(d)).filter(([n]) => n.startsWith('CommonTree')).reduce((n, [, v]) => n + v.length, 0);
+    const trees = (d) => all(planGrounds(d)).filter((p) => p.name.startsWith('CommonTree') && p.z < 60).length;
     expect(trees('high')).toBe(22);
+  });
+
+  it('stands a palm from the nature kit wherever the mansion says a palm stands, its height', () => {
+    for (const d of ['low', 'mid', 'high']) {
+      const palms = all(planGrounds(d)).filter((p) => p.name.startsWith('PalmTree_'));
+      expect(palms).toHaveLength(PALMS.length);
+      for (const [i, { x, z, h }] of PALMS.entries()) {
+        const p = palms.find((q) => q.x === x && q.z === z);
+        expect(p, `the palm at ${x}, ${z}`).toBeTruthy();
+        expect(p.scale * 5.11).toBeCloseTo(h, 1);
+        expect(PALM_KINDS).toContain(p.name);
+        if (i && d !== 'low') expect(p.name).not.toBe(palms.find((q) => q.x === PALMS[i - 1].x && q.z === PALMS[i - 1].z).name);
+      }
+    }
+    const kinds = (d) => new Set(all(planGrounds(d)).filter((p) => p.name.startsWith('PalmTree_')).map((p) => p.name)).size;
+    expect([kinds('low'), kinds('mid'), kinds('high')]).toEqual([1, 2, 3]);
+    expect(kitOf('PalmTree_3')).toBe('nature');
+    expect(kitOf('CommonTree_3')).toBe('naturemega');
+  });
+
+  it('stands the court’s neems on the island and at the back of each yard, the tulsi on its stand', () => {
+    const placed = all(planGrounds('low'));
+    const at = (x, z) => placed.find((p) => Math.hypot(p.x - x, p.z - z) < 0.01);
+    expect(at(COURT.circle.x, COURT.circle.z).name).toMatch(/^CommonTree_/);
+    for (const h of COURT.houses) {
+      const lot = lotOf(h);
+      expect(at(...lot.tree).name).toMatch(/^CommonTree_/);
+      expect(at(...lot.tulsi)).toMatchObject({ name: 'Bush_Common', y: 0.9 });
+    }
   });
 
   it('keeps the previous mesh between the two screen-space cut-offs', () => {
@@ -80,7 +112,7 @@ describe('the grounds', () => {
       material.dispose();
       kit.mockRestore();
     }
-    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledTimes(2); // (the nature megakit, and the palms' kit)
     expect(scene.onBeforeRender).toBe(before);
   });
 

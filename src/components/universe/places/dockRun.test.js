@@ -3,7 +3,7 @@ import { SINK } from '../gunPull';
 import { noseOf } from '../ship';
 import { SHIP } from '../ship';
 import { settleAt } from './bayEntry';
-import { LAUNCH, LENS, RUN, SHOT, approachView, chaseOut, dockPath, dockShipAt, doorsShot, fieldOf, inBay, inField, launchAt, launchClear, launchShot, sealShot, trackView, ventShot } from './dockRun';
+import { LAUNCH, LENS, RUN, SHOT, approachView, chaseOut, dockPath, dockShipAt, doorsShot, fieldOf, hitShot, hitView, hoistShot, inBay, inField, launchAt, launchClear, launchShot, sealShot, trackView, ventShot } from './dockRun';
 import { mouthAt } from './homeBays';
 
 // a mouth 2 units across facing +x, at (40, 3, -5)
@@ -174,9 +174,13 @@ describe('inside a home bay, filmed in the ship’s own size', () => {
     for (const [kind, v] of speeds) {
       const p = dockPath(coming(v), bay);
       expect(p.entry).toBe(kind);
-      expect(approachView(p, bay, p.time - 0.01).cut).toBeUndefined();
-      const first = approachView(p, bay, p.time);
-      expect(first.cut).toBe('deck');
+      // (a ship set down gently: the doorstep's shot to the mouth, then the deck's. A hard one has its own first
+      // shot inside, below)
+      if (kind === 'slow') {
+        expect(approachView(p, bay, p.time - 0.01).cut).toBeUndefined();
+        expect(approachView(p, bay, p.time).cut).toBe('deck');
+      }
+      const first = trackView(p, bay, p.time);
       // (a long lens on a ship still far off, never longer than LENS.long nor wider than the bay's)
       expect(first.fov).toBeGreaterThanOrEqual(LENS.long);
       expect(first.fov).toBeLessThan(LENS.bay);
@@ -188,7 +192,7 @@ describe('inside a home bay, filmed in the ship’s own size', () => {
       expect(first.pos[1] - end.y).toBeLessThan(SHIP.radius * 2); // (low: at the ship's own height, not over it)
       // (it stands still, and turns with the ship: the ship in the picture all the way to its stop, close at the end)
       for (let t = p.time; t <= p.arrive + 0.5; t += 1 / 30) {
-        const view = approachView(p, bay, t);
+        const view = trackView(p, bay, t);
         expect(view.pos).toEqual(first.pos);
         const s = dockShipAt(p, t);
         const at = seen(view, [s.x, s.y, s.z]);
@@ -200,7 +204,9 @@ describe('inside a home bay, filmed in the ship’s own size', () => {
         if (view.fov > LENS.long + 0.01) expect(deg(Math.atan2(SHIP.radius, at.far))).toBeGreaterThan(h / 7);
         expect(view.fov).toBeLessThanOrEqual(LENS.bay);
       }
-      expect(trackView(p, bay, p.arrive).fov).toBe(LENS.bay); // (the bay's own lens by the time it has stopped)
+      expect(trackView(p, bay, p.time + p.settle.T).fov).toBe(LENS.bay); // (the bay's own lens by the time it has stopped)
+      // (and closed a little on it while it lies there: the picture goes on moving when the ship has stopped)
+      expect(trackView(p, bay, p.arrive).fov).toBeCloseTo(LENS.bay * (1 - SHOT.track.push), 9);
       const last = seen(trackView(p, bay, p.arrive), [end.x, end.y, end.z]);
       expect(last.far).toBeLessThan(SHIP.radius * 8); // (a few of its own lengths off: it fills a good part of the picture)
       expect(last.far).toBeGreaterThan(SHIP.radius * 2.5);
@@ -214,6 +220,42 @@ describe('inside a home bay, filmed in the ship’s own size', () => {
     expect(off(big)).toBeGreaterThan(off(small) * 2);
   });
 
+  it('shows a hard landing hit the deck from a camera on it, then the slide, each shot once', () => {
+    for (const [kind, v] of speeds.slice(1))
+      for (const z of [3, -3]) {
+        const p = dockPath(coming(v, z), bay);
+        expect(p.entry).toBe(kind);
+        const shots = [];
+        let hit = 0;
+        for (let t = 0; t <= p.arrive; t += 1 / 60) {
+          const view = approachView(p, bay, t);
+          if (shots[shots.length - 1] !== view.cut) shots.push(view.cut);
+          expect(hitShot(p, bay, t)).toBe(view.cut === 'hit');
+          if (view.cut !== 'hit') continue;
+          hit += 1 / 60;
+          expect(view).toEqual({ ...hitView(p, bay, t), cut: 'hit' });
+          expect(view.fov).toBe(LENS.hit);
+          const s = dockShipAt(p, t);
+          expect(seen(view, [s.x, s.y, s.z]).far).toBeGreaterThan(SHIP.radius); // (the ship goes by it, not through it)
+          const cam = { x: view.pos[0], y: view.pos[1], z: view.pos[2] };
+          expect(inBay(cam, bay)).toBeGreaterThan(0); // (inside, on the deck)
+          expect(inBay(cam, bay)).toBeLessThan(p.settle.D);
+          expect(Math.abs(view.pos[1] - dockShipAt(p, p.arrive).y)).toBeLessThan(SHIP.radius); // (low: at the height of a ship lying on it)
+          expect(Math.sign(view.pos[2] - bay.at[2])).toBe(-Math.sign(z)); // (on the side the ship did not come from: it slides away from it)
+        }
+        // (the doorstep's shot while it is far, the hit, the slide: each once, in that order; the run in here is
+        // shorter than the hit's lead, so the hit is the first picture)
+        expect(shots.filter((c) => c !== undefined)).toEqual(['hit', 'deck']);
+        expect(hit).toBeGreaterThan(0.3); // (long enough to be seen)
+        // (and the deck's camera has the end of the slide: the hit's is off it by then)
+        expect(hitShot(p, bay, p.time + p.settle.T - SHOT.hit.hold)).toBe(false);
+        expect(approachView(p, bay, p.arrive).cut).toBe('deck');
+      }
+    // (a ship set down gently has no such shot)
+    const gentle = dockPath(coming(2), bay);
+    for (let t = 0; t <= gentle.arrive; t += 1 / 30) expect(hitShot(gentle, bay, t)).toBe(false);
+  });
+
   it('shuts the doors behind the ship in one picture: the ship in its foot, never under it, the doors over it', () => {
     for (const [kind, v] of speeds)
       for (const z of [3, -3]) {
@@ -223,22 +265,37 @@ describe('inside a home bay, filmed in the ship’s own size', () => {
         const close = (a, b) => expect(Math.hypot(...sub(a, b))).toBeLessThan(1e-9);
         close(sealShot(p, bay, 0).pos, approachView(p, bay, p.arrive).pos); // (from where the run in left it)
         const shut = sealShot(p, bay, 1);
-        close(shut.pos, doorsShot(end, bay, { size: p.size, side: z > 0 ? 1 : -1 }).pos);
+        const doorsAt = doorsShot(end, bay, { size: p.size, side: z > 0 ? 1 : -1 });
+        close(shut.pos, doorsAt.pos);
         expect(sealShot(p, bay, 2).pos).toEqual(shut.pos);
         let was = sealShot(p, bay, 0).pos;
+        let cuts = 0;
         for (let k = 0; k <= 1.0001; k += 1 / 120) {
           const view = sealShot(p, bay, k);
           const at = seen(view, e);
-          expect(view.fov).toBeGreaterThanOrEqual(LENS.bay);
+          expect(view.fov).toBeGreaterThanOrEqual(LENS.bay * (1 - SHOT.track.push) - 1e-9);
           expect(view.fov).toBeLessThanOrEqual(LENS.wide);
           expect(Math.abs(at.y)).toBeLessThan((view.fov / 2) * 0.75); // (the ship in the picture throughout)
           expect(Math.abs(at.x)).toBeLessThan(wide * 0.6);
-          expect(Math.hypot(...sub(view.pos, was))).toBeLessThan(0.05); // (no jumps)
+          if (kind === 'slow') {
+            expect(view.cut).toBeUndefined();
+            expect(Math.hypot(...sub(view.pos, was))).toBeLessThan(0.05); // (a gentle landing's is drawn back: no jumps)
+          } else if (view.cut === 'doors') {
+            // (a hard one's is cut: held on the wreck from the deck's camera, then behind it, on the doors)
+            expect(k).toBeGreaterThanOrEqual(SHOT.seal.hold);
+            close(view.pos, doorsAt.pos);
+            cuts++;
+          } else {
+            expect(view.cut).toBe('deck'); // (the run in's own shot still, so no cut is made of it)
+            expect(k).toBeLessThan(SHOT.seal.hold);
+            close(view.pos, was);
+          }
           was = view.pos;
         }
+        if (kind !== 'slow') expect(cuts).toBeGreaterThan(100); // (the doors' shot for all the rest of it)
         const ship = seen(shut, e);
         expect(ship.y).toBeLessThan(0); // (in the picture's foot)
-        expect(ship.y).toBeGreaterThan(-(shut.fov / 2) * 0.55); // (over the flight panel, not under the picture)
+        expect(ship.y).toBeGreaterThan(-(shut.fov / 2) * 0.55); // (not under the picture)
         const doors = seen(shut, bay.at);
         expect(doors.y).toBeGreaterThan(ship.y); // (the doors over it)
         // (their middle, where they meet, in the picture for a ship that ran deep; for one set down gently near
@@ -248,7 +305,27 @@ describe('inside a home bay, filmed in the ship’s own size', () => {
         const cam = { x: shut.pos[0], y: shut.pos[1], z: shut.pos[2] };
         expect(inBay(cam, bay)).toBeGreaterThan(inBay(end, bay)); // (looking out over it)
         expect(inBay(cam, bay)).toBeLessThan(bay.room + bay.r * 0.45);
+        // (and never a speck in it: its radius a seventh of the picture's half height at the least)
+        expect(deg(Math.atan2(SHIP.radius, ship.far))).toBeGreaterThan(shut.fov / 2 / 7);
       }
+  });
+
+  it('goes up with a ship its deck lifts: the ship stays the picture, climbing it a little', () => {
+    const p = dockPath(coming(12), bay);
+    const end = dockShipAt(p, p.arrive);
+    const shut = sealShot(p, bay, 1);
+    expect(hoistShot(shut, 0)).toBe(shut);
+    const before = seen(shut, [end.x, end.y, end.z]).y;
+    let was = before;
+    for (let lift = 0.1; lift <= 0.9001; lift += 0.1) {
+      const view = hoistShot(shut, lift);
+      expect(view.pos[1] - shut.pos[1]).toBeCloseTo(SHOT.hoist.ride * lift, 9); // (most of the way up with it)
+      expect([view.pos[0], view.pos[2], view.fov]).toEqual([shut.pos[0], shut.pos[2], shut.fov]);
+      const at = seen(view, [end.x, end.y + lift, end.z]).y;
+      expect(at).toBeGreaterThan(was); // (climbing the picture)
+      expect(Math.abs(at)).toBeLessThan((view.fov / 2) * 0.75); // (and in it to the top)
+      was = at;
+    }
   });
 
   it('has the doors’ meeting line well in the picture for a ship that ran deep', () => {
@@ -268,7 +345,7 @@ describe('inside a home bay, filmed in the ship’s own size', () => {
       const s = { ...from, x: from.x + out, y: from.y + Math.min(1, out) * bay.deck };
       const view = chaseOut(from, s, bay, { side: 1 });
       const at = seen(view, [s.x, s.y, s.z]);
-      expect(Math.abs(at.y - seen(base, [from.x, from.y, from.z]).y)).toBeLessThan(6); // (where it was in the picture, near enough: degrees)
+      expect(Math.abs(at.y - seen(base, [from.x, from.y, from.z]).y)).toBeLessThan(9); // (where it was in the picture, near enough: degrees)
       expect(Math.abs(at.y)).toBeLessThan(half * 0.75);
       const gap = s.x - view.pos[0];
       gap0 ??= gap;

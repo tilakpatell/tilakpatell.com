@@ -42,6 +42,7 @@
 
 import { readEntry } from './entry.js';
 import { loadThree } from './three.js';
+import { luma as lum } from '../../colour.js';
 
 const ENV_SIZE = 64; // px: a face of the environment's cube
 // The zenith's share of the record's LuminanceScale: Frostbite scales a sky
@@ -64,7 +65,6 @@ const airMassAt = (c) => {
   const z = Math.acos(Math.min(1, Math.max(0, c)));
   return 1 / (Math.cos(z) + 0.15 * Math.max(93.885 - (z * 180) / Math.PI, 0.01) ** -1.253);
 };
-const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 // The game's sun (findings 02): a Henyey–Greenstein lobe with g = 1 − SunSize,
 // (1 − g²)² over 4π (1 + g² − 2 g c)^1.5, clamped to 1, so the disc is flat

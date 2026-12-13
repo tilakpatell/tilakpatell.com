@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createDock } from './dockScene';
-import { LENS } from './dockRun';
+import { LENS, SHOT } from './dockRun';
+import { SEAL } from './dockStates';
 import { mouthAt } from './homeBays';
 
-// (a home station's things want a page's canvas: a stand-in for them here, the rooms and the dock as they are)
+// (a home station's things want a page's canvas: a stand-in for them here, the rooms and the dock as they are;
+// `kit.ready`, when a test sets it, is what the station's things wait on: one that rejects fails the seal)
+const kit = vi.hoisted(() => ({ ready: null }));
 vi.mock('./homeDress', async (real) => ({
   ...(await real()),
-  createHomeDress: () => ({ root: new THREE.Group(), shows() {}, ready: Promise.resolve(), update() {}, dispose() {}, part: () => null }),
+  createHomeDress: () => ({ root: new THREE.Group(), shows() {}, ready: kit.ready ?? Promise.resolve(), update() {}, dispose() {}, part: () => null }),
 }));
 
 const home = { id: 'experience', name: 'Experience', size: 'middle', seed: 7, type: 'home', home: 'experience', family: 'own', sells: [], colour: '#ff9a3c' };
@@ -58,7 +61,7 @@ describe('a home station’s bay, shut and let out', () => {
 });
 
 // a home bay as the map has it (homeBays.js's, a station 18 across, facing +x): a deck under its mouth
-describe('a home bay’s landing, carried down its lift', () => {
+describe('a home bay’s landing, carried up its lift', () => {
   const bay = mouthAt([0, 0, 0], 18, Math.PI / 2);
   const coming = (speed) => ({ x: bay.at[0] + 12, y: bay.at[1], z: bay.at[2] + 3, heading: Math.PI / 2, pitch: 0, bank: 0, speed });
   const land = async (speed) => {
@@ -69,6 +72,7 @@ describe('a home bay’s landing, carried down its lift', () => {
     let lens = null;
     for (let i = 0; i < 4000 && r.dock.phase === 'runIn'; i++) {
       r.dock.shipStep(1 / 30);
+      if (r.dock.phase !== 'runIn') break;
       const v = r.dock.view(1 / 30);
       if (v.cut) cuts.push(v.fov);
       lens = v.fov ?? null;
@@ -77,34 +81,95 @@ describe('a home bay’s landing, carried down its lift', () => {
     return { ...r, cuts, lens };
   };
 
-  it('cuts once to the deck’s camera on the way in, and says it films the bay till the lift has the ship', async () => {
+  it('cuts to the deck for the hit and again for the slide, and says it films the bay till the lift has the ship', async () => {
     const { dock, cuts, lens } = await land(12);
-    expect(cuts).toHaveLength(1); // (the doorstep's shot to the deck's: the one cut, a long lens on a far ship)
-    expect(cuts[0]).toBeLessThan(LENS.bay);
-    expect(lens).toBe(LENS.bay); // (opened to the bay's own by the time it stops)
+    // (the doorstep's shot to the camera the ship comes down in front of, then to the one it slides up to)
+    expect(cuts).toHaveLength(2);
+    expect(cuts[0]).toBe(LENS.hit);
+    expect(cuts[1]).toBeLessThan(LENS.bay); // (a long lens on a ship still far off)
+    expect(lens).toBeCloseTo(LENS.bay * (1 - SHOT.track.push), 1); // (the bay's own, closed a little on a ship lying still)
     expect(dock.filmed()).toBe(true);
     expect(dock.view(1 / 30).cut).toBe(false); // (the seal goes on from the run in's last picture)
-    for (let i = 0; i < 300 && dock.phase === 'seal'; i++) dock.shipStep(1 / 30);
+    // (then once more, to the doors shutting behind it: a cut, not a swim round the wreck)
+    let doors = 0;
+    for (let i = 0; i < 300 && dock.phase === 'seal'; i++) {
+      dock.shipStep(1 / 30);
+      if (dock.phase === 'seal' && dock.view(1 / 30).cut) doors++;
+    }
+    expect(doors).toBe(1);
     expect(dock.phase).toBe('lift');
+    expect(dock.info().goes).toBe('up'); // (a home bay hangs under its station)
     expect(dock.filmed()).toBe(false);
   });
 
-  it('takes the ship down through the deck’s well as the seal ends', async () => {
+  it('cuts only once for a ship set down gently: the doorstep to the deck', async () => {
+    const { cuts } = await land(2);
+    expect(cuts).toHaveLength(1);
+    expect(cuts[0]).toBeLessThan(LENS.bay);
+  });
+
+  it('takes the ship up on the deck’s plate as the seal ends, the camera going up with it', async () => {
     const { map, dock } = await land(2);
-    const well = map.getObjectByName('bay-well');
+    const hoist = map.getObjectByName('bay-hoist');
     const stood = dock.shipStep(1 / 30).y;
-    expect(well.visible).toBe(false); // (no air yet, the deck still under it: nothing ringed)
-    let low = stood;
+    const eye = dock.view(1 / 30).pos[1];
+    expect(hoist.visible).toBe(false); // (no air yet, the deck still under it: nothing ringed)
+    let high = stood;
+    let was = stood;
     let ringed = false;
+    let rode = 0;
     for (let i = 0; i < 300 && dock.phase === 'seal'; i++) {
       const s = dock.shipStep(1 / 30);
       if (dock.phase !== 'seal') break;
-      low = Math.min(low, s.y);
-      ringed ||= well.visible;
+      expect(s.y).toBeGreaterThanOrEqual(was - 1e-9); // (only ever up)
+      expect(s.y - was).toBeLessThan(0.08); // (and never in a jump)
+      was = s.y;
+      high = Math.max(high, s.y);
+      ringed ||= hoist.visible;
+      rode = dock.view(1 / 30).pos[1] - eye;
     }
     expect(ringed).toBe(true);
-    expect(stood - low).toBeGreaterThan(0.15); // (well under the deck: more than its own height down)
+    expect(high - stood).toBeGreaterThan(0.5); // (several of its own heights up, towards the station)
+    expect(rode).toBeGreaterThan((high - stood) * 0.5); // (the camera with it: the ship stays the picture, not the plate's underside)
+    expect(rode).toBeLessThan(high - stood);
     expect(dock.phase).toBe('lift');
+  });
+
+  it('lets a ship down from where its deck had it when the seal fails, and turns it round: no jump', async () => {
+    let fail = null;
+    kit.ready = new Promise((_, no) => (fail = no));
+    kit.ready.catch(() => {});
+    try {
+      const { dock } = await land(2);
+      const stood = dock.shipStep(1 / 30);
+      // (well into the hoist, then the station's things fail to come)
+      let s = stood;
+      for (let t = 0; t < (SEAL.hoist[0] + SEAL.hoist[1]) / 2 + 0.2 && dock.phase === 'seal'; t += 1 / 30) s = dock.shipStep(1 / 30);
+      expect(dock.phase).toBe('seal');
+      expect(s.y - stood.y).toBeGreaterThan(0.05);
+      fail(new Error('no kit'));
+      await flush();
+      await flush();
+      expect(dock.phase).toBe('vent');
+      expect(dock.info().failed).toBe(true);
+      const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+      let was = s;
+      let turned = 0;
+      for (let i = 0; i < 400 && dock.phase === 'vent'; i++) {
+        const now = dock.shipStep(1 / 30);
+        if (dock.phase !== 'vent') break;
+        expect(Math.hypot(now.x - was.x, now.y - was.y, now.z - was.z)).toBeLessThan(0.08); // (eased down, never put back in a frame)
+        expect(turn(now.heading, was.heading)).toBeLessThan(0.2); // (nor its nose swung round in one)
+        expect(now.y).toBeLessThanOrEqual(was.y + 1e-9);
+        turned += turn(now.heading, was.heading);
+        was = now;
+      }
+      expect(turned).toBeGreaterThan(Math.PI * 0.9); // (nose in to nose out, over the way down)
+      expect(was.y).toBeCloseTo(stood.y, 6); // (back on the floor it stood on)
+      expect(dock.phase).toBe('launch');
+    } finally {
+      kit.ready = null;
+    }
   });
 
   it('leaves a ship that crashed lying on the lift as it stopped, and one set down gently square on it', async () => {
