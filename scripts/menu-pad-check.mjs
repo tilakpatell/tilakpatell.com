@@ -1,8 +1,8 @@
 /* global window, document, getComputedStyle */
 // A browser check of a controller inside the flight menu (games/PadNavigation.jsx,
 // the page's controller focus, which takes the pad while a dialog is up): one
-// visitor at a desktop's size and one at a tablet's held on its side (touch,
-// 1180 × 820), offline, docked at home so its exchange's order is known, a
+// visitor at a desktop's size and at a tablet's held on its side (touch,
+// 1180 × 820 and 1024 × 768), offline, docked at home so its exchange's order is known, a
 // standard pad put in navigator.getGamepads.
 //   Start opens the menu; RB and LB change its tab (round the ends)
 //   on Cargo, the D-pad walks down past the fold to the order's Take, in view,
@@ -169,6 +169,7 @@ try {
   for (const [name, viewport, touch] of [
     ['desktop', { width: 960, height: 600 }, false],
     ['tablet', { width: 1180, height: 820 }, true],
+    ['tablet-1024', { width: 1024, height: 768 }, true],
   ]) {
     const v = await visitor(name, viewport, touch);
     try {
