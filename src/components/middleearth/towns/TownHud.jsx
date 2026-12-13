@@ -43,7 +43,7 @@ export function TownMenu({ chapter }) {
 // "Things to do" in every town. It hangs under the map and the chips, as
 // many as there are (measured).
 export function QuestList({ title, ...rest }) {
-  return <KitQuestList className="shire-list" label={title} under=".shire-side" {...rest} />;
+  return <KitQuestList padMenu className="shire-list" label={title} under=".shire-side" {...rest} />;
 }
 
 // Who's talking, over their head, and in their own voice where it's been

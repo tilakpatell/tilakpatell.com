@@ -1,6 +1,6 @@
-/* The yellowed Pixel's lock screen: a clear case gone amber with age round a
-   black phone, a crimson swirl for a wallpaper, and SAMSUNG gAlaxy on it
-   with the capital A standing up on top of the rest. */
+/* The yellowed phone's lock screen: a clear case gone amber with age round a
+   black phone, a crimson swirl for a wallpaper, and the site's own mark on it
+   (GRANBY pArsec) with the capital A standing up on top of the rest. */
 
 .ph-phone {
   position: relative;
@@ -120,13 +120,13 @@
   align-items: center;
   line-height: 1;
 }
-.ph-samsung {
+.ph-maker {
   font-weight: 800;
   letter-spacing: 0.32em;
   font-size: 0.7rem;
   padding-left: 0.32em;
 }
-.ph-galaxy {
+.ph-model {
   margin-top: 0.18em;
   font-weight: 600;
   font-size: 1.7rem;

@@ -4,7 +4,8 @@ import '../../../../lib/faces/luckiest-guy.css';
 import { useAchievements } from '../../../Achievements';
 import { audioContext, output } from '../../../../lib/audio';
 import { local, useFrameLoop, useMediaQuery, useReducedMotion } from '../../../../lib/hooks';
-import { readPad, typing } from '../../../games/pad';
+import { typing } from '../../../games/pad';
+import { useEpisodeControls } from '../useEpisodeControls';
 import { sayVoiced } from '../../../../lib/voiced';
 import { MORTY_BEST, OLD_AGE, ROY_SAYS, STAGE_INFO, TUNING, ageOf, beatMorty, epitaph, inBand, newLife, stageLine, stageTitle, stepLife } from './rules';
 import './roy.css';
@@ -129,7 +130,8 @@ export default function Roy({ onLeave }) {
   const touchRef = useRef(touch);
   touchRef.current = touch;
   const calm = useReducedMotion();
-  const wrap = useRef(null);
+  const episode = useEpisodeControls();
+  const wrap = episode.root;
   const api = useRef(null);
   const life = useRef(null); // the life the rules are playing
   const view = useRef(null); // the life on screen (with its events)
@@ -222,7 +224,7 @@ export default function Roy({ onLeave }) {
       api.current = null;
       c.remove();
     };
-  }, [fail, setPhase]);
+  }, [fail, setPhase, wrap]);
 
   useEffect(() => {
     const el = wrap.current;
@@ -235,7 +237,7 @@ export default function Roy({ onLeave }) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [wrap]);
 
   // ── what a frame's steps did: sounds and callouts ──
   const react = (evs, l) => {
@@ -436,7 +438,7 @@ export default function Roy({ onLeave }) {
 
   // the gamepad: the d-pad or left stick, A to act, Start to pause
   const pollPad = () => {
-    const pad = readPad();
+    const pad = episode.read(phaseRef.current === 'play' || phaseRef.current === 'card');
     if (!pad) {
       padPrev.current = {};
       return;
@@ -530,6 +532,7 @@ export default function Roy({ onLeave }) {
   // ── keys, anywhere while the headset's on ──
   useEffect(() => {
     const down = (e) => {
+      if (episode.covered()) return;
       if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       const F = fns.current;
       const p = phaseRef.current;
@@ -594,7 +597,7 @@ export default function Roy({ onLeave }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, []);
+  }, [episode, wrap]);
 
   // the loading screen offers a way out if it takes a while
   useEffect(() => {
@@ -681,7 +684,7 @@ export default function Roy({ onLeave }) {
   const r = result;
 
   return (
-    <div ref={wrap} className="roy" data-phase={phase} data-stage={hud.stage} role="group" data-owns-escape="" style={{ '--band': KID.band }} aria-label="Roy: A Life Well Lived. Arrows or A and D move, Space or Enter acts, P or Escape pauses.">
+    <div ref={wrap} className="roy" data-pad-game-owner={phase === 'play' || phase === 'card' || undefined} data-phase={phase} data-stage={hud.stage} role="group" data-owns-escape="" style={{ '--band': KID.band }} aria-label="Roy: A Life Well Lived. Arrows or A and D move, Space or Enter acts, P or Escape pauses.">
       <p className="roy-sr" aria-live="polite" aria-atomic="true">
         {announce}
       </p>

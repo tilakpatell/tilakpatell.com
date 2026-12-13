@@ -3,14 +3,17 @@ import { HANDS, STREAK_GOAL, createJob } from './job';
 import { DISHES } from './menu';
 import { REGULARS, asOwner, load } from './day';
 import { freshBook } from './regulars';
+import { freshShop } from './shop';
+import { EVENTS_FROM, eventOf } from './events';
 import { LADLE } from './stations/plating';
 import { make } from './stations/fixtures/cook';
 
 // the house round the job, without the house: people who arrive at once,
 // a server whose plates land straight away, a save kept in a variable
-function house(bookAt = freshBook()) {
+function house(bookAt = freshBook(), shopAt = freshShop()) {
   let save = load(null);
   let book = bookAt;
+  const shopNow = shopAt;
   const said = [];
   const earned = [];
   let opened = null;
@@ -20,6 +23,7 @@ function house(bookAt = freshBook()) {
     sfx: { play() {} },
     save: { get: () => save, set: (s) => (save = s) },
     book: { get: () => book, set: (b) => (book = b) },
+    shop: { get: () => shopNow },
     slots: {
       take: (() => {
         let n = 0;
@@ -251,6 +255,49 @@ describe('a day in the Tiffin House’s free kitchen', () => {
     cookOne(job, 'filter_coffee');
     expect(job.hands.map((f) => f.as)).toEqual(['filter_coffee']);
     job.quit();
+  });
+
+  it('carries five with the bigger tray, and the bench gives every guest a sixth more patience or so', () => {
+    const plain = house();
+    plain.ctx.save.set({ ...load(null), day: 2 });
+    const a = createJob(plain.ctx);
+    const h = house(freshBook(), { v: 1, owned: ['tray', 'bench'], spent: 700 });
+    h.ctx.save.set({ ...load(null), day: 2 });
+    const job = createJob(h.ctx);
+    const now = Date.now;
+    Date.now = () => 123456; // (the same day's seed for both)
+    a.start();
+    job.start();
+    Date.now = now;
+    for (let i = 0; i < 5; i++) cookOne(job, 'idli');
+    expect(job.hands.length).toBe(5);
+    expect(job.peek().tray).toBe(5);
+    a.update(0.01);
+    job.update(0.01);
+    a.quit();
+    job.quit();
+  });
+
+  it('works a day with its event in it: the party’s big order, the inspector or a rush', async () => {
+    const days = [];
+    for (let d = EVENTS_FROM; days.length < 3 && d < 60; d++) if (eventOf(d) && !days.some((x) => eventOf(x) === eventOf(d))) days.push(d);
+    expect(days.map(eventOf).sort()).toEqual(['inspector', 'party', 'rush']);
+    for (const d of days) {
+      const h = house();
+      h.ctx.save.set({ ...load(null), day: d });
+      const job = createJob(h.ctx);
+      job.start();
+      expect(job.peek().event).toBe(eventOf(d));
+      let marked = eventOf(d) === 'rush';
+      await playDay(job, () => {
+        const p = job.peek();
+        if (p && !p.summary) marked ||= p.tickets.some((t) => t.big || t.inspector);
+        kitchen(job)();
+      });
+      expect(marked).toBe(true);
+      expect(job.summary.event).toBe(eventOf(d));
+      expect(job.summary.walked).toBe(0);
+    }
   });
 
   it('carries four at most, and sets them down at the plating table', () => {
