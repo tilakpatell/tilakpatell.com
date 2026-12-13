@@ -15,9 +15,13 @@
 // shows a painted stand-in (../housekit.js's scenes) until his photos open,
 // and wherever none of the kind it takes is sealed.
 //
-// hangPhotos(k, { F, MID, t }) → [things to let go of] — on the house's kit
+// hangPhotos(k, { F, MID, t, group }) → [things to let go of] — the gilt frames on the house's
+//   kit; the photos in them one mesh of their own in `group`, PHOTOS_AWAY: its bounds span the
+//   hall, and merged in the kit it was drawn at every station, which sees none of them (each
+//   looks down at its worktop): ./run.js puts it out of sight there
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cellOf, photoCell, photoTexture } from '../housekit';
 import { createPhotoWall } from '../photowall';
 import { TIFFIN } from './plan';
@@ -29,6 +33,7 @@ export const FRAMES = {
 };
 // the hall's other walls (x along the south wall; z along the front's inside)
 const [X0, , Z0, Z1] = TIFFIN.box;
+export const PHOTOS_AWAY = 'tiffin-photos-hall';
 export const WALL_FRAMES = [
   { wall: 'south', x: 31.25, y: 1.62, w: 0.36, h: 0.46, use: ['portrait', 'wall'] },
   { wall: 'south', x: 31.85, y: 1.5, w: 0.5, h: 0.7, use: ['standing', 'portrait', 'wall'] },
@@ -38,11 +43,14 @@ export const WALL_FRAMES = [
   { wall: 'outside', z: (TIFFIN.windows[1][1] + Z1) / 2, y: 1.2, w: 0.56, h: 0.74, use: ['portrait', 'wall'] },
 ];
 
-export function hangPhotos(k, { F, MID, t }) {
+export function hangPhotos(k, { F, MID, t, group }) {
   const wall = createPhotoWall({ slots: 2 + WALL_FRAMES.length, use: ['portrait', 'standing', 'wall'], standIn: photoTexture(), standInCell: (i) => photoCell([1, 5, 2, 3, 4, 6, 7, 0][i] ?? 1) });
   const mat = k.mat('tf-his-photos', { map: wall.texture, roughness: 0.55, emissive: 0xffffff, emissiveMap: wall.texture, emissiveIntensity: 0.18 });
   const gilt = k.mat('tf-hall-gilt', { color: 0xc9952e, metalness: 1, roughness: 0.4 });
   const own = [wall];
+  const away = [];
+  const m4 = new THREE.Matrix4();
+  const lay = (plane, p, yaw) => away.push(plane.clone().applyMatrix4(m4.compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(1, 1, 1))));
   const hang = (f, side) => {
     // side −1: the hall's face of the wall between, facing the hall; +1: the kitchen's
     const face = MID + side * (t + 0.02);
@@ -51,7 +59,7 @@ export function hangPhotos(k, { F, MID, t }) {
     k.add('box', gilt, { p: [face + side * 0.015, yc, f.z], s: [0.03, f.h + 0.08, f.w + 0.08] });
     const plane = cellOf(new THREE.PlaneGeometry(f.w, f.h), wall.cell(f.w, f.h, f.use));
     own.push(plane);
-    k.addGeo(plane, mat, { p: [face + side * 0.032, yc, f.z], r: [0, yaw, 0] });
+    lay(plane, [face + side * 0.032, yc, f.z], yaw);
   };
   hang(FRAMES.hall, -1);
   hang(FRAMES.kitchen, 1);
@@ -66,7 +74,13 @@ export function hangPhotos(k, { F, MID, t }) {
     k.add('box', gilt, { p: at(deep / 2), s: south ? [f.w + 0.08, f.h + 0.08, deep] : [deep, f.h + 0.08, f.w + 0.08] });
     const plane = cellOf(new THREE.PlaneGeometry(f.w, f.h), wall.cell(f.w, f.h, f.use));
     own.push(plane);
-    k.addGeo(plane, mat, { p: at(deep + 0.002), r: [0, south ? 0 : out * (Math.PI / 2), 0] });
+    lay(plane, at(deep + 0.002), south ? 0 : out * (Math.PI / 2));
   }
+  const geo = mergeGeometries(away, false);
+  for (const g of away) g.dispose();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = PHOTOS_AWAY;
+  group.add(mesh);
+  own.push(geo);
   return own;
 }

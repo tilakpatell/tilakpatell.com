@@ -7192,6 +7192,76 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/home/crown": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-3fc3-70b7-b842-81180c6d6ed8",
+    "files": [
+      "public/models/universe/home/home/crownhq.glb",
+      "public/models/universe/home/home/crown.glb",
+      "public/models/universe/home/home/crownlo.glb"
+    ],
+    "name": "The Home station’s orrery’s frame: the brass crown it hangs from under the dome (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/console": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-4718-7005-9fca-6fc85838d52f",
+    "files": [
+      "public/models/universe/home/home/consolehq.glb",
+      "public/models/universe/home/home/console.glb",
+      "public/models/universe/home/home/consolelo.glb"
+    ],
+    "name": "The Home station’s course console on the atrium’s floor by the orrery (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/backbar": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-4e75-76ce-b05a-308363bad38e",
+    "files": [
+      "public/models/universe/home/home/backbarhq.glb",
+      "public/models/universe/home/home/backbar.glb",
+      "public/models/universe/home/home/backbarlo.glb"
+    ],
+    "name": "The Home station’s cantina’s bar back: shelves of bottles behind the bar (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/bronze": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-570d-7282-b503-065d48f842cc",
+    "files": [
+      "public/models/universe/home/home/bronzehq.glb",
+      "public/models/universe/home/home/bronze.glb",
+      "public/models/universe/home/home/bronzelo.glb"
+    ],
+    "name": "The Home station’s garden’s bronze in its pool: a figure holding up a ringed world (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/home/telescope": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270d1-5e46-71ac-96f0-40726baa7d0c",
+    "files": [
+      "public/models/universe/home/home/telescopehq.glb",
+      "public/models/universe/home/home/telescope.glb",
+      "public/models/universe/home/home/telescopelo.glb"
+    ],
+    "name": "The Home station’s gallery’s brass telescope at its windows (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "polyhaven/universe/home/home/stool": {
     "source": "https://polyhaven.com/a/metal_stool_01",
     "id": "metal_stool_01",
@@ -7386,20 +7456,6 @@
     "name": "Poly Haven’s rock_moss_set_01: the mossy rocks in the garden’s beds, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
     "authors": [
       "Kless Gyzen"
-    ],
-    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
-  },
-  "polyhaven/universe/home/home/statue": {
-    "source": "https://polyhaven.com/a/bronze_whale_statue",
-    "id": "bronze_whale_statue",
-    "files": [
-      "public/models/universe/home/home/statuehq.glb",
-      "public/models/universe/home/home/statue.glb",
-      "public/models/universe/home/home/statuelo.glb"
-    ],
-    "name": "Poly Haven’s bronze_whale_statue: the bronze in the middle of the garden’s pool, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
-    "authors": [
-      "Tina"
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
   },
