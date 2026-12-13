@@ -157,7 +157,7 @@ const KEPT_ACTS = new Set(['setBoard']);
 // charge, where the goal is): they change nothing drawn, so a world held
 // under a panel stays at rest through them (./rest.js). Any other is a
 // thing done, and the next frame is drawn.
-const ASKS = new Set(['npcs', 'residents', 'people', 'bodies', 'meter', 'seedsLeft', 'rushGoal', 'freeze-takes']);
+const ASKS = new Set(['npcs', 'residents', 'people', 'bodies', 'posed', 'meter', 'seedsLeft', 'rushGoal', 'freeze-takes']);
 
 // the models the world loads (public/models/c137/), shared with the builders by name
 const MORTY_H = 1.7; // how tall Morty stands here

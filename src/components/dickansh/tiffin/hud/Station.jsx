@@ -1,4 +1,7 @@
-import { RiCloseLine, RiDeleteBin6Line, RiNotification3Line } from 'react-icons/ri';
+import { useEffect, useState } from 'react';
+import { RiCloseLine, RiDeleteBin6Line, RiHand, RiNotification3Line } from 'react-icons/ri';
+import { local } from '../../../../lib/hooks';
+import { howTo, seenAfter } from '../firsts';
 import { StationIcon } from './icons';
 
 // A station in the free kitchen (../job.js, ../stations/free.js): no buttons
@@ -17,16 +20,27 @@ import { StationIcon } from './icons';
 //   when there's something to throw away, Backspace or View/Share; its
 //   place kept, so the way out doesn't move) and the way out (Esc).
 // What's under the pointer is named beside the pointer (../TiffinHud.jsx).
+// The first time at each station, a hand and one line under the step say how
+// the hands start there (../firsts.js), until its first step is done once.
 //
 // <Station j act /> — `j`: the job's peek; `act(id, value)`: the kitchen's act.
 
 export default function Station({ j, act }) {
   const st = j.station;
   const pl = st.plating;
+  // (the stations you've started once: the first-time line is theirs no more)
+  const [seen, setSeen] = useState(() => local.get(SEEN, []));
+  const next = seenAfter(seen, st.kind, st.guide);
+  useEffect(() => {
+    if (next === seen) return;
+    local.set(SEEN, next);
+    setSeen(next);
+  }, [next, seen]);
+  const how = howTo(st.kind, st.guide, seen);
   const slot = pl?.slot != null ? j.tickets.find((t) => t.n === pl.slot) : null;
   return (
     <div className="tf-card tf-work" data-kind={st.kind} aria-label={`The ${st.name}`}>
-      <Guide guide={st.guide} />
+      <Guide guide={st.guide} how={how} />
       <div className="tf-work-row">
         <p className="tf-now">
           <StationIcon kind={st.kind} /> <span>{st.name}</span>
@@ -62,14 +76,16 @@ export default function Station({ j, act }) {
   );
 }
 
-function Guide({ guide }) {
+const SEEN = 'tp-dickansh-tiffin-seen';
+
+function Guide({ guide, how }) {
   if (!guide) return <div className="tf-guide" aria-hidden="true" />;
   const { steps, cues, done, at } = guide;
-  const cue = cues?.[at] ?? '';
+  const cue = how ?? cues?.[at] ?? '';
   return (
-    <div className="tf-guide" aria-live="polite" aria-label={`Step ${at + 1} of ${steps.length}: ${steps[at]}${cue ? `, ${cue}` : ''}`}>
+    <div className="tf-guide" data-how={how ? true : undefined} aria-live="polite" aria-label={`Step ${at + 1} of ${steps.length}: ${steps[at]}${cue ? `, ${cue}` : ''}`}>
       <span className="tf-guide-n" aria-hidden="true">
-        {at + 1}/{steps.length}
+        {how ? <RiHand /> : `${at + 1}/${steps.length}`}
       </span>
       <span className="tf-guide-say">
         <span className="tf-guide-word">{steps[at]}</span>
