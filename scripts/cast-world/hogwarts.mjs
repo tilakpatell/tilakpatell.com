@@ -3,7 +3,11 @@
 // Malfoy, fought to its end (won or lost, either is remembered); leave; come
 // back, the club again, and he opens on how the last duel went
 // (rules/remember.js's DUEL_CALLBACKS) instead of his first line.
-export const route = '#/hogwarts';
+// (sorted already, and on the lawn: the arrival is a first visit's, and holds the lessons while it plays)
+export const route = '#/hogwarts?at=lawn';
+export const before = () => {
+  if (!window.localStorage.getItem('tp-hogwarts')) window.localStorage.setItem('tp-hogwarts', JSON.stringify({ v: 1, data: { arrived: 1, house: 'gryffindor', sorted: 1 } }));
+};
 export const ready = () => Boolean(window.__HOGWARTS__) && window.__RUNTIME__?.status === 'on';
 
 async function duel(page, toTheEnd) {
