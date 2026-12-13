@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FAR_STARS, SPECK_LOOK, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx, twinkleSeed } from './farStars';
+import { FAR_STARS, SPECK_LOOK, STATION_REAL, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx, twinkleSeed } from './farStars';
 import { SHIMMER, shimmerAt } from '../../lib/space/starSky';
 import { BEACON_GLSL } from '../../lib/three/beaconLook';
 import { MOONS, UNIVERSES } from './universes';
@@ -134,13 +134,16 @@ describe('drawn', () => {
     stars.dispose();
   });
 
-  it('folds the stations into home: real near the sun, nothing at all past 2,500 of it', () => {
+  it('folds the stations into home: real near the sun, nothing at all past STATION_REAL of it', () => {
     const g = group();
     const stars = createFarStars(new THREE.Group(), { places: [{ id: 's', at: [SUN.at[0] + 140, 0, SUN.at[2]], reach: 25, color: '#ffffff', sector: 'main', station: true, group: g }], skyFar: 24000 });
     stars.update(camAt(0, 0, 2000), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(true);
     expect(stars.kOf('s')).toBe(0);
-    stars.update(camAt(0, 0, 3000), 1 / 60, { sector: 'main' });
+    expect(STATION_REAL).toBeCloseTo(4527, 0); // (3,250, out with the ring: layout.js's HOME_OUT)
+    stars.update(camAt(0, 0, 3500), 1 / 60, { sector: 'main' });
+    expect(g.visible).toBe(true); // (a tablet held upright's overview, 4,220 off)
+    stars.update(camAt(0, 0, 4800), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(false);
     expect(alphaOf(stars, 0)).toBe(0);
     expect(stars.kOf('s')).toBe(1);
