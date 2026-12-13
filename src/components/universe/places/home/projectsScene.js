@@ -441,10 +441,11 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
   const welders = SET.arms.map((a, i) => (a.job === 'weld' ? i : -1)).filter((i) => i >= 0);
   const bead = many('hall', new THREE.SphereGeometry(0.11, 16, 12), glow, welders.length, 'weld-bead');
   // faceted: a spark is a splinter of light, a few pixels long
-  const sparks = many('hall', new THREE.BoxGeometry(0.025, 0.025, 0.14), glow, welders.length * SPARKS, 'weld-sparks');
+  // (on low, no sparks: the bead burns alone, a draw less on the busiest floor)
+  const sparks = low ? null : many('hall', new THREE.BoxGeometry(0.025, 0.025, 0.14), glow, welders.length * SPARKS, 'weld-sparks');
   const washes = low ? null : many('hall', pool(2.6, dim(LIT.weld, 0.16), 28), beam, welders.length, 'weld-wash');
   if (washes) washes.renderOrder = 2;
-  for (const m of [bead, sparks]) {
+  for (const m of [bead, sparks].filter(Boolean)) {
     const n = m.geometry.attributes.position.count;
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) col.set([LIT.weld.r, LIT.weld.g, LIT.weld.b], i * 3);
@@ -684,7 +685,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
         const sx = tipAt.x + Math.cos(dir) * out * age;
         const sz = tipAt.z + Math.sin(dir) * out * age;
         const sY = tipAt.y + 0.9 * age - 2.6 * age * age;
-        sparks.setMatrixAt(w * SPARKS + k, put(sx, Math.max(0.36, sY), sz, -dir + HALF, on > 0.15 && !calm ? 1 - age * 0.6 : 0));
+        sparks?.setMatrixAt(w * SPARKS + k, put(sx, Math.max(0.36, sY), sz, -dir + HALF, on > 0.15 && !calm ? 1 - age * 0.6 : 0));
       }
       w += 1;
     });

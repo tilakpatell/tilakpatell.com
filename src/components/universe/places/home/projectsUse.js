@@ -13,6 +13,7 @@
 //     at: where the beacon stands ([x, y, z]); printFrom(): the time the print in hand began (0 till E)
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mendOffer, mendUse } from './projectsDo';
 
 const DEMO = /^demo\d$/;
@@ -43,12 +44,9 @@ export function dressUse(bag, glow, spots, { COL, LIT }) {
 export function createUse({ doing, inRoom, keep, at }) {
   const seen = (id) => Boolean(doing?.seen('use', id));
   const jammed = () => !seen('mend-start');
-  // the beacon on the chute: an amber lamp in its cage, turning while the belt is jammed
-  const beacon = new THREE.Group();
-  const lamp = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.11, 0.13, 0.26, 16)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, 0.15), toneMapped: false })));
-  const flare = new THREE.Mesh(keep(new THREE.BoxGeometry(0.5, 0.05, 0.05)), lamp.material);
-  flare.position.y = 0.04;
-  beacon.add(lamp, flare);
+  // the beacon on the chute: an amber lamp and its flare in one mesh, turning while the belt is jammed
+  const g = mergeGeometries([new THREE.CylinderGeometry(0.11, 0.13, 0.26, 16), new THREE.BoxGeometry(0.5, 0.05, 0.05).translate(0, 0.04, 0)], false);
+  const beacon = new THREE.Mesh(keep(g), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, 0.15), toneMapped: false })));
   beacon.position.set(...at);
   beacon.name = 'projects-beacon';
   inRoom('hall', beacon);
@@ -61,8 +59,8 @@ export function createUse({ doing, inRoom, keep, at }) {
       now = t;
       beacon.visible = jammed();
       if (beacon.visible) {
-        flare.rotation.y = t * 5;
-        lamp.scale.setScalar(0.85 + 0.15 * Math.abs(Math.sin(t * 5)));
+        beacon.rotation.y = t * 5;
+        beacon.scale.setScalar(0.85 + 0.15 * Math.abs(Math.sin(t * 5)));
       }
     },
     offers(spot) {
